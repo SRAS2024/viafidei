@@ -211,7 +211,8 @@ export function listCompletedGoalsForUser(userId: string) {
     orderBy: { completedAt: "desc" },
     include: {
       checklist: { orderBy: { sortOrder: "asc" } },
-      journalEntries: { orderBy: { createdAt: "desc" } },
+      // Only the member's own entries, whatever another account once attached (S8).
+      journalEntries: { where: { userId }, orderBy: { createdAt: "desc" } },
     },
   });
 }
