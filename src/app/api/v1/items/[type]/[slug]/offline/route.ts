@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { notFound, ok, parseWith, queryObject, v1Route, zSlug } from "@/lib/api-v1/http";
+import { notFound, ok, parseWith, queryObject, v1RouteWith, zSlug } from "@/lib/api-v1/http";
 import { itemByTypeAndSlug, offlineBundle } from "@/lib/api-v1/items";
 import { isApiType } from "@/lib/api-v1/types";
 
@@ -19,7 +19,7 @@ const QUERY = z.object({
 });
 
 /** Everything one item needs offline, audio playlists included (docs/api-v1.md §4.10). */
-export const GET = v1Route<{ type: string; slug: string }>(
+export const GET = v1RouteWith<{ type: string; slug: string }>(
   { policy: "apiBundle", cache: "content" },
   async ({ url, locale }, { type, slug }) => {
     if (!isApiType(type)) throw notFound("No item type has this name.");

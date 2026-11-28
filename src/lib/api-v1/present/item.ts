@@ -202,7 +202,6 @@ function foldProse(value: string): string {
 function factsFrom(
   items: ReadonlyArray<{ label: string; value: unknown } | null | undefined>,
   t: Translator,
-  locale: Locale,
 ): ApiFact[] {
   const out: ApiFact[] = [];
   for (const item of translateFacts(items as Array<{ label: string; value: unknown } | null>, t)) {
@@ -515,7 +514,7 @@ const prayerBody: BodyBuilder = async ({ stored, item, ctx }) => {
 };
 
 const saintBody: BodyBuilder = async (args) => {
-  const { stored, item, t, ctx } = args;
+  const { stored, item, t } = args;
   const payload = stored.payload;
   const facts = factsFrom(
     saintFactItems(
@@ -523,7 +522,6 @@ const saintBody: BodyBuilder = async (args) => {
       t,
     ),
     t,
-    ctx.locale,
   );
   const status = str(payload.canonizationStatus);
   return {
@@ -554,12 +552,12 @@ const saintBody: BodyBuilder = async (args) => {
 };
 
 const popeBody: BodyBuilder = async (args) => {
-  const { item, t, ctx } = args;
+  const { item, t } = args;
   return {
     body: generic(args, {
       eyebrow: /^pope\b/i.test(item.title) ? null : eyebrowOf("Pope", item.title, t),
       lede: false,
-      facts: factsFrom(popeFactItems(item.title, item.payload), t, ctx.locale),
+      facts: factsFrom(popeFactItems(item.title, item.payload), t),
       keys: ["background"],
       headings: { background: null },
     }),
@@ -567,7 +565,7 @@ const popeBody: BodyBuilder = async (args) => {
 };
 
 const doctorBody: BodyBuilder = async (args) => {
-  const { stored, item, t, ctx } = args;
+  const { stored, item, t } = args;
   return {
     body: generic(args, {
       eyebrow: eyebrowOf(doctorEyebrow(item.payload), item.title, t),
@@ -579,7 +577,6 @@ const doctorBody: BodyBuilder = async (args) => {
           feastDayOfMonth: stored.feastDayOfMonth,
         }),
         t,
-        ctx.locale,
       ),
       keys: ["background"],
       headings: { background: null },
@@ -592,12 +589,12 @@ const doctorBody: BodyBuilder = async (args) => {
 };
 
 const riteBody: BodyBuilder = async (args) => {
-  const { item, t, ctx } = args;
+  const { item, t } = args;
   return {
     body: generic(args, {
       eyebrow: /\brite\b/i.test(item.title) ? null : eyebrowOf("Rite", item.title, t),
       lede: !riteSummaryIsFiller(item.payload),
-      facts: factsFrom(riteFactItems(item.payload), t, ctx.locale),
+      facts: factsFrom(riteFactItems(item.payload), t),
       keys: ["history", "background"],
     }),
   };
@@ -633,7 +630,7 @@ const marianTitleBody: BodyBuilder = async (args) => {
       ...generic(args, {
         eyebrow: eyebrowOf(marianEyebrow(item.payload), item.title, t),
         facts: [
-          ...factsFrom(marianFactItems(item.payload), t, ctx.locale),
+          ...factsFrom(marianFactItems(item.payload), t),
           ...[
             linkFact(apparitions.length === 1 ? "Apparition" : "Apparitions", apparitions, t),
           ].filter((f): f is ApiFact => f !== null),
@@ -651,7 +648,7 @@ const marianTitleBody: BodyBuilder = async (args) => {
 };
 
 const apparitionBody: BodyBuilder = async (args) => {
-  const { item, shown, t, ctx } = args;
+  const { item, shown, t } = args;
   const titles = await linksFor("MARIAN_TITLE", [item.payload.associatedMarianTitleSlug]);
   const visionaries = strList(shown.payload.visionaries);
   return {
@@ -661,7 +658,7 @@ const apparitionBody: BodyBuilder = async (args) => {
           ? null
           : eyebrowOf("Apparition", item.title, t),
         facts: [
-          ...factsFrom(apparitionFactItems(item.payload), t, ctx.locale),
+          ...factsFrom(apparitionFactItems(item.payload), t),
           ...(visionaries.length
             ? [
                 {
@@ -707,7 +704,7 @@ const novenaBody: BodyBuilder = async (args) => {
   return {
     body: {
       ...generic(args, {
-        facts: factsFrom(novenaTimingFacts(shown.payload.typicalStartDate), t, ctx.locale),
+        facts: factsFrom(novenaTimingFacts(shown.payload.typicalStartDate), t),
         keys: ["purpose", "intentions", "days", "background"],
         prayers: localized,
         custom: {
@@ -783,11 +780,7 @@ const devotionBody: BodyBuilder = async (args) => {
       ...generic(args, {
         facts:
           typeof minutes === "number"
-            ? factsFrom(
-                [{ label: "Duration", value: formatDurationMinutes(minutes) }],
-                t,
-                ctx.locale,
-              )
+            ? factsFrom([{ label: "Duration", value: formatDurationMinutes(minutes) }], t)
             : [],
         keys: [...howToPray, "background"],
         headings: {
@@ -841,7 +834,6 @@ const practiceBody: BodyBuilder = async (args) => {
             typeof frequency === "string" ? { label: "When", value: frequency } : null,
           ],
           t,
-          ctx.locale,
         ),
         keys: ["instructions", "background"],
         headings: { instructions: "How to practice" },
@@ -855,12 +847,12 @@ const practiceBody: BodyBuilder = async (args) => {
 };
 
 const documentBody: BodyBuilder = async (args) => {
-  const { item, t, ctx } = args;
+  const { item, t } = args;
   const url = str(item.payload.canonicalUrl);
   return {
     body: {
       ...generic(args, {
-        facts: factsFrom(documentFactItems(item.payload), t, ctx.locale),
+        facts: factsFrom(documentFactItems(item.payload), t),
         keys: excerptIsReadable(item.payload.bodyExcerpt)
           ? ["bodyExcerpt", "keyThemes"]
           : ["keyThemes"],
@@ -872,7 +864,7 @@ const documentBody: BodyBuilder = async (args) => {
 };
 
 const liturgicalBody: BodyBuilder = async (args) => {
-  const { item, t, ctx } = args;
+  const { item, t } = args;
   const saints = await linksFor("SAINT", item.payload.associatedSaintSlugs);
   const { kind, facts } = liturgicalLine(item.payload, item.title);
   const sequence = typeof item.payload.body === "string" ? parseSequence(item.payload.body) : null;
@@ -881,7 +873,7 @@ const liturgicalBody: BodyBuilder = async (args) => {
       ...generic(args, {
         eyebrow: kind ? translateDetailLabel(kind, t) : null,
         facts: [
-          ...factsFrom(facts, t, ctx.locale),
+          ...factsFrom(facts, t),
           ...[linkFact(saints.length === 1 ? "Related saint" : "Related saints", saints, t)].filter(
             (f): f is ApiFact => f !== null,
           ),
@@ -1095,4 +1087,3 @@ export function typeLabelOf(item: {
 }): string {
   return contentTypeLabel(item.contentType, item.subtype ?? null);
 }
-

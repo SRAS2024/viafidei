@@ -16,6 +16,7 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - HTTPS only, JSON (`application/json; charset=utf-8`), UTF-8, dates as ISO 8601
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account.
+- The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
 - Unknown query parameters are ignored. A parameter with an invalid value is a 400 (§1.5),
   except `page` / `pageSize`, which are clamped.
 - Send `User-Agent: ViaFidei/<version> (<ios|android>; <os version>)` and
@@ -48,8 +49,7 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 ### 1.4 Caching and conditional requests
 
 - Every 200 carries a strong `ETag`. Send it back as `If-None-Match`; an unchanged
-  resource answers `304 Not Modified` with no body (it still counts against rate limits,
-  at a tenth of the cost — see §1.6).
+  resource answers `304 Not Modified` with no body (it still counts against the rate limit).
 - `Cache-Control` per endpoint:
 
 | Endpoint group                                  | Cache-Control                                                    |
@@ -162,12 +162,15 @@ What the website's navigation offers, in its order: `prayers`, `litanies`, `sain
   "slug": "hail-mary",
   "title": "Hail Mary", // in the reader's language where translated
   "subtitle": "Marian prayer", // may be "" ; never a label like "Title:"
-  "excerpt": "…", // optional: the card text the website shows (guides, devotions, …)
-  "meta": ["Marian"], // optional: the card's short facts, as the website words them
+  "excerpt": "…", // optional: the summary the website's card shows (guides, devotions, novenas, …)
+  "meta": ["Marian"], // optional: the card's short facts, in the website's words
   "url": "https://etviafidei.com/prayers/hail-mary",
-  "translated": false, // true when title/excerpt are a machine translation
+  "translated": false, // true when the title or excerpt is a machine translation
 }
 ```
+
+Search rows add `typeLabel` ("Guide", "Litany", …) and `tier` (§4.5). Parish rows are the
+parish summary of §6.1 instead.
 
 ### 3.2 Item detail envelope
 
@@ -184,7 +187,7 @@ What the website's navigation offers, in its order: `prayers`, `litanies`, `sain
   "share": { "url": "…", "title": "Saint Agnes of Rome" },
   "language": {
     "requested": "es", // the language asked for
-    "shown": "es", // the language most of the text is in ("en" when nothing is translated yet)
+    "shown": "es", // "es" once any of the text is translated, else "en"
     "machineTranslated": true, // some text is a machine translation
     "pending": 3, // units still waiting for the translator (shown in English meanwhile)
   },
@@ -192,16 +195,40 @@ What the website's navigation offers, in its order: `prayers`, `litanies`, `sain
     /* type-specific, §5 */
   },
   "related": [
-    { "id": "…", "type": "prayer", "slug": "…", "title": "…", "url": "…", "relation": "prayer" },
+    {
+      "id": "…",
+      "type": "apparition",
+      "slug": "lourdes",
+      "title": "Lourdes",
+      "url": "…",
+      "relation": "apparition",
+    },
   ],
   "prayAlong": { "kind": "prayer", "slug": "hail-mary" }, // null when the item has no audio
-  "credit": null, // or { "text": "Text from Wikipedia (Agnes of Rome), CC BY-SA 4.0", "url": "https://en.wikipedia.org/wiki/Agnes_of_Rome", "license": "CC BY-SA 4.0", "licenseUrl": "…" }
+  "credit": null, // or the licence credit below
+  "canonical": { "slug": "…" }, // only on a saint published twice: the record the lists show
 }
 ```
 
-`credit`, when present, must be shown at the foot of the item (licence condition). Internal
-fields (`_meta`, provenance, citations, verification state, checksums, authority levels,
-derived columns) are never returned.
+`credit`, when present, must be shown at the foot of the item: it is the licence's own
+condition.
+
+```jsonc
+{
+  "source": "wikipedia", // or "catholic-encyclopedia-1913" | "roman-martyrology-1916" (Church documents, parishes)
+  "text": "Text from Wikipedia (Agnes of Rome), CC BY-SA 4.0",
+  "work": "Wikipedia",
+  "title": "Agnes of Rome",
+  "url": "https://en.wikipedia.org/wiki/Agnes_of_Rome",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+}
+```
+
+Never returned, anywhere: `_meta`, provenance, citations, verification state, checksums,
+authority levels, derived columns, cross-reference slug lists (they come resolved, as
+`related` links or embedded prayers), novena day meditations and intention prompts, a
+devotion's indulgence source.
 
 ### 3.3 Prayer text (`PrayerText`) and language variants
 
@@ -210,38 +237,76 @@ has one shape:
 
 ```jsonc
 {
-  "id": "…", "slug": "hail-mary", "title": "Hail Mary", "url": "…",
-  "shown": "en",                        // code of the variant to show first
+  "slug": "hail-mary",
+  "title": "Hail Mary",
+  "titleTranslated": false,
+  "url": "https://etviafidei.com/prayers/hail-mary",
+  "shown": "en", // code of the variant to show first (a Latin reader: "la" where received Latin exists)
   "variants": [
     {
-      "code": "en",                     // en, la, el, or the reader's language
+      "code": "en", // en, la, el, or the reader's language when the vernacular is translated
       "label": "English",
-      "lang": "en",                     // BCP-47 tag the text is written in (set accessibilityLanguage / xml:lang to it)
-      "status": "received",             // "received": the stored text in this language (curated English, received Latin/Greek)
-                                        // "machine":  a machine translation (vernacular MT, or a machine Latin/Greek fill)
-      "preserve": false,                // true for Latin/Greek: never auto-translate, never re-hyphenate
+      "lang": "en", // BCP-47 tag the text is written in: set accessibilityLanguage / xml:lang to it
+      "status": "received", // "received": the stored text in this language (curated English, received Latin/Greek)
+      // "machine":  a machine translation (vernacular MT, or a machine Latin/Greek fill)
+      "preserve": false, // true for Latin/Greek: never auto-translate
       "text": "Hail Mary, full of grace, …",
-      "stanzas": [ { "lines": [ { "kind": "spoken", "runs": [ { "text": "Hail Mary, full of grace,", "role": "text" } ] } ] } ]
+      "stanzas": [
+        {
+          "lines": [
+            { "kind": "spoken", "runs": [{ "text": "Hail Mary, full of grace,", "role": "text" }] },
+          ],
+        },
+      ],
     },
-    { "code": "la", "label": "Latin", "lang": "la", "status": "received", "preserve": true, "text": "Ave Maria, …", "stanzas": [ … ] }
-  ]
+    {
+      "code": "la",
+      "label": "Latin",
+      "lang": "la",
+      "status": "received",
+      "preserve": true,
+      "text": "Ave Maria, …",
+      "stanzas": [],
+    },
+  ],
 }
 ```
 
-- `stanzas` is the server's typed parse of `text` (line kinds `spoken | versicle | response |
-rubric | note | heading`; run roles `text | response | rubric | note | symbol | separator`;
-  optional `marker` such as "V." / "R." and `markerHangs`). Render it; fall back to `text`.
-- Rubrics and notes are not spoken by pray-along and should be styled as instructions.
-- `status: "machine"` must be visible to the reader (e.g. "Machine translation") and
-  announced by VoiceOver/TalkBack with the text.
+- `stanzas` is the server's typed parse of `text` (line `kind`: `spoken | versicle | response |
+rubric | note | heading`; run `role`: `text | response | rubric | note | symbol | separator`;
+  optional `marker` such as "V." / "R." with `markerHangs`, `continuation`, `prose`). Render it;
+  fall back to `text`.
+- Rubrics and notes are instructions, not words to say; style them so and let VoiceOver /
+  TalkBack read them as such.
+- `status: "machine"` must be visible to the reader (for example "Machine translation") and
+  announced with the text.
 
-### 3.4 Embedded prayers
+### 3.4 Text blocks, mentions and embedded prayers
+
+Reading text arrives as `Block[]`:
+
+```jsonc
+[
+  {
+    "kind": "text",
+    "text": "Make the Sign of the Cross.",
+    "mentions": [{ "slug": "sign-of-the-cross", "start": 9, "end": 26 }],
+  },
+  {
+    "kind": "spoken",
+    "lines": ["You expired, Jesus, but the source of life gushed forth for souls…"],
+  },
+]
+```
+
+`text` blocks are instructions; `spoken` blocks are words the reader says (set them as
+prayer). `mentions` are UTF-16 offsets of a prayer named in the text: make that range a
+button that opens the prayer in place (from the item's `prayers`), as the website does.
 
 Guides, novenas, devotions, spiritual practices and Marian titles carry `prayers:
-PrayerText[]` (resolved server-side: the listed prayers plus the building-block prayers
-the text names, in the order they are prayed), and each text block that names a prayer
-carries `mentions: [{ slug, start, end }]` (UTF-16 offsets into that block's text) so the
-app can make the name a button that opens the prayer in place, as the website does.
+PrayerText[]` (resolved server-side: the listed prayers plus the building-block prayers the
+text names, in the order they are prayed), `prayersOrdered` (true when that is the order of
+praying) and `prayersHeading` ("Prayers of this guide"). Each prayer is an accordion.
 
 ---
 
@@ -255,152 +320,265 @@ The sections, their filters and counts, as the website shows them.
 {
   "sections": [
     {
-      "key": "prayers", "title": "Prayers", "url": "https://etviafidei.com/prayers",
-      "types": ["prayer"], "count": 1028, "searchable": true,
+      "key": "prayers",
+      "title": "Prayers", // in the reader's language
+      "url": "https://etviafidei.com/prayers",
+      "types": ["prayer"],
+      "count": 1028,
+      "searchable": true,
       "defaultFilter": null,
-      "filters": [ { "key": "marian", "label": "Marian", "count": 103 }, … ]
+      "filters": [{ "key": "marian", "label": "Marian", "count": 103 }],
     },
-    { "key": "our-lady", "title": "Our Lady", "types": ["marian-title", "apparition"], "count": 113,
+    {
+      "key": "our-lady",
+      "types": ["marian-title", "apparition"],
       "defaultFilter": "titles",
-      "filters": [ { "key": "titles", "label": "Marian Titles", "count": 61 }, { "key": "apparitions", … }, { "key": "all", … } ] },
-    { "key": "history", "types": ["history-event", "church-document"], "filters": [ { "key": "councils", … } ], "eras": [ { "key": "apostolic", "label": "…", "range": "33–100", "count": 120 } ] }
+      "filters": [
+        { "key": "titles", "label": "Marian Titles", "count": 61 },
+        { "key": "apparitions", "label": "Apparitions", "count": 52 },
+        { "key": "all", "label": "All", "count": 113 },
+      ],
+    },
+    {
+      "key": "history",
+      "types": ["history-event", "church-document"],
+      "filters": [{ "key": "councils", "label": "Councils", "count": 69 }],
+    },
   ],
-  "updatedAt": "…"       // newest publish across the catalog
 }
 ```
 
-Filters with no items are omitted, as the website's chips are.
+Filters with no items are left out, as the website's chips are. Filter labels are the
+website's chip words; today those are English everywhere except Our Lady's (the apps lane
+localizes them from their `key` until the dictionaries carry them).
 
 ### 4.2 `GET /api/v1/sections/{section}/items`
 
-Query: `filter`, `q` (≤100 chars, ≤8 words), `page`, `pageSize`.
+Query: `filter`, `q` (trimmed to 100 characters and 8 words), `page`, `pageSize`.
 
-- Same order as the website (owner's display orders for prayers, saints, popes, Marian
-  titles and apparitions; liturgy by season; others by title), the same filter keys as the
-  catalog, and the same search: exact title first, then title starts with the phrase, then
-  phrase at a word start, all words in the title, card facts, then prose.
+- Same order as the website (the owner's display orders for prayers, saints, popes, Marian
+  titles and apparitions; liturgy by season; sacraments in the Catechism's order; others by
+  title), the same filter keys as the catalog, and the same search: exact title first, then
+  title starts with the phrase, then phrase at a word start, all words in the title, card
+  facts, then prose. Saints and parishes are paged and searched in SQL as on the website.
 - `our-lady`: default filter `titles`; a search without a filter looks through both
   (`all`). Under `all` titles come first, then apparitions; each row has its `type`.
-- `parishes`: `filter` = `parish | cathedral | basilica | shrine | chapel`; rows are parish
-  summaries (§6.1).
-- `history`: see §4.3 (this path answers the same as `/api/v1/history/events`).
+- `parishes`: `filter` = `parish | cathedral | basilica | shrine | chapel`; rows are §6.1.
+- `history`: answers the timeline rows of §4.3 (filter = theme).
+- An unknown section is 404.
 
 ```jsonc
-{ "section": "prayers", "filter": null, "q": "", "items": [ /* §3.1 */ ], "page": { … } }
+{
+  "section": "prayers",
+  "filter": null,
+  "q": "",
+  "items": [
+    /* §3.1 */
+  ],
+  "page": { "number": 1, "size": 30, "total": 1028, "count": 35 },
+}
 ```
 
 ### 4.3 `GET /api/v1/history/events`
 
 Query: `theme` (`all beginnings councils doctrine saints schisms marian modern`), `era`,
-`q`, `order` (`oldest|newest`), `year` (jump: the page holding the first event of that
-year), `page`, `pageSize` (default 60). Events merge the 1,427-event spine and the
-published Church documents, as the website's timeline does.
+`q`, `order` (`oldest|newest`), `year` (jump: the page holding that year's event), `page`,
+`pageSize` (default 60). The 1,427-event spine merged with the published Church documents,
+as /history shows it. History is not machine-translated: every row says `"lang": "en"`.
 
 ```jsonc
 {
-  "items": [ {
-    "slug": "council-of-nicaea", "type": "history-event", "title": "…", "year": 325,
-    "dateLabel": "325", "era": "councils-empire", "eraLabel": "…", "kind": "council", "kindLabel": "Council",
-    "location": "Nicaea", "context": "…", "significance": "…",
-    "links": [ { "type": "church-document", "slug": "…", "title": "…", "url": "…" } ],
-    "url": "https://etviafidei.com/history?event=council-of-nicaea#history-event-council-of-nicaea"
-  } ],
-  "page": { … }, "eraCounts": { "apostolic": 31, … }, "themeCounts": { "councils": 69, … }
+  "theme": "councils",
+  "era": null,
+  "items": [
+    {
+      "slug": "council-of-nicaea",
+      "type": "history-event",
+      "title": "First Council of Nicaea",
+      "year": 325,
+      "dateLabel": "325",
+      "precision": "year", // day | year | circa
+      "era": "councils-empire",
+      "eraLabel": "…",
+      "kind": "council",
+      "kindLabel": "Council",
+      "tags": [],
+      "location": "Nicaea",
+      "context": "…",
+      "significance": "…",
+      "excerpt": null,
+      "document": { "url": "https://etviafidei.com/liturgy-history/…" }, // or null
+      "fullTextUrl": null,
+      "links": [{ "label": "…", "url": "https://etviafidei.com/popes/…", "external": false }],
+      "url": "https://etviafidei.com/history?event=council-of-nicaea#history-event-council-of-nicaea",
+      "lang": "en",
+    },
+  ],
+  "page": { "number": 1, "size": 60, "total": 69, "count": 2 },
+  "eraCounts": { "apostolic": 31 },
+  "themeCounts": { "all": 1528, "councils": 69 },
+  "eras": [{ "key": "apostolic", "label": "…", "from": 33, "to": 100, "count": 120 }],
 }
 ```
 
 ### 4.4 `GET /api/v1/items/{type}/{slug}` and `GET /api/v1/items/by-id/{id}`
 
-The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown slug,
-410 `withdrawn` for one that was published and withdrawn.
-Query: `lang`.
+The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
+slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
+item that was published and withdrawn. Query: `lang`, `weekday` (0 = Sunday … 6; the
+reader's weekday, which picks today's Rosary mysteries; default the server's UTC weekday).
 
 ### 4.5 `GET /api/v1/search`
 
-Query: `q` (required, 1–100 chars), `types` (comma list of §2.1 types; default all),
-`page`, `pageSize`.
-
-- One ranked list across every type, **parishes included and ranked like everything
-  else**: tier 0 an exact title (ignoring case, accents and a leading "Saint/St."), tier 1
-  the title starts with the query, tier 2 the query words as whole words in the title,
-  tier 3 full-text relevance. Within a tier, the full-text rank, then title.
+Query: `q` (required), `types` (comma list of §2.1 types; default all), `page`, `pageSize`.
+One ranked list across every type, **parishes included and ranked like everything else**:
+`tier` 0 is an exact title (ignoring case and a leading "Saint" / "St."), 1 a title that
+starts with the query, 2 a title holding the query's words as whole words, 3 any other
+match. Within a tier: full-text relevance, then title.
 
 ```jsonc
-{ "q": "rosary", "items": [ { /* §3.1 */ "typeLabel": "Guide", "tier": 0 } ], "page": { … } }
+{
+  "q": "rosary",
+  "items": [{ /* §3.1 or §6.1 */ "typeLabel": "Guide", "tier": 2 }],
+  "page": {
+    /* §1.7 */
+  },
+  "indexed": true,
+}
 ```
 
 ### 4.6 `GET /api/v1/today`
 
 Query: `date` (civil date; default today in `tz`), `tz` (IANA zone, default
-`America/New_York`), `church` (default `roman`), `country` (ISO-3166 alpha-2), `diocese`
+`America/New_York`), `church` (default `roman`), `country` (ISO 3166-1 alpha-2), `diocese`
 (slug), `lang`.
 
 ```jsonc
 {
   "date": "2026-11-28",
   "calendar": {
-    "church": "roman", "country": "US", "diocese": null,
+    "church": "roman",
+    "country": "US",
+    "diocese": null,
+    "dioceseApplied": false,
     "available": true,
-    "id": "roman-us",                    // the calendar actually used
-    "name": "General Roman Calendar (United States)"
+    "id": "roman-us", // the calendar actually used
+    "name": "Roman Calendar for the United States", // in the reader's language
+    "note": null,
+    "message": null,
   },
   "day": {
-    "season": "ordinary", "seasonLabel": "Ordinary Time",
-    "celebration": "Saturday of the Thirty-fourth Week in Ordinary Time",
-    "rank": "WEEKDAY", "rankLabel": "Weekday",
-    "color": "green", "colorOptions": ["green"], "colorLabel": "Green",
-    "sundayCycle": "A", "weekdayCycle": "II", "weekOfSeason": 34,
-    "optionalMemorials": [ … ]
+    "date": "2026-11-28",
+    "season": "ordinary",
+    "seasonLabel": "Ordinary Time",
+    "celebration": "Saturday of the 34th Week in Ordinary Time",
+    "rank": "WEEKDAY",
+    "rankLabel": "Weekday",
+    "color": "green",
+    "colorOptions": ["green"],
+    "colorLabel": "Green",
+    "sundayCycle": "A",
+    "weekdayCycle": "II",
+    "weekOfSeason": 34,
+    "isSunday": false,
+    "holyDayOfObligation": false,
+    "obligationLabel": null,
+    "lang": "en", // the calendar's labels are English today
   },
-  "readings": { "title": "…", "lectionaryNumber": "508", "sections": [ { "kind": "first", "label": "Reading 1", "citation": "Dn 7:15-27", "text": "…" | null } ], "url": "https://etviafidei.com/liturgy/readings?date=2026-11-28", "attribution": { … } },
-  "saints": [ /* §3.1 saint summaries for the feast, foundational figures first */ ],
-  "prayerOfTheDay": { /* §3.1 prayer summary */ }
+  "readings": {
+    /* §4.7 readings */
+  },
+  "saints": [
+    /* §3.1 saint summaries for the feast, foundational figures first */
+  ],
+  "prayerOfTheDay": {
+    /* §3.1 prayer summary */
+  },
 }
 ```
 
 **Calendars other than the Roman.** Until the calendars lane extends the engine, only
-`church=roman` with `country=US` (the default) or no country (General Roman Calendar) is
-computed. Any other Church answers 200 with:
+`church=roman` is computed: with `country` absent or `US`, the Roman Calendar for the
+United States; with another country, the General Roman Calendar, said so in
+`calendar.note` ("This is the General Roman Calendar; the proper celebrations of this
+country are not yet included."). Every other Church answers 200 with:
 
 ```jsonc
-{ "date": "…", "calendar": { "church": "byzantine", "available": false,
-  "message": "The calendar of this Church is not yet available in Via Fidei." },
-  "day": null, "readings": null, "saints": [ … ], "prayerOfTheDay": { … } }
+{
+  "date": "…",
+  "calendar": {
+    "church": "byzantine",
+    "available": false,
+    "id": null,
+    "name": null,
+    "message": "The calendar of this Church is not yet available in Via Fidei.",
+  },
+  "day": null,
+  "readings": null,
+  "saints": [], // the saints of the day are kept by Roman feast dates, so none are given
+  "prayerOfTheDay": {
+    /* the site's own rotation, the same for everyone */
+  },
+}
 ```
 
-Roman data is never returned under another Church's name. Another `country` with
-`church=roman` answers the General Roman Calendar and says so (`calendar.id:
-"roman-general"`, `calendar.note`). `diocese` is accepted and echoed; it changes nothing
-until diocesan calendars exist (`calendar.dioceseApplied: false`).
-`church` accepts: `roman byzantine maronite chaldean coptic syro-malabar syro-malankara
-armenian ethiopic melkite ukrainian ruthenian` and the other Churches `sui iuris` as the
-calendars lane adds them; an unknown value is 400.
+Roman data is never returned under another Church's name. `diocese` is accepted and echoed
+and changes nothing yet (`dioceseApplied: false`). `church` accepts `roman byzantine maronite
+chaldean coptic syro-malabar syro-malankara armenian ethiopic eritrean melkite ukrainian
+ruthenian romanian greek italo-albanian hungarian slovak bulgarian croatian-serbian
+macedonian albanian belarusian russian syriac`; anything else is 400, as is a date outside
+1970-01-01…2099-12-31 or an unknown time zone. `calendar.message` and `calendar.note` are in
+the reader's language (all 12).
 
 ### 4.7 `GET /api/v1/readings`
 
-Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`),
-`ascension` (`thursday`), `church`, `country` (same rules as §4.6), `lang` (readings are
-English only today; `language.shown` says so).
-Answers the readings view the website's readings page shows (`title`, `dateLine`,
-`massNote`, `lectionaryNumber`, `sections[]`, `masses[]`, `formularies[]`, `isVigil`,
-`hasText`, `sourceUrl`, `sourceName`, `attribution`), with `url` (the readings page) in
-place of the page-relative `href`s.
+Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`), `ascension`
+(`thursday`), `church`, `country`, `diocese` (as §4.6).
+
+```jsonc
+{
+  "date": "2026-11-28",
+  "calendar": { /* as §4.6 */ },
+  "readings": {
+    // null when the calendar is not available
+    "date": "2026-11-28",
+    "title": "Saturday of the 34th Week in Ordinary Time",
+    "dateLine": "Saturday, November 28, 2026",
+    "massNote": null,
+    "lectionaryNumber": "508",
+    "lectionaryLabel": "…",
+    "sections": [{ "kind": "first", "label": "Reading 1", "citation": "Rv 22:1-7", "body": "…" | null, "overlaid": false }],
+    "masses": [{ "variant": "vigil", "label": "…", "isActive": false, "url": "https://etviafidei.com/liturgy/readings?…" }],
+    "formularies": [],
+    "isVigil": false,
+    "hasText": true,
+    "url": "https://etviafidei.com/liturgy/readings?date=2026-11-28",
+    "eveningUrl": null,
+    "sourceUrl": "…",
+    "sourceName": "…",
+    "attribution": { /* the Lectionary / Douay-Rheims note the page shows */ },
+    "language": { "shown": "en" },
+  },
+}
+```
+
+Readings are English (Douay-Rheims text where it is verified, the citation alone otherwise).
 
 ### 4.8 Parishes
 
-- `GET /api/v1/parishes?q=&filter=&page=&pageSize=` — text search (name, town, region),
-  exact name first, then the website's order. Rows are §6.1.
-- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=` — `lat` −90..90, `lon` −180..180,
-  `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25). Widens like the website
-  (asked → 240 km → 800 km → nearest anywhere) and says so (`widened`, `radiusKm`). Rows
-  are §6.1 plus `distanceKm` and `distanceMiles`. Rate-limited `apiNear`. Coordinates are
-  never logged with an identity.
-- `GET /api/v1/parishes/{slug}` — the parish detail (§6.2); identical to
-  `/api/v1/items/parish/{slug}`.
+- `GET /api/v1/parishes?q=&filter=&page=&pageSize=`: the directory searched by name, town,
+  region or postal code, in the website's order. Rows are §6.1.
+- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=`: `lat` −90…90, `lon` −180…180,
+  `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25). Widens like the website (asked →
+  240 km → 800 km → nearest anywhere) and says so:
+  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 3, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
+  (`radiusKm: null` = anywhere). Rate-limited `apiNear`, `private` cache, never logged with
+  an identity.
+- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
 
 ### 4.9 `GET /api/v1/changes`
 
-Query: `since` (an instant, or the `next` cursor of the previous call; omitted = from the
+Query: `since` (an ISO instant, or the `next` cursor of the previous call; omitted = from the
 beginning), `types` (comma list), `limit` (1–1000, default 500).
 
 ```jsonc
@@ -414,7 +592,14 @@ beginning), `types` (comma list), `limit` (1–1000, default 500).
       "status": "published",
       "updatedAt": "…",
     },
-    { "id": "…", "type": "saint", "slug": "…", "status": "withdrawn", "updatedAt": "…" },
+    {
+      "id": "…",
+      "type": "saint",
+      "slug": "…",
+      "version": 2,
+      "status": "withdrawn",
+      "updatedAt": "…",
+    },
   ],
   "next": "2026-11-28T10:00:00.000Z~cmabc…", // pass as since=
   "hasMore": false,
@@ -422,55 +607,59 @@ beginning), `types` (comma list), `limit` (1–1000, default 500).
 }
 ```
 
-Ordered by `updatedAt` then `id`, so paging never skips or repeats a row. An offline copy
-is current while its `version` equals the feed's; `withdrawn` means delete the copy.
-Parishes are included only when `types` names `parish` (there are 270,000).
+Ordered by `updatedAt` then `id`, so paging never skips or repeats a row. An offline copy is
+current while its `version` equals the feed's; `withdrawn` means delete the copy. Parishes
+are included only when `types` names `parish` (there are 270,000).
 
 ### 4.10 `GET /api/v1/items/{type}/{slug}/offline`
 
 Everything an item needs offline. Query: `lang`, `voice` (`female|male`, default female),
-`rate` (`1|1.25|1.5`, default 1), `chosen` (`la|el`, optional), `set` (Rosary set, for
-Rosary guides: `joyful|sorrowful|glorious|luminous`; default all four).
+`rate` (`1|1.25|1.5`, default 1), `chosen` (`la|el`), `set` (`joyful|sorrowful|glorious|luminous`,
+for a Rosary guide; default all four), `weekday`.
 
 ```jsonc
 {
-  "bundleVersion": "…", // changes when anything inside changes; equals the ETag
   "item": {
     /* §3.2 detail */
   },
   "prayers": [
-    /* every PrayerText the item embeds, with all variants (vernacular, Latin, Greek) */
+    /* every PrayerText the item shows, its own included, each with all its variants */
   ],
   "audio": [
+    // one playlist per pray-along target the item offers: a prayer one, a novena one per day,
+    // a Rosary guide one per set, another guide one; playlist null when that target has no audio
     {
-      "target": { "kind": "prayer", "slug": "hail-mary", "day": null, "set": null },
+      "target": { "kind": "novena", "slug": "…", "day": 1 },
       "playlist": {
-        /* §4.11 response */
+        /* §4.11 */
       },
     },
   ],
   "clips": [
     { "url": "https://etviafidei.com/api/pray-along/clip/45b3…?v=mwp81lto", "ready": true },
   ],
+  "voice": "female",
+  "rate": 1,
 }
 ```
 
-- `audio` holds one playlist per pray-along target the item offers (a prayer: one; a
-  novena: one per day; a Rosary guide: one per set; other guides: one).
-- `clips` is the distinct list of every clip URL, for downloading. Only `ready: true`
-  clips have a `?v=`; download those (immutable). Re-fetch the bundle later for the rest.
-- `rate` does not change the audio; it is echoed so the app plays at that speed and
-  scales pauses with it if it chooses (the website shortens pauses at higher speeds).
+- The bundle's `ETag` is its version: re-fetch with `If-None-Match` to learn whether anything
+  inside changed.
+- `clips` is the distinct list of every clip URL. Only `ready: true` clips carry `?v=`:
+  download those (immutable). Re-fetch the bundle later for the rest.
+- `rate` does not change the audio; it is echoed so the app plays at that speed.
 
 ### 4.11 `GET /api/v1/pray-along`
 
-Query: `kind` (`prayer|novena|rosary|guide`), `slug`, `day` (novena, 1-based), `set`,
-`chosen`, `lang`, `voice`, `rate`. In part 2 an `Authorization: Bearer` token supplies the
-member's saved voice and speed when the parameters are absent; cookies are never read.
+Query: `kind` (`prayer|novena|rosary|guide`), `slug` (all but `rosary`), `day` (novena,
+1-based, required for a novena), `set`, `chosen` (`la`, `el`, …), `lang`, `voice`, `rate`.
+Cookies are never read. In part 2 an `Authorization: Bearer` token supplies the member's
+saved voice and speed when the parameters are absent.
 
 ```jsonc
 {
   "title": "El Santo Rosario", // lock-screen title, in the reader's language
+  "album": null, // the novena's name for a novena day; else null
   "lang": "es",
   "voice": "female",
   "rate": 1,
@@ -485,82 +674,146 @@ member's saved voice and speed when the parameters are absent; cookies are never
 }
 ```
 
-- Honour every `pause.ms` exactly (the 3,000 ms intention pause in particular; the website
-  rounds it down, apps must not).
-- A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s)
-  and play what becomes ready; accept a poll only if `items.length` is unchanged.
+- Honour every `pause.ms` exactly, the 3,000 ms intention pause in particular (the website
+  rounds it down; apps must not).
+- A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s of
+  waiting) and play what becomes ready; accept a poll only if `items.length` is unchanged.
 - `missing: true` on a clip, or `missing > 0`: this text cannot be prayed aloud. Say so.
 - 404 `not_found`: this item has no audio at all (not "not ready").
 - 429: wait `Retry-After`, then continue; it is not a failure of the audio.
-- Clip audio: `GET /api/pray-along/clip/{key}?v={version}` — AAC-LC in MP4, mono 24 kHz,
-  Range requests, `ETag`, immutable with a matching `v`; 404 `{"status":"pending"}` while
-  not yet made.
+- Clip audio: `GET /api/pray-along/clip/{key}?v={version}`: AAC-LC in MP4, mono 24 kHz, Range
+  requests, `ETag`, immutable with a matching `v`; 404 `{"status":"pending"}` while not made.
 
 ---
 
 ## 5. Type bodies (`body` of §3.2)
 
-Every text field is a string in the reader's language (or English), with paragraphs
-separated by a blank line, unless the shape says otherwise. Absent facts are omitted,
-never `null`-filled with labels.
+Every page-like type shares one shape, the website's detail page in order:
 
-| `type`             | `body`                                                                                                                                                                                                                                                                                                                      |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| prayer             | `{ prayerType, isLitany, category, categoryLabel, prayer: PrayerText }` — the page is the title then the prayer; nothing else is shown                                                                                                                                                                                      |
-| saint              | `{ name, status: "saint"\|"blessed"\|"venerable"\|"servant-of-god", patronages: string[], patronageText, feastDay: { month, day, label } \| absent, lived: { born, died, label } \| absent, biography: string[] (paragraphs) }` — the owner's page: name, patronage, feast day, dates lived, biography. No canonization row |
-| pope               | `{ name, reign: { start, end, label }, birthName?, background: string[] }`                                                                                                                                                                                                                                                  |
-| doctor             | `{ name, doctorTitle?, feastDay?, role?, background: string[] }`                                                                                                                                                                                                                                                            |
-| marian-title       | `{ eyebrow, feastDay?, region?, origin: string[], significance: string[], iconography?: string[], prayers: PrayerText[], apparitions: Summary[] }`                                                                                                                                                                          |
-| apparition         | `{ eyebrow, status, statusLabel, place, country, year?, feastDay?, background: string[], messages: string[], marianTitle?: Summary }`                                                                                                                                                                                       |
-| novena             | `{ summary, timing: [{ label, value }], days: [{ day, title, prayer: { text, mentions }, prayAlong: { kind:"novena", slug, day } }], prayers: PrayerText[], background: string[] }` — day meditations and intention prompts are never sent                                                                                  |
-| devotion           | `{ summary, duration?, howToPractice: Block[], practicePrayer?: string, prayers: PrayerText[], background: string[], guide?: Summary }`                                                                                                                                                                                     |
-| guide              | see §5.1                                                                                                                                                                                                                                                                                                                    |
-| sacrament          | `{ eyebrow, overview: string[], institution, matter, form, minister, recipient, effects: string[], preparation }`                                                                                                                                                                                                           |
-| spiritual-practice | `{ eyebrow, summary, facts: [{ label, value }], howToPractice: Block[], prayers: PrayerText[], background: string[] }`                                                                                                                                                                                                      |
-| church-document    | `{ documentType, documentTypeLabel, issuedBy, issued: { date, label }, excerpt?: string[], keyThemes: string[], fullTextUrl }`                                                                                                                                                                                              |
-| liturgical         | `{ kind, kindLabel, rank?, season?, date?: { month, day, label }, movable, body: string[], saints: Summary[], readings: string[] }`                                                                                                                                                                                         |
-| rite               | `{ family?, familyLabel?, entryKind?, region?, faithful?, history: string[], background: string[] }`                                                                                                                                                                                                                        |
-| parish             | §6.2                                                                                                                                                                                                                                                                                                                        |
+```jsonc
+{
+  "eyebrow": "Bishop · Doctor of the Church", // the small line over the title, or null
+  "lede": "…", // the summary under the title when no section repeats it, or null
+  "facts": [
+    {
+      "label": "Feast day",
+      "value": "January 28",
+      "valueLang": "en",
+      "links": [
+        /* optional related items */
+      ],
+    },
+  ],
+  "sections": [
+    {
+      "id": "background",
+      "heading": null,
+      "headingLang": "en",
+      "content": {
+        "kind": "blocks",
+        "blocks": [
+          /* §3.4 */
+        ],
+      },
+    },
+  ],
+}
+```
 
-`Block` = `{ kind: "text", text, mentions } | { kind: "spoken", lines: string[] }` — spoken
-blocks are words the reader says (set as prayer); text blocks are instructions.
+`content.kind` is one of:
+
+| kind          | shape                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                             |
+| `list`        | `{ items: string[], ordered: boolean }`                                                                  |
+| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                         |
+| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong? }] }`: accordions (novena days)                   |
+| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order) |
+
+Fact labels and headings are in the reader's language where the dictionaries have them
+(`headingLang` says which); fact values are the stored record's words (English today).
+
+| `type`               | Sections (in order) and extra fields                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prayer`             | Not the shared shape: `{ prayerType, isLitany, category, categoryLabel, prayer: PrayerText (each variant also has mentions), namedPrayers: PrayerText[] }`. The page is the title then the prayer; nothing else is shown.                                           |
+| `saint`              | `biography`, `background` (unheaded). Facts: patronage, feast day, born, died. Extra: `name`, `status` (`saint \| blessed \| venerable \| servant-of-god`), `feastDay: { month, day } \| null`, `patronages[]`. No canonization row; no "fuller biography" pointer. |
+| `pope`               | `background`. Facts: pontificate and the rest of the pope's page.                                                                                                                                                                                                   |
+| `doctor`             | `background`. Eyebrow: the role with "Doctor of the Church". `related`: the saint's page.                                                                                                                                                                           |
+| `rite`               | `history`, `background`. Facts: family, region, faithful.                                                                                                                                                                                                           |
+| `sacrament`          | `theologicalOverview`, `institution`, `matterAndForm` (pairs: matter, form), `minister`, `recipient`, `effects`, `preparation`. Eyebrow: the Catechism's group.                                                                                                     |
+| `marian-title`       | `origin`, `theologicalSignificance`, `iconographyNotes` ("Iconography"). Facts include the linked apparition. Extra: `prayers` (unordered).                                                                                                                         |
+| `apparition`         | `background`, `messageHighlights`. Facts: status, place, year, feast, visionaries, "Under the title". Extra: `visionaries[]`, `approvedStatus`.                                                                                                                     |
+| `novena`             | `purpose`, `intentions`, `days` (disclosures, each with `prayAlong: { kind: "novena", slug, day }`), `background`. Facts: begins / ends. Extra: `prayers`. Day meditations and intention prompts are never sent.                                                    |
+| `devotion`           | `howToPractice` / `practiceInstructions` ("How to practice"), `practiceText` ("Prayer", spoken), `background`. Facts: duration. Extra: `prayers`, `guide` (the step-by-step guide link, or null).                                                                   |
+| `guide`              | See §5.1.                                                                                                                                                                                                                                                           |
+| `spiritual-practice` | `instructions` ("How to practice"), `background`. Facts: tradition, duration, when. Extra: `prayers`.                                                                                                                                                               |
+| `church-document`    | `bodyExcerpt` (when readable), `keyThemes`. Facts: date, type, issued by. Extra: `documentType`, `fullTextUrl` (the official text; a button that leaves the app).                                                                                                   |
+| `liturgical`         | `body` (steps when the text is an order of service), `associatedReadings` ("Readings"). Facts: rank, date, season, related saints. Extra: `kind`, `sequenceLead`.                                                                                                   |
+| `parish`             | §6.2.                                                                                                                                                                                                                                                               |
 
 ### 5.1 Guides
 
 ```jsonc
 {
-  "kind": "rosary", "eyebrow": "Rosary",
-  "summary": "…", "intro": [Block], "whatYouNeed": ["A rosary"], "whenToPray": [Block],
-  "durationMinutes": 20, "stepCount": 7,
-  "sections": [                          // the page's structure, in order; anchors match the website
-    { "id": "guide-steps", "title": "Steps" },
-    { "id": "guide-tips", "title": "Tips" },
-    { "id": "guide-mysteries", "title": "The Mysteries" },
-    { "id": "guide-prayers", "title": "Prayers of this guide" }
+  "kind": "rosary",
+  "eyebrow": "Rosary",
+  "lede": "Pray the Rosary step by step.",
+  "stepCount": 7,
+  "durationMinutes": 20,
+  "durationLabel": "About 20 minutes",
+  "sections": [
+    { "id": "guide-intro", "heading": null, "content": { "kind": "blocks" } },
+    { "id": "guide-what-you-need", "heading": "What you need", "content": { "kind": "list" } },
+    { "id": "guide-when", "heading": "When to pray it", "content": { "kind": "blocks" } },
+    { "id": "guide-steps", "heading": "Steps", "content": { "kind": "steps" } },
+    { "id": "guide-tips", "heading": "Tips", "content": { "kind": "list" } },
   ],
-  "steps": [ { "order": 1, "title": "…", "body": [Block], "substeps": [ { "label": "1", "text": "…" } ] } ],
-  "tips": ["…"],
-  "rosary": {                            // only for Rosary guides
-    "todaySet": "glorious",              // by the reader's weekday (pass tz) ; the app may recompute
-    "sets": [ { "key": "joyful", "name": "The Joyful Mysteries", "days": "Monday and Saturday",
-                "mysteries": [ { "number": 1, "name": "The Annunciation", "scripture": "Luke 1:26-38", "fruit": "Humility" } ],
-                "prayAlong": { "kind": "guide", "slug": "how-to-pray-the-rosary", "set": "joyful" } } ]
+  "outline": [
+    // the page's structure, for compact "jump to" links near the top
+    { "id": "guide-steps", "title": "Steps" },
+    { "id": "guide-mysteries", "title": "The Mysteries" },
+    { "id": "guide-prayers", "title": "Prayers of this guide" },
+  ],
+  "rosary": {
+    // only for Rosary guides
+    "todaySet": "glorious", // by `weekday`
+    "lang": "en",
+    "sets": [
+      {
+        "key": "joyful",
+        "name": "The Joyful Mysteries",
+        "days": "Monday and Saturday",
+        "mysteries": [
+          {
+            "number": 1,
+            "name": "The Annunciation",
+            "scripture": "Luke 1:26-38",
+            "fruit": "Humility",
+          },
+        ],
+        "prayAlong": { "kind": "guide", "slug": "how-to-pray-the-rosary", "set": "joyful" },
+      },
+    ],
   },
-  "prayers": [ PrayerText ],             // "Prayers of this guide", each an accordion, in the order prayed
-  "prayersOrdered": true
+  "prayers": [
+    /* PrayerText: "Prayers of this guide", each an accordion, in the order prayed */
+  ],
+  "prayersOrdered": true,
+  "prayersHeading": "Prayers of this guide",
 }
 ```
 
-`steps` are open (not accordions); each prayer in `prayers` is an accordion; a prayer named
-in a step opens in place via `mentions`.
+Steps are open, not accordions; a prayer a step names opens in place through `mentions`. A
+Rosary guide's `prayAlong` names today's set; other guides pray their prayers in order.
 
 ---
 
 ## 6. Parishes (one presenter)
 
-Every parish payload in the API — list rows, near-me rows, search rows, detail, favorites,
-offline — passes through ONE server presenter (`presentParish`). Fields a later
-verification step withholds disappear from every endpoint at once.
+Every parish that leaves the server through the API (list rows, near-me rows, search rows,
+detail, offline; favorites in part 2) passes through ONE presenter, `presentParish`
+(`src/lib/api-v1/present/parish.ts`). A field the parish verification lane withholds
+disappears from every endpoint by changing that one file.
 
 ### 6.1 Parish summary
 
@@ -569,15 +822,15 @@ verification step withholds disappear from every endpoint at once.
   "id": "…",
   "type": "parish",
   "slug": "…",
-  "title": "Blessed Trinity Catholic Church",
-  "titleOriginal": null,
-  "designation": "parish",
-  "designationLabel": "Parish",
-  "place": "Jacksonville, Florida",
-  "country": "United States",
-  "countryCode": "US",
-  "url": "…",
-  "location": { "lat": 30.28, "lon": -81.56 },
+  "title": "Myeongdong Daeseongdang", // transliterated where the script is not the reader's
+  "titleOriginal": "명동대성당", // the name as written, or null
+  "designation": "cathedral",
+  "designationLabel": "Cathedral",
+  "place": "Seoul",
+  "country": "South Korea", // in the reader's language
+  "countryCode": "KR",
+  "url": "https://etviafidei.com/parishes/…",
+  "location": { "lat": 37.5633, "lon": 126.9873 }, // or null
 }
 ```
 
@@ -585,23 +838,30 @@ verification step withholds disappear from every endpoint at once.
 
 ```jsonc
 {
-  "name": "…", "nameOriginal": null, "nameLang": "en",
-  "designation": "parish", "designationLabel": "Parish",
+  "name": "Blessed Trinity Catholic Church",
+  "nameOriginal": null,
+  "nameLang": null, // set when the name is in a script with its own language (ko, ja, zh, …)
+  "designation": "parish",
+  "designationLabel": "Parish",
   "addressLines": ["10472 Beach Boulevard", "Jacksonville, Florida 32246", "United States"],
-  "addressLang": "en",
-  "location": { "lat": …, "lon": … } ,
-  "directions": { "query": "…", "appleMapsUrl": "https://maps.apple.com/?…", "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=…" },
-  "diocese": "…",
-  "phone": "…", "website": "https://…",
-  "massTimes": "…", "confessionTimes": "…",
-  "attribution": { "text": "Map data © OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright" }
+  "addressLang": null,
+  "location": { "lat": 30.2869, "lon": -81.5389 },
+  "directions": {
+    "query": "30.2869,-81.5389", // coordinates first, the address when there are none
+    "appleMapsUrl": "https://maps.apple.com/?ll=30.2869,-81.5389&q=…",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=…",
+  },
+  "attribution": {
+    "text": "Map data © OpenStreetMap contributors",
+    "url": "https://www.openstreetmap.org/copyright",
+  },
 }
 ```
 
-Today the website shows name, designation, address and directions only; the API returns the
-same set (phone, website, diocese and times are withheld until each is confirmed against an
-official source; they will appear without a version change when the parishes lane confirms
-them). `attribution` is present on every parish that came from OpenStreetMap.
+The API shows what the website's parish page shows. Phone, website, diocese and Mass /
+confession times are not sent until each is confirmed against an official source (they will
+be added, additively, by the parishes lane). `attribution` is present on every parish that
+came from OpenStreetMap and must be shown.
 
 ---
 

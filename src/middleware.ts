@@ -222,7 +222,12 @@ export function middleware(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set(REQUEST_ID_HEADER, requestId);
-  ensureDeviceCredentialCookie(req, res);
+  // The app API (/api/v1) is cookie-free: its answers are cacheable and shared, so a
+  // Set-Cookie there could hand one browser's device credential to another, and the
+  // apps never send cookies back. Device credentials stay with the website.
+  if (!pathname.startsWith("/api/v1/") && pathname !== "/api/v1") {
+    ensureDeviceCredentialCookie(req, res);
+  }
 
   res.headers.set("Content-Security-Policy", csp);
   res.headers.set("X-Frame-Options", "DENY");

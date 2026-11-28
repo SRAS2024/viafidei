@@ -5,7 +5,7 @@ import {
   ok,
   parseWith,
   queryObject,
-  v1Route,
+  v1RouteWith,
   zPage,
   zPageSize,
   zQuery,
@@ -25,7 +25,7 @@ const QUERY = z.object({
 });
 
 /** One section's items, with the website's filter, search and order (docs/api-v1.md §4.2). */
-export const GET = v1Route<{ section: string }>(
+export const GET = v1RouteWith<{ section: string }>(
   { policy: "apiRead", cache: "content" },
   async ({ url, locale }, { section }) => {
     if (!isSectionKey(section)) throw notFound("No section has this key.");

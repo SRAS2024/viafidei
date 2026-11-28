@@ -167,7 +167,7 @@ type Handler<P> = (ctx: V1Context, params: P) => Promise<V1Ok>;
  * Wrap a v1 handler: rate limit, language, ETag / 304, Cache-Control, Vary and
  * Content-Language, and the shared error body. Never leaks an exception's text.
  */
-export function v1Route<P = Record<string, never>>(options: V1RouteOptions, handler: Handler<P>) {
+function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
   return async (req: NextRequest, segment?: { params: Promise<P> }): Promise<Response> => {
     const url = new URL(req.url);
     const ip = getClientIpOrNull(req);
@@ -214,6 +214,19 @@ export function v1Route<P = Record<string, never>>(options: V1RouteOptions, hand
       return errorResponse(new V1Error("server_error", "Something went wrong."), limitHeaders);
     }
   };
+}
+
+/** A v1 route with no path parameters (Next wants a one-argument handler there). */
+export function v1Route(options: V1RouteOptions, handler: Handler<Record<string, never>>) {
+  const run = v1Core(options, handler);
+  return (req: NextRequest): Promise<Response> => run(req);
+}
+
+/** A v1 route with path parameters (`[slug]`, `[type]`, …). */
+export function v1RouteWith<P>(options: V1RouteOptions, handler: Handler<P>) {
+  const run = v1Core(options, handler);
+  return (req: NextRequest, segment: { params: Promise<P> }): Promise<Response> =>
+    run(req, segment);
 }
 
 /** Shared zod pieces. */
