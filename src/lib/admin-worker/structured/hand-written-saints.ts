@@ -25,7 +25,7 @@ export const BLESSED_FRANCISZKA_SIEDLISKA: HandWrittenSaint = {
   canonicalName: "Franciszka Siedliska",
   subtitle: "Blessed · Religious founder · Feast November 21",
   biography:
-    'Franciszka Siedliska was born on 12 November 1842 at Roszkowa Wola, near Warsaw, into a wealthy Polish noble family. In 1873 she travelled to Rome to ask the blessing of Pope Pius IX, and there, in 1875, she founded the Congregation of the Sisters of the Holy Family of Nazareth; her name in religion is Mary of Jesus the Good Shepherd. She gave her sisters the hidden life of the Holy Family at Nazareth as their model and "Thy will be done" as their motto, and sent them to serve families, children without religious upbringing, the poor, the sick and the elderly. In 1885 she and eleven sisters went to Chicago to serve Polish immigrant children and families. She died in Rome on 21 November 1902, the feast of the Presentation of Mary. Pope John Paul II beatified her in Rome on 23 April 1989.',
+    'Franciszka Siedliska was born on 12 November 1842 at Roszkowa Wola, near Warsaw, into a wealthy Polish noble family. In 1873 she travelled to Rome to ask the blessing of Pope Pius IX, and there, in 1875, she founded the Congregation of the Sisters of the Holy Family of Nazareth; her name in religion is Mary of Jesus the Good Shepherd. She gave her sisters the hidden life of the Holy Family at Nazareth as their model and "Thy will be done" as their motto, and sent them to serve families, children without religious upbringing, the poor, the sick and the elderly. In 1885 she and a group of her sisters went to Chicago to serve Polish immigrant children and families. She died in Rome on 21 November 1902, the feast of the Presentation of Mary. Pope John Paul II beatified her in Rome on 23 April 1989.',
   citations: [
     // The beatification, 23 April 1989, and her name in religion (homily of that day).
     "https://www.vatican.va/content/john-paul-ii/it/homilies/1989/documents/hf_jp-ii_hom_19890423_cinque-beati.html",
@@ -38,7 +38,8 @@ export const BLESSED_FRANCISZKA_SIEDLISKA: HandWrittenSaint = {
     "https://www.nazarethfamily.org/?page_id=1164",
     // Her congregation: born 12 November 1842 at Roszkowa Wola near Warsaw.
     "https://nazarethfamily.org/?p=9803",
-    // Her congregation (US province): to Chicago in 1885 with eleven sisters.
+    // Her congregation (US province): to Chicago in 1885 with a group of sisters. The number is
+    // left out: this page says 11 and Holy Family University (below) says ten.
     "https://nazarethcsfn.org/about-us/history",
     // Holy Family University (sponsored by her congregation): died in Rome on 21 November
     // 1902, the feast of the Presentation; the motto "Thy will be done".

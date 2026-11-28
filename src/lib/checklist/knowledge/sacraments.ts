@@ -192,6 +192,6 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ["CCC 1601-1666"],
     // CIC 1063, 1067, 1108 §1 and §3 (De concordia inter Codices, 2016), 1127 §2; CCEO 828;
     // CCC 1623. Six months: the preparing-for-marriage guide (knowledge/guides/sacraments-2.ts).
-    "Contact the parish's marriage preparation staff, or the priest or deacon who prepares couples, well in advance and before you set a date: many dioceses ask for at least six months. The parish explains the preparation and the documents the diocese requires, such as a recent baptismal certificate. A Catholic marries before a priest or deacon unless the bishop has dispensed from this; in the Eastern Catholic Churches, and whenever one party is Eastern, a priest must assist and bless the marriage.",
+    "Contact the parish's marriage preparation staff, or the priest or deacon who prepares couples, well in advance and before you set a date: many dioceses ask for at least six months. The parish explains the preparation and the documents the diocese requires, such as a recent baptismal certificate. A Catholic marries before a priest or deacon, though for a marriage with a non-Catholic the bishop can dispense from this for a serious reason; in the Eastern Catholic Churches, and whenever one party is Eastern, a priest must assist and bless the marriage.",
   ),
 ];

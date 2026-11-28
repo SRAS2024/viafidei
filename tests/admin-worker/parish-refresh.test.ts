@@ -259,6 +259,50 @@ describe("runParishAddressMaintenance", () => {
     ]);
   });
 
+  describe("a verified parish with an earlier duplicate", () => {
+    const VERIFIED = "blessed-trinity-catholic-church-jacksonville";
+    const keeper = {
+      id: "z1",
+      slug: "a",
+      title: "Keeper",
+      addressKey: KEY,
+      latitude: 41.89,
+      longitude: 12.4825,
+    };
+    const verifiedRow = (stamped: boolean) => ({
+      id: "z2",
+      slug: VERIFIED,
+      title: "Blessed Trinity Catholic Church",
+      latitude: 41.8899,
+      longitude: 12.4824,
+      addressKey: stamped ? KEY : null,
+      payload: { address: "1 Main St", city: "X", ...(stamped ? { addressKey: KEY } : {}) },
+    });
+
+    it("is left untouched once its key is stamped, lap after lap", async () => {
+      const { prisma, updates } = makePrisma([verifiedRow(true)], [keeper]);
+
+      for (let lap = 0; lap < 2; lap += 1) {
+        const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
+        expect(out.keyed).toBe(0);
+        expect(out.duplicatesRemoved).toBe(0);
+      }
+      expect(updates).toEqual([]);
+    });
+
+    it("has its key stamped but is never unpublished", async () => {
+      const { prisma, updates } = makePrisma([verifiedRow(false)], [keeper]);
+
+      const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
+
+      expect(out.keyed).toBe(1);
+      expect(out.duplicatesRemoved).toBe(0);
+      expect(updates).toHaveLength(1);
+      expect(updates[0]?.data).not.toHaveProperty("isPublished");
+      expect(updates[0]?.data.addressKey).toBe(KEY);
+    });
+  });
+
   it("keeps a same-key parish that is 3 km from the earlier one", async () => {
     const { prisma, updates } = makePrisma(
       [
