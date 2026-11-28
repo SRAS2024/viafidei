@@ -125,24 +125,18 @@ describe("submitSupportRequest", () => {
       number: "42",
     });
     expect(table.size).toBe(0);
-    const body = JSON.parse(calls[0]!.body);
-    expect(Object.keys(body).sort()).toEqual(
-      [
-        "channel",
-        "email",
-        "externalAccountId",
-        "locale",
-        "message",
-        "name",
-        "nonce",
-        "sentAt",
-        "subject",
-        "visitorIp",
-      ].sort(),
-    );
-    expect(body.nonce).toBe(calls[0]!.headers["webhook-id"]);
-    expect(body.externalAccountId).toBe("user-1");
-    expect(body.visitorIp).toBe("203.0.113.9");
+    // Help's strict body: exactly these keys (the full JSON is pinned in contract.test.ts).
+    expect(JSON.parse(calls[0]!.body)).toEqual({
+      v: 1,
+      channel: "site",
+      name: "Emma Dawson",
+      email: "emma@example.com",
+      subject: "A question",
+      message: "Where is the Rosary?",
+      locale: "en",
+      member: { id: "user-1" },
+      client: { ip: "203.0.113.9", userAgent: null },
+    });
   });
 
   it("keeps the request, encrypted, when the desk is down, and says it was received", async () => {
@@ -240,7 +234,7 @@ describe("eraseSupportConversations", () => {
       outcome: "erased",
     });
     expect(calls[0]!.url).toBe("https://desk.test/t/erase");
-    expect(JSON.parse(calls[0]!.body)).toMatchObject({ externalAccountId: "user-1" });
+    expect(JSON.parse(calls[0]!.body)).toEqual({ v: 1, member: { id: "user-1" } });
     expect([...table.values()].map((r) => r.userId)).toEqual(["someone-else"]);
   });
 

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { recordError } from "@/lib/data/error-log";
@@ -33,27 +34,44 @@ export type TicketInput = {
   locale: string;
   userId: string | null;
   visitorIp: string | null;
+  /** The visitor's browser or app as it named itself, for the desk's abuse checks. */
+  userAgent?: string | null;
   channel: SupportChannel;
 };
 
-/** The ticket body exactly as the desk receives it (see the contract in ./desk). */
-export function ticketBody(input: TicketInput, nonce: string, sentAt: Date): string {
+/** Help refuses an address that is not one; an unusable value goes as null. */
+function deskIp(ip: string | null): string | null {
+  return ip && ip.length <= 45 && isIP(ip) !== 0 ? ip : null;
+}
+
+function deskUserAgent(userAgent: string | null | undefined): string | null {
+  const value = userAgent?.trim();
+  return value ? value.slice(0, 512) : null;
+}
+
+/**
+ * The ticket body exactly as the desk receives it. Help's schema is strict (an unknown
+ * key is refused), so these keys and no others: see the contract in docs/support.md,
+ * pinned by tests/support/contract.test.ts here and by the same JSON in Help's
+ * tests/support-viafidei-contract.test.ts. Change both together.
+ */
+export function ticketBody(input: TicketInput): string {
   return JSON.stringify({
+    v: 1,
+    channel: input.channel,
     name: input.name,
     email: input.email,
     subject: input.subject,
     message: input.message,
     locale: input.locale,
-    externalAccountId: input.userId,
-    visitorIp: input.visitorIp,
-    channel: input.channel,
-    sentAt: sentAt.toISOString(),
-    nonce,
+    member: input.userId ? { id: input.userId } : null,
+    client: { ip: deskIp(input.visitorIp), userAgent: deskUserAgent(input.userAgent) },
   });
 }
 
-export function eraseBody(userId: string, nonce: string, sentAt: Date): string {
-  return JSON.stringify({ externalAccountId: userId, sentAt: sentAt.toISOString(), nonce });
+/** The erase body exactly as the desk receives it (strict, like the ticket body). */
+export function eraseBody(userId: string): string {
+  return JSON.stringify({ v: 1, member: { id: userId } });
 }
 
 /** Wait before the attempt after `attempts` failures: 1, 2, 4 … minutes, at most an hour. */
@@ -109,9 +127,8 @@ export async function submitSupportRequest(
   input: TicketInput,
   options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
 ): Promise<SubmitResult> {
-  const now = options.now ?? new Date();
   const id = crypto.randomUUID();
-  const body = ticketBody(input, id, now);
+  const body = ticketBody(input);
   try {
     await store("ticket", id, body, input.userId);
   } catch (error) {
@@ -167,9 +184,8 @@ export async function eraseSupportConversations(
   userId: string,
   options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
 ): Promise<{ outcome: "erased" | "queued" | "failed"; erased?: number }> {
-  const now = options.now ?? new Date();
   const id = crypto.randomUUID();
-  const body = eraseBody(userId, id, now);
+  const body = eraseBody(userId);
   try {
     await prisma.supportOutbox.deleteMany({ where: { userId, kind: "ticket" } });
     await store("erase", id, body, userId);

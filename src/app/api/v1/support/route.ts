@@ -19,14 +19,14 @@ export const dynamic = "force-dynamic";
  *   { "name", "email", "subject", "message", "locale"?, "channel": "ios" | "android" }
  *
  * A signed-in member's name, address and language come from the account and the typed
- * ones are ignored. Without a token the request is a visitor's, under a visitor's
- * limits. A token that is not (or no longer) valid is refused with 401, so the app can
- * sign in again rather than send as somebody else. Cookies are never read here, so no
- * other site can send a request in a member's name.
+ * ones are ignored. Without a token, or with one that is not (or no longer) valid, the
+ * request is a visitor's, under a visitor's limits, and the reply goes to the address
+ * typed. Cookies are never read here, so no other site can send a request in a
+ * member's name.
  *
  * Answers (JSON): 201 { ok: true, outcome: "filed", number } · 202 { ok: true,
  * outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false, outcome:
- * "invalid", field } · 401 { ok: false, outcome: "unauthorized" } · 413 · 429 { ok:
+ * "invalid", field } · 413 · 429 { ok:
  * false, outcome: "rate" | "busy" } · 503 { ok: false, outcome: "server" }.
  */
 
@@ -39,13 +39,13 @@ function json(body: Record<string, unknown>, status: number) {
 export async function POST(req: NextRequest) {
   const requestId = req.headers.get(REQUEST_ID_HEADER) ?? undefined;
 
+  // A token that resolves to a member sends as that member. Any other request, a token
+  // that is not (or no longer) valid included, is a visitor's, under a visitor's limits:
+  // a support request must never fail because an app was signed in, and the reply goes
+  // to the address typed, so nothing is sent as somebody else.
   const auth = req.headers.get("authorization");
-  let member = null;
-  if (auth) {
-    const match = /^Bearer\s+(\S{16,512})$/i.exec(auth.trim());
-    member = match ? await memberFromBearer(match[1]!) : null;
-    if (!member) return json({ ok: false, outcome: "unauthorized" }, 401);
-  }
+  const match = auth ? /^Bearer\s+(\S{16,512})$/i.exec(auth.trim()) : null;
+  const member = match ? await memberFromBearer(match[1]!) : null;
 
   let text: string;
   try {
@@ -77,6 +77,7 @@ export async function POST(req: NextRequest) {
       member,
       ip: getClientIp(req),
       visitorIp: getClientIpOrNull(req),
+      userAgent: req.headers.get("user-agent"),
       channel,
       locale,
       requestId,

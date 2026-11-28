@@ -40,9 +40,10 @@ function answer(req: NextRequest, result: SupportAnswer): Response {
     };
     if (result.number) body.number = result.number;
     if (result.field) body.field = result.field;
-    // A copy of the form turned away by its guards gets a fresh note, so the
-    // reader's next press is a new copy.
-    if (result.outcome === "retry") body.formToken = issueSupportFormToken();
+    // Every answer but success carries a fresh note: the old one may already be spent
+    // (the allowance takes it before the limits and the desk answer), so the reader's
+    // next press, after fixing a field or waiting, is a new copy and never "retry".
+    if (!body.ok) body.formToken = issueSupportFormToken();
     return NextResponse.json(body, {
       status: statusFor(result.outcome),
       headers: { "Cache-Control": "no-store" },
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
       member: await memberFromSession(),
       ip: getClientIp(req),
       visitorIp: getClientIpOrNull(req),
+      userAgent: req.headers.get("user-agent"),
       channel: "site",
       locale: await getLocale(),
       formNonce: check.nonce,

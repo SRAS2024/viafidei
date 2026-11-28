@@ -9,6 +9,7 @@ import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
+import { eraseSupportConversations } from "@/lib/support/outbox";
 
 const deleteSchema = z.object({
   // The admin re-types their password in the confirmation dialog. This
@@ -116,6 +117,18 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       message,
     });
     return jsonError("server_error");
+  }
+
+  // Their support conversations at Averentium's desk go too, and their requests still
+  // waiting to be sent are withdrawn. Never throws; when the desk cannot be reached the
+  // erase waits in the support outbox and is retried.
+  const support = await eraseSupportConversations(target.id);
+  if (support.outcome !== "erased") {
+    logger.warn("admin.user_account.support_erase_pending", {
+      targetUserId: target.id,
+      requestId,
+      outcome: support.outcome,
+    });
   }
 
   await writeAudit({

@@ -105,7 +105,8 @@ export async function readDeskAnswer(response: Response): Promise<DeskAnswer> {
   }
   const status = response.status;
   if (status >= 200 && status < 300) {
-    const erased = typeof json.erased === "number" ? json.erased : undefined;
+    // The erase answers { ok, deleted: <count> }.
+    const erased = typeof json.deleted === "number" ? json.deleted : undefined;
     return { kind: "accepted", number: numberFrom(json.number), erased };
   }
   if (status === 400) {

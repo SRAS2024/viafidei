@@ -90,6 +90,14 @@ describe("the desk's answers", () => {
     });
   });
 
+  it("reads how many conversations an erase deleted", async () => {
+    expect(await readDeskAnswer(reply(200, { ok: true, deleted: 3 }))).toEqual({
+      kind: "accepted",
+      number: null,
+      erased: 3,
+    });
+  });
+
   it("tells a field it will never take from a limit and from a failure", async () => {
     expect(
       await readDeskAnswer(reply(400, { ok: false, error: "invalid", field: "email" })),

@@ -5,6 +5,7 @@ const requireAdminMock = vi.fn();
 const verifyAdminCredentialsMock = vi.fn();
 const rateLimitMock = vi.fn();
 const writeAuditMock = vi.fn();
+const eraseSupportMock = vi.fn();
 
 vi.mock("@/lib/auth/admin", () => ({
   requireAdmin: (...args: unknown[]) => requireAdminMock(...args),
@@ -40,6 +41,10 @@ vi.mock("@/lib/security/security-events", () => ({
   reportSuspiciousActivity: vi.fn(),
 }));
 
+vi.mock("@/lib/support/outbox", () => ({
+  eraseSupportConversations: (...args: unknown[]) => eraseSupportMock(...args),
+}));
+
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
@@ -51,6 +56,8 @@ beforeEach(() => {
   verifyAdminCredentialsMock.mockReset();
   rateLimitMock.mockReset();
   writeAuditMock.mockReset();
+  eraseSupportMock.mockReset();
+  eraseSupportMock.mockResolvedValue({ outcome: "erased", erased: 0 });
   rateLimitMock.mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 });
   requireAdminMock.mockResolvedValue({ username: "admin", signedInAt: Date.now() });
   verifyAdminCredentialsMock.mockReturnValue(true);
@@ -127,6 +134,7 @@ describe("DELETE /api/admin/users/[id]", () => {
     expect(body.message).toBe("cannot_delete_admin");
     const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
     expect(userMock.delete).not.toHaveBeenCalled();
+    expect(eraseSupportMock).not.toHaveBeenCalled();
   });
 
   it("deletes the user and writes an audit log entry on success", async () => {
@@ -146,6 +154,11 @@ describe("DELETE /api/admin/users/[id]", () => {
     expect(body).toEqual({ ok: true, deleted: true, id: "u1" });
 
     expect(userMock.delete).toHaveBeenCalledWith({ where: { id: "u1" } });
+    // Their support conversations at Averentium's desk are erased, after the delete.
+    expect(eraseSupportMock).toHaveBeenCalledWith("u1");
+    expect(userMock.delete.mock.invocationCallOrder[0]!).toBeLessThan(
+      eraseSupportMock.mock.invocationCallOrder[0]!,
+    );
     expect(writeAuditMock).toHaveBeenCalledTimes(1);
     const auditArg = writeAuditMock.mock.calls[0][0] as {
       action: string;
@@ -159,6 +172,37 @@ describe("DELETE /api/admin/users/[id]", () => {
     expect(auditArg.previousValue.email).toBe("u@example.com");
     expect(auditArg.previousValue.firstName).toBe("Maria");
     expect(auditArg.previousValue.lastName).toBe("Goretti");
+  });
+
+  it("still deletes when the support erase has to wait for the desk", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: "u2",
+      email: "v@example.com",
+      firstName: "Pier",
+      lastName: "Frassati",
+      role: "USER",
+    });
+    const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
+    userMock.delete.mockResolvedValue({});
+    eraseSupportMock.mockResolvedValue({ outcome: "queued" });
+    const res = await callDelete("u2", { password: "right" });
+    expect(res.status).toBe(200);
+    expect(eraseSupportMock).toHaveBeenCalledWith("u2");
+  });
+
+  it("does not erase support conversations when the delete fails", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: "u3",
+      email: "w@example.com",
+      firstName: "Clare",
+      lastName: "Assisi",
+      role: "USER",
+    });
+    const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
+    userMock.delete.mockRejectedValue(new Error("db down"));
+    const res = await callDelete("u3", { password: "right" });
+    expect(res.status).toBe(500);
+    expect(eraseSupportMock).not.toHaveBeenCalled();
   });
 
   it("returns 429 when the rate limiter rejects", async () => {

@@ -108,6 +108,8 @@ export async function processSupportRequest(input: {
   ip: string;
   /** The same, as it goes to the desk: null when it cannot be told. */
   visitorIp: string | null;
+  /** The browser's or app's User-Agent, passed to the desk for its abuse checks. */
+  userAgent?: string | null;
   channel: SupportChannel;
   locale: Locale;
   formNonce?: string | null;
@@ -140,6 +142,7 @@ export async function processSupportRequest(input: {
     locale,
     userId: member?.id ?? null,
     visitorIp: input.visitorIp,
+    userAgent: input.userAgent ?? null,
     channel: input.channel,
   });
   return answerFrom(result);

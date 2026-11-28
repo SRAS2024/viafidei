@@ -9,7 +9,7 @@ server. A browser or an app never talks to the desk.
 | Door                                  | Who                      | Guards                                                                                                                                                         |
 | ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/support` page → `POST /api/support` | the website              | Origin/Referer (CSRF), trap field `homepage`, signed form-time note (`support-form` key, 5 s minimum, 24 h maximum, spent once), script proof, then the limits |
-| `POST /api/v1/support` (JSON)         | the iOS and Android apps | optional `Authorization: Bearer` (a member; an invalid token is 401), 32 KB body, then the limits                                                              |
+| `POST /api/v1/support` (JSON)         | the iOS and Android apps | optional `Authorization: Bearer` (a member; a token it cannot resolve is a visitor), 32 KB body, then the limits                                               |
 
 Limits (`RATE_POLICIES`): 5 an hour per connection (per account for a member), 5 an hour
 per address (keyed by an HMAC, never the address), 200 a day for the whole site, one per
@@ -27,9 +27,10 @@ sent again by the web server's own minute timer (`outbox-timer.ts`, started in
 minutes, always with the same `webhook-id` and the same bytes. After 30 days a row is
 given up, deleted, and reported in the error log (no content in the report).
 
-Account deletion calls `eraseSupportConversations(userId)`: it withdraws the member's
-waiting requests here and asks the desk to erase the member's tickets (queued like a
-request when the desk is unreachable).
+Account deletion (`DELETE /api/admin/users/:id`, after the user row is gone; any future
+self-service deletion must do the same) calls `eraseSupportConversations(userId)`: it
+withdraws the member's waiting requests here and asks the desk to erase the member's
+tickets (queued like a request when the desk is unreachable). It never throws.
 
 ## The signed call (contract with Help's `POST /api/support/viafidei`)
 
@@ -42,11 +43,18 @@ nonce, a UUID, the same on every retry), `webhook-timestamp` (unix seconds of th
 attempt), `webhook-signature: v1,<base64 HMAC-SHA256(key, "<id>.<timestamp>.<raw body>")>`
 where key is the base64-decoded part after `whsec_`.
 
-Ticket body: `{ name, email, subject, message, locale, externalAccountId|null,
-visitorIp|null, channel: "site"|"ios"|"android", sentAt (ISO), nonce (= webhook-id) }`.
-Erase body: `{ externalAccountId, sentAt, nonce }`.
+Bodies are Help's documented shape (`viaFideiRequestSchema` / `viaFideiEraseSchema` in
+Help's `web/src/lib/support/partner/viafidei.ts`). Both are STRICT: an unknown or
+missing key is refused with 400 and the request is lost, so send exactly these keys.
 
-Answers: 2xx `{ ok: true, number }` (a retry of a filed id answers the same number; the
-erase answers `{ ok: true, erased }`) · 400 `{ error: "invalid", field }` (dropped) ·
-429 (the person is told to try later; from the outbox, retried) · anything else,
-including 401, 404, 409, 5xx, a network failure or a 10 s timeout: retried.
+Ticket body: `{ v: 1, channel: "site"|"ios"|"android", name, email, subject, message,
+locale, member: { id: <User.id> } | null, client: { ip: <IPv4/IPv6> | null, userAgent:
+<≤512 chars> | null } }` (an address Help could not parse goes as `null`).
+Erase body: `{ v: 1, member: { id: <User.id> } }`.
+The exact JSON is pinned in `tests/support/contract.test.ts` and, with the same strings,
+in Help's `web/tests/support-viafidei-contract.test.ts`; change both together.
+
+Answers: 201 `{ number }` / 200 `{ duplicate: true, number }` (a retry of a filed id
+answers the same number) · the erase answers 200 `{ deleted: <count> }` · 400
+`{ error: "invalid", field }` (dropped) · 429 (the person is told to try later; from the
+outbox, retried) · anything else, including 401, 404, 409, 5xx, a network failure or a 10 s timeout: retried.

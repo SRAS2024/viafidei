@@ -126,7 +126,28 @@ describe("POST /api/support (the Support page)", () => {
   it("names the field that is wrong", async () => {
     const res = await sitePost(siteRequest({ email: "not an address" }));
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ ok: false, outcome: "invalid", field: "email" });
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: false, outcome: "invalid", field: "email" });
+    expect(body.formToken).toMatch(/^v1\./);
+  });
+
+  it("hands out a fresh note with every refusal after the note was spent", async () => {
+    // The desk's limit, a desk refusal it cannot map, and a failure: the next press
+    // must be a new copy, never "retry".
+    for (const result of [
+      { outcome: "rate" },
+      { outcome: "invalid", field: "client" },
+      { outcome: "server" },
+    ]) {
+      submit.mockResolvedValueOnce(result);
+      const res = await sitePost(siteRequest());
+      const body = await res.json();
+      expect(body.ok).toBe(false);
+      expect(body.formToken).toMatch(/^v1\./);
+    }
+    submit.mockResolvedValueOnce({ outcome: "filed", number: "7" });
+    const filed = await (await sitePost(siteRequest())).json();
+    expect(filed.formToken).toBeUndefined();
   });
 
   it("takes a member's name, address and language from the account, never what was typed", async () => {
@@ -187,12 +208,22 @@ describe("POST /api/v1/support (the apps)", () => {
     );
   });
 
-  it("refuses a token that is not valid, rather than sending as somebody", async () => {
+  it("takes a request with a token it cannot resolve as a visitor's, never refusing it", async () => {
+    bearerMember.mockResolvedValue(null);
     const res = await appPost(
-      appRequest(FIELDS, { authorization: "Bearer abcdefghijklmnopqrstuvwxyz" }),
+      appRequest(FIELDS, {
+        authorization: "Bearer abcdefghijklmnopqrstuvwxyz",
+        "user-agent": "ViaFidei/1.0 (iPhone)",
+      }),
     );
-    expect(res.status).toBe(401);
-    expect(submit).not.toHaveBeenCalled();
+    expect(res.status).toBe(201);
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: null,
+        email: "emma@example.com",
+        userAgent: "ViaFidei/1.0 (iPhone)",
+      }),
+    );
   });
 
   it("uses the token's member when it is valid", async () => {
