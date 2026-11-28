@@ -48,8 +48,12 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
 vi.mock("@/lib/security/rate-limit", () => ({
-  RATE_POLICIES: { login: { windowMs: 900_000, max: 10 } },
+  RATE_POLICIES: {
+    login: { windowMs: 900_000, max: 10 },
+    loginAccount: { windowMs: 900_000, max: 30 },
+  },
   rateLimit: async () => ({ ok: true, remaining: 10, resetAt: 0 }),
+  privateKeyPart: (value: string) => value,
 }));
 
 const securityReports: Array<Record<string, unknown>> = [];

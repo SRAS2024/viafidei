@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route, zSlug } from "@/lib/api-v1/http";
 import { buildPlaylist } from "@/lib/api-v1/pray-along";
+import { prisma } from "@/lib/db";
+import { rateOrDefault } from "@/lib/pray-along/rate";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +17,11 @@ const QUERY = z
       .string()
       .regex(/^[a-z]{2,3}$/, "A language code such as la or el.")
       .optional(),
-    voice: z.enum(["female", "male"]).optional().default("female"),
+    voice: z.enum(["female", "male"]).optional(),
     rate: z
       .enum(["1", "1.25", "1.5"])
       .optional()
-      .default("1")
-      .transform((r) => Number(r) as 1 | 1.25 | 1.5),
+      .transform((r) => (r === undefined ? undefined : (Number(r) as 1 | 1.25 | 1.5))),
   })
   .superRefine((q, ctx) => {
     if (q.kind !== "rosary" && !q.slug) {
@@ -33,21 +34,35 @@ const QUERY = z
 
 /**
  * The pray-along playlist for the apps (docs/api-v1.md §4.11): language, voice and
- * speed as parameters, never cookies. Part 2 adds a bearer token for a member's saved
- * voice and speed.
+ * speed as parameters, never cookies. With a member's bearer token, a voice or speed the
+ * request leaves out is the member's saved one.
  */
-export const GET = v1Route({ policy: "prayAlong", cache: "none" }, async ({ url, locale }) => {
-  const query = parseWith(QUERY, queryObject(url));
-  return ok(
-    await buildPlaylist({
-      kind: query.kind,
-      slug: query.slug,
-      day: query.day,
-      set: query.set ?? null,
-      chosen: query.chosen ?? null,
-      locale,
-      voice: query.voice,
-      rate: query.rate,
-    }),
-  );
-});
+export const GET = v1Route(
+  { policy: "prayAlong", cache: "none" },
+  async ({ url, locale, auth }) => {
+    const query = parseWith(QUERY, queryObject(url));
+    const saved =
+      auth && (query.voice === undefined || query.rate === undefined)
+        ? await prisma.profile
+            .findUnique({
+              where: { userId: auth.user.id },
+              select: { audioVoice: true, audioRate: true },
+            })
+            .catch(() => null)
+        : null;
+    const voice = query.voice ?? (saved?.audioVoice === "male" ? "male" : "female");
+    const rate = query.rate ?? rateOrDefault(saved?.audioRate);
+    return ok(
+      await buildPlaylist({
+        kind: query.kind,
+        slug: query.slug,
+        day: query.day,
+        set: query.set ?? null,
+        chosen: query.chosen ?? null,
+        locale,
+        voice,
+        rate,
+      }),
+    );
+  },
+);

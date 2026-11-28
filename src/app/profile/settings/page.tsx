@@ -13,6 +13,8 @@ import { getThemeCookieValue } from "@/lib/i18n/theme-cookie";
 import { ThemeAppearancePicker } from "./ThemeAppearancePicker";
 import { RitePicker } from "./RitePicker";
 import { AudioVoicePicker } from "./AudioVoicePicker";
+import { ChangePasswordForm } from "./ChangePasswordForm";
+import { DeleteAccountForm } from "./DeleteAccountForm";
 import { getProfileForUser } from "@/lib/data/profile";
 import { voiceOrDefault } from "@/lib/pray-along/voice-choice";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
@@ -143,6 +145,45 @@ export default async function SettingsPage() {
               }}
             />
           </div>
+        </section>
+
+        {/* Account: change password, delete account (Apple 5.1.1(v), Google Play) */}
+        <section className="vf-panel" aria-labelledby="account-heading">
+          <h2 id="account-heading" className="vf-subhead">
+            {t("account.section")}
+          </h2>
+          <ChangePasswordForm
+            labels={{
+              heading: t("account.password.heading"),
+              current: t("account.password.current"),
+              newPassword: t("auth.reset.newPassword"),
+              confirm: t("auth.reset.confirmPassword"),
+              requirements: t("auth.passwordRequirements"),
+              submit: t("account.password.submit"),
+              changed: t("account.password.changed"),
+              wrongCurrent: t("account.password.wrongCurrent"),
+              weak: t("auth.weakPassword"),
+              mismatch: t("auth.mismatch"),
+              rateLimited: t("account.rateLimited"),
+              error: t("auth.forgot.error"),
+            }}
+          />
+          <hr className="vf-rule my-6" />
+          <DeleteAccountForm
+            labels={{
+              heading: t("account.delete.heading"),
+              body: t("account.delete.body"),
+              password: t("account.delete.password"),
+              submit: t("account.delete.submit"),
+              confirmTitle: t("account.delete.confirmTitle"),
+              confirmBody: t("account.delete.confirmBody"),
+              confirm: t("account.delete.confirm"),
+              cancel: t("common.cancel"),
+              wrongPassword: t("account.delete.wrongPassword"),
+              rateLimited: t("account.rateLimited"),
+              error: t("auth.forgot.error"),
+            }}
+          />
         </section>
 
         {/* Catholic rite section */}

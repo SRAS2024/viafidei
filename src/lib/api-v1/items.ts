@@ -15,7 +15,9 @@ import type { Locale } from "@/lib/i18n/locales";
 import { isRate, type Rate } from "@/lib/pray-along/rate";
 import type { Voice } from "@/lib/pray-along/voice-choice";
 
-import { notFound, V1Error } from "./http";
+import { followSlugAlias } from "@/lib/data/slug-aliases";
+
+import { notFound, V1Error, V1Moved } from "./http";
 import { buildPlaylist, type Playlist } from "./pray-along";
 import { presentItem, type ApiItemDetail, type PrayAlongTarget } from "./present/item";
 import type { ApiPrayerText } from "./present/prayer-text";
@@ -62,7 +64,19 @@ async function resolve(
 
 export async function itemByTypeAndSlug(type: ApiType, slug: string) {
   const contentType = contentTypeOf(type);
-  return resolve(await loadRow({ contentType, slug }), `${type} has this slug`);
+  const row = await loadRow({ contentType, slug });
+  if (!row || !row.isPublished) {
+    // An old slug of a live item (renamed, or a duplicate merged into it): 308 there.
+    const moved = await followSlugAlias([contentType], slug).catch(() => null);
+    if (moved) {
+      throw new V1Moved(slug, {
+        id: moved.id,
+        type: apiTypeOf(moved.contentType),
+        slug: moved.slug,
+      });
+    }
+  }
+  return resolve(row, `${type} has this slug`);
 }
 
 export async function itemById(id: string) {

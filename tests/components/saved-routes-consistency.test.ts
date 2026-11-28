@@ -49,7 +49,23 @@ function saveableKinds(): string[] {
 describe("Save button kinds match the /api/saved routes", () => {
   it("discovers the saved routes (sanity)", () => {
     expect(routeKinds).toEqual(
-      new Set(["prayers", "saints", "apparitions", "devotions", "parishes", "novenas"]),
+      new Set([
+        "prayers",
+        "saints",
+        "apparitions",
+        "devotions",
+        "parishes",
+        "novenas",
+        "guides",
+        "marian-titles",
+        "popes",
+        "doctors",
+        "sacraments",
+        "spiritual-practices",
+        "church-documents",
+        "liturgical",
+        "rites",
+      ]),
     );
   });
 

@@ -62,7 +62,7 @@ describe("favoriting a parish (real DB)", () => {
     expect(await isSaved("parish", user.id, LONG_SLUG)).toBe(false);
 
     const saved = await saveItem("parish", user.id, LONG_SLUG);
-    expect(saved).toEqual({ ok: true, created: true });
+    expect(saved).toMatchObject({ ok: true, created: true });
     expect(await isSaved("parish", user.id, LONG_SLUG)).toBe(true);
 
     // The exact call /profile/favorites makes for the Parishes filter.
@@ -72,7 +72,10 @@ describe("favoriting a parish (real DB)", () => {
     expect(listed[0]?.contentType).toBe("PARISH");
 
     // Favoriting twice is idempotent, not a duplicate row.
-    expect(await saveItem("parish", user.id, LONG_SLUG)).toEqual({ ok: true, created: false });
+    expect(await saveItem("parish", user.id, LONG_SLUG)).toMatchObject({
+      ok: true,
+      created: false,
+    });
     expect(await listSavedParishes(user.id)).toHaveLength(1);
 
     const removed = await unsaveItem("parish", user.id, LONG_SLUG);

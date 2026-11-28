@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SaveContentButton } from "@/components/profile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -71,6 +72,13 @@ export default async function LiturgyHistoryDetailPage({ params }: Props) {
         <PublishedDetail
           t={t}
           item={liturgy}
+          action={
+            <SaveContentButton
+              contentType="LITURGICAL"
+              slug={liturgy.slug}
+              contentId={liturgy.id}
+            />
+          }
           eyebrow={kind || undefined}
           showSubtitle={false}
           factItems={translateFacts(
@@ -123,6 +131,13 @@ export default async function LiturgyHistoryDetailPage({ params }: Props) {
         <PublishedDetail
           t={t}
           item={document}
+          action={
+            <SaveContentButton
+              contentType="CHURCH_DOCUMENT"
+              slug={document.slug}
+              contentId={document.id}
+            />
+          }
           showSubtitle={false}
           factItems={translateFacts(documentFactItems(document.payload), t)}
           factsInSubtitle={["Date", "Type", "Issued by"].map((label) => factLabel(label, t))}

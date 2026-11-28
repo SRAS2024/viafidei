@@ -1,8 +1,8 @@
 # Via Fidei API v1 (contract for the iOS and Android apps)
 
-Status: **contract v1.0, 2026-11-28.** Part 1 (read API, pray-along, offline) is implemented on
-branch `claude/vf-api-2026-11-28`; part 2 (auth, account, favorites, settings) is specified here
-and is built next on the same contract. Anything not written here is not promised.
+Status: **contract v1.0, 2026-11-28.** Part 1 (read API, pray-along, offline) and part 2 (§7:
+accounts, sessions, favorites, settings) are implemented on branch `claude/vf-api-2026-11-28`.
+Anything not written here is not promised.
 
 The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON routes
 (`/api/prayers`, `/api/readings`, …) are internal to the website and may change without notice.
@@ -15,8 +15,12 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 
 - HTTPS only, JSON (`application/json; charset=utf-8`), UTF-8, dates as ISO 8601
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
-- All part-1 endpoints are `GET` (and `HEAD`) and need no account.
+- All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
+  (`Content-Type: application/json`, at most 16 KB); anything else is a 400.
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
+  A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
+  public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
+  `Authorization`.
 - Unknown query parameters are ignored. A parameter with an invalid value is a 400 (§1.5),
   except `page` / `pageSize`, which are clamped.
 - Send `User-Agent: ViaFidei/<version> (<ios|android>; <os version>)` and
@@ -45,6 +49,24 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - `url` is the canonical public page (`https://etviafidei.com/prayers/hail-mary`); use it
   for Share. Universal links / App Links on that host open the app at the same item.
 - `GET /api/v1/items/by-id/{id}` resolves an id; `GET /api/v1/items/{type}/{slug}` a slug.
+- **Old slugs keep working.** When an item's slug changes (renamed, or a duplicate merged
+  into the row kept), the old slug is remembered. Asking for it answers
+  `308 Permanent Redirect` to the same endpoint with the current slug (`Location` is a
+  same-origin path, query kept) and the body `{ "moved": { "id", "type", "slug" } }`; an
+  app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410.
+- **Stable links:** `https://etviafidei.com/i/{id}` answers 308 to the item's current page,
+  however its slug changes; use it in notifications and anywhere only the id is known.
+- **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
+  claims every detail route (`/prayers/*`, `/saints/*`, `/our-lady/*`, `/devotions/*`,
+  `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
+  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
+  `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill).
+  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
+  SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
+  empty list until that is set. Both are JSON, served directly (no redirect, no cookie).
+- The website's detail pages answer a real `404` for a missing item and `308` for an old
+  slug, so link checkers and the apps' share sheets can rely on the status.
 
 ### 1.4 Caching and conditional requests
 
@@ -72,36 +94,45 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                            |
-| ------ | ----------------- | ------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which  |
-| 401    | `unauthorized`    | (part 2) no/expired/revoked token                                               |
-| 403    | `forbidden`       | (part 2) token valid but not allowed                                            |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text               |
-| 409    | `conflict`        | (part 2) e.g. email already registered                                          |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies |
-| 422    | `unprocessable`   | (part 2) well-formed but refused (weak password, …)                             |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                       |
-| 500    | `server_error`    | unexpected; retry with backoff                                                  |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                  |
+| Status | `code`            | When                                                                                                        |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                              |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                          |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer` |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                              |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                           |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                               |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies                             |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                            |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                   |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                              |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                              |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
 ### 1.6 Rate limits
 
-Fixed windows, keyed per client IP for anonymous calls and per account token once signed in
-(part 2; a signed-in call is never keyed by IP, so many members behind one carrier NAT do
-not share a budget). Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
+Fixed windows, keyed per client IP for anonymous calls and per account once signed in (a
+valid bearer token; a signed-in call is never keyed by IP, so many members behind one
+carrier NAT do not share a budget). The limits are the same either way. Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
 `X-RateLimit-Reset` (epoch seconds); a 429 also carries `Retry-After`.
 
-| Policy      | Limit (anonymous, per IP)       | Limit (signed in, per token) | Endpoints                                                                                 |
-| ----------- | ------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
-| `apiRead`   | 600 / min                       | 600 / min                    | catalog, lists, items, history, today, readings, changes, parishes text search and detail |
-| `apiSearch` | 60 / min                        | 120 / min                    | search                                                                                    |
-| `apiNear`   | 30 / min                        | 60 / min                     | parishes near                                                                             |
-| `apiBundle` | 60 / min                        | 120 / min                    | offline bundles                                                                           |
-| `prayAlong` | 90 / min                        | 180 / min                    | pray-along playlist                                                                       |
-| clip audio  | not limited (immutable, cached) |                              | `/api/pray-along/clip/*`                                                                  |
+| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
+| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, `/me/favorites` (GET), refresh, logout |
+| `apiSearch`            | 60 / min                        | IP, or account   | search                                                                                                                                                                   |
+| `apiNear`              | 30 / min                        | IP, or account   | parishes near                                                                                                                                                            |
+| `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
+| `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
+| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
+| `loginAccount`         | 30 / 15 min                     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
+| `appRegistrationToken` | 30 / hour                       | IP               | `POST /auth/registration-token`                                                                                                                                          |
+| `register`             | 10 / hour                       | IP               | `POST /auth/register`                                                                                                                                                    |
+| sign-up daily caps     | 15 / day per IP, 500 / day site | IP; whole site   | `POST /auth/register` (shared with the website)                                                                                                                          |
+| `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
+| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
+| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
+| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
 
 Back off on 429 by `Retry-After`; never retry a 4xx other than 429 unchanged.
 
@@ -865,40 +896,102 @@ came from OpenStreetMap and must be shown.
 
 ---
 
-## 7. Account endpoints (part 2 — specified, not yet built)
+## 7. Accounts, sessions, favorites, settings (part 2)
 
-All under `/api/v1`, JSON bodies, `Authorization: Bearer <accessToken>` where marked 🔒.
-Tokens are opaque random strings (never JWTs), stored server-side as hashes in a revocable
-session table: access token 1 h, refresh token 60 days sliding, rotated on every refresh
-(reuse of a spent refresh token revokes the whole device session). Cookies are never read
-or set on these routes. Rate limits per token when signed in, per IP otherwise.
+All under `/api/v1`, JSON bodies. 🔒 = needs `Authorization: Bearer <accessToken>`; without
+a valid one the answer is `401` with `error.reason` `missing_token` or `invalid_token` (then
+refresh once, and sign in again if that fails). Cookies are never read or set here, so these
+endpoints need no CSRF protection; the website's own cookie routes check `Origin` instead.
 
-| Method + path                           | Body / query                                                                                             | Success                                                                                                                                        | Errors                                                                            |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /auth/register`                   | `{ email, password, firstName, lastName, language, attestation: { platform: "ios"\|"android", token } }` | 201 `{ user, tokens }` + verification email in the member's language                                                                           | 400, 409 `email_taken`, 422 `weak_password` / `placeholder_name`, 429             |
-| `POST /auth/login`                      | `{ email, password, device: { name, platform } }`                                                        | 200 `{ user, tokens }`                                                                                                                         | 401 `invalid_credentials` (same for unknown email), 429 (5 / 15 min per IP+email) |
-| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                       | 200 `{ tokens }`                                                                                                                               | 401 `invalid_token`                                                               |
-| `POST /auth/logout` 🔒                  | —                                                                                                        | 204, this device's session revoked                                                                                                             |                                                                                   |
-| `POST /auth/logout-all` 🔒              | —                                                                                                        | 204, every session revoked                                                                                                                     |                                                                                   |
-| `POST /auth/forgot-password`            | `{ email }`                                                                                              | 202 always (no enumeration); email link opens the app                                                                                          | 429                                                                               |
-| `POST /auth/reset-password`             | `{ token, password }`                                                                                    | 204, all sessions revoked                                                                                                                      | 400/410 `token_expired`, 422                                                      |
-| `POST /auth/verify-email`               | `{ token }`                                                                                              | 204                                                                                                                                            | 410                                                                               |
-| `GET /me` 🔒                            | —                                                                                                        | `{ user: { id, email, emailVerified, firstName, lastName, language, createdAt } }`                                                             |                                                                                   |
-| `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                   | 200 `{ user }`                                                                                                                                 | 422                                                                               |
-| `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                       | 204, other sessions revoked                                                                                                                    | 401, 422                                                                          |
-| `POST /me/email` 🔒                     | `{ newEmail, currentPassword }`                                                                          | 202, confirmation sent to the new address                                                                                                      | 401, 409                                                                          |
-| `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                    | 204: account, journal, goals, favorites, reminders' server state and Via Fidei support conversations erased at once                            | 401                                                                               |
-| `GET /me/sessions` 🔒                   | —                                                                                                        | `{ sessions: [{ id, device, platform, createdAt, lastUsedAt, current }] }`                                                                     |                                                                                   |
-| `DELETE /me/sessions/{id}` 🔒           | —                                                                                                        | 204                                                                                                                                            | 404                                                                               |
-| `GET /me/favorites` 🔒                  | `?type=&page=`                                                                                           | `{ items: [{ favoriteId, savedAt, item: Summary }], page }` (every §2.1 type; items keyed by id, so they survive slug changes)                 |                                                                                   |
-| `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                        | 200 `{ favoriteId, savedAt }` (idempotent)                                                                                                     | 404                                                                               |
-| `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                        | 204 (idempotent)                                                                                                                               |                                                                                   |
-| `GET /me/settings` 🔒                   | —                                                                                                        | `{ language, theme: "light"\|"dark"\|"system", audioVoice, audioRate, church, country, diocese, myParish: Summary \| null, reminders: [...] }` |                                                                                   |
-| `PATCH /me/settings` 🔒                 | any subset of the above (`myParish` as `{ id }` or null)                                                 | 200 settings                                                                                                                                   | 422                                                                               |
-| `GET /api/v1/pray-along` with 🔒        | as §4.11                                                                                                 | voice/rate default to the member's                                                                                                             |                                                                                   |
+### 7.1 Tokens and device sessions
 
-`tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
-Store them in the Keychain / Android Keystore only.
+- Tokens are opaque random strings (256 bits, never JWTs): access `vfa_…`, refresh `vfr_…`.
+  The server stores only their SHA-256, in one revocable session row per signed-in device.
+- `tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
+  Access tokens last **1 hour**; refresh tokens **60 days**, renewed by every refresh.
+- Every refresh replaces **both** tokens. The refresh token just replaced still works for
+  **60 seconds** (an app whose answer was lost on a bad network asks again and gets a fresh
+  pair); after that, presenting it ends the device's session (it means two holders of one
+  token) and both must sign in again.
+- Store tokens in the Keychain / Android Keystore only. Send the access token on 🔒 calls
+  and, optionally, on public ones (pray-along then uses the member's voice and speed).
+- `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android" }`; the name is what
+  the member sees in their device list ("Emma's iPhone").
+
+### 7.2 Endpoints
+
+| Method + path                           | Body / query                                                                                                                 | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                    |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/registration-token`         | —                                                                                                                            | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                        |
+| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device }` | 201 `{ user, tokens }`; one welcome email with the verification link, in `language`                                    | 400; 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
+| `POST /auth/login`                      | `{ email, password, device }`                                                                                                | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429                                                                                                                        |
+| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                           | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                        |
+| `POST /auth/logout` 🔒                  | —                                                                                                                            | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                            |
+| `POST /auth/logout-all` 🔒              | —                                                                                                                            | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                            |
+| `POST /auth/forgot-password`            | `{ email }`                                                                                                                  | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                   |
+| `GET /me` 🔒                            | —                                                                                                                            | `{ user }`                                                                                                             |                                                                                                                                                                                                            |
+| `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                                       | 200 `{ user }`                                                                                                         | 400; 422 `placeholder_name`                                                                                                                                                                                |
+| `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                                           | 204; every other session (apps and browsers) ends, this one stays                                                      | 401 `wrong_password`; 422 `weak_password`; 429                                                                                                                                                             |
+| `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                                        | 204; the account and everything that is the member's erased at once (§7.4)                                             | 401 `wrong_password`; 429                                                                                                                                                                                  |
+| `GET /me/sessions` 🔒                   | —                                                                                                                            | `{ sessions: [{ id, device, platform: "ios"\|"android"\|"web", createdAt, lastUsedAt, current }] }`, most recent first |                                                                                                                                                                                                            |
+| `DELETE /me/sessions/{id}` 🔒           | —                                                                                                                            | 204 (an app or a browser of this member's)                                                                             | 404                                                                                                                                                                                                        |
+| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                               | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                        |
+| `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                            | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                   |
+| `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                            | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                        |
+| `GET /me/settings` 🔒                   | —                                                                                                                            | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                            |
+| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`                                                                   | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                        |
+| `GET /pray-along` with 🔒               | as §4.11                                                                                                                     | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                            |
+
+`user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt }`.
+
+Registration: ask for a registration token when the sign-up screen opens and send it back
+with the form. It is refused sooner than 3 seconds after it was issued (`notBefore`; ask
+again or wait), after 30 minutes, or a second time. `attestation` is where the app sends
+App Attest (iOS: `keyId` + attestation object as `token`) or Play Integrity (Android:
+`token`) bound to `challenge`; it is accepted unverified until the server-side check ships
+(`src/lib/auth/app-attestation.ts`), and a verified failure is refused. Sign-up also counts
+against the same daily caps as the website's form.
+
+Favorites cover every type of §2.1. Each is kept by the item's `id`, so a renamed slug never
+loses it (the list answers with the current slug), and a favorite of a duplicate merged into
+another item moves to the item kept.
+
+### 7.3 Settings
+
+```json
+{
+  "language": "es",
+  "prayerLanguage": "la",
+  "theme": "system",
+  "audioVoice": "female",
+  "audioRate": 1.25,
+  "myParish": { "…": "a parish Summary (§6.1)" }
+}
+```
+
+- `language`: the interface language (one of the 12; the same as `PATCH /me` `language`).
+- `prayerLanguage`: the prayer language chosen on a prayer (`la`, `el`, `en`, `es`, `it`,
+  `fr`, `pt`, `de`, `pl`), or `null` for the reader's own language. The website's chips read
+  and save the same value for a signed-in member.
+- `theme`: `light` | `dark` | `system` (the website honours light and dark; `system` is the
+  apps' "Same as phone").
+- `audioVoice`: `female` | `male`; `audioRate`: `1` | `1.25` | `1.5`.
+- `myParish`: the member's parish, kept by id (and its slug at the time), shown as a parish
+  summary, or `null`. A parish no longer published reads as `null`.
+- Church, country and diocese join this object when the calendars lane ships them
+  (a separate preference record); reminders stay on the device for now.
+
+### 7.4 Deleting an account
+
+`DELETE /me` (and the website's Settings → Account → Delete account) erases at once: the
+account with the name and email address, journal entries, goals and their checklists,
+milestones, favorites, settings and profile photo (unless another account uses the same
+image), every app and website session, outstanding reset and verification links, the
+member's name, address and connection details in the audit log, and the member's Via Fidei
+support conversations (on the Averentium support desk). Only a record that an account was
+deleted, by its id, is kept. The public explanation, required by Google Play, is
+`https://etviafidei.com/account-deletion`; apps must call these screens Settings, Account,
+Delete account, as that page says.
 
 ---
 

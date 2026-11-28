@@ -17,8 +17,12 @@ import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
 
 export type FavoriteItem = {
   id: string;
-  contentType: "PRAYER" | "SAINT" | "APPARITION" | "DEVOTION" | "PARISH" | "NOVENA";
-  kind: "prayers" | "saints" | "apparitions" | "devotions" | "parishes" | "novenas";
+  /** Any saveable content type (every detail page has Save). */
+  contentType: string;
+  /** The /api/saved/<kind> route that removes it. */
+  kind: string;
+  /** The filter chip it is counted under; the content type when not given. */
+  group?: string;
   slug: string;
   title: string;
   href: string;
@@ -26,9 +30,11 @@ export type FavoriteItem = {
   savedAt: string;
 };
 
-type Filter = "ALL" | FavoriteItem["contentType"];
+type Filter = string;
 
-const FILTERS: { key: Filter; label: string }[] = [
+export type FavoriteFilter = { key: Filter; label: string };
+
+const FILTERS: FavoriteFilter[] = [
   { key: "ALL", label: "All" },
   { key: "PRAYER", label: "Prayers" },
   { key: "SAINT", label: "Saints" },
@@ -49,9 +55,12 @@ const DEFAULT_LABELS = {
 export function FavoritesBrowser({
   items: initial,
   labels = DEFAULT_LABELS,
+  filters = FILTERS,
 }: {
   items: FavoriteItem[];
   labels?: typeof DEFAULT_LABELS;
+  /** "ALL" first, then one chip per group, in the reader's language. */
+  filters?: FavoriteFilter[];
 }) {
   const [items, setItems] = useState(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -64,20 +73,17 @@ export function FavoritesBrowser({
   const focusAfterRemoval = useRef<number | null>(null);
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = {
-      ALL: items.length,
-      PRAYER: 0,
-      SAINT: 0,
-      APPARITION: 0,
-      DEVOTION: 0,
-      NOVENA: 0,
-      PARISH: 0,
-    };
-    for (const it of items) c[it.contentType] += 1;
+    const c: Record<Filter, number> = { ALL: items.length };
+    for (const f of filters) if (f.key !== "ALL") c[f.key] = 0;
+    for (const it of items) {
+      const key = it.group ?? it.contentType;
+      c[key] = (c[key] ?? 0) + 1;
+    }
     return c;
-  }, [items]);
+  }, [items, filters]);
 
-  const visible = filter === "ALL" ? items : items.filter((i) => i.contentType === filter);
+  const visible =
+    filter === "ALL" ? items : items.filter((i) => (i.group ?? i.contentType) === filter);
 
   // The Remove button a reader just used is gone with its card, so focus moves to
   // the card that took its place, or to the filter when none is left.
@@ -124,7 +130,7 @@ export function FavoritesBrowser({
           activeKey={filter}
           resetKey="ALL"
           onSelect={(k) => setFilter(k as Filter)}
-          items={FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] }))}
+          items={filters.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] ?? 0 }))}
         />
       </ListControls>
 

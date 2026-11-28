@@ -1,0 +1,116 @@
+import { presentUser } from "@/lib/api-v1/account";
+import { REGISTER_BODY } from "@/lib/api-v1/auth-schemas";
+import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
+import { takeOrRefuse } from "@/lib/api-v1/limits";
+import { createUser, findUserByEmail, issueEmailVerificationToken } from "@/lib/auth";
+import { verifyAppAttestation } from "@/lib/auth/app-attestation";
+import { checkAppRegistrationToken, spendAppRegistrationToken } from "@/lib/auth/app-registration";
+import { createAppSession } from "@/lib/auth/app-session";
+import { checkPasswordStrength, isPlaceholderName } from "@/lib/auth/schemas";
+import { takeSignupAllowance } from "@/lib/auth/signup-guard";
+import { sendWelcomeEmail } from "@/lib/email";
+import { logger } from "@/lib/observability";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/**
+ * Create an account from the app (docs/api-v1.md §7) and sign this device in. The same
+ * guards as the website's form, in the app's terms: a signed registration note no
+ * younger than three seconds and used once, the device's attestation, then the
+ * per-connection and site-wide daily caps. One welcome email with the verification link,
+ * in the member's language, as on the website.
+ */
+export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
+  const { ip } = ctx;
+  await takeOrRefuse(`register:${ip ?? "unknown"}`, "register", { ip });
+  const body = await readBody(ctx, REGISTER_BODY);
+
+  const note = checkAppRegistrationToken(body.registrationToken);
+  if (!note.ok) {
+    logger.warn("auth.app_register.refused", { reason: note.reason });
+    throw new V1Error("forbidden", "Ask for a new registration token and try again.", {
+      reason: note.reason === "too_fast" ? "too_fast" : "registration_token_invalid",
+    });
+  }
+  if (isPlaceholderName(body.firstName, body.lastName)) {
+    throw new V1Error("unprocessable", "Enter your own first and last name.", {
+      reason: "placeholder_name",
+    });
+  }
+  if (checkPasswordStrength(body.password) !== null) {
+    throw new V1Error("unprocessable", "The password does not meet the rules.", {
+      reason: "weak_password",
+    });
+  }
+  // Each try costs a note (rate-limited where it is issued), so an address book cannot
+  // be checked against the accounts here faster than people sign up.
+  if (!(await spendAppRegistrationToken(note.nonce, ip))) {
+    throw new V1Error("forbidden", "Ask for a new registration token and try again.", {
+      reason: "registration_token_used",
+    });
+  }
+  const verdict = await verifyAppAttestation({
+    platform: body.attestation?.platform ?? body.device.platform,
+    token: body.attestation?.token ?? null,
+    keyId: body.attestation?.keyId ?? null,
+    challenge: note.nonce,
+  });
+  if (verdict === "failed") {
+    logger.warn("auth.app_register.refused", { reason: "attestation_failed" });
+    throw new V1Error("forbidden", "This device could not be verified.", {
+      reason: "attestation_failed",
+    });
+  }
+  if (await findUserByEmail(body.email)) {
+    throw new V1Error("conflict", "An account already exists for this email.", {
+      reason: "email_taken",
+    });
+  }
+  const allowance = await takeSignupAllowance(ip ?? "unknown");
+  if (!allowance.ok) {
+    (allowance.reason === "site_daily_cap" ? logger.error : logger.warn)(
+      "auth.app_register.refused",
+      { reason: allowance.reason },
+    );
+    throw new V1Error("rate_limited", "No more accounts can be created today.", {
+      reason: "daily_limit",
+      retryAfter: 3600,
+    });
+  }
+
+  let user;
+  try {
+    user = await createUser({
+      firstName: body.firstName,
+      lastName: body.lastName,
+      email: body.email,
+      password: body.password,
+      language: body.language ?? ctx.locale,
+    });
+  } catch (error) {
+    if (/Unique constraint/i.test((error as Error)?.message ?? "")) {
+      throw new V1Error("conflict", "An account already exists for this email.", {
+        reason: "email_taken",
+      });
+    }
+    throw error;
+  }
+
+  try {
+    const issued = await issueEmailVerificationToken(user.id);
+    const sent = await sendWelcomeEmail({ user, token: issued.token, expiresAt: issued.expiresAt });
+    if (!sent.ok) {
+      logger.error("auth.welcome.delivery_failed", { userId: user.id, reason: sent.reason });
+    }
+  } catch (error) {
+    logger.error("auth.welcome.token_creation_failed", {
+      userId: user.id,
+      message: (error as Error)?.message ?? "unknown_error",
+    });
+  }
+
+  const { tokens } = await createAppSession(user.id, body.device);
+  logger.info("auth.app_register.created", { userId: user.id, attestation: verdict });
+  return ok({ user: presentUser(user), tokens }, { status: 201 });
+});

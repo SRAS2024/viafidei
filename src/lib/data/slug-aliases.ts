@@ -1,0 +1,145 @@
+/**
+ * Links that survive change (owner's item 24): an item's old slugs keep leading to it.
+ *
+ * `ContentSlugAlias` maps (type, old slug) to the item it now means. A database trigger
+ * (migration 0090) writes a "renamed" alias whenever a PublishedContent slug changes, by
+ * whatever path; the duplicate-merge paths call `recordMergedInto` ("merged": the old
+ * slug now means the row that was kept, and the favorites move with it). Every detail
+ * page (./detail-gate.ts), the stable id route /i/<id>, the API's item lookup and the
+ * favorites all follow these aliases.
+ */
+import type { ChecklistContentType, Prisma, PrismaClient } from "@prisma/client";
+
+import { prisma } from "@/lib/db";
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+export interface LiveTarget {
+  id: string;
+  contentType: ChecklistContentType;
+  slug: string;
+}
+
+const LIVE_SELECT = { id: true, contentType: true, slug: true } as const;
+
+/**
+ * The published item an old slug now means, or null. Follows at most a few hops (an
+ * item renamed twice, or merged into one that was later renamed, is still found).
+ */
+export async function followSlugAlias(
+  contentTypes: readonly ChecklistContentType[],
+  slug: string,
+  db: Db = prisma,
+): Promise<LiveTarget | null> {
+  let types = [...contentTypes];
+  let current = slug;
+  const seen = new Set<string>();
+  for (let hop = 0; hop < 4; hop += 1) {
+    const alias = await db.contentSlugAlias.findFirst({
+      where: { contentType: { in: types }, slug: current },
+      select: { contentId: true, contentType: true },
+    });
+    if (!alias || seen.has(alias.contentId)) return null;
+    seen.add(alias.contentId);
+    const row = await db.publishedContent.findUnique({
+      where: { id: alias.contentId },
+      select: { ...LIVE_SELECT, isPublished: true },
+    });
+    if (!row) return null;
+    if (row.isPublished) return { id: row.id, contentType: row.contentType, slug: row.slug };
+    // A withdrawn target may itself have been merged into another row.
+    types = [row.contentType];
+    current = row.slug;
+  }
+  return null;
+}
+
+/** The live item with this slug, or the one an alias of it now means. */
+export async function liveItemForSlug(
+  contentTypes: readonly ChecklistContentType[],
+  slug: string,
+  db: Db = prisma,
+): Promise<(LiveTarget & { viaAlias: boolean }) | null> {
+  const live = await db.publishedContent.findFirst({
+    where: { contentType: { in: [...contentTypes] }, slug, isPublished: true },
+    select: LIVE_SELECT,
+  });
+  if (live) return { ...live, viaAlias: false };
+  const target = await followSlugAlias(contentTypes, slug, db);
+  return target ? { ...target, viaAlias: true } : null;
+}
+
+/**
+ * The code twin of migration 0090's trigger: a row's slug changed from `oldSlug`, so the
+ * old slug now means the same row. Idempotent (the trigger may have written it already).
+ */
+export async function recordSlugRename(
+  input: { contentType: ChecklistContentType; oldSlug: string; id: string },
+  db: Db = prisma,
+): Promise<void> {
+  await db.contentSlugAlias.upsert({
+    where: { contentType_slug: { contentType: input.contentType, slug: input.oldSlug } },
+    create: {
+      contentType: input.contentType,
+      slug: input.oldSlug,
+      contentId: input.id,
+      reason: "renamed",
+    },
+    update: { contentId: input.id, reason: "renamed" },
+  });
+}
+
+/**
+ * A duplicate was folded into the row kept (`toId`): its slug now leads there, and every
+ * member's favorite of it moves to the kept row (one favorite per member). The caller
+ * unpublishes the duplicate itself, as it always has.
+ */
+export async function recordMergedInto(
+  input: { contentType: ChecklistContentType; fromId: string; fromSlug: string; toId: string },
+  db: Db = prisma,
+): Promise<{ favoritesMoved: number }> {
+  if (input.fromId === input.toId) return { favoritesMoved: 0 };
+  const kept = await db.publishedContent.findUnique({
+    where: { id: input.toId },
+    select: { slug: true, contentType: true },
+  });
+  if (!kept) return { favoritesMoved: 0 };
+  await db.contentSlugAlias.upsert({
+    where: { contentType_slug: { contentType: input.contentType, slug: input.fromSlug } },
+    create: {
+      contentType: input.contentType,
+      slug: input.fromSlug,
+      contentId: input.toId,
+      reason: "merged",
+    },
+    update: { contentId: input.toId, reason: "merged" },
+  });
+  const saves = await db.userSavedContent.findMany({
+    where: {
+      contentType: input.contentType,
+      OR: [{ contentId: input.fromId }, { contentSlug: input.fromSlug }],
+    },
+    select: { id: true, userId: true },
+  });
+  let moved = 0;
+  for (const save of saves) {
+    const already = await db.userSavedContent.findFirst({
+      where: {
+        userId: save.userId,
+        contentType: kept.contentType,
+        OR: [{ contentId: input.toId }, { contentSlug: kept.slug }],
+      },
+      select: { id: true },
+    });
+    if (already) {
+      await db.userSavedContent.deleteMany({ where: { id: save.id } });
+    } else {
+      await db.userSavedContent.update({
+        where: { id: save.id },
+        data: { contentType: kept.contentType, contentId: input.toId, contentSlug: kept.slug },
+      });
+    }
+    moved += 1;
+  }
+  return { favoritesMoved: moved };
+}

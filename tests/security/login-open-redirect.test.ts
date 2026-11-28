@@ -29,7 +29,14 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/security/rate-limit", () => ({
   rateLimit: vi.fn().mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 }),
-  RATE_POLICIES: { login: { max: 50, windowMs: 900_000 } },
+  RATE_POLICIES: {
+    login: { max: 50, windowMs: 900_000 },
+    loginAccount: { max: 50, windowMs: 900_000 },
+  },
+  privateKeyPart: (value: string) => value,
+}));
+vi.mock("@/lib/auth/web-session", () => ({
+  createWebSession: vi.fn().mockResolvedValue("vfw_test"),
 }));
 vi.mock("@/lib/security/security-events", () => ({
   reportSecurityBreach: vi.fn().mockResolvedValue(undefined),

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SaveContentButton } from "@/components/profile";
 import { notFound } from "next/navigation";
 
 import { PublishedDetail } from "@/components/ui";
@@ -33,6 +34,7 @@ export default async function RiteDetailPage({ params }: Props) {
     <PublishedDetail
       t={t}
       item={item}
+      action={<SaveContentButton contentType="RITE" slug={item.slug} contentId={item.id} />}
       // "Rite" over "Roman (Latin) Rite" says nothing.
       eyebrow={/\brite\b/i.test(item.title) ? null : undefined}
       showSubtitle={false}

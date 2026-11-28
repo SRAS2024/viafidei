@@ -31,6 +31,7 @@ describe("getPurposeKey", () => {
     expect(PURPOSES.sort()).toEqual(
       [
         "admin-2fa",
+        "app-registration",
         "at-rest",
         "internal-auth",
         "security-fingerprint",

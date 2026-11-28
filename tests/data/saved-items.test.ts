@@ -15,7 +15,13 @@ import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
-import { listSavedParishes, saveItem, unsaveItem, isSaved } from "@/lib/data/saved";
+import {
+  listSavedParishes,
+  listSavedPrayers,
+  saveItem,
+  unsaveItem,
+  isSaved,
+} from "@/lib/data/saved";
 
 beforeEach(() => {
   resetPrismaMock();
@@ -57,59 +63,153 @@ describe("saveItem — refuses to save unpublished content", () => {
 describe("a saved church", () => {
   it("reads as the directory shows it, with no raw semicolon", async () => {
     prismaMock.userSavedContent.findMany.mockResolvedValue([
-      { id: "s1", contentSlug: "rose", contentType: "PARISH", createdAt: new Date() },
+      {
+        id: "s1",
+        contentSlug: "rose",
+        contentType: "PARISH",
+        contentId: "p1",
+        createdAt: new Date(),
+      },
     ]);
     prismaMock.publishedContent.findMany.mockResolvedValue([
-      { slug: "rose", title: "St. Rose;Santa Rosa", payload: {}, publishedAt: null },
+      {
+        id: "p1",
+        contentType: "PARISH",
+        slug: "rose",
+        title: "St. Rose;Santa Rosa",
+        payload: {},
+        publishedAt: null,
+        isPublished: true,
+      },
     ]);
     const [saved] = await listSavedParishes("user-A");
     expect(saved!.title).toBe("St. Rose (Santa Rosa)");
   });
 });
 
+describe("a favorite follows its item's id", () => {
+  it("still lists an item whose slug changed, under the new slug, and corrects the row", async () => {
+    prismaMock.userSavedContent.findMany.mockResolvedValue([
+      {
+        id: "s1",
+        contentSlug: "old-slug",
+        contentType: "PRAYER",
+        contentId: "p1",
+        createdAt: new Date(),
+      },
+    ]);
+    prismaMock.publishedContent.findMany.mockResolvedValue([
+      {
+        id: "p1",
+        contentType: "PRAYER",
+        slug: "new-slug",
+        title: "Memorare",
+        payload: {},
+        publishedAt: null,
+        isPublished: true,
+      },
+    ]);
+    prismaMock.userSavedContent.update.mockResolvedValue({});
+    const [saved] = await listSavedPrayers("user-A");
+    expect(saved!.slug).toBe("new-slug");
+    expect(prismaMock.userSavedContent.update).toHaveBeenCalledWith({
+      where: { id: "s1" },
+      data: { contentId: "p1", contentSlug: "new-slug" },
+    });
+  });
+
+  it("finds an old favorite with no id through the slug's alias", async () => {
+    prismaMock.userSavedContent.findMany.mockResolvedValue([
+      {
+        id: "s1",
+        contentSlug: "gone",
+        contentType: "PRAYER",
+        contentId: null,
+        createdAt: new Date(),
+      },
+    ]);
+    prismaMock.publishedContent.findMany.mockResolvedValue([]);
+    prismaMock.contentSlugAlias.findFirst.mockResolvedValue({
+      contentId: "p2",
+      contentType: "PRAYER",
+    });
+    const row = {
+      id: "p2",
+      contentType: "PRAYER",
+      slug: "kept",
+      title: "Kept",
+      payload: {},
+      publishedAt: null,
+      isPublished: true,
+    };
+    prismaMock.publishedContent.findUnique.mockResolvedValue(row);
+    prismaMock.userSavedContent.update.mockResolvedValue({});
+    const [saved] = await listSavedPrayers("user-A");
+    expect(saved).toMatchObject({ slug: "kept", title: "Kept" });
+  });
+});
+
 describe("saveItem — duplicate save protection", () => {
-  it("is a no-op when the user already saved the same (type, slug)", async () => {
-    prismaMock.publishedContent.findFirst.mockResolvedValue({ id: "pc1" });
-    prismaMock.userSavedContent.findUnique.mockResolvedValue({ id: "existing-save" });
+  it("is a no-op when the user already saved the same item", async () => {
+    prismaMock.publishedContent.findFirst.mockResolvedValue({
+      id: "pc1",
+      contentType: "PRAYER",
+      slug: "our-father",
+    });
+    const savedAt = new Date();
+    prismaMock.userSavedContent.findFirst.mockResolvedValue({
+      id: "existing-save",
+      contentId: "pc1",
+      contentSlug: "our-father",
+      createdAt: savedAt,
+    });
     const result = await saveItem("prayer", "user-A", "our-father");
-    expect(result).toEqual({ ok: true, created: false });
+    expect(result).toEqual({ ok: true, created: false, favoriteId: "existing-save", savedAt });
     expect(prismaMock.userSavedContent.create).not.toHaveBeenCalled();
   });
 
-  it("creates a save when no existing row matches the composite key", async () => {
-    prismaMock.publishedContent.findFirst.mockResolvedValue({ id: "pc1" });
-    prismaMock.userSavedContent.findUnique.mockResolvedValue(null);
-    prismaMock.userSavedContent.create.mockResolvedValue({ id: "new-save" });
-    const result = await saveItem("prayer", "user-A", "our-father");
-    expect(result).toEqual({ ok: true, created: true });
-    expect(prismaMock.userSavedContent.create).toHaveBeenCalledTimes(1);
-    const args = prismaMock.userSavedContent.create.mock.calls[0][0] as {
-      data: { userId: string; contentType: string; contentSlug: string };
-    };
-    expect(args.data).toEqual({
-      userId: "user-A",
+  it("creates a save keyed by the item's id and slug", async () => {
+    prismaMock.publishedContent.findFirst.mockResolvedValue({
+      id: "pc1",
       contentType: "PRAYER",
-      contentSlug: "our-father",
+      slug: "our-father",
+    });
+    prismaMock.userSavedContent.findFirst.mockResolvedValue(null);
+    const savedAt = new Date();
+    prismaMock.userSavedContent.create.mockResolvedValue({ id: "new-save", createdAt: savedAt });
+    const result = await saveItem("prayer", "user-A", "our-father");
+    expect(result).toEqual({ ok: true, created: true, favoriteId: "new-save", savedAt });
+    expect(prismaMock.userSavedContent.create).toHaveBeenCalledWith({
+      data: {
+        userId: "user-A",
+        contentType: "PRAYER",
+        contentSlug: "our-father",
+        contentId: "pc1",
+      },
     });
   });
 });
 
 describe("unsaveItem — only removes the user's own join row", () => {
-  it("deletes by (userId, contentType, contentSlug)", async () => {
+  it("deletes the user's favorite of that type by slug (and by id when the slug is live)", async () => {
+    prismaMock.publishedContent.findFirst.mockResolvedValue(null);
+    prismaMock.contentSlugAlias.findFirst.mockResolvedValue(null);
     prismaMock.userSavedContent.deleteMany.mockResolvedValue({ count: 1 });
     const result = await unsaveItem("saint", "user-A", "teresa");
     expect(result).toEqual({ ok: true, removed: true });
     const args = prismaMock.userSavedContent.deleteMany.mock.calls[0][0] as {
-      where: { userId: string; contentType: string; contentSlug: string };
+      where: Record<string, unknown>;
     };
     expect(args.where).toEqual({
       userId: "user-A",
       contentType: "SAINT",
-      contentSlug: "teresa",
+      OR: [{ contentSlug: "teresa" }],
     });
   });
 
   it("returns removed=false when no save row existed", async () => {
+    prismaMock.publishedContent.findFirst.mockResolvedValue(null);
+    prismaMock.contentSlugAlias.findFirst.mockResolvedValue(null);
     prismaMock.userSavedContent.deleteMany.mockResolvedValue({ count: 0 });
     expect(await unsaveItem("prayer", "user-A", "missing")).toEqual({
       ok: true,
@@ -120,12 +220,12 @@ describe("unsaveItem — only removes the user's own join row", () => {
 
 describe("isSaved — checks the composite key", () => {
   it("returns true when a matching save exists", async () => {
-    prismaMock.userSavedContent.findUnique.mockResolvedValue({ id: "s1" });
+    prismaMock.userSavedContent.findFirst.mockResolvedValue({ id: "s1" });
     expect(await isSaved("prayer", "user-A", "our-father")).toBe(true);
   });
 
   it("returns false when no matching save exists", async () => {
-    prismaMock.userSavedContent.findUnique.mockResolvedValue(null);
+    prismaMock.userSavedContent.findFirst.mockResolvedValue(null);
     expect(await isSaved("prayer", "user-A", "ghost")).toBe(false);
   });
 });

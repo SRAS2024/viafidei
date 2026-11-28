@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { revokeCurrentAdminSession } from "@/lib/auth/admin-session";
+import { revokeWebSession } from "@/lib/auth/web-session";
 import { writeAudit } from "@/lib/audit";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
 import { RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
@@ -54,6 +55,8 @@ export async function logoutAction() {
   // No-op for an ordinary user (no admin session id on the cookie); for an
   // administrator it kills the server-side row before the cookie goes.
   await revokeCurrentAdminSession("logout");
+  // Ends the reader's sign-in on the server, so a copy of the cookie stops working too.
+  await revokeWebSession(session).catch(() => undefined);
   session.destroy();
   await clearUserPreferenceCookies();
   revalidatePath("/", "layout");

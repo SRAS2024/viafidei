@@ -27,7 +27,10 @@ import { join, relative, resolve } from "node:path";
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const SRC = join(REPO_ROOT, "src");
 
-const REVOKE_CALL = /\brevokeCurrentAdminSession\s*\(/;
+// A sign-out ends server-side state: the admin session row, the member's website
+// session row (revokeWebSession), or the whole account (deleteAccount removes every
+// session row before the cookie goes).
+const REVOKE_CALL = /\b(?:revokeCurrentAdminSession|revokeWebSession|deleteAccount)\s*\(/;
 const DESTROY_CALL = /\bsession\.destroy\s*\(\s*\)/;
 
 /**

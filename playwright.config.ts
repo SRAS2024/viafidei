@@ -39,6 +39,9 @@ export default defineConfig({
     // server rather than a different one. PORT is read by that server.
     command: "npm run start:standalone",
     url: BASE_URL,
+    // E2E_BASE_URL may be a local https proxy with a self-signed certificate (WebKit keeps
+    // the production server's Secure session cookie only over https).
+    ignoreHTTPSErrors: true,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {

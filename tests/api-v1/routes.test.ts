@@ -22,6 +22,7 @@ vi.mock("@/lib/db", () => ({
       findFirst: (...a: unknown[]) => findFirst(...a),
       findMany: (...a: unknown[]) => findMany(...a),
     },
+    contentSlugAlias: { findFirst: async () => null },
   },
 }));
 
@@ -197,7 +198,7 @@ describe("shared rules", () => {
     expect(etag).toMatch(/^"[\w-]{32}"$/);
     expect(first.headers.get("cache-control")).toContain("max-age=60");
     expect(first.headers.get("content-language")).toBe("en");
-    expect(first.headers.get("vary")).toBe("Accept-Language");
+    expect(first.headers.get("vary")).toBe("Accept-Language, Authorization");
     const again = await catalogGet(req("/api/v1/catalog", { "if-none-match": etag }));
     expect(again.status).toBe(304);
     expect(await again.text()).toBe("");

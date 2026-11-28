@@ -10,6 +10,7 @@ import {
 import { clearKeptFields, keepFormFields, type KeptFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
+import { createWebSession } from "@/lib/auth/web-session";
 import {
   checkSignupForm,
   spendSignupFormToken,
@@ -348,7 +349,11 @@ export async function POST(req: NextRequest) {
 
     try {
       const session = await getSession();
-      recordUserSignIn(session, user);
+      recordUserSignIn(
+        session,
+        user,
+        await createWebSession(user.id, req.headers.get("user-agent")),
+      );
       session.locale = language;
       await session.save();
     } catch (error) {

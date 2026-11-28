@@ -22,6 +22,8 @@ import {
   type RatePolicy,
 } from "@/lib/security/rate-limit";
 import { getClientIpOrNull } from "@/lib/security/request";
+import { authenticateAccessToken } from "@/lib/auth/app-session";
+import type { AppSession, User } from "@prisma/client";
 
 export type V1ErrorCode =
   | "invalid_request"
@@ -61,6 +63,20 @@ export class V1Error extends Error {
 
 export const notFound = (message: string) => new V1Error("not_found", message);
 
+/**
+ * An item asked for by an old slug (renamed, or merged into another): 308 to the same
+ * endpoint with the current slug, and the move in the body for apps that update a
+ * stored link (docs/api-v1.md §1.3).
+ */
+export class V1Moved extends Error {
+  constructor(
+    readonly fromSlug: string,
+    readonly to: { id: string; type: string; slug: string },
+  ) {
+    super("moved");
+  }
+}
+
 /** Cache-Control by endpoint group (§1.4). */
 export const CACHE = {
   content: "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
@@ -73,11 +89,70 @@ export const CACHE = {
 
 export type CacheGroup = keyof typeof CACHE;
 
+/** A signed-in app's member and device session (docs/api-v1.md §7). */
+export interface V1Auth {
+  user: User;
+  session: AppSession;
+}
+
 export interface V1Context {
   req: NextRequest;
   url: URL;
   locale: Locale;
   ip: string | null;
+  /** Set when the request carried a valid `Authorization: Bearer` access token. */
+  auth: V1Auth | null;
+  /** True when an Authorization header was sent, valid or not. */
+  bearerSent: boolean;
+}
+
+/** The raw bearer token, or null. Cookies are never read on /api/v1. */
+export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
+  const header = req.headers.get("authorization");
+  if (!header) return null;
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(header);
+  return match ? match[1]! : "";
+}
+
+/** The signed-in member, or a 401 the app answers by refreshing or signing in. */
+export function requireAuth(ctx: V1Context): V1Auth {
+  if (ctx.auth) return ctx.auth;
+  throw new V1Error(
+    "unauthorized",
+    ctx.bearerSent ? "The access token is not valid or has expired." : "Sign in first.",
+    { reason: ctx.bearerSent ? "invalid_token" : "missing_token" },
+  );
+}
+
+/** At most this many bytes of JSON are read from a request body. */
+export const MAX_JSON_BODY_BYTES = 16 * 1024;
+
+/** The request's JSON body parsed by `schema`, or a 400 / 413 in the shared error body. */
+export async function readBody<T extends z.ZodType>(
+  ctx: V1Context,
+  schema: T,
+): Promise<z.infer<T>> {
+  const type = ctx.req.headers.get("content-type") ?? "";
+  if (!/^application\/json\b/i.test(type)) {
+    throw new V1Error("invalid_request", "Send the body as application/json.", {
+      issues: [{ path: "", message: "Expected Content-Type: application/json." }],
+    });
+  }
+  const text = await ctx.req.text();
+  if (Buffer.byteLength(text, "utf8") > MAX_JSON_BODY_BYTES) {
+    throw new V1Error("invalid_request", "The body is too large.", {
+      issues: [{ path: "", message: `At most ${MAX_JSON_BODY_BYTES} bytes.` }],
+    });
+  }
+  let data: unknown;
+  try {
+    data = text.length ? JSON.parse(text) : {};
+  } catch {
+    throw new V1Error("invalid_request", "The body is not valid JSON.", {
+      issues: [{ path: "", message: "Not valid JSON." }],
+    });
+  }
+  return parseWith(schema, data);
 }
 
 export interface V1Ok {
@@ -149,9 +224,19 @@ export function matchesIfNoneMatch(header: string | null, etag: string): boolean
 
 function errorResponse(error: V1Error, headers: Record<string, string>): Response {
   const body = { error: { code: error.code, message: error.message, ...error.extra } };
+  const extra: Record<string, string> = {};
+  if (error.code === "unauthorized") extra["www-authenticate"] = 'Bearer realm="viafidei"';
+  const hasRetryAfter = Object.keys(headers).some((key) => key.toLowerCase() === "retry-after");
+  if (
+    error.code === "rate_limited" &&
+    typeof error.extra.retryAfter === "number" &&
+    !hasRetryAfter
+  ) {
+    extra["retry-after"] = String(error.extra.retryAfter);
+  }
   return Response.json(body, {
     status: STATUS[error.code],
-    headers: { "cache-control": CACHE.none, ...headers },
+    headers: { "cache-control": CACHE.none, ...headers, ...extra },
   });
 }
 
@@ -171,12 +256,25 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
   return async (req: NextRequest, segment?: { params: Promise<P> }): Promise<Response> => {
     const url = new URL(req.url);
     const ip = getClientIpOrNull(req);
+    const bearer = bearerOf(req);
+    let auth: V1Auth | null = null;
+    if (bearer) {
+      try {
+        auth = await authenticateAccessToken(bearer);
+      } catch (err) {
+        console.error("[api/v1] token lookup failed:", (err as Error)?.message ?? err);
+        return errorResponse(new V1Error("unavailable", "Try again in a moment."), {});
+      }
+    }
     let limitHeaders: Record<string, string> = {};
     if (options.policy) {
       const policy: RatePolicy = RATE_POLICIES[options.policy];
-      // Part 2 keys a signed-in call by its token instead (never by IP).
-      const limit = await rateLimit(`v1:${options.policy}:${ip ?? "unknown"}`, policy, {
+      // A signed-in app is limited by its account (many members can share one phone
+      // network's address); everyone else, by connection.
+      const who = auth ? `u:${auth.user.id}` : (ip ?? "unknown");
+      const limit = await rateLimit(`v1:${options.policy}:${who}`, policy, {
         ipAddress: ip,
+        ...(auth ? { userId: auth.user.id } : {}),
       });
       limitHeaders = rateLimitHeaders(limit, policy);
       if (!limit.ok) {
@@ -190,13 +288,27 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
     try {
       const locale = requestLocale(req, url);
       const params = (segment ? await segment.params : {}) as P;
-      const result = await handler({ req, url, locale, ip }, params);
+      const result = await handler(
+        { req, url, locale, ip, auth, bearerSent: bearer !== null },
+        params,
+      );
+      // An answer to a signed-in request may be the member's own: never a shared cache's.
+      const cacheControl =
+        bearer !== null && CACHE[options.cache].startsWith("public")
+          ? CACHE.personal
+          : CACHE[options.cache];
+      if (result.status === 204) {
+        return new Response(null, {
+          status: 204,
+          headers: { "cache-control": CACHE.none, ...limitHeaders, ...result.headers },
+        });
+      }
       const text = JSON.stringify(result.body);
       const etag = etagOf(text);
       const headers: Record<string, string> = {
-        "cache-control": CACHE[options.cache],
+        "cache-control": cacheControl,
         "content-language": locale,
-        vary: "Accept-Language",
+        vary: "Accept-Language, Authorization",
         etag,
         ...limitHeaders,
         ...result.headers,
@@ -210,6 +322,19 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
       });
     } catch (err) {
       if (err instanceof V1Error) return errorResponse(err, limitHeaders);
+      if (err instanceof V1Moved) {
+        const segments = url.pathname.split("/");
+        const at = segments.lastIndexOf(encodeURIComponent(err.fromSlug));
+        if (at > 0) segments[at] = encodeURIComponent(err.to.slug);
+        const location = `${segments.join("/")}${url.search}`;
+        return Response.json(
+          { moved: err.to },
+          {
+            status: 308,
+            headers: { location, "cache-control": CACHE.content, ...limitHeaders },
+          },
+        );
+      }
       console.error("[api/v1] handler failed:", (err as Error)?.message ?? err);
       return errorResponse(new V1Error("server_error", "Something went wrong."), limitHeaders);
     }

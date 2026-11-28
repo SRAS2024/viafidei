@@ -448,6 +448,9 @@ test("a form posted back the moment it is fetched makes no account", async ({
       formToken: formToken!,
       website: "",
     },
+    // A script can send its own Origin, so the form's guards must stop it on their own
+    // (with no Origin at all the server refuses it before the form is read, a 403).
+    headers: { origin: new URL(baseURL!).origin },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);
@@ -483,6 +486,9 @@ test("a form posted back without the page's script having run makes no account",
       formToken: formToken!,
       website: "",
     },
+    // A script can send its own Origin, so the form's guards must stop it on their own
+    // (with no Origin at all the server refuses it before the form is read, a 403).
+    headers: { origin: new URL(baseURL!).origin },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);

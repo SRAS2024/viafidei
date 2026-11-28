@@ -4,7 +4,8 @@ import { authenticate, loginSchema, getSession } from "@/lib/auth";
 import { clearKeptFields, keepFormFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
-import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { createWebSession } from "@/lib/auth/web-session";
+import { privateKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, getUserAgent, redirectTo } from "@/lib/security/request";
 import { reportSecurityBreach, reportSuspiciousActivity } from "@/lib/security/security-events";
 import {
@@ -83,6 +84,14 @@ export async function POST(req: NextRequest) {
     if (!limit.ok) {
       return await failed(LOGIN_RATE_LIMITED);
     }
+    const accountLimit = await rateLimit(
+      `login-account:${privateKeyPart(parsed.data.email)}`,
+      RATE_POLICIES.loginAccount,
+      { ipAddress: ip },
+    );
+    if (!accountLimit.ok) {
+      return await failed(LOGIN_RATE_LIMITED);
+    }
 
     const user = await authenticate(parsed.data.email, parsed.data.password);
     if (!user) {
@@ -127,7 +136,7 @@ export async function POST(req: NextRequest) {
     });
 
     const session = await getSession();
-    recordUserSignIn(session, user);
+    recordUserSignIn(session, user, await createWebSession(user.id, userAgent));
     if (user.language && isSupportedLocale(user.language)) {
       session.locale = user.language;
     }

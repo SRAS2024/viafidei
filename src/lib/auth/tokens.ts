@@ -110,10 +110,9 @@ export async function consumePasswordResetToken(
   const passwordHash = await hashPassword(newPassword);
   // Atomically: rotate the password hash, mark this token consumed,
   // invalidate all reset tokens (so a previously issued one cannot be
-  // replayed by a different actor), and revoke every session for the user.
-  // Readers sign in with a sealed cookie rather than a Session row, so what
-  // actually ends their sessions is the new credential version: requireUser
-  // refuses every cookie issued under an earlier one.
+  // replayed by a different actor), and revoke every session for the user:
+  // website sign-ins (Session rows), app sign-ins (AppSession rows), and the
+  // pre-change cookies, which the new credential version ends.
   await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
@@ -128,6 +127,7 @@ export async function consumePasswordResetToken(
       data: { usedAt: new Date() },
     }),
     prisma.session.deleteMany({ where: { userId: record.userId } }),
+    prisma.appSession.deleteMany({ where: { userId: record.userId } }),
   ]);
   return { ok: true, userId: record.userId };
 }

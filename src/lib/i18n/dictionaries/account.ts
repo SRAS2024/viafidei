@@ -1,0 +1,494 @@
+import type { Locale } from "../locales";
+import type { Dict } from "./types";
+
+/**
+ * Account settings (change password, delete account) and the public account-deletion
+ * page, in all twelve site languages. Kept in one file and merged over each locale in
+ * ./index.ts, so other lanes' edits to the locale files never conflict with these.
+ *
+ * The apps' path to deletion is named here ("Settings, Account, Delete account"); the
+ * apps must use the same words for those screens.
+ */
+export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
+  en: {
+    "account.section": "Account",
+    "account.password.heading": "Change password",
+    "account.password.current": "Current password",
+    "account.password.submit": "Change password",
+    "account.password.changed":
+      "Your password was changed. You are still logged in here, and every other device has been logged out.",
+    "account.password.wrongCurrent": "Your current password is not right. Please type it again.",
+    "account.rateLimited": "Too many attempts. Please wait a few minutes, then try again.",
+    "account.delete.heading": "Delete account",
+    "account.delete.body":
+      "Deleting your account erases your journal, goals, milestones, favorites, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
+    "account.delete.password": "Type your password to confirm",
+    "account.delete.submit": "Delete my account",
+    "account.delete.confirmTitle": "Delete your account?",
+    "account.delete.confirmBody":
+      "Everything in your account will be erased at once. This cannot be undone.",
+    "account.delete.confirm": "Delete account",
+    "account.delete.wrongPassword": "That password is not right. Your account was not deleted.",
+    "account.deletion.title": "Delete your Via Fidei account",
+    "account.deletion.lede":
+      "You can delete your Via Fidei account, and everything in it, at any time.",
+    "account.deletion.howHeading": "How to delete it",
+    "account.deletion.appSteps":
+      "In the Via Fidei app on iPhone, iPad or Android: open Settings, choose Account, then Delete account, and type your password to confirm.",
+    "account.deletion.webSteps":
+      "On this website: log in, open Settings from your profile, and under Delete account type your password to confirm.",
+    "account.deletion.cantSignIn":
+      "If you cannot log in, first reset your password from the login page, then delete the account.",
+    "account.deletion.signedInCta": "Go to Settings",
+    "account.deletion.signInCta": "Log in to delete your account",
+    "account.deletion.whatHeading": "What is deleted",
+    "account.deletion.what":
+      "Your account with your name and email address, your journal entries, goals and milestones, favorites, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
+    "account.deletion.kept":
+      "Nothing else is kept except a record, without your name or email address, that an account was deleted. Backup copies kept for recovery are not used for anything else and are removed as they expire.",
+    "account.deletion.when": "Everything is deleted at once, as soon as you confirm.",
+    "account.deletion.done": "Your account has been deleted. Thank you for praying with Via Fidei.",
+  },
+  es: {
+    "account.section": "Cuenta",
+    "account.password.heading": "Cambiar la contraseña",
+    "account.password.current": "Contraseña actual",
+    "account.password.submit": "Cambiar la contraseña",
+    "account.password.changed":
+      "Tu contraseña se ha cambiado. Sigues con la sesión iniciada aquí y se ha cerrado la sesión en todos los demás dispositivos.",
+    "account.password.wrongCurrent":
+      "Tu contraseña actual no es correcta. Escríbela de nuevo, por favor.",
+    "account.rateLimited":
+      "Demasiados intentos. Espera unos minutos y vuelve a intentarlo, por favor.",
+    "account.delete.heading": "Eliminar la cuenta",
+    "account.delete.body":
+      "Al eliminar tu cuenta se borran de inmediato tu diario, tus metas, tus hitos, tus favoritos, tus ajustes y tus conversaciones con el servicio de ayuda, y se cierra tu sesión en todas partes. No se puede deshacer.",
+    "account.delete.password": "Escribe tu contraseña para confirmar",
+    "account.delete.submit": "Eliminar mi cuenta",
+    "account.delete.confirmTitle": "¿Eliminar tu cuenta?",
+    "account.delete.confirmBody":
+      "Todo lo que hay en tu cuenta se borrará de inmediato. No se puede deshacer.",
+    "account.delete.confirm": "Eliminar la cuenta",
+    "account.delete.wrongPassword": "Esa contraseña no es correcta. Tu cuenta no se ha eliminado.",
+    "account.deletion.title": "Eliminar tu cuenta de Via Fidei",
+    "account.deletion.lede":
+      "Puedes eliminar tu cuenta de Via Fidei, con todo lo que contiene, en cualquier momento.",
+    "account.deletion.howHeading": "Cómo eliminarla",
+    "account.deletion.appSteps":
+      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Ajustes, elige Cuenta y luego Eliminar la cuenta, y escribe tu contraseña para confirmar.",
+    "account.deletion.webSteps":
+      "En este sitio web: inicia sesión, abre Ajustes desde tu perfil y, en Eliminar la cuenta, escribe tu contraseña para confirmar.",
+    "account.deletion.cantSignIn":
+      "Si no puedes iniciar sesión, restablece primero tu contraseña desde la página de inicio de sesión y después elimina la cuenta.",
+    "account.deletion.signedInCta": "Ir a Ajustes",
+    "account.deletion.signInCta": "Inicia sesión para eliminar tu cuenta",
+    "account.deletion.whatHeading": "Qué se elimina",
+    "account.deletion.what":
+      "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tus favoritos, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
+    "account.deletion.kept":
+      "No se conserva nada más, salvo un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta. Las copias de seguridad que se guardan para recuperar el sitio no se usan para nada más y se borran al caducar.",
+    "account.deletion.when": "Todo se elimina de inmediato, en cuanto lo confirmas.",
+    "account.deletion.done": "Tu cuenta se ha eliminado. Gracias por orar con Via Fidei.",
+  },
+  fr: {
+    "account.section": "Compte",
+    "account.password.heading": "Changer le mot de passe",
+    "account.password.current": "Mot de passe actuel",
+    "account.password.submit": "Changer le mot de passe",
+    "account.password.changed":
+      "Votre mot de passe a été changé. Vous restez connecté ici, et tous vos autres appareils ont été déconnectés.",
+    "account.password.wrongCurrent":
+      "Votre mot de passe actuel n’est pas le bon. Veuillez le saisir à nouveau.",
+    "account.rateLimited":
+      "Trop de tentatives. Veuillez patienter quelques minutes, puis réessayer.",
+    "account.delete.heading": "Supprimer le compte",
+    "account.delete.body":
+      "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, vos favoris, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",
+    "account.delete.password": "Saisissez votre mot de passe pour confirmer",
+    "account.delete.submit": "Supprimer mon compte",
+    "account.delete.confirmTitle": "Supprimer votre compte ?",
+    "account.delete.confirmBody":
+      "Tout ce que contient votre compte sera effacé aussitôt. Cette action est irréversible.",
+    "account.delete.confirm": "Supprimer le compte",
+    "account.delete.wrongPassword":
+      "Ce mot de passe n’est pas le bon. Votre compte n’a pas été supprimé.",
+    "account.deletion.title": "Supprimer votre compte Via Fidei",
+    "account.deletion.lede":
+      "Vous pouvez supprimer votre compte Via Fidei, avec tout ce qu’il contient, à tout moment.",
+    "account.deletion.howHeading": "Comment le supprimer",
+    "account.deletion.appSteps":
+      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Paramètres, choisissez Compte, puis Supprimer le compte, et saisissez votre mot de passe pour confirmer.",
+    "account.deletion.webSteps":
+      "Sur ce site : connectez-vous, ouvrez Paramètres depuis votre profil et, sous Supprimer le compte, saisissez votre mot de passe pour confirmer.",
+    "account.deletion.cantSignIn":
+      "Si vous ne pouvez pas vous connecter, réinitialisez d’abord votre mot de passe depuis la page de connexion, puis supprimez le compte.",
+    "account.deletion.signedInCta": "Aller aux Paramètres",
+    "account.deletion.signInCta": "Se connecter pour supprimer le compte",
+    "account.deletion.whatHeading": "Ce qui est supprimé",
+    "account.deletion.what":
+      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, vos favoris, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
+    "account.deletion.kept":
+      "Rien d’autre n’est conservé, sinon une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé. Les copies de sauvegarde gardées pour la restauration ne servent à rien d’autre et sont effacées à leur expiration.",
+    "account.deletion.when": "Tout est supprimé aussitôt, dès que vous confirmez.",
+    "account.deletion.done": "Votre compte a été supprimé. Merci d’avoir prié avec Via Fidei.",
+  },
+  it: {
+    "account.section": "Account",
+    "account.password.heading": "Cambia la password",
+    "account.password.current": "Password attuale",
+    "account.password.submit": "Cambia la password",
+    "account.password.changed":
+      "La password è stata cambiata. Qui resti connesso, e da tutti gli altri dispositivi sei stato disconnesso.",
+    "account.password.wrongCurrent":
+      "La password attuale non è corretta. Scrivila di nuovo, per favore.",
+    "account.rateLimited": "Troppi tentativi. Attendi qualche minuto, poi riprova.",
+    "account.delete.heading": "Elimina l’account",
+    "account.delete.body":
+      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, i preferiti, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
+    "account.delete.password": "Scrivi la password per confermare",
+    "account.delete.submit": "Elimina il mio account",
+    "account.delete.confirmTitle": "Eliminare l’account?",
+    "account.delete.confirmBody":
+      "Tutto ciò che è nel tuo account sarà cancellato subito. Non si può annullare.",
+    "account.delete.confirm": "Elimina l’account",
+    "account.delete.wrongPassword":
+      "Questa password non è corretta. L’account non è stato eliminato.",
+    "account.deletion.title": "Eliminare l’account Via Fidei",
+    "account.deletion.lede":
+      "Puoi eliminare in qualsiasi momento il tuo account Via Fidei, con tutto ciò che contiene.",
+    "account.deletion.howHeading": "Come eliminarlo",
+    "account.deletion.appSteps":
+      "Nell’app Via Fidei su iPhone, iPad o Android: apri Impostazioni, scegli Account, poi Elimina l’account, e scrivi la password per confermare.",
+    "account.deletion.webSteps":
+      "Su questo sito: accedi, apri Impostazioni dal tuo profilo e, in Elimina l’account, scrivi la password per confermare.",
+    "account.deletion.cantSignIn":
+      "Se non riesci ad accedere, reimposta prima la password dalla pagina di accesso, poi elimina l’account.",
+    "account.deletion.signedInCta": "Vai alle Impostazioni",
+    "account.deletion.signInCta": "Accedi per eliminare l’account",
+    "account.deletion.whatHeading": "Che cosa viene eliminato",
+    "account.deletion.what":
+      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, i preferiti, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
+    "account.deletion.kept":
+      "Non si conserva nient’altro, se non una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato. Le copie di backup tenute per il ripristino non servono ad altro e vengono cancellate alla scadenza.",
+    "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
+    "account.deletion.done":
+      "Il tuo account è stato eliminato. Grazie di aver pregato con Via Fidei.",
+  },
+  de: {
+    "account.section": "Konto",
+    "account.password.heading": "Passwort ändern",
+    "account.password.current": "Aktuelles Passwort",
+    "account.password.submit": "Passwort ändern",
+    "account.password.changed":
+      "Ihr Passwort wurde geändert. Hier bleiben Sie angemeldet; auf allen anderen Geräten wurden Sie abgemeldet.",
+    "account.password.wrongCurrent":
+      "Ihr aktuelles Passwort stimmt nicht. Bitte geben Sie es noch einmal ein.",
+    "account.rateLimited":
+      "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut.",
+    "account.delete.heading": "Konto löschen",
+    "account.delete.body":
+      "Wenn Sie Ihr Konto löschen, werden Ihr Tagebuch, Ihre Ziele, Meilensteine, Favoriten, Einstellungen und Ihre Gespräche mit dem Support sofort gelöscht, und Sie werden überall abgemeldet. Das lässt sich nicht rückgängig machen.",
+    "account.delete.password": "Geben Sie zur Bestätigung Ihr Passwort ein",
+    "account.delete.submit": "Mein Konto löschen",
+    "account.delete.confirmTitle": "Konto löschen?",
+    "account.delete.confirmBody":
+      "Alles in Ihrem Konto wird sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+    "account.delete.confirm": "Konto löschen",
+    "account.delete.wrongPassword": "Dieses Passwort stimmt nicht. Ihr Konto wurde nicht gelöscht.",
+    "account.deletion.title": "Ihr Via-Fidei-Konto löschen",
+    "account.deletion.lede":
+      "Sie können Ihr Via-Fidei-Konto mit allem, was darin ist, jederzeit löschen.",
+    "account.deletion.howHeading": "So löschen Sie es",
+    "account.deletion.appSteps":
+      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Einstellungen, wählen Sie Konto, dann Konto löschen, und geben Sie zur Bestätigung Ihr Passwort ein.",
+    "account.deletion.webSteps":
+      "Auf dieser Website: Melden Sie sich an, öffnen Sie in Ihrem Profil die Einstellungen und geben Sie unter Konto löschen zur Bestätigung Ihr Passwort ein.",
+    "account.deletion.cantSignIn":
+      "Wenn Sie sich nicht anmelden können, setzen Sie zuerst auf der Anmeldeseite Ihr Passwort zurück und löschen Sie dann das Konto.",
+    "account.deletion.signedInCta": "Zu den Einstellungen",
+    "account.deletion.signInCta": "Anmelden, um das Konto zu löschen",
+    "account.deletion.whatHeading": "Was gelöscht wird",
+    "account.deletion.what":
+      "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Favoriten, Einstellungen und Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
+    "account.deletion.kept":
+      "Sonst wird nichts aufbewahrt außer einem Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde. Sicherungskopien für die Wiederherstellung werden für nichts anderes verwendet und mit ihrem Ablauf gelöscht.",
+    "account.deletion.when": "Alles wird sofort gelöscht, sobald Sie bestätigen.",
+    "account.deletion.done":
+      "Ihr Konto wurde gelöscht. Danke, dass Sie mit Via Fidei gebetet haben.",
+  },
+  pt: {
+    "account.section": "Conta",
+    "account.password.heading": "Alterar a senha",
+    "account.password.current": "Senha atual",
+    "account.password.submit": "Alterar a senha",
+    "account.password.changed":
+      "Sua senha foi alterada. Você continua conectado aqui, e todos os outros dispositivos foram desconectados.",
+    "account.password.wrongCurrent":
+      "Sua senha atual não está correta. Digite-a novamente, por favor.",
+    "account.rateLimited":
+      "Tentativas demais. Aguarde alguns minutos e tente novamente, por favor.",
+    "account.delete.heading": "Excluir a conta",
+    "account.delete.body":
+      "Ao excluir sua conta, seu diário, suas metas, seus marcos, seus favoritos, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
+    "account.delete.password": "Digite sua senha para confirmar",
+    "account.delete.submit": "Excluir minha conta",
+    "account.delete.confirmTitle": "Excluir sua conta?",
+    "account.delete.confirmBody":
+      "Tudo o que está em sua conta será apagado imediatamente. Não é possível desfazer.",
+    "account.delete.confirm": "Excluir a conta",
+    "account.delete.wrongPassword": "Essa senha não está correta. Sua conta não foi excluída.",
+    "account.deletion.title": "Excluir sua conta do Via Fidei",
+    "account.deletion.lede":
+      "Você pode excluir sua conta do Via Fidei, com tudo o que ela contém, a qualquer momento.",
+    "account.deletion.howHeading": "Como excluí-la",
+    "account.deletion.appSteps":
+      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Configurações, escolha Conta e depois Excluir a conta, e digite sua senha para confirmar.",
+    "account.deletion.webSteps":
+      "Neste site: entre, abra Configurações a partir do seu perfil e, em Excluir a conta, digite sua senha para confirmar.",
+    "account.deletion.cantSignIn":
+      "Se você não consegue entrar, redefina primeiro sua senha na página de entrada e depois exclua a conta.",
+    "account.deletion.signedInCta": "Ir para Configurações",
+    "account.deletion.signInCta": "Entre para excluir sua conta",
+    "account.deletion.whatHeading": "O que é excluído",
+    "account.deletion.what":
+      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, seus favoritos, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
+    "account.deletion.kept":
+      "Nada mais é guardado, exceto um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída. As cópias de segurança mantidas para recuperação não são usadas para mais nada e são apagadas quando expiram.",
+    "account.deletion.when": "Tudo é excluído imediatamente, assim que você confirma.",
+    "account.deletion.done": "Sua conta foi excluída. Obrigado por rezar com o Via Fidei.",
+  },
+  pl: {
+    "account.section": "Konto",
+    "account.password.heading": "Zmień hasło",
+    "account.password.current": "Obecne hasło",
+    "account.password.submit": "Zmień hasło",
+    "account.password.changed":
+      "Hasło zostało zmienione. Tutaj nadal jesteś zalogowany, a na wszystkich innych urządzeniach nastąpiło wylogowanie.",
+    "account.password.wrongCurrent": "Obecne hasło jest nieprawidłowe. Wpisz je ponownie.",
+    "account.rateLimited": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
+    "account.delete.heading": "Usuń konto",
+    "account.delete.body":
+      "Usunięcie konta od razu kasuje Twój dziennik, cele, kamienie milowe, ulubione, ustawienia i rozmowy z pomocą techniczną oraz wylogowuje Cię wszędzie. Tego nie można cofnąć.",
+    "account.delete.password": "Wpisz hasło, aby potwierdzić",
+    "account.delete.submit": "Usuń moje konto",
+    "account.delete.confirmTitle": "Usunąć konto?",
+    "account.delete.confirmBody":
+      "Wszystko, co jest na Twoim koncie, zostanie od razu skasowane. Tego nie można cofnąć.",
+    "account.delete.confirm": "Usuń konto",
+    "account.delete.wrongPassword": "To hasło jest nieprawidłowe. Konto nie zostało usunięte.",
+    "account.deletion.title": "Usuwanie konta Via Fidei",
+    "account.deletion.lede":
+      "W każdej chwili możesz usunąć swoje konto Via Fidei wraz z całą jego zawartością.",
+    "account.deletion.howHeading": "Jak je usunąć",
+    "account.deletion.appSteps":
+      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Ustawienia, wybierz Konto, a potem Usuń konto, i wpisz hasło, aby potwierdzić.",
+    "account.deletion.webSteps":
+      "Na tej stronie: zaloguj się, otwórz Ustawienia w swoim profilu i w sekcji Usuń konto wpisz hasło, aby potwierdzić.",
+    "account.deletion.cantSignIn":
+      "Jeśli nie możesz się zalogować, najpierw zresetuj hasło na stronie logowania, a potem usuń konto.",
+    "account.deletion.signedInCta": "Przejdź do Ustawień",
+    "account.deletion.signInCta": "Zaloguj się, aby usunąć konto",
+    "account.deletion.whatHeading": "Co zostaje usunięte",
+    "account.deletion.what":
+      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, ulubione, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
+    "account.deletion.kept":
+      "Nic więcej nie jest przechowywane poza zapisem, bez Twojego imienia i adresu e-mail, że usunięto konto. Kopie zapasowe przechowywane na wypadek awarii nie służą do niczego innego i są kasowane, gdy wygasną.",
+    "account.deletion.when": "Wszystko zostaje usunięte od razu, gdy tylko potwierdzisz.",
+    "account.deletion.done":
+      "Twoje konto zostało usunięte. Dziękujemy za wspólną modlitwę z Via Fidei.",
+  },
+  la: {
+    "account.section": "Ratio",
+    "account.password.heading": "Tesseram muta",
+    "account.password.current": "Tessera praesens",
+    "account.password.submit": "Tesseram muta",
+    "account.password.changed":
+      "Tessera tua mutata est. Hic adhuc intus es; ex ceteris omnibus instrumentis exiisti.",
+    "account.password.wrongCurrent": "Tessera tua praesens recta non est. Iterum scribe, quaeso.",
+    "account.rateLimited":
+      "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum tempta.",
+    "account.delete.heading": "Rationem dele",
+    "account.delete.body":
+      "Ratione deleta, commentarii, proposita, gradus, praedilecta, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
+    "account.delete.password": "Tesseram tuam scribe ut confirmes",
+    "account.delete.submit": "Rationem meam dele",
+    "account.delete.confirmTitle": "Rationemne tuam delere vis?",
+    "account.delete.confirmBody":
+      "Omnia quae in ratione tua sunt statim delebuntur. Hoc revocari non potest.",
+    "account.delete.confirm": "Rationem dele",
+    "account.delete.wrongPassword": "Haec tessera recta non est. Ratio tua deleta non est.",
+    "account.deletion.title": "Rationem tuam Via Fidei dele",
+    "account.deletion.lede":
+      "Rationem tuam Via Fidei, cum omnibus quae continet, quovis tempore delere potes.",
+    "account.deletion.howHeading": "Quomodo deleatur",
+    "account.deletion.appSteps":
+      "In applicatione Via Fidei in iPhone, iPad vel Android: Optiones aperi, Rationem elige, deinde Rationem dele, et tesseram tuam scribe ut confirmes.",
+    "account.deletion.webSteps":
+      "In hoc situ: intra, Optiones ex pagina tua aperi, et sub Rationem dele tesseram tuam scribe ut confirmes.",
+    "account.deletion.cantSignIn":
+      "Si intrare non potes, primum tesseram tuam in pagina introitus renova, deinde rationem dele.",
+    "account.deletion.signedInCta": "Ad Optiones",
+    "account.deletion.signInCta": "Intra ut rationem deleas",
+    "account.deletion.whatHeading": "Quae delentur",
+    "account.deletion.what":
+      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, praedilecta, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
+    "account.deletion.kept":
+      "Nihil aliud servatur nisi nota, sine nomine et inscriptione tua, rationem deletam esse. Exempla tutelae ad restitutionem servata ad nihil aliud adhibentur et, cum exspirant, delentur.",
+    "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",
+    "account.deletion.done": "Ratio tua deleta est. Gratias tibi, quod cum Via Fidei orasti.",
+  },
+  tl: {
+    "account.section": "Account",
+    "account.password.heading": "Palitan ang password",
+    "account.password.current": "Kasalukuyang password",
+    "account.password.submit": "Palitan ang password",
+    "account.password.changed":
+      "Napalitan na ang iyong password. Naka-log in ka pa rin dito, at na-log out na ang lahat ng iba mo pang device.",
+    "account.password.wrongCurrent":
+      "Hindi tama ang iyong kasalukuyang password. Pakitype itong muli.",
+    "account.rateLimited": "Napakaraming pagsubok. Maghintay ng ilang minuto, saka subukang muli.",
+    "account.delete.heading": "Burahin ang account",
+    "account.delete.body":
+      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, mga paborito, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
+    "account.delete.password": "I-type ang iyong password para kumpirmahin",
+    "account.delete.submit": "Burahin ang aking account",
+    "account.delete.confirmTitle": "Burahin ang iyong account?",
+    "account.delete.confirmBody":
+      "Agad na mabubura ang lahat ng nasa iyong account. Hindi na ito maibabalik.",
+    "account.delete.confirm": "Burahin ang account",
+    "account.delete.wrongPassword":
+      "Hindi tama ang password na iyan. Hindi nabura ang iyong account.",
+    "account.deletion.title": "Burahin ang iyong Via Fidei account",
+    "account.deletion.lede":
+      "Maaari mong burahin anumang oras ang iyong Via Fidei account, kasama ang lahat ng laman nito.",
+    "account.deletion.howHeading": "Paano ito buburahin",
+    "account.deletion.appSteps":
+      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Settings, piliin ang Account, saka ang Burahin ang account, at i-type ang iyong password para kumpirmahin.",
+    "account.deletion.webSteps":
+      "Sa website na ito: mag-log in, buksan ang Settings mula sa iyong profile, at sa ilalim ng Burahin ang account, i-type ang iyong password para kumpirmahin.",
+    "account.deletion.cantSignIn":
+      "Kung hindi ka makapag-log in, i-reset muna ang iyong password mula sa pahina ng pag-log in, saka burahin ang account.",
+    "account.deletion.signedInCta": "Pumunta sa Settings",
+    "account.deletion.signInCta": "Mag-log in para burahin ang iyong account",
+    "account.deletion.whatHeading": "Ano ang mabubura",
+    "account.deletion.what":
+      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, mga paborito, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
+    "account.deletion.kept":
+      "Wala nang ibang itinatago maliban sa isang tala, na walang pangalan o email address mo, na may account na binura. Ang mga backup na kopya para sa pagbawi ay hindi ginagamit sa anumang iba pa at binubura kapag nag-expire na.",
+    "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",
+    "account.deletion.done":
+      "Nabura na ang iyong account. Salamat sa pagdarasal kasama ang Via Fidei.",
+  },
+  vi: {
+    "account.section": "Tài khoản",
+    "account.password.heading": "Đổi mật khẩu",
+    "account.password.current": "Mật khẩu hiện tại",
+    "account.password.submit": "Đổi mật khẩu",
+    "account.password.changed":
+      "Mật khẩu của bạn đã được đổi. Bạn vẫn đăng nhập ở đây, còn mọi thiết bị khác đã được đăng xuất.",
+    "account.password.wrongCurrent": "Mật khẩu hiện tại không đúng. Vui lòng nhập lại.",
+    "account.rateLimited": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
+    "account.delete.heading": "Xóa tài khoản",
+    "account.delete.body":
+      "Xóa tài khoản sẽ xóa ngay nhật ký, mục tiêu, cột mốc, mục yêu thích, cài đặt và các cuộc trao đổi với bộ phận hỗ trợ của bạn, đồng thời đăng xuất bạn ở mọi nơi. Không thể hoàn tác.",
+    "account.delete.password": "Nhập mật khẩu để xác nhận",
+    "account.delete.submit": "Xóa tài khoản của tôi",
+    "account.delete.confirmTitle": "Xóa tài khoản của bạn?",
+    "account.delete.confirmBody":
+      "Mọi thứ trong tài khoản của bạn sẽ bị xóa ngay. Không thể hoàn tác.",
+    "account.delete.confirm": "Xóa tài khoản",
+    "account.delete.wrongPassword": "Mật khẩu đó không đúng. Tài khoản của bạn chưa bị xóa.",
+    "account.deletion.title": "Xóa tài khoản Via Fidei của bạn",
+    "account.deletion.lede":
+      "Bạn có thể xóa tài khoản Via Fidei cùng mọi thứ trong đó bất cứ lúc nào.",
+    "account.deletion.howHeading": "Cách xóa",
+    "account.deletion.appSteps":
+      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Cài đặt, chọn Tài khoản, rồi Xóa tài khoản, và nhập mật khẩu để xác nhận.",
+    "account.deletion.webSteps":
+      "Trên trang web này: đăng nhập, mở Cài đặt từ hồ sơ của bạn, và tại mục Xóa tài khoản, nhập mật khẩu để xác nhận.",
+    "account.deletion.cantSignIn":
+      "Nếu bạn không đăng nhập được, trước hết hãy đặt lại mật khẩu từ trang đăng nhập, rồi xóa tài khoản.",
+    "account.deletion.signedInCta": "Đến Cài đặt",
+    "account.deletion.signInCta": "Đăng nhập để xóa tài khoản",
+    "account.deletion.whatHeading": "Những gì bị xóa",
+    "account.deletion.what":
+      "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, mục yêu thích, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
+    "account.deletion.kept":
+      "Không lưu giữ gì khác ngoài một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa. Các bản sao lưu giữ để khôi phục không được dùng vào việc gì khác và sẽ bị xóa khi hết hạn.",
+    "account.deletion.when": "Mọi thứ bị xóa ngay khi bạn xác nhận.",
+    "account.deletion.done":
+      "Tài khoản của bạn đã được xóa. Cảm ơn bạn đã cầu nguyện cùng Via Fidei.",
+  },
+  ko: {
+    "account.section": "계정",
+    "account.password.heading": "비밀번호 변경",
+    "account.password.current": "현재 비밀번호",
+    "account.password.submit": "비밀번호 변경",
+    "account.password.changed":
+      "비밀번호가 변경되었습니다. 이 기기에서는 계속 로그인되어 있으며, 다른 모든 기기에서는 로그아웃되었습니다.",
+    "account.password.wrongCurrent": "현재 비밀번호가 올바르지 않습니다. 다시 입력해 주세요.",
+    "account.rateLimited": "시도 횟수가 너무 많습니다. 몇 분 기다린 후 다시 시도해 주세요.",
+    "account.delete.heading": "계정 삭제",
+    "account.delete.body":
+      "계정을 삭제하면 일기, 목표, 이정표, 즐겨찾기, 설정, 고객 지원 대화가 즉시 지워지고 모든 곳에서 로그아웃됩니다. 되돌릴 수 없습니다.",
+    "account.delete.password": "확인을 위해 비밀번호를 입력하세요",
+    "account.delete.submit": "내 계정 삭제",
+    "account.delete.confirmTitle": "계정을 삭제하시겠습니까?",
+    "account.delete.confirmBody": "계정에 있는 모든 것이 즉시 지워집니다. 되돌릴 수 없습니다.",
+    "account.delete.confirm": "계정 삭제",
+    "account.delete.wrongPassword": "비밀번호가 올바르지 않습니다. 계정은 삭제되지 않았습니다.",
+    "account.deletion.title": "Via Fidei 계정 삭제",
+    "account.deletion.lede": "언제든지 Via Fidei 계정과 그 안의 모든 것을 삭제할 수 있습니다.",
+    "account.deletion.howHeading": "삭제 방법",
+    "account.deletion.appSteps":
+      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 설정을 열고 계정을 선택한 다음 계정 삭제를 누르고, 확인을 위해 비밀번호를 입력하세요.",
+    "account.deletion.webSteps":
+      "이 웹사이트에서: 로그인한 뒤 프로필에서 설정을 열고, 계정 삭제 아래에 확인을 위해 비밀번호를 입력하세요.",
+    "account.deletion.cantSignIn":
+      "로그인할 수 없다면 먼저 로그인 페이지에서 비밀번호를 재설정한 다음 계정을 삭제하세요.",
+    "account.deletion.signedInCta": "설정으로 이동",
+    "account.deletion.signInCta": "로그인하여 계정 삭제",
+    "account.deletion.whatHeading": "삭제되는 항목",
+    "account.deletion.what":
+      "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 즐겨찾기, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
+    "account.deletion.kept":
+      "계정이 삭제되었다는 기록 하나만 이름이나 이메일 주소 없이 남고, 그 밖에는 아무것도 보관하지 않습니다. 복구용으로 보관하는 백업 사본은 다른 용도로 쓰이지 않으며 기한이 지나면 삭제됩니다.",
+    "account.deletion.when": "확인하는 즉시 모든 것이 삭제됩니다.",
+    "account.deletion.done": "계정이 삭제되었습니다. Via Fidei와 함께 기도해 주셔서 감사합니다.",
+  },
+  zh: {
+    "account.section": "账户",
+    "account.password.heading": "更改密码",
+    "account.password.current": "当前密码",
+    "account.password.submit": "更改密码",
+    "account.password.changed": "您的密码已更改。您在此处仍保持登录，其他所有设备均已退出登录。",
+    "account.password.wrongCurrent": "当前密码不正确，请重新输入。",
+    "account.rateLimited": "尝试次数过多，请等待几分钟后再试。",
+    "account.delete.heading": "删除账户",
+    "account.delete.body":
+      "删除账户后，您的日记、目标、里程碑、收藏、设置以及与客服的对话将立即清除，并在所有地方退出登录。此操作无法撤销。",
+    "account.delete.password": "请输入密码以确认",
+    "account.delete.submit": "删除我的账户",
+    "account.delete.confirmTitle": "要删除您的账户吗？",
+    "account.delete.confirmBody": "您账户中的所有内容将立即清除。此操作无法撤销。",
+    "account.delete.confirm": "删除账户",
+    "account.delete.wrongPassword": "密码不正确，您的账户未被删除。",
+    "account.deletion.title": "删除您的 Via Fidei 账户",
+    "account.deletion.lede": "您可以随时删除您的 Via Fidei 账户及其中的全部内容。",
+    "account.deletion.howHeading": "如何删除",
+    "account.deletion.appSteps":
+      "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“设置”，选择“账户”，再选择“删除账户”，然后输入密码以确认。",
+    "account.deletion.webSteps":
+      "在本网站上：登录后，从您的个人资料中打开“设置”，在“删除账户”下输入密码以确认。",
+    "account.deletion.cantSignIn": "如果您无法登录，请先在登录页面重设密码，然后再删除账户。",
+    "account.deletion.signedInCta": "前往设置",
+    "account.deletion.signInCta": "登录以删除账户",
+    "account.deletion.whatHeading": "将删除的内容",
+    "account.deletion.what":
+      "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、收藏、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
+    "account.deletion.kept":
+      "除了一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录外，不保留任何其他内容。为恢复而保存的备份副本不作其他用途，并在到期时删除。",
+    "account.deletion.when": "您一确认，所有内容即被立即删除。",
+    "account.deletion.done": "您的账户已删除。感谢您与 Via Fidei 一同祈祷。",
+  },
+};

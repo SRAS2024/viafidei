@@ -60,10 +60,9 @@ export type PrismaMock = {
     update: Mock;
     deleteMany: Mock;
   };
-  session: {
-    deleteMany: Mock;
-    count: Mock;
-  };
+  session: Crud;
+  appSession: Crud;
+  contentSlugAlias: Crud;
   rateLimitBucket: {
     deleteMany: Mock;
     count: Mock;
@@ -116,10 +115,9 @@ export function createPrismaMock(): PrismaMock {
       update: vi.fn(),
       deleteMany: vi.fn(),
     },
-    session: {
-      deleteMany: vi.fn(),
-      count: vi.fn(),
-    },
+    session: createCrud(),
+    appSession: createCrud(),
+    contentSlugAlias: createCrud(),
     rateLimitBucket: {
       // Default to resolved-promise return values so the
       // probabilistic background prune call inside rateLimit() never

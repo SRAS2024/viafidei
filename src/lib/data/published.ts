@@ -229,8 +229,8 @@ export function shareImageUrl(title: string, typeLabel: string): string {
  * Open Graph defaults inherited from the root layout — rather than the generic
  * site title and the browser's default page icon. A missing item is the page's
  * not-found state: metadata goes out with the first bytes, so this is what gives the
- * response a not-found title and noindex. It still answers 200, not 404, because the
- * [slug]/loading.tsx boundary flushes before the not-found takes effect.
+ * response a not-found title and noindex. The 404 status itself comes from the
+ * route's [slug]/layout.tsx (detail-gate.ts), which runs before loading.tsx streams.
  */
 export function buildPublishedMetadata(item: PublishedItem | null): Metadata {
   if (!item) notFound();

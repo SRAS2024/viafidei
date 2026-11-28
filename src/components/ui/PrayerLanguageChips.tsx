@@ -24,6 +24,14 @@ const VERNACULAR = "vernacular";
 /** Same-document broadcast: `storage` events only reach OTHER documents. */
 const CHANGE_EVENT = "vf:prayer-lang";
 
+function hasStoredLanguage(): boolean {
+  try {
+    return window.sessionStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 function readStoredLanguage(): string | null {
   try {
     const stored = window.sessionStorage.getItem(STORAGE_KEY);
@@ -44,25 +52,38 @@ export function usePrayerLanguage(): {
   toggle: (code: string, active: string | null) => void;
 } {
   const [language, setLanguage] = useState<string | null>(null);
+  const { saved, member } = useContext(PrayerLanguageContext);
 
   useEffect(() => {
-    setLanguage(readStoredLanguage());
+    // This tab's own choice first; else the one a member saved on their profile.
+    setLanguage(hasStoredLanguage() ? readStoredLanguage() : (saved ?? null));
     const onChange = (event: Event) =>
       setLanguage((event as CustomEvent<string | null>).detail ?? null);
     window.addEventListener(CHANGE_EVENT, onChange);
     return () => window.removeEventListener(CHANGE_EVENT, onChange);
-  }, []);
+  }, [saved]);
 
-  const toggle = useCallback((code: string, active: string | null) => {
-    const next = code === active ? null : code;
-    setLanguage(next);
-    try {
-      window.sessionStorage.setItem(STORAGE_KEY, next ?? VERNACULAR);
-    } catch {
-      // Selection still works for this view without storage.
-    }
-    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: next }));
-  }, []);
+  const toggle = useCallback(
+    (code: string, active: string | null) => {
+      const next = code === active ? null : code;
+      setLanguage(next);
+      try {
+        window.sessionStorage.setItem(STORAGE_KEY, next ?? VERNACULAR);
+      } catch {
+        // Selection still works for this view without storage.
+      }
+      window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: next }));
+      // A member's choice is kept on their profile, so every browser and app opens in it.
+      if (member) {
+        void fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prayerLanguage: next ?? VERNACULAR }),
+        }).catch(() => undefined);
+      }
+    },
+    [member],
+  );
 
   return { language, toggle };
 }
@@ -81,6 +102,10 @@ export interface PrayerLanguageSetup {
   groupLabel: string;
   /** The name of the chips over a prayer opened in place: "{title} language". */
   groupFor: string;
+  /** A signed-in member's saved prayer language (null: the vernacular, or none saved). */
+  saved?: string | null;
+  /** True for a signed-in member, whose choice is saved to their profile. */
+  member?: boolean;
 }
 
 const PrayerLanguageContext = createContext<PrayerLanguageSetup>({

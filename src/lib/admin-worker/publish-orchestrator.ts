@@ -24,6 +24,7 @@
  * returned untouched).
  */
 
+import { recordSlugRename } from "@/lib/data/slug-aliases";
 import type { ChecklistContentType, Prisma, PrismaClient } from "@prisma/client";
 
 import { CONFIDENCE_THRESHOLDS } from "./decisions";
@@ -844,6 +845,11 @@ export async function runPublishOrchestrator(
       if (!renamed) {
         return persistBlocked(`failed to rename ${liveKey} to slug ${input.slug}`, renameError);
       }
+      // The old address keeps leading here (also written by migration 0090's trigger).
+      await recordSlugRename(
+        { contentType: byItem.contentType, oldSlug: byItem.slug, id: byItem.id },
+        prisma,
+      ).catch(() => undefined);
       await writeAdminWorkerLog(prisma, {
         category: "PUBLISHING",
         severity: "INFO",
@@ -875,6 +881,10 @@ export async function runPublishOrchestrator(
     if (!repub) {
       return persistBlocked(`failed to republish ${liveKey} under slug ${input.slug}`, repubError);
     }
+    await recordSlugRename(
+      { contentType: byItem.contentType, oldSlug: byItem.slug, id: byItem.id },
+      prisma,
+    ).catch(() => undefined);
     if (!input.skipPostPublishSideEffects) {
       await postPublishSideEffects(prisma, input, repub.id, route);
     }

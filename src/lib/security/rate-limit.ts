@@ -11,15 +11,27 @@ export const RATE_POLICIES = {
   publicRead: { windowMs: 60_000, max: 120 },
   search: { windowMs: 60_000, max: 30 },
   login: { windowMs: 15 * 60_000, max: 5 },
-  register: { windowMs: 60 * 60_000, max: 5 },
+  // Sign-in attempts at one account from every connection together (discovery S14:
+  // the per-connection limit alone let many addresses share out a guessing run). Wide
+  // enough that a member is never locked out by their own mistakes.
+  loginAccount: { windowMs: 15 * 60_000, max: 30 },
+  register: { windowMs: 60 * 60_000, max: 10 },
   // Accounts made in a day: from one connection, and on the whole site. Each new account
   // sends a welcome email, so these bound what a bot that gets past the form's other
   // guards can send to strangers (see @/lib/auth/signup-guard). A household stays inside
   // the first (a group signing up on one connection already meets `register`'s five an
   // hour); the second is many times the site's real sign-ups, and leaves room for the 18
-  // accounts one run of the browser tests makes, and its retries.
-  registerDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
-  registerSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
+  // accounts one run of the browser tests makes, and its retries. Both were raised for the
+  // apps' launch (2026-11-28: from 5 and 50): a phone network puts many people behind one
+  // address, and launch day brings more than fifty. Per connection it stays under the 16 a
+  // day each address of the "Test User" bot made. The form's guards and the apps'
+  // registration note still come first (signup-guard, app-registration).
+  registerDaily: { windowMs: 24 * 60 * 60_000, max: 15 },
+  registerSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
+  // Registration notes the apps ask for (app-registration.ts), per connection.
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 30 },
+  // Account changes that need the current password: change password, delete account.
+  accountSecurity: { windowMs: 15 * 60_000, max: 10 },
   // One account per copy of the sign-up form: a copy's note is spent once used. The
   // window covers the note's whole life (SIGNUP_FORM_MAX_AGE_MS).
   signupFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
@@ -50,6 +62,14 @@ export const RATE_POLICIES = {
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;
+
+/**
+ * A bucket-key part for a personal value (an email address): its SHA-256, so the
+ * rate-limit table never holds the address itself.
+ */
+export function privateKeyPart(value: string): string {
+  return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex").slice(0, 32);
+}
 
 export type RateLimitResult = {
   ok: boolean;
