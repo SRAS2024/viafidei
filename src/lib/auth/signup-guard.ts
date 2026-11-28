@@ -119,16 +119,41 @@ export type SignupCapCheck =
   | { ok: true }
   | { ok: false; reason: "ip_daily_cap" | "site_daily_cap" };
 
+/** Where a sign-up comes from: the website's form, or an app with its attestation verdict. */
+export type SignupChannel = "web" | "app" | "app-verified";
+
+const SIGNUP_CAPS = {
+  web: {
+    connection: ["register-day", RATE_POLICIES.registerDaily],
+    site: ["register-site-day", RATE_POLICIES.registerSiteDaily],
+  },
+  app: {
+    connection: ["app-register-day", RATE_POLICIES.appRegisterDaily],
+    site: ["app-register-site-day", RATE_POLICIES.appRegisterSiteDaily],
+  },
+  "app-verified": {
+    connection: ["app-verified-register-day", RATE_POLICIES.appRegisterVerifiedDaily],
+    site: ["app-verified-register-site-day", RATE_POLICIES.appRegisterVerifiedSiteDaily],
+  },
+} as const;
+
 /**
  * The day's allowance of new accounts, for this connection and then for the whole site.
- * Called just before an account is made, so only accounts that would be made count.
+ * Called just before an account is made, so only accounts that would be made count. Each
+ * channel has its own allowance (RATE_POLICIES), so the apps can never use up the
+ * website's day, and an app sign-up is held to the website's caps until its device's
+ * attestation is verified.
  */
-export async function takeSignupAllowance(ip: string): Promise<SignupCapCheck> {
-  const perConnection = await rateLimit(`register-day:${ip}`, RATE_POLICIES.registerDaily, {
+export async function takeSignupAllowance(
+  ip: string,
+  channel: SignupChannel = "web",
+): Promise<SignupCapCheck> {
+  const caps = SIGNUP_CAPS[channel];
+  const perConnection = await rateLimit(`${caps.connection[0]}:${ip}`, caps.connection[1], {
     ipAddress: ip,
   });
   if (!perConnection.ok) return { ok: false, reason: "ip_daily_cap" };
-  const site = await rateLimit("register-site-day", RATE_POLICIES.registerSiteDaily);
+  const site = await rateLimit(caps.site[0], caps.site[1]);
   if (!site.ok) return { ok: false, reason: "site_daily_cap" };
   return { ok: true };
 }

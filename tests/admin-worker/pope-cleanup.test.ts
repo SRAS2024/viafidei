@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/admin-worker/structured/wikipedia", () => ({
   fetchSummaryForArticleUrl: vi.fn(async () => null),
 }));
+const recordMergedInto = vi.fn(async (..._args: unknown[]) => ({ favoritesMoved: 0 }));
+vi.mock("@/lib/data/slug-aliases", () => ({
+  recordMergedInto: (...args: unknown[]) => recordMergedInto(...args),
+}));
 vi.mock("@/lib/admin-worker/logs", () => ({
   writeAdminWorkerLog: vi.fn(async () => undefined),
 }));
@@ -204,6 +208,11 @@ describe("pruneDuplicatePopeRecords", () => {
     // The thinner payload loses even though it was created first.
     expect(arg.where.id.in).toEqual(["thin"]);
     expect(arg.data.isPublished).toBe(false);
+    // Its old address and its members' favorites lead to the pope kept.
+    expect(recordMergedInto).toHaveBeenCalledWith(
+      { contentType: "POPE", fromId: "thin", fromSlug: "pope-john-paul-ii-2", toId: "rich" },
+      prisma,
+    );
   });
 
   it("collapses one pope published under his epithet and his regnal name", async () => {

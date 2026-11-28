@@ -52,7 +52,12 @@ import {
   ROSARY_MYSTERY_SETS,
   type MysterySetKey,
 } from "@/lib/content-shared/rosary";
-import { saintBiographyForDisplay, saintDetailEyebrow } from "@/lib/content-shared/saints";
+import {
+  saintBiographyForDisplay,
+  saintCardDetails,
+  saintDetailEyebrow,
+  saintPatronageList,
+} from "@/lib/content-shared/saints";
 import {
   novenaBackgroundForDisplay,
   novenaTimingFacts,
@@ -539,7 +544,9 @@ const saintBody: BodyBuilder = async (args) => {
         stored.feastMonth && stored.feastDayOfMonth
           ? { month: stored.feastMonth, day: stored.feastDayOfMonth }
           : null,
-      patronages: strList(payload.patronages),
+      // The same cleaned list the page's Patronage fact is built from (and the legacy
+      // single `patronage` string when there is no list).
+      patronages: saintPatronageList(saintCardDetails(payload).patronages),
       ...generic(args, {
         eyebrow: saintDetailEyebrow(item.payload, item.title, item.slug) ?? null,
         lede: false,

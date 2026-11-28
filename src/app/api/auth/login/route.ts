@@ -5,7 +5,13 @@ import { clearKeptFields, keepFormFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
 import { createWebSession } from "@/lib/auth/web-session";
-import { privateKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import {
+  recordSignInFailure,
+  recordSignInSuccess,
+  signInGate,
+  type SignInDevice,
+} from "@/lib/auth/login-guard";
+import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, getUserAgent, redirectTo } from "@/lib/security/request";
 import { reportSecurityBreach, reportSuspiciousActivity } from "@/lib/security/security-events";
 import {
@@ -33,6 +39,8 @@ const LOGIN_INVALID = "/login?error=invalid";
 // A refused attempt is told apart from a wrong password: someone who mistyped a few times
 // must not be told that their right password, or the one a reset just set, is wrong.
 const LOGIN_RATE_LIMITED = "/login?error=rate_limited";
+// Held after many wrong passwords at the account from elsewhere; a reset ends the hold.
+const LOGIN_ACCOUNT_LOCKED = "/login?error=account_locked";
 const DEFAULT_NEXT = "/profile";
 
 async function readLoginForm(req: NextRequest): Promise<FormData | null> {
@@ -84,17 +92,17 @@ export async function POST(req: NextRequest) {
     if (!limit.ok) {
       return await failed(LOGIN_RATE_LIMITED);
     }
-    const accountLimit = await rateLimit(
-      `login-account:${privateKeyPart(parsed.data.email)}`,
-      RATE_POLICIES.loginAccount,
-      { ipAddress: ip },
-    );
-    if (!accountLimit.ok) {
-      return await failed(LOGIN_RATE_LIMITED);
+    // Wrong passwords at this account from everywhere together; while it is at that
+    // limit only browsers that have signed in to it before may try (login-guard.ts).
+    const device: SignInDevice = { kind: "web", credential: deviceCredential };
+    const gate = await signInGate(parsed.data.email, device);
+    if (!gate.open) {
+      return await failed(LOGIN_ACCOUNT_LOCKED);
     }
 
     const user = await authenticate(parsed.data.email, parsed.data.password);
     if (!user) {
+      await recordSignInFailure(parsed.data.email, ip);
       // Track consecutive failures by email + IP + device credential.
       // > 5 -> Suspicious Activity; > 20 -> Security Breach (brute force).
       const failure = recordUserPasswordFailure({
@@ -135,8 +143,13 @@ export async function POST(req: NextRequest) {
       deviceCredential,
     });
 
+    await recordSignInSuccess(user.id, device);
     const session = await getSession();
-    recordUserSignIn(session, user, await createWebSession(user.id, userAgent));
+    recordUserSignIn(
+      session,
+      user,
+      await createWebSession(user.id, { userAgent, deviceCredential }),
+    );
     if (user.language && isSupportedLocale(user.language)) {
       session.locale = user.language;
     }

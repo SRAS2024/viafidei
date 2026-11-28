@@ -39,6 +39,12 @@ vi.mock("@/lib/auth", () => ({
   },
   getSession: vi.fn().mockResolvedValue({ save: sessionSaveMock }),
 }));
+// The per-account wrong-password gate has its own tests (tests/auth/login-guard.test.ts).
+vi.mock("@/lib/auth/login-guard", () => ({
+  signInGate: vi.fn().mockResolvedValue({ open: true }),
+  recordSignInFailure: vi.fn().mockResolvedValue(undefined),
+  recordSignInSuccess: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/lib/security/rate-limit", () => ({
   rateLimit: (...args: unknown[]) => rateLimitMock(...args),
   RATE_POLICIES: {

@@ -35,6 +35,10 @@ import {
 } from "@/app/api/v1/me/favorites/[type]/[slug]/route";
 import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/v1/me/settings/route";
 import { GET as itemGet } from "@/app/api/v1/items/[type]/[slug]/route";
+import { GET as byIdGet } from "@/app/api/v1/items/by-id/[id]/route";
+import { GET as changesGet } from "@/app/api/v1/changes/route";
+import { clearSignInFailures } from "@/lib/auth/login-guard";
+import { privateKeyPart, RATE_POLICIES } from "@/lib/security/rate-limit";
 
 const PREFIX = `int-accounts-${randomBytes(3).toString("hex")}`;
 const EMAIL = `${PREFIX}@integration.test`;
@@ -233,6 +237,103 @@ describe("the apps' account API (real DB)", () => {
     refresh = tokens.refreshToken;
   });
 
+  it("forgives one quick retry only, and knows the pair a retry replaced", async () => {
+    const signIn = async () =>
+      (
+        await (
+          await loginPost(
+            call("/api/v1/auth/login", {
+              method: "POST",
+              body: { email: EMAIL, password: PASSWORD, device },
+            }),
+          )
+        ).json()
+      ).tokens;
+    const refreshWith = (refreshToken: string) =>
+      refreshPost(call("/api/v1/auth/refresh", { method: "POST", body: { refreshToken } }));
+
+    // A second retry with the replaced token: a copy, so the session ends.
+    const a = await signIn();
+    expect((await refreshWith(a.refreshToken)).status).toBe(200);
+    const aRetry = await refreshWith(a.refreshToken);
+    expect(aRetry.status).toBe(200);
+    const aRetried = (await aRetry.json()).tokens;
+    const aAgain = await refreshWith(a.refreshToken);
+    expect(aAgain.status).toBe(401);
+    expect((await aAgain.json()).error.reason).toBe("invalid_token");
+    expect((await meGet(call("/api/v1/me", { token: aRetried.accessToken }))).status).toBe(401);
+
+    // The pair a retry replaced coming back (the real device, after a copy retried): ends it.
+    const b = await signIn();
+    const bFirst = (await (await refreshWith(b.refreshToken)).json()).tokens;
+    const bRetried = (await (await refreshWith(b.refreshToken)).json()).tokens;
+    const bStale = await refreshWith(bFirst.refreshToken);
+    expect(bStale.status).toBe(401);
+    expect((await meGet(call("/api/v1/me", { token: bRetried.accessToken }))).status).toBe(401);
+
+    // The retry does not renew the window: after it, the replaced token is reuse.
+    const c = await signIn();
+    const cFirst = (await (await refreshWith(c.refreshToken)).json()).tokens;
+    const cNext = (await (await refreshWith(cFirst.refreshToken)).json()).tokens;
+    expect((await meGet(call("/api/v1/me", { token: cNext.accessToken }))).status).toBe(200);
+    await logoutPost(call("/api/v1/auth/logout", { method: "POST", token: cNext.accessToken }));
+  });
+
+  it("holds an account after many wrong passwords, except for installs that signed in before", async () => {
+    const known = { ...device, installId: `known-${randomBytes(12).toString("hex")}` };
+    const stranger = { ...device, installId: `stranger-${randomBytes(12).toString("hex")}` };
+    const login = (body: object) => loginPost(call("/api/v1/auth/login", { method: "POST", body }));
+    const ok1 = await login({ email: EMAIL, password: PASSWORD, device: known });
+    expect(ok1.status).toBe(200);
+    await logoutPost(
+      call("/api/v1/auth/logout", {
+        method: "POST",
+        token: (await ok1.json()).tokens.accessToken,
+      }),
+    );
+    // A guessing run from many addresses fills the account's wrong-password count.
+    const bucketKey = `login-account:${privateKeyPart(EMAIL)}`;
+    await prisma.rateLimitBucket.upsert({
+      where: { bucketKey },
+      create: {
+        bucketKey,
+        policy: "loginAccount",
+        count: RATE_POLICIES.loginAccount.max,
+        resetAt: new Date(Date.now() + 10 * 60_000),
+      },
+      update: {
+        count: RATE_POLICIES.loginAccount.max,
+        resetAt: new Date(Date.now() + 10 * 60_000),
+      },
+    });
+    // A new install is held, even with the right password, and told so.
+    const held = await login({ email: EMAIL, password: PASSWORD, device: stranger });
+    expect(held.status).toBe(429);
+    expect((await held.json()).error.reason).toBe("account_locked");
+    expect(Number(held.headers.get("retry-after"))).toBeGreaterThan(0);
+    // The member's own install still signs in.
+    const mine = await login({ email: EMAIL, password: PASSWORD, device: known });
+    expect(mine.status).toBe(200);
+    await logoutPost(
+      call("/api/v1/auth/logout", {
+        method: "POST",
+        token: (await mine.json()).tokens.accessToken,
+      }),
+    );
+    // A correct password never adds to the count; a reset empties it.
+    const row = await prisma.rateLimitBucket.findUnique({ where: { bucketKey } });
+    expect(row?.count).toBe(RATE_POLICIES.loginAccount.max);
+    await clearSignInFailures(EMAIL);
+    const after = await login({ email: EMAIL, password: PASSWORD, device: stranger });
+    expect(after.status).toBe(200);
+    await logoutPost(
+      call("/api/v1/auth/logout", {
+        method: "POST",
+        token: (await after.json()).tokens.accessToken,
+      }),
+    );
+  });
+
   it("keeps the member's settings, and their parish by id", async () => {
     const parish = await seedItem("PARISH", `${PREFIX}-blessed-trinity`);
     const patch = await settingsPatch(
@@ -351,6 +452,40 @@ describe("the apps' account API (real DB)", () => {
       params({ type: "parish", slug: dup.slug }),
     );
     expect(moved.status).toBe(308);
+    // By id too: 308 to the kept row's id, as /i/{id} does.
+    const byId = await byIdGet(call(`/api/v1/items/by-id/${dup.id}`), params({ id: dup.id }));
+    expect(byId.status).toBe(308);
+    expect(byId.headers.get("location")).toBe(`/api/v1/items/by-id/${kept.id}`);
+    expect((await byId.json()).moved.id).toBe(kept.id);
+    // The change feed says "moved", with the row kept, not "withdrawn".
+    const feed = await (await changesGet(call("/api/v1/changes?types=parish&limit=1000"))).json();
+    const entry = feed.changes.find((c: { id: string }) => c.id === dup.id);
+    expect(entry).toMatchObject({ status: "moved", movedTo: { id: kept.id, slug: kept.slug } });
+  });
+
+  it("keeps a member's parish through a duplicate merge", async () => {
+    const dup = await seedItem("PARISH", `${PREFIX}-holy-family-dup`);
+    const kept = await seedItem("PARISH", `${PREFIX}-holy-family`);
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: dup.id } },
+      }),
+    );
+    await prisma.publishedContent.update({ where: { id: dup.id }, data: { isPublished: false } });
+    await recordMergedInto({
+      contentType: "PARISH",
+      fromId: dup.id,
+      fromSlug: dup.slug,
+      toId: kept.id,
+    });
+    const settings = await (
+      await settingsGet(call("/api/v1/me/settings", { token: access }))
+    ).json();
+    expect(settings.myParish?.id).toBe(kept.id);
+    const profile = await prisma.profile.findUnique({ where: { userId } });
+    expect(profile?.myParishId).toBe(kept.id);
   });
 
   it("lists the member's devices and signs one out", async () => {
@@ -361,6 +496,18 @@ describe("the apps' account API (real DB)", () => {
       }),
     );
     const otherAccess = (await other.json()).tokens.accessToken;
+    // A sign-in whose refresh token ran out is not a device any more.
+    await prisma.appSession.create({
+      data: {
+        userId,
+        accessTokenHash: `expired-a-${PREFIX}`,
+        accessExpiresAt: new Date(Date.now() - 86_400_000),
+        refreshTokenHash: `expired-r-${PREFIX}`,
+        refreshExpiresAt: new Date(Date.now() - 1_000),
+        deviceName: "Old iPad",
+        platform: "ios",
+      },
+    });
     const list = await (await sessionsGet(call("/api/v1/me/sessions", { token: access }))).json();
     // The install that registered, this sign-in and the Pixel.
     expect(list.sessions.length).toBe(3);

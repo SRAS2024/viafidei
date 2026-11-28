@@ -198,6 +198,33 @@ describe("the day's allowance of new accounts", () => {
     expect(prismaMock.$queryRaw.mock.calls.length).toBe(keysBefore + 1);
   });
 
+  it("gives the apps their own allowance, as tight as the website's until attestation is verified", async () => {
+    expect(RATE_POLICIES.appRegisterDaily.max).toBeLessThanOrEqual(RATE_POLICIES.registerDaily.max);
+    expect(RATE_POLICIES.appRegisterSiteDaily.max).toBeLessThanOrEqual(
+      RATE_POLICIES.registerSiteDaily.max,
+    );
+    // The website's caps the owner relies on against the 2026 sign-up bots stay where they were.
+    expect(RATE_POLICIES.register.max).toBe(5);
+    expect(RATE_POLICIES.registerDaily.max).toBe(5);
+    expect(RATE_POLICIES.registerSiteDaily.max).toBe(50);
+    const keys: string[] = [];
+    prismaMock.$queryRaw.mockImplementation(async (sql: { values?: unknown[] }) => {
+      keys.push(String(sql.values?.[1] ?? ""));
+      return [{ count: 1, resetAt: new Date(NOW + 60_000) }];
+    });
+    await takeSignupAllowance("192.0.2.80", "app");
+    await takeSignupAllowance("192.0.2.80", "app-verified");
+    await takeSignupAllowance("192.0.2.80");
+    expect(keys).toEqual([
+      "app-register-day:192.0.2.80",
+      "app-register-site-day",
+      "app-verified-register-day:192.0.2.80",
+      "app-verified-register-site-day",
+      "register-day:192.0.2.80",
+      "register-site-day",
+    ]);
+  });
+
   it("stops everyone once the site has made its day's accounts", async () => {
     prismaMock.$queryRaw.mockImplementation(async (sql: { values?: unknown[] }) => {
       const key = String(sql.values?.[1] ?? "");

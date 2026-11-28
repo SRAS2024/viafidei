@@ -80,7 +80,19 @@ export async function itemByTypeAndSlug(type: ApiType, slug: string) {
 }
 
 export async function itemById(id: string) {
-  return resolve(await loadRow({ id }), "item has this id");
+  const row = await loadRow({ id });
+  if (row && !row.isPublished) {
+    // A duplicate merged into another item: 308 to the row kept, as /i/{id} does.
+    const kept = await followSlugAlias([row.contentType], row.slug).catch(() => null);
+    if (kept && kept.id !== row.id) {
+      throw new V1Moved(
+        row.id,
+        { id: kept.id, type: apiTypeOf(kept.contentType), slug: kept.slug },
+        "id",
+      );
+    }
+  }
+  return resolve(row, "item has this id");
 }
 
 /** The detail answer for one item (§4.4). */
@@ -166,15 +178,36 @@ export async function changesSince(opts: {
   const hasMore = rows.length > opts.limit;
   const page = rows.slice(0, opts.limit);
   const last = page.at(-1);
+  // A row no longer published that was merged into another: "moved", with the row kept,
+  // so the app moves its copy and favorite there instead of deleting them.
+  const movedTo = new Map<string, { id: string; type: ApiType; slug: string }>();
+  await Promise.all(
+    page
+      .filter((row) => !row.isPublished)
+      .map(async (row) => {
+        const kept = await followSlugAlias([row.contentType], row.slug).catch(() => null);
+        if (kept && kept.id !== row.id) {
+          movedTo.set(row.id, { id: kept.id, type: apiTypeOf(kept.contentType), slug: kept.slug });
+        }
+      }),
+  );
   return {
-    changes: page.map((row) => ({
-      id: row.id,
-      type: apiTypeOf(row.contentType),
-      slug: row.slug,
-      version: row.version,
-      status: row.isPublished ? ("published" as const) : ("withdrawn" as const),
-      updatedAt: row.updatedAt.toISOString(),
-    })),
+    changes: page.map((row) => {
+      const moved = movedTo.get(row.id);
+      return {
+        id: row.id,
+        type: apiTypeOf(row.contentType),
+        slug: row.slug,
+        version: row.version,
+        status: row.isPublished
+          ? ("published" as const)
+          : moved
+            ? ("moved" as const)
+            : ("withdrawn" as const),
+        ...(moved ? { movedTo: moved } : {}),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    }),
     next: last
       ? `${last.updatedAt.toISOString()}~${last.id}`
       : opts.since

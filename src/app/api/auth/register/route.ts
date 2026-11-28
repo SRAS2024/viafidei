@@ -1,4 +1,6 @@
 import { type NextRequest } from "next/server";
+import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
+import { recordSignInSuccess } from "@/lib/auth/login-guard";
 import { cookies } from "next/headers";
 import {
   createUser,
@@ -348,11 +350,17 @@ export async function POST(req: NextRequest) {
     }
 
     try {
+      const deviceCredential = req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null;
+      // This browser now counts as the member's own (login-guard.ts).
+      await recordSignInSuccess(user.id, { kind: "web", credential: deviceCredential });
       const session = await getSession();
       recordUserSignIn(
         session,
         user,
-        await createWebSession(user.id, req.headers.get("user-agent")),
+        await createWebSession(user.id, {
+          userAgent: req.headers.get("user-agent"),
+          deviceCredential,
+        }),
       );
       session.locale = language;
       await session.save();

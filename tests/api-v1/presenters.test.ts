@@ -130,6 +130,31 @@ describe("presentItem, per type", () => {
     expectNoInternals(d);
   });
 
+  it("saint: patronages are the cleaned list the page's Patronage fact shows", async () => {
+    const saint = {
+      ...F.SAINT,
+      payload: {
+        ...F.SAINT.payload,
+        patronages: [
+          "Patron Saint of the Diocese of Cloyne",
+          "His specific patronages are not recorded",
+          "Cebu",
+          "Cebu",
+        ],
+      },
+    };
+    const body = (await presentItem(saint, en)).body as { patronages: string[] };
+    expect(body.patronages).toEqual(["the Diocese of Cloyne", "Cebu"]);
+    // The legacy single `patronage` string, when there is no list.
+    const legacy = {
+      ...F.SAINT,
+      payload: { ...F.SAINT.payload, patronages: undefined, patronage: "Sailors" },
+    };
+    expect(((await presentItem(legacy, en)).body as { patronages: string[] }).patronages).toEqual([
+      "Sailors",
+    ]);
+  });
+
   it("pope, doctor, rite: facts and background, no lede that repeats them", async () => {
     const pope = await presentItem(F.POPE, en);
     expect((pope.body.sections as Array<{ id: string }>).map((s) => s.id)).toEqual(["background"]);

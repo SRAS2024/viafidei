@@ -62,10 +62,12 @@ export type PrismaMock = {
   };
   session: Crud;
   appSession: Crud;
+  knownSignInDevice: Crud;
   contentSlugAlias: Crud;
   rateLimitBucket: {
     deleteMany: Mock;
     count: Mock;
+    findUnique: Mock;
   };
   // Content-side models. All public content lives in PublishedContent
   // since migration 0025_drop_legacy_system.
@@ -117,8 +119,10 @@ export function createPrismaMock(): PrismaMock {
     },
     session: createCrud(),
     appSession: createCrud(),
+    knownSignInDevice: createCrud(),
     contentSlugAlias: createCrud(),
     rateLimitBucket: {
+      findUnique: vi.fn().mockResolvedValue(null),
       // Default to resolved-promise return values so the
       // probabilistic background prune call inside rateLimit() never
       // throws synchronously when a test forgets to re-arm the mock.
@@ -194,4 +198,5 @@ export function resetPrismaMock(): void {
   // re-armed the deleteMany mock.
   prismaMock.rateLimitBucket.deleteMany.mockResolvedValue({ count: 0 });
   prismaMock.rateLimitBucket.count.mockResolvedValue(0);
+  prismaMock.rateLimitBucket.findUnique.mockResolvedValue(null);
 }

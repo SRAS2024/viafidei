@@ -11,11 +11,13 @@ import { hashOpaqueToken, isOpaqueToken, issueOpaqueToken, sameDigest } from "./
  * every refresh) that buys a new pair. The row holds only their SHA-256. Every refresh
  * replaces both and remembers the refresh token it replaced:
  *
- *  - the same old refresh token again within REFRESH_RETRY_GRACE_MS (an app whose
- *    refresh answer was lost on a bad connection and asks again) gets a fresh pair,
- *    so a flaky network never signs anyone out;
- *  - later, it means two holders of one token (a copied token), so the device's
- *    session ends and both must sign in again.
+ *  - the same old refresh token again within REFRESH_RETRY_GRACE_MS of the refresh
+ *    that replaced it (an app whose refresh answer was lost on a bad connection and
+ *    asks again) gets a fresh pair once, so a flaky network never signs anyone out.
+ *    The window is measured from that first refresh and is not renewed by the retry;
+ *  - the replaced token a second time or after the window, or the pair a retry
+ *    superseded (`supersededRefreshHash`) coming back, means two holders of one token
+ *    (a copied token): the device's session ends and both must sign in again.
  *
  * Signing out deletes the row; "sign out everywhere", a password change or reset and
  * deleting the account delete them all.
@@ -132,28 +134,36 @@ export async function refreshAppSession(
     return rotate(current.id, current.refreshTokenHash, current.userId, now);
   }
   const replaced = await prisma.appSession.findUnique({ where: { previousRefreshHash: hash } });
+  if (replaced && replaced.previousRefreshHash && sameDigest(replaced.previousRefreshHash, hash)) {
+    const sinceRotation = replaced.rotatedAt
+      ? now.getTime() - replaced.rotatedAt.getTime()
+      : Infinity;
+    const retriedAlready =
+      replaced.regrantedAt != null &&
+      replaced.rotatedAt != null &&
+      replaced.regrantedAt.getTime() >= replaced.rotatedAt.getTime();
+    if (sinceRotation <= REFRESH_RETRY_GRACE_MS && !retriedAlready) {
+      // The same app asking again: one fresh pair, once. The window still runs from the
+      // refresh that replaced this token (rotatedAt is kept), and the pair this replaces
+      // is remembered, so it is known as a copy if it is ever presented.
+      return regrant(replaced.id, replaced.refreshTokenHash, replaced.userId, now);
+    }
+    await prisma.appSession.deleteMany({ where: { id: replaced.id } });
+    return { ok: false, reason: "reused" };
+  }
+  const superseded = await prisma.appSession.findUnique({
+    where: { supersededRefreshHash: hash },
+  });
   if (
-    !replaced ||
-    !replaced.previousRefreshHash ||
-    !sameDigest(replaced.previousRefreshHash, hash)
+    superseded &&
+    superseded.supersededRefreshHash &&
+    sameDigest(superseded.supersededRefreshHash, hash)
   ) {
-    return { ok: false, reason: "invalid" };
+    // A pair that a retry with the older token replaced: two holders of one session.
+    await prisma.appSession.deleteMany({ where: { id: superseded.id } });
+    return { ok: false, reason: "reused" };
   }
-  const sinceRotation = replaced.rotatedAt
-    ? now.getTime() - replaced.rotatedAt.getTime()
-    : Infinity;
-  if (sinceRotation <= REFRESH_RETRY_GRACE_MS) {
-    // The same app asking again: a fresh pair, still remembering the original token.
-    return rotate(
-      replaced.id,
-      replaced.previousRefreshHash,
-      replaced.userId,
-      now,
-      replaced.refreshTokenHash,
-    );
-  }
-  await prisma.appSession.deleteMany({ where: { id: replaced.id } });
-  return { ok: false, reason: "reused" };
+  return { ok: false, reason: "invalid" };
 }
 
 async function rotate(
@@ -161,14 +171,34 @@ async function rotate(
   spentHash: string,
   userId: string,
   now: Date,
-  expectRefreshHash?: string,
 ): Promise<RefreshOutcome> {
   const { tokens, columns } = freshPair(now);
   // Conditional on the row still holding the token we read, so two refreshes racing
   // with one token cannot both win.
   const result = await prisma.appSession.updateMany({
-    where: { id, refreshTokenHash: expectRefreshHash ?? spentHash },
-    data: { ...columns, previousRefreshHash: spentHash, rotatedAt: now, lastSeenAt: now },
+    where: { id, refreshTokenHash: spentHash },
+    data: {
+      ...columns,
+      previousRefreshHash: spentHash,
+      rotatedAt: now,
+      lastSeenAt: now,
+    },
+  });
+  if (result.count !== 1) return { ok: false, reason: "invalid" };
+  return { ok: true, tokens, userId, sessionId: id };
+}
+
+/** The one retry inside the grace window: rotatedAt and previousRefreshHash stay. */
+async function regrant(
+  id: string,
+  currentHash: string,
+  userId: string,
+  now: Date,
+): Promise<RefreshOutcome> {
+  const { tokens, columns } = freshPair(now);
+  const result = await prisma.appSession.updateMany({
+    where: { id, refreshTokenHash: currentHash },
+    data: { ...columns, supersededRefreshHash: currentHash, regrantedAt: now, lastSeenAt: now },
   });
   if (result.count !== 1) return { ok: false, reason: "invalid" };
   return { ok: true, tokens, userId, sessionId: id };
@@ -186,9 +216,9 @@ export async function revokeAllAppSessions(userId: string, exceptId?: string): P
   return result.count;
 }
 
-export async function listAppSessions(userId: string) {
+export async function listAppSessions(userId: string, now: Date = new Date()) {
   return prisma.appSession.findMany({
-    where: { userId },
+    where: { userId, refreshExpiresAt: { gt: now } },
     orderBy: { lastSeenAt: "desc" },
     select: { id: true, deviceName: true, platform: true, createdAt: true, lastSeenAt: true },
   });

@@ -69,9 +69,14 @@ export const notFound = (message: string) => new V1Error("not_found", message);
  * stored link (docs/api-v1.md §1.3).
  */
 export class V1Moved extends Error {
+  /**
+   * `from` is the path segment to replace: the old slug, or (`segment: "id"`) the id of
+   * a merged duplicate looked up by id, which then answers with the kept row's id.
+   */
   constructor(
     readonly fromSlug: string,
     readonly to: { id: string; type: string; slug: string },
+    readonly segment: "slug" | "id" = "slug",
   ) {
     super("moved");
   }
@@ -325,7 +330,9 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
       if (err instanceof V1Moved) {
         const segments = url.pathname.split("/");
         const at = segments.lastIndexOf(encodeURIComponent(err.fromSlug));
-        if (at > 0) segments[at] = encodeURIComponent(err.to.slug);
+        if (at > 0) {
+          segments[at] = encodeURIComponent(err.segment === "id" ? err.to.id : err.to.slug);
+        }
         const location = `${segments.join("/")}${url.search}`;
         return Response.json(
           { moved: err.to },

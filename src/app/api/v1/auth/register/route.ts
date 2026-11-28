@@ -6,6 +6,7 @@ import { createUser, findUserByEmail, issueEmailVerificationToken } from "@/lib/
 import { verifyAppAttestation } from "@/lib/auth/app-attestation";
 import { checkAppRegistrationToken, spendAppRegistrationToken } from "@/lib/auth/app-registration";
 import { createAppSession } from "@/lib/auth/app-session";
+import { recordSignInSuccess } from "@/lib/auth/login-guard";
 import { checkPasswordStrength, isPlaceholderName } from "@/lib/auth/schemas";
 import { takeSignupAllowance } from "@/lib/auth/signup-guard";
 import { sendWelcomeEmail } from "@/lib/email";
@@ -18,12 +19,13 @@ export const runtime = "nodejs";
  * Create an account from the app (docs/api-v1.md §7) and sign this device in. The same
  * guards as the website's form, in the app's terms: a signed registration note no
  * younger than three seconds and used once, the device's attestation, then the
- * per-connection and site-wide daily caps. One welcome email with the verification link,
+ * per-connection and site-wide daily caps: the apps' own, as tight as the website's until
+ * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link,
  * in the member's language, as on the website.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { ip } = ctx;
-  await takeOrRefuse(`register:${ip ?? "unknown"}`, "register", { ip });
+  await takeOrRefuse(`app-register:${ip ?? "unknown"}`, "register", { ip });
   const body = await readBody(ctx, REGISTER_BODY);
 
   const note = checkAppRegistrationToken(body.registrationToken);
@@ -67,7 +69,10 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
       reason: "email_taken",
     });
   }
-  const allowance = await takeSignupAllowance(ip ?? "unknown");
+  const allowance = await takeSignupAllowance(
+    ip ?? "unknown",
+    verdict === "verified" ? "app-verified" : "app",
+  );
   if (!allowance.ok) {
     (allowance.reason === "site_daily_cap" ? logger.error : logger.warn)(
       "auth.app_register.refused",
@@ -110,6 +115,7 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     });
   }
 
+  await recordSignInSuccess(user.id, { kind: "app", installId: body.device.installId });
   const { tokens } = await createAppSession(user.id, body.device);
   logger.info("auth.app_register.created", { userId: user.id, attestation: verdict });
   return ok({ user: presentUser(user), tokens }, { status: 201 });

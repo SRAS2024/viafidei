@@ -53,7 +53,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   into the row kept), the old slug is remembered. Asking for it answers
   `308 Permanent Redirect` to the same endpoint with the current slug (`Location` is a
   same-origin path, query kept) and the body `{ "moved": { "id", "type", "slug" } }`; an
-  app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410.
+  app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410,
+  by slug and by id alike (`/items/by-id/{id}` of a duplicate answers 308 to
+  `/items/by-id/{keptId}`): an app replaces the stored `id`, `type` and `slug` with `moved`'s.
 - **Stable links:** `https://etviafidei.com/i/{id}` answers 308 to the item's current page,
   however its slug changes; use it in notifications and anywhere only the id is known.
 - **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
@@ -125,10 +127,10 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
 | `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
 | `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
-| `loginAccount`         | 30 / 15 min                     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
+| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
 | `appRegistrationToken` | 30 / hour                       | IP               | `POST /auth/registration-token`                                                                                                                                          |
-| `register`             | 10 / hour                       | IP               | `POST /auth/register`                                                                                                                                                    |
-| sign-up daily caps     | 15 / day per IP, 500 / day site | IP; whole site   | `POST /auth/register` (shared with the website)                                                                                                                          |
+| `register`             | 5 / hour                        | IP               | `POST /auth/register`                                                                                                                                                    |
+| sign-up daily caps     | 5 / day per IP, 50 / day site   | IP; the apps     | `POST /auth/register` (the apps' own; 15 and 500 once attestation is verified)                                                                                           |
 | `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
@@ -212,7 +214,7 @@ parish summary of §6.1 instead.
   "slug": "saint-agnes-of-rome",
   "title": "Saint Agnes of Rome",
   "subtitle": "Virgin and Martyr",
-  "version": 7, // increments on every edit
+  "version": 7, // increments on edits through the editorial pipeline; the ETag is what tells a change
   "updatedAt": "2026-11-20T10:01:02.000Z",
   "url": "https://etviafidei.com/saints/saint-agnes-of-rome",
   "share": { "url": "…", "title": "Saint Agnes of Rome" },
@@ -631,6 +633,15 @@ beginning), `types` (comma list), `limit` (1–1000, default 500).
       "status": "withdrawn",
       "updatedAt": "…",
     },
+    {
+      "id": "…",
+      "type": "parish",
+      "slug": "…",
+      "version": 3,
+      "status": "moved", // a duplicate merged into another item
+      "movedTo": { "id": "…", "type": "parish", "slug": "…" },
+      "updatedAt": "…",
+    },
   ],
   "next": "2026-11-28T10:00:00.000Z~cmabc…", // pass as since=
   "hasMore": false,
@@ -638,9 +649,18 @@ beginning), `types` (comma list), `limit` (1–1000, default 500).
 }
 ```
 
-Ordered by `updatedAt` then `id`, so paging never skips or repeats a row. An offline copy is
-current while its `version` equals the feed's; `withdrawn` means delete the copy. Parishes
-are included only when `types` names `parish` (there are 270,000).
+Ordered by `updatedAt` then `id`, so paging never skips or repeats a row. Parishes are
+included only when `types` names `parish` (there are 270,000).
+
+- The feed lists rows whose record changed. `withdrawn` means delete the copy (and show a
+  favorite of it as no longer available); `moved` means the item was merged into
+  `movedTo`: move the favorite and the offline copy there (fetch it by its id).
+- A listed row (or a different `version` or `updatedAt` than the copy's) means re-fetch it.
+  The reverse does not hold: a copy can go stale without its row being listed, when a
+  translation arrives or when the server changes how a page is built. So the copy's `ETag`
+  is the truth: keep it, and revalidate with `If-None-Match` (a 304 costs nothing) when the
+  app starts after an update, at least once a week, and, for a copy whose
+  `language.pending` is above 0, whenever it is opened online until it reaches 0.
 
 ### 4.10 `GET /api/v1/items/{type}/{slug}/offline`
 
@@ -909,14 +929,18 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
   The server stores only their SHA-256, in one revocable session row per signed-in device.
 - `tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
   Access tokens last **1 hour**; refresh tokens **60 days**, renewed by every refresh.
-- Every refresh replaces **both** tokens. The refresh token just replaced still works for
-  **60 seconds** (an app whose answer was lost on a bad network asks again and gets a fresh
-  pair); after that, presenting it ends the device's session (it means two holders of one
-  token) and both must sign in again.
+- Every refresh replaces **both** tokens. The refresh token just replaced still works
+  **once** within **60 seconds** of that refresh (an app whose answer was lost on a bad
+  network asks again and gets a fresh pair); the window is not renewed by the retry.
+  Presenting it a second time or after the window ends the device's session (it means two
+  holders of one token) and both must sign in again; so does presenting the pair that a
+  retry replaced. Treat `invalid`, `expired` and `reused` alike: sign out.
 - Store tokens in the Keychain / Android Keystore only. Send the access token on 🔒 calls
   and, optionally, on public ones (pray-along then uses the member's voice and speed).
-- `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android" }`; the name is what
-  the member sees in their device list ("Emma's iPhone").
+- `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android", installId?: string }`;
+  the name is what the member sees in their device list ("Emma's iPhone"). `installId` is a
+  random id (16–128 of `A–Z a–z 0–9 _ -`) the app makes once per install and keeps in the
+  Keychain / Keystore; send it on every login and register (see below).
 
 ### 7.2 Endpoints
 
@@ -924,7 +948,7 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /auth/registration-token`         | —                                                                                                                            | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                        |
 | `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device }` | 201 `{ user, tokens }`; one welcome email with the verification link, in `language`                                    | 400; 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
-| `POST /auth/login`                      | `{ email, password, device }`                                                                                                | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429                                                                                                                        |
+| `POST /auth/login`                      | `{ email, password, device }`                                                                                                | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                          |
 | `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                           | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                        |
 | `POST /auth/logout` 🔒                  | —                                                                                                                            | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                            |
 | `POST /auth/logout-all` 🔒              | —                                                                                                                            | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                            |
@@ -949,8 +973,15 @@ with the form. It is refused sooner than 3 seconds after it was issued (`notBefo
 again or wait), after 30 minutes, or a second time. `attestation` is where the app sends
 App Attest (iOS: `keyId` + attestation object as `token`) or Play Integrity (Android:
 `token`) bound to `challenge`; it is accepted unverified until the server-side check ships
-(`src/lib/auth/app-attestation.ts`), and a verified failure is refused. Sign-up also counts
-against the same daily caps as the website's form.
+(`src/lib/auth/app-attestation.ts`), and a verified failure is refused. The apps' sign-ups
+have their own daily caps (§1.6), as tight as the website form's until the attestation is
+verified, and never shared with the form.
+
+Sign-in: only wrong passwords count against an account's `loginAccount` limit. While an
+account is at it, only installs that have signed in to it before (by `device.installId`)
+may sign in; any other gets 429 `account_locked` with `Retry-After`. Say that the account is
+held for a few minutes after many wrong passwords, and offer "Forgot password": a reset
+ends the hold at once.
 
 Favorites cover every type of §2.1. Each is kept by the item's `id`, so a renamed slug never
 loses it (the list answers with the current slug), and a favorite of a duplicate merged into

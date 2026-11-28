@@ -21,7 +21,8 @@ export default async function LoginPage({
   const sp = await searchParams;
   // A value that could leave the site never reaches the form or its links.
   const next = safeNextPath(sp.next) ?? undefined;
-  const failed = sp.error === "invalid" || sp.error === "rate_limited";
+  const failed =
+    sp.error === "invalid" || sp.error === "rate_limited" || sp.error === "account_locked";
   const kept = failed ? await readKeptFields() : {};
   return (
     <AccountPage
@@ -67,9 +68,11 @@ export default async function LoginPage({
         error={
           sp.error === "rate_limited"
             ? t("auth.error.rateLimited")
-            : failed
-              ? t("auth.invalid")
-              : undefined
+            : sp.error === "account_locked"
+              ? t("auth.error.accountLocked")
+              : failed
+                ? t("auth.invalid")
+                : undefined
         }
       />
     </AccountPage>

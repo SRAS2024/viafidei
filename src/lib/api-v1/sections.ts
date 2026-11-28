@@ -221,6 +221,16 @@ const prayers: SectionDef = {
   },
 };
 
+/** Every litany, from the indexed `subtype` column (a few dozen rows), as the website reads them. */
+async function allLitanies() {
+  const rows: Awaited<ReturnType<typeof listPublishedPage>>["items"] = [];
+  for (let page = 1; ; page += 1) {
+    const batch = await listPublishedPage("PRAYER", { page, pageSize: 100, subtype: "litany" });
+    rows.push(...batch.items);
+    if (page >= batch.pageCount) return rows;
+  }
+}
+
 const litanies: SectionDef = {
   key: "litanies",
   titleKey: "nav.litanies",
@@ -234,15 +244,28 @@ const litanies: SectionDef = {
     return (await countPublishedBySubtype("PRAYER"))["litany"] ?? 0;
   },
   async list(req) {
-    // The website's /litanies reads the indexed subtype; the payload says the same.
-    const all = sortPrayersForDisplay(await listPublished("PRAYER")).filter(
-      (p) => p.payload.prayerType === "litany",
-    );
-    const visible = req.q ? rankBySearch(all, req.q, (p) => publishedSearchFields(p)) : all;
+    // Exactly the website's /litanies: the indexed `subtype` rows, the familiar ones
+    // first; a search in SQL within that subtype, best match first.
+    if (req.q) {
+      const page = await listPublishedPage("PRAYER", {
+        page: req.page,
+        pageSize: req.pageSize,
+        subtype: "litany",
+        q: req.q,
+      });
+      // listPublishedPage shows the last page for a page past the end; the API answers none.
+      const past = req.page > page.pageCount;
+      return {
+        filter: null,
+        total: page.total,
+        items: past ? [] : await presentSummaries(page.items, req.locale),
+      };
+    }
+    const all = sortPrayersForDisplay(await allLitanies());
     return {
       filter: null,
-      total: visible.length,
-      items: await presentSummaries(slice(visible, req.page, req.pageSize), req.locale),
+      total: all.length,
+      items: await presentSummaries(slice(all, req.page, req.pageSize), req.locale),
     };
   },
 };

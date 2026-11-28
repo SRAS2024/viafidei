@@ -110,6 +110,8 @@ model User {
   sessions                Session[]
   /// Signed-in app installs (api lane, migration 0089): one row per device.
   appSessions             AppSession[]
+  /// Browsers and app installs that have signed in to this account (migration 0093).
+  knownSignInDevices      KnownSignInDevice[]
   journalEntries          JournalEntry[]
   savedContent            UserSavedContent[]
   goals                   Goal[]
@@ -183,25 +185,47 @@ model Session {
 /// refresh token just replaced (outside a short retry grace) ends the session.
 /// Signing out deletes the row (src/lib/auth/app-session.ts).
 model AppSession {
-  id                  String   @id @default(cuid())
-  userId              String
-  accessTokenHash     String   @unique
-  accessExpiresAt     DateTime
-  refreshTokenHash    String   @unique
-  refreshExpiresAt    DateTime
+  id                    String    @id @default(cuid())
+  userId                String
+  accessTokenHash       String    @unique
+  accessExpiresAt       DateTime
+  refreshTokenHash      String    @unique
+  refreshExpiresAt      DateTime
   /// The refresh token this row's current one replaced (reuse detection).
-  previousRefreshHash String?  @unique
-  rotatedAt           DateTime?
+  previousRefreshHash   String?   @unique
+  rotatedAt             DateTime?
+  /// The pair a retry inside the grace window replaced (migration 0092): presenting it
+  /// later means the session has two holders, so it ends (src/lib/auth/app-session.ts).
+  supersededRefreshHash String?   @unique
+  /// When that retry happened; one retry per refresh (migration 0092).
+  regrantedAt           DateTime?
   /// What the app calls the device ("Emma's iPhone"), at most 80 characters.
-  deviceName          String
+  deviceName            String
   /// ios | android
-  platform            String
-  createdAt           DateTime @default(now())
-  lastSeenAt          DateTime @default(now())
-  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform              String
+  createdAt             DateTime  @default(now())
+  lastSeenAt            DateTime  @default(now())
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([refreshExpiresAt])
+}
+
+// --- api lane (migration 0093): devices an account has signed in from ---------------
+/// A browser (its device-credential cookie) or an app install (its installId) that has
+/// signed in to this account, held only as an HMAC. When many wrong passwords have been
+/// tried at one account, only these may still try theirs, so nobody can lock a member
+/// out by guessing (src/lib/auth/login-guard.ts). Erased with the account.
+model KnownSignInDevice {
+  id           String   @id @default(cuid())
+  userId       String
+  deviceHash   String
+  createdAt    DateTime @default(now())
+  lastSignInAt DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash])
+  @@index([lastSignInAt])
 }
 
 model Profile {

@@ -9,6 +9,13 @@ export const zDevice = z
   .object({
     name: z.string().max(200).optional(),
     platform: z.enum(APP_PLATFORMS),
+    // A random id the app makes once per install and keeps in the Keychain / Keystore
+    // (never the hardware's). It lets a member's own install sign in while their
+    // account is held after many wrong passwords (src/lib/auth/login-guard.ts).
+    installId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,128}$/)
+      .optional(),
   })
   .strict();
 

@@ -90,9 +90,11 @@ export async function recordSlugRename(
 }
 
 /**
- * A duplicate was folded into the row kept (`toId`): its slug now leads there, and every
- * member's favorite of it moves to the kept row (one favorite per member). The caller
- * unpublishes the duplicate itself, as it always has.
+ * A duplicate was folded into the row kept (`toId`): its slug now leads there, every
+ * member's favorite of it moves to the kept row (one favorite per member), and a member
+ * whose parish it was now has the kept one. The caller unpublishes the duplicate itself,
+ * as it always has. EVERY path that merges duplicates must call this (parish-refresh,
+ * pope-cleanup; any new one).
  */
 export async function recordMergedInto(
   input: { contentType: ChecklistContentType; fromId: string; fromSlug: string; toId: string },
@@ -141,5 +143,10 @@ export async function recordMergedInto(
     }
     moved += 1;
   }
+  // A member whose parish was the duplicate now has the parish kept.
+  await db.profile.updateMany({
+    where: { myParishId: input.fromId },
+    data: { myParishId: input.toId, myParishSlug: kept.slug },
+  });
   return { favoritesMoved: moved };
 }

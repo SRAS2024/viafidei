@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 import { z } from "zod";
 
 import { getSession } from "@/lib/auth";
@@ -69,7 +70,10 @@ export async function POST(req: NextRequest) {
   recordUserSignIn(
     session,
     { ...user, credentialVersion: fresh?.credentialVersion ?? null },
-    await createWebSession(user.id, req.headers.get("user-agent")),
+    await createWebSession(user.id, {
+      userAgent: req.headers.get("user-agent"),
+      deviceCredential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
+    }),
   );
   await session.save();
   logger.info("account.password_changed", { userId: user.id });

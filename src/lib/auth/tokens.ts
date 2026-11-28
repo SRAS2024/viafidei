@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "../db/client";
 import { ensureAccountEmailTables } from "../startup/ensure-email-tables";
+import { clearSignInFailures } from "./login-guard";
 import { hashPassword, verifyPassword } from "./password";
 
 // Password reset tokens are short-lived by design — a 15-minute window is
@@ -113,10 +114,11 @@ export async function consumePasswordResetToken(
   // replayed by a different actor), and revoke every session for the user:
   // website sign-ins (Session rows), app sign-ins (AppSession rows), and the
   // pre-change cookies, which the new credential version ends.
-  await prisma.$transaction([
+  const [updated] = await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
       data: { passwordHash, credentialVersion: generateRawToken() },
+      select: { email: true },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },
@@ -129,6 +131,10 @@ export async function consumePasswordResetToken(
     prisma.session.deleteMany({ where: { userId: record.userId } }),
     prisma.appSession.deleteMany({ where: { userId: record.userId } }),
   ]);
+  // Proof of the mailbox ends any hold on the account after many wrong passwords
+  // (login-guard.ts), so a member kept out by someone else's guessing gets back in.
+  const email = (updated as { email?: unknown } | undefined)?.email;
+  if (typeof email === "string") await clearSignInFailures(email);
   return { ok: true, userId: record.userId };
 }
 

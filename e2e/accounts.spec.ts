@@ -515,6 +515,27 @@ test("the sign-up form's box for machines is out of every person's reach", async
   await expect(page.locator("#email")).toBeFocused();
 });
 
+test("an account held after many wrong passwords says so, and offers the way back in", async ({
+  page,
+}) => {
+  await page.goto("/login?error=account_locked");
+  const alert = page.locator("#login-error");
+  await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toHaveText(
+    "After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.",
+  );
+  // VoiceOver reads the field with the reason, and the reset link is one step away.
+  await expect(page.locator("#email")).toBeFocused();
+  await expect(page.locator("#email")).toHaveAttribute("aria-describedby", "login-error");
+  await expect(page.getByRole("link", { name: /forgot/i })).toHaveAttribute(
+    "href",
+    "/forgot-password",
+  );
+  await expect(page.locator("main")).toMatchAriaSnapshot(`
+    - alert: After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.
+  `);
+});
+
 for (const code of ["constructor", "__proto__", "toString"]) {
   test(`/register?error=${code} shows the form, not an error page`, async ({ page }) => {
     const response = await page.goto(`/register?error=${code}`);

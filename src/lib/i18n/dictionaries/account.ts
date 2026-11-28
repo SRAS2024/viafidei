@@ -11,6 +11,8 @@ import type { Dict } from "./types";
  */
 export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   en: {
+    "auth.error.accountLocked":
+      "After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.",
     "account.section": "Account",
     "account.password.heading": "Change password",
     "account.password.current": "Current password",
@@ -50,6 +52,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "Your account has been deleted. Thank you for praying with Via Fidei.",
   },
   es: {
+    "auth.error.accountLocked":
+      "Tras muchas contraseñas incorrectas, esta cuenta queda bloqueada hasta 15 minutos. Vuelve a intentarlo más tarde o restablece tu contraseña para iniciar sesión ahora.",
     "account.section": "Cuenta",
     "account.password.heading": "Cambiar la contraseña",
     "account.password.current": "Contraseña actual",
@@ -91,6 +95,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "Tu cuenta se ha eliminado. Gracias por orar con Via Fidei.",
   },
   fr: {
+    "auth.error.accountLocked":
+      "Après de nombreux mots de passe erronés, ce compte est bloqué jusqu’à 15 minutes. Réessayez plus tard, ou réinitialisez votre mot de passe pour vous connecter maintenant.",
     "account.section": "Compte",
     "account.password.heading": "Changer le mot de passe",
     "account.password.current": "Mot de passe actuel",
@@ -133,6 +139,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "Votre compte a été supprimé. Merci d’avoir prié avec Via Fidei.",
   },
   it: {
+    "auth.error.accountLocked":
+      "Dopo molte password errate, questo account viene bloccato fino a 15 minuti. Riprova più tardi, oppure reimposta la password per accedere subito.",
     "account.section": "Account",
     "account.password.heading": "Cambia la password",
     "account.password.current": "Password attuale",
@@ -175,6 +183,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Il tuo account è stato eliminato. Grazie di aver pregato con Via Fidei.",
   },
   de: {
+    "auth.error.accountLocked":
+      "Nach vielen falschen Passwörtern ist dieses Konto bis zu 15 Minuten gesperrt. Versuchen Sie es später erneut, oder setzen Sie Ihr Passwort zurück, um sich jetzt anzumelden.",
     "account.section": "Konto",
     "account.password.heading": "Passwort ändern",
     "account.password.current": "Aktuelles Passwort",
@@ -217,6 +227,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Ihr Konto wurde gelöscht. Danke, dass Sie mit Via Fidei gebetet haben.",
   },
   pt: {
+    "auth.error.accountLocked":
+      "Após muitas senhas erradas, esta conta fica bloqueada por até 15 minutos. Tente novamente mais tarde ou redefina sua senha para entrar agora.",
     "account.section": "Conta",
     "account.password.heading": "Alterar a senha",
     "account.password.current": "Senha atual",
@@ -258,6 +270,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "Sua conta foi excluída. Obrigado por rezar com o Via Fidei.",
   },
   pl: {
+    "auth.error.accountLocked":
+      "Po wielu błędnych hasłach to konto jest zablokowane na maksymalnie 15 minut. Spróbuj ponownie później albo zresetuj hasło, aby zalogować się teraz.",
     "account.section": "Konto",
     "account.password.heading": "Zmień hasło",
     "account.password.current": "Obecne hasło",
@@ -298,6 +312,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Twoje konto zostało usunięte. Dziękujemy za wspólną modlitwę z Via Fidei.",
   },
   la: {
+    "auth.error.accountLocked":
+      "Post multas tesseras falsas haec ratio usque ad quindecim minuta tenetur. Postea iterum conare, aut tesseram tuam renova ut nunc intres.",
     "account.section": "Ratio",
     "account.password.heading": "Tesseram muta",
     "account.password.current": "Tessera praesens",
@@ -338,6 +354,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "Ratio tua deleta est. Gratias tibi, quod cum Via Fidei orasti.",
   },
   tl: {
+    "auth.error.accountLocked":
+      "Dahil sa maraming maling password, naka-hold ang account na ito nang hanggang 15 minuto. Subukang muli mamaya, o i-reset ang iyong password para makapag-log in ngayon.",
     "account.section": "Account",
     "account.password.heading": "Palitan ang password",
     "account.password.current": "Kasalukuyang password",
@@ -380,6 +398,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Nabura na ang iyong account. Salamat sa pagdarasal kasama ang Via Fidei.",
   },
   vi: {
+    "auth.error.accountLocked":
+      "Sau nhiều lần nhập sai mật khẩu, tài khoản này bị tạm khóa tối đa 15 phút. Hãy thử lại sau, hoặc đặt lại mật khẩu để đăng nhập ngay.",
     "account.section": "Tài khoản",
     "account.password.heading": "Đổi mật khẩu",
     "account.password.current": "Mật khẩu hiện tại",
@@ -420,6 +440,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Tài khoản của bạn đã được xóa. Cảm ơn bạn đã cầu nguyện cùng Via Fidei.",
   },
   ko: {
+    "auth.error.accountLocked":
+      "잘못된 비밀번호가 여러 번 입력되어 이 계정이 최대 15분 동안 잠겼습니다. 나중에 다시 시도하거나, 지금 로그인하려면 비밀번호를 재설정하세요.",
     "account.section": "계정",
     "account.password.heading": "비밀번호 변경",
     "account.password.current": "현재 비밀번호",
@@ -457,6 +479,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.done": "계정이 삭제되었습니다. Via Fidei와 함께 기도해 주셔서 감사합니다.",
   },
   zh: {
+    "auth.error.accountLocked":
+      "由于多次输入错误密码，此账户将被锁定最多 15 分钟。请稍后再试，或立即重置密码以登录。",
     "account.section": "账户",
     "account.password.heading": "更改密码",
     "account.password.current": "当前密码",

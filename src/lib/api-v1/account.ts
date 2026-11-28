@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/db";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
+import { followSlugAlias } from "@/lib/data/slug-aliases";
 import { PRAYER_LANGUAGE_CHOICES } from "@/lib/content-shared/prayer-language-choices";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { RATES } from "@/lib/pray-along/rate";
@@ -75,9 +76,26 @@ export async function settingsFor(user: User, locale: Locale): Promise<ApiSettin
   const profile = await getProfileForUser(user.id).catch(() => null);
   let myParish: ApiParishSummary | null = null;
   if (profile?.myParishId) {
-    const row = await prisma.publishedContent.findFirst({
+    let row = await prisma.publishedContent.findFirst({
       where: { id: profile.myParishId, contentType: "PARISH", isPublished: true },
     });
+    if (!row) {
+      // A duplicate parish merged into another (recordMergedInto moves the choice, this
+      // covers one saved before that ran): the parish kept.
+      const stored = await prisma.publishedContent.findUnique({
+        where: { id: profile.myParishId },
+        select: { slug: true },
+      });
+      const kept = await followSlugAlias(
+        ["PARISH"],
+        stored?.slug ?? profile.myParishSlug ?? "",
+      ).catch(() => null);
+      if (kept) {
+        row = await prisma.publishedContent.findFirst({
+          where: { id: kept.id, contentType: "PARISH", isPublished: true },
+        });
+      }
+    }
     if (row) {
       [myParish] = (await summariesFor([row], locale)) as ApiParishSummary[];
     }

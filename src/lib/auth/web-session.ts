@@ -1,6 +1,7 @@
 import type { User } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { deviceCredentialFingerprint } from "../security/hash";
 import { deviceLabelFor } from "./device-label";
 import { hashOpaqueToken, isOpaqueToken, issueOpaqueToken } from "./opaque-token";
 import type { SessionData } from "./session";
@@ -26,19 +27,30 @@ export const WEB_SESSION_TTL_MS = 14 * 24 * 60 * 60_000;
 /** lastSeenAt is written at most this often per session. */
 const TOUCH_EVERY_MS = 5 * 60_000;
 
+/** The browser a sign-in comes from. */
+export interface WebClient {
+  userAgent: string | null | undefined;
+  /** The raw `vf_dev_id` cookie (DEVICE_CREDENTIAL_COOKIE); stored only as its HMAC. */
+  deviceCredential: string | null | undefined;
+}
+
 export async function createWebSession(
   userId: string,
-  userAgent: string | null | undefined,
+  client: WebClient,
   now: Date = new Date(),
 ): Promise<string> {
   const raw = issueOpaqueToken("webSession");
+  const deviceCredentialHash = deviceCredentialFingerprint(client.deviceCredential);
   await prisma.session.create({
     data: {
       userId,
       tokenHash: hashOpaqueToken(raw),
       expiresAt: new Date(now.getTime() + WEB_SESSION_TTL_MS),
       lastSeenAt: now,
-      deviceLabel: deviceLabelFor(userAgent),
+      deviceLabel: deviceLabelFor(client.userAgent),
+      // So a ban of this device (the signed ban link) ends its sign-ins, and so the
+      // sign-in guard knows this browser has signed in to the account (login-guard.ts).
+      ...(deviceCredentialHash ? { deviceCredentialHash } : {}),
     },
   });
   return raw;
