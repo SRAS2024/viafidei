@@ -180,6 +180,9 @@ test.describe("corrected texts", () => {
     await expect(page.locator("main")).toContainText("diocesan vocation director");
     await open(page, "/sacraments/matrimony");
     await expect(page.locator("main")).toContainText("marriage preparation staff");
+    await expect(page.locator("main")).toContainText(
+      "though for a marriage with a non-Catholic the bishop can dispense from this",
+    );
     await expect(page.locator("main")).not.toContainText("RCIA / OCIA office");
   });
 
@@ -197,6 +200,9 @@ test.describe("corrected texts", () => {
       "Blessed Franciszka Siedliska",
     );
     await expect(page.locator("main")).toContainText("beatified her in Rome on 23 April 1989");
+    await expect(page.locator("main")).toContainText(
+      "she and a group of her sisters went to Chicago",
+    );
     await expect(page.locator("main")).not.toContainText("Wikipedia");
   });
 
