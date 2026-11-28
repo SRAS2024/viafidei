@@ -456,4 +456,12 @@ export const vi: Dict = {
   "profile.settings.audio.female": "Nữ",
   "profile.settings.audio.male": "Nam",
   "profile.settings.audio.failed": "Không thể lưu lựa chọn của bạn. Vui lòng thử lại.",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable": "Lịch phụng vụ của Giáo hội này chưa có trên Via Fidei.",
+  "api.calendar.generalRomanNote":
+    "Đây là Lịch Rôma chung; các lễ riêng của quốc gia này chưa được đưa vào.",
+  "api.calendar.name.romanUs": "Lịch Rôma cho Hoa Kỳ",
+  "api.calendar.name.romanGeneral": "Lịch Rôma chung",
+  "api.prayAlong.rosaryTitle": "Kinh Mân Côi",
+  "api.prayAlong.novenaDay": "Ngày {day}",
 };

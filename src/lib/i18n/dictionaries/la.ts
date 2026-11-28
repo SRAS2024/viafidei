@@ -467,4 +467,12 @@ export const la: Dict = {
   "profile.settings.audio.female": "Feminina",
   "profile.settings.audio.male": "Virilis",
   "profile.settings.audio.failed": "Electio tua servari non potuit. Iterum tenta.",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable": "Calendarium huius Ecclesiae in Via Fidei nondum praesto est.",
+  "api.calendar.generalRomanNote":
+    "Hoc est Calendarium Romanum Generale; celebrationes propriae huius nationis nondum includuntur.",
+  "api.calendar.name.romanUs": "Calendarium Romanum pro Civitatibus Foederatis Americae",
+  "api.calendar.name.romanGeneral": "Calendarium Romanum Generale",
+  "api.prayAlong.rosaryTitle": "Sanctum Rosarium",
+  "api.prayAlong.novenaDay": "Dies {day}",
 };

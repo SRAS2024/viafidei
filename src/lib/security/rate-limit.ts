@@ -40,6 +40,13 @@ export const RATE_POLICIES = {
   // Pray-along playlists: the player asks once per press and every few seconds while
   // a clip it waits for is being made, so a minute holds a long wait comfortably.
   prayAlong: { windowMs: 60_000, max: 90 },
+  // The app API (/api/v1, docs/api-v1.md §1.6), per client IP while signed out. Reads
+  // are cheap and an app opening a section asks for a few at once; search, near-me and
+  // offline bundles cost more and are held tighter.
+  apiRead: { windowMs: 60_000, max: 600 },
+  apiSearch: { windowMs: 60_000, max: 60 },
+  apiNear: { windowMs: 60_000, max: 30 },
+  apiBundle: { windowMs: 60_000, max: 60 },
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;

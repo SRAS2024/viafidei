@@ -493,4 +493,13 @@ export const fr: Dict = {
   "profile.settings.audio.female": "Féminine",
   "profile.settings.audio.male": "Masculine",
   "profile.settings.audio.failed": "Votre choix n’a pas pu être enregistré. Veuillez réessayer.",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable":
+    "Le calendrier de cette Église n’est pas encore disponible dans Via Fidei.",
+  "api.calendar.generalRomanNote":
+    "Ceci est le calendrier romain général ; les célébrations propres à ce pays n’y figurent pas encore.",
+  "api.calendar.name.romanUs": "Calendrier romain pour les États-Unis",
+  "api.calendar.name.romanGeneral": "Calendrier romain général",
+  "api.prayAlong.rosaryTitle": "Le saint Rosaire",
+  "api.prayAlong.novenaDay": "Jour {day}",
 };

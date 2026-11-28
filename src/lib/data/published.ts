@@ -1723,6 +1723,93 @@ export async function searchPublishedPage(
   };
 }
 
+/** One app-search row: a search hit with its exactness tier (0 = the exact title). */
+export interface RankedSearchHit extends SearchHit {
+  tier: number;
+}
+
+/**
+ * The app API's site search (docs/api-v1.md §4.5): ONE ranked list across every type,
+ * parishes included and ranked like everything else, exact titles first. Tier 0 is the
+ * exact title (ignoring case and a leading "Saint" / "St."), tier 1 a title that starts
+ * with the query, tier 2 a title holding the query's words as whole words, tier 3 the
+ * rest; within a tier the full-text rank, then the title. `types` narrows the search.
+ * The website's /search keeps its own order (parishes after the site's pages).
+ */
+export async function searchPublishedRanked(
+  query: string,
+  opts: { page?: number; pageSize?: number; types?: ReadonlyArray<ChecklistContentType> } = {},
+): Promise<{ hits: RankedSearchHit[]; total: number; indexed: boolean }> {
+  const q = query.trim();
+  const page = clampPage(opts.page);
+  const pageSize = clampPageSize(opts.pageSize ?? 30);
+  const offset = (page - 1) * pageSize;
+  if (!hasSearchableWords(q)) return { hits: [], total: 0, indexed: false };
+  const types = opts.types && opts.types.length > 0 ? [...opts.types] : null;
+  const [caps, saints] = await Promise.all([searchCapabilities(), saintDuplicatesFor(q)]);
+  const bareTitle = Prisma.sql`regexp_replace("title", '^(saints?|st\\.?)\\s+', '', 'i')`;
+  const prefix = `${escapeLike(q)}%`;
+  const wholeWords = titleWordsPattern(q);
+  const tier = Prisma.sql`CASE
+      WHEN lower("title") = lower(${q}) OR lower(${bareTitle}) = lower(${q}) THEN 0
+      WHEN "title" ILIKE ${prefix} OR ${bareTitle} ILIKE ${prefix} THEN 1
+      ${wholeWords ? Prisma.sql`WHEN "title" ~* ${wholeWords} THEN 2` : Prisma.empty}
+      ELSE 3 END`;
+  const typeFilter = types
+    ? Prisma.sql`AND "contentType"::text = ANY(${types as string[]}::text[])`
+    : Prisma.empty;
+  if (caps.vector) {
+    try {
+      const { rank, where } = searchSql(q, caps, saints);
+      const [countRows, rows] = await Promise.all([
+        prisma.$queryRaw<Array<{ total: bigint }>>(
+          Prisma.sql`SELECT count(*)::bigint AS total FROM "PublishedContent" WHERE ${where} ${typeFilter}`,
+        ),
+        prisma.$queryRaw<Array<SearchRow & { tier: number }>>(
+          Prisma.sql`SELECT ${SEARCH_COLUMNS}, ${rank} AS "rank", ${tier} AS "tier"
+                     FROM "PublishedContent"
+                     WHERE ${where} ${typeFilter}
+                     ORDER BY "tier" ASC, "rank" DESC, "title" ASC, "id" ASC
+                     LIMIT ${pageSize} OFFSET ${offset}`,
+        ),
+      ]);
+      return {
+        hits: rows.map((row) => ({ ...toSearchHit(row), tier: Number(row.tier) })),
+        total: Number(countRows[0]?.total ?? 0),
+        indexed: true,
+      };
+    } catch {
+      // Falls through to the unindexed path below.
+    }
+  }
+  // Unindexed: title or slug contains the query, exact titles first, then by title.
+  const where: Prisma.PublishedContentWhereInput = {
+    ...fallbackWhere(q, saints),
+    ...(types ? { contentType: { in: types } } : {}),
+  };
+  const [total, rows] = await Promise.all([
+    prisma.publishedContent.count({ where }).catch(() => 0),
+    prisma.publishedContent.findMany({
+      where,
+      select: { ...LIST_SELECT },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+      take: 500,
+    }),
+  ]);
+  const lower = q.toLowerCase();
+  const tierOf = (title: string) => {
+    const t = title.toLowerCase();
+    const bare = t.replace(/^(saints?|st\.?)\s+/, "");
+    if (t === lower || bare === lower) return 0;
+    if (t.startsWith(lower) || bare.startsWith(lower)) return 1;
+    return 3;
+  };
+  const ranked = rows
+    .map((row) => ({ ...toSearchHit({ ...row, rank: 0 } as SearchRow), tier: tierOf(row.title) }))
+    .sort((a, b) => a.tier - b.tier);
+  return { hits: ranked.slice(offset, offset + pageSize), total, indexed: false };
+}
+
 /**
  * Flat, ranked search results. Signature kept from the original so the search
  * page and the worker's post-publish search verifier keep working; the return

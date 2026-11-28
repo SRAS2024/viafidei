@@ -1,0 +1,611 @@
+/**
+ * Every /api/v1 route: status codes, the shared error body, ETag / 304,
+ * Cache-Control, rate limits with Retry-After, validation, and the calendar rule
+ * (no Roman data under another Church's name).
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BY_TYPE, bySlug } from "./fixtures";
+import * as F from "./fixtures";
+
+const rateLimit = vi.fn();
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
+  return { ...actual, rateLimit: (...args: unknown[]) => rateLimit(...args) };
+});
+
+const findFirst = vi.fn();
+const findMany = vi.fn();
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    publishedContent: {
+      findFirst: (...a: unknown[]) => findFirst(...a),
+      findMany: (...a: unknown[]) => findMany(...a),
+    },
+  },
+}));
+
+const listPublishedPage = vi.fn();
+const listParishPage = vi.fn();
+const listParishesNear = vi.fn();
+const searchPublishedRanked = vi.fn();
+const listSaintsForFeast = vi.fn();
+vi.mock("@/lib/data/published", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/data/published")>();
+  return {
+    ...actual,
+    listPublished: async (type: string) => BY_TYPE[type as keyof typeof BY_TYPE] ?? [],
+    listPublishedBySlugs: async (type: string, slugs: readonly string[]) =>
+      slugs.map((s) => bySlug(type as never, s)).filter(Boolean),
+    getPublishedBySlug: async (type: string, slug: string) => bySlug(type as never, slug),
+    hiddenDuplicateSaints: async () => [],
+    countPublishedBySubtype: async () => ({ founder: 1, litany: 1, parish: 1, cathedral: 1 }),
+    listPublishedPage: (...a: unknown[]) => listPublishedPage(...a),
+    listParishPage: (...a: unknown[]) => listParishPage(...a),
+    listParishesNear: (...a: unknown[]) => listParishesNear(...a),
+    searchPublishedRanked: (...a: unknown[]) => searchPublishedRanked(...a),
+    listSaintsForFeast: (...a: unknown[]) => listSaintsForFeast(...a),
+  };
+});
+
+vi.mock("@/lib/data/prayer-of-the-day", () => ({
+  prayerOfTheDay: async () => ({
+    slug: "hail-mary",
+    title: "Hail Mary",
+    subtitle: null,
+    category: "marian",
+    excerpt: "",
+  }),
+}));
+
+vi.mock("@/lib/data/history-timeline", () => ({
+  loadHistoryTimeline: async () => ({
+    events: [
+      {
+        slug: "pentecost",
+        title: "Pentecost",
+        year: 33,
+        dateLabel: "c. 33",
+        precision: "circa",
+        sortKey: "0033",
+        era: "apostolic",
+        kind: "event",
+        kindLabel: "Event",
+        tags: [],
+        links: [],
+        fromDataset: true,
+        context: "The Spirit descends.",
+      },
+      {
+        slug: "council-of-nicaea",
+        title: "Council of Nicaea",
+        year: 325,
+        dateLabel: "325",
+        precision: "year",
+        sortKey: "0325",
+        era: "councils-empire",
+        kind: "council",
+        kindLabel: "Council",
+        tags: [],
+        links: [],
+        fromDataset: true,
+        location: "Nicaea",
+      },
+    ],
+    eras: [
+      { key: "apostolic", label: "The Apostolic Age", from: 33, to: 100, count: 1 },
+      { key: "councils-empire", label: "Councils and Empire", from: 313, to: 476, count: 1 },
+    ],
+    minYear: 33,
+    maxYear: 2026,
+    datasetCount: 2,
+    documentCount: 0,
+  }),
+}));
+
+const loadReadingsView = vi.fn();
+vi.mock("@/app/liturgy/readings/load-readings", () => ({
+  loadReadingsView: (...a: unknown[]) => loadReadingsView(...a),
+}));
+
+const scriptFor = vi.fn();
+vi.mock("@/lib/pray-along/server", () => ({
+  scriptForPrayer: (...a: unknown[]) => scriptFor("prayer", ...a),
+  scriptForNovenaDay: (...a: unknown[]) => scriptFor("novena", ...a),
+  scriptForRosary: (...a: unknown[]) => scriptFor("rosary", ...a),
+  scriptForGuide: (...a: unknown[]) => scriptFor("guide", ...a),
+}));
+vi.mock("@/lib/pray-along/store", () => ({
+  buildManifest: async (_script: unknown, voice: string) => ({
+    lang: "en",
+    voice,
+    total: 2,
+    ready: 1,
+    missing: 0,
+    items: [
+      { type: "clip", key: "a".repeat(40), ready: true, version: "v1" },
+      { type: "pause", ms: 3000 },
+      { type: "clip", key: "b".repeat(40), ready: false, version: null },
+    ],
+  }),
+}));
+
+import { NextRequest } from "next/server";
+
+import { GET as catalogGet } from "@/app/api/v1/catalog/route";
+import { GET as changesGet } from "@/app/api/v1/changes/route";
+import { GET as historyGet } from "@/app/api/v1/history/events/route";
+import { GET as byIdGet } from "@/app/api/v1/items/by-id/[id]/route";
+import { GET as offlineGet } from "@/app/api/v1/items/[type]/[slug]/offline/route";
+import { GET as itemGet } from "@/app/api/v1/items/[type]/[slug]/route";
+import { GET as parishGet } from "@/app/api/v1/parishes/[slug]/route";
+import { GET as nearGet } from "@/app/api/v1/parishes/near/route";
+import { GET as parishesGet } from "@/app/api/v1/parishes/route";
+import { GET as prayAlongGet } from "@/app/api/v1/pray-along/route";
+import { GET as readingsGet } from "@/app/api/v1/readings/route";
+import { GET as indexGet } from "@/app/api/v1/route";
+import { GET as searchGet } from "@/app/api/v1/search/route";
+import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
+import { GET as todayGet } from "@/app/api/v1/today/route";
+
+const req = (url: string, headers: Record<string, string> = {}) =>
+  new NextRequest(new Request(`http://localhost${url}`, { headers }));
+const params = <P>(p: P) => ({ params: Promise.resolve(p) });
+
+function rowFor(
+  item: { id: string; contentType: string; slug: string; updatedAt: Date },
+  isPublished = true,
+) {
+  return {
+    id: item.id,
+    contentType: item.contentType,
+    slug: item.slug,
+    isPublished,
+    publishedAt: new Date(),
+    updatedAt: item.updatedAt,
+    version: 3,
+  };
+}
+
+const READINGS = {
+  date: "2026-11-28",
+  title: "Saturday of the Thirty-fourth Week in Ordinary Time",
+  sections: [{ kind: "first", label: "Reading 1", citation: "Dn 7:15-27", body: null }],
+  masses: [],
+  formularies: [],
+  href: "/liturgy/readings?date=2026-11-28",
+  eveningHref: null,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
+  loadReadingsView.mockResolvedValue(READINGS);
+  listSaintsForFeast.mockResolvedValue([F.SAINT]);
+  listPublishedPage.mockResolvedValue({ items: [], total: 1, page: 1, pageSize: 1, pageCount: 1 });
+  scriptFor.mockResolvedValue({
+    title: "Hail Mary",
+    script: { lang: "en", items: [{ kind: "say", text: "x", lang: "en" }] },
+  });
+});
+
+describe("shared rules", () => {
+  it("answers with an ETag, and 304 when the app already has it", async () => {
+    const first = await catalogGet(req("/api/v1/catalog"));
+    expect(first.status).toBe(200);
+    const etag = first.headers.get("etag")!;
+    expect(etag).toMatch(/^"[\w-]{32}"$/);
+    expect(first.headers.get("cache-control")).toContain("max-age=60");
+    expect(first.headers.get("content-language")).toBe("en");
+    expect(first.headers.get("vary")).toBe("Accept-Language");
+    const again = await catalogGet(req("/api/v1/catalog", { "if-none-match": etag }));
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+  });
+
+  it("answers 429 with Retry-After and the error body when the limit is spent", async () => {
+    rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 });
+    const res = await catalogGet(req("/api/v1/catalog"));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    const body = await res.json();
+    expect(body.error.code).toBe("rate_limited");
+    expect(body.error.retryAfter).toBeGreaterThan(0);
+  });
+
+  it("keys anonymous limits by client IP and by policy", async () => {
+    await searchGet(req("/api/v1/search?q=rosary", { "x-forwarded-for": "203.0.113.9" }));
+    expect(rateLimit.mock.calls[0]![0]).toBe("v1:apiSearch:203.0.113.9");
+  });
+
+  it("refuses a language that is not one of the twelve with a 400 listing the issue", async () => {
+    const res = await catalogGet(req("/api/v1/catalog?lang=xx"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.issues[0].path).toBe("lang");
+  });
+
+  it("negotiates Accept-Language when no lang is given", async () => {
+    const res = await catalogGet(req("/api/v1/catalog", { "accept-language": "es-MX,es;q=0.9" }));
+    expect(res.headers.get("content-language")).toBe("es");
+  });
+
+  it("names its version", async () => {
+    expect((await indexGet().json()).version).toBe("1.0");
+  });
+});
+
+describe("catalog and sections", () => {
+  it("lists every section with filters and counts", async () => {
+    const body = await (await catalogGet(req("/api/v1/catalog"))).json();
+    const keys = body.sections.map((s: { key: string }) => s.key);
+    expect(keys).toEqual([
+      "prayers",
+      "litanies",
+      "saints",
+      "our-lady",
+      "doctors",
+      "popes",
+      "sacraments",
+      "parishes",
+      "spiritual-life",
+      "guides",
+      "liturgy",
+      "rites",
+      "history",
+      "church-documents",
+      "devotions",
+      "novenas",
+    ]);
+    const ourLady = body.sections.find((s: { key: string }) => s.key === "our-lady");
+    expect(ourLady.defaultFilter).toBe("titles");
+    expect(ourLady.count).toBe(2);
+  });
+
+  it("lists a section's items, filtered and searched, exact title first", async () => {
+    const res = await sectionGet(
+      req("/api/v1/sections/prayers/items?q=hail%20mary"),
+      params({ section: "prayers" }),
+    );
+    const body = await res.json();
+    expect(body.items[0]).toMatchObject({
+      type: "prayer",
+      slug: "hail-mary",
+      url: "https://etviafidei.com/prayers/hail-mary",
+    });
+    expect(body.page).toMatchObject({ number: 1, size: 30 });
+  });
+
+  it("answers an empty page past the end", async () => {
+    const body = await (
+      await sectionGet(
+        req("/api/v1/sections/prayers/items?page=99"),
+        params({ section: "prayers" }),
+      )
+    ).json();
+    expect(body.items).toEqual([]);
+    expect(body.page.total).toBe(5);
+  });
+
+  it("Our Lady opens on the titles; a search without a filter looks through both", async () => {
+    const plain = await (
+      await sectionGet(req("/api/v1/sections/our-lady/items"), params({ section: "our-lady" }))
+    ).json();
+    expect(plain.filter).toBe("titles");
+    expect(plain.items.map((i: { type: string }) => i.type)).toEqual(["marian-title"]);
+    const searched = await (
+      await sectionGet(
+        req("/api/v1/sections/our-lady/items?q=lourdes"),
+        params({ section: "our-lady" }),
+      )
+    ).json();
+    expect(searched.filter).toBe("all");
+    expect(searched.items.map((i: { type: string }) => i.type).sort()).toEqual([
+      "apparition",
+      "marian-title",
+    ]);
+  });
+
+  it("pages saints in SQL in the saint list's order", async () => {
+    listPublishedPage.mockResolvedValue({
+      items: [{ ...F.SAINT, subtype: "founder" }],
+      total: 1,
+      page: 1,
+      pageSize: 30,
+      pageCount: 1,
+    });
+    const body = await (
+      await sectionGet(
+        req("/api/v1/sections/saints/items?filter=religious"),
+        params({ section: "saints" }),
+      )
+    ).json();
+    expect(listPublishedPage).toHaveBeenCalledWith(
+      "SAINT",
+      expect.objectContaining({ order: "saints" }),
+    );
+    expect(body.items[0].slug).toBe("saint-franciszka-siedliska");
+  });
+
+  it("answers 404 for an unknown section", async () => {
+    const res = await sectionGet(req("/api/v1/sections/nope/items"), params({ section: "nope" }));
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe("not_found");
+  });
+
+  it("lists the history timeline by theme", async () => {
+    const body = await (await historyGet(req("/api/v1/history/events?theme=councils"))).json();
+    expect(body.items.map((e: { slug: string }) => e.slug)).toEqual(["council-of-nicaea"]);
+    expect(body.items[0].url).toContain(
+      "/history?event=council-of-nicaea#history-event-council-of-nicaea",
+    );
+    expect(body.themeCounts.councils).toBe(1);
+  });
+});
+
+describe("items", () => {
+  it("answers an item by type and slug, and by id", async () => {
+    findFirst.mockResolvedValue(rowFor(F.HAIL_MARY));
+    const res = await itemGet(
+      req("/api/v1/items/prayer/hail-mary"),
+      params({ type: "prayer", slug: "hail-mary" }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ id: F.HAIL_MARY.id, type: "prayer", slug: "hail-mary" });
+    const byId = await byIdGet(
+      req(`/api/v1/items/by-id/${F.HAIL_MARY.id}`),
+      params({ id: F.HAIL_MARY.id }),
+    );
+    expect((await byId.json()).slug).toBe("hail-mary");
+  });
+
+  it("answers a real 404 for an unknown slug and a 410 for a withdrawn item", async () => {
+    findFirst.mockResolvedValue(null);
+    const missing = await itemGet(
+      req("/api/v1/items/prayer/nope"),
+      params({ type: "prayer", slug: "nope" }),
+    );
+    expect(missing.status).toBe(404);
+    findFirst.mockResolvedValue(rowFor(F.HAIL_MARY, false));
+    const gone = await itemGet(
+      req("/api/v1/items/prayer/hail-mary"),
+      params({ type: "prayer", slug: "hail-mary" }),
+    );
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error).toMatchObject({ code: "withdrawn", id: F.HAIL_MARY.id });
+  });
+
+  it("refuses an unknown type and a malformed slug", async () => {
+    expect((await itemGet(req("/api/v1/items/x/y"), params({ type: "x", slug: "y" }))).status).toBe(
+      404,
+    );
+    expect(
+      (await itemGet(req("/api/v1/items/prayer/BAD!"), params({ type: "prayer", slug: "BAD!" })))
+        .status,
+    ).toBe(400);
+  });
+
+  it("bundles an item for offline use with its playlists and clip URLs", async () => {
+    findFirst.mockResolvedValue(rowFor(F.NOVENA));
+    const res = await offlineGet(
+      req("/api/v1/items/novena/novena-to-saint-joseph/offline?voice=male&rate=1.25"),
+      params({ type: "novena", slug: "novena-to-saint-joseph" }),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.audio).toHaveLength(9);
+    expect(body.audio[0].playlist.voice).toBe("male");
+    expect(body.rate).toBe(1.25);
+    expect(body.clips).toEqual([
+      { url: `https://etviafidei.com/api/pray-along/clip/${"a".repeat(40)}?v=v1`, ready: true },
+      { url: `https://etviafidei.com/api/pray-along/clip/${"b".repeat(40)}`, ready: false },
+    ]);
+    expect(body.prayers.map((p: { slug: string }) => p.slug)).toEqual(["our-father", "hail-mary"]);
+    expect(JSON.stringify(body)).not.toContain("SECRET");
+  });
+});
+
+describe("search", () => {
+  it("ranks across every type with parishes through the parish presenter", async () => {
+    searchPublishedRanked.mockResolvedValue({
+      hits: [
+        {
+          id: F.PARISH.id,
+          contentType: "PARISH",
+          slug: F.PARISH.slug,
+          title: F.PARISH.title,
+          subtitle: "",
+          typeLabel: "Parish",
+          href: "",
+          rank: 1,
+          tier: 0,
+        },
+        {
+          id: F.HAIL_MARY.id,
+          contentType: "PRAYER",
+          slug: "hail-mary",
+          title: "Hail Mary",
+          subtitle: "",
+          typeLabel: "Prayer",
+          href: "",
+          rank: 1,
+          tier: 3,
+        },
+      ],
+      total: 2,
+      indexed: true,
+    });
+    findMany.mockResolvedValue([
+      { id: F.PARISH.id, slug: F.PARISH.slug, title: F.PARISH.title, payload: F.PARISH.payload },
+    ]);
+    const body = await (
+      await searchGet(req("/api/v1/search?q=blessed%20trinity%20catholic%20church"))
+    ).json();
+    expect(body.items.map((i: { type: string }) => i.type)).toEqual(["parish", "prayer"]);
+    expect(body.items[0]).toMatchObject({ tier: 0, designation: "parish" });
+    expect(JSON.stringify(body)).not.toContain("641-1414");
+  });
+
+  it("refuses an empty query and an unknown type", async () => {
+    expect((await searchGet(req("/api/v1/search?q="))).status).toBe(400);
+    expect((await searchGet(req("/api/v1/search?q=x&types=nope"))).status).toBe(400);
+  });
+});
+
+describe("today and readings", () => {
+  it("answers the Roman day for the United States by default", async () => {
+    const body = await (await todayGet(req("/api/v1/today?date=2026-11-28"))).json();
+    expect(body.calendar).toMatchObject({
+      church: "roman",
+      country: "US",
+      available: true,
+      id: "roman-us",
+    });
+    expect(body.day.season).toBe("ordinary");
+    expect(body.readings.url).toBe("https://etviafidei.com/liturgy/readings?date=2026-11-28");
+    expect(body.saints[0].slug).toBe("saint-franciszka-siedliska");
+    expect(body.prayerOfTheDay.slug).toBe("hail-mary");
+  });
+
+  it("never gives Roman data under another Church's name", async () => {
+    const res = await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine&lang=es"));
+    const body = await res.json();
+    expect(body.calendar).toMatchObject({ church: "byzantine", available: false, id: null });
+    expect(body.calendar.message).toBe(
+      "El calendario de esta Iglesia aún no está disponible en Via Fidei.",
+    );
+    expect(body.day).toBeNull();
+    expect(body.readings).toBeNull();
+    expect(body.saints).toEqual([]);
+    expect(loadReadingsView).not.toHaveBeenCalled();
+  });
+
+  it("says when the General Roman Calendar stands in for a country's own", async () => {
+    const body = await (await todayGet(req("/api/v1/today?date=2026-11-28&country=ph"))).json();
+    expect(body.calendar).toMatchObject({ id: "roman-general", country: "PH" });
+    expect(body.calendar.note).toContain("General Roman Calendar");
+  });
+
+  it("refuses an unknown Church, a bad date and a bad time zone", async () => {
+    expect((await todayGet(req("/api/v1/today?church=klingon"))).status).toBe(400);
+    expect((await todayGet(req("/api/v1/today?date=1900-01-01"))).status).toBe(400);
+    expect((await todayGet(req("/api/v1/today?tz=Mars/Olympus"))).status).toBe(400);
+  });
+
+  it("answers readings by date, and none for a Church not yet computed", async () => {
+    const ok = await (await readingsGet(req("/api/v1/readings?date=2026-11-28"))).json();
+    expect(ok.readings.title).toContain("Thirty-fourth");
+    const none = await (
+      await readingsGet(req("/api/v1/readings?date=2026-11-28&church=coptic"))
+    ).json();
+    expect(none.readings).toBeNull();
+    expect((await readingsGet(req("/api/v1/readings"))).status).toBe(400);
+  });
+});
+
+describe("parishes", () => {
+  it("searches the directory through the parish presenter", async () => {
+    listParishPage.mockResolvedValue({
+      items: [{ ...F.PARISH, ...F.PARISH.payload }],
+      total: 1,
+      page: 1,
+      pageSize: 30,
+      pageCount: 1,
+    });
+    const body = await (await parishesGet(req("/api/v1/parishes?q=trinity&filter=parish"))).json();
+    expect(listParishPage).toHaveBeenCalledWith(
+      expect.objectContaining({ q: "trinity", class: ["parish"] }),
+    );
+    expect(body.items[0]).toMatchObject({
+      type: "parish",
+      place: "Jacksonville, Florida",
+      countryCode: "US",
+    });
+    expect(JSON.stringify(body)).not.toContain("641-1414");
+  });
+
+  it("finds the nearest, widening as the website does, privately cached and rate-limited", async () => {
+    listParishesNear
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ ...F.PARISH, ...F.PARISH.payload, distanceMiles: 3 }]);
+    const res = await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&radiusKm=10"));
+    const body = await res.json();
+    expect(body).toMatchObject({ widened: true, radiusKm: 240, requestedRadiusKm: 10 });
+    expect(body.items[0].distanceKm).toBeCloseTo(4.8, 1);
+    expect(res.headers.get("cache-control")).toBe("private, max-age=60");
+    expect(rateLimit.mock.calls[0]![0]).toContain("apiNear");
+    expect((await nearGet(req("/api/v1/parishes/near?lat=95&lon=0"))).status).toBe(400);
+  });
+
+  it("answers a parish's detail", async () => {
+    findFirst.mockResolvedValue(rowFor(F.PARISH));
+    const body = await (
+      await parishGet(req(`/api/v1/parishes/${F.PARISH.slug}`), params({ slug: F.PARISH.slug }))
+    ).json();
+    expect(body.type).toBe("parish");
+    expect(body.body.addressLines[0]).toBe("10472 Beach Boulevard");
+  });
+});
+
+describe("change feed", () => {
+  it("pages by updatedAt and id, and says what was withdrawn", async () => {
+    findMany.mockResolvedValue([rowFor(F.HAIL_MARY), rowFor(F.SAINT, false)]);
+    const body = await (
+      await changesGet(req("/api/v1/changes?since=2026-11-01T00:00:00.000Z&limit=1"))
+    ).json();
+    expect(body.changes).toHaveLength(1);
+    expect(body.hasMore).toBe(true);
+    expect(body.next).toBe(`2026-11-20T10:00:00.000Z~${F.HAIL_MARY.id}`);
+    const args = findMany.mock.calls[0]![0] as {
+      where: { contentType: { in: string[] } };
+      take: number;
+    };
+    expect(args.take).toBe(2);
+    expect(args.where.contentType.in).not.toContain("PARISH");
+    expect((await changesGet(req("/api/v1/changes?since=yesterday"))).status).toBe(400);
+  });
+
+  it("marks a withdrawn row", async () => {
+    findMany.mockResolvedValue([rowFor(F.SAINT, false)]);
+    const body = await (await changesGet(req("/api/v1/changes?types=saint"))).json();
+    expect(body.changes[0]).toMatchObject({ type: "saint", status: "withdrawn" });
+  });
+});
+
+describe("pray-along", () => {
+  it("takes voice, speed and language as parameters, with absolute clips and the intention pause kept", async () => {
+    const res = await prayAlongGet(
+      req("/api/v1/pray-along?kind=prayer&slug=hail-mary&voice=male&rate=1.5&lang=fr"),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    const body = await res.json();
+    expect(body).toMatchObject({ voice: "male", rate: 1.5 });
+    expect(body.items[1]).toEqual({ type: "pause", ms: 3000, reason: "intention" });
+    expect(body.items[0].url).toMatch(
+      /^https:\/\/etviafidei\.com\/api\/pray-along\/clip\/a{40}\?v=v1$/,
+    );
+    expect(scriptFor).toHaveBeenCalledWith("prayer", "hail-mary", null, "fr", "fr");
+  });
+
+  it("gives the Rosary a title in the reader's language", async () => {
+    scriptFor.mockResolvedValue({
+      title: "The Holy Rosary",
+      script: { lang: "es", items: [{ kind: "say", text: "x", lang: "es" }] },
+    });
+    const body = await (
+      await prayAlongGet(req("/api/v1/pray-along?kind=rosary&set=joyful&lang=es"))
+    ).json();
+    expect(body.title).toBe("El Santo Rosario");
+  });
+
+  it("answers 404 for a text with no audio, 400 for a missing slug, 429 with Retry-After", async () => {
+    scriptFor.mockResolvedValue(null);
+    expect((await prayAlongGet(req("/api/v1/pray-along?kind=prayer&slug=nope"))).status).toBe(404);
+    expect((await prayAlongGet(req("/api/v1/pray-along?kind=novena&slug=x"))).status).toBe(400);
+    rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 5_000 });
+    const limited = await prayAlongGet(req("/api/v1/pray-along?kind=rosary"));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+  });
+});

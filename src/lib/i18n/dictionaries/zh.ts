@@ -435,4 +435,11 @@ export const zh: Dict = {
   "profile.settings.audio.female": "女声",
   "profile.settings.audio.male": "男声",
   "profile.settings.audio.failed": "无法保存你的选择。请重试。",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable": "Via Fidei 尚未提供此教会的礼仪年历。",
+  "api.calendar.generalRomanNote": "这是罗马通用年历；本国的专有庆节尚未包括在内。",
+  "api.calendar.name.romanUs": "美国罗马礼年历",
+  "api.calendar.name.romanGeneral": "罗马通用年历",
+  "api.prayAlong.rosaryTitle": "玫瑰经",
+  "api.prayAlong.novenaDay": "第{day}天",
 };

@@ -636,6 +636,14 @@ const privacy: Dict = {
 };
 
 const common: Dict = {
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable": "The calendar of this Church is not yet available in Via Fidei.",
+  "api.calendar.generalRomanNote":
+    "This is the General Roman Calendar; the proper celebrations of this country are not yet included.",
+  "api.calendar.name.romanUs": "Roman Calendar for the United States",
+  "api.calendar.name.romanGeneral": "General Roman Calendar",
+  "api.prayAlong.rosaryTitle": "The Holy Rosary",
+  "api.prayAlong.novenaDay": "Day {day}",
   // Pray-along audio: the megaphone button, its status words, and the Audio settings.
   "prayAlong.play": "Pray along: {title}",
   "prayAlong.pause": "Pause praying along: {title}",
