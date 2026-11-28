@@ -47,6 +47,14 @@ const baseSchema = z.object({
   // Default is `true`; setting this to "false" or "0" reverts to scanning
   // only PUBLISHED / publicRenderReady=true rows (the old behavior).
   CONTENT_QA_SCAN_ALL_CATALOG_ROWS: optionalString(z.enum(["true", "false", "1", "0"])),
+  // Optional: Averentium's support desk, which answers Via Fidei's support requests
+  // (src/lib/support/desk.ts). VIAFIDEI_SUPPORT_SECRET is "whsec_" + base64, the same
+  // value Help holds under the same name; HELP_SUPPORT_URL is the desk's full
+  // POST /api/support/viafidei URL. Until both are set, requests wait in the
+  // SupportOutbox table and are sent as soon as they are. Checked where they are used,
+  // so a mistyped value never stops the site from starting.
+  VIAFIDEI_SUPPORT_SECRET: optionalString(z.string().min(1)),
+  HELP_SUPPORT_URL: optionalString(z.string().min(1)),
 });
 
 const productionSchema = baseSchema.superRefine((env, ctx) => {

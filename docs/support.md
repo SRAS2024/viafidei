@@ -1,0 +1,52 @@
+# Support requests (Via Fidei → Averentium's support desk)
+
+Via Fidei has no support desk of its own. Requests are answered by Averentium's desk (the
+Help server's admin Support desk); Via Fidei hands each request to it, signed, server to
+server. A browser or an app never talks to the desk.
+
+## Doors
+
+| Door                                  | Who                      | Guards                                                                                                                                                         |
+| ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/support` page → `POST /api/support` | the website              | Origin/Referer (CSRF), trap field `homepage`, signed form-time note (`support-form` key, 5 s minimum, 24 h maximum, spent once), script proof, then the limits |
+| `POST /api/v1/support` (JSON)         | the iOS and Android apps | optional `Authorization: Bearer` (a member; an invalid token is 401), 32 KB body, then the limits                                                              |
+
+Limits (`RATE_POLICIES`): 5 an hour per connection (per account for a member), 5 an hour
+per address (keyed by an HMAC, never the address), 200 a day for the whole site, one per
+copy of the web form. A signed-in member's name, address and language come from the
+account, never from what was typed.
+
+## Outbox (nothing is lost)
+
+`src/lib/support/outbox.ts`, table `SupportOutbox` (migration `0180_support_outbox`).
+Every request is stored (body encrypted at rest) before it is sent, then sent at once.
+The row is deleted the moment the desk accepts it. When the desk is unreachable, or not
+yet set up on this server, the person is told the request was received and the row is
+sent again by the web server's own minute timer (`outbox-timer.ts`, started in
+`src/instrumentation.ts`) and by `POST /api/internal/cleanup`, backing off 1, 2, 4 … 60
+minutes, always with the same `webhook-id` and the same bytes. After 30 days a row is
+given up, deleted, and reported in the error log (no content in the report).
+
+Account deletion calls `eraseSupportConversations(userId)`: it withdraws the member's
+waiting requests here and asks the desk to erase the member's tickets (queued like a
+request when the desk is unreachable).
+
+## The signed call (contract with Help's `POST /api/support/viafidei`)
+
+Variables on the `viafidei` Railway service: `VIAFIDEI_SUPPORT_SECRET` (`whsec_` +
+base64 of at least 24 random bytes; Help holds the same value under the same name) and
+`HELP_SUPPORT_URL` (the full ticket URL; the erase URL is that plus `/erase`).
+
+Headers: `content-type: application/json; charset=utf-8`, `webhook-id` (the request's
+nonce, a UUID, the same on every retry), `webhook-timestamp` (unix seconds of this
+attempt), `webhook-signature: v1,<base64 HMAC-SHA256(key, "<id>.<timestamp>.<raw body>")>`
+where key is the base64-decoded part after `whsec_`.
+
+Ticket body: `{ name, email, subject, message, locale, externalAccountId|null,
+visitorIp|null, channel: "site"|"ios"|"android", sentAt (ISO), nonce (= webhook-id) }`.
+Erase body: `{ externalAccountId, sentAt, nonce }`.
+
+Answers: 2xx `{ ok: true, number }` (a retry of a filed id answers the same number; the
+erase answers `{ ok: true, erased }`) · 400 `{ error: "invalid", field }` (dropped) ·
+429 (the person is told to try later; from the outbox, retried) · anything else,
+including 401, 404, 409, 5xx, a network failure or a 10 s timeout: retried.

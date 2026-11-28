@@ -40,6 +40,15 @@ export const RATE_POLICIES = {
   // Pray-along playlists: the player asks once per press and every few seconds while
   // a clip it waits for is being made, so a minute holds a long wait comfortably.
   prayAlong: { windowMs: 60_000, max: 90 },
+  // Support requests (@/lib/support/limits). The desk may write to the address a request
+  // gives, so these bound what a bot could make it send: a few an hour from one
+  // connection and to one address, a few dozen a day from the whole site (many times
+  // the requests a site of this size gets). Averentium's desk keeps its own limits too.
+  supportRequest: { windowMs: 60 * 60_000, max: 5 },
+  supportAddress: { windowMs: 60 * 60_000, max: 5 },
+  supportSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
+  // One request per copy of the form; the window covers the note's life.
+  supportFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedCron } from "@/lib/security/cron-auth";
 import { prisma } from "@/lib/db/client";
+import { countSupportOutbox, drainSupportOutbox } from "@/lib/support/outbox";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -52,10 +53,16 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const result = await runCleanup(now);
     const total = Object.values(result).reduce((a, b) => a + b, 0);
+    // Support requests waiting for Averentium's desk go now too (the web server also
+    // sends them every minute; see @/lib/support/outbox-timer).
+    const supportOutbox = await drainSupportOutbox().catch((error: unknown) => ({
+      error: error instanceof Error ? error.message : "unknown",
+    }));
     return NextResponse.json({
       ok: true,
       deleted: total,
       breakdown: result,
+      supportOutbox,
       cleanedAt: now.toISOString(),
     });
   } catch (error: unknown) {
@@ -88,7 +95,9 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
+  const supportOutboxWaiting = await countSupportOutbox().catch(() => null);
   return NextResponse.json({
+    supportOutboxWaiting,
     stale: {
       expiredPasswordResetTokens: passwordResets,
       expiredEmailVerificationTokens: emailVerifications,

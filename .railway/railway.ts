@@ -45,8 +45,12 @@ export default defineRailway(() => {
       ADMIN_USERNAME: preserve(),
       ADMIN_WORKER_OPEN_INTERNET: preserve(),
       DATABASE_URL: preserve(),
+      // Averentium's support desk (src/lib/support/desk.ts): its URL, and the signing
+      // secret Help holds under the same name. Set both on Railway BEFORE an apply.
+      HELP_SUPPORT_URL: preserve(),
       RESEND_API_KEY: preserve(),
       SESSION_SECRET: preserve(),
+      VIAFIDEI_SUPPORT_SECRET: preserve(),
     },
   });
 

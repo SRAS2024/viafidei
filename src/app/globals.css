@@ -6314,3 +6314,108 @@
     font-weight: 500;
   }
 }
+
+/* The footer's links, the Support page and the download page. */
+@layer components {
+  .vf-footer-nav {
+    margin-bottom: 0.25rem;
+  }
+
+  /* One centred row that wraps; each link is a 44 px target. */
+  .vf-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vf-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .vf-footer-link:hover {
+    color: var(--link-hover);
+  }
+
+  .vf-support-message {
+    min-height: 10rem;
+  }
+
+  .vf-support-done {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .vf-support-done-title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .vf-support-done-title:focus {
+    outline: none;
+  }
+
+  .vf-support-number {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .vf-support-alt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 1.25rem;
+  }
+
+  .vf-support-alt a {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .vf-download {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-block: var(--space-related) 0;
+    text-align: center;
+  }
+
+  /* The app icon exactly as it ships, with the rounded corners a phone gives it. */
+  .vf-download-icon {
+    width: min(9rem, 40vw);
+    height: auto;
+    border-radius: 22%;
+    box-shadow: 0 1px 3px rgba(17, 17, 17, 0.18);
+  }
+
+  .vf-download-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+}
