@@ -42,6 +42,7 @@ import { derivedColumnsFor } from "@/lib/content-shared/derived-columns";
 
 import { computeContentChecksum } from "./cache-freshness";
 import { applyProtectedContentUpdate } from "./content-protection";
+import { isVerifiedParish } from "./parish-verified";
 import { writeAdminWorkerLog } from "./logs";
 import {
   lookupOsmPlaces,
@@ -403,6 +404,9 @@ async function researchRow(
     .findUnique({ where: { id: row.id }, select: { payload: true, isPublished: true } })
     .catch(() => null);
   if (!fresh?.isPublished) return; // gone or unpublished meanwhile: nothing to research
+  // Confirmed against the parish's and its diocese's own pages: nothing to research,
+  // and never excluded on a map tag (parish-verified.ts).
+  if (isVerifiedParish(row.slug)) return;
   const payload = payloadOf(fresh.payload);
   const exclusion = parishExclusionFor(row.title, place ? placeTags(place) : {});
   if (exclusion) {

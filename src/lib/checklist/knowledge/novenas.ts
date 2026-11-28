@@ -47,16 +47,36 @@ const JPII_FAUSTINA_CANONIZATION =
 const DIVINE_MERCY_CHAPLET =
   'Pray the Chaplet of the Divine Mercy for the day\'s souls. Begin with the Sign of the Cross, one Our Father, one Hail Mary and the Apostles\' Creed. On each Our Father bead: "Eternal Father, I offer You the Body and Blood, Soul and Divinity of Your dearly beloved Son, Our Lord Jesus Christ, in atonement for our sins and those of the whole world." On each of the ten Hail Mary beads: "For the sake of His sorrowful Passion, have mercy on us and on the whole world." After the five decades, three times: "Holy God, Holy Mighty One, Holy Immortal One, have mercy on us and on the whole world."';
 
+/**
+ * The Marian Fathers' own page for one day of the Divine Mercy novena, which gives that
+ * day's received text (Diary 1209-1229) as they publish it. Each of the nine was opened
+ * on 2026-11-28 and shows its day ("First Day:" ... "Ninth Day:") with that day's
+ * intention. Linked, never reproduced: the text is theirs.
+ */
+const MARIAN_FATHERS_NOVENA_DAYS = [
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+].map((ordinal) => `https://thedivinemercy.org/message/devotions/novena/${ordinal}day`);
+
 /** Nine days that repeat one received prayer, distinguished by their subject. */
 function repeatedPrayerDays(
   prayerText: string,
   subjects: ReadonlyArray<{ title: string; meditation: string; intentionPrompt?: string }>,
+  authorizedTextUrls?: readonly string[],
 ): Array<{
   day: number;
   title: string;
   meditation: string;
   prayerText: string;
   intentionPrompt?: string;
+  authorizedTextUrl?: string;
 }> {
   return subjects.map((s, i) => ({
     day: i + 1,
@@ -64,6 +84,7 @@ function repeatedPrayerDays(
     meditation: s.meditation,
     prayerText,
     ...(s.intentionPrompt ? { intentionPrompt: s.intentionPrompt } : {}),
+    ...(authorizedTextUrls?.[i] ? { authorizedTextUrl: authorizedTextUrls[i] } : {}),
   }));
 }
 
@@ -84,62 +105,69 @@ const LEGACY: CuratedEntry[] = [
       background:
         "The nine daily intentions were recorded by Saint Faustina Kowalska in 1937 in her Diary, at entries 1209 to 1229, and the received prayer for each day is part of that text. The Diary and its standard English translation are under copyright and are not reproduced here; what is given above names the day's intention in the editors' own words and gives the chaplet, whose formulas are public. The full received day-prayers should be read in an authorised edition of the Diary or on the Marian Fathers' Divine Mercy pages. Pope John Paul II canonised Saint Faustina on 30 April 2000 and on the same day established the Second Sunday of Easter as Divine Mercy Sunday for the universal Church.",
       intentionTheme: "the mercy of God poured out on every kind of soul",
-      days: repeatedPrayerDays(DIVINE_MERCY_CHAPLET, [
-        {
-          title: "All mankind, especially sinners",
-          meditation:
-            "The novena begins as wide as it possibly can: the whole human race, and within it those who have most obviously wandered. Nobody is prayed for on a later day who was not already prayed for on this one.",
-          intentionPrompt: "Whom do I quietly think of as beyond mercy?",
-        },
-        {
-          title: "The souls of priests and religious",
-          meditation:
-            "The second day asks mercy for those through whom mercy ordinarily reaches everyone else. Their fruitfulness is not their own achievement, and the Church prays for it rather than assuming it.",
-          intentionPrompt: "When did I last pray for the priest who absolves me?",
-        },
-        {
-          title: "All devout and faithful souls",
-          meditation:
-            "The devout are not exempt from needing mercy; they are simply people who already know they need it. The third day asks that the faithful be strengthened in the perseverance they cannot manufacture.",
-          intentionPrompt: "Where am I trusting my own steadiness rather than God's?",
-        },
-        {
-          title: "Those who do not believe in God and those who do not yet know Christ",
-          meditation:
-            "The fourth day looks outside the visible Church entirely, to unbelief and to simple ignorance of Christ, and asks light for both without confusing the two.",
-          intentionPrompt: "Do I pray for the people I argue with?",
-        },
-        {
-          title: "Those who have separated themselves from the Church",
-          meditation:
-            "The fifth day prays for Christians divided from Catholic communion, and for those who have walked away from it, asking not that they be defeated but that they be drawn back into unity.",
-          intentionPrompt: "Is there someone whose leaving I have written off?",
-        },
-        {
-          title: "The meek and humble souls and the souls of little children",
-          meditation:
-            "The sixth day prays for those the Gospel calls closest to the Kingdom. It is the one day of the novena that asks mercy chiefly by way of thanksgiving.",
-          intentionPrompt: "What would it cost me to be genuinely meek this week?",
-        },
-        {
-          title: "Those who especially venerate and glorify God's mercy",
-          meditation:
-            "The seventh day prays for the devotees of Divine Mercy themselves — a reminder that promoting a devotion is not the same as living from it.",
-          intentionPrompt: "Do I preach mercy more readily than I practise it?",
-        },
-        {
-          title: "The souls detained in purgatory",
-          meditation:
-            "The eighth day turns to the Church suffering, who can no longer merit for themselves and depend entirely on the prayer of the living.",
-          intentionPrompt: "Whose name among my dead have I stopped saying?",
-        },
-        {
-          title: "Souls who have become lukewarm",
-          meditation:
-            "The novena ends with the hardest case: not open rejection but indifference. It is placed last because it is the condition most likely to belong to the person praying.",
-          intentionPrompt: "Where has my faith gone tepid without my noticing?",
-        },
-      ]),
+      days: repeatedPrayerDays(
+        DIVINE_MERCY_CHAPLET,
+        [
+          {
+            title: "All mankind, especially sinners",
+            meditation:
+              "The novena begins as wide as it possibly can: the whole human race, and within it those who have most obviously wandered. Nobody is prayed for on a later day who was not already prayed for on this one.",
+            intentionPrompt: "Whom do I quietly think of as beyond mercy?",
+          },
+          {
+            title: "The souls of priests and religious",
+            meditation:
+              "The second day asks mercy for those through whom mercy ordinarily reaches everyone else. Their fruitfulness is not their own achievement, and the Church prays for it rather than assuming it.",
+            intentionPrompt: "When did I last pray for the priest who absolves me?",
+          },
+          {
+            title: "All devout and faithful souls",
+            meditation:
+              "The devout are not exempt from needing mercy; they are simply people who already know they need it. The third day asks that the faithful be strengthened in the perseverance they cannot manufacture.",
+            intentionPrompt: "Where am I trusting my own steadiness rather than God's?",
+          },
+          {
+            title: "Those who do not believe in God and those who do not yet know Christ",
+            meditation:
+              "The fourth day looks outside the visible Church entirely, to unbelief and to simple ignorance of Christ, and asks light for both without confusing the two.",
+            intentionPrompt: "Do I pray for the people I argue with?",
+          },
+          {
+            title: "Those who have separated themselves from the Church",
+            meditation:
+              "The fifth day prays for Christians divided from Catholic communion, and for those who have walked away from it, asking not that they be defeated but that they be drawn back into unity.",
+            intentionPrompt: "Is there someone whose leaving I have written off?",
+          },
+          {
+            title: "The meek and humble souls and the souls of little children",
+            meditation:
+              "The sixth day prays for those the Gospel calls closest to the Kingdom. It is the one day of the novena that asks mercy chiefly by way of thanksgiving.",
+            intentionPrompt: "What would it cost me to be genuinely meek this week?",
+          },
+          {
+            title: "Those who especially venerate and glorify God's mercy",
+            meditation:
+              "The seventh day prays for the devotees of Divine Mercy themselves — a reminder that promoting a devotion is not the same as living from it.",
+            intentionPrompt: "Do I preach mercy more readily than I practise it?",
+          },
+          {
+            title: "The souls detained in purgatory",
+            meditation:
+              "The eighth day turns to the Church suffering, who can no longer merit for themselves and depend entirely on the prayer of the living.",
+            intentionPrompt: "Whose name among my dead have I stopped saying?",
+          },
+          {
+            title: "Souls who have become lukewarm",
+            meditation:
+              "The novena ends with the hardest case: not open rejection but indifference. It is placed last because it is the condition most likely to belong to the person praying.",
+            intentionPrompt: "Where has my faith gone tepid without my noticing?",
+          },
+        ],
+        MARIAN_FATHERS_NOVENA_DAYS,
+      ),
+      // Each day's title is the day's intention: the page sets it apart from the
+      // prayers the day prays (src/app/novenas/[slug]/page.tsx).
+      dayTitlesAreIntentions: true,
       durationDays: 9,
       structure: "nine_days",
       typicalStartDate: "Good Friday, ending on the Saturday before Divine Mercy Sunday",

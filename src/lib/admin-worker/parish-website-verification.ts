@@ -27,6 +27,7 @@ import type { PrismaClient } from "@prisma/client";
 
 import { inspectParishWebsite, type CommunionVerdict } from "./communion-verifier";
 import { applyProtectedContentUpdate } from "./content-protection";
+import { isVerifiedParish } from "./parish-verified";
 import { writeAdminWorkerLog } from "./logs";
 import { writeOsmSkip } from "./parish-osm";
 
@@ -233,7 +234,9 @@ async function verifyOne(
   const payload = await currentPayload(prisma, row.id, batchPayload);
   const now = nowFn();
 
-  if (verdict.status === "not-in-communion") {
+  // A parish confirmed against its own and its diocese's pages is not taken down on a
+  // page-reading verdict (parish-verified.ts); a wrong confirmation is the owner's to undo.
+  if (verdict.status === "not-in-communion" && !isVerifiedParish(row.slug)) {
     const meta: WebsiteVerificationMeta = {
       status: verdict.status,
       checkedAt: now,

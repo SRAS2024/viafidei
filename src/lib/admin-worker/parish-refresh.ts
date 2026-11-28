@@ -38,6 +38,7 @@ import { derivedColumnsFor } from "@/lib/content-shared/derived-columns";
 import { computeContentChecksum } from "./cache-freshness";
 import { inspectParishWebsite } from "./communion-verifier";
 import { findDuplicateParish, parishAddressKeyForPayload } from "./parish-address";
+import { isVerifiedParish, withoutVerifiedParishChanges } from "./parish-verified";
 import { lastDayOfMonth, isLastDayOfMonth } from "./report-generator";
 import { writeAdminWorkerLog } from "./logs";
 
@@ -250,7 +251,9 @@ export async function runParishAddressMaintenance(
       if (current && parishAddressKeyForPayload(current) !== key) continue;
       const base = current ?? payload;
 
-      if (keeper) {
+      // A parish confirmed against its own and its diocese's pages is never taken
+      // down as another row's duplicate (parish-verified.ts); its key is still stamped.
+      if (keeper && !isVerifiedParish(row.slug)) {
         const at = nowFn();
         const dedup: ParishDedupMeta = {
           keeperId: keeper.id,
@@ -502,6 +505,9 @@ export async function runParishMonthlyRefresh(
         const key = parishAddressKeyForPayload(payload);
         if (key && payload.addressKey !== key) changes.addressKey = key;
 
+        // A confirmed value (parish-verified.ts) is never replaced from a scrape.
+        const kept = withoutVerifiedParishChanges(row.slug, changes);
+        for (const key of Object.keys(changes)) if (!(key in kept)) delete changes[key];
         if (Object.keys(changes).length > 0) {
           const updated = { ...payload, ...changes };
           await prisma.publishedContent

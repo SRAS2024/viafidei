@@ -43,6 +43,8 @@ export const parishSchema: ContentSchema = {
       // confession time never blocks it. Filled when found on the parish website
       // (or an OSM tag) and re-checked by the monthly refresh sweep.
       phone: z.string().optional(),
+      // The parish office's address, as the parish itself publishes it.
+      email: z.string().email().optional(),
       massTimes: z.string().optional(),
       confessionTimes: z.string().optional(),
       // Normalized address fingerprint for duplicate detection: two parishes with
@@ -91,6 +93,7 @@ export const parishSchema: ContentSchema = {
       "countryCode",
       "website",
       "phone",
+      "email",
       "massTimes",
       "confessionTimes",
       "addressKey",

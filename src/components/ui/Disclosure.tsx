@@ -14,6 +14,7 @@ export function Disclosure({
   eyebrow,
   defaultOpen = false,
   action,
+  aside,
   lang,
   children,
 }: {
@@ -26,6 +27,11 @@ export function Disclosure({
    * comes after it in reading order: the day, then its megaphone, then its prayer.
    */
   action?: ReactNode;
+  /**
+   * Shown beside the title whether the disclosure is open or not (a novena day's link to
+   * its authorized text), after the toggle in reading order and before the action.
+   */
+  aside?: ReactNode;
   /**
    * The language of its title and text when it is not the page's (English as published).
    * It marks the toggle and the panel only: the action's label is in the reader's language.
@@ -72,6 +78,7 @@ export function Disclosure({
     <div className="vf-disclosure">
       <div className="vf-disclosure-head">
         {trigger}
+        {aside ? <div className="vf-disclosure-aside">{aside}</div> : null}
         {open && action ? <div className="vf-disclosure-action">{action}</div> : null}
       </div>
       {open ? (

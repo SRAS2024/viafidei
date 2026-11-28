@@ -39,8 +39,11 @@ export function GuidePrayers({
   prayers,
   heading = "Prayers of this guide",
   ordered = true,
+  headingId,
 }: {
   prayers: GuidePrayerData[];
+  /** An id for the heading, so an in-page link can bring the list into view and focus it. */
+  headingId?: string;
   /** Section heading ("Prayers of this novena", "Prayers of this devotion", …). */
   heading?: string;
   /** The list is the order in which the prayers are prayed (default). */
@@ -77,7 +80,12 @@ export function GuidePrayers({
   const english = readerLanguage !== "en" ? "en" : undefined;
   return (
     <section className="vf-detail-section vf-prayer-list">
-      <h2 className="vf-subhead" lang={english}>
+      <h2
+        id={headingId}
+        tabIndex={headingId ? -1 : undefined}
+        className="vf-subhead"
+        lang={english}
+      >
         {heading}
       </h2>
       <PrayerLanguageChips

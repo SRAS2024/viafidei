@@ -62,8 +62,10 @@ export function RosaryMysteries({
 
   return (
     <section className="vf-detail-section vf-mysteries">
-      <div className="vf-mysteries-head">
-        <h2 className="vf-subhead">The Mysteries of the Rosary</h2>
+      <div className="vf-mysteries-head" id="rosary-pray-along" data-jump-control>
+        <h2 id="rosary-mysteries" tabIndex={-1} className="vf-subhead">
+          The Mysteries of the Rosary
+        </h2>
         {prayAlongSlug && active ? (
           // Top right, praying the set on show; choosing another set re-targets it.
           <PrayAlongButton

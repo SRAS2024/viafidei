@@ -7,6 +7,9 @@ const novenaDaySchema = z.object({
   meditation: z.string().min(20),
   prayerText: z.string().min(20),
   intentionPrompt: z.string().optional(),
+  // The page where the day's authorized text is published by those who hold it (the
+  // Marian Fathers for the Divine Mercy novena), linked beside the day, never copied.
+  authorizedTextUrl: z.string().url().optional(),
 });
 
 export const novenaSchema: ContentSchema = {
@@ -25,6 +28,9 @@ export const novenaSchema: ContentSchema = {
     structure: z
       .enum(["nine_days", "nine_weeks", "daily_until_feast", "fifty_four_days"])
       .optional(),
+    // The days' titles are their intentions (the Divine Mercy novena): the page labels
+    // each day's intention apart from the prayers it prays.
+    dayTitlesAreIntentions: z.boolean().optional(),
     associatedSaintSlug: z.string().optional(),
     associatedDevotionSlug: z.string().optional(),
     associatedMarianTitleSlug: z.string().optional(),

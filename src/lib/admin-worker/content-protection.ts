@@ -32,6 +32,7 @@ import { derivedColumnsFor } from "@/lib/content-shared/derived-columns";
 import { computeContentChecksum } from "./cache-freshness";
 import { canonicalJson } from "./canonical-json";
 import { writeAdminWorkerLog } from "./logs";
+import { withVerifiedParishFields } from "./parish-verified";
 
 /** Meta keys that are not user-facing content — changes to them never count as
  * destructive (they carry provenance, e.g. which fields were machine-filled).
@@ -238,7 +239,13 @@ export async function applyProtectedContentUpdate(
   }
 
   const current = (row.payload ?? {}) as Record<string, unknown>;
-  const assessment = evaluateContentChange(current, input.proposedPayload);
+  // A parish whose details were confirmed against its own and its diocese's pages keeps
+  // them, whatever a lane proposes (parish-verified.ts).
+  const proposedPayload =
+    String(row.contentType) === "PARISH"
+      ? withVerifiedParishFields(row.slug, input.proposedPayload)
+      : input.proposedPayload;
+  const assessment = evaluateContentChange(current, proposedPayload);
 
   if (assessment.kind === "noop" && (input.proposedTitle ?? row.title) === row.title) {
     return { applied: false, kind: "noop", reason: "no change", assessment };
@@ -296,11 +303,11 @@ export async function applyProtectedContentUpdate(
     await prisma.publishedContent.update({
       where: { id: row.id },
       data: {
-        payload: input.proposedPayload as Prisma.InputJsonValue,
+        payload: proposedPayload as Prisma.InputJsonValue,
         title: newTitle,
         ...(input.proposedSubtitle !== undefined ? { subtitle: input.proposedSubtitle } : {}),
-        contentChecksum: computeContentChecksum(newTitle, input.proposedPayload),
-        ...derivedColumnsFor(String(row.contentType), input.proposedPayload),
+        contentChecksum: computeContentChecksum(newTitle, proposedPayload),
+        ...derivedColumnsFor(String(row.contentType), proposedPayload),
       },
     });
   } catch {

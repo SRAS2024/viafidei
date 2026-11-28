@@ -41,6 +41,13 @@ async function novenaPrayers(payload: Record<string, unknown>) {
   return loadPrayersForText(payload.relatedPrayers, dayTexts, { matchCase: true });
 }
 
+/** A day's link to its authorized text, when the record gives one. */
+function authorizedTextUrl(day: unknown): string | null {
+  if (typeof day !== "object" || day === null) return null;
+  const url = (day as Record<string, unknown>).authorizedTextUrl;
+  return typeof url === "string" && /^https:\/\//.test(url) ? url : null;
+}
+
 /**
  * The novena with its background as the page should say it, before it is put into
  * the reader's language, so that a translation is of what is shown.
@@ -88,24 +95,72 @@ export default async function NovenaDetailPage({ params }: Props) {
         // prayers, so that every novena's versicles and stanzas read the same.
         days: (value) => {
           const days = toDisclosureItems(value);
+          const raw = Array.isArray(item.payload.days) ? item.payload.days : [];
+          // The Divine Mercy novena: each day's title is its intention, set apart
+          // inside the day from the prayers the day prays.
+          const intentions = item.payload.dayTitlesAreIntentions === true;
           return days ? (
             <div className="vf-disclosure-list">
-              {days.map((day, i) => (
-                <Disclosure
-                  key={i}
-                  title={day.title}
-                  eyebrow={day.eyebrow}
-                  // Beside the day's title once it is open: prays this day alone.
-                  action={
-                    <PrayAlongButton
-                      target={{ kind: "novena", slug, day: i + 1 }}
-                      title={day.eyebrow ? `${day.eyebrow}: ${day.title}` : day.title}
-                    />
-                  }
-                >
-                  <PrayerLinkedText text={day.body} prayers={prayers} matchCase />
-                </Disclosure>
-              ))}
+              {days.map((day, i) => {
+                const url = authorizedTextUrl(raw[i]);
+                const dayName = t("novena.day.number", { n: i + 1 });
+                const prayer = <PrayerLinkedText text={day.body} prayers={prayers} matchCase />;
+                return (
+                  <Disclosure
+                    key={i}
+                    title={day.title}
+                    eyebrow={day.eyebrow}
+                    // Beside the day whether it is open or not: the day's received text
+                    // where those who hold it publish it, never copied here.
+                    aside={
+                      url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="vf-novena-day-link"
+                          // The name starts with the words shown, then says whose page it is.
+                          aria-label={`${t("novena.day.authorizedText")}, ${t("novena.day.authorizedTextOf", { day: dayName })} ${t("common.opensInNewTab")}`}
+                        >
+                          {t("novena.day.authorizedText")}
+                        </a>
+                      ) : null
+                    }
+                    // Beside the day's title once it is open: prays this day alone.
+                    action={
+                      <PrayAlongButton
+                        target={{ kind: "novena", slug, day: i + 1 }}
+                        title={day.eyebrow ? `${day.eyebrow}: ${day.title}` : day.title}
+                      />
+                    }
+                  >
+                    {intentions ? (
+                      <>
+                        <section
+                          className="vf-novena-part"
+                          aria-labelledby={`day-${i + 1}-intention`}
+                        >
+                          <h3 id={`day-${i + 1}-intention`} className="vf-novena-part-label">
+                            {t("novena.day.intention")}
+                          </h3>
+                          <p className="vf-reading">{day.title}</p>
+                        </section>
+                        <section
+                          className="vf-novena-part"
+                          aria-labelledby={`day-${i + 1}-prayers`}
+                        >
+                          <h3 id={`day-${i + 1}-prayers`} className="vf-novena-part-label">
+                            {t("novena.day.prayers")}
+                          </h3>
+                          {prayer}
+                        </section>
+                      </>
+                    ) : (
+                      prayer
+                    )}
+                  </Disclosure>
+                );
+              })}
             </div>
           ) : null;
         },
