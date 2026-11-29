@@ -206,4 +206,8 @@ export const vi: AppDict = {
     "Mục yêu thích và cài đặt của tài khoản tạm dừng cho đến khi bạn chấp nhận Thỏa thuận Via Fidei hiện hành.",
   "account.continue": "Tiếp tục",
   "account.keepAccount": "Giữ tài khoản của tôi",
+  "prayAlong.waitingNetwork": "Mất kết nối. Cầu nguyện sẽ tiếp tục ngay khi có lại kết nối.",
+  "prayAlong.offlineNotDownloaded":
+    "Bạn đang ngoại tuyến và âm thanh của kinh này chưa được tải. Hãy tải trong Hồ sơ, Tải xuống, để cầu nguyện khi ngoại tuyến.",
+  "profile.audioNoteLive": "Giọng đọc và tốc độ được dùng mỗi khi bạn cầu nguyện theo.",
 };

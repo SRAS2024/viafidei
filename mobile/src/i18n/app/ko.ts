@@ -198,4 +198,8 @@ export const ko: AppDict = {
     "현재 Via Fidei 약관에 동의할 때까지 계정의 즐겨찾기와 설정 동기화가 일시 중지됩니다.",
   "account.continue": "계속",
   "account.keepAccount": "계정 유지",
+  "prayAlong.waitingNetwork": "연결이 끊겼습니다. 연결되면 바로 이어서 기도합니다.",
+  "prayAlong.offlineNotDownloaded":
+    "오프라인 상태이며 이 기도의 음성이 다운로드되지 않았습니다. 오프라인으로 함께 기도하려면 프로필, 다운로드에서 받으세요.",
+  "profile.audioNoteLive": "함께 기도할 때마다 이 음성과 속도를 사용합니다.",
 };

@@ -204,4 +204,10 @@ export const pl: AppDict = {
     "Ulubione i ustawienia konta są wstrzymane, dopóki nie zaakceptujesz obecnej Umowy Via Fidei.",
   "account.continue": "Dalej",
   "account.keepAccount": "Zachowaj moje konto",
+  "prayAlong.waitingNetwork":
+    "Połączenie zostało przerwane. Modlitwa będzie kontynuowana, gdy wróci.",
+  "prayAlong.offlineNotDownloaded":
+    "Brak połączenia, a dźwięk tej modlitwy nie jest pobrany. Pobierz go w Profil, Pobrane, aby modlić się offline.",
+  "profile.audioNoteLive":
+    "Głos i tempo są używane za każdym razem, gdy modlisz się razem z nagraniem.",
 };

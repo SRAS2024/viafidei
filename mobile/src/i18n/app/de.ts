@@ -208,4 +208,9 @@ export const de: AppDict = {
     "Favoriten und Einstellungen Ihres Kontos ruhen, bis Sie der aktuellen Via-Fidei-Vereinbarung zustimmen.",
   "account.continue": "Weiter",
   "account.keepAccount": "Mein Konto behalten",
+  "prayAlong.waitingNetwork":
+    "Die Verbindung ist unterbrochen. Das Mitbeten geht weiter, sobald sie zurück ist.",
+  "prayAlong.offlineNotDownloaded":
+    "Sie sind offline, und der Ton dieses Gebets ist nicht geladen. Laden Sie ihn unter Profil, Downloads, um offline mitzubeten.",
+  "profile.audioNoteLive": "Stimme und Tempo gelten jedes Mal, wenn Sie mitbeten.",
 };

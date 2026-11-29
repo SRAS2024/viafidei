@@ -201,6 +201,11 @@ export const en = {
     "Your account's favorites and settings are paused until you accept the current Via Fidei Agreement.",
   "account.continue": "Continue",
   "account.keepAccount": "Keep my account",
+  "prayAlong.waitingNetwork":
+    "The connection was lost. Praying along continues as soon as it is back.",
+  "prayAlong.offlineNotDownloaded":
+    "You're offline, and this prayer's audio is not downloaded. Download it in Profile, Downloads, to pray along offline.",
+  "profile.audioNoteLive": "Voice and speed are used whenever you pray along.",
 } as const;
 
 export type AppKey = keyof typeof en;

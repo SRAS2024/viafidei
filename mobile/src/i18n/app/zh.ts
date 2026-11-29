@@ -190,4 +190,8 @@ export const zh: AppDict = {
   "account.agreementHeld": "在您接受当前的 Via Fidei 协议之前，账户的收藏和设置同步已暂停。",
   "account.continue": "继续",
   "account.keepAccount": "保留我的账户",
+  "prayAlong.waitingNetwork": "连接已中断。恢复后将继续跟读祈祷。",
+  "prayAlong.offlineNotDownloaded":
+    "您处于离线状态，且此祈祷的音频尚未下载。请在“个人资料 › 下载”中下载，以便离线跟读。",
+  "profile.audioNoteLive": "每次跟读祈祷时都会使用此声音和语速。",
 };

@@ -741,7 +741,8 @@ describe("Item pages", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Hail Mary" }));
     expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hail Mary" })).toBeCollapsed();
-    expect(screen.getByTestId("pray-along-soon")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pray along: How to Pray the Rosary" })).toBeTruthy();
+    expect(screen.getByTestId("pray-along-speed")).toBeTruthy();
     expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query.weekday).toBe(
       new Date().getDay(),
     );

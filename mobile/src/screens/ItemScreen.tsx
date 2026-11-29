@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Platform, View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
+import type { PrayAlongTarget } from "@/audio/engine";
 import type {
   GuideBody,
   ItemBody as Body,
@@ -21,6 +22,7 @@ import {
   ListRow,
   MentionProvider,
   Notice,
+  PrayAlongPlayer,
   PrayerAccordions,
   PrayerView,
   Screen,
@@ -140,13 +142,16 @@ function Mysteries({
   );
 }
 
-/** Where the pray-along player goes (next update); a clear, honest placeholder until then. */
-function PrayAlongSlot() {
-  const t = useT();
+/** The pray-along player for the page's own text (the app's one player). */
+function PrayAlongSlot({ d }: { d: ItemDetail }) {
+  const p = d.prayAlong;
+  if (!p) return null;
   return (
-    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.close }}>
-      <AnchorHeading id="pray-along" title={t("prayAlong.heading")} />
-      <Notice text={t("prayAlong.soon")} testID="pray-along-soon" />
+    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related }}>
+      <PrayAlongPlayer
+        target={{ kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set }}
+        title={d.title}
+      />
     </View>
   );
 }
@@ -192,7 +197,7 @@ function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
           anchorId="guide-prayers"
         />
       ) : null}
-      {d.prayAlong ? <PrayAlongSlot /> : null}
+      {d.prayAlong ? <PrayAlongSlot d={d} /> : null}
     </View>
   );
 }
@@ -396,9 +401,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             <ItemBody body={body} />
           )}
           {d.type !== "guide" && d.type !== "parish" && d.prayAlong && d.type !== "prayer" ? (
-            <PrayAlongSlot />
+            <PrayAlongSlot d={d} />
           ) : null}
-          {d.type === "prayer" && d.prayAlong ? <PrayAlongSlot /> : null}
+          {d.type === "prayer" && d.prayAlong ? <PrayAlongSlot d={d} /> : null}
           {body.guide ? (
             <View style={{ paddingTop: space.wide }}>
               <ListRow

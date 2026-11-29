@@ -25,3 +25,4 @@ export { PrayerView, initialVariant, spokenLine } from "./PrayerView";
 export { ReadingsView } from "./ReadingsView";
 export { DatePicker } from "./DatePicker";
 export { Checkbox } from "./Checkbox";
+export { PrayAlongPlayer } from "./PrayAlongPlayer";

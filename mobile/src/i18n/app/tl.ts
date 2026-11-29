@@ -206,4 +206,9 @@ export const tl: AppDict = {
     "Nakahinto ang mga paborito at setting ng account mo hanggang tanggapin mo ang kasalukuyang Kasunduan ng Via Fidei.",
   "account.continue": "Magpatuloy",
   "account.keepAccount": "Panatilihin ang account ko",
+  "prayAlong.waitingNetwork":
+    "Nawala ang koneksyon. Magpapatuloy ang pagdarasal kapag bumalik ito.",
+  "prayAlong.offlineNotDownloaded":
+    "Offline ka at hindi pa na-download ang audio ng dasal na ito. I-download ito sa Profile, Mga Download, para makapagdasal offline.",
+  "profile.audioNoteLive": "Ginagamit ang boses at bilis tuwing sasabay ka sa pagdarasal.",
 };

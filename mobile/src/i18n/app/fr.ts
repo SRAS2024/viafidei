@@ -207,4 +207,8 @@ export const fr: AppDict = {
     "Les favoris et réglages de votre compte sont en pause jusqu'à ce que vous acceptiez le Contrat Via Fidei actuel.",
   "account.continue": "Continuer",
   "account.keepAccount": "Garder mon compte",
+  "prayAlong.waitingNetwork": "La connexion a été perdue. La prière reprend dès son retour.",
+  "prayAlong.offlineNotDownloaded":
+    "Vous êtes hors ligne et l'audio de cette prière n'est pas téléchargé. Téléchargez-le dans Profil, Téléchargements, pour prier hors ligne.",
+  "profile.audioNoteLive": "La voix et la vitesse servent chaque fois que vous priez avec l'audio.",
 };

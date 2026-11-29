@@ -203,4 +203,8 @@ export const pt: AppDict = {
     "Os favoritos e ajustes da sua conta ficam pausados até você aceitar o Acordo da Via Fidei atual.",
   "account.continue": "Continuar",
   "account.keepAccount": "Manter minha conta",
+  "prayAlong.waitingNetwork": "A conexão caiu. A oração continua assim que ela voltar.",
+  "prayAlong.offlineNotDownloaded":
+    "Você está offline e o áudio desta oração não foi baixado. Baixe-o em Perfil, Downloads, para rezar offline.",
+  "profile.audioNoteLive": "A voz e a velocidade são usadas sempre que você reza junto.",
 };

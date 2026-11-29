@@ -99,7 +99,7 @@ export default function ProfileScreen() {
           }))}
         />
         <Text variant="meta" tone="faint">
-          {t("profile.audioNote")}
+          {t("profile.audioNoteLive")}
         </Text>
       </View>
 

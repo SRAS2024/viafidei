@@ -203,4 +203,8 @@ export const la: AppDict = {
     "Dilecta et optiones rationis tuae suspensa sunt donec Pactum Via Fidei praesens accipias.",
   "account.continue": "Perge",
   "account.keepAccount": "Rationem meam serva",
+  "prayAlong.waitingNetwork": "Conexus amissus est. Oratio pergit cum redierit.",
+  "prayAlong.offlineNotDownloaded":
+    "Sine conexu es, et sonus huius orationis non est depromptus. Deprome eum in Profilo, Deprompta, ut sine conexu ores.",
+  "profile.audioNoteLive": "Vox et celeritas adhibentur quotiens una oras.",
 };

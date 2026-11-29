@@ -8,6 +8,7 @@ import { openExternal, pathForItem } from "@/routes/links";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { Accordion } from "./Accordion";
+import { PrayAlongPlayer } from "./PrayAlongPlayer";
 import { AnchorHeading } from "./anchors";
 import { Blocks } from "./Blocks";
 import { Button } from "./Button";
@@ -118,6 +119,14 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
             </>
           ) : null}
           <Blocks blocks={d.body} />
+          {d.prayAlong ? (
+            <PrayAlongPlayer
+              heading={false}
+              testID={`pray-along-day-${d.prayAlong.day ?? ""}`}
+              target={{ kind: "novena", slug: d.prayAlong.slug, day: d.prayAlong.day }}
+              title={title}
+            />
+          ) : null}
         </View>
       </Accordion>
       {d.authorizedTextUrl ? (
