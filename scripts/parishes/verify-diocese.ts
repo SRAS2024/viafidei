@@ -318,7 +318,7 @@ VALUES ('psrc_' || md5(${q(SOURCE.key)}), ${q(SOURCE.key)}, 'US', ${q(SOURCE.jur
 ON CONFLICT ("key") DO NOTHING;`);
   writeFileSync(path.join(outDir!, `${sourceKey}-migration.sql`), sql.join("\n\n") + "\n");
   // The data file the deploy-time loader applies (scripts/apply-parish-verifications.js).
-  // Commit it as prisma/data/parish-verifications/<country>/<key>.json.
+  // Commit it as prisma/data/parish-verifications/<country>/<key>.json (run prettier on it).
   const data = {
     source: {
       key: SOURCE.key,

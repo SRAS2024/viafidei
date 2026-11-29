@@ -17,11 +17,7 @@
     {
       "id": "cmvwmz90j2fj9irm61fwm4whe",
       "slug": "queen-of-the-apostles-parish-avoca",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "715 Hawthorne Street",
         "postalCode": "18641"
@@ -33,13 +29,7 @@
         "phone": "(570) 457-3412",
         "website": "https://stmaryavoca.com/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "715 hawthorne st 18641 pa",
       "subtitle": "Parish · Avoca, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -48,11 +38,7 @@
     {
       "id": "cmvwm29h21ijkhsv04ijp85yf",
       "slug": "our-lady-queen-of-peace-brodheadsville",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "1402 Route 209",
         "postalCode": "18322"
@@ -64,13 +50,7 @@
         "phone": "(610) 681-6137",
         "website": "http://qopchurch.org/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "1402 209 route 18322 pa",
       "subtitle": "Parish · Brodheadsville, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -79,11 +59,7 @@
     {
       "id": "cmvwpokadda3qirm65jnixj0m",
       "slug": "saint-gregory-clarks-green",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "330 North Abington Road",
         "postalCode": "18411"
@@ -95,13 +71,7 @@
         "phone": "(570) 587-4808",
         "website": "http://www.thechurchofstgregory.com"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "330 abington n rd 18411 pa",
       "subtitle": "Parish · Clarks Green, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -110,11 +80,7 @@
     {
       "id": "cmvwpderac1csirm6qrtsqgo0",
       "slug": "good-shepherd-church-drums",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "87 South Hunter Highway",
         "postalCode": "18222"
@@ -126,13 +92,7 @@
         "phone": "(570) 788-3141",
         "website": "https://sites.google.com/view/good-shepherd-church-drums-pa/home"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "87 hunter hwy s 18222 pa",
       "subtitle": "Parish · Drums, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -141,11 +101,7 @@
     {
       "id": "cmvwm3e9g1n0mhsv0m2yr66pu",
       "slug": "st-john-s-east-stroudsburg",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "5171 Milford Road",
         "postalCode": "18302"
@@ -157,13 +113,7 @@
         "phone": "(570) 223-9144",
         "website": "http://www.churchofstjohn.com"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "5171 milford rd 18302 pa",
       "subtitle": "Parish · East Stroudsburg, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -172,13 +122,7 @@
     {
       "id": "cmvwpoku0da5zirm62smr3ovs",
       "slug": "st-matthew-s-church-east-stroudsburg",
-      "signals": [
-        "name",
-        "town",
-        "website",
-        "phone",
-        "place"
-      ],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
         "address": "78 Ridgeway Street",
         "postalCode": "18301"
@@ -190,13 +134,7 @@
         "phone": "(570) 421-2342",
         "website": "http://www.stmatthewspa.org"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "78 ridgeway st 18301 pa",
       "subtitle": "Parish · East Stroudsburg, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -205,13 +143,7 @@
     {
       "id": "cmvwn3zpl2yr1irm6kgcnzxyg",
       "slug": "saint-rita-church-gouldsboro",
-      "signals": [
-        "name",
-        "town",
-        "website",
-        "phone",
-        "place"
-      ],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
         "address": "512 Main Street",
         "postalCode": "18424"
@@ -223,13 +155,7 @@
         "phone": "(570) 842-4995",
         "website": "http://www.stritaspa.org"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "512 main st 18424 pa",
       "subtitle": "Parish · Gouldsboro, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -238,10 +164,7 @@
     {
       "id": "cmvwm2jth1jouhsv044k3l0am",
       "slug": "exaltation-of-the-holy-cross-wilkes-barre",
-      "signals": [
-        "name",
-        "place"
-      ],
+      "signals": ["name", "place"],
       "expect": {
         "address": "420 Main Road",
         "postalCode": "18706"
@@ -253,13 +176,7 @@
         "phone": "(570) 823-6242",
         "website": "http://www.exhc.org"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "420 main rd 18706 pa",
       "subtitle": "Parish · Wilkes-Barre, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -268,13 +185,7 @@
     {
       "id": "cmvwoxk6uaa04irm67kamhp5y",
       "slug": "the-church-of-saint-ignatius-loyola-kingston",
-      "signals": [
-        "name",
-        "town",
-        "website",
-        "phone",
-        "place"
-      ],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
         "address": "339 North Maple Avenue",
         "postalCode": "18704"
@@ -286,13 +197,7 @@
         "phone": "(570) 288-6446",
         "website": "http://www.stignatiuspa.com"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "339 ave maple n 18704 pennsylvania",
       "subtitle": "Parish · Kingston, Pennsylvania, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -301,11 +206,7 @@
     {
       "id": "cmvwlueit0oevhsv0ui6xybtw",
       "slug": "holy-child-parish-mansfield",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "237 South Main Street",
         "postalCode": "16933"
@@ -317,13 +218,7 @@
         "phone": "(570) 662-3568",
         "website": "https://holychildparish.com/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "240 main s st 16933 pa",
       "subtitle": "Parish · Mansfield, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -332,11 +227,7 @@
     {
       "id": "cmvwlwusm0x3uhsv0x8gmk87h",
       "slug": "saint-joseph-s-church-matamoras",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "307 Avenue F",
         "postalCode": "18336"
@@ -348,13 +239,7 @@
         "phone": "(570) 491-2618",
         "website": "https://www.stjosephsmatamoras.com/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "309 ave f 18336 pa",
       "subtitle": "Parish · Matamoras, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -363,11 +248,7 @@
     {
       "id": "cmvwm0t6n1ct4hsv03fph9yl3",
       "slug": "all-saints-parish-plymouth",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "66 Willow Street",
         "postalCode": "18651"
@@ -379,13 +260,7 @@
         "phone": "(570) 779-5323",
         "website": "https://larksvilleplymouthcatholiccommunity.org/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "66 st willow 18651 pa",
       "subtitle": "Parish · Plymouth, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -394,13 +269,7 @@
     {
       "id": "cmvwoz7baagm9irm64080etgu",
       "slug": "saint-peter-s-cathedral-scranton",
-      "signals": [
-        "name",
-        "town",
-        "website",
-        "phone",
-        "place"
-      ],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
         "address": "315 Wyoming Avenue",
         "postalCode": "18503"
@@ -412,13 +281,7 @@
         "phone": "(570) 344-7231",
         "website": "https://www.stpeterscathedral.org/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "315 ave wyoming 18503 pa",
       "subtitle": "Cathedral · Scranton, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -427,11 +290,7 @@
     {
       "id": "cmvwm2l4r1ju7hsv0drz9u8nd",
       "slug": "our-lady-of-hope-wilkes-barre",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "40 Park Avenue",
         "postalCode": "18702"
@@ -443,13 +302,7 @@
         "phone": "(570) 852-5303",
         "website": "http://www.ourladyofhope.us"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "40 ave park 18702 pa",
       "subtitle": "Parish · Wilkes-Barre, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -458,11 +311,7 @@
     {
       "id": "cmvwm2ksr1jsvhsv0n9w6nj1o",
       "slug": "st-andrew-parish-wilkes-barre",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "316 Parrish Street",
         "postalCode": "18702"
@@ -474,13 +323,7 @@
         "phone": "(570) 823-1948",
         "website": "http://www.standrewwilkesbarre.org"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "316 parrish st 18702 pa",
       "subtitle": "Parish · Wilkes-Barre, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
@@ -489,11 +332,7 @@
     {
       "id": "cmvwpjeqpcpeeirm6u8fsw7ow",
       "slug": "st-boniface-catholic-church-williamsport",
-      "signals": [
-        "name",
-        "town",
-        "place"
-      ],
+      "signals": ["name", "town", "place"],
       "expect": {
         "address": "326 Washington Boulevard",
         "postalCode": "17701"
@@ -505,13 +344,7 @@
         "phone": "(570) 326-1544",
         "website": "https://www.stbonifacecatholic.com/"
       },
-      "verifiedFields": [
-        "address",
-        "postalCode",
-        "diocese",
-        "phone",
-        "website"
-      ],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
       "addressKey": "326 blvd washington 17701 pa",
       "subtitle": "Parish · Williamsport, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
