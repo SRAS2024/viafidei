@@ -2,6 +2,10 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
 
+// A local run may go through a self-signed https proxy (WebKit keeps the production
+// server's Secure session cookie only over https).
+test.use({ ignoreHTTPSErrors: true });
+
 // The account flows in a real browser, under the server's real Content-Security-Policy.
 // Each test signs up its own reader, from its own client address so the sign-up limit
 // counts them apart. Passwords are generated here and written nowhere.
@@ -12,7 +16,11 @@ const clientAddress = () =>
   `198.51.100.${(randomBytes(1)[0]! % 250) + 1}, 203.0.113.${(randomBytes(1)[0]! % 250) + 1}`;
 
 async function freshContext(browser: Browser, baseURL: string | undefined) {
-  return browser.newContext({ baseURL, extraHTTPHeaders: { "x-forwarded-for": clientAddress() } });
+  return browser.newContext({
+    baseURL,
+    extraHTTPHeaders: { "x-forwarded-for": clientAddress() },
+    ignoreHTTPSErrors: true,
+  });
 }
 
 /**
@@ -281,6 +289,7 @@ test.describe("with no script", () => {
     browser.newContext({
       baseURL,
       javaScriptEnabled: false,
+      ignoreHTTPSErrors: true,
       extraHTTPHeaders: { "x-forwarded-for": clientAddress() },
     });
 

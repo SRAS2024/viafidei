@@ -192,3 +192,44 @@ describe("acceptances", () => {
     expect(cutoff.getTime()).toBeLessThan(fiveYears.getTime());
   });
 });
+
+describe("storing the version", () => {
+  it("refuses acceptances while a stored row holds other words, and checks again next time", async () => {
+    const { ensureAgreementVersionStored, resetAgreementStoreForTests } =
+      await import("@/lib/legal/acceptance");
+    resetAgreementStoreForTests();
+    let storedSha = "0".repeat(64);
+    const db = {
+      agreementVersion: {
+        findUnique: async () => ({ sha256: storedSha }),
+        create: async () => {
+          throw new Error("not reached");
+        },
+      },
+    } as never;
+    expect(await ensureAgreementVersionStored(db)).toBe(false);
+    storedSha = englishAgreement().sha256;
+    expect(await ensureAgreementVersionStored(db)).toBe(true);
+    resetAgreementStoreForTests();
+  });
+
+  it("writes a missing row once, with the English hash", async () => {
+    const { ensureAgreementVersionStored, resetAgreementStoreForTests } =
+      await import("@/lib/legal/acceptance");
+    resetAgreementStoreForTests();
+    const create = vi.fn(async (args: { data: { sha256: string } }) => ({
+      sha256: args.data.sha256,
+    }));
+    const db = { agreementVersion: { findUnique: async () => null, create } } as never;
+    expect(await ensureAgreementVersionStored(db)).toBe(true);
+    expect(await ensureAgreementVersionStored(db)).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      version: AGREEMENT_VERSION,
+      locale: "en",
+      sha256: englishAgreement().sha256,
+      englishSha256: englishAgreement().sha256,
+    });
+    resetAgreementStoreForTests();
+  });
+});

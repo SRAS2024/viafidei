@@ -164,7 +164,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
           - /url: /forgot-password
         - heading "What is deleted" [level=2]
         - paragraph: /journal entries, goals and milestones/
-        - paragraph: /Nothing else is kept/
+        - paragraph: /What remains is only what the Via Fidei Agreement/
         - paragraph: /at once/
   `);
 });
