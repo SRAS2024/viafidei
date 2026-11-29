@@ -30,7 +30,10 @@ export async function GET(req: NextRequest) {
   const view = await loadReadingsView(date, {
     mass: mass === "vigil" || mass === "day" ? mass : null,
     variant: variant && VARIANT_RE.test(variant) ? variant : null,
-    calendar: calendarFromParam(params.get("ascension") ?? undefined),
+    calendar: calendarFromParam(
+      params.get("ascension") ?? undefined,
+      params.get("calendar") ?? undefined,
+    ),
     preferEvening: params.get("prefer") === "evening",
   });
   return Response.json(view, {

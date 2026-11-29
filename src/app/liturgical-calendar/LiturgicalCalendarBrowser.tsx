@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { FactList } from "@/components/ui/FactList";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
@@ -18,6 +18,13 @@ import {
   resolveLiturgicalDay,
 } from "@/lib/content-shared/liturgical-calendar";
 import { normalizeChurch } from "@/lib/content-shared/calendar/churches";
+import {
+  countryFromTimeZone,
+  deviceTimeZone,
+  isCountryCode,
+  KNOWN_COUNTRIES,
+  regionFor,
+} from "@/lib/content-shared/calendar/region";
 import { paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 
@@ -49,18 +56,47 @@ function persistChurchCookie(church: string) {
   document.cookie = `vf_rite=${church}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`;
 }
 
-/** Keeps the chosen Church in the page's address, so it can be shared and Back works. */
-function writeChurchToUrl(church: string) {
+/** Keeps the chosen Church and country in the page's address, so it can be shared and Back works. */
+function writeToUrl(name: "church" | "country", value: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  if (church === "roman") url.searchParams.delete("church");
-  else url.searchParams.set("church", church);
+  if (!value || (name === "church" && value === "roman")) url.searchParams.delete(name);
+  else url.searchParams.set(name, value);
   window.history.replaceState(window.history.state, "", url);
+}
+
+/** Remembers a chosen country (cleared at sign-out with the Church); none = automatic. */
+function persistCountryCookie(country: string | null) {
+  if (typeof document === "undefined") return;
+  document.cookie = country
+    ? `vf_country=${country}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`
+    : "vf_country=; Path=/; Max-Age=0; SameSite=Lax";
+}
+
+/** Country names in the page's language, A to Z. */
+function countryOptions(locale: string): { value: string; label: string }[] {
+  let names: Intl.DisplayNames | null = null;
+  try {
+    names = new Intl.DisplayNames([locale, "en"], { type: "region" });
+  } catch {
+    names = null;
+  }
+  return KNOWN_COUNTRIES.map((value) => ({ value, label: names?.of(value) ?? value })).sort(
+    (a, b) => a.label.localeCompare(b.label, locale),
+  );
 }
 
 export interface CalendarStrings {
   /** The Church menu's name. */
   church: string;
+  /** The country menu's name. */
+  country: string;
+  /** "Automatic ({country})": the time zone's country. */
+  countryAutomatic: string;
+  /** "Automatic", when the time zone names no country. */
+  countryAutomaticUnknown: string;
+  /** The General Roman Calendar is shown, and the country's own celebrations are not. */
+  generalRomanNote: string;
   notYet: string;
   chooseChurch: string;
   orthodoxEaster: string;
@@ -72,6 +108,11 @@ export interface CalendarStrings {
 
 const ENGLISH: CalendarStrings = {
   church: "Church",
+  country: "Country",
+  countryAutomatic: "Automatic ({country})",
+  countryAutomaticUnknown: "Automatic",
+  generalRomanNote:
+    "This is the General Roman Calendar; the proper celebrations of this country are not yet included.",
   notYet: "The calendar of this Church is not yet available in Via Fidei.",
   chooseChurch:
     "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
@@ -104,6 +145,8 @@ export type ChurchGroup = { label: string; options: { value: string; label: stri
 export function LiturgicalCalendarBrowser({
   churches,
   initialChurch,
+  initialCountry = null,
+  locale = "en",
   strings = ENGLISH,
   loadingLabel,
   outOfRangeLabel = "This calendar covers the years {first} to {last}.",
@@ -111,6 +154,10 @@ export function LiturgicalCalendarBrowser({
   /** The menu's Churches, grouped by tradition. */
   churches: ChurchGroup[];
   initialChurch: string;
+  /** A country the visitor chose (the address's or the cookie's); none = from the time zone. */
+  initialCountry?: string | null;
+  /** The page's language, for country names. */
+  locale?: string;
   strings?: CalendarStrings;
   /** What a screen reader is told until the device's date has been read. */
   loadingLabel: string;
@@ -130,6 +177,13 @@ export function LiturgicalCalendarBrowser({
   const dateId = useId();
   const dateHintId = useId();
   const churchId = useId();
+  const countryId = useId();
+  const [chosenCountry, setChosenCountry] = useState<string | null>(
+    isCountryCode(initialCountry) ? initialCountry : null,
+  );
+  // Read on the device, after mounting (the panel waits for the device's date anyway).
+  const zoneCountry = useMemo(() => countryFromTimeZone(deviceTimeZone()), []);
+  const countries = useMemo(() => countryOptions(locale), [locale]);
 
   const iso = picked ?? today;
   if (!iso) return <CalendarPanelSkeleton loadingLabel={loadingLabel} />;
@@ -138,14 +192,21 @@ export function LiturgicalCalendarBrowser({
   // The full resolver (not `liturgicalDay`): the browser names the celebration
   // actually observed that day and its rank, which is what the readings are
   // keyed on.
-  const day = resolveLiturgicalDay(date);
+  const region = regionFor(chosenCountry, deviceTimeZone());
+  const latin = resolveCalendarSpec("roman", region.country);
+  const general = latin.engine === "roman-general";
+  const day = resolveLiturgicalDay(date, general ? { calendar: "roman-general" } : undefined);
   const dateLine = longDate(date);
+  const zoneName = zoneCountry
+    ? (countries.find((c) => c.value === zoneCountry)?.label ?? zoneCountry)
+    : null;
   const churchLabel =
     churches.flatMap((g) => g.options).find((o) => o.value === church)?.label ?? church;
   const colors = liturgicalColorLabel(day);
   const rank = liturgicalRankLabel(day);
-  const obligation = liturgicalObligationLabel(day);
-  const ascension = ascensionNote(date);
+  // Holy days are each country's to set: only the United States' are verified.
+  const obligation = general ? null : liturgicalObligationLabel(day);
+  const ascension = general ? null : ascensionNote(date);
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -196,7 +257,7 @@ export function LiturgicalCalendarBrowser({
               const next = normalizeChurch(e.target.value);
               setChurch(next);
               persistChurchCookie(next);
-              writeChurchToUrl(next);
+              writeToUrl("church", next);
             }}
             className="vf-input"
           >
@@ -211,14 +272,42 @@ export function LiturgicalCalendarBrowser({
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor={countryId} className="vf-label">
+            {strings.country}
+          </label>
+          <select
+            id={countryId}
+            value={chosenCountry ?? ""}
+            onChange={(e) => {
+              const next = isCountryCode(e.target.value) ? e.target.value : null;
+              setChosenCountry(next);
+              persistCountryCookie(next);
+              writeToUrl("country", next);
+            }}
+            className="vf-input"
+          >
+            <option value="">
+              {zoneName
+                ? strings.countryAutomatic.replace("{country}", zoneName)
+                : strings.countryAutomaticUnknown}
+            </option>
+            {countries.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {church === "roman" ? (
+      {church === "roman" && latin.engine ? (
         <div className="vf-calendar-result">
           {/* Changing the date replaces everything below; this says what it became. */}
           <p className="sr-only" role="status">
             {dateLine}: {day.celebration}. {day.seasonLabel}. Liturgical colour {colors}.
             {ascension ? ` ${ascension}` : ""}
+            {general ? ` ${strings.generalRomanNote}` : ""}
           </p>
           <div className="vf-calendar-season">
             <span
@@ -260,10 +349,15 @@ export function LiturgicalCalendarBrowser({
           />
 
           {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
+          {general ? (
+            <p className="vf-fineprint vf-calendar-note">{strings.generalRomanNote}</p>
+          ) : null}
 
           {/* The day's Mass readings, computed on the server from the Lectionary tables as
             its readings page computes them, with the official source on that page. */}
           <CalendarReadings
+            key={general ? "general" : "us"}
+            general={general}
             date={iso}
             dateLine={dateLine}
             preferEvening={prefersEveningMass(iso, visit)}
@@ -273,6 +367,7 @@ export function LiturgicalCalendarBrowser({
       ) : (
         <OtherChurchDay
           church={church}
+          country={region.country}
           label={churchLabel}
           date={date}
           dateLine={dateLine}
@@ -290,18 +385,20 @@ export function LiturgicalCalendarBrowser({
  */
 function OtherChurchDay({
   church,
+  country,
   label,
   date,
   dateLine,
   strings,
 }: {
   church: ReturnType<typeof normalizeChurch>;
+  country: string | null;
   label: string;
   date: Date;
   dateLine: string;
   strings: CalendarStrings;
 }) {
-  const spec = resolveCalendarSpec(church, null);
+  const spec = resolveCalendarSpec(church, country);
   const year = date.getUTCFullYear();
   const pascha = paschaOf(spec, year);
   const message =

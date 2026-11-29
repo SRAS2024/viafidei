@@ -499,6 +499,9 @@ export const tl: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "Sa bansang ito, ipinagdiriwang ng Simbahang Katolika ang Pasko ng Pagkabuhay, sa ilan o lahat ng lugar, sa petsa ng mga Ortodokso. Wala pa sa Via Fidei ang kalendaryo nito.",
   "calendar.church": "Simbahan",
+  "calendar.country": "Bansa",
+  "calendar.countryAutomatic": "Awtomatiko ({country})",
+  "calendar.countryAutomaticUnknown": "Awtomatiko",
   "calendar.pascha": "Pasko ng Pagkabuhay {year}",
   "calendar.paschaSource": "Petsang pinagtibay ng",
   "calendar.officialCalendar": "Sariling kalendaryo ng Simbahang ito",

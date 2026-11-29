@@ -186,8 +186,9 @@ export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
     weekdayCycle: day.weekdayCycle,
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
-    holyDayOfObligation: day.isHolyDayOfObligation,
-    obligationLabel: liturgicalObligationLabel(day),
+    // Holy days are each country's to set: only the United States' are verified.
+    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation : null,
+    obligationLabel: calendar === "roman-us" ? liturgicalObligationLabel(day) : null,
     // The engine's labels are English; they are marked so.
     lang: "en",
   };

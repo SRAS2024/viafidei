@@ -15,19 +15,25 @@ import { buildReadingsView, calendarFromParam, longDate, parseDateParam } from "
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { date?: string; variant?: string; mass?: string; ascension?: string };
+type SearchParams = {
+  date?: string;
+  variant?: string;
+  mass?: string;
+  ascension?: string;
+  calendar?: string;
+};
 
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const { date: dateParam, variant, mass, ascension } = await searchParams;
+  const { date: dateParam, variant, mass, ascension, calendar } = await searchParams;
   const date = parseDateParam(dateParam);
   const view = buildReadingsView(date, {
     variant: variant ?? null,
     mass: mass ?? null,
-    calendar: calendarFromParam(ascension),
+    calendar: calendarFromParam(ascension, calendar),
   });
   // On a day of several Masses of its own (Christmas, Holy Thursday), the title names the
   // one shown: choosing another changes the readings, and a title that stayed the same
@@ -54,14 +60,14 @@ export default async function DailyReadingsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const { date: dateParam, variant, mass, ascension } = await searchParams;
+  const { date: dateParam, variant, mass, ascension, calendar } = await searchParams;
   const date = parseDateParam(dateParam);
   const { t } = await getTranslator();
 
   const view = await loadReadingsView(date, {
     variant: variant ?? null,
     mass: mass ?? null,
-    calendar: calendarFromParam(ascension),
+    calendar: calendarFromParam(ascension, calendar),
   });
   const { framing } = view;
   const catholicResources = view.attribution.find((a) => a.source === "catholic-resources");
@@ -104,6 +110,9 @@ export default async function DailyReadingsPage({
             </>
           ) : null}
         </p>
+        {calendar === "general" ? (
+          <p className="vf-fineprint">{t("api.calendar.generalRomanNote")}</p>
+        ) : null}
         <div className="vf-detail-actions">
           <ShareButton title={`${view.title} — ${view.dateLine}`} />
         </div>

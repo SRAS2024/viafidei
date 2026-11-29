@@ -1594,9 +1594,12 @@ export function massHref(
     ascensionOnThursday?: boolean;
     variant?: string | null;
     day?: boolean;
+    /** The General Roman Calendar (?calendar=general) rather than the United States'. */
+    general?: boolean;
   },
 ): string {
   const parts = [`date=${isoDate}`];
+  if (option.general) parts.push("calendar=general");
   if (option.evening) parts.push("mass=vigil");
   else if (option.day) parts.push("mass=day");
   if (option.ascensionOnThursday) parts.push("ascension=thursday");

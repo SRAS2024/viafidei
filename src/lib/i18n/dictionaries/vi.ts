@@ -483,6 +483,9 @@ export const vi: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "Tại quốc gia này, Giáo hội Công giáo mừng lễ Phục Sinh, ở một số nơi hoặc mọi nơi, theo ngày của Chính Thống giáo. Lịch của Giáo hội ở đây chưa có trên Via Fidei.",
   "calendar.church": "Giáo hội",
+  "calendar.country": "Quốc gia",
+  "calendar.countryAutomatic": "Tự động ({country})",
+  "calendar.countryAutomaticUnknown": "Tự động",
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",
   "calendar.officialCalendar": "Lịch riêng của Giáo hội này",

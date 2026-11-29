@@ -460,6 +460,9 @@ export const zh: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "在这个国家，天主教会在部分或全部地区按东正教的日期庆祝复活节。其年历尚未收入 Via Fidei。",
   "calendar.church": "教会",
+  "calendar.country": "国家",
+  "calendar.countryAutomatic": "自动（{country}）",
+  "calendar.countryAutomaticUnknown": "自动",
   "calendar.pascha": "{year}年复活节",
   "calendar.paschaSource": "日期确认来源",
   "calendar.officialCalendar": "该教会自己的年历",

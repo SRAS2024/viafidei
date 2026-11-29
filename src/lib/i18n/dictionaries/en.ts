@@ -650,6 +650,9 @@ const common: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "In this country the Catholic Church keeps Easter, in some or all places, on the Orthodox date. Its calendar is not yet in Via Fidei.",
   "calendar.church": "Church",
+  "calendar.country": "Country",
+  "calendar.countryAutomatic": "Automatic ({country})",
+  "calendar.countryAutomaticUnknown": "Automatic",
   "calendar.pascha": "Pascha (Easter) {year}",
   "calendar.paschaSource": "Date confirmed by",
   "calendar.officialCalendar": "This Church's own calendar",

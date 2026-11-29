@@ -506,6 +506,9 @@ export const pl: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "W tym kraju Kościół katolicki obchodzi Wielkanoc, w niektórych miejscach lub wszędzie, w terminie prawosławnym. Jego kalendarza nie ma jeszcze w Via Fidei.",
   "calendar.church": "Kościół",
+  "calendar.country": "Kraj",
+  "calendar.countryAutomatic": "Automatycznie ({country})",
+  "calendar.countryAutomaticUnknown": "Automatycznie",
   "calendar.pascha": "Wielkanoc (Pascha) {year}",
   "calendar.paschaSource": "Datę potwierdza",
   "calendar.officialCalendar": "Własny kalendarz tego Kościoła",

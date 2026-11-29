@@ -82,6 +82,7 @@ export function CalendarReadings({
   dateLine,
   preferEvening,
   calendarNote,
+  general = false,
 }: {
   /** The day the calendar shows, YYYY-MM-DD. */
   date: string;
@@ -91,6 +92,8 @@ export function CalendarReadings({
   preferEvening: boolean;
   /** A note the calendar already shows beside the readings, so it is not said twice. */
   calendarNote?: string | null;
+  /** The General Roman Calendar's readings (?calendar=general), not the United States'. */
+  general?: boolean;
 }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [loaded, setLoaded] = useState<{ query: string; view: ReadingsView } | null>(null);
@@ -98,7 +101,9 @@ export function CalendarReadings({
   const cache = useRef(new Map<string, ReadingsView>());
 
   const picked = choice?.date === date ? choice : null;
-  const query = picked ? picked.query : `date=${date}${preferEvening ? "&prefer=evening" : ""}`;
+  const query = picked
+    ? picked.query
+    : `date=${date}${general ? "&calendar=general" : ""}${preferEvening ? "&prefer=evening" : ""}`;
 
   useEffect(() => {
     const kept = cache.current.get(query);

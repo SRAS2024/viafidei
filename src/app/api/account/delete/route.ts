@@ -8,7 +8,7 @@ import { PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
 import { userForSession } from "@/lib/auth/web-session";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
-import { RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
+import { COUNTRY_COOKIE_NAME, RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
 import { THEME_COOKIE_NAME } from "@/lib/i18n/theme-cookie";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull } from "@/lib/security/request";
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
   const jar = await cookies();
   jar.delete(THEME_COOKIE_NAME);
   jar.delete(RITE_COOKIE_NAME);
+  jar.delete(COUNTRY_COOKIE_NAME);
   jar.delete(LOCALE_COOKIE_NAME);
   return jsonOk({ deleted: true });
 }

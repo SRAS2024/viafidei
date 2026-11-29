@@ -532,6 +532,9 @@ export const es: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "En este país la Iglesia católica celebra la Pascua, en algunos lugares o en todos, en la fecha ortodoxa. Su calendario aún no está en Via Fidei.",
   "calendar.church": "Iglesia",
+  "calendar.country": "País",
+  "calendar.countryAutomatic": "Automático ({country})",
+  "calendar.countryAutomaticUnknown": "Automático",
   "calendar.pascha": "Pascua {year}",
   "calendar.paschaSource": "Fecha confirmada por",
   "calendar.officialCalendar": "Calendario propio de esta Iglesia",

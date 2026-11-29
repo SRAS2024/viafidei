@@ -123,9 +123,18 @@ export function parseDateParam(raw: string | undefined): Date {
   return parseCivilDate(raw) ?? utcMidnight(new Date());
 }
 
-/** The calendar a page asks for by ?ascension=thursday. Nothing else changes the calendar. */
-export function calendarFromParam(raw: string | undefined): LiturgicalCalendarOptions | undefined {
-  return raw === "thursday" ? { ascensionOnThursday: true } : undefined;
+/**
+ * The calendar a page asks for: ?calendar=general is the General Roman Calendar (the
+ * Latin Church outside the United States, said so on the page), and ?ascension=thursday
+ * the United States provinces that keep the Ascension on Thursday. Nothing else (no
+ * cookie) changes the calendar, so a cached answer is always the address's.
+ */
+export function calendarFromParam(
+  ascension: string | undefined,
+  calendar?: string | undefined,
+): LiturgicalCalendarOptions | undefined {
+  if (calendar === "general") return { calendar: "roman-general" };
+  return ascension === "thursday" ? { ascensionOnThursday: true } : undefined;
 }
 
 export function longDate(date: Date): string {
@@ -276,6 +285,10 @@ export function buildReadingsView(
 ): ReadingsView {
   const iso = isoDate(date);
   const today = resolveLiturgicalDay(date, opts.calendar);
+  // Every address this view hands on keeps the calendar it was asked for.
+  const general = opts.calendar?.calendar === "roman-general";
+  const hrefFor = (option: Parameters<typeof massHref>[1]) =>
+    massHref(date.toISOString().slice(0, 10), general ? { ...option, general: true } : option);
   const evening = eveningMass(date, opts.calendar);
   const isVigil = opts.mass === "vigil" && evening !== null;
 
@@ -325,7 +338,10 @@ export function buildReadingsView(
   const [ownOption, ...otherOptions] = massOptions(date);
   const others = otherOptions.filter(
     (option) =>
-      option.ascensionOnThursday || (evening !== null && !sameCitations(principal, evening)),
+      // The Thursday provinces are the United States' choice; the General Roman
+      // Calendar keeps the Ascension on its Thursday already.
+      (option.ascensionOnThursday && !general) ||
+      (!option.ascensionOnThursday && evening !== null && !sameCitations(principal, evening)),
   );
   // With an evening Mass beside it, the day's own Mass is named when chosen (?mass=day):
   // an address without one lets the current day's afternoon open on the evening's.
@@ -339,7 +355,7 @@ export function buildReadingsView(
     .map((mass) => ({
       variant: mass.variant,
       label: massLabel(mass.variant, today.lectionaryKey, today.sundayCycle),
-      href: massHref(iso, { variant: mass.variant, day: day && !mass.variant }),
+      href: hrefFor({ variant: mass.variant, day: day && !mass.variant }),
       isActive: mass.variant === activeDayVariant,
     }));
 
@@ -354,7 +370,7 @@ export function buildReadingsView(
       masses.push({
         variant: null,
         label: ownOption.label,
-        href: massHref(iso, { day }),
+        href: hrefFor({ day }),
         isActive: chosen === null,
       });
     }
@@ -362,7 +378,7 @@ export function buildReadingsView(
       masses.push({
         variant: option.ascensionOnThursday ? "ascension-thursday" : "evening",
         label: option.label,
-        href: massHref(iso, option),
+        href: hrefFor(option),
         isActive: option === chosen,
       });
     }
@@ -378,7 +394,7 @@ export function buildReadingsView(
               variant === "vigil"
                 ? "Vigil Mass"
                 : massLabel(variant, framing.lectionaryKey, framing.sundayCycle),
-            href: massHref(iso, {
+            href: hrefFor({
               evening: true,
               ascensionOnThursday: onThursday,
               variant,
@@ -391,7 +407,7 @@ export function buildReadingsView(
   const href =
     formularies.find((f) => f.isActive)?.href ??
     masses.find((m) => m.isActive)?.href ??
-    massHref(iso, {
+    hrefFor({
       evening: isVigil,
       ascensionOnThursday: onThursday,
       variant: resolved?.variant ?? null,

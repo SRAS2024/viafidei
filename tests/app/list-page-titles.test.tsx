@@ -35,6 +35,7 @@ vi.mock("@/lib/translation/localize", () => ({
 vi.mock("@/lib/i18n/rite-cookie", () => ({
   getRiteCookieValue: async () => "roman",
   getChurchCookieValue: async () => "roman",
+  getCountryCookieValue: async () => null,
 }));
 // A request's memory, as the server runtime gives React's cache. Tests ask for
 // different arguments, so one test's answer is never another's.

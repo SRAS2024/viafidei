@@ -495,6 +495,9 @@ export const la: Dict = {
   "api.calendar.orthodoxEasterRegion":
     "In hac regione Ecclesia catholica Pascha, in quibusdam locis vel ubique, die Orthodoxorum celebrat. Eius calendarium nondum est in Via Fidei.",
   "calendar.church": "Ecclesia",
+  "calendar.country": "Regio",
+  "calendar.countryAutomatic": "Sponte ({country})",
+  "calendar.countryAutomaticUnknown": "Sponte",
   "calendar.pascha": "Pascha {year}",
   "calendar.paschaSource": "Diem confirmat",
   "calendar.officialCalendar": "Calendarium proprium huius Ecclesiae",

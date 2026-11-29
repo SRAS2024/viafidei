@@ -609,3 +609,51 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(region.isConnected || dayStatus()).toBeTruthy();
   });
 });
+
+describe("LiturgicalCalendarBrowser — the country", () => {
+  const show = (props: { initialChurch?: string; initialCountry?: string }) =>
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch={props.initialChurch ?? "roman"}
+        initialCountry={props.initialCountry ?? null}
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+  const country = () => screen.getByLabelText(/^country$/i);
+
+  it("shows the General Roman Calendar, said so, outside the United States", () => {
+    show({ initialCountry: "PH" });
+    pick("2026-01-04");
+    expect(country()).toHaveValue("PH");
+    expect(screen.getByRole("heading", { level: 2 })).not.toHaveTextContent(/Epiphany/);
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /This is the General Roman Calendar/,
+    );
+    expect(screen.queryByText(/Holy day of obligation/)).not.toBeInTheDocument();
+  });
+
+  it("shows no Western-Easter day where the Church keeps the Orthodox date", () => {
+    show({ initialCountry: "GR" });
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /on the Orthodox date/,
+    );
+    expect(screen.queryByText(/Liturgical colour/)).not.toBeInTheDocument();
+  });
+
+  it("gives the Ukrainian Greek Catholic Pascha in Ukraine", () => {
+    show({ initialChurch: "ukrainian", initialCountry: "UA" });
+    pick("2026-11-28");
+    expect(screen.getByText("Sunday, April 12, 2026")).toBeInTheDocument();
+  });
+
+  it("goes back to automatic, and keeps the choice in the address", () => {
+    show({ initialCountry: "PH" });
+    fireEvent.change(country(), { target: { value: "IE" } });
+    expect(window.location.search).toContain("country=IE");
+    expect(document.cookie).toContain("vf_country=IE");
+    fireEvent.change(country(), { target: { value: "" } });
+    expect(window.location.search).not.toContain("country=");
+    expect(within(country()).getAllByRole("option")[0]).toHaveTextContent(/^Automatic/);
+  });
+});
