@@ -3558,6 +3558,8 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
 // --- agreement lane (migration 0187): the Via Fidei Agreement --------------------------
 
 /// One published version of the Via Fidei Agreement in one language: the exact words
