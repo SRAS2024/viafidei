@@ -82,6 +82,69 @@ export function parseWpgmpPlaces(html: string, source: WpgmpSource): OfficialPar
   return out;
 }
 
+/**
+ * Parish-school locators that assign `pslPlacesObject.parishes = [{name, address, city, lat,
+ * lng, id, type}]`, the address one line "25741 W. 13th St. N., Garden Plain, Kansas 67050"
+ * (the Diocese of Wichita). They give no telephone or website.
+ */
+export interface PslSource extends Omit<JsonLocationsSource, "variable"> {
+  format: "psl";
+  stateName: string;
+}
+
+export const PSL_SOURCES: Record<string, PslSource> = {
+  "us-diocese-wichita": {
+    key: "us-diocese-wichita",
+    format: "psl",
+    jurisdiction: "Diocese of Wichita",
+    stateCode: "KS",
+    stateName: "Kansas",
+    listUrl: "https://www.cdowk.org/find-a-parish/",
+    termsUrl: "https://www.cdowk.org/robots.txt",
+    box: { minLat: 36.9, maxLat: 38.9, minLon: -98.6, maxLon: -94.6 },
+  },
+};
+
+export function parsePslParishes(html: string, source: PslSource): OfficialParishRecord[] {
+  const at = html.indexOf("pslPlacesObject.parishes = [");
+  if (at < 0) return [];
+  const list = embeddedArray(
+    `let parishes = ${html.slice(at + "pslPlacesObject.parishes = ".length)}`,
+    "parishes",
+  );
+  const out: OfficialParishRecord[] = [];
+  for (const raw of list) {
+    const e = raw as Record<string, unknown>;
+    if (text(e.type) && text(e.type) !== "parish") continue;
+    const full = text(e.name);
+    const line = text(e.address);
+    const city = text(e.city);
+    if (!full || !line || !city) continue;
+    // "St. Mary - Aleppo": the parish, then where it is.
+    const name = full.replace(/\s+-\s+[^-]+$/, "").trim();
+    const m = new RegExp(`^(\\d[^,]*),\\s*(.+?),\\s*${source.stateName}\\s+(\\d{5})`).exec(line);
+    if (!m || NOT_A_PARISH_NAME.test(name)) continue;
+    const lat = Number(e.lat);
+    const lon = Number(e.lng);
+    out.push({
+      officialId: `${source.key}:${String(e.id)}`,
+      sourceUrl: source.listUrl,
+      name,
+      street: m[1]!.trim(),
+      city: m[2]!.trim(),
+      stateCode: source.stateCode,
+      postalCode: m[3]!,
+      phone: null,
+      email: null,
+      website: null,
+      diocese: EASTERN_CHURCH_NAME.test(full) ? null : source.jurisdiction,
+      latitude: Number.isFinite(lat) && lat !== 0 ? lat : null,
+      longitude: Number.isFinite(lon) && lon !== 0 ? lon : null,
+    });
+  }
+  return out;
+}
+
 export const JSON_LOCATIONS_SOURCES: Record<string, JsonLocationsSource> = {
   "us-diocese-cleveland": {
     key: "us-diocese-cleveland",

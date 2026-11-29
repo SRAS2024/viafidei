@@ -487,3 +487,40 @@ describe("the WP Google Map Gold places (Diocese of Tyler)", () => {
     ]);
   });
 });
+
+describe("the parish-school locator (Diocese of Wichita)", () => {
+  it("splits the one-line address and drops the place after the name", async () => {
+    const { parsePslParishes, PSL_SOURCES } =
+      await import("@/lib/parish-verification/json-locations");
+    const parishes = [
+      {
+        name: "St. Mary - Aleppo",
+        address: "25741 W. 13th St. N., Garden Plain, Kansas 67050",
+        city: "Garden Plain",
+        lat: "37.7066683",
+        lng: "-97.6403886",
+        id: 11,
+        type: "parish",
+      },
+      {
+        name: "A School",
+        address: "1 Main, Town, Kansas 67000",
+        city: "Town",
+        id: 12,
+        type: "school",
+      },
+    ];
+    const html = `<script> var pslPlacesObject = {}; pslPlacesObject.parishes = ${JSON.stringify(parishes)}; </script>`;
+    expect(parsePslParishes(html, PSL_SOURCES["us-diocese-wichita"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-wichita:11",
+        name: "St. Mary",
+        street: "25741 W. 13th St. N.",
+        city: "Garden Plain",
+        postalCode: "67050",
+        phone: null,
+        diocese: "Diocese of Wichita",
+      }),
+    ]);
+  });
+});

@@ -1,0 +1,550 @@
+{
+  "source": {
+    "key": "us-diocese-wichita",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Wichita",
+    "kind": "diocese",
+    "listUrl": "https://www.cdowk.org/find-a-parish/",
+    "termsUrl": "https://www.cdowk.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "No robots.txt (the address serves the site's page; read 2026-11-28). The public find-a-parish page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 90
+  },
+  "rows": [
+    {
+      "id": "cmvwp5wdib7ecirm6c3au231l",
+      "slug": "saint-joseph-catholic-church-andale",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Rush Avenue",
+        "postalCode": "67001"
+      },
+      "set": {
+        "address": "318 Rush Ave.",
+        "postalCode": "67001",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "318 ave rush 67001 kansas",
+      "subtitle": "Parish · Andale, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:12"
+    },
+    {
+      "id": "cmvwpqnyudiqrirm6p9m4tguf",
+      "slug": "saint-vincent-de-paul-church-andover",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "123 North Andover Road",
+        "postalCode": "67002"
+      },
+      "set": {
+        "address": "123 N. Andover Rd.",
+        "postalCode": "67002",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "123 andover n rd 67002 ks",
+      "subtitle": "Parish · Andover, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:13"
+    },
+    {
+      "id": "cmvwnjeys4p5virm6ahycuuoo",
+      "slug": "sacred-heart-catholic-church-arkansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South B Street",
+        "postalCode": "67005"
+      },
+      "set": {
+        "address": "302 S. B St.",
+        "postalCode": "67005",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "302 b s st 67005 kansas",
+      "subtitle": "Parish · Arkansas City, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:14"
+    },
+    {
+      "id": "cmvwlxh6a0zjvhsv0cgz4ah3t",
+      "slug": "sacred-heart-church-eureka",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 6th Street",
+        "postalCode": "67045"
+      },
+      "set": {
+        "address": "514 N Elm St",
+        "postalCode": "67045",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "514 elm n st 67045 kansas",
+      "subtitle": "Parish · Eureka, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:30"
+    },
+    {
+      "id": "cmvwm1rfa1gi1hsv0xfnbgggq",
+      "slug": "st-michael-s-catholic-church-girard",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "106 North Western Avenue",
+        "postalCode": "66743"
+      },
+      "set": {
+        "address": "106 N. Western St.",
+        "postalCode": "66743",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "106 n st western 66743 kansas",
+      "subtitle": "Parish · Girard, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:36"
+    },
+    {
+      "id": "cmvwlxh8z0zkahsv0vwk8ga60",
+      "slug": "saint-cecilia-church-haysville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1830 West Grand Avenue",
+        "postalCode": "67060"
+      },
+      "set": {
+        "address": "1912 West Grand",
+        "postalCode": "67060",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1912 grand w 67060 ks",
+      "subtitle": "Parish · Haysville, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:41"
+    },
+    {
+      "id": "cmvwlrwek0fjqhsv0no78dwo1",
+      "slug": "our-lady-of-guadalupe-catholic-church-south-hutchinson",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "612 South Maple Street",
+        "postalCode": "67505"
+      },
+      "set": {
+        "address": "612 S. Maple",
+        "postalCode": "67505",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "612 maple s 67505 kansas",
+      "subtitle": "Parish · South Hutchinson, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:44"
+    },
+    {
+      "id": "cmvwp5o6bb6i9irm6lmzigvu4",
+      "slug": "st-teresa-s-hutchinson",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North Poplar Street",
+        "postalCode": "67504"
+      },
+      "set": {
+        "address": "211 E 5th Ave",
+        "postalCode": "67501",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "211 5th ave e 67501 kansas",
+      "subtitle": "Parish · Hutchinson, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:45"
+    },
+    {
+      "id": "cmvwp8rl5biymirm6e8u5xhns",
+      "slug": "st-john-s-catholic-church-iola",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Broadway Street",
+        "postalCode": "66749"
+      },
+      "set": {
+        "address": "310 South Jefferson",
+        "postalCode": "66749",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "310 jefferson s 66749 kansas",
+      "subtitle": "Parish · Iola, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:47"
+    },
+    {
+      "id": "cmvwp4czdb18qirm6jz1pmsk5",
+      "slug": "st-joseph-catholic-church-mcpherson",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Northview Avenue",
+        "postalCode": "67460"
+      },
+      "set": {
+        "address": "520 E. Northview",
+        "postalCode": "67460",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "520 e northview 67460 kansas",
+      "subtitle": "Parish · McPherson, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:54"
+    },
+    {
+      "id": "cmvwm12ji1dtuhsv0ektrdyfu",
+      "slug": "st-mary-s-catholic-church-newton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 8th Street",
+        "postalCode": "67114"
+      },
+      "set": {
+        "address": "106 East Eighth",
+        "postalCode": "67114",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "106 e eighth 67114 ks",
+      "subtitle": "Parish · Newton, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:60"
+    },
+    {
+      "id": "cmvwlso9r0ibthsv0lk2gnmrz",
+      "slug": "st-mary-s-catholic-church-oxford",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North Sumner Avenue",
+        "postalCode": "67119"
+      },
+      "set": {
+        "address": "608 North Sumner Street",
+        "postalCode": "67119",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "608 n st sumner 67119 kansas",
+      "subtitle": "Parish · Oxford, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:63"
+    },
+    {
+      "id": "cmvwlso9e0ibrhsv011fiik9f",
+      "slug": "saint-patrick-s-catholic-church-parsons",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Stevens Avenue",
+        "postalCode": "67357"
+      },
+      "set": {
+        "address": "1807 Stevens Avenue",
+        "postalCode": "67357",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1807 ave stevens 67357 kansas",
+      "subtitle": "Parish · Parsons, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:64"
+    },
+    {
+      "id": "cmvwmvegu2037irm6k4x41w4k",
+      "slug": "all-saints-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3205 East Grand Street",
+        "postalCode": "67218"
+      },
+      "set": {
+        "address": "3205 E. Grand",
+        "postalCode": "67218",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3205 e grand 67218 ks",
+      "subtitle": "Parish · Wichita, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:76"
+    },
+    {
+      "id": "cmvwpfaexc8vfirm6bnpip37y",
+      "slug": "cathedral-of-the-immaculate-conception-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "307 East Central Avenue",
+        "postalCode": "67202-2514"
+      },
+      "set": {
+        "address": "430 N. Broadway",
+        "postalCode": "67202",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "430 broadway n 67202 ks",
+      "subtitle": "Cathedral · Wichita, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:77"
+    },
+    {
+      "id": "cmvwp73rsbcbnirm61g8emnd1",
+      "slug": "christ-the-king-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Maple Street",
+        "postalCode": "67276"
+      },
+      "set": {
+        "address": "4411 West Maple",
+        "postalCode": "67209",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4411 maple w 67209 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:78"
+    },
+    {
+      "id": "cmvwoomqz99nuirm6pd3smga4",
+      "slug": "blessed-sacrament-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "124 North Roosevelt Avenue",
+        "postalCode": "67208"
+      },
+      "set": {
+        "address": "124 N. Roosevelt",
+        "postalCode": "67208",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "124 n roosevelt 67208 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:79"
+    },
+    {
+      "id": "cmvwlxh280zjghsv0j5sqgaf1",
+      "slug": "holy-savior-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3000 East 13th Street North",
+        "postalCode": "67214"
+      },
+      "set": {
+        "address": "3000 E 13th Street North",
+        "postalCode": "67214",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "13th 3000 e n st 67214 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:82"
+    },
+    {
+      "id": "cmvwlxh1q0zjfhsv0a3p1rqtx",
+      "slug": "saint-anne-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Regal Street",
+        "postalCode": "67213"
+      },
+      "set": {
+        "address": "2801 South Seneca",
+        "postalCode": "67217",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2801 s seneca 67217 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:84"
+    },
+    {
+      "id": "cmvwpfi3pc9ptirm6fflti8h1",
+      "slug": "saint-anthony-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Ohio Street",
+        "postalCode": "67202"
+      },
+      "set": {
+        "address": "1214 E. 2nd",
+        "postalCode": "67214",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1214 2nd e 67214 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:85"
+    },
+    {
+      "id": "cmvwmlr5c0wy5irm6ism6vz31",
+      "slug": "saint-elizabeth-ann-seton-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "645 North 119th Street West",
+        "postalCode": "67235"
+      },
+      "set": {
+        "address": "645 North 119th Street West",
+        "postalCode": "67235",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "119th 645 n st w 67235 ks",
+      "subtitle": "Parish · Wichita, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:87"
+    },
+    {
+      "id": "cmvwp63p0b88wirm6icrpl8sn",
+      "slug": "saint-francis-of-assisi-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "861 North Socora Street",
+        "postalCode": "67212"
+      },
+      "set": {
+        "address": "861 North Socora",
+        "postalCode": "67212",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "861 n socora 67212 ks",
+      "subtitle": "Parish · Wichita, KS, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:88"
+    },
+    {
+      "id": "cmvwpfetic9doirm6awll3qej",
+      "slug": "saint-joseph-roman-catholic-church-witchita",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "132 South Millwood",
+        "postalCode": "67213"
+      },
+      "set": {
+        "address": "132 S. Millwood",
+        "postalCode": "67213",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "132 millwood s 67213 kansas",
+      "subtitle": "Parish · Witchita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:89"
+    },
+    {
+      "id": "cmvwpfddbc97pirm62nguwmum",
+      "slug": "saint-jude-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North Amidon Street",
+        "postalCode": "67204"
+      },
+      "set": {
+        "address": "3030 N. Amidon",
+        "postalCode": "67204",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3030 amidon n 67204 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:90"
+    },
+    {
+      "id": "cmvwlxh330zjihsv0k3buqueh",
+      "slug": "saint-margaret-mary-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Denker Street",
+        "postalCode": "67211"
+      },
+      "set": {
+        "address": "2701 S. Pattie St.",
+        "postalCode": "67216",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2701 pattie s st 67216 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:91"
+    },
+    {
+      "id": "cmvwpfcscc95cirm6zgs8i717",
+      "slug": "saint-patrick-roman-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Arkansas Avenue",
+        "postalCode": "67203"
+      },
+      "set": {
+        "address": "2007 North Arkansas Avenue",
+        "postalCode": "67203",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2007 arkansas ave n 67203 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:93"
+    },
+    {
+      "id": "cmvwp7f7mbdllirm6wb366jeh",
+      "slug": "saint-thomas-aquinas-catholic-church-wichita",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1321 North Stratford Lane",
+        "postalCode": "67206"
+      },
+      "set": {
+        "address": "1321 Stratford Lane",
+        "postalCode": "67206",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1321 ln stratford 67206 kansas",
+      "subtitle": "Parish · Wichita, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:95"
+    },
+    {
+      "id": "cmvwlxh8g0zk7hsv0tqm9seo2",
+      "slug": "sacred-heart-catholic-church-colwich",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South 5th Street",
+        "postalCode": "67030"
+      },
+      "set": {
+        "address": "311 South Fifth Street",
+        "postalCode": "67030",
+        "diocese": "Diocese of Wichita"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "311 fifth s st 67030 kansas",
+      "subtitle": "Parish · Colwich, Kansas, United States · Diocese of Wichita",
+      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
+      "officialId": "us-diocese-wichita:144"
+    }
+  ]
+}
