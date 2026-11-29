@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
 import { listMilestonesForUser } from "@/lib/data/profile";
@@ -27,6 +28,7 @@ export default async function MilestonesPage() {
     logPageError({ route: "/profile/milestones", entityType: "User", error: err });
   }
   if (!user) redirect("/login?next=/profile/milestones");
+  await requireAgreementForPage(user.id, "/profile/milestones");
   const { t } = await getTranslator();
   let milestones: Awaited<ReturnType<typeof listMilestonesForUser>> = [];
   try {

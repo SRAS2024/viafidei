@@ -133,7 +133,8 @@ function parseBlocks(lines: string[]): AgreementBlock[] {
     ) {
       paragraph.push(lines[i++]!.trim());
     }
-    if (paragraph.length) blocks.push({ kind: "paragraph", runs: parseInline(paragraph.join(" ")) });
+    if (paragraph.length)
+      blocks.push({ kind: "paragraph", runs: parseInline(paragraph.join(" ")) });
     else i++;
   }
   return blocks;
@@ -144,7 +145,11 @@ export function parseAgreement(markdown: string): AgreementDocument {
   const lines = markdown.split("\n");
   let title = "";
   const preamble: string[] = [];
-  const parts: Array<{ heading: string; lines: string[]; sections: Array<{ heading: string; lines: string[] }> }> = [];
+  const parts: Array<{
+    heading: string;
+    lines: string[];
+    sections: Array<{ heading: string; lines: string[] }>;
+  }> = [];
   for (const line of lines) {
     const h1 = /^# (.+)$/.exec(line);
     const h2 = /^## (.+)$/.exec(line);

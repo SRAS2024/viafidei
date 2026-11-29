@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
 import { listJournalEntries } from "@/lib/data/journal";
@@ -31,6 +32,7 @@ export default async function JournalPage({
     logPageError({ route: "/profile/journal", entityType: "User", error: err });
   }
   if (!user) redirect("/login?next=/profile/journal");
+  await requireAgreementForPage(user.id, "/profile/journal");
   const { t, locale } = await getTranslator();
   const { filter, error } = await searchParams;
 

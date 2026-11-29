@@ -1,4 +1,6 @@
 import { type NextRequest } from "next/server";
+import { agreementStatusFor } from "@/lib/legal/acceptance";
+import { agreementAcceptPath } from "@/lib/legal/web-gate";
 import { cookies } from "next/headers";
 import { authenticate, loginSchema, getSession } from "@/lib/auth";
 import { clearKeptFields, keepFormFields } from "@/lib/auth/form-flash";
@@ -173,6 +175,12 @@ export async function POST(req: NextRequest) {
     }
 
     await clearKeptFields("/login");
+    // A member who has not accepted the current Via Fidei Agreement meets it once, now,
+    // and then goes on to where they were going. A database hiccup never blocks sign-in.
+    const agreement = await agreementStatusFor(user.id, "web").catch(() => null);
+    if (agreement?.required) {
+      return redirectTo(req, agreementAcceptPath(next ?? DEFAULT_NEXT));
+    }
     return redirectTo(req, next ?? DEFAULT_NEXT);
   } catch (error) {
     logger.error("auth.login.unhandled", {

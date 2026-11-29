@@ -4,6 +4,8 @@ import { readKeptFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { issueSignupFormToken } from "@/lib/auth/signup-guard";
 import { getTranslator } from "@/lib/i18n/server";
+import { currentAgreement } from "@/lib/legal/agreement";
+import { agreementConsentLabels } from "@/lib/legal/labels";
 import { RegisterForm, type RegisterErrorField } from "./RegisterForm";
 
 export const metadata = { title: "Create account" };
@@ -20,6 +22,8 @@ const ERROR_FIELD: ReadonlyMap<unknown, RegisterErrorField> = new Map([
   // The form's bot guards turned the post away: names and address come back, the
   // password does not, so the message goes where the reader must type next.
   ["retry", "password"],
+  // The Via Fidei Agreement's boxes were not both ticked.
+  ["agreement", "agreement"],
 ]);
 
 export default async function RegisterPage({
@@ -27,7 +31,8 @@ export default async function RegisterPage({
 }: {
   searchParams: Promise<{ error?: string | string[]; next?: string | string[] }>;
 }) {
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
+  const agreement = currentAgreement(locale);
   const { error, next: rawNext } = await searchParams;
   // A value that could leave the site never reaches the form or its links.
   const next = safeNextPath(rawNext) ?? undefined;
@@ -45,15 +50,19 @@ export default async function RegisterPage({
           ? t("auth.error.exists")
           : error === "rate_limited"
             ? t("auth.error.rateLimited")
-            : error === "retry"
-              ? t("auth.error.retry", { button: t("auth.submitRegister") })
-              : error === "daily_limit"
-                ? t("auth.error.dailyLimit")
-                : error === "server"
-                  ? t("auth.error.generic")
-                  : error
-                    ? t("auth.error.generic")
-                    : null;
+            : error === "agreement"
+              ? t("agreement.missing")
+              : error === "agreement_outdated"
+                ? t("agreement.outdated")
+                : error === "retry"
+                  ? t("auth.error.retry", { button: t("auth.submitRegister") })
+                  : error === "daily_limit"
+                    ? t("auth.error.dailyLimit")
+                    : error === "server"
+                      ? t("auth.error.generic")
+                      : error
+                        ? t("auth.error.generic")
+                        : null;
 
   return (
     <AccountPage
@@ -86,7 +95,9 @@ export default async function RegisterPage({
           privacyAfter: t("auth.privacyNotice.after"),
           leaveEmpty: t("auth.leaveEmpty"),
           needsScript: t("auth.register.needsScript"),
+          agreement: agreementConsentLabels(t),
         }}
+        agreement={{ version: agreement.version, sha256: agreement.sha256 }}
         formToken={formToken}
         next={next}
         values={kept}

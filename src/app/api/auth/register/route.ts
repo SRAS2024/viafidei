@@ -25,7 +25,19 @@ import {
 } from "@/lib/auth/signup-guard-fields";
 import { checkAuthTokenStorage } from "@/lib/security/auth-storage";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { getClientIp, redirectTo } from "@/lib/security/request";
+import { getClientIp, getClientIpOrNull, redirectTo } from "@/lib/security/request";
+import {
+  AGREEMENT_FIELD,
+  AGREEMENT_SHA_FIELD,
+  AGREEMENT_VERSION_FIELD,
+  FAITH_FIELD,
+} from "@/lib/legal/fields";
+import {
+  AgreementAcceptanceError,
+  checkAcceptance,
+  prepareAgreementAcceptance,
+  recordAgreementAcceptance,
+} from "@/lib/legal/acceptance";
 import { sendWelcomeEmail } from "@/lib/email";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { logApiError } from "@/lib/observability/page-errors";
@@ -102,6 +114,10 @@ async function readRegisterPayload(req: NextRequest): Promise<
         formToken: FormDataEntryValue | null;
         trap: FormDataEntryValue | null;
         proof: FormDataEntryValue | null;
+        agreement: FormDataEntryValue | null;
+        faithConsent: FormDataEntryValue | null;
+        agreementVersion: FormDataEntryValue | null;
+        agreementSha256: FormDataEntryValue | null;
       };
     }
   | { ok: false }
@@ -126,6 +142,10 @@ async function readRegisterPayload(req: NextRequest): Promise<
         formToken: form.get(SIGNUP_FORM_TOKEN_FIELD),
         trap: form.get(SIGNUP_FORM_TRAP_FIELD),
         proof: form.get(SIGNUP_FORM_PROOF_FIELD),
+        agreement: form.get(AGREEMENT_FIELD),
+        faithConsent: form.get(FAITH_FIELD),
+        agreementVersion: form.get(AGREEMENT_VERSION_FIELD),
+        agreementSha256: form.get(AGREEMENT_SHA_FIELD),
       },
     };
   } catch {
@@ -171,6 +191,25 @@ export async function POST(req: NextRequest) {
     if (!formCheck.ok) {
       logger.warn("auth.register.refused", { requestId, reason: formCheck.reason });
       return await redirectWithError("retry");
+    }
+
+    // The Via Fidei Agreement: both boxes ticked, on the version this server has now.
+    // A form from before a new version is sent back to be read again.
+    const consents = {
+      agreement: payload.data.agreement === "on",
+      faith: payload.data.faithConsent === "on",
+    };
+    try {
+      checkAcceptance({
+        version: payload.data.agreementVersion,
+        sha256: payload.data.agreementSha256,
+        consents,
+      });
+    } catch (error) {
+      const reason = error instanceof AgreementAcceptanceError ? error.reason : "consent_missing";
+      return await redirectWithError(
+        reason === "agreement_outdated" ? "agreement_outdated" : "agreement",
+      );
     }
 
     // Confirm — read-only — that the account email schema is present. This
@@ -257,7 +296,28 @@ export async function POST(req: NextRequest) {
 
     let user;
     try {
-      user = await createUser({ ...parsed.data, language });
+      await prepareAgreementAcceptance();
+      const ipForRecord = getClientIpOrNull(req);
+      user = await createUser(
+        { ...parsed.data, language },
+        {
+          // The account and its acceptance of the Agreement are made together.
+          onCreated: (tx, created) =>
+            recordAgreementAcceptance(
+              {
+                userId: created.id,
+                version: payload.data.agreementVersion,
+                sha256: payload.data.agreementSha256,
+                locale: language,
+                consents,
+                method: "web-signup",
+                platform: "web",
+                ip: ipForRecord,
+              },
+              tx,
+            ),
+        },
+      );
     } catch (error) {
       const detail = describeWriteError(error);
       logApiError({

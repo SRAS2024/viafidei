@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "../db/client";
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from "../i18n/locales";
 import { encryptAtRest } from "../security/crypto";
@@ -32,22 +34,37 @@ function resolveCreationLocale(input: string | null | undefined): Locale {
  * Prisma errors (missing table, missing column, unique violation, etc.)
  * into the appropriate HTTP response and structured log lines.
  */
-export async function createUser(input: CreateUserInput) {
+export async function createUser(
+  input: CreateUserInput,
+  opts: {
+    /**
+     * Runs in the same transaction as the insert: the account and what must exist with
+     * it (the Via Fidei Agreement acceptance) are made together or not at all.
+     */
+    onCreated?: (tx: Prisma.TransactionClient, user: { id: string }) => Promise<unknown>;
+  } = {},
+) {
   const passwordHash = await hashPassword(input.password);
   const normalizedEmail = normalizeEmail(input.email);
   const language = resolveCreationLocale(input.language);
-  return prisma.user.create({
-    data: {
-      firstName: input.firstName,
-      lastName: input.lastName,
-      email: normalizedEmail,
-      passwordHash,
-      language,
-      emailEncrypted: encryptAtRest(normalizedEmail),
-      nameEncrypted: encryptAtRest(`${input.firstName} ${input.lastName}`),
-      profile: { create: { languageOverride: language } },
-    },
-    include: { profile: true },
+  const data = {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: normalizedEmail,
+    passwordHash,
+    language,
+    emailEncrypted: encryptAtRest(normalizedEmail),
+    nameEncrypted: encryptAtRest(`${input.firstName} ${input.lastName}`),
+    profile: { create: { languageOverride: language } },
+  };
+  const onCreated = opts.onCreated;
+  if (!onCreated) {
+    return prisma.user.create({ data, include: { profile: true } });
+  }
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({ data, include: { profile: true } });
+    await onCreated(tx, user);
+    return user;
   });
 }
 

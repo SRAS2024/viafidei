@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireAgreementForPage } from "@/lib/legal/web-gate";
 
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
@@ -63,6 +64,7 @@ const groupOf = (contentType: string) =>
 export default async function FavoritesPage() {
   const user = await requireUser();
   if (!user) redirect("/login?next=/profile/favorites");
+  await requireAgreementForPage(user.id, "/profile/favorites");
   const { t } = await getTranslator();
 
   const rows = await listSavedContent(user.id);

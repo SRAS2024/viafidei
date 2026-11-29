@@ -6719,3 +6719,89 @@
     }
   }
 }
+
+/* ---------- The Via Fidei Agreement (pages and the clickwrap boxes) ---------- */
+@layer components {
+  .vf-consent {
+    display: grid;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .vf-consent-points {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+  .vf-consent-points li + li {
+    margin-top: 0.375rem;
+  }
+  .vf-consent-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .vf-consent-box input[type="checkbox"] {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.0625rem;
+    accent-color: var(--ink);
+  }
+  .vf-consent-box input[aria-invalid="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .vf-agreement-contents ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+    line-height: 1.6;
+  }
+  .vf-agreement-contents ul ul {
+    margin-top: 0.25rem;
+    list-style: circle;
+  }
+  .vf-agreement-part {
+    margin-top: var(--space-related, 2.5rem);
+  }
+  .vf-agreement-part-heading {
+    font-family: var(--font-display, serif);
+    font-size: 1.75rem;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-bottom: 1rem;
+  }
+  .vf-agreement h2,
+  .vf-agreement h3 {
+    scroll-margin-top: 6rem;
+  }
+  .vf-agreement-table {
+    overflow-x: auto;
+  }
+  .vf-agreement-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .vf-agreement-table th,
+  .vf-agreement-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .vf-agreement-back {
+    margin-top: 1rem;
+  }
+}

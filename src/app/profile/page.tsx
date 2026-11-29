@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
@@ -48,6 +49,7 @@ export default async function ProfilePage() {
     logPageError({ route: "/profile", entityType: "User", error: err });
   }
   if (!user) redirect("/login?next=/profile");
+  await requireAgreementForPage(user.id, "/profile");
   const { t } = await getTranslator();
 
   let counts: ProfileCounts = EMPTY_COUNTS;

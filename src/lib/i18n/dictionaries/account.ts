@@ -47,7 +47,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Your account with your name and email address, your journal entries, goals and milestones, favorites, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
     "account.deletion.kept":
-      "Nothing else is kept except a record, without your name or email address, that an account was deleted. Backup copies kept for recovery are not used for anything else and are removed as they expire.",
+      "What remains is only what the Via Fidei Agreement (section 37) keeps for a set time: a record, without your name or email address, that an account was deleted; your records of accepting the Agreement, for 5 years; gift records, for 7 years; security records and logs until they expire; and backup copies until they are replaced, within 90 days.",
     "account.deletion.when": "Everything is deleted at once, as soon as you confirm.",
     "account.deletion.done": "Your account has been deleted. Thank you for praying with Via Fidei.",
   },
@@ -90,7 +90,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tus favoritos, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
     "account.deletion.kept":
-      "No se conserva nada más, salvo un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta. Las copias de seguridad que se guardan para recuperar el sitio no se usan para nada más y se borran al caducar.",
+      "Solo queda lo que el Acuerdo de Via Fidei (sección 37) conserva durante un tiempo fijo: un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta; tus registros de aceptación del Acuerdo, durante 5 años; los registros de donativos, durante 7 años; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen, en un plazo de 90 días.",
     "account.deletion.when": "Todo se elimina de inmediato, en cuanto lo confirmas.",
     "account.deletion.done": "Tu cuenta se ha eliminado. Gracias por orar con Via Fidei.",
   },
@@ -134,7 +134,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, vos favoris, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
     "account.deletion.kept":
-      "Rien d’autre n’est conservé, sinon une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé. Les copies de sauvegarde gardées pour la restauration ne servent à rien d’autre et sont effacées à leur expiration.",
+      "Il ne reste que ce que l’Accord Via Fidei (section 37) conserve pour une durée fixée : une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé ; vos preuves d’acceptation de l’Accord, pendant 5 ans ; les traces des dons, pendant 7 ans ; les journaux et traces de sécurité jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement, sous 90 jours.",
     "account.deletion.when": "Tout est supprimé aussitôt, dès que vous confirmez.",
     "account.deletion.done": "Votre compte a été supprimé. Merci d’avoir prié avec Via Fidei.",
   },
@@ -177,7 +177,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, i preferiti, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
     "account.deletion.kept":
-      "Non si conserva nient’altro, se non una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato. Le copie di backup tenute per il ripristino non servono ad altro e vengono cancellate alla scadenza.",
+      "Resta solo ciò che l’Accordo Via Fidei (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dell’Accordo, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
     "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
     "account.deletion.done":
       "Il tuo account è stato eliminato. Grazie di aver pregato con Via Fidei.",
@@ -221,7 +221,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Favoriten, Einstellungen und Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
     "account.deletion.kept":
-      "Sonst wird nichts aufbewahrt außer einem Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde. Sicherungskopien für die Wiederherstellung werden für nichts anderes verwendet und mit ihrem Ablauf gelöscht.",
+      "Es bleibt nur, was die Via-Fidei-Vereinbarung (Abschnitt 37) für eine bestimmte Zeit aufbewahrt: ein Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Nachweise der Zustimmung zur Vereinbarung, 5 Jahre lang; Spendenaufzeichnungen, 7 Jahre lang; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden, innerhalb von 90 Tagen.",
     "account.deletion.when": "Alles wird sofort gelöscht, sobald Sie bestätigen.",
     "account.deletion.done":
       "Ihr Konto wurde gelöscht. Danke, dass Sie mit Via Fidei gebetet haben.",
@@ -265,7 +265,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, seus favoritos, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
     "account.deletion.kept":
-      "Nada mais é guardado, exceto um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída. As cópias de segurança mantidas para recuperação não são usadas para mais nada e são apagadas quando expiram.",
+      "Resta apenas o que o Acordo Via Fidei (seção 37) guarda por um prazo definido: um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída; seus registros de aceitação do Acordo, por 5 anos; os registros de doações, por 7 anos; os registros de segurança e os logs até expirarem; e as cópias de segurança até serem substituídas, em até 90 dias.",
     "account.deletion.when": "Tudo é excluído imediatamente, assim que você confirma.",
     "account.deletion.done": "Sua conta foi excluída. Obrigado por rezar com o Via Fidei.",
   },
@@ -306,7 +306,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, ulubione, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
     "account.deletion.kept":
-      "Nic więcej nie jest przechowywane poza zapisem, bez Twojego imienia i adresu e-mail, że usunięto konto. Kopie zapasowe przechowywane na wypadek awarii nie służą do niczego innego i są kasowane, gdy wygasną.",
+      "Pozostaje tylko to, co Umowa Via Fidei (punkt 37) przechowuje przez określony czas: zapis, bez Twojego imienia i adresu e-mail, że usunięto konto; zapisy akceptacji Umowy przez 5 lat; zapisy darowizn przez 7 lat; zapisy bezpieczeństwa i logi do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia, w ciągu 90 dni.",
     "account.deletion.when": "Wszystko zostaje usunięte od razu, gdy tylko potwierdzisz.",
     "account.deletion.done":
       "Twoje konto zostało usunięte. Dziękujemy za wspólną modlitwę z Via Fidei.",
@@ -349,7 +349,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, praedilecta, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
     "account.deletion.kept":
-      "Nihil aliud servatur nisi nota, sine nomine et inscriptione tua, rationem deletam esse. Exempla tutelae ad restitutionem servata ad nihil aliud adhibentur et, cum exspirant, delentur.",
+      "Manet tantum quod Pactum Via Fidei (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Pacto, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
     "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",
     "account.deletion.done": "Ratio tua deleta est. Gratias tibi, quod cum Via Fidei orasti.",
   },
@@ -392,7 +392,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, mga paborito, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
     "account.deletion.kept":
-      "Wala nang ibang itinatago maliban sa isang tala, na walang pangalan o email address mo, na may account na binura. Ang mga backup na kopya para sa pagbawi ay hindi ginagamit sa anumang iba pa at binubura kapag nag-expire na.",
+      "Ang natitira lamang ay ang itinatago ng Kasunduan ng Via Fidei (seksiyon 37) sa takdang panahon: isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Kasunduan, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
     "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",
     "account.deletion.done":
       "Nabura na ang iyong account. Salamat sa pagdarasal kasama ang Via Fidei.",
@@ -434,7 +434,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, mục yêu thích, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
     "account.deletion.kept":
-      "Không lưu giữ gì khác ngoài một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa. Các bản sao lưu giữ để khôi phục không được dùng vào việc gì khác và sẽ bị xóa khi hết hạn.",
+      "Chỉ còn lại những gì Thỏa thuận Via Fidei (mục 37) lưu giữ trong một thời hạn nhất định: một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; hồ sơ bạn chấp nhận Thỏa thuận, trong 5 năm; hồ sơ dâng tặng, trong 7 năm; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế, trong vòng 90 ngày.",
     "account.deletion.when": "Mọi thứ bị xóa ngay khi bạn xác nhận.",
     "account.deletion.done":
       "Tài khoản của bạn đã được xóa. Cảm ơn bạn đã cầu nguyện cùng Via Fidei.",
@@ -474,7 +474,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 즐겨찾기, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
     "account.deletion.kept":
-      "계정이 삭제되었다는 기록 하나만 이름이나 이메일 주소 없이 남고, 그 밖에는 아무것도 보관하지 않습니다. 복구용으로 보관하는 백업 사본은 다른 용도로 쓰이지 않으며 기한이 지나면 삭제됩니다.",
+      "Via Fidei 약관(제37조)이 정한 기간 동안 보관하는 것만 남습니다. 이름이나 이메일 주소 없이 계정이 삭제되었다는 기록, 약관 동의 기록(5년), 후원 기록(7년), 보안 기록과 로그(기한이 지날 때까지), 백업 사본(90일 안에 교체될 때까지)입니다.",
     "account.deletion.when": "확인하는 즉시 모든 것이 삭제됩니다.",
     "account.deletion.done": "계정이 삭제되었습니다. Via Fidei와 함께 기도해 주셔서 감사합니다.",
   },
@@ -511,7 +511,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、收藏、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
     "account.deletion.kept":
-      "除了一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录外，不保留任何其他内容。为恢复而保存的备份副本不作其他用途，并在到期时删除。",
+      "只保留 Via Fidei 协议（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受协议的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
     "account.deletion.when": "您一确认，所有内容即被立即删除。",
     "account.deletion.done": "您的账户已删除。感谢您与 Via Fidei 一同祈祷。",
   },

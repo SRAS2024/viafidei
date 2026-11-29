@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
 import { countCompletedGoalsForUser, listGoalsForUser } from "@/lib/data/profile";
@@ -23,6 +24,7 @@ export default async function GoalsPage() {
     logPageError({ route: "/profile/goals", entityType: "User", error: err });
   }
   if (!user) redirect("/login?next=/profile/goals");
+  await requireAgreementForPage(user.id, "/profile/goals");
   const { t, locale } = await getTranslator();
   let goals: Awaited<ReturnType<typeof listGoalsForUser>> = [];
   let completedCount = 0;

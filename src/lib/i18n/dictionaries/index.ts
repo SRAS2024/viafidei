@@ -16,6 +16,7 @@ import { ACCOUNT_STRINGS } from "./account";
 import { SUPPORT_DICTIONARIES } from "./support";
 import { GIVE_DICTIONARIES } from "./give";
 import { SOURCES_DICTIONARIES } from "./sources";
+import { AGREEMENT_DICTIONARIES } from "./agreement";
 
 export type { Dict };
 
@@ -30,6 +31,7 @@ const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...SUPPORT_DICTIONARIES[locale],
   ...GIVE_DICTIONARIES[locale],
   ...SOURCES_DICTIONARIES[locale],
+  ...AGREEMENT_DICTIONARIES[locale],
 });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

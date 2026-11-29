@@ -220,7 +220,11 @@ export async function agreementStatusFor(
     sha256,
     required: platform === "web" ? !newest : !acceptedOnPlatform,
     accepted: newest
-      ? { version: AGREEMENT_VERSION, at: newest.acceptedAt.toISOString(), platform: newest.platform }
+      ? {
+          version: AGREEMENT_VERSION,
+          at: newest.acceptedAt.toISOString(),
+          platform: newest.platform,
+        }
       : null,
     acceptedOnPlatform,
   };

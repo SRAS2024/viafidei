@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, version as reactVersion } from "react";
+import {
+  AgreementConsent,
+  useAgreementConsent,
+  type AgreementConsentLabels,
+} from "@/components/legal/AgreementConsent";
 import { checkPasswordStrength, PASSWORD_MIN_LENGTH } from "@/lib/auth/schemas";
 import {
   SIGNUP_FORM_MIN_FILL_MS,
@@ -49,9 +54,11 @@ export type RegisterFormLabels = {
   leaveEmpty: string;
   /** Said where the browser runs no JavaScript, without which no account can be made. */
   needsScript: string;
+  /** The Via Fidei Agreement's boxes. */
+  agreement: AgreementConsentLabels;
 };
 
-export type RegisterErrorField = "email" | "password" | "passwordConfirm";
+export type RegisterErrorField = "email" | "password" | "passwordConfirm" | "agreement";
 
 function isStrongPassword(value: string): boolean {
   return checkPasswordStrength(value) === null;
@@ -68,8 +75,11 @@ export function RegisterForm({
   values,
   error,
   errorField,
+  agreement,
 }: {
   labels: RegisterFormLabels;
+  /** The current Agreement version and its English text's SHA-256, posted back with the boxes. */
+  agreement: { version: string; sha256: string };
   /** The server's signed note of when this copy of the form was made. */
   formToken?: string;
   next?: string;
@@ -87,6 +97,8 @@ export function RegisterForm({
   // fields. The requirements message is hidden by default and surfaces only
   // when a constraint is broken — never as a passive hint.
   const [touched, setTouched] = useState(false);
+  // The server sends a missing box back as errorField "agreement": the boxes say so.
+  const consent = useAgreementConsent(errorField === "agreement");
   const firstNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -130,6 +142,11 @@ export function RegisterForm({
   // the message directly above it.
   useEffect(() => {
     if (!error) return;
+    if (errorField === "agreement") {
+      consent.agreementRef.current?.focus({ preventScroll: true });
+      consent.agreementRef.current?.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
     const target =
       errorField === "email"
         ? emailRef
@@ -143,6 +160,7 @@ export function RegisterForm({
     field.focus({ preventScroll: true });
     document.getElementById(SERVER_ERROR_ID)?.scrollIntoView?.({ block: "nearest" });
     field.scrollIntoView?.({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the refs never change
   }, [error, errorField]);
 
   const validation: ValidationKind | null = (() => {
@@ -163,6 +181,10 @@ export function RegisterForm({
     if (password !== passwordConfirm) {
       event.preventDefault();
       confirmRef.current?.focus();
+      return;
+    }
+    if (!consent.check()) {
+      event.preventDefault();
       return;
     }
     const wait = shownAt.current === null ? 0 : shownAt.current + HOLD_UNTIL_MS - Date.now();
@@ -359,6 +381,14 @@ export function RegisterForm({
         </Link>
         {labels.privacyAfter}
       </p>
+
+      <AgreementConsent
+        labels={labels.agreement}
+        version={agreement.version}
+        sha256={agreement.sha256}
+        consent={consent}
+        idPrefix="register-agreement"
+      />
 
       <button type="submit" className="vf-btn vf-btn-primary vf-btn-block">
         {labels.submit}

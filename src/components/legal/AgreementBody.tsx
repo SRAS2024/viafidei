@@ -1,0 +1,161 @@
+import type { AgreementBlock, AgreementDocument, InlineRun } from "@/lib/legal/markdown";
+
+/**
+ * The Agreement as a page: one heading per part (level 2) and per section (level 3),
+ * each with an anchor id, so VoiceOver's rotor and a link such as /agreement#section-21
+ * go straight to it. Built from the parsed text, never from raw HTML.
+ */
+
+function Runs({ runs }: { runs: readonly InlineRun[] }) {
+  return (
+    <>
+      {runs.map((run, i) => {
+        const inner = run.href ? (
+          <a href={run.href} className="vf-link">
+            {run.text}
+          </a>
+        ) : (
+          run.text
+        );
+        return run.bold ? <strong key={i}>{inner}</strong> : <span key={i}>{inner}</span>;
+      })}
+    </>
+  );
+}
+
+function Block({ block }: { block: AgreementBlock }) {
+  if (block.kind === "paragraph") {
+    return (
+      <p>
+        <Runs runs={block.runs} />
+      </p>
+    );
+  }
+  if (block.kind === "list") {
+    return (
+      <ul>
+        {block.items.map((item, i) => (
+          <li key={i}>
+            <Runs runs={item} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="vf-agreement-table">
+      <table>
+        <thead>
+          <tr>
+            {block.head.map((cell, i) => (
+              <th key={i} scope="col">
+                <Runs runs={cell} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.rows.map((row, r) => (
+            <tr key={r}>
+              {row.map((cell, c) =>
+                c === 0 ? (
+                  <th key={c} scope="row">
+                    <Runs runs={cell} />
+                  </th>
+                ) : (
+                  <td key={c}>
+                    <Runs runs={cell} />
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function AgreementBody({
+  doc,
+  partIds,
+  contentsLabel,
+  backLabel,
+  showPreamble = true,
+}: {
+  doc: AgreementDocument;
+  /** Only these parts (for /privacy); all when omitted. */
+  partIds?: readonly string[];
+  contentsLabel: string;
+  backLabel: string;
+  showPreamble?: boolean;
+}) {
+  const parts = partIds ? doc.parts.filter((p) => partIds.includes(p.id)) : doc.parts;
+  return (
+    <div className="vf-agreement">
+      {showPreamble && doc.preamble.length ? (
+        <div className="vf-reading break-words">
+          {doc.preamble.map((block, i) => (
+            <Block key={i} block={block} />
+          ))}
+        </div>
+      ) : null}
+
+      <nav aria-labelledby="agreement-contents" className="vf-agreement-contents">
+        <h2 id="agreement-contents" className="vf-subhead">
+          {contentsLabel}
+        </h2>
+        <ul>
+          {parts.map((part) => (
+            <li key={part.id}>
+              <a href={`#${part.id}`} className="vf-link">
+                {part.heading}
+              </a>
+              <ul>
+                {part.sections.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`} className="vf-link">
+                      {s.heading}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {parts.map((part) => (
+        <section key={part.id} aria-labelledby={part.id} className="vf-agreement-part">
+          <h2 id={part.id} className="vf-agreement-part-heading" tabIndex={-1}>
+            {part.heading}
+          </h2>
+          {part.blocks.length ? (
+            <div className="vf-reading break-words">
+              {part.blocks.map((block, i) => (
+                <Block key={i} block={block} />
+              ))}
+            </div>
+          ) : null}
+          {part.sections.map((s) => (
+            <section key={s.id} className="vf-detail-section">
+              <h3 id={s.id} className="vf-subhead" tabIndex={-1}>
+                {s.heading}
+              </h3>
+              <div className="vf-reading break-words">
+                {s.blocks.map((block, i) => (
+                  <Block key={i} block={block} />
+                ))}
+              </div>
+            </section>
+          ))}
+          <p className="vf-agreement-back">
+            <a href="#agreement-contents" className="vf-link-action">
+              {backLabel}
+            </a>
+          </p>
+        </section>
+      ))}
+    </div>
+  );
+}
