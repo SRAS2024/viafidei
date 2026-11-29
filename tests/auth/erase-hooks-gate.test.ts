@@ -1,16 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const eraseAtDesk = vi.fn();
+vi.mock("@/lib/support/outbox", () => ({
+  eraseSupportConversations: (...args: unknown[]) => eraseAtDesk(...args),
+}));
 
 import { eraseSupportConversations } from "@/lib/auth/erase-hooks";
 
 /**
  * Merge-order gate. Settings, the public /account-deletion page (Google Play's deletion
  * URL) and docs/api-v1.md §7.4 tell members that deleting their account erases their
- * Via Fidei support conversations. Today there is no support storage, so that holds.
- * The moment support conversations can be stored (src/lib/support, or a Support* model),
- * this fails until eraseSupportConversations really erases them.
+ * Via Fidei support conversations. Support conversations are stored (src/lib/support,
+ * the SupportOutbox model, Averentium's desk), so the account-deletion hook must hand
+ * the member to the support lane's eraser and report what it answered.
  */
 const root = path.resolve(__dirname, "../..");
 
@@ -21,13 +26,24 @@ function supportStorageExists(): boolean {
 }
 
 describe("account deletion erases support conversations", () => {
-  it("is wired before any support conversation can be stored", async () => {
-    if (!supportStorageExists()) {
-      expect(await eraseSupportConversations("user-without-support")).toBe("none");
-      return;
-    }
-    // Support storage exists: the hook must no longer be the no-op.
+  beforeEach(() => {
+    eraseAtDesk.mockReset();
+  });
+
+  it("support conversations are stored, so the hook cannot be a no-op", () => {
+    expect(supportStorageExists()).toBe(true);
     const source = fs.readFileSync(path.join(root, "src/lib/auth/erase-hooks.ts"), "utf8");
     expect(source).not.toMatch(/return "none";/);
+    expect(source).toMatch(/from "@\/lib\/support\/outbox"/);
   });
+
+  it.each(["erased", "queued", "failed"] as const)(
+    "hands the member to the support desk eraser and reports %s",
+    async (outcome) => {
+      eraseAtDesk.mockResolvedValue({ outcome, ...(outcome === "erased" ? { erased: 2 } : {}) });
+      expect(await eraseSupportConversations("user-42")).toBe(outcome);
+      expect(eraseAtDesk).toHaveBeenCalledTimes(1);
+      expect(eraseAtDesk).toHaveBeenCalledWith("user-42");
+    },
+  );
 });

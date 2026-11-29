@@ -1,3 +1,5 @@
+// Copied into Help (web/src/lib/email/viafidei/layout.ts, at 4d9797d6, plus one rendered block); change both together.
+
 /**
  * The one design every Via Fidei email shares: the site's paper and ink, the
  * crucifix logo top-left beside the VIA FIDEI wordmark, one reading column.
