@@ -1,4 +1,5 @@
 import { presentUser } from "@/lib/api-v1/account";
+import { agreementForMe, requireAgreedAuth } from "@/lib/api-v1/agreement";
 import { CURRENT_PASSWORD_BODY, ME_PATCH } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, requireAuth, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
@@ -13,13 +14,13 @@ export const runtime = "nodejs";
 
 /** The signed-in member's account (docs/api-v1.md §7). */
 export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
-  const { user } = requireAuth(ctx);
-  return ok({ user: presentUser(user) });
+  const { user, session } = requireAuth(ctx);
+  return ok({ user: presentUser(user), agreement: await agreementForMe(user, session) });
 });
 
 /** Change the name or the interface language. */
 export const PATCH = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
-  const { user } = requireAuth(ctx);
+  const { user } = await requireAgreedAuth(ctx);
   const body = await readBody(ctx, ME_PATCH);
   const firstName = body.firstName ?? user.firstName;
   const lastName = body.lastName ?? user.lastName;

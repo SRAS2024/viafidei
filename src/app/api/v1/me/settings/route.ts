@@ -1,4 +1,5 @@
 import { applySettings, settingsFor, SETTINGS_PATCH } from "@/lib/api-v1/account";
+import { requireAgreedAuth } from "@/lib/api-v1/agreement";
 import { ok, readBody, requireAuth, v1Route } from "@/lib/api-v1/http";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => 
 });
 
 export const PATCH = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
-  const { user } = requireAuth(ctx);
+  const { user } = await requireAgreedAuth(ctx);
   const patch = await readBody(ctx, SETTINGS_PATCH);
   await applySettings(user, patch);
   const fresh = patch.language ? { ...user, language: patch.language } : user;

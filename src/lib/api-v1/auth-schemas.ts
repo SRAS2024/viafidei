@@ -16,7 +16,24 @@ export const zDevice = z
       .string()
       .regex(/^[A-Za-z0-9_-]{16,128}$/)
       .optional(),
+    /** The app's version ("1.0.0 (12)"), kept on Agreement acceptances (section 31(k)). */
+    appVersion: z.string().max(40).optional(),
   })
+  .strict();
+
+/** An acceptance of the Via Fidei Agreement as the apps send it (docs/api-v1.md §7.5). */
+export const zAgreementAcceptance = z
+  .object({
+    version: z.string().max(20),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/, "A lowercase hex SHA-256."),
+    /** The language of the text shown; English while no reviewed translation exists. */
+    shownLocale: z.enum(SUPPORTED_LOCALES).optional(),
+    consents: z.object({ agreement: z.literal(true), faith: z.literal(true) }).strict(),
+  })
+  .strict();
+
+export const AGREEMENT_ACCEPT_BODY = zAgreementAcceptance
+  .extend({ appVersion: z.string().max(40).optional() })
   .strict();
 
 export const zEmail = z.string().trim().toLowerCase().email().max(200);
@@ -45,6 +62,8 @@ export const REGISTER_BODY = z
       .strict()
       .optional(),
     device: zDevice,
+    /** Required: the Agreement screen comes before the account is made. */
+    agreement: zAgreementAcceptance,
   })
   .strict();
 

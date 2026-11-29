@@ -103,6 +103,14 @@ function problemMessage(problem: Problem, labels: LocatorLabels): string {
 }
 
 /** Where location is switched back on, in the order worth checking. */
+/** A position rounded to 2 decimal places (about 1 km), as sent for a nearby lookup. */
+export function roundForLookup(origin: { latitude: number; longitude: number }) {
+  return {
+    latitude: Math.round(origin.latitude * 100) / 100,
+    longitude: Math.round(origin.longitude * 100) / 100,
+  };
+}
+
 function stepsFor(platform: LocationPlatform, labels: LocatorLabels): string[] {
   const steps = labels.steps;
   switch (platform) {
@@ -232,10 +240,13 @@ export function ParishLocator({
 
     const showNearby = async (pos: GeolocationPosition) => {
       const origin = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      // Only a position rounded to about a kilometre leaves the device (Agreement section
+      // 31(l)); distances below are still worked out here from the exact one.
+      const sent = roundForLookup(origin);
       try {
         const res = await fetch(
-          `/api/parishes/near?lat=${encodeURIComponent(origin.latitude)}&lng=${encodeURIComponent(
-            origin.longitude,
+          `/api/parishes/near?lat=${encodeURIComponent(sent.latitude)}&lng=${encodeURIComponent(
+            sent.longitude,
           )}&radiusMiles=${REQUESTED_RADIUS_MILES}`,
         );
         if (!res.ok) throw new Error("near lookup failed");

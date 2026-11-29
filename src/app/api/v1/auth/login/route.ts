@@ -4,6 +4,7 @@ import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { authenticate } from "@/lib/auth";
 import { createAppSession } from "@/lib/auth/app-session";
+import { agreementForMe } from "@/lib/api-v1/agreement";
 import {
   recordSignInFailure,
   recordSignInSuccess,
@@ -42,6 +43,8 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     });
   }
   await recordSignInSuccess(user.id, device);
-  const { tokens } = await createAppSession(user.id, body.device);
-  return ok({ user: presentUser(user), tokens });
+  const { tokens, session } = await createAppSession(user.id, body.device);
+  // The app shows the Agreement screen when `agreement.required` (once per platform).
+  const agreement = await agreementForMe(user, session).catch(() => null);
+  return ok({ user: presentUser(user), tokens, agreement });
 });
