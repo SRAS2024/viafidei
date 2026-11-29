@@ -37,6 +37,7 @@ import { PrayerText } from "./PrayerText";
 import { PublicDomainAttribution } from "./PublicDomainAttribution";
 import { eyebrowClass } from "./eyebrow";
 import { ShareButton } from "./ShareButton";
+import { SourcesLink } from "./SourcesLink";
 import { WikipediaAttribution } from "./WikipediaAttribution";
 import type { GuidePrayerData } from "./GuidePrayers";
 
@@ -524,6 +525,7 @@ export function PublishedDetail({
           <PublicDomainAttribution payload={payload} />
         ) : null}
       </div>
+      <SourcesLink id={item.id} title={shown.title} t={t} />
     </article>
   );
 }

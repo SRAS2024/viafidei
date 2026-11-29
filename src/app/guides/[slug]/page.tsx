@@ -17,6 +17,7 @@ import { toGuideSteps } from "@/lib/content-shared/structured-content";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import { loadPrayerSet } from "@/lib/data/prayer-sets";
 import { getTranslator } from "@/lib/i18n/server";
+import { SourcesLink } from "@/components/ui/SourcesLink";
 import { displayItem } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
 import { englishWhereUntranslated, pageIsNotEnglish } from "@/lib/translation/shown-language";
@@ -223,6 +224,7 @@ export default async function GuideDetailPage({ params }: Props) {
 
       {rosary ? <RosaryMysteries todayChip={t("rosary.todayChip")} prayAlongSlug={slug} /> : null}
       <GuidePrayers prayers={prayers} headingId="guide-prayers" />
+      <SourcesLink id={guide.id} title={shownGuide.title} t={t} />
     </article>
   );
 }

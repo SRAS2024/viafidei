@@ -136,12 +136,13 @@ describe("prayer detail page", () => {
       "When it is prayed",
       "three-oclock-hour",
       "Saint Teresa of Ávila",
-      "Sources",
       "usccb.org",
     ]) {
       expect(text, gone).not.toContain(gone);
     }
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    // No source list on the page: only the one small link to its sources (item 8).
+    const links = screen.queryAllByRole("link");
+    expect(links.map((l) => l.getAttribute("aria-label"))).toEqual(["Sources for Our Father"]);
   });
 
   it("opens the prayers a Rosary or chaplet prayer names, in place, with their Latin", async () => {

@@ -168,7 +168,7 @@ describe("SupportForm", () => {
 });
 
 describe("Footer", () => {
-  it("lists Give, Support and Privacy in a named landmark, hides Sources, keeps the copyright", async () => {
+  it("lists Give, Support, Sources and Privacy in a named landmark, keeps the copyright", async () => {
     requestHeaders.delete("x-vf-app");
     const html = renderToStaticMarkup(await Footer());
     document.body.innerHTML = html;
@@ -180,10 +180,13 @@ describe("Footer", () => {
     expect(links).toEqual([
       ["Give", "/give"],
       ["Support", "/support"],
+      ["Sources", "/sources"],
       ["Privacy", "/privacy"],
     ]);
-    expect(html).not.toContain("Sources");
-    expect(html).toContain(`© ${new Date().getFullYear()} Via Fidei. All rights reserved.`);
+    // Some texts are still adapted from CC BY-SA articles (credited on Sources).
+    expect(html).toContain(
+      `© ${new Date().getFullYear()} Via Fidei. All rights reserved, except where noted.`,
+    );
     await act(async () => {});
   });
 

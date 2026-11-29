@@ -24,6 +24,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/lib/i18n/server", async () => {
+  const { createTranslator } = await import("@/lib/i18n/translator");
+  return { getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }) };
+});
+
 vi.mock("@/components/profile", () => ({
   SaveContentButton: () => <button type="button">Save</button>,
 }));
@@ -82,6 +87,12 @@ const render1 = async () =>
 
 afterEach(() => cleanup());
 
+/** The only links a parish page carries: the OpenStreetMap notice its licence asks for, and its sources. */
+function onlyCreditLinks() {
+  const names = screen.queryAllByRole("link").map((l) => l.getAttribute("aria-label") ?? l.textContent);
+  expect(names).toEqual(["© OpenStreetMap contributors (opens in a new tab)", expect.stringMatching(/^Sources for /)]);
+}
+
 describe("/parishes/[slug]", () => {
   it("shows the name, what the church is, and its full address with directions", async () => {
     seed(FULL_PAYLOAD);
@@ -113,7 +124,7 @@ describe("/parishes/[slug]", () => {
     ]) {
       expect(body, gone).not.toContain(gone);
     }
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    onlyCreditLinks();
     // The data itself is untouched — this is a rendering change only.
     expect(FULL_PAYLOAD.massTimes).toBe("Sun 6:30am, 8:30am, 10:30am");
   });
@@ -146,7 +157,7 @@ describe("/parishes/[slug]", () => {
     const lines = Array.from(document.querySelectorAll("address span")).map((s) => s.textContent);
     expect(lines).toEqual(["12 Chapel Rd"]);
     expect(screen.queryByText("Parish")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    onlyCreditLinks();
   });
 
   it("keeps the save control available", async () => {

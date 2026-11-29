@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { SaveContentButton } from "@/components/profile";
 import { ShareButton } from "@/components/ui";
 import { ParishCard } from "@/components/ui/ParishCard";
+import { OpenStreetMapNotice, SourcesLink } from "@/components/ui/SourcesLink";
+import { getTranslator } from "@/lib/i18n/server";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import {
   parishFromOpenStreetMap,
@@ -61,7 +63,9 @@ export default async function ParishDetailPage({ params }: Props) {
   // a Maps search.
   const shownDetails = publicParishDetails(payload);
 
+  const { t } = await getTranslator();
   return (
+    <>
     <ParishCard
       variant="detail"
       name={shown!.title}
@@ -83,5 +87,10 @@ export default async function ParishDetailPage({ params }: Props) {
         </>
       }
     />
+      {/* The licence notice OpenStreetMap's data needs where it is shown, and this
+          church's own sources one link away. */}
+      <OpenStreetMapNotice t={t} />
+      <SourcesLink id={item.id} title={shown!.title} t={t} />
+    </>
   );
 }

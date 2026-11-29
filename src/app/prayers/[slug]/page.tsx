@@ -8,7 +8,8 @@ import { PrayerText } from "@/components/ui/PrayerText";
 import { resolvePrayerLanguage } from "@/lib/content-shared/prayer-language";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import { loadNamedPrayers, publishedPrayerVariants } from "@/lib/data/prayer-sets";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getTranslator } from "@/lib/i18n/server";
+import { SourcesLink } from "@/components/ui/SourcesLink";
 import { displayItem, displayPrayerVariants } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
 import { englishWhereUntranslated } from "@/lib/translation/shown-language";
@@ -108,6 +109,7 @@ export default async function PrayerDetailPage({ params }: Props) {
       ) : (
         <PrayerText text={body} headingLevel={2} />
       )}
+      <SourcesLink id={prayer.id} title={shown.title} t={(await getTranslator()).t} />
     </article>
   );
 }

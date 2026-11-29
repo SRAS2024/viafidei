@@ -14,7 +14,7 @@ export type FooterLink = {
 export const FOOTER_LINKS: readonly FooterLink[] = [
   { key: "give", labelKey: "footer.link.give", href: "/give" },
   { key: "support", labelKey: "footer.link.support", href: "/support" },
-  { key: "sources", labelKey: "footer.link.sources", href: null },
+  { key: "sources", labelKey: "footer.link.sources", href: "/sources" },
   { key: "privacy", labelKey: "footer.link.privacy", href: "/privacy" },
 ];
 

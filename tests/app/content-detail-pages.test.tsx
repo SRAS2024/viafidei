@@ -783,8 +783,11 @@ describe("the other content types keep their content and drop the filler", () =>
       "Approved status",
       "France, 1858",
     );
-    // A title that resolves to nothing leaves no fact, and nothing here is a link.
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    // A title that resolves to nothing leaves no fact, and nothing here is a link but
+    // the one small link to the page's sources at its end (owner's item 8).
+    expect(
+      screen.queryAllByRole("link").map((l) => l.getAttribute("aria-label") ?? l.textContent),
+    ).toEqual(["Sources for Our Lady of Lourdes"]);
   });
 
   it("apparition: names are plain lines, and only a real link looks like one", async () => {
