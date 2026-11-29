@@ -1,0 +1,186 @@
+/**
+ * The Via Fidei Agreement on the website: a member who has not accepted the current
+ * version meets the acceptance screen once at sign-in, and the screen's form records it.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const authenticateMock = vi.fn();
+const sessionSaveMock = vi.fn().mockResolvedValue(undefined);
+
+const requireUserMock = vi.fn();
+vi.mock("@/lib/auth", () => ({
+  requireUser: (...args: unknown[]) => requireUserMock(...args),
+  authenticate: (...args: unknown[]) => authenticateMock(...args),
+  loginSchema: {
+    safeParse: (v: { email: string; password: string }) =>
+      typeof v.email === "string" && v.email.includes("@") && v.password
+        ? { success: true, data: v }
+        : { success: false },
+  },
+  getSession: vi.fn().mockResolvedValue({ save: sessionSaveMock }),
+}));
+// The per-account wrong-password gate has its own tests (tests/auth/login-guard.test.ts).
+vi.mock("@/lib/auth/login-guard", () => ({
+  signInGate: vi.fn().mockResolvedValue({ open: true }),
+  recordSignInFailure: vi.fn().mockResolvedValue(undefined),
+  recordSignInSuccess: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/security/rate-limit", () => ({
+  rateLimit: vi.fn().mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 }),
+  RATE_POLICIES: {
+    login: { max: 50, windowMs: 900_000 },
+    loginAccount: { max: 50, windowMs: 900_000 },
+  },
+  privateKeyPart: (value: string) => value,
+}));
+vi.mock("@/lib/auth/web-session", () => ({
+  createWebSession: vi.fn().mockResolvedValue("vfw_test"),
+}));
+vi.mock("@/lib/security/security-events", () => ({
+  reportSecurityBreach: vi.fn().mockResolvedValue(undefined),
+  reportSuspiciousActivity: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/data/profile", () => ({
+  getProfileForUser: vi.fn().mockResolvedValue(null),
+}));
+const agreementStatusFor = vi.fn();
+const recordAgreementAcceptance = vi.fn();
+vi.mock("@/lib/legal/acceptance", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/legal/acceptance")>();
+  return {
+    ...actual,
+    agreementStatusFor: (...a: unknown[]) => agreementStatusFor(...a),
+    prepareAgreementAcceptance: async () => undefined,
+    recordAgreementAcceptance: (...a: unknown[]) => recordAgreementAcceptance(...a),
+  };
+});
+vi.mock("@/lib/i18n/server", () => ({ getLocale: async () => "es" }));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn().mockResolvedValue({ set: vi.fn(), delete: vi.fn() }),
+}));
+
+import type { NextRequest } from "next/server";
+
+async function login(next: string): Promise<string> {
+  const { POST } = await import("@/app/api/auth/login/route");
+  const base = new Request("http://localhost/api/auth/login", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      "x-forwarded-for": "203.0.113.50",
+    },
+    body: new URLSearchParams({ email: "user@example.com", password: "correct", next }).toString(),
+  });
+  const req = Object.assign(base, {
+    cookies: { get: () => undefined },
+  }) as unknown as NextRequest;
+  const res = await POST(req);
+  return res.headers.get("location") ?? "";
+}
+
+beforeEach(() => {
+  authenticateMock.mockReset().mockResolvedValue({
+    id: "u1",
+    email: "user@example.com",
+    firstName: "Test",
+    lastName: "User",
+    language: "en",
+  });
+});
+
+import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+
+function accept(fields: Record<string, string>, headers: Record<string, string> = {}) {
+  return import("@/app/api/account/agreement/route").then(({ POST }) =>
+    POST(
+      new Request("http://localhost/api/account/agreement", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-forwarded-for": "203.0.113.50",
+          ...headers,
+        },
+        body: new URLSearchParams(fields).toString(),
+      }) as unknown as NextRequest,
+    ),
+  );
+}
+
+const CURRENT = {
+  agreementVersion: AGREEMENT_VERSION,
+  agreementSha256: englishAgreement().sha256,
+  agreement: "on",
+  faithConsent: "on",
+  next: "/prayers/hail-mary",
+};
+
+beforeEach(() => {
+  agreementStatusFor.mockReset();
+  recordAgreementAcceptance.mockReset().mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+  requireUserMock.mockReset().mockResolvedValue({ id: "u1" });
+});
+
+describe("sign-in meets the Agreement once", () => {
+  it("sends a member without an acceptance to the screen, then on to where they were going", async () => {
+    agreementStatusFor.mockResolvedValue({ required: true });
+    const location = await login("/prayers/hail-mary");
+    expect(location).toContain("/agreement/accept?next=%2Fprayers%2Fhail-mary");
+    expect(agreementStatusFor).toHaveBeenCalledWith("u1", "web");
+  });
+
+  it("goes straight on for a member who has accepted", async () => {
+    agreementStatusFor.mockResolvedValue({ required: false });
+    expect(await login("/prayers/hail-mary")).toMatch(/\/prayers\/hail-mary$/);
+  });
+
+  it("never blocks sign-in when the records cannot be read", async () => {
+    agreementStatusFor.mockRejectedValue(new Error("db down"));
+    expect(await login("/profile")).toMatch(/\/profile$/);
+  });
+});
+
+describe("POST /api/account/agreement", () => {
+  it("records a website acceptance in the screen's language and goes on", async () => {
+    const res = await accept(CURRENT);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toMatch(/\/prayers\/hail-mary$/);
+    expect(recordAgreementAcceptance.mock.calls[0]![0]).toMatchObject({
+      userId: "u1",
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      locale: "es",
+      consents: { agreement: true, faith: true },
+      method: "web-signin",
+      platform: "web",
+      ip: "203.0.113.50",
+    });
+  });
+
+  it("answers the screen's script in JSON", async () => {
+    const res = await accept(CURRENT, { accept: "application/json" });
+    expect(await res.json()).toEqual({ ok: true, next: "/prayers/hail-mary" });
+  });
+
+  it("sends a missing box or a stale version back to the screen", async () => {
+    const { recordAgreementAcceptance: real } =
+      await vi.importActual<typeof import("@/lib/legal/acceptance")>("@/lib/legal/acceptance");
+    recordAgreementAcceptance.mockImplementation((input) => real(input, {} as never));
+    const missing = await accept({ ...CURRENT, faithConsent: "" });
+    expect(missing.headers.get("location")).toContain("/agreement/accept?error=missing");
+    const stale = await accept(
+      { ...CURRENT, agreementSha256: "0".repeat(64) },
+      {
+        accept: "application/json",
+      },
+    );
+    expect(stale.status).toBe(409);
+  });
+
+  it("sends a signed-out visitor to log in first, and never leaves the site", async () => {
+    requireUserMock.mockResolvedValue(null);
+    const res = await accept({ ...CURRENT, next: "//evil.example" });
+    expect(res.headers.get("location")).toContain("/login?next=");
+    expect(res.headers.get("location")).not.toContain("evil.example");
+    expect(recordAgreementAcceptance).not.toHaveBeenCalled();
+  });
+});
