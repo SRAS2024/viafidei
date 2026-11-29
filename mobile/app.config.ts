@@ -159,7 +159,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-audio",
       { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: true },
     ],
-    ["expo-notifications", { enableBackgroundRemoteNotifications: false, sounds: [] }],
+    ["expo-notifications", { enableRemoteNotifications: false, sounds: [] }],
     [
       "expo-location",
       {
@@ -167,6 +167,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "Via Fidei uses your approximate location only while you use the app, to find parishes near you and to choose your region's liturgical calendar.",
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
         motionUsagePermission:
           "Via Fidei does not use motion and fitness data and never asks for it.",
         isIosBackgroundLocationEnabled: false,
