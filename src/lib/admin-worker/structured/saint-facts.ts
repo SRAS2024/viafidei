@@ -447,6 +447,15 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // Michał Kozal, auxiliary bishop of Włocławek, martyr of Dachau: beatified by Saint John
   // Paul II in 1987; not canonized. He was live as "Saint" (migration 0144).
   ["Q936256", "beatified"],
+  // Maria Domenica Mantovani, co-founder of the Little Sisters of the Holy Family:
+  // beatified by Saint John Paul II on 27 April 2003 and canonized by Pope Francis on
+  // 15 May 2022 (press.vatican.va bulletin of that day; causesanti.va). She was live as
+  // "Blessed" (migration 0146).
+  ["Q3847250", "canonized"],
+  // Maria Helena Stollenwerk, co-founder of the Missionary Sisters Servants of the Holy
+  // Spirit: beatified by Saint John Paul II on 7 May 1995 (causesanti.va); not canonized.
+  // She was live as "Saint" (migration 0146).
+  ["Q71103", "beatified"],
 ]);
 
 /**

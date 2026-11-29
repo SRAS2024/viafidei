@@ -17,6 +17,30 @@ const raw = readFileSync(
 );
 const sql = raw.replace(/^--[^\n]*$/gm, "");
 
+describe("migration 0146_saint_mantovani_and_blessed_stollenwerk", () => {
+  const raw = readFileSync(
+    join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "0146_saint_mantovani_and_blessed_stollenwerk",
+      "migration.sql",
+    ),
+    "utf8",
+  );
+  const body = raw.replace(/^--[^\n]*$/gm, "");
+  it("sets each stage only while the old title is there, and the worker agrees", () => {
+    expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
+    expect(body).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
+    expect(body).toContain(`SET "title" = 'Saint Maria Domenica Mantovani'`);
+    expect(body).toContain(`AND content."title" = 'Blessed Maria Domenica Mantovani'`);
+    expect(body).toContain(`SET "title" = 'Blessed Helena Stollenwerk'`);
+    expect(body).toContain(`AND content."title" = 'Saint Helena Stollenwerk'`);
+    expect(STAGE_CORRECTIONS.get("Q3847250")).toBe("canonized");
+    expect(STAGE_CORRECTIONS.get("Q71103")).toBe("beatified");
+  });
+});
+
 describe("migration 0144_blessed_michal_kozal", () => {
   const raw = readFileSync(
     join(process.cwd(), "prisma", "migrations", "0144_blessed_michal_kozal", "migration.sql"),
