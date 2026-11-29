@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { saveItem, unsaveItem, type SavedKind } from "@/lib/data/saved";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 // `id` is a PublishedContent slug, and parish slugs are long: the worker's
 // slugify caps them at 80 chars, and 29 of the 1,030 local parishes already
@@ -33,6 +34,10 @@ export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Pro
       userId: user.id,
     });
     if (!limit.ok) return jsonError("rate_limited");
+
+    // Saving keeps faith data, so it waits for the Agreement; removing never does.
+    const needsAgreement = await agreementWriteRefusal(req, user.id);
+    if (needsAgreement) return needsAgreement;
 
     const body = await readJsonBody(req);
     if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

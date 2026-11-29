@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { addChecklistItem } from "@/lib/data/goals";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const schema = z.object({ label: z.string().min(1).max(200) });
 
@@ -16,6 +17,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     userId: user.id,
   });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

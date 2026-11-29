@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { optimizeProfileImage } from "@/lib/media/image-optimizer";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 type Props = {
   initials: string;
@@ -88,6 +89,7 @@ export function ProfileAvatar({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ dataUrl: optimized.dataUrl }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (!res.ok) {
         if (res.status === 413) {
           setStatus({ kind: "error", message: merged.tooLarge });

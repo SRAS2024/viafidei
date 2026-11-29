@@ -19,6 +19,9 @@ vi.mock("@/lib/security/rate-limit", () => ({
   rateLimit: (...args: unknown[]) => rateLimitMock(...args),
   RATE_POLICIES: { userWrite: { windowMs: 60_000, max: 30 } },
 }));
+vi.mock("@/lib/legal/acceptance", () => ({
+  agreementStatusFor: async () => ({ required: false }),
+}));
 vi.mock("@/lib/data/journal", () => ({
   countJournalEntries: vi.fn(),
   listJournalEntries: vi.fn(),

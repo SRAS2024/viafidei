@@ -31,6 +31,8 @@ const saveLabels = {
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out. Your writing is still here.",
   logInNewTab: "Log in (opens a new tab)",
+  agreementNeeded: "Please accept the Agreement to keep using your account.",
+  acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
   rateLimited: "Too many saves. Your writing is still here.",
   saveFailed: "Could not save. Check your connection.",
   serverFailed: "Could not save, for a reason on our side.",

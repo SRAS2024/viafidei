@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { agreementAcceptPath } from "@/lib/legal/accept-path";
+import { isAgreementRequired } from "@/lib/legal/agreement-client";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX, formatJournalCount } from "./limits";
 
 export type JournalSaveLabels = {
@@ -9,6 +11,9 @@ export type JournalSaveLabels = {
   bodyTooLong: string;
   signedOut: string;
   logInNewTab: string;
+  /** Said when the save waits for the member to accept the current Agreement. */
+  agreementNeeded: string;
+  acceptNewTab: string;
   rateLimited: string;
   /** No answer came back, so the reader's connection is where to look. */
   saveFailed: string;
@@ -22,7 +27,12 @@ export type JournalSaveLabels = {
   locale: string;
 };
 
-export type JournalSaveFailure = "signed_out" | "rate_limited" | "server_error" | "no_answer";
+export type JournalSaveFailure =
+  | "signed_out"
+  | "agreement_required"
+  | "rate_limited"
+  | "server_error"
+  | "no_answer";
 
 export type JournalSendResult =
   | { failure: JournalSaveFailure; response?: undefined }
@@ -45,6 +55,7 @@ export async function sendJournalEntry(
     });
     if (response.ok) return { failure: null, response };
     if (response.status === 401) return { failure: "signed_out" };
+    if (await isAgreementRequired(response)) return { failure: "agreement_required" };
     if (response.status === 429) return { failure: "rate_limited" };
     return { failure: "server_error" };
   } catch {
@@ -108,7 +119,26 @@ export function JournalSaveAlert({
       </p>
     );
   }
-  const messages: Record<Exclude<JournalSaveFailure, "signed_out">, string> = {
+  if (failure === "agreement_required") {
+    // Also a new tab: the words stay in the form, and Save works once it is accepted.
+    return (
+      <p role="alert" className="vf-notice vf-notice-error">
+        {labels.agreementNeeded}{" "}
+        <a
+          href={agreementAcceptPath(logInNext)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="vf-link"
+        >
+          {labels.acceptNewTab}
+        </a>
+      </p>
+    );
+  }
+  const messages: Record<
+    Exclude<JournalSaveFailure, "signed_out" | "agreement_required">,
+    string
+  > = {
     rate_limited: labels.rateLimited,
     server_error: labels.serverFailed,
     no_answer: labels.saveFailed,

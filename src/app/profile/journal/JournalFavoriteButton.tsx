@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 type Props = {
   entryId: string;
@@ -33,6 +34,7 @@ export function JournalFavoriteButton({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ isFavorite: !fav }),
         });
+        if (await sendToAgreementIfRequired(res)) return;
         if (!res.ok) throw new Error("save failed");
         setFav((v) => !v);
       } catch {

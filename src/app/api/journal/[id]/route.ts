@@ -11,6 +11,7 @@ import {
   JOURNAL_TITLE_MAX,
   storableJournalText,
 } from "@/app/profile/journal/limits";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const patchSchema = z
   .object({
@@ -42,6 +43,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     userId: user.id,
   });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   const body = await readJsonBody(req, { limitBytes: JOURNAL_JSON_LIMIT_BYTES });
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

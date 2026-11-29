@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoginRequiredPopup } from "@/components/ui/LoginRequiredPopup";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 // One segment per /api/saved/* route. Each must have a matching
 // src/app/api/saved/<kind>/route.ts; see SAVEABLE_CONTENT.
@@ -83,6 +84,7 @@ export function SaveButton({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ id: entityId }),
         });
+        if (await sendToAgreementIfRequired(res)) return;
         if (!res.ok) throw new Error("save failed");
         setSaved(true);
       } catch {

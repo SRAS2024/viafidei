@@ -16,6 +16,8 @@ const labels = {
     bodyTooLong: "Entry is {count} of {max}.",
     signedOut: "Signed out.",
     logInNewTab: "Log in",
+    agreementNeeded: "Please accept the Agreement to keep using your account.",
+    acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
     rateLimited: "Too many saves.",
     saveFailed: "Check your connection.",
     serverFailed: "A problem on our side.",

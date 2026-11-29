@@ -243,6 +243,34 @@ describe("a signed-in tap on a parish Favorite", () => {
     fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save. Please try again.");
   });
+  it("opens the acceptance screen, then this page, when the Agreement is not accepted yet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ ok: false, error: "agreement_required" }, { status: 403 })),
+    );
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, pathname: "/parishes/x", search: "?a=1", hash: "", assign },
+    });
+    try {
+      render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={false} />);
+      fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+      await waitFor(() =>
+        expect(assign).toHaveBeenCalledWith(
+          `/agreement/accept?next=${encodeURIComponent("/parishes/x?a=1")}`,
+        ),
+      );
+      // Nothing was saved, so nothing claims it was.
+      expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+    }
+  });
 });
 
 describe("the Favorite control and its popup, in the reader's language", () => {

@@ -7,6 +7,7 @@ import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { setProfileAvatar, setProfileAvatarFromDataUrl } from "@/lib/data/profile";
 import { writeAudit } from "@/lib/audit";
 import { validateAvatarDataUrl, MAX_AVATAR_DATA_URL_BYTES } from "@/lib/media/avatar-data-url";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 /**
  * Two ways to set the avatar:
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest) {
     userId: user.id,
   });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   // The data URL path can carry a compressed image up to ~350 KB; the JSON
   // body limit needs headroom for the base64 envelope and field names.

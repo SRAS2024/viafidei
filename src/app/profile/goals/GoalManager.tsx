@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { readJournalDraft, type JournalSaveLabels } from "../journal/journal-save";
 import { GoalJournalPanel, goalDraftKey } from "./GoalJournalPanel";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 type ChecklistItem = {
   id: string;
@@ -103,6 +104,7 @@ function CreateForm({
           completed,
         }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (!res.ok) {
         setError("Failed to create goal.");
         return;
@@ -250,6 +252,7 @@ function GoalCard({
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (await sendToAgreementIfRequired(res)) return false;
     if (res.ok) {
       const data = await res.json();
       onUpdate({ ...data.goal, checklist: goal.checklist });
@@ -275,6 +278,7 @@ function GoalCard({
     setError(null);
     startTransition(async () => {
       const res = await fetch(`/api/goals/${goal.id}/complete`, { method: "POST" });
+      if (await sendToAgreementIfRequired(res)) return;
       if (res.ok) {
         const data = await res.json();
         onLeave("completed");
@@ -290,6 +294,7 @@ function GoalCard({
     setError(null);
     startTransition(async () => {
       const res = await fetch(`/api/goals/${goal.id}/archive`, { method: "POST" });
+      if (await sendToAgreementIfRequired(res)) return;
       if (res.ok) {
         const data = await res.json();
         onLeave("archived");
@@ -326,6 +331,7 @@ function GoalCard({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ isCompleted: next }),
         });
+        if (await sendToAgreementIfRequired(res)) return;
         if (!res.ok) throw new Error("save failed");
       } catch {
         onUpdate({ ...goal, checklist: withValue(item.isCompleted) });
@@ -345,6 +351,7 @@ function GoalCard({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ label: newItem.trim() }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (res.ok) {
         const data = await res.json();
         onUpdate({ ...goal, checklist: [...goal.checklist, data.item] });

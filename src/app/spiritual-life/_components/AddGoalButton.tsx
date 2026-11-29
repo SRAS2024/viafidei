@@ -9,6 +9,7 @@ import { useState } from "react";
 // page dies at hydration with "sqltag is unable to run in this browser
 // environment". Caught by the e2e smoke suite.
 import { LoginRequiredPopup } from "@/components/ui/LoginRequiredPopup";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 type Props = {
   isAuthed: boolean;
@@ -58,6 +59,7 @@ export function AddGoalButton({
           checklist: checklist.length > 0 ? checklist : undefined,
         }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (!res.ok) {
         setError("Could not create the goal. Please try again.");
         setBusy(false);

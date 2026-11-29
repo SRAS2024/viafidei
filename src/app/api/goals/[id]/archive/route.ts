@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk } from "@/lib/http";
 import { archiveGoal } from "@/lib/data/goals";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -13,6 +14,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     userId: user.id,
   });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   const result = await archiveGoal(user.id, id);
   if (!result.ok) {

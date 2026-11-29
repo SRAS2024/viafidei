@@ -83,6 +83,8 @@ export default async function GoalsPage() {
             bodyTooLong: t("profile.journal.bodyTooLong"),
             signedOut: t("profile.journal.signedOut"),
             logInNewTab: t("profile.journal.logInNewTab"),
+            agreementNeeded: t("agreement.interstitialLead"),
+            acceptNewTab: t("agreement.acceptNewTab"),
             rateLimited: t("profile.journal.rateLimited"),
             saveFailed: t("profile.journal.saveFailed"),
             serverFailed: t("profile.journal.serverFailed"),

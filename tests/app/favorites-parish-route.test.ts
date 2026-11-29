@@ -31,6 +31,9 @@ vi.mock("@/lib/security/rate-limit", () => ({
   rateLimit: async () => ({ ok: state.rateLimitOk }),
   RATE_POLICIES: { savedItem: { windowMs: 60_000, max: 60 } },
 }));
+vi.mock("@/lib/legal/acceptance", () => ({
+  agreementStatusFor: async () => ({ required: false }),
+}));
 vi.mock("@/lib/data/saved", () => ({ saveItem, unsaveItem, listSavedParishes }));
 
 import { NextRequest } from "next/server";

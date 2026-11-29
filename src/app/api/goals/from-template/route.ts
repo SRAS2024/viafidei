@@ -5,6 +5,7 @@ import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { createGoal } from "@/lib/data/goals";
 import { getGoalTemplate } from "@/lib/data/goal-templates";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const schema = z.object({
   templateSlug: z.string().min(1).max(120),
@@ -18,6 +19,8 @@ export async function POST(req: NextRequest) {
 
   const limit = await rateLimit(`goals:${user.id}`, RATE_POLICIES.goalWrite, { userId: user.id });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

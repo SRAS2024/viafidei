@@ -11,6 +11,7 @@ import {
 } from "@/lib/data/journal";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { logger } from "@/lib/observability";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 import {
   JOURNAL_BODY_MAX,
   JOURNAL_JSON_LIMIT_BYTES,
@@ -73,6 +74,11 @@ export async function POST(req: NextRequest) {
     if (isJsonRequest(req)) return jsonError("rate_limited");
     return redirectTo(req, NOT_SAVED);
   }
+
+  const needsAgreement = await agreementWriteRefusal(req, user.id, {
+    formPage: "/profile/journal",
+  });
+  if (needsAgreement) return needsAgreement;
 
   if (isJsonRequest(req)) {
     const body = await readJsonBody(req, { limitBytes: JOURNAL_JSON_LIMIT_BYTES });

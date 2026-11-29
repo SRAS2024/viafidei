@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
 type Tier = "SACRAMENT" | "SPIRITUAL" | "PERSONAL";
 
@@ -74,6 +75,7 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ tier, slug: preset.slug, title: preset.title }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (res.ok) setRecordedNote(`${preset.title}: ${labels.alreadyRecorded}`);
       else setError("Failed to save milestone.");
       router.refresh();
@@ -95,6 +97,7 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
           description: customDesc.trim() || null,
         }),
       });
+      if (await sendToAgreementIfRequired(res)) return;
       if (!res.ok) {
         setError("Failed to save milestone.");
         return;

@@ -5,6 +5,7 @@ import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { createGoal, completeGoal, listGoals } from "@/lib/data/goals";
 import type { GoalStatus } from "@prisma/client";
+import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const STATUS_VALUES: GoalStatus[] = ["ACTIVE", "COMPLETED", "OVERDUE", "ARCHIVED"];
 
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest) {
     userId: user.id,
   });
   if (!limit.ok) return jsonError("rate_limited");
+  const needsAgreement = await agreementWriteRefusal(req, user.id);
+  if (needsAgreement) return needsAgreement;
 
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

@@ -36,6 +36,7 @@ const en: Dict = {
     "Illegal use, such as hacking, bots, scraping or fraud, ends your access without warning.",
   "agreement.read": "Read the Via Fidei Agreement",
   "agreement.readNewTab": "Read the Via Fidei Agreement (opens in a new tab)",
+  "agreement.acceptNewTab": "Accept the Via Fidei Agreement (opens in a new tab)",
   "agreement.check.agreement":
     "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and I acknowledge its Privacy Policy.",
   "agreement.check.faith":
@@ -84,6 +85,7 @@ const es: Dict = {
     "El uso ilegal, como el hackeo, los bots, la extracción de datos o el fraude, pone fin a tu acceso sin aviso.",
   "agreement.read": "Leer el Acuerdo de Via Fidei",
   "agreement.readNewTab": "Leer el Acuerdo de Via Fidei (se abre en una pestaña nueva)",
+  "agreement.acceptNewTab": "Aceptar el Acuerdo de Via Fidei (se abre en una pestaña nueva)",
   "agreement.check.agreement":
     "Acepto el Acuerdo de Via Fidei, incluidos el acuerdo de arbitraje y la renuncia a demandas colectivas de la sección 21, y reconozco su Política de privacidad.",
   "agreement.check.faith":
@@ -132,6 +134,7 @@ const fr: Dict = {
     "Un usage illégal, comme le piratage, les robots, l’extraction de données ou la fraude, met fin à votre accès sans préavis.",
   "agreement.read": "Lire l’Accord Via Fidei",
   "agreement.readNewTab": "Lire l’Accord Via Fidei (s’ouvre dans un nouvel onglet)",
+  "agreement.acceptNewTab": "Accepter l’Accord Via Fidei (s’ouvre dans un nouvel onglet)",
   "agreement.check.agreement":
     "J’accepte l’Accord Via Fidei, y compris la convention d’arbitrage et la renonciation aux actions collectives de la section 21, et je prends acte de sa Politique de confidentialité.",
   "agreement.check.faith":
@@ -180,6 +183,7 @@ const it: Dict = {
     "Un uso illecito, come hacking, bot, estrazione di dati o frode, pone fine al tuo accesso senza preavviso.",
   "agreement.read": "Leggi l’Accordo Via Fidei",
   "agreement.readNewTab": "Leggi l’Accordo Via Fidei (si apre in una nuova scheda)",
+  "agreement.acceptNewTab": "Accetta l’Accordo Via Fidei (si apre in una nuova scheda)",
   "agreement.check.agreement":
     "Accetto l’Accordo Via Fidei, compresi l’accordo di arbitrato e la rinuncia alle azioni collettive della sezione 21, e prendo atto della sua Informativa sulla privacy.",
   "agreement.check.faith":
@@ -228,6 +232,7 @@ const de: Dict = {
     "Rechtswidrige Nutzung wie Hacking, Bots, Scraping oder Betrug beendet Ihren Zugang ohne Vorwarnung.",
   "agreement.read": "Via-Fidei-Vereinbarung lesen",
   "agreement.readNewTab": "Via-Fidei-Vereinbarung lesen (öffnet sich in einem neuen Tab)",
+  "agreement.acceptNewTab": "Via-Fidei-Vereinbarung annehmen (öffnet sich in einem neuen Tab)",
   "agreement.check.agreement":
     "Ich stimme der Via-Fidei-Vereinbarung zu, einschließlich der Schiedsvereinbarung und des Verzichts auf Sammelklagen in Abschnitt 21, und nehme ihre Datenschutzerklärung zur Kenntnis.",
   "agreement.check.faith":
@@ -277,6 +282,7 @@ const pt: Dict = {
     "O uso ilegal, como invasão, bots, raspagem de dados ou fraude, encerra seu acesso sem aviso.",
   "agreement.read": "Ler o Acordo Via Fidei",
   "agreement.readNewTab": "Ler o Acordo Via Fidei (abre em uma nova aba)",
+  "agreement.acceptNewTab": "Aceitar o Acordo Via Fidei (abre em uma nova aba)",
   "agreement.check.agreement":
     "Concordo com o Acordo Via Fidei, incluindo a convenção de arbitragem e a renúncia a ações coletivas da seção 21, e reconheço sua Política de Privacidade.",
   "agreement.check.faith":
@@ -323,6 +329,7 @@ const pl: Dict = {
     "Niezgodne z prawem użycie, takie jak włamania, boty, pobieranie danych lub oszustwo, kończy Twój dostęp bez ostrzeżenia.",
   "agreement.read": "Przeczytaj Umowę Via Fidei",
   "agreement.readNewTab": "Przeczytaj Umowę Via Fidei (otwiera się w nowej karcie)",
+  "agreement.acceptNewTab": "Zaakceptuj Umowę Via Fidei (otwiera się w nowej karcie)",
   "agreement.check.agreement":
     "Akceptuję Umowę Via Fidei, w tym zapis na sąd polubowny i zrzeczenie się pozwów zbiorowych z punktu 21, oraz przyjmuję do wiadomości jej Politykę prywatności.",
   "agreement.check.faith":
@@ -370,6 +377,7 @@ const la: Dict = {
     "Usus illicitus, ut irruptio, machinae automatae, extractio datorum aut fraus, aditum tuum sine monitione finit.",
   "agreement.read": "Lege Pactum Via Fidei",
   "agreement.readNewTab": "Lege Pactum Via Fidei (in nova tabula aperitur)",
+  "agreement.acceptNewTab": "Accipe Pactum Via Fidei (in nova tabula aperitur)",
   "agreement.check.agreement":
     "Pacto Via Fidei assentior, una cum pacto arbitrii et renuntiatione actionum collectivarum in sectione 21, et rationem eius secreti servandi agnosco.",
   "agreement.check.faith":
@@ -416,6 +424,7 @@ const tl: Dict = {
     "Ang ilegal na paggamit, gaya ng hacking, bot, scraping o pandaraya, ay nagtatapos sa iyong access nang walang babala.",
   "agreement.read": "Basahin ang Kasunduan ng Via Fidei",
   "agreement.readNewTab": "Basahin ang Kasunduan ng Via Fidei (bubukas sa bagong tab)",
+  "agreement.acceptNewTab": "Tanggapin ang Kasunduan ng Via Fidei (bubukas sa bagong tab)",
   "agreement.check.agreement":
     "Sumasang-ayon ako sa Kasunduan ng Via Fidei, kasama ang kasunduan sa arbitrasyon at ang pagsuko ng class action sa seksiyon 21, at kinikilala ko ang Patakaran nito sa Privacy.",
   "agreement.check.faith":
@@ -463,6 +472,7 @@ const vi: Dict = {
     "Sử dụng trái phép, như xâm nhập, dùng bot, thu thập dữ liệu tự động hoặc gian lận, sẽ chấm dứt quyền truy cập của bạn mà không báo trước.",
   "agreement.read": "Đọc Thỏa thuận Via Fidei",
   "agreement.readNewTab": "Đọc Thỏa thuận Via Fidei (mở trong thẻ mới)",
+  "agreement.acceptNewTab": "Chấp nhận Thỏa thuận Via Fidei (mở trong thẻ mới)",
   "agreement.check.agreement":
     "Tôi đồng ý với Thỏa thuận Via Fidei, bao gồm thỏa thuận trọng tài và việc từ bỏ khởi kiện tập thể ở mục 21, và tôi xác nhận Chính sách quyền riêng tư của thỏa thuận.",
   "agreement.check.faith":
@@ -510,6 +520,7 @@ const ko: Dict = {
     "해킹, 봇, 스크래핑, 사기 같은 불법 이용은 경고 없이 이용을 중단시킵니다.",
   "agreement.read": "Via Fidei 약관 읽기",
   "agreement.readNewTab": "Via Fidei 약관 읽기(새 탭에서 열림)",
+  "agreement.acceptNewTab": "Via Fidei 약관 동의하기(새 탭에서 열림)",
   "agreement.check.agreement":
     "제21조의 중재 합의와 집단소송 포기를 포함한 Via Fidei 약관에 동의하며, 그 개인정보 처리방침을 확인했습니다.",
   "agreement.check.faith":
@@ -553,6 +564,7 @@ const zh: Dict = {
     "黑客攻击、机器人、数据抓取或欺诈等非法使用将被立即终止访问，恕不另行通知。",
   "agreement.read": "阅读 Via Fidei 协议",
   "agreement.readNewTab": "阅读 Via Fidei 协议（在新标签页中打开）",
+  "agreement.acceptNewTab": "接受 Via Fidei 协议（在新标签页中打开）",
   "agreement.check.agreement":
     "我同意 Via Fidei 协议，包括第 21 条中的仲裁协议和集体诉讼弃权，并确认已知悉其隐私政策。",
   "agreement.check.faith":
