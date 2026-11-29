@@ -13,3 +13,6 @@ expo-env.d.ts
 *.mobileprovision
 .env*.local
 npm-debug.*
+
+# Signed store builds (tools/android-release.sh)
+/release/

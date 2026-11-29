@@ -59,3 +59,54 @@ describe("largest text sizes", () => {
     expect(MAX_SCALE.prayer).toBeUndefined();
   });
 });
+
+describe("release plumbing", () => {
+  it("the privacy manifest lists what sign-in and Support collect, none for tracking", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    const types = config.ios.privacyManifests.NSPrivacyCollectedDataTypes;
+    expect(
+      types.map((t: { NSPrivacyCollectedDataType: string }) => t.NSPrivacyCollectedDataType),
+    ).toEqual([
+      "NSPrivacyCollectedDataTypeName",
+      "NSPrivacyCollectedDataTypeEmailAddress",
+      "NSPrivacyCollectedDataTypeUserID",
+      "NSPrivacyCollectedDataTypeCustomerSupport",
+      "NSPrivacyCollectedDataTypeOtherUserContent",
+      "NSPrivacyCollectedDataTypeCoarseLocation",
+    ]);
+    expect(
+      types.every(
+        (t: { NSPrivacyCollectedDataTypeTracking: boolean }) =>
+          !t.NSPrivacyCollectedDataTypeTracking,
+      ),
+    ).toBe(true);
+    expect(config.plugins).toEqual(expect.arrayContaining(["./plugins/withAndroidReleaseSigning"]));
+  });
+
+  it("the signing plugin uses the upload key only when the environment names it", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { addReleaseSigning } = require("../plugins/withAndroidReleaseSigning");
+    const gradle = `signingConfigs {\n        debug {\n            storeFile file('debug.keystore')\n        }\n    }\n    buildTypes {\n        release {\n            signingConfig signingConfigs.debug\n        }\n    }`;
+    const out = addReleaseSigning(gradle);
+    expect(out).toContain("System.getenv('VF_UPLOAD_STORE_FILE')");
+    expect(out).toContain(
+      "signingConfig System.getenv('VF_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug",
+    );
+    expect(addReleaseSigning(out)).toBe(out);
+  });
+
+  it("the release check allows only the media-playback foreground service", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkManifest } = require("../tools/check-android-release");
+    expect(
+      checkManifest('<service android:foregroundServiceType="mediaPlayback"/>').problems,
+    ).toEqual([]);
+    expect(
+      checkManifest('<service android:foregroundServiceType="location"/>').problems,
+    ).toHaveLength(1);
+    expect(checkManifest('<activity android:screenOrientation="portrait"/>').problems).toHaveLength(
+      1,
+    );
+  });
+});

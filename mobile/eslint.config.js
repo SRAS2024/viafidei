@@ -16,4 +16,17 @@ module.exports = defineConfig([
     files: ["scripts/**", "tools/**", "**/*.config.js", "babel.config.js"],
     rules: { "no-console": "off" },
   },
+  {
+    // Config plugins and release tools run in Node (CommonJS).
+    files: ["plugins/**/*.js", "tools/**/*.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: {
+        __dirname: "readonly",
+        require: "readonly",
+        module: "writable",
+        process: "readonly",
+      },
+    },
+  },
 ]);

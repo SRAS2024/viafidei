@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Checks the Android release build (ported from Help's tools/check-android-release.js):
+// - the packaged manifest has no screen-orientation lock, no NFC permission, and no
+//   foreground-service type except mediaPlayback (expo-audio's background praying, which
+//   Play asks a declaration for: "Pray along keeps playing with the screen locked");
+// - its uses-permission entries are exactly tools/android-permissions.txt;
+// - R8 kept what libraries reach only by reflection or from C++ (from the mapping file).
+// Usage: node tools/check-android-release.js [--android <dir>] [--write-permissions]
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.join(__dirname, "..");
+const ALLOW_LIST = path.join(__dirname, "android-permissions.txt");
+const MANIFESTS = [
+  "app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml",
+  "app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml",
+];
+const MAPPING = "app/build/outputs/mapping/release/mapping.txt";
+const KEPT_CONSTRUCTORS = [
+  [
+    "expo.modules.kotlin.exception.JavaScriptEvaluateException",
+    "void <init>(java.lang.String,java.lang.String)",
+  ],
+  ["androidx.work.impl.WorkDatabase_Impl", "void <init>()"],
+];
+
+function checkManifest(xml) {
+  const problems = [];
+  const clean = xml.replace(/<!--[\s\S]*?-->/g, "");
+  if (/android:screenOrientation/.test(clean))
+    problems.push("an orientation lock (Play flags it on tablets and foldables)");
+  if (/android\.permission\.NFC\b/.test(clean)) problems.push("the NFC permission");
+  for (const m of clean.matchAll(/android:foregroundServiceType="([^"]*)"/g)) {
+    for (const type of m[1].split("|")) {
+      if (type !== "mediaPlayback")
+        problems.push(`a foreground-service type "${type}" (only mediaPlayback is declared)`);
+    }
+  }
+  const permissions = [
+    ...clean.matchAll(/<uses-permission(?:-sdk-23)?\s[^>]*android:name="([^"]+)"/g),
+  ].map((m) => m[1]);
+  return { problems, permissions: [...new Set(permissions)].sort() };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const androidDir = args.includes("--android")
+    ? args[args.indexOf("--android") + 1]
+    : path.join(ROOT, "android");
+  const manifest = MANIFESTS.map((m) => path.join(androidDir, m)).find((f) => fs.existsSync(f));
+  if (!manifest) {
+    console.error("No release manifest: build the release first.");
+    process.exit(1);
+  }
+  const { problems, permissions } = checkManifest(fs.readFileSync(manifest, "utf8"));
+  if (args.includes("--write-permissions")) {
+    fs.writeFileSync(ALLOW_LIST, permissions.join("\n") + "\n");
+    console.log(`Wrote ${permissions.length} permissions to ${path.relative(ROOT, ALLOW_LIST)}`);
+  } else {
+    const allowed = fs.existsSync(ALLOW_LIST)
+      ? fs
+          .readFileSync(ALLOW_LIST, "utf8")
+          .split("\n")
+          .map((l) => l.trim())
+          .filter((l) => l && !l.startsWith("#"))
+      : [];
+    for (const p of permissions) if (!allowed.includes(p)) problems.push(`a new permission ${p}`);
+    for (const p of allowed) if (!permissions.includes(p)) problems.push(`a lost permission ${p}`);
+  }
+  const mappingFile = path.join(androidDir, MAPPING);
+  if (fs.existsSync(mappingFile)) {
+    const mapping = fs.readFileSync(mappingFile, "utf8");
+    for (const [cls, member] of KEPT_CONSTRUCTORS) {
+      const escaped = cls.replace(/[.$]/g, (c) => `\\${c}`);
+      const block = mapping.match(
+        new RegExp(`^${escaped} -> [^\\n]*\\n((?:(?:[ \\t]+|#)[^\\n]*\\n)*)`, "m"),
+      );
+      if (!block) continue; // not in this app
+      if (!block[1].includes(member)) problems.push(`R8 dropped ${cls} ${member}`);
+    }
+  } else problems.push("no R8 mapping file (is minify on?)");
+  if (problems.length) {
+    console.error(`Android release check failed:\n- ${problems.join("\n- ")}`);
+    process.exit(1);
+  }
+  console.log(
+    `Android release check passed (${permissions.length} permissions, ${path.relative(ROOT, manifest)}).`,
+  );
+}
+
+if (require.main === module) main();
+module.exports = { checkManifest };

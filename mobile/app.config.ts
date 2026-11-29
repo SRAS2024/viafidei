@@ -116,7 +116,31 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"],
         },
       ],
-      NSPrivacyCollectedDataTypes: [],
+      // What sign-in, the account and Support collect (docs/legal/store-privacy-answers.md on the
+      // agreement lane): linked to the member, never tracking, only for the app's functions.
+      NSPrivacyCollectedDataTypes: [
+        ...(
+          [
+            "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeCustomerSupport",
+            "NSPrivacyCollectedDataTypeOtherUserContent",
+          ] as const
+        ).map((type) => ({
+          NSPrivacyCollectedDataType: type,
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        })),
+        // Near me and the calendar region: rounded to about 1 km on the phone, not linked.
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeCoarseLocation",
+          NSPrivacyCollectedDataTypeLinked: false,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+      ],
     },
   },
   android: {
@@ -184,6 +208,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-system-ui",
+    "./plugins/withAndroidReleaseSigning",
+    "./plugins/withAndroidReleaseOptimization",
+    "./plugins/withAndroidLargeScreens",
+    "./plugins/withoutUnusedAndroidServices",
     [
       "expo-splash-screen",
       {
