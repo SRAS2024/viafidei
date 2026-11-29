@@ -245,6 +245,7 @@ async function main() {
   );
 
   const sql: string[] = [];
+  const dataRows: unknown[] = [];
   const today = new Date().toISOString().slice(0, 10);
   for (const v of verdicts) {
     if (v.kind !== "matched") continue;
@@ -268,6 +269,21 @@ async function main() {
       contentType: "PARISH",
       title: v.row.title,
       fields: merged,
+    });
+    dataRows.push({
+      id: v.row.id,
+      slug: v.row.slug,
+      signals: v.signals,
+      expect: {
+        address: typeof v.row.payload.address === "string" ? v.row.payload.address : null,
+        postalCode: typeof v.row.payload.postalCode === "string" ? v.row.payload.postalCode : null,
+      },
+      set,
+      verifiedFields: confirmed,
+      addressKey: key,
+      subtitle,
+      sourceUrl: o.sourceUrl,
+      officialId: o.officialId,
     });
     sql.push(
       `-- ${v.row.slug} = ${o.sourceUrl} (${v.signals.join("+")})
@@ -301,6 +317,26 @@ VALUES ('psrc_' || md5(${q(SOURCE.key)}), ${q(SOURCE.key)}, 'US', ${q(SOURCE.jur
   ${q(SOURCE_NOTES)})
 ON CONFLICT ("key") DO NOTHING;`);
   writeFileSync(path.join(outDir!, `${sourceKey}-migration.sql`), sql.join("\n\n") + "\n");
+  // The data file the deploy-time loader applies (scripts/apply-parish-verifications.js).
+  // Commit it as prisma/data/parish-verifications/<country>/<key>.json.
+  const data = {
+    source: {
+      key: SOURCE.key,
+      countryCode: "US",
+      jurisdiction: SOURCE.jurisdiction,
+      kind: "diocese",
+      listUrl: SOURCE.listUrl,
+      termsUrl: SOURCE.termsUrl,
+      termsStatus: "ok",
+      robotsOk: true,
+      adapter: SOURCE.adapter,
+      notes: SOURCE_NOTES,
+      readOn: today,
+      recordCount: officials.length,
+    },
+    rows: dataRows,
+  };
+  writeFileSync(path.join(outDir!, `${sourceKey}.json`), JSON.stringify(data, null, 2) + "\n");
   console.log(JSON.stringify(summary));
 }
 

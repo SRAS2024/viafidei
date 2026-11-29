@@ -67,6 +67,10 @@ if ! node ./scripts/validate-db.js; then
   fail "database validation failed — refusing to start server"
 fi
 log "database validation OK"
+# Official parish verifications (owner item 10): committed data files, applied by a guarded,
+# idempotent loader that skips any row changed since it was read. It never fails the deploy.
+log "applying parish verifications..."
+node ./scripts/apply-parish-verifications.js || log "parish verifications skipped"
 
 # 4. Hand off. exec replaces this shell so Node owns PID 1 and receives signals.
 log "starting next.js standalone server on ${HOSTNAME:-0.0.0.0}:${PORT:-3000}"

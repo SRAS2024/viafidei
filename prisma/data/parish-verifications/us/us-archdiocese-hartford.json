@@ -1,0 +1,732 @@
+{
+  "source": {
+    "key": "us-archdiocese-hartford",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of Hartford",
+    "kind": "diocese",
+    "listUrl": "https://www.archdioceseofhartford.org/parishes/",
+    "termsUrl": "https://www.archdioceseofhartford.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/dpi-gis.ts",
+    "notes": "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 167
+  },
+  "rows": [
+    {
+      "id": "cmvwpspnwdqy3irm6724ob0vi",
+      "slug": "cathedral-of-saint-joseph-hartford",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "140 Farmington Avenue",
+        "postalCode": "06105-3708"
+      },
+      "set": {
+        "address": "140 Farmington Ave",
+        "postalCode": "06105",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 249-8431",
+        "email": "cathedralofstjoseph@aohct.org",
+        "website": "http://hartfordcathedral.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "140 ave farmington 06105 ct",
+      "subtitle": "Cathedral · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:15"
+    },
+    {
+      "id": "cmvwn92zb3jgbirm6xmep2wtf",
+      "slug": "holy-trinity-roman-catholic-church-hartford",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "41 Capitol Avenue",
+        "postalCode": "06106"
+      },
+      "set": {
+        "address": "53 Capitol Ave.",
+        "postalCode": "06106",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 246-4162",
+        "email": "holytrinity@aohct.org",
+        "website": "http://www.holytrinityhartford.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "53 ave capitol 06106 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:21"
+    },
+    {
+      "id": "cmvwpvue8e329irm652nbrwwm",
+      "slug": "our-lady-of-fatima-roman-catholic-church-waterbury",
+      "signals": [
+        "name",
+        "town",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "2071 Baldwin Street",
+        "postalCode": "06706"
+      },
+      "set": {
+        "address": "2071 Baldwin St.",
+        "postalCode": "06706",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 753-1424",
+        "email": "ourladyoffatimawaterbury@aohct.org",
+        "website": "http://waterburycc.wordpress.com/parishes/waterbury/our-lady-of-fatima/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "2071 baldwin st 06706 ct",
+      "subtitle": "Parish · Waterbury, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:106"
+    },
+    {
+      "id": "cmvwpw5dve4afirm68h7druo9",
+      "slug": "our-lady-of-mercy-roman-catholic-church-plainville",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "94;96 Broad Street",
+        "postalCode": "06062"
+      },
+      "set": {
+        "address": "94 Broad St.",
+        "postalCode": "06062",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 747-6825",
+        "email": "ourladyofmercy@aohct.org",
+        "website": "http://olmct.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "94 broad st 06062 ct",
+      "subtitle": "Parish · Plainville, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:43"
+    },
+    {
+      "id": "cmvwpuld3dy5nirm6unq7s58x",
+      "slug": "our-lady-of-sorrows-church-hartford",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "79 New Park Avenue",
+        "postalCode": "06106"
+      },
+      "set": {
+        "address": "79 New Park Ave",
+        "postalCode": "06106",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 233-4424",
+        "email": "ourladyofsorrows@aohct.org",
+        "website": "http://www.olsparishchurch.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "79 ave new park 06106 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:17"
+    },
+    {
+      "id": "cmvwpspctdqwtirm6o766ex7z",
+      "slug": "saint-cyril-and-saint-methodius-church-hartford",
+      "signals": [
+        "name",
+        "town",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "63 Popieluszko Court",
+        "postalCode": "06106"
+      },
+      "set": {
+        "address": "55 Charter Oak Ave.",
+        "postalCode": "06106",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 522-9157",
+        "email": "sscyrilandmethodius@aohct.org",
+        "website": "http://www.sscyrilmethodiushartford.org/en/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "55 ave charter oak 06106 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:22"
+    },
+    {
+      "id": "cmvwpstwxdrdvirm64vpkzugf",
+      "slug": "saint-anthony-roman-catholic-church-prospect",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "4 Union City Road",
+        "postalCode": "06712"
+      },
+      "set": {
+        "address": "4 Union City Rd.",
+        "postalCode": "06712",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 758-4056",
+        "email": "stanthonyprospect@aohct.org",
+        "website": "http://stanthonyprospect.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "4 city rd union 06712 ct",
+      "subtitle": "Parish · Prospect, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:107"
+    },
+    {
+      "id": "cmvwpqplgdiwoirm6lfv1w1qg",
+      "slug": "saint-augustine-church-hartford",
+      "signals": [
+        "name",
+        "town",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "8 Campfield Avenue",
+        "postalCode": "06114"
+      },
+      "set": {
+        "address": "10 Campfield Ave",
+        "postalCode": "06114",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 522-7128",
+        "email": "staugustine@aohct.org",
+        "website": "http://www.staugustinehtfd.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "10 ave campfield 06114 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:24"
+    },
+    {
+      "id": "cmvwpw2xxe40birm6uy4uppys",
+      "slug": "saint-dunstan-roman-catholic-church-glastonbury",
+      "signals": [
+        "name",
+        "town",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "1345 Manchester Road",
+        "postalCode": "06033"
+      },
+      "set": {
+        "address": "1345 Manchester Road",
+        "postalCode": "06033",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "860.633.3317",
+        "email": "stdunstan@aohct.org",
+        "website": "http://www.stdunstanparish.org"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "1345 manchester rd 06033 ct",
+      "subtitle": "Parish · Glastonbury, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:75"
+    },
+    {
+      "id": "cmvwpfh3wc9lfirm6378gsbyj",
+      "slug": "saint-francis-of-assisi-roman-catholic-church-naugatuck",
+      "signals": [
+        "name",
+        "town",
+        "place"
+      ],
+      "expect": {
+        "address": "294 Church Street",
+        "postalCode": "06770"
+      },
+      "set": {
+        "address": "318 Church St.",
+        "postalCode": "06770",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 729-4543",
+        "email": "stfrancisofassisinaugatuck@aohct.org",
+        "website": "http://www.stfrancisnaugatuck.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "318 church st 06770 ct",
+      "subtitle": "Parish · Naugatuck, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:111"
+    },
+    {
+      "id": "cmvwpcva6bz51irm63vav127f",
+      "slug": "saint-george-catholic-church-guilford",
+      "signals": [
+        "name",
+        "town",
+        "place"
+      ],
+      "expect": {
+        "address": "33 Whitfield Street",
+        "postalCode": "06437"
+      },
+      "set": {
+        "address": "33 Whitfield St.",
+        "postalCode": "06437",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 453-2788",
+        "email": "stgeorge@aohct.org",
+        "website": "http://www.stgeorgeguilford.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "33 st whitfield 06437 ct",
+      "subtitle": "Parish · Guilford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:157"
+    },
+    {
+      "id": "cmvwprqn3dn3oirm6foc4oync",
+      "slug": "saint-gregory-the-great-roman-catholic-church-bristol",
+      "signals": [
+        "name",
+        "town",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "235 Maltby Street",
+        "postalCode": "06010"
+      },
+      "set": {
+        "address": "235 Maltby St.",
+        "postalCode": "06010",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 589-2295",
+        "email": "stgregorythegreat@aohct.org",
+        "website": "http://smsgparish.org/stgregory/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "235 maltby st 06010 ct",
+      "subtitle": "Parish · Bristol, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:30"
+    },
+    {
+      "id": "cmvwlrzpd0fw0hsv0w97cmh5b",
+      "slug": "st-mary-church-of-st-john-bosco-parish-branford",
+      "signals": [
+        "name",
+        "town",
+        "place"
+      ],
+      "expect": {
+        "address": "731 Main Street",
+        "postalCode": "06405"
+      },
+      "set": {
+        "address": "731 Main St.",
+        "postalCode": "06405",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 488-1607",
+        "email": "stjohnbosco@aohct.org",
+        "website": "http://www.saintjohnboscobranford.org"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "731 main st 06405 ct",
+      "subtitle": "Parish · Branford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:155"
+    },
+    {
+      "id": "cmvwpcvddbz5eirm6al1we254",
+      "slug": "saint-john-fisher-marlborough",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "place"
+      ],
+      "expect": {
+        "address": "30 Jones Hollow Road",
+        "postalCode": "06447"
+      },
+      "set": {
+        "address": "30 Jones Hollow Rd.",
+        "postalCode": "06447",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 295-0001",
+        "email": "stjohnfisher@aohct.org",
+        "website": "http://stjfchurch.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "30 hollow jones rd 06447 ct",
+      "subtitle": "Parish · Marlborough, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:95"
+    },
+    {
+      "id": "cmvwpqjqtdi8yirm6pn3s4117",
+      "slug": "saint-justin-saint-michael-parish-hartford",
+      "signals": [
+        "name",
+        "town",
+        "place"
+      ],
+      "expect": {
+        "address": "250 Blue Hills Avenue",
+        "postalCode": "06112"
+      },
+      "set": {
+        "address": "230 Blue Hills Ave.",
+        "postalCode": "06112",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 246-6897",
+        "email": "stjustinstmichael@aohct.org",
+        "website": "http://stjustinstmichael.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "230 ave blue hills 06112 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:9"
+    },
+    {
+      "id": "cmvwogk8u8czwirm68svdj3wk",
+      "slug": "saint-margaret-roman-catholic-church-madison",
+      "signals": [
+        "name",
+        "town",
+        "place"
+      ],
+      "expect": {
+        "address": "24 Academy Street",
+        "postalCode": "06443"
+      },
+      "set": {
+        "address": "24 Academy St.",
+        "postalCode": "06443",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 245-7301",
+        "email": "stmargaret@aohct.org",
+        "website": "http://stmargaretchurch.com/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "24 academy st 06443 ct",
+      "subtitle": "Parish · Madison, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:159"
+    },
+    {
+      "id": "cmvwpw5dae4adirm69inuydhe",
+      "slug": "saint-matthew-roman-catholic-church-bristol",
+      "signals": [
+        "name",
+        "place"
+      ],
+      "expect": {
+        "address": "120 Church Avenue",
+        "postalCode": "06010"
+      },
+      "set": {
+        "address": "120 Church Ave.",
+        "postalCode": "06011",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 583-1833",
+        "email": "stmatthew@aohct.org",
+        "website": "http://www.stmatthewrcc.com"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "120 ave church 06011 ct",
+      "subtitle": "Parish · Bristol, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:41"
+    },
+    {
+      "id": "cmvwn904s3j4cirm6xbld9qfo",
+      "slug": "saint-patrick-saint-anthony-church-hartford",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "265 Church Street",
+        "postalCode": "06103"
+      },
+      "set": {
+        "address": "285 Church Street",
+        "postalCode": "06103",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "860-756-4034",
+        "email": "stpatrickstanthony@aohct.org",
+        "website": "https://spsact.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "285 church st 06103 ct",
+      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:171"
+    },
+    {
+      "id": "cmvwmj0gw0lzbirm686zjtelf",
+      "slug": "saint-patrick-catholic-church-canton",
+      "signals": [
+        "name",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "50 Church Street",
+        "postalCode": "06019"
+      },
+      "set": {
+        "address": "50 Church St.",
+        "postalCode": "06019",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 693-8727",
+        "email": "stpatrickcollinsville@aohct.org",
+        "website": "http://sp4c.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "50 church st 06019 ct",
+      "subtitle": "Parish · Canton, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:6"
+    },
+    {
+      "id": "cmvwp4i8sb1tgirm6cmihrrrn",
+      "slug": "saint-paul-roman-catholic-church-berlin",
+      "signals": [
+        "name",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "485 Alling Street",
+        "postalCode": "06037"
+      },
+      "set": {
+        "address": "485 Alling St.",
+        "postalCode": "06037",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 828-0331",
+        "email": "stpaul@aohct.org",
+        "website": "http://stpaulkensington.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "485 alling st 06037 ct",
+      "subtitle": "Parish · Berlin, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:60"
+    },
+    {
+      "id": "cmvwo113m6n7tirm6skk5pmh0",
+      "slug": "saint-rose-of-lima-roman-catholic-church-meriden",
+      "signals": [
+        "name",
+        "town",
+        "website",
+        "phone",
+        "place"
+      ],
+      "expect": {
+        "address": "35 Center Street",
+        "postalCode": "06450"
+      },
+      "set": {
+        "address": "35 Center St.",
+        "postalCode": "06450",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 235-1644",
+        "email": "stroseoflima@aohct.org",
+        "website": "http://www.strosemeriden.org/"
+      },
+      "verifiedFields": [
+        "address",
+        "postalCode",
+        "diocese",
+        "phone",
+        "email",
+        "website"
+      ],
+      "addressKey": "35 center st 06450 ct",
+      "subtitle": "Parish · Meriden, CT, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:87"
+    }
+  ]
+}
