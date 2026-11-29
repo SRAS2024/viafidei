@@ -270,4 +270,23 @@ export const pl: AppDict = {
   "hours.fullText": "Pełny zatwierdzony tekst",
   "time.hour": "Godzina",
   "time.minutes": "Minuty",
+  "downloads.lede":
+    "Strony i ich nagrania modlitw zapisane na tym telefonie, gotowe w trybie samolotowym.",
+  "downloads.empty":
+    "Nic jeszcze nie pobrano. Wybierz Pobierz offline przy modlitwie, przewodniku lub nowennie.",
+  "downloads.total": "Pobrano: {count}, łącznie {size}",
+  "downloads.withAudio": "Z nagraniem",
+  "downloads.audioPending": "Nagranie jest jeszcze przygotowywane",
+  "downloads.update": "Aktualizuj: {title}",
+  "downloads.remove": "Usuń: {title}",
+  "downloads.removed": "{title} usunięto z tego telefonu.",
+  "downloads.updated": "{title} jest aktualne.",
+  "downloads.failed": "Nie udało się pobrać: {title}. Sprawdź połączenie i spróbuj ponownie.",
+  "downloads.done": "{title} pobrano do użytku offline.",
+  "downloads.download": "Pobierz offline",
+  "downloads.downloadHint": "Zapisuje tę stronę i jej nagranie na tym telefonie.",
+  "downloads.saved": "Pobrano",
+  "downloads.savedHint": "Otwiera pobrane.",
+  "downloads.airplane":
+    "Pobrane strony otwierają się i odtwarzają w trybie samolotowym. Via Fidei sprawdza zmiany mniej więcej raz w tygodniu.",
 };

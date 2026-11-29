@@ -266,4 +266,23 @@ export const la: AppDict = {
   "hours.fullText": "Textus approbatus integer",
   "time.hour": "Hora",
   "time.minutes": "Minuta",
+  "downloads.lede":
+    "Paginae et earum soni orationis in hoc telephono servati, parati in modo aeroplani.",
+  "downloads.empty":
+    "Nihil adhuc depromptum. Elige Deprome ad usum sine conexu in oratione, duce aut novena.",
+  "downloads.total": "{count} deprompta, {size} omnino",
+  "downloads.withAudio": "Cum sono",
+  "downloads.audioPending": "Sonus adhuc paratur",
+  "downloads.update": "Renova {title}",
+  "downloads.remove": "Remove {title}",
+  "downloads.removed": "{title} ex hoc telephono remotum est.",
+  "downloads.updated": "{title} renovatum est.",
+  "downloads.failed": "{title} deprompi non potuit. Conexum inspice et iterum conare.",
+  "downloads.done": "{title} ad usum sine conexu depromptum est.",
+  "downloads.download": "Deprome ad usum sine conexu",
+  "downloads.downloadHint": "Hanc paginam et eius sonum in hoc telephono servat.",
+  "downloads.saved": "Depromptum",
+  "downloads.savedHint": "Deprompta tua aperit.",
+  "downloads.airplane":
+    "Paginae depromptae in modo aeroplani aperiuntur et orantur. Via Fidei mutationes semel fere in hebdomada quaerit.",
 };

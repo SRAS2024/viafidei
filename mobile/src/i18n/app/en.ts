@@ -266,6 +266,24 @@ export const en = {
   "hours.fullText": "The full approved text",
   "time.hour": "Hour",
   "time.minutes": "Minutes",
+  "downloads.lede": "Pages and their pray-along audio kept on this phone, ready in airplane mode.",
+  "downloads.empty":
+    "Nothing downloaded yet. Choose Download for offline on any prayer, guide or novena.",
+  "downloads.total": "{count} downloaded, {size} in all",
+  "downloads.withAudio": "With audio",
+  "downloads.audioPending": "Audio still being prepared",
+  "downloads.update": "Update {title}",
+  "downloads.remove": "Remove {title}",
+  "downloads.removed": "{title} was removed from this phone.",
+  "downloads.updated": "{title} is up to date.",
+  "downloads.failed": "{title} could not be downloaded. Check your connection and try again.",
+  "downloads.done": "{title} is downloaded for offline use.",
+  "downloads.download": "Download for offline",
+  "downloads.downloadHint": "Keeps this page and its pray-along audio on this phone.",
+  "downloads.saved": "Downloaded",
+  "downloads.savedHint": "Opens your downloads.",
+  "downloads.airplane":
+    "Downloaded pages open and pray along in airplane mode. Via Fidei looks for changes about once a week.",
 } as const;
 
 export type AppKey = keyof typeof en;

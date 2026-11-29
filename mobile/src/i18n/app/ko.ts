@@ -260,4 +260,22 @@ export const ko: AppDict = {
   "hours.fullText": "승인된 전체 본문",
   "time.hour": "시",
   "time.minutes": "분",
+  "downloads.lede": "이 휴대폰에 저장된 페이지와 함께 기도 음성으로, 비행기 모드에서도 열립니다.",
+  "downloads.empty":
+    "아직 내려받은 항목이 없습니다. 기도, 안내, 9일기도에서 오프라인용 다운로드를 고르세요.",
+  "downloads.total": "{count}개 저장, 모두 {size}",
+  "downloads.withAudio": "음성 포함",
+  "downloads.audioPending": "음성 준비 중",
+  "downloads.update": "{title} 업데이트",
+  "downloads.remove": "{title} 삭제",
+  "downloads.removed": "{title}을(를) 이 휴대폰에서 삭제했습니다.",
+  "downloads.updated": "{title}이(가) 최신 상태입니다.",
+  "downloads.failed": "{title}을(를) 내려받지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "downloads.done": "{title}을(를) 오프라인용으로 내려받았습니다.",
+  "downloads.download": "오프라인용 다운로드",
+  "downloads.downloadHint": "이 페이지와 함께 기도 음성을 이 휴대폰에 저장합니다.",
+  "downloads.saved": "다운로드됨",
+  "downloads.savedHint": "다운로드 목록을 엽니다.",
+  "downloads.airplane":
+    "내려받은 페이지는 비행기 모드에서도 열리고 함께 기도할 수 있습니다. Via Fidei는 약 일주일에 한 번 변경 사항을 확인합니다.",
 };

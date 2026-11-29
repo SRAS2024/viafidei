@@ -269,4 +269,23 @@ export const it: AppDict = {
   "hours.fullText": "Il testo approvato completo",
   "time.hour": "Ora",
   "time.minutes": "Minuti",
+  "downloads.lede":
+    "Pagine e il loro audio di preghiera salvati su questo telefono, pronti in modalità aereo.",
+  "downloads.empty":
+    "Ancora nessun download. Scegli Scarica per offline su una preghiera, una guida o una novena.",
+  "downloads.total": "{count} scaricati, {size} in tutto",
+  "downloads.withAudio": "Con audio",
+  "downloads.audioPending": "Audio ancora in preparazione",
+  "downloads.update": "Aggiorna {title}",
+  "downloads.remove": "Rimuovi {title}",
+  "downloads.removed": "{title} è stato rimosso da questo telefono.",
+  "downloads.updated": "{title} è aggiornato.",
+  "downloads.failed": "Impossibile scaricare {title}. Controlla la connessione e riprova.",
+  "downloads.done": "{title} è scaricato per l'uso offline.",
+  "downloads.download": "Scarica per offline",
+  "downloads.downloadHint": "Salva questa pagina e il suo audio su questo telefono.",
+  "downloads.saved": "Scaricato",
+  "downloads.savedHint": "Apre i tuoi download.",
+  "downloads.airplane":
+    "Le pagine scaricate si aprono e si pregano in modalità aereo. Via Fidei cerca modifiche circa una volta a settimana.",
 };

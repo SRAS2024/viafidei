@@ -4,6 +4,7 @@ import { Share, View } from "react-native";
 import { announce } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { useT } from "@/i18n";
+import { downloadItem, useDownloads } from "@/offline/downloads";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
@@ -30,6 +31,9 @@ export function ItemActions({
   const t = useT();
   const router = useRouter();
   const { colors, minTarget } = useTheme();
+  const key = `${item.type}:${item.slug}`;
+  const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
+  const working = useDownloads((s) => s.busy.includes(key));
   const fav = useIsFavorite(item.type, item.slug);
   const toggle = useFavorites((s) => s.toggle);
   const link = shareUrl(url, path);
@@ -53,6 +57,25 @@ export function ItemActions({
               `/reminders/edit?type=prayer&slug=${encodeURIComponent(item.slug)}&title=${encodeURIComponent(item.title.slice(0, 200))}`,
             )
           }
+        />
+      ) : null}
+      {item.type !== "parish" ? (
+        <Button
+          variant="secondary"
+          label={downloaded ? t("downloads.saved") : t("downloads.download")}
+          hint={downloaded ? t("downloads.savedHint") : t("downloads.downloadHint")}
+          busy={working}
+          testID="download"
+          onPress={() => {
+            if (downloaded) {
+              router.push("/downloads");
+              return;
+            }
+            void downloadItem({ type: item.type, slug: item.slug, title: item.title }).then(
+              () => announce(t("downloads.done", { title: item.title })),
+              () => announce(t("downloads.failed", { title: item.title })),
+            );
+          }}
         />
       ) : null}
       <Focusable

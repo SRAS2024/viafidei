@@ -271,4 +271,22 @@ export const fr: AppDict = {
   "hours.fullText": "Le texte approuvé complet",
   "time.hour": "Heure",
   "time.minutes": "Minutes",
+  "downloads.lede": "Pages et leur audio de prière gardés sur ce téléphone, prêts en mode avion.",
+  "downloads.empty":
+    "Rien de téléchargé. Choisissez Télécharger hors ligne sur une prière, un guide ou une neuvaine.",
+  "downloads.total": "{count} téléchargés, {size} au total",
+  "downloads.withAudio": "Avec l'audio",
+  "downloads.audioPending": "Audio encore en préparation",
+  "downloads.update": "Mettre à jour {title}",
+  "downloads.remove": "Retirer {title}",
+  "downloads.removed": "{title} a été retiré de ce téléphone.",
+  "downloads.updated": "{title} est à jour.",
+  "downloads.failed": "{title} n'a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
+  "downloads.done": "{title} est téléchargé pour une utilisation hors ligne.",
+  "downloads.download": "Télécharger hors ligne",
+  "downloads.downloadHint": "Garde cette page et son audio sur ce téléphone.",
+  "downloads.saved": "Téléchargé",
+  "downloads.savedHint": "Ouvre vos téléchargements.",
+  "downloads.airplane":
+    "Les pages téléchargées s'ouvrent et se prient en mode avion. Via Fidei cherche les changements environ une fois par semaine.",
 };

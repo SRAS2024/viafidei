@@ -271,4 +271,23 @@ export const tl: AppDict = {
   "hours.fullText": "Ang buong aprubadong teksto",
   "time.hour": "Oras",
   "time.minutes": "Minuto",
+  "downloads.lede":
+    "Mga pahina at ang audio ng pagdarasal na naka-save sa teleponong ito, handa kahit naka-airplane mode.",
+  "downloads.empty":
+    "Wala pang na-download. Piliin ang I-download para sa offline sa anumang dasal, gabay o nobena.",
+  "downloads.total": "{count} ang na-download, {size} lahat",
+  "downloads.withAudio": "May audio",
+  "downloads.audioPending": "Inihahanda pa ang audio",
+  "downloads.update": "I-update ang {title}",
+  "downloads.remove": "Alisin ang {title}",
+  "downloads.removed": "Inalis ang {title} sa teleponong ito.",
+  "downloads.updated": "Napapanahon ang {title}.",
+  "downloads.failed": "Hindi ma-download ang {title}. Suriin ang koneksyon at subukang muli.",
+  "downloads.done": "Na-download ang {title} para magamit offline.",
+  "downloads.download": "I-download para sa offline",
+  "downloads.downloadHint": "Itatago ang pahinang ito at ang audio nito sa teleponong ito.",
+  "downloads.saved": "Na-download",
+  "downloads.savedHint": "Bubuksan ang iyong mga download.",
+  "downloads.airplane":
+    "Nabubuksan at nadadasal ang mga na-download na pahina kahit naka-airplane mode. Sinusuri ng Via Fidei ang mga pagbabago halos minsan bawat linggo.",
 };

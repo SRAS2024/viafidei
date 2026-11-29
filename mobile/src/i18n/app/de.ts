@@ -273,4 +273,23 @@ export const de: AppDict = {
   "hours.fullText": "Der vollständige approbierte Text",
   "time.hour": "Stunde",
   "time.minutes": "Minuten",
+  "downloads.lede": "Seiten und ihr Gebetston auf diesem Telefon, bereit im Flugmodus.",
+  "downloads.empty":
+    "Noch nichts geladen. Wählen Sie bei einem Gebet, Leitfaden oder einer Novene Für offline laden.",
+  "downloads.total": "{count} geladen, insgesamt {size}",
+  "downloads.withAudio": "Mit Ton",
+  "downloads.audioPending": "Ton wird noch vorbereitet",
+  "downloads.update": "{title} aktualisieren",
+  "downloads.remove": "{title} entfernen",
+  "downloads.removed": "{title} wurde von diesem Telefon entfernt.",
+  "downloads.updated": "{title} ist aktuell.",
+  "downloads.failed":
+    "{title} konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+  "downloads.done": "{title} ist für offline geladen.",
+  "downloads.download": "Für offline laden",
+  "downloads.downloadHint": "Behält diese Seite und ihren Ton auf diesem Telefon.",
+  "downloads.saved": "Geladen",
+  "downloads.savedHint": "Öffnet Ihre Downloads.",
+  "downloads.airplane":
+    "Geladene Seiten öffnen sich und beten im Flugmodus mit. Via Fidei sucht etwa einmal pro Woche nach Änderungen.",
 };

@@ -268,4 +268,23 @@ export const vi: AppDict = {
   "hours.fullText": "Bản văn đầy đủ đã được phê chuẩn",
   "time.hour": "Giờ",
   "time.minutes": "Phút",
+  "downloads.lede":
+    "Các trang và âm thanh cầu nguyện được lưu trên điện thoại này, dùng được ở chế độ máy bay.",
+  "downloads.empty":
+    "Chưa tải gì. Hãy chọn Tải để dùng ngoại tuyến ở kinh, hướng dẫn hay tuần cửu nhật bất kỳ.",
+  "downloads.total": "Đã tải {count}, tổng {size}",
+  "downloads.withAudio": "Có âm thanh",
+  "downloads.audioPending": "Âm thanh đang được chuẩn bị",
+  "downloads.update": "Cập nhật {title}",
+  "downloads.remove": "Xóa {title}",
+  "downloads.removed": "Đã xóa {title} khỏi điện thoại này.",
+  "downloads.updated": "{title} đã được cập nhật.",
+  "downloads.failed": "Không tải được {title}. Hãy kiểm tra kết nối rồi thử lại.",
+  "downloads.done": "Đã tải {title} để dùng ngoại tuyến.",
+  "downloads.download": "Tải để dùng ngoại tuyến",
+  "downloads.downloadHint": "Lưu trang này và âm thanh của nó trên điện thoại.",
+  "downloads.saved": "Đã tải",
+  "downloads.savedHint": "Mở mục tải xuống.",
+  "downloads.airplane":
+    "Các trang đã tải mở và cầu nguyện được ở chế độ máy bay. Via Fidei kiểm tra thay đổi khoảng mỗi tuần một lần.",
 };

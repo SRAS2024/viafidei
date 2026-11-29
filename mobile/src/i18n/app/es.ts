@@ -270,4 +270,23 @@ export const es: AppDict = {
   "hours.fullText": "El texto aprobado completo",
   "time.hour": "Hora",
   "time.minutes": "Minutos",
+  "downloads.lede":
+    "Páginas y su audio para orar guardados en este teléfono, listos en modo avión.",
+  "downloads.empty":
+    "Aún no hay descargas. Elige Descargar sin conexión en cualquier oración, guía o novena.",
+  "downloads.total": "{count} descargados, {size} en total",
+  "downloads.withAudio": "Con audio",
+  "downloads.audioPending": "El audio aún se está preparando",
+  "downloads.update": "Actualizar {title}",
+  "downloads.remove": "Quitar {title}",
+  "downloads.removed": "{title} se quitó de este teléfono.",
+  "downloads.updated": "{title} está al día.",
+  "downloads.failed": "No se pudo descargar {title}. Revisa tu conexión e inténtalo de nuevo.",
+  "downloads.done": "{title} está descargado para usarlo sin conexión.",
+  "downloads.download": "Descargar sin conexión",
+  "downloads.downloadHint": "Guarda esta página y su audio en este teléfono.",
+  "downloads.saved": "Descargado",
+  "downloads.savedHint": "Abre tus descargas.",
+  "downloads.airplane":
+    "Las páginas descargadas se abren y se oran en modo avión. Via Fidei busca cambios una vez por semana.",
 };
