@@ -1,0 +1,197 @@
+import { ApiClient, buildQuery, parseRetryAfter, type FetchLike } from "@/api/client";
+import { MemoryCache } from "@/api/cache";
+import { ApiError } from "@/api/errors";
+
+type Call = { url: string; init?: RequestInit };
+
+function response(
+  status: number,
+  body: unknown = null,
+  headers: Record<string, string> = {},
+): Response {
+  return new Response(body === null ? null : JSON.stringify(body), { status, headers });
+}
+
+function setup(
+  replies: (Response | Error)[],
+  extra: Partial<ConstructorParameters<typeof ApiClient>[0]> = {},
+) {
+  const calls: Call[] = [];
+  const sleeps: number[] = [];
+  const fetch: FetchLike = async (url, init) => {
+    calls.push({ url, init });
+    const next = replies.shift();
+    if (!next) throw new Error("no more replies");
+    if (next instanceof Error) throw next;
+    return next;
+  };
+  const cache = new MemoryCache();
+  const client = new ApiClient({
+    baseUrl: () => "https://etviafidei.com/api/v1",
+    locale: () => "es",
+    fetch,
+    cache,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+    random: () => 0,
+    now: () => 1_000_000,
+    ...extra,
+  });
+  return { client, calls, sleeps, cache };
+}
+
+const headerOf = (c: Call, name: string) => (c.init?.headers as Record<string, string>)[name];
+
+it("sends the language, client headers, and a sorted query", async () => {
+  const { client, calls } = setup([response(200, { ok: 1 }, { ETag: '"a"' })], {
+    headers: () => ({ "X-Client": "viafidei-ios/1" }),
+  });
+  await client.get("/sections/prayers/items", { query: { pageSize: 50, filter: "marian", q: "" } });
+  expect(calls[0].url).toBe(
+    "https://etviafidei.com/api/v1/sections/prayers/items?filter=marian&lang=es&pageSize=50",
+  );
+  expect(headerOf(calls[0], "Accept-Language")).toBe("es");
+  expect(headerOf(calls[0], "X-Client")).toBe("viafidei-ios/1");
+});
+
+it("revalidates with the ETag and reuses the saved copy on 304", async () => {
+  const { client, calls } = setup([response(200, { v: 1 }, { ETag: '"v1"' }), response(304)]);
+  await client.get("/catalog");
+  const second = await client.get<{ v: number }>("/catalog");
+  expect(headerOf(calls[1], "If-None-Match")).toBe('"v1"');
+  expect(second).toEqual({ data: { v: 1 }, source: "revalidated", stale: false });
+});
+
+it("serves the saved copy, marked stale, when the network is gone", async () => {
+  const { client } = setup([
+    response(200, { v: 1 }),
+    new TypeError("Network request failed"),
+    new TypeError("x"),
+    new TypeError("x"),
+  ]);
+  await client.get("/items/prayer/hail-mary", { keep: true });
+  const res = await client.get<{ v: number }>("/items/prayer/hail-mary");
+  expect(res.source).toBe("cache");
+  expect(res.stale).toBe(true);
+  expect(res.data.v).toBe(1);
+});
+
+it("says offline when there is nothing saved and no network", async () => {
+  const { client, sleeps } = setup([new TypeError("x"), new TypeError("x"), new TypeError("x")]);
+  await expect(client.get("/today")).rejects.toMatchObject({ code: "offline" });
+  expect(sleeps).toEqual([500, 1000]);
+});
+
+it("waits for Retry-After on 429 and then succeeds", async () => {
+  const { client, sleeps } = setup([
+    response(429, { error: { code: "rate_limited", retryAfter: 2 } }, { "Retry-After": "2" }),
+    response(200, { ok: true }),
+  ]);
+  const res = await client.get<{ ok: boolean }>("/search", { query: { q: "rosary" } });
+  expect(sleeps).toEqual([2000]);
+  expect(res.data.ok).toBe(true);
+});
+
+it("does not wait out a long Retry-After: falls back to the saved copy, else reports the wait", async () => {
+  const { client } = setup([response(429, null, { "Retry-After": "120" })]);
+  const err = (await client.get("/search", { query: { q: "x" } }).catch((e) => e)) as ApiError;
+  expect(err.code).toBe("rate_limited");
+  expect(err.retryAfter).toBe(120);
+});
+
+it("backs off on 500 and recovers", async () => {
+  const { client, sleeps } = setup([response(500), response(502), response(200, { ok: 1 })]);
+  await client.get("/catalog");
+  expect(sleeps).toEqual([500, 1000]);
+});
+
+it("never retries a 404 and never serves a missing item from the cache", async () => {
+  const { client, calls } = setup([
+    response(200, { v: 1 }),
+    response(404, { error: { code: "not_found", message: "x" } }),
+  ]);
+  await client.get("/items/prayer/x", { keep: true });
+  await expect(client.get("/items/prayer/x")).rejects.toMatchObject({
+    code: "not_found",
+    status: 404,
+  });
+  expect(calls).toHaveLength(2);
+});
+
+it("drops the saved copy of a withdrawn item (410)", async () => {
+  const { client, cache } = setup([
+    response(200, { v: 1 }),
+    response(410, { error: { code: "withdrawn" } }),
+  ]);
+  await client.get("/items/saint/x", { keep: true });
+  expect(cache.size()).toBe(1);
+  await expect(client.get("/items/saint/x")).rejects.toMatchObject({ code: "withdrawn" });
+  expect(cache.size()).toBe(0);
+});
+
+describe("signed-in calls", () => {
+  it("send the bearer token and are never cached", async () => {
+    const { client, calls, cache } = setup([response(200, { user: { id: "u" } })], {
+      getAccessToken: async () => "vfa_token",
+    });
+    await client.get("/me", { auth: true });
+    expect(headerOf(calls[0], "Authorization")).toBe("Bearer vfa_token");
+    expect(cache.size()).toBe(0);
+  });
+
+  it("refresh once on 401, then retry", async () => {
+    let token = "old";
+    const refresh = jest.fn(async () => {
+      token = "new";
+      return true;
+    });
+    const { client, calls } = setup(
+      [
+        response(401, { error: { code: "unauthorized", reason: "invalid_token" } }),
+        response(200, { ok: 1 }),
+      ],
+      {
+        getAccessToken: async () => token,
+        refreshTokens: refresh,
+      },
+    );
+    await client.get("/me", { auth: true });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(headerOf(calls[1], "Authorization")).toBe("Bearer new");
+  });
+
+  it("give up after one refresh", async () => {
+    const { client } = setup([response(401), response(401)], {
+      getAccessToken: async () => "t",
+      refreshTokens: async () => true,
+    });
+    await expect(client.get("/me", { auth: true })).rejects.toMatchObject({ code: "unauthorized" });
+  });
+
+  it("fail fast without a token", async () => {
+    const { client, calls } = setup([]);
+    await expect(client.get("/me", { auth: true })).rejects.toMatchObject({
+      reason: "missing_token",
+    });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+it("send() posts JSON and maps errors to codes and reasons", async () => {
+  const { client, calls } = setup([
+    response(422, { error: { code: "unprocessable", reason: "weak_password" } }),
+  ]);
+  await expect(client.send("POST", "/auth/register", { email: "a@b.c" })).rejects.toMatchObject({
+    code: "unprocessable",
+    reason: "weak_password",
+  });
+  expect(calls[0].init?.method).toBe("POST");
+  expect(headerOf(calls[0], "Content-Type")).toBe("application/json");
+});
+
+it("helpers", () => {
+  expect(buildQuery({ b: 2, a: "x y", c: null })).toBe("?a=x%20y&b=2");
+  expect(parseRetryAfter("3", 0)).toBe(3000);
+  expect(parseRetryAfter(null, 0)).toBeNull();
+});
