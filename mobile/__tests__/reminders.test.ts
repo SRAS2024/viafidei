@@ -1,16 +1,20 @@
 import {
+  addDays,
+  at,
   biweeklyDates,
+  civil,
   MAX_PENDING,
   pathFor,
   planSchedule,
   readingsNeedRefresh,
   weekFrom,
+  type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
 import { cleanReminders, hourReminders } from "@/store/reminders";
 import { formatTime } from "@/components/TimeStepper";
 import { routeForIncoming } from "@/routes/links";
-import { zoneMoved } from "@/reminders/scheduler";
+import { askPermission, zoneMoved } from "@/reminders/scheduler";
 
 const base = (over: Partial<Reminder>): Reminder => ({
   id: "a",
@@ -128,5 +132,72 @@ describe("a new time zone", () => {
     expect(zoneMoved(null, "America/New_York")).toBe(false); // first schedule
     expect(zoneMoved("America/New_York", "America/New_York")).toBe(false);
     expect(zoneMoved("America/New_York", "Europe/Rome")).toBe(true);
+  });
+});
+
+describe("the Android channel", () => {
+  it("is created at DEFAULT importance in expo's numbering (3 would be MIN: silent and collapsed)", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Platform } = require("react-native") as typeof import("react-native");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const N = require("expo-notifications") as {
+      setNotificationChannelAsync: jest.Mock;
+      getPermissionsAsync: jest.Mock;
+    };
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    try {
+      N.setNotificationChannelAsync.mockClear();
+      N.getPermissionsAsync.mockResolvedValueOnce({ granted: false });
+      await askPermission();
+      expect(N.setNotificationChannelAsync).toHaveBeenCalledWith(
+        "reminders",
+        expect.objectContaining({ importance: 5 }),
+      );
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    }
+  });
+});
+
+describe("times are worked out in the phone's zone by name", () => {
+  // Hermes keeps the zone the app started in; a zone change must not leave 8:00 a.m. at the old zone's 8:00.
+  it("8:00 a.m. in another zone than the engine's own", () => {
+    expect(at("2026-11-29", 8, 0, "America/Los_Angeles").toISOString()).toBe(
+      "2026-11-29T16:00:00.000Z",
+    );
+    expect(at("2026-11-29", 8, 0, "America/Chicago").toISOString()).toBe(
+      "2026-11-29T14:00:00.000Z",
+    );
+    expect(at("2026-07-01", 8, 0, "Europe/Rome").toISOString()).toBe("2026-07-01T06:00:00.000Z");
+    // Across the March change in New York: 8:00 is EST the day before, EDT the day after.
+    expect(at("2026-03-07", 8, 0, "America/New_York").toISOString()).toBe(
+      "2026-03-07T13:00:00.000Z",
+    );
+    expect(at("2026-03-09", 8, 0, "America/New_York").toISOString()).toBe(
+      "2026-03-09T12:00:00.000Z",
+    );
+  });
+  it("the reading days follow the zone handed in", () => {
+    const now = new Date("2026-11-29T06:00:00Z");
+    const days = ["2026-11-29", "2026-11-30"].map((date) => ({ date }) as ReadingDay);
+    const plan = planSchedule([], { enabled: true, days }, now, "America/Los_Angeles");
+    expect(
+      plan.map((p) => (p.trigger.type === "date" ? new Date(p.trigger.at).toISOString() : "")),
+    ).toEqual(["2026-11-29T16:00:00.000Z", "2026-11-30T16:00:00.000Z"]);
+  });
+  it("civil dates and the week are calendar arithmetic", () => {
+    expect(civil(new Date("2026-11-29T03:00:00Z"), "America/Los_Angeles")).toBe("2026-11-28");
+    expect(civil(new Date("2026-11-29T03:00:00Z"), "Europe/Rome")).toBe("2026-11-29");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(weekFrom("2026-03-05")).toEqual([
+      "2026-03-05",
+      "2026-03-06",
+      "2026-03-07",
+      "2026-03-08",
+      "2026-03-09",
+      "2026-03-10",
+      "2026-03-11",
+    ]);
   });
 });

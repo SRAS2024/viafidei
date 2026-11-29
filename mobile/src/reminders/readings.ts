@@ -19,11 +19,11 @@ export async function refreshReadingsWeek(force = false): Promise<boolean> {
   const st = useReminders.getState();
   if (!st.readings.enabled) return false;
   const church = useSettings.getState().church;
-  const today = civil(new Date());
+  const tz = deviceTimeZone();
+  const today = civil(new Date(), tz);
   if (!force && st.readings.church === church && !readingsNeedRefresh(st.readings.days, today)) {
     return false;
   }
-  const tz = deviceTimeZone();
   const client = getApiClient();
   const dates = weekFrom(today);
   const days: ReadingDay[] = [];

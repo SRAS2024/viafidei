@@ -53,12 +53,13 @@ jest.mock("expo-notifications", () => ({
   useLastNotificationResponse: () => null,
   clearLastNotificationResponse: () => undefined,
   setNotificationHandler: () => undefined,
-  getPermissionsAsync: async () => ({ granted: true }),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
   requestPermissionsAsync: async () => ({ granted: true }),
   cancelAllScheduledNotificationsAsync: async () => undefined,
   scheduleNotificationAsync: jest.fn(async () => "id"),
-  setNotificationChannelAsync: async () => undefined,
+  setNotificationChannelAsync: jest.fn(async () => undefined),
   SchedulableTriggerInputTypes: { DAILY: "daily", WEEKLY: "weekly", DATE: "date" },
-  AndroidImportance: { DEFAULT: 3 },
+  // expo-notifications' own values (not Android's NotificationManager numbers).
+  AndroidImportance: { MIN: 3, LOW: 4, DEFAULT: 5, HIGH: 6 },
   IosAuthorizationStatus: { PROVISIONAL: 3 },
 }));

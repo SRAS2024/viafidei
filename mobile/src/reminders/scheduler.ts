@@ -88,7 +88,10 @@ async function ensureChannel(): Promise<void> {
   const locale = resolveLocale(useSettings.getState().locale, deviceLocaleTags()) ?? DEFAULT_LOCALE;
   await Notifications.setNotificationChannelAsync(CHANNEL, {
     name: translate(locale, "profile.reminders"),
-    importance: 3 as Notifications.AndroidImportance, // DEFAULT: sound, no heads-up
+    // expo's enum is not Android's numbers: AndroidImportance.DEFAULT is 5 (3 would be MIN, a silent,
+    // collapsed notification). DEFAULT: sound and a status bar icon, no heads-up.
+    // eslint-disable-next-line import/namespace -- exported at runtime through `export *` (build/index.js)
+    importance: Notifications.AndroidImportance.DEFAULT,
     sound: "default",
   });
 }
@@ -159,7 +162,8 @@ export function reschedule(): Promise<void> {
     do {
       again = false;
       const st = useReminders.getState();
-      const plan = planSchedule(st.items, st.readings, new Date());
+      // The zone by name, read now: the engine's own Date zone is the one the app started in.
+      const plan = planSchedule(st.items, st.readings, new Date(), deviceTimeZone());
       try {
         await Notifications.cancelAllScheduledNotificationsAsync();
         if (plan.length && (await permissionGranted())) {
