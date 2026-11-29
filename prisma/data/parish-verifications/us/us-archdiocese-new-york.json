@@ -1,0 +1,2999 @@
+{
+  "source": {
+    "key": "us-archdiocese-new-york",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of New York",
+    "kind": "diocese",
+    "listUrl": "https://www.archny.org/parish-finder/",
+    "termsUrl": "https://www.archny.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/pf-items.ts",
+    "notes": "robots.txt disallows only /cpresources/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 206
+  },
+  "rows": [
+    {
+      "id": "cmvwn16d62ne8irm6fz8wmo26",
+      "slug": "annunciation-church-catholic-church-city-of-yonkers",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "St Eleanoras Lane",
+        "postalCode": "10707"
+      },
+      "set": {
+        "address": "470 Westchester Avenue",
+        "postalCode": "10707",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-779-7345",
+        "website": "https://www.annunciation-fatima.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "470 ave westchester 10707 new york",
+      "subtitle": "Parish · City of Yonkers, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/annunciation-our-lady-of-fatima-annunciation-church",
+      "officialId": "us-archdiocese-new-york:4886"
+    },
+    {
+      "id": "cmts1k4xy0gj7jzzf79sg5jyr",
+      "slug": "church-of-the-annunciation-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "88 Convent Avenue",
+        "postalCode": "10027"
+      },
+      "set": {
+        "address": "88 Convent Avenue",
+        "postalCode": "10027",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-234-1919",
+        "website": "https://theannunciation.net"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "88 ave convent 10027 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/annunciation-church",
+      "officialId": "us-archdiocese-new-york:4330"
+    },
+    {
+      "id": "cmvwmokl818exirm6hvd7zzsx",
+      "slug": "blessed-sacrament-catholic-church-new-york-10310",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1091 Forest Avenue",
+        "postalCode": "10310"
+      },
+      "set": {
+        "address": "1091 Forest Avenue",
+        "postalCode": "10310",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-442-1581",
+        "website": "https://blessedsacramentchurchsi.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1091 ave forest 10310 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/blessed-sacrament-si",
+      "officialId": "us-archdiocese-new-york:1378"
+    },
+    {
+      "id": "cmts1skpm0j8ijzzfhqn294an",
+      "slug": "blessed-sacrament-church-catholic-church-new-rochelle",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "15 Shea Place",
+        "postalCode": "10801"
+      },
+      "set": {
+        "address": "15 Shea Place",
+        "postalCode": "10801",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-632-3700",
+        "website": "https://blessedsacramentnr.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "15 pl shea 10801 ny",
+      "subtitle": "Parish · New Rochelle, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/blessed-sacrament-westchester",
+      "officialId": "us-archdiocese-new-york:2052"
+    },
+    {
+      "id": "cmvwn0udd2m0zirm6j8c6n4zw",
+      "slug": "christ-the-king-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "740 North Broadway",
+        "postalCode": "10701"
+      },
+      "set": {
+        "address": "740 North Broadway",
+        "postalCode": "10701",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-7474",
+        "website": "https://ctkyonkers.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "740 broadway n 10701 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/christ-the-king-westchester",
+      "officialId": "us-archdiocese-new-york:4614"
+    },
+    {
+      "id": "cmts1ht2s0g7pjzzflei7uj0a",
+      "slug": "church-of-the-good-shepherd-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "4967 Broadway",
+        "postalCode": "10034"
+      },
+      "set": {
+        "address": "4967 Broadway",
+        "postalCode": "10034",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-567-1300",
+        "website": "https://goodshepherdnyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "4967 broadway 10034 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/good-shepherd-church",
+      "officialId": "us-archdiocese-new-york:3940"
+    },
+    {
+      "id": "cmts1rcv60j35jzzf48wmjtfi",
+      "slug": "holy-cross-catholic-church-new-york-10473",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "610 Soundview Avenue",
+        "postalCode": "10473"
+      },
+      "set": {
+        "address": "600 Soundview Avenue",
+        "postalCode": "10473",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-893-5550",
+        "website": "https://holycrossbronx.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "600 ave soundview 10473 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-cross-church",
+      "officialId": "us-archdiocese-new-york:4036"
+    },
+    {
+      "id": "cmvwoll2v8x5nirm6mj34oa45",
+      "slug": "holy-family-catholic-church-new-rochelle",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "83 Clove Road",
+        "postalCode": "10801"
+      },
+      "set": {
+        "address": "83 Clove Road",
+        "postalCode": "10801",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-632-0673",
+        "website": "https://www.holy-family-church.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "83 clove rd 10801 ny",
+      "subtitle": "Parish · New Rochelle, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-family-church-nr",
+      "officialId": "us-archdiocese-new-york:4808"
+    },
+    {
+      "id": "cmts1jj0x0gg7jzzf7okxaxp8",
+      "slug": "church-of-the-holy-innocents",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "126 West 37th Street",
+        "postalCode": "10018"
+      },
+      "set": {
+        "address": "128 West 37th Street",
+        "postalCode": "10018",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-279-5861",
+        "website": "https://shrineofholyinnocents.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "128 37th st w 10018 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-innocents-church",
+      "officialId": "us-archdiocese-new-york:3990"
+    },
+    {
+      "id": "cmvwobf447sgdirm67wzz3zwn",
+      "slug": "holy-name-of-jesus-catholic-church-valhalla",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "2 Broadway",
+        "postalCode": "10595"
+      },
+      "set": {
+        "address": "2 Broadway",
+        "postalCode": "10595",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-949-1422",
+        "website": "https://www.holynameofjesuschurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2 broadway 10595 ny",
+      "subtitle": "Parish · Valhalla, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-name-of-jesus-church-mp",
+      "officialId": "us-archdiocese-new-york:4662"
+    },
+    {
+      "id": "cmts1slxb0j8ojzzf0ptytene",
+      "slug": "holy-name-of-jesus-catholic-church-new-rochelle",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "70 Petersville Road",
+        "postalCode": "10801"
+      },
+      "set": {
+        "address": "70 Petersville Road",
+        "postalCode": "10801",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-636-4856",
+        "website": "https://hnjparish.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "70 petersville rd 10801 ny",
+      "subtitle": "Parish · New Rochelle, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-name-of-jesus-church-nr",
+      "officialId": "us-archdiocese-new-york:4572"
+    },
+    {
+      "id": "cmvwpcu25bz10irm6a7brum69",
+      "slug": "holy-name-of-jesus-catholic-church-otisville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "45 Highland Avenue",
+        "postalCode": "10963"
+      },
+      "set": {
+        "address": "45 Highland Avenue",
+        "postalCode": "10963",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-386-1320",
+        "website": "https://hnojotisville.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "45 ave highland 10963 ny",
+      "subtitle": "Parish · Otisville, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-name-of-jesus-church-otisville",
+      "officialId": "us-archdiocese-new-york:2684"
+    },
+    {
+      "id": "cmvwn6evj38ltirm6vwf9hbr8",
+      "slug": "holy-rosary-catholic-church-greenwood-lake",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "41 Windermere Avenue",
+        "postalCode": "10925"
+      },
+      "set": {
+        "address": "41 Windermere Avenue",
+        "postalCode": "10925",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-477-8378",
+        "website": "https://holyrosaryny.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "41 ave windermere 10925 ny",
+      "subtitle": "Parish · Greenwood Lake, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-rosary-church",
+      "officialId": "us-archdiocese-new-york:2128"
+    },
+    {
+      "id": "cmvwoa4dd7na8irm6g7dix0qi",
+      "slug": "holy-rosary-catholic-church-hawthorne",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "170 Bradhurst Avenue",
+        "postalCode": "10532"
+      },
+      "set": {
+        "address": "170 Bradhurst Avenue",
+        "postalCode": "10532",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-769-0030",
+        "website": "https://holyrosaryhawthorne.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "170 ave bradhurst 10532 ny",
+      "subtitle": "Parish · Hawthorne, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-rosary-church-wc",
+      "officialId": "us-archdiocese-new-york:4186"
+    },
+    {
+      "id": "cmvwnugg25x0zirm6kobmxsjg",
+      "slug": "holy-rosary-catholic-church-new-york-10305",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "Jerome Avenue",
+        "postalCode": "10305"
+      },
+      "set": {
+        "address": "80 Jerome Avenue",
+        "postalCode": "10305",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-448-6819",
+        "website": "https://www.hrosarychurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "80 ave jerome 10305 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-rosary-church-si",
+      "officialId": "us-archdiocese-new-york:3262"
+    },
+    {
+      "id": "cmvwo0y476mvjirm6djkwle2p",
+      "slug": "church-of-the-holy-spirit-cortlandt-manor",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "1969 Crompond Road",
+        "postalCode": "10567"
+      },
+      "set": {
+        "address": "1969 Crompond Road",
+        "postalCode": "10567",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-737-2316",
+        "website": "https://holyspirit-cortlandtmanor.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1969 crompond rd 10567 ny",
+      "subtitle": "Parish · Cortlandt Manor, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-spirit-church-wc",
+      "officialId": "us-archdiocese-new-york:3344"
+    },
+    {
+      "id": "cmts1jxxf0gi7jzzf7qx9wmlz",
+      "slug": "holy-trinity-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "209 West 82nd Street",
+        "postalCode": "10024"
+      },
+      "set": {
+        "address": "213 West 82nd Street",
+        "postalCode": "10024",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-787-0634",
+        "website": "https://htcny.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "213 82nd st w 10024 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-trinity-church-uws",
+      "officialId": "us-archdiocese-new-york:2112"
+    },
+    {
+      "id": "cmvwn6exy38m3irm618cc4s6b",
+      "slug": "immaculate-conception-catholic-church-amenia",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "3 Church Street",
+        "postalCode": "12501"
+      },
+      "set": {
+        "address": "3 Church Street",
+        "postalCode": "12501",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-373-8193",
+        "website": "https://icsaamenia.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3 church st 12501 ny",
+      "subtitle": "Parish · Amenia, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-st-anthony-icc",
+      "officialId": "us-archdiocese-new-york:2652"
+    },
+    {
+      "id": "cmvwp19araoyjirm6iudg40kr",
+      "slug": "saint-anthony-catholic-church-pine-plains",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "68 Poplar Avenue",
+        "postalCode": "12567"
+      },
+      "set": {
+        "address": "2890 West Church Street",
+        "postalCode": "12567",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-373-8193",
+        "website": "https://stanthonypineplains.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2890 church st w 12567 ny",
+      "subtitle": "Parish · Pine Plains, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-st-anthony-st-anthonys-mission",
+      "officialId": "us-archdiocese-new-york:2046"
+    },
+    {
+      "id": "cmvwpji6ccps0irm6344g5e36",
+      "slug": "immaculate-conception-catholic-church-irvington",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "16 North Broadway",
+        "postalCode": "10533"
+      },
+      "set": {
+        "address": "16 North Broadway",
+        "postalCode": "10533",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-591-7480",
+        "website": "https://iccirvington.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "16 broadway n 10533 ny",
+      "subtitle": "Parish · Irvington, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-church-irvington",
+      "officialId": "us-archdiocese-new-york:4270"
+    },
+    {
+      "id": "cmvwovihka1v4irm658k11i5e",
+      "slug": "immaculate-conception-catholic-church-kingston",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "465 Delaware Avenue",
+        "postalCode": "12401"
+      },
+      "set": {
+        "address": "467 Delaware Avenue",
+        "postalCode": "12401",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-331-0846",
+        "website": "https://www.immaculateconceptionkingston.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "467 ave delaware 12401 ny",
+      "subtitle": "Parish · Kingston, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-church-kingston",
+      "officialId": "us-archdiocese-new-york:4842"
+    },
+    {
+      "id": "cmvwmkqi20suqirm60vpx93r0",
+      "slug": "immaculate-conception-catholic-church-stony-point",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "26 John Street",
+        "postalCode": "10980"
+      },
+      "set": {
+        "address": "26 John Street",
+        "postalCode": "10980",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-786-2742",
+        "website": "https://immaculatesp.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "26 john st 10980 ny",
+      "subtitle": "Parish · Stony Point, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-church-stony-point",
+      "officialId": "us-archdiocese-new-york:3436"
+    },
+    {
+      "id": "cmts1qzxu0j1tjzzfe2eml6mr",
+      "slug": "church-of-the-immaculate-conception-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "750 East Gun Hill Road",
+        "postalCode": "10467"
+      },
+      "set": {
+        "address": "754 East Gun Hill Road",
+        "postalCode": "10467",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-653-2200",
+        "website": "https://iccbronx.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "754 e gun hill rd 10467 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/immaculate-conception-church-gunhillroad",
+      "officialId": "us-archdiocese-new-york:4130"
+    },
+    {
+      "id": "cmvwpswrxdrplirm66hzs2n5l",
+      "slug": "church-of-the-infant-saviour-pine-bush",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "22 Holland Avenue",
+        "postalCode": "12566"
+      },
+      "set": {
+        "address": "22 Holland Avenue",
+        "postalCode": "12566",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-744-2391",
+        "website": "https://infantsaviour.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "22 ave holland 12566 ny",
+      "subtitle": "Parish · Pine Bush, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/infant-saviour-church",
+      "officialId": "us-archdiocese-new-york:2592"
+    },
+    {
+      "id": "cmvwmmqz010zpirm6gbjfcoez",
+      "slug": "our-lady-help-of-christians-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "7396 Amboy Road",
+        "postalCode": "10307"
+      },
+      "set": {
+        "address": "7396 Amboy Road",
+        "postalCode": "10307",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-317-9772",
+        "website": "https://olhcparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "7396 amboy rd 10307 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-help-of-christians-church",
+      "officialId": "us-archdiocese-new-york:2902"
+    },
+    {
+      "id": "cmts1kn8p0glsjzzfb495ucl2",
+      "slug": "our-lady-of-angels-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "2860 Sedgwick Avenue",
+        "postalCode": "10468"
+      },
+      "set": {
+        "address": "2860 Sedgwick Avenue",
+        "postalCode": "10468",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-548-3005",
+        "website": "https://noblemaria.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2860 ave sedgwick 10468 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-of-angels-church",
+      "officialId": "us-archdiocese-new-york:1302"
+    },
+    {
+      "id": "cmvwprs5ddna2irm6dozid3yu",
+      "slug": "our-lady-of-fatima-catholic-church-wallkill",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "1250 Plattekill Turnpike",
+        "postalCode": "12589"
+      },
+      "set": {
+        "address": "1250 Plattekill Turnpike",
+        "postalCode": "12589",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-564-2925",
+        "website": "https://olfplattekill.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1250 plattekill turnpike 12589 ny",
+      "subtitle": "Parish · Wallkill, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-of-fatima-church",
+      "officialId": "us-archdiocese-new-york:1010"
+    },
+    {
+      "id": "cmts1jv1b0ghsjzzfuj2jgsyl",
+      "slug": "our-lady-of-good-counsel-catholic-church-new-york",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "232 East 90th Street",
+        "postalCode": "10128"
+      },
+      "set": {
+        "address": "230 East 90th Street",
+        "postalCode": "10128",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-289-1742",
+        "website": "https://olgcstm.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "230 90th e st 10128 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/ologc-stm-ologc",
+      "officialId": "us-archdiocese-new-york:4686"
+    },
+    {
+      "id": "cmts1jw8w0ghyjzzfgs14zdgz",
+      "slug": "church-of-saint-thomas-more-new-york",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "59 East 89th Street",
+        "postalCode": "10128"
+      },
+      "set": {
+        "address": "65 East 89th Street",
+        "postalCode": "10128",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-876-7718",
+        "website": "https://olgcstm.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "65 89th e st 10128 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/ologc-stm-stm",
+      "officialId": "us-archdiocese-new-york:103998"
+    },
+    {
+      "id": "cmvwoa2sx7n3mirm68jvyl247",
+      "slug": "our-lady-of-loretto-catholic-church-cold-spring",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "22 Fair Street",
+        "postalCode": "10516"
+      },
+      "set": {
+        "address": "24 Fair Street",
+        "postalCode": "10516",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-265-3718",
+        "website": "https://ladyofloretto.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "24 fair st 10516 ny",
+      "subtitle": "Parish · Cold Spring, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-of-loretto-church",
+      "officialId": "us-archdiocese-new-york:4630"
+    },
+    {
+      "id": "cmts1k4d80gj4jzzfx0o8ddow",
+      "slug": "our-lady-of-lourdes-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "465 West 142nd Street",
+        "postalCode": "10031"
+      },
+      "set": {
+        "address": "472 West 142nd Street",
+        "postalCode": "10031",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-862-4380",
+        "website": "https://www.lourdesnyc.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "142nd 472 st w 10031 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-of-lourdes-church",
+      "officialId": "us-archdiocese-new-york:4706"
+    },
+    {
+      "id": "cmvwmz5fp2f5rirm6i7wsn8nb",
+      "slug": "our-lady-of-mount-carmel-catholic-church-elmsford",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "59 East Main Street",
+        "postalCode": "10523"
+      },
+      "set": {
+        "address": "59 East Main Street",
+        "postalCode": "10523",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-592-6789",
+        "website": "https://olmcchurchelmsford.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "59 e main st 10523 ny",
+      "subtitle": "Parish · Elmsford, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/olmc-elmsford",
+      "officialId": "us-archdiocese-new-york:2452"
+    },
+    {
+      "id": "cmts1k0nl0gimjzzfnzyn7vc6",
+      "slug": "our-lady-of-mount-carmel-catholic-church",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "448 East 116th Street",
+        "postalCode": "10029"
+      },
+      "set": {
+        "address": "448 East 116th Street",
+        "postalCode": "10029",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-534-0681"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "116th 448 e st 10029 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/omlc-manhattan",
+      "officialId": "us-archdiocese-new-york:4688"
+    },
+    {
+      "id": "cmvwmpled1ckwirm60dr60xid",
+      "slug": "our-lady-of-mount-carmel-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "70 Park Hill Avenue",
+        "postalCode": "10701"
+      },
+      "set": {
+        "address": "70 Park Hill Avenue",
+        "postalCode": "10701",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-4766",
+        "website": "https://www.ourladyofmtcarmel.church"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "70 ave hill park 10701 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/omlc-yonkers",
+      "officialId": "us-archdiocese-new-york:4880"
+    },
+    {
+      "id": "cmts1rftj0j3hjzzffe729mcx",
+      "slug": "our-lady-of-the-assumption-catholic-church-new-york",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "3100 Roberts Avenue",
+        "postalCode": "10461"
+      },
+      "set": {
+        "address": "1634 Mahan Avenue",
+        "postalCode": "10461",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-824-5454",
+        "website": "https://www.olasmss.com/home"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1634 ave mahan 10461 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-lady-of-the-assumption-st-mary-star-of-the-sea-our-lady-of-the-assumption-church",
+      "officialId": "us-archdiocese-new-york:838"
+    },
+    {
+      "id": "cmts1kilo0gl4jzzfcm8cc7rf",
+      "slug": "our-saviour-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "Washington Avenue",
+        "postalCode": "10458"
+      },
+      "set": {
+        "address": "2317 Washington Avenue",
+        "postalCode": "10458",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-295-9600",
+        "website": "https://churchoursaviour.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2317 ave washington 10458 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/our-saviour-church",
+      "officialId": "us-archdiocese-new-york:2610"
+    },
+    {
+      "id": "cmvwn6i6t38znirm6bw0zhk0o",
+      "slug": "presentation-of-the-blessed-virgin-mary-catholic-church-port-ewen",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "209 Hoyt Street",
+        "postalCode": "12466"
+      },
+      "set": {
+        "address": "209 Hoyt Street",
+        "postalCode": "12466",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-331-0053",
+        "website": "https://pbvmc.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "209 hoyt st 12466 ny",
+      "subtitle": "Parish · Port Ewen, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/potbvm-sh-bvmc",
+      "officialId": "us-archdiocese-new-york:4602"
+    },
+    {
+      "id": "cmvwn0eob2k8zirm6ur9qbq6v",
+      "slug": "sacred-heart-catholic-church-esopus",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1055 Broadway",
+        "postalCode": "12429"
+      },
+      "set": {
+        "address": "1055 Broadway",
+        "postalCode": "12429",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-384-6828",
+        "website": "https://pbvmc.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1055 broadway 12429 ny",
+      "subtitle": "Parish · Esopus, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/potbvm-sh-shc",
+      "officialId": "us-archdiocese-new-york:4850"
+    },
+    {
+      "id": "cmvwn0ejx2k8eirm6e1jizsnp",
+      "slug": "regina-coeli-catholic-church-hyde-park",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "2 Harvey Street",
+        "postalCode": "12538"
+      },
+      "set": {
+        "address": "2 Harvey Street",
+        "postalCode": "12538",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-299-2134",
+        "website": "https://reginacoelihydepark.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2 harvey st 12538 ny",
+      "subtitle": "Parish · Hyde Park, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/regina-coeli-church",
+      "officialId": "us-archdiocese-new-york:3050"
+    },
+    {
+      "id": "cmvwn0ek32k8firm6afc7o36o",
+      "slug": "sacred-heart-catholic-church-monroe",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "26 Still Road",
+        "postalCode": "10950"
+      },
+      "set": {
+        "address": "26 Still Road",
+        "postalCode": "10950",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-782-8510",
+        "website": "https://shspparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "26 rd still 10950 ny",
+      "subtitle": "Parish · Monroe, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sh-sp-shc",
+      "officialId": "us-archdiocese-new-york:4162"
+    },
+    {
+      "id": "cmvwn6i6w38zoirm61b3gwlqy",
+      "slug": "saint-patrick-catholic-church-highland-mills",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "448 State Route 32",
+        "postalCode": "10930"
+      },
+      "set": {
+        "address": "26 Hunter Street",
+        "postalCode": "10930",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-782-8510",
+        "website": "https://shspparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "26 hunter st 10930 ny",
+      "subtitle": "Parish · Highland Mills, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sh-sp-stpc",
+      "officialId": "us-archdiocese-new-york:2368"
+    },
+    {
+      "id": "cmvwntyoi5v2zirm6uwut0789",
+      "slug": "sacred-heart-catholic-church-new-york-10310",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "981 Castleton Avenue",
+        "postalCode": "10310"
+      },
+      "set": {
+        "address": "981 Castleton Avenue",
+        "postalCode": "10310",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-442-0058",
+        "website": "https://sacredheartsi.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "981 ave castleton 10310 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sacred-heart-si",
+      "officialId": "us-archdiocese-new-york:1148"
+    },
+    {
+      "id": "cmvwn4e0s30cjirm6antyolh3",
+      "slug": "sacred-heart-catholic-church-hartsdale",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "10 Lawton Avenue",
+        "postalCode": "10530"
+      },
+      "set": {
+        "address": "10 Lawton Avenue",
+        "postalCode": "10530",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-949-0028",
+        "website": "https://shchartsdale.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10 ave lawton 10530 ny",
+      "subtitle": "Parish · Hartsdale, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sacred-heart-hartsdale",
+      "officialId": "us-archdiocese-new-york:3174"
+    },
+    {
+      "id": "cmvwp58lmb4scirm681sjno3o",
+      "slug": "sacred-heart-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "110 Shonnard Place",
+        "postalCode": "10703"
+      },
+      "set": {
+        "address": "110 Shonnard Place",
+        "postalCode": "10703",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-4205",
+        "website": "https://sacredheartyonkers.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "110 pl shonnard 10703 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sacred-heart-yonkers",
+      "officialId": "us-archdiocese-new-york:2534"
+    },
+    {
+      "id": "cmvwnuec55wscirm6yl4a93d1",
+      "slug": "saint-adalbert-catholic-church-new-york-10303",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "337 Morningstar Road",
+        "postalCode": "10303"
+      },
+      "set": {
+        "address": "337 Morningstar Road",
+        "postalCode": "10303",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-442-4755",
+        "website": "https://stastr.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "337 morningstar rd 10303 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sa-sr-stadalbert",
+      "officialId": "us-archdiocese-new-york:4656"
+    },
+    {
+      "id": "cmvwn6iot391sirm6hrs2nli3",
+      "slug": "saint-aedan-catholic-church-pearl-river",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "25 Reld Drive",
+        "postalCode": "10965"
+      },
+      "set": {
+        "address": "23 Reld Drive",
+        "postalCode": "10965",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-735-7405",
+        "website": "https://staedan.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "23 dr reld 10965 ny",
+      "subtitle": "Parish · Pearl River, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-aedan",
+      "officialId": "us-archdiocese-new-york:2274"
+    },
+    {
+      "id": "cmvwmxp6b29cdirm6b1tzv7i1",
+      "slug": "saint-anastasia-catholic-church-harriman",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "110 State Route 17M",
+        "postalCode": "10926"
+      },
+      "set": {
+        "address": "21 North Main Street",
+        "postalCode": "10926",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-238-3844",
+        "website": "https://saintanastasiachurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "21 main n st 10926 ny",
+      "subtitle": "Parish · Harriman, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-anastasia-church",
+      "officialId": "us-archdiocese-new-york:2334"
+    },
+    {
+      "id": "cmts1kcmp0gkajzzf86aeya2j",
+      "slug": "saint-angela-merici-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "921 Morris Avenue",
+        "postalCode": "10451"
+      },
+      "set": {
+        "address": "917 Morris Avenue",
+        "postalCode": "10451",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-293-0984",
+        "website": "https://saintangelamericichurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "917 ave morris 10451 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-angela-merici-church",
+      "officialId": "us-archdiocese-new-york:3250"
+    },
+    {
+      "id": "cmvwn6isk392cirm6l2ymtpf7",
+      "slug": "saint-ann-catholic-church-ossining",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "25 Eastern Avenue",
+        "postalCode": "10562"
+      },
+      "set": {
+        "address": "25 Eastern Avenue",
+        "postalCode": "10562",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-941-2556",
+        "website": "https://st-anns.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "25 ave eastern 10562 ny",
+      "subtitle": "Parish · Ossining, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-ann-ossining",
+      "officialId": "us-archdiocese-new-york:2706"
+    },
+    {
+      "id": "cmvwnugr15x2cirm6yh83h71w",
+      "slug": "saint-ann-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "103 Cromwell Avenue",
+        "postalCode": "10304"
+      },
+      "set": {
+        "address": "101 Cromwell Avenue",
+        "postalCode": "10304",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-351-0270",
+        "website": "https://stannschurchstatenisland.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "101 ave cromwell 10304 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-ann-si",
+      "officialId": "us-archdiocese-new-york:4828"
+    },
+    {
+      "id": "cmvwn6irv3929irm6as4q7c73",
+      "slug": "saint-anthony-catholic-church-yonkers",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10 Squire Avenue",
+        "postalCode": "10703"
+      },
+      "set": {
+        "address": "10 Squire Avenue",
+        "postalCode": "10703",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-965-2733",
+        "website": "https://stanthony-yonkers.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10 ave squire 10703 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-anthony-yonkers",
+      "officialId": "us-archdiocese-new-york:3496"
+    },
+    {
+      "id": "cmts1r8w70j2pjzzfzvdcdpgu",
+      "slug": "saint-anthony-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "1776 Mansion Street",
+        "postalCode": "10460"
+      },
+      "set": {
+        "address": "1776 Mansion Street",
+        "postalCode": "10460",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-931-4040",
+        "website": "https://stanthonybronx.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1776 mansion st 10460 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-anthony-bronx",
+      "officialId": "us-archdiocese-new-york:4286"
+    },
+    {
+      "id": "cmvwmpptm1d2firm6w44htiy2",
+      "slug": "saint-anthony-of-padua-catholic-church-west-harrison",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "85 Harrison Street",
+        "postalCode": "10604"
+      },
+      "set": {
+        "address": "85 Harrison Street",
+        "postalCode": "10604",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-948-1480",
+        "website": "https://sapwh.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "85 harrison st 10604 ny",
+      "subtitle": "Parish · West Harrison, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-anthony-of-padua-harrison",
+      "officialId": "us-archdiocese-new-york:4496"
+    },
+    {
+      "id": "cmvwpd7fpc0itirm6klf4lspk",
+      "slug": "saint-anthony-catholic-church-nanuet",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "38 West Nyack Road",
+        "postalCode": "10954"
+      },
+      "set": {
+        "address": "36 West Nyack Road",
+        "postalCode": "10954",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-623-2138",
+        "website": "https://thechurchofstanthony.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "36 nyack rd w 10954 ny",
+      "subtitle": "Parish · Nanuet, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-anthony-nanuet",
+      "officialId": "us-archdiocese-new-york:2766"
+    },
+    {
+      "id": "cmvwmj8aq0muyirm6kvhyxqc2",
+      "slug": "saint-augustine-catholic-church-new-city",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "118 South Main Street",
+        "postalCode": "10956"
+      },
+      "set": {
+        "address": "140 Maple Avenue",
+        "postalCode": "10956",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-634-3641",
+        "website": "https://staugustinenewcity.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "140 ave maple 10956 ny",
+      "subtitle": "Parish · New City, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-augustine-new-city",
+      "officialId": "us-archdiocese-new-york:2384"
+    },
+    {
+      "id": "cmvwo6oyq79mgirm6z2earuzh",
+      "slug": "saint-augustine-catholic-church-highland",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "55 Main Street",
+        "postalCode": "12528"
+      },
+      "set": {
+        "address": "55 Main Street",
+        "postalCode": "12528",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-691-7673",
+        "website": "https://staugustinehighland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "55 main st 12528 ny",
+      "subtitle": "Parish · Highland, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-augustine-ulster",
+      "officialId": "us-archdiocese-new-york:2836"
+    },
+    {
+      "id": "cmvwn6j8o3947irm6ecl3k8of",
+      "slug": "saint-bartholomew-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "Palmer Road",
+        "postalCode": "10701"
+      },
+      "set": {
+        "address": "20 Palmer Road",
+        "postalCode": "10701",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-965-0566",
+        "website": "https://www.saintbartsparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "20 palmer rd 10701 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-bartholomew-church",
+      "officialId": "us-archdiocese-new-york:4882"
+    },
+    {
+      "id": "cmvwn33j22v7dirm6vk1us6ip",
+      "slug": "saint-casimir-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "255 Nepperhan Avenue",
+        "postalCode": "10701"
+      },
+      "set": {
+        "address": "239 Nepperhan Avenue",
+        "postalCode": "10701",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-4766",
+        "website": "https://casimir.church/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "239 ave nepperhan 10701 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-casimir-yonkers",
+      "officialId": "us-archdiocese-new-york:3028"
+    },
+    {
+      "id": "cmts1k3rr0gj1jzzfs42mb2t9",
+      "slug": "saint-catherine-of-genoa-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "502 West 153rd Street",
+        "postalCode": "10031"
+      },
+      "set": {
+        "address": "506 West 153rd Street",
+        "postalCode": "10031",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-862-6130",
+        "website": "https://stcatherineofgenoanyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "153rd 506 st w 10031 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-catherine-of-genoa",
+      "officialId": "us-archdiocese-new-york:4088"
+    },
+    {
+      "id": "cmts1sdig0j7ijzzf0r97a1ql",
+      "slug": "resurrection-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "282 West 151st Street",
+        "postalCode": "10039"
+      },
+      "set": {
+        "address": "276 West 151st Street",
+        "postalCode": "10039",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-281-2100",
+        "website": "https://scbrchurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "151st 276 st w 10039 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/scb-r-as-resurrection",
+      "officialId": "us-archdiocese-new-york:4666"
+    },
+    {
+      "id": "cmts1k2ed0givjzzfq0qpoiu7",
+      "slug": "saint-charles-borromeo-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "213 West 141st Street",
+        "postalCode": "10030"
+      },
+      "set": {
+        "address": "211 West 141st Street",
+        "postalCode": "10030",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-281-2100",
+        "website": "https://scbrchurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "141st 211 st w 10030 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/scb-r-as-st-charles",
+      "officialId": "us-archdiocese-new-york:3632"
+    },
+    {
+      "id": "cmvwnukm75xi9irm6ct1uhmq6",
+      "slug": "saint-charles-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "Penn Avenue",
+        "postalCode": "10306"
+      },
+      "set": {
+        "address": "644 Clawson Street",
+        "postalCode": "10306",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-987-2670",
+        "website": "https://stcharlessi.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "644 clawson st 10306 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-charles-si",
+      "officialId": "us-archdiocese-new-york:2796"
+    },
+    {
+      "id": "cmvwnugsj5x2girm62zqdbn1h",
+      "slug": "church-of-saint-christopher-and-saint-margaret-mary-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "120 Midland Avenue",
+        "postalCode": "10306"
+      },
+      "set": {
+        "address": "130 Midland Avenue",
+        "postalCode": "10306",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-351-2452",
+        "website": "https://scsmmsi.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "130 ave midland 10306 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-christopher-st-margaret-mary",
+      "officialId": "us-archdiocese-new-york:4832"
+    },
+    {
+      "id": "cmvwnul3d5xk7irm6jep95z0r",
+      "slug": "church-of-saint-clare-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "92 Nelson Avenue",
+        "postalCode": "10308"
+      },
+      "set": {
+        "address": "110 Nelson Avenue",
+        "postalCode": "10308",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-984-7873",
+        "website": "https://www.stclaresi.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "110 ave nelson 10308 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-clare-church",
+      "officialId": "us-archdiocese-new-york:4830"
+    },
+    {
+      "id": "cmvwntzp85v6uirm6phezowjk",
+      "slug": "saint-clement-catholic-church-new-york",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "126 Van Pelt Avenue",
+        "postalCode": "10303"
+      },
+      "set": {
+        "address": "126 Van Pelt Avenue",
+        "postalCode": "10303",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-442-1688",
+        "website": "https://www.facebook.com/StClementStMichael/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "126 ave pelt van 10303 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sc-sm-st-clement",
+      "officialId": "us-archdiocese-new-york:1058"
+    },
+    {
+      "id": "cmvwnueg65wsoirm6dm8lidfe",
+      "slug": "saint-michael-catholic-church-new-york-10303",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "211 Harbor Road",
+        "postalCode": "10303"
+      },
+      "set": {
+        "address": "211 Harbor Road",
+        "postalCode": "10303",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-442-1688",
+        "website": "https://www.facebook.com/StClementStMichael/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "211 harbor rd 10303 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sc-sm-st-michael",
+      "officialId": "us-archdiocese-new-york:110686"
+    },
+    {
+      "id": "cmvwmztlp2husirm6av52sp8u",
+      "slug": "saint-columba-catholic-church-hopewell-junction",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "847 State Highway 82",
+        "postalCode": "12533"
+      },
+      "set": {
+        "address": "835 State Highway 82",
+        "postalCode": "12533",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-227-8380",
+        "website": "https://stcolumbaonline.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "82 835 hwy state 12533 ny",
+      "subtitle": "Parish · Hopewell Junction, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-columba",
+      "officialId": "us-archdiocese-new-york:97848"
+    },
+    {
+      "id": "cmvwn14j72n6nirm6owbmwlc1",
+      "slug": "saint-columbanus-catholic-church-cortlandt-manor",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "122 Oregon Road",
+        "postalCode": "10567"
+      },
+      "set": {
+        "address": "122 Oregon Road",
+        "postalCode": "10567",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-737-4705",
+        "website": "https://stcolumbanusparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "122 oregon rd 10567 ny",
+      "subtitle": "Parish · Cortlandt Manor, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-columbanus",
+      "officialId": "us-archdiocese-new-york:1814"
+    },
+    {
+      "id": "cmts1hudv0g7wjzzfv6r5krde",
+      "slug": "saint-cyril-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "62 Saint Marks Place",
+        "postalCode": "10003"
+      },
+      "set": {
+        "address": "62 Saint Marks Place",
+        "postalCode": "10003",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-674-3442",
+        "website": "http://www.slovenskacerkev-ny.si/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "62 marks pl st 10003 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-cyril-church",
+      "officialId": "us-archdiocese-new-york:4764"
+    },
+    {
+      "id": "cmts1snrh0j8xjzzf9p2zgu33",
+      "slug": "saint-elizabeth-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "268 Wadsworth Avenue",
+        "postalCode": "10033"
+      },
+      "set": {
+        "address": "268 Wadsworth Avenue",
+        "postalCode": "10033",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-568-8803",
+        "website": "https://stelizabethnyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "268 ave wadsworth 10033 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-elizabeths-church",
+      "officialId": "us-archdiocese-new-york:2250"
+    },
+    {
+      "id": "cmvwn6kje399iirm6cepjicy1",
+      "slug": "saint-eugene-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "707 Tuckahoe Road",
+        "postalCode": "10710"
+      },
+      "set": {
+        "address": "707 Tuckahoe Road",
+        "postalCode": "10710",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-961-2590",
+        "website": "https://csey.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "707 rd tuckahoe 10710 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-eugenes-church",
+      "officialId": "us-archdiocese-new-york:1266"
+    },
+    {
+      "id": "cmts1re250j39jzzfjp0f29aa",
+      "slug": "saint-frances-de-chantal-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "190 Hollywood Avenue",
+        "postalCode": "10456"
+      },
+      "set": {
+        "address": "190 Hollywood Avenue",
+        "postalCode": "10465",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-792-5500",
+        "website": "https://sfdchantal.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "190 ave hollywood 10465 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-frances-de-chantal-church",
+      "officialId": "us-archdiocese-new-york:4202"
+    },
+    {
+      "id": "cmts1jvme0ghvjzzfl7bkfbue",
+      "slug": "saint-francis-de-sales-catholic-church-new-york",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "137 East 96th Street",
+        "postalCode": "10029"
+      },
+      "set": {
+        "address": "135 East 96th Street",
+        "postalCode": "10128",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-289-0425",
+        "website": "https://stfrancis96.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "135 96th e st 10128 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-francis-de-sales",
+      "officialId": "us-archdiocese-new-york:3810"
+    },
+    {
+      "id": "cmvwmz5gl2f5uirm6lz3clqal",
+      "slug": "saint-francis-of-assisi-catholic-church-mount-kisco",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "2 Green Street",
+        "postalCode": "10549"
+      },
+      "set": {
+        "address": "2 Green Street",
+        "postalCode": "10549",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-666-5986",
+        "website": "https://www.sfamountkisco.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2 green st 10549 ny",
+      "subtitle": "Parish · Mount Kisco, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-francis-of-assisi-mt-kisco",
+      "officialId": "us-archdiocese-new-york:4708"
+    },
+    {
+      "id": "cmvwnk8x44samirm66t3u0v6v",
+      "slug": "saint-gregory-barbarigo-catholic-church-garnerville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "35 Cinder Road",
+        "postalCode": "10923"
+      },
+      "set": {
+        "address": "21 Cinder Road",
+        "postalCode": "10923",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-947-1873",
+        "website": "https://stgregorybarbarigo.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "21 cinder rd 10923 ny",
+      "subtitle": "Parish · Garnerville, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-gregory-barbarigo",
+      "officialId": "us-archdiocese-new-york:2730"
+    },
+    {
+      "id": "cmts1jwtq0gi1jzzfyi8ebao6",
+      "slug": "saint-ignatius-loyola-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "990 Park Avenue",
+        "postalCode": "10028"
+      },
+      "set": {
+        "address": "980 Park Avenue",
+        "postalCode": "10028",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-288-3588",
+        "website": "https://ignatius.nyc"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "980 ave park 10028 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-ignatius-loyola",
+      "officialId": "us-archdiocese-new-york:4694"
+    },
+    {
+      "id": "cmts1jspo0ghgjzzft562a0wg",
+      "slug": "saint-jean-baptiste-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "184 East 76th Street",
+        "postalCode": "10021"
+      },
+      "set": {
+        "address": "184 East 76th Street",
+        "postalCode": "10021",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-288-5082",
+        "website": "https://www.sjbny.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "184 76th e st 10021 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-jean-baptiste-church",
+      "officialId": "us-archdiocese-new-york:4696"
+    },
+    {
+      "id": "cmvwo9ot47ljairm6brbozr9h",
+      "slug": "saint-joachim-catholic-church-beacon",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "51 Leonard Street",
+        "postalCode": "12508"
+      },
+      "set": {
+        "address": "51 Leonard Street",
+        "postalCode": "12508",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-838-0915",
+        "website": "https://stjoachim-stjohn.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "51 leonard st 12508 ny",
+      "subtitle": "Parish · Beacon, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjsjte-joachim",
+      "officialId": "us-archdiocese-new-york:1670"
+    },
+    {
+      "id": "cmvwn6l6i39c3irm6kc5aniu5",
+      "slug": "saint-joan-of-arc-catholic-church-sloatsburg",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "30 Eagle Valley Road",
+        "postalCode": "10974"
+      },
+      "set": {
+        "address": "32 Eagle Valley Road",
+        "postalCode": "10974",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-753-5239",
+        "website": "https://www.joanofarcmtcarmel.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "32 eagle rd valley 10974 ny",
+      "subtitle": "Parish · Sloatsburg, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/joa-olomc-joan-of-arc",
+      "officialId": "us-archdiocese-new-york:2924"
+    },
+    {
+      "id": "cmvwn6l5539bxirm6fh36vcds",
+      "slug": "our-lady-of-mount-carmel-catholic-church-tuxedo-park",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "3 Tobin Way",
+        "postalCode": "10987"
+      },
+      "set": {
+        "address": "5 Tobin Way",
+        "postalCode": "10987",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-351-5284",
+        "website": "https://www.joanofarcmtcarmel.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "5 tobin way 10987 ny",
+      "subtitle": "Parish · Tuxedo Park, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/joa-olomc-mt-carmel",
+      "officialId": "us-archdiocese-new-york:4746"
+    },
+    {
+      "id": "cmts1rbr50j31jzzf06yd45r1",
+      "slug": "saint-joan-of-arc-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "1388 Stratford Avenue",
+        "postalCode": "10472"
+      },
+      "set": {
+        "address": "1372 Stratford Avenue",
+        "postalCode": "10472",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-842-2233",
+        "website": "https://stjoanofarcbronx.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1372 ave stratford 10472 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joan-of-arc-church",
+      "officialId": "us-archdiocese-new-york:4624"
+    },
+    {
+      "id": "cmts1kp2o0gm1jzzfcopsmwgx",
+      "slug": "saint-john-visitation-catholic-church-bronx",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "3033 Kingsbridge Avenue",
+        "postalCode": "10463"
+      },
+      "set": {
+        "address": "3021 Kingsbridge Avenue",
+        "postalCode": "10463",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-548-1221",
+        "website": "https://www.stjohnvisitationparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3021 ave kingsbridge 10463 new york",
+      "subtitle": "Parish · Bronx, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-john-visitation",
+      "officialId": "us-archdiocese-new-york:4738"
+    },
+    {
+      "id": "cmvwo6o1579irirm6winnz9ap",
+      "slug": "saint-francis-de-sales-catholic-church-phoenicia",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "104 Main Street",
+        "postalCode": "12464"
+      },
+      "set": {
+        "address": "109 Main Street",
+        "postalCode": "12464",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-688-5617",
+        "website": "https://stjohnstfrancis.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "109 main st 12464 ny",
+      "subtitle": "Parish · Phoenicia, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjte-sfds-de-sales",
+      "officialId": "us-archdiocese-new-york:976"
+    },
+    {
+      "id": "cmvwpsv4qdrj3irm6c9ros6h3",
+      "slug": "our-lady-of-mercy-catholic-church-port-chester",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "260 Westchester Avenue",
+        "postalCode": "10573"
+      },
+      "set": {
+        "address": "260 Westchester Avenue",
+        "postalCode": "10573",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-881-1400",
+        "website": "https://portchestercatholicchurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "260 ave westchester 10573 ny",
+      "subtitle": "Parish · Port Chester, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/john-bosco-olom",
+      "officialId": "us-archdiocese-new-york:3306"
+    },
+    {
+      "id": "cmvwn6lyd39fhirm6kxn7x091",
+      "slug": "our-lady-of-the-sacred-heart-catholic-church-tappan",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "126 Kings Highway",
+        "postalCode": "10983"
+      },
+      "set": {
+        "address": "120 Kings Highway",
+        "postalCode": "10983",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-359-1230",
+        "website": "https://www.stjohnnewman.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "120 hwy kings 10983 ny",
+      "subtitle": "Parish · Tappan, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjn-olosh",
+      "officialId": "us-archdiocese-new-york:3468"
+    },
+    {
+      "id": "cmvwn6m4h39fzirm6d8bmwyu1",
+      "slug": "saint-john-the-baptist-catholic-church-piermont",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "895 Piermont Avenue",
+        "postalCode": "10968"
+      },
+      "set": {
+        "address": "895 Piermont Avenue",
+        "postalCode": "10968",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-359-0078",
+        "website": "https://www.stjohnnewman.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "895 ave piermont 10968 ny",
+      "subtitle": "Parish · Piermont, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjn-jtb",
+      "officialId": "us-archdiocese-new-york:2438"
+    },
+    {
+      "id": "cmvwn2c542s3mirm6cergs5qk",
+      "slug": "saint-ann-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "854 Midland Avenue",
+        "postalCode": "10704"
+      },
+      "set": {
+        "address": "854 Midland Avenue",
+        "postalCode": "10704",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-1486",
+        "website": "https://stjohnstannsyonkers.org/st-anns"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "854 ave midland 10704 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjtb-mht-sa-st-ann",
+      "officialId": "us-archdiocese-new-york:1286"
+    },
+    {
+      "id": "cmvwobgyt7so0irm6nlwhd6we",
+      "slug": "our-lady-of-mount-carmel-catholic-church-white-plains",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "92 South Lexington Avenue",
+        "postalCode": "10606"
+      },
+      "set": {
+        "address": "92 South Lexington Avenue",
+        "postalCode": "10606",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-948-5909",
+        "website": "https://sjeolmc.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "92 ave lexington s 10606 ny",
+      "subtitle": "Parish · White Plains, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjte-olomc-mt-carmel",
+      "officialId": "us-archdiocese-new-york:4682"
+    },
+    {
+      "id": "cmvwobgyb7snxirm6wp7tm39s",
+      "slug": "saint-john-the-evangelist-catholic-church-white-plains",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "148 Hamilton Avenue",
+        "postalCode": "10601"
+      },
+      "set": {
+        "address": "148 Hamilton Avenue",
+        "postalCode": "10601",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-949-0439",
+        "website": "https://sjeolmc.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "148 ave hamilton 10601 ny",
+      "subtitle": "Parish · White Plains, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjte-olomc-john-the-evangelist",
+      "officialId": "us-archdiocese-new-york:3826"
+    },
+    {
+      "id": "cmvwmqswy1hdairm6hbuddng2",
+      "slug": "saint-john-the-evangelist-catholic-church-pawling",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "29 East Main Street",
+        "postalCode": "12564"
+      },
+      "set": {
+        "address": "31 East Main Street",
+        "postalCode": "12564",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-855-5488",
+        "website": "https://sjescb.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "31 e main st 12564 ny",
+      "subtitle": "Parish · Pawling, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjte-scb-john-evangelist",
+      "officialId": "us-archdiocese-new-york:2218"
+    },
+    {
+      "id": "cmvwn6n7z39k3irm6f4yqwxgs",
+      "slug": "saint-john-the-evangelist-catholic-church-mahopac",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "221 East Lake Boulevard",
+        "postalCode": "10541"
+      },
+      "set": {
+        "address": "221 East Lake Boulevard",
+        "postalCode": "10541",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-628-2006",
+        "website": "https://www.sjte.online"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "221 blvd e lake 10541 ny",
+      "subtitle": "Parish · Mahopac, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sjte-putnam",
+      "officialId": "us-archdiocese-new-york:800"
+    },
+    {
+      "id": "cmvwp0lepam91irm6qkn74mve",
+      "slug": "saint-joseph-immaculate-conception-catholic-church-millbrook",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "17 North Avenue",
+        "postalCode": "12545"
+      },
+      "set": {
+        "address": "15 North Avenue",
+        "postalCode": "12545",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-677-3422",
+        "website": "https://stjosephmillbrookny.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "15 ave n 12545 ny",
+      "subtitle": "Parish · Millbrook, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-icc-millbrook",
+      "officialId": "us-archdiocese-new-york:1970"
+    },
+    {
+      "id": "cmvwn6omk39puirm67zb5wr6g",
+      "slug": "saint-peter-catholic-church-rosendale",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1015 Keator Avenue",
+        "postalCode": "12472"
+      },
+      "set": {
+        "address": "1017 Keator Avenue",
+        "postalCode": "12472",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-658-3117",
+        "website": "https://stpeterrosendale.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1017 ave keator 12472 ny",
+      "subtitle": "Parish · Rosendale, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-sp-st-peter-ulster",
+      "officialId": "us-archdiocese-new-york:4598"
+    },
+    {
+      "id": "cmvwpbvj8bv5hirm6topj4ob6",
+      "slug": "saint-stanislaus-catholic-church-pine-island",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "17 Pulaski Highway",
+        "postalCode": "10969"
+      },
+      "set": {
+        "address": "17 Pulaski Highway",
+        "postalCode": "10969",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-258-4426",
+        "website": "https://stjosephfloridany.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "17 hwy pulaski 10969 ny",
+      "subtitle": "Parish · Pine Island, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-ss-stanislaus",
+      "officialId": "us-archdiocese-new-york:4750"
+    },
+    {
+      "id": "cmvwpb6qybse2irm6w3d95ifo",
+      "slug": "saint-joseph-catholic-church-florida",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "16 Glenmere Avenue",
+        "postalCode": "10921"
+      },
+      "set": {
+        "address": "14 Glenmere Avenue",
+        "postalCode": "10921",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-651-7792",
+        "website": "https://stjosephfloridany.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "14 ave glenmere 10921 ny",
+      "subtitle": "Parish · Florida, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-ss-joseph",
+      "officialId": "us-archdiocese-new-york:3792"
+    },
+    {
+      "id": "cmvwnstpu5qp5irm6nzgtrlno",
+      "slug": "saint-joseph-catholic-church-new-york-10309",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "16 Poplar Avenue",
+        "postalCode": "10309"
+      },
+      "set": {
+        "address": "16 Poplar Avenue",
+        "postalCode": "10309",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-356-0294",
+        "website": "https://sjstsjn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "16 ave poplar 10309 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-st-sjn-joseph",
+      "officialId": "us-archdiocese-new-york:113463"
+    },
+    {
+      "id": "cmvwnstga5qnxirm6lsk1rh91",
+      "slug": "immaculate-conception-catholic-church-new-york-10304",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "111 Targee Street",
+        "postalCode": "10304"
+      },
+      "set": {
+        "address": "128 Targee Street",
+        "postalCode": "10304",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-816-0047",
+        "website": "https://jmi.life"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "128 st targee 10304 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-smi-immaculate-conception",
+      "officialId": "us-archdiocese-new-york:110398"
+    },
+    {
+      "id": "cmvwnqrl55iffirm6nhace4ea",
+      "slug": "saint-joseph-catholic-church-middletown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "109 Cottage Street",
+        "postalCode": "10940"
+      },
+      "set": {
+        "address": "149 Cottage Street",
+        "postalCode": "10940",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-343-6013",
+        "website": "https://sjchurch.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "149 cottage st 10940 ny",
+      "subtitle": "Parish · Middletown, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joseph-middletown",
+      "officialId": "us-archdiocese-new-york:2472"
+    },
+    {
+      "id": "cmvwn0mfk2l4eirm6p53pxbzo",
+      "slug": "saint-joseph-catholic-church-new-paltz",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "21 Elting Avenue",
+        "postalCode": "12561"
+      },
+      "set": {
+        "address": "34 South Chestnut Street",
+        "postalCode": "12561",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-255-5635",
+        "website": "https://stjosephnewpaltz.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "34 chestnut s st 12561 ny",
+      "subtitle": "Parish · New Paltz, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joseph-new-paltz",
+      "officialId": "us-archdiocese-new-york:3886"
+    },
+    {
+      "id": "cmvwn6nnr39llirm6p86oyskd",
+      "slug": "saint-joseph-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "141 Ashburton Avenue",
+        "postalCode": "10701"
+      },
+      "set": {
+        "address": "141 Ashburton Avenue",
+        "postalCode": "10701",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-0730",
+        "website": "https://stjosephyonkers.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "141 ashburton ave 10701 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joseph-yonkers",
+      "officialId": "us-archdiocese-new-york:2746"
+    },
+    {
+      "id": "cmts1jtw90ghmjzzf69rmo87s",
+      "slug": "saint-joseph-catholic-church-new-york-10028",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "406 East 87th Street",
+        "postalCode": "10028"
+      },
+      "set": {
+        "address": "404 East 87th Street",
+        "postalCode": "10028",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-289-6030",
+        "website": "https://www.stjosephsyorkville.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "404 87th e st 10028 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joseph-yorkville",
+      "officialId": "us-archdiocese-new-york:4698"
+    },
+    {
+      "id": "cmts1itlk0gcmjzzfobwv54u4",
+      "slug": "saint-joseph-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "365 6th Avenue",
+        "postalCode": "10014"
+      },
+      "set": {
+        "address": "371 6th Avenue",
+        "postalCode": "10014",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-741-1274",
+        "website": "https://stjosephgv.nyc/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "371 6th ave 10014 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-joseph-greenwich-village",
+      "officialId": "us-archdiocese-new-york:714"
+    },
+    {
+      "id": "cmvwp7igxbdz6irm6ngiln2mi",
+      "slug": "saint-kateri-tekakwitha-roman-catholic-church-lagrangeville",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "1925 NY-82",
+        "postalCode": "12540"
+      },
+      "set": {
+        "address": "1925 NY 82",
+        "postalCode": "12540",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-227-1710",
+        "website": "https://saintkateriparish.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1925 82 ny 12540 ny",
+      "subtitle": "Parish · Lagrangeville, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-kateri",
+      "officialId": "us-archdiocese-new-york:1168"
+    },
+    {
+      "id": "cmvwmujch1wjpirm62mw5glzq",
+      "slug": "saint-lawrence-o-toole-catholic-church-brewster",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "34 Prospect Street",
+        "postalCode": "10509"
+      },
+      "set": {
+        "address": "31 Prospect Street",
+        "postalCode": "10509",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-279-2021",
+        "website": "https://stlawrence-sacredheart.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "31 prospect st 10509 ny",
+      "subtitle": "Parish · Brewster, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/slot-sh-lawrence-o-toole",
+      "officialId": "us-archdiocese-new-york:4710"
+    },
+    {
+      "id": "cmvwn6o5939npirm6j2awfkhk",
+      "slug": "saint-margaret-of-antioch-catholic-church-pearl-river",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "115 West Central Avenue",
+        "postalCode": "10965"
+      },
+      "set": {
+        "address": "115 West Central Avenue",
+        "postalCode": "10965",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-735-4746",
+        "website": "https://smparish.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "115 ave central w 10965 ny",
+      "subtitle": "Parish · Pearl River, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-margaret-of-antioch",
+      "officialId": "us-archdiocese-new-york:2186"
+    },
+    {
+      "id": "cmvwowfdua5fxirm63b9pxatv",
+      "slug": "saint-thomas-of-canterbury-catholic-church-cornwall-on-hudson",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "10 Second Street",
+        "postalCode": "12520"
+      },
+      "set": {
+        "address": "340 Hudson Street",
+        "postalCode": "12520",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-534-2547",
+        "website": "https://stmariannecope.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "340 hudson st 12520 ny",
+      "subtitle": "Parish · Cornwall-on-Hudson, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-marianne-cope-st-thomas-of-canterbury",
+      "officialId": "us-archdiocese-new-york:4632"
+    },
+    {
+      "id": "cmts1k1t80gisjzzf8ag4ry7z",
+      "slug": "saint-mark-the-evangelist-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "59 West 138th Street",
+        "postalCode": "10037"
+      },
+      "set": {
+        "address": "65 West 138th Street",
+        "postalCode": "10037",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-281-4931",
+        "website": "https://stmark138.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "138th 65 st w 10037 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-mark-harlem",
+      "officialId": "us-archdiocese-new-york:3374"
+    },
+    {
+      "id": "cmvwn6o5539nlirm6jf6nxxay",
+      "slug": "saint-martin-de-porres-catholic-church-poughkeepsie",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "118 Cedar Valley Road",
+        "postalCode": "12603"
+      },
+      "set": {
+        "address": "118 Cedar Valley Road",
+        "postalCode": "12603",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-473-4222",
+        "website": "https://stmartindeporres.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "118 cedar rd valley 12603 ny",
+      "subtitle": "Parish · Poughkeepsie, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-martin-de-porres",
+      "officialId": "us-archdiocese-new-york:4606"
+    },
+    {
+      "id": "cmts1siwq0j89jzzfm65sxw1a",
+      "slug": "saint-mary-our-lady-of-mount-carmel-catholic-church-mount-vernon",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "19 South High Street",
+        "postalCode": "10550"
+      },
+      "set": {
+        "address": "23 South High Street",
+        "postalCode": "10550",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-664-5855",
+        "website": "https://stmarys-ny.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "23 high s st 10550 ny",
+      "subtitle": "Parish · Mount Vernon, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sm-olomc-mt-vernon",
+      "officialId": "us-archdiocese-new-york:4650"
+    },
+    {
+      "id": "cmvwo43oi6zilirm644rdt9ou",
+      "slug": "our-lady-of-lourdes-catholic-church-kerhonkson",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "6078 United States Highway 209",
+        "postalCode": "12446"
+      },
+      "set": {
+        "address": "6078 United States Highway 209",
+        "postalCode": "12446",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-647-6080",
+        "website": "https://smsaparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "209 6078 hwy states united 12446 ny",
+      "subtitle": "Parish · Kerhonkson, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/smsa-olol-ololm",
+      "officialId": "us-archdiocese-new-york:114906"
+    },
+    {
+      "id": "cmvwpc6k5bwecirm6k9mbebdt",
+      "slug": "saint-columba-catholic-church-chester",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "29 High Street",
+        "postalCode": "10918"
+      },
+      "set": {
+        "address": "29 High Street",
+        "postalCode": "10918",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-469-2108",
+        "website": "https://stmarystcolumba.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "29 high st 10918 ny",
+      "subtitle": "Parish · Chester, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sm-sc-st-columba",
+      "officialId": "us-archdiocese-new-york:3356"
+    },
+    {
+      "id": "cmvwp2ac1at21irm6vfc8dy8g",
+      "slug": "saint-mary-catholic-church-washingtonville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "42 Goshen Avenue",
+        "postalCode": "10992"
+      },
+      "set": {
+        "address": "42 Goshen Avenue",
+        "postalCode": "10992",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-469-2108",
+        "website": "https://stmarystcolumba.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "42 ave goshen 10992 ny",
+      "subtitle": "Parish · Washingtonville, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sm-sc-st-mary",
+      "officialId": "us-archdiocese-new-york:4580"
+    },
+    {
+      "id": "cmvwn6o5239njirm670neb1x5",
+      "slug": "our-lady-of-mercy-catholic-church-newburgh",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "977 River Road",
+        "postalCode": "12550"
+      },
+      "set": {
+        "address": "977 River Road",
+        "postalCode": "12550",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-236-4340",
+        "website": "https://stmarys-marlboro.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "977 rd river 12550 ny",
+      "subtitle": "Parish · Newburgh, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-mary-marlboro-olom",
+      "officialId": "us-archdiocese-new-york:114825"
+    },
+    {
+      "id": "cmvwmyei32c3nirm6mrdwq5bo",
+      "slug": "saint-matthias-catholic-church-bedford-hills",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "109 Babbitt Road",
+        "postalCode": "10507"
+      },
+      "set": {
+        "address": "107 Babbitt Road",
+        "postalCode": "10507",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-232-3356",
+        "website": "https://stmarykatonah.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "107 babbitt rd 10507 ny",
+      "subtitle": "Parish · Bedford Hills, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/smota-st-matthias",
+      "officialId": "us-archdiocese-new-york:115087"
+    },
+    {
+      "id": "cmvwnye4w6cu3irm6dgsqoqg6",
+      "slug": "saint-joseph-catholic-church-saugerties",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "38 Glasco Turnpike",
+        "postalCode": "12477"
+      },
+      "set": {
+        "address": "38 Glasco Turnpike",
+        "postalCode": "12477",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-246-4913",
+        "website": "https://sjechurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "38 glasco turnpike 12477 ny",
+      "subtitle": "Parish · Saugerties, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/smos-sj-sjte-st-joseph",
+      "officialId": "us-archdiocese-new-york:2650"
+    },
+    {
+      "id": "cmvwnycfx6cn0irm6tkbfznqz",
+      "slug": "saint-mary-of-the-snow-catholic-church-saugerties",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "55 Cedar Street",
+        "postalCode": "12477"
+      },
+      "set": {
+        "address": "36 Cedar Street",
+        "postalCode": "12477",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-246-4913",
+        "website": "https://stmaryofthesnow.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "36 cedar st 12477 ny",
+      "subtitle": "Parish · Saugerties, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/smos-sj-sjte-st-mary-snow",
+      "officialId": "us-archdiocese-new-york:2308"
+    },
+    {
+      "id": "cmvwn4i1z30tqirm6zoiytn6o",
+      "slug": "our-lady-of-perpetual-help-catholic-church-ardsley",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "535 Ashford Avenue",
+        "postalCode": "10502"
+      },
+      "set": {
+        "address": "535 Ashford Avenue",
+        "postalCode": "10502",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-478-2822",
+        "website": "https://stmolph.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "535 ashford ave 10502 ny",
+      "subtitle": "Parish · Ardsley, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/stmolph-oloph",
+      "officialId": "us-archdiocese-new-york:4920"
+    },
+    {
+      "id": "cmts1jhn80gg1jzzfnrgdk2qd",
+      "slug": "saint-michael-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "424 West 34th Street",
+        "postalCode": "10001"
+      },
+      "set": {
+        "address": "424 West 34th Street",
+        "postalCode": "10001",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-563-2575",
+        "website": "https://stmichaelnyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "34th 424 st w 10001 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-michael-manhattan",
+      "officialId": "us-archdiocese-new-york:4930"
+    },
+    {
+      "id": "cmvwn6omh39ppirm6bvgooao0",
+      "slug": "saint-francis-of-assisi-catholic-church-newburgh",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "139 Benkard Avenue",
+        "postalCode": "12550"
+      },
+      "set": {
+        "address": "145 Benkard Avenue",
+        "postalCode": "12550",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-561-2264",
+        "website": "https://stmotherteresanewburgh.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "145 ave benkard 12550 ny",
+      "subtitle": "Parish · Newburgh, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/mother-teresa-francis-assisi",
+      "officialId": "us-archdiocese-new-york:916"
+    },
+    {
+      "id": "cmvwprlb6dmhiirm6na31bilz",
+      "slug": "saint-patrick-in-armonk-catholic-church-armonk",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "29 Cox Avenue",
+        "postalCode": "10504"
+      },
+      "set": {
+        "address": "29 Cox Avenue",
+        "postalCode": "10504",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-273-9724",
+        "website": "https://stpatrickinarmonk.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "29 ave cox 10504 ny",
+      "subtitle": "Parish · Armonk, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-patrick-armonk",
+      "officialId": "us-archdiocese-new-york:2520"
+    },
+    {
+      "id": "cmvwphk40chynirm6hp7qqc2f",
+      "slug": "saint-patrick-catholic-church-bedford",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "7 Pound Ridge Road",
+        "postalCode": "10506"
+      },
+      "set": {
+        "address": "7 Pound Ridge Road",
+        "postalCode": "10506",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-234-3344",
+        "website": "https://stpatricksbedford.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "7 pound rd ridge 10506 ny",
+      "subtitle": "Parish · Bedford, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-patrick-bedford",
+      "officialId": "us-archdiocese-new-york:3730"
+    },
+    {
+      "id": "cmvwpitvzcn3virm6h81maady",
+      "slug": "saint-ann-catholic-church-nyack",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "18 Jefferson Street",
+        "postalCode": "10960"
+      },
+      "set": {
+        "address": "16 Jefferson Street",
+        "postalCode": "10960",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-268-4464",
+        "website": "https://www.spasaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "16 jefferson st 10960 ny",
+      "subtitle": "Parish · Nyack, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sa-st-ann",
+      "officialId": "us-archdiocese-new-york:115972"
+    },
+    {
+      "id": "cmvwmp63u1aueirm6k12x0opd",
+      "slug": "saint-paul-catholic-church-congers",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "82 Lake Road East",
+        "postalCode": "10920"
+      },
+      "set": {
+        "address": "82 Lake Road",
+        "postalCode": "10920",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-268-4464",
+        "website": "https://www.spasaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "82 lake rd 10920 ny",
+      "subtitle": "Parish · Congers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sa-st-paul",
+      "officialId": "us-archdiocese-new-york:4756"
+    },
+    {
+      "id": "cmts1hr530g7djzzfrv18uyw5",
+      "slug": "saint-paul-the-apostle-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "602 McLean Avenue",
+        "postalCode": "10705"
+      },
+      "set": {
+        "address": "602 McLean Avenue",
+        "postalCode": "10705",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-7330",
+        "website": "https://www.stpaulyonkers.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "602 ave mclean 10705 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-paul-yonkers",
+      "officialId": "us-archdiocese-new-york:4884"
+    },
+    {
+      "id": "cmvwoal4q7p4yirm6l63h3smq",
+      "slug": "immaculate-conception-catholic-church-woodbourne",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "6317 State Route 42",
+        "postalCode": "12788"
+      },
+      "set": {
+        "address": "6317 State Highway 42",
+        "postalCode": "12788",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-434-7643",
+        "website": "https://icwoodbourne.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "42 6317 hwy state 12788 ny",
+      "subtitle": "Parish · Woodbourne, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sa-ic-icc",
+      "officialId": "us-archdiocese-new-york:2824"
+    },
+    {
+      "id": "cmvwn6ome39pmirm6zw83cyph",
+      "slug": "saint-peter-catholic-church-liberty",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "262 North Main Street",
+        "postalCode": "12754"
+      },
+      "set": {
+        "address": "262 North Main Street",
+        "postalCode": "12754",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-292-4525",
+        "website": "https://stpetersliberty.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "262 main n st 12754 ny",
+      "subtitle": "Parish · Liberty, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sa-ic-stpeter",
+      "officialId": "us-archdiocese-new-york:108303"
+    },
+    {
+      "id": "cmvwpo50ed8deirm61qj48m8n",
+      "slug": "saint-peter-saint-denis-catholic-church-yonkers",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "91 Ludlow Street",
+        "postalCode": "10705"
+      },
+      "set": {
+        "address": "91 Ludlow Street",
+        "postalCode": "10705",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-963-0822",
+        "website": "https://spyonkers.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "91 ludlow st 10705 ny",
+      "subtitle": "Parish · Yonkers, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-peter-st-denis",
+      "officialId": "us-archdiocese-new-york:772"
+    },
+    {
+      "id": "cmvwns2zi5nq1irm6iua9rrtg",
+      "slug": "saint-peter-saint-mary-catholic-church-haverstraw",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "115 Broadway",
+        "postalCode": "10927"
+      },
+      "set": {
+        "address": "115 Broadway",
+        "postalCode": "10927",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-429-2196",
+        "website": "https://stpeterstmary.us/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "115 broadway 10927 ny",
+      "subtitle": "Parish · Haverstraw, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-peter-st-mary-haverstraw",
+      "officialId": "us-archdiocese-new-york:2400"
+    },
+    {
+      "id": "cmts1kutn0gmsjzzf4l2lamwx",
+      "slug": "our-lady-of-victory-catholic-church-new-york",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "60 William Street",
+        "postalCode": "10005"
+      },
+      "set": {
+        "address": "60 William Street",
+        "postalCode": "10005",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-233-8355",
+        "website": "https://spcolr.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "60 st william 10005 ny",
+      "subtitle": "Parish · New York, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/olov-spc-olov",
+      "officialId": "us-archdiocese-new-york:3580"
+    },
+    {
+      "id": "cmvwn0nwt2laqirm6uggc74qt",
+      "slug": "saint-pius-x-catholic-church-scarsdale",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "85 Palmer Avenue",
+        "postalCode": "10583"
+      },
+      "set": {
+        "address": "91 Secor Road",
+        "postalCode": "10583",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-725-2755",
+        "website": "https://saintpiusxchurch.com/wp/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "91 rd secor 10583 ny",
+      "subtitle": "Parish · Scarsdale, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-pius-x",
+      "officialId": "us-archdiocese-new-york:4676"
+    },
+    {
+      "id": "cmvwnufmq5wy2irm6eu7rlq52",
+      "slug": "saint-rita-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "281 Bradley Avenue",
+        "postalCode": "10314"
+      },
+      "set": {
+        "address": "281 Bradley Avenue",
+        "postalCode": "10314",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-698-3746",
+        "website": "https://stritachurch.net/index.html"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "281 ave bradley 10314 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-rita-si",
+      "officialId": "us-archdiocese-new-york:4836"
+    },
+    {
+      "id": "cmvwn6ooq39q3irm6ifkun4o2",
+      "slug": "saint-stanislaus-kostka-catholic-church-pleasant-valley",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1592 Main Street",
+        "postalCode": "12569"
+      },
+      "set": {
+        "address": "1590 Main Street",
+        "postalCode": "12569",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-635-1700",
+        "website": "https://saintstanislaus.net/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1590 main st 12569 ny",
+      "subtitle": "Parish · Pleasant Valley, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-stanislaus-kostka-dutchess",
+      "officialId": "us-archdiocese-new-york:3534"
+    },
+    {
+      "id": "cmvwopgwe9d31irm627zg8q9a",
+      "slug": "saint-stephen-the-first-martyr-catholic-church-warwick",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "75 Sanfordville Road",
+        "postalCode": "10990"
+      },
+      "set": {
+        "address": "75 Sanfordville Road",
+        "postalCode": "10990",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-986-4028",
+        "website": "https://ststephenchurchwarwick.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "75 rd sanfordville 10990 ny",
+      "subtitle": "Parish · Warwick, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/stephen-warwick",
+      "officialId": "us-archdiocese-new-york:4420"
+    },
+    {
+      "id": "cmvwnugcq5x0pirm6rn0t8dtv",
+      "slug": "saint-sylvester-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "856 Targee Street",
+        "postalCode": "10304"
+      },
+      "set": {
+        "address": "854 Targee Street",
+        "postalCode": "10304",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-727-4639",
+        "website": "https://stsylvestersi.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "854 st targee 10304 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-sylvester-si",
+      "officialId": "us-archdiocese-new-york:4610"
+    },
+    {
+      "id": "cmts1kwlw0gn1jzzfa33nux9t",
+      "slug": "saint-teresa-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "143 Henry Street",
+        "postalCode": "10002"
+      },
+      "set": {
+        "address": "141 Henry Street",
+        "postalCode": "10002",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-233-0233",
+        "website": "https://stteresany.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "141 henry st 10002 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-teresa-les",
+      "officialId": "us-archdiocese-new-york:1184"
+    },
+    {
+      "id": "cmvwp9jikblxdirm6zu56we6v",
+      "slug": "saint-teresa-of-avila-catholic-church-sleepy-hollow",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "130 Beekman Avenue",
+        "postalCode": "10591"
+      },
+      "set": {
+        "address": "130 Beekman Avenue",
+        "postalCode": "10591",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-631-0720",
+        "website": "https://stteresasleepyhollow.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "130 ave beekman 10591 ny",
+      "subtitle": "Parish · Sleepy Hollow, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-teresa-westchester",
+      "officialId": "us-archdiocese-new-york:4244"
+    },
+    {
+      "id": "cmts1jqrg0gh7jzzfvficl4i8",
+      "slug": "saint-vincent-ferrer-catholic-church",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "885 Lexington Avenue",
+        "postalCode": "10065"
+      },
+      "set": {
+        "address": "869 Lexington Avenue",
+        "postalCode": "10065",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-744-2080",
+        "website": "https://www.svsc.info/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "869 ave lexington 10065 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/svsc-st-vincent-ferrer",
+      "officialId": "us-archdiocese-new-york:4700"
+    },
+    {
+      "id": "cmvwn0g152keiirm6oa6gk6iy",
+      "slug": "saint-joseph-catholic-church-wurtsboro",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "182 Sullivan Street",
+        "postalCode": "12790"
+      },
+      "set": {
+        "address": "180 Sullivan Street",
+        "postalCode": "12790",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-888-4522",
+        "website": "https://stjosephwurtsboro.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "180 st sullivan 12790 ny",
+      "subtitle": "Parish · Wurtsboro, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sj-st-joseph-wurtsboro",
+      "officialId": "us-archdiocese-new-york:3296"
+    },
+    {
+      "id": "cmvwmznmt2h70irm6xo5vtari",
+      "slug": "saint-peter-catholic-church-monticello-12701",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "482 Broadway",
+        "postalCode": "12701"
+      },
+      "set": {
+        "address": "10 Liberty Street",
+        "postalCode": "12701",
+        "diocese": "Archdiocese of New York",
+        "phone": "845-794-5577",
+        "website": "https://stpetersmonticello.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10 liberty st 12701 ny",
+      "subtitle": "Parish · Monticello, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sp-sj-st-peter-monticello",
+      "officialId": "us-archdiocese-new-york:4530"
+    },
+    {
+      "id": "cmvwn14j72n6oirm65ss0pfob",
+      "slug": "church-of-the-magdalene-tarrytown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "525 Bedford Road",
+        "postalCode": "10591"
+      },
+      "set": {
+        "address": "525 Bedford Road",
+        "postalCode": "10591",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-631-0529",
+        "website": "https://churchofthemagdalene.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "525 bedford rd 10591 ny",
+      "subtitle": "Parish · Tarrytown, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/magdalene",
+      "officialId": "us-archdiocese-new-york:1946"
+    },
+    {
+      "id": "cmvwnuyfz5z0hirm668q4deje",
+      "slug": "church-of-the-transfiguration-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "Mosco Street",
+        "postalCode": "10278"
+      },
+      "set": {
+        "address": "29 Mott Street",
+        "postalCode": "10013",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-962-5157",
+        "website": "https://www.transfigurationnyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "29 mott st 10013 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/transfiguration-sjsj",
+      "officialId": "us-archdiocese-new-york:4800"
+    },
+    {
+      "id": "cmvwp9jk8blxjirm6jmn9oexw",
+      "slug": "the-church-of-the-transfiguration-tarrytown",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "268 South Broadway",
+        "postalCode": "10591"
+      },
+      "set": {
+        "address": "268 South Broadway",
+        "postalCode": "10591",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-631-1672",
+        "website": "https://transfiguration-tarrytown.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "268 broadway s 10591 ny",
+      "subtitle": "Parish · Tarrytown, NY, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/transfiguration-tarrytown",
+      "officialId": "us-archdiocese-new-york:4054"
+    }
+  ]
+}

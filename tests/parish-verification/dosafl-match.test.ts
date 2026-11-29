@@ -330,3 +330,31 @@ describe("wpslChurchName", () => {
     expect(wpslChurchName("St. Vincent de Paul (merged with St. Leo)")).toBe("St. Vincent de Paul");
   });
 });
+
+describe("the pf-item finder (Archdiocese of New York)", () => {
+  it("splits the address line and names the church after the parish", async () => {
+    const { parsePfItems, splitPfAddress, PF_ITEMS_SOURCES } =
+      await import("@/lib/parish-verification/pf-items");
+    expect(
+      splitPfAddress(
+        "470, Westchester Avenue, Crestwood Gardens, City of Yonkers, Westchester County, New York, 10707, United States",
+        "New York",
+      ),
+    ).toEqual({ street: "470 Westchester Avenue", city: "Yonkers", zip: "10707" });
+    expect(
+      splitPfAddress("Saint Patrick, 5th Avenue, Manhattan, New York, 10022", "New York"),
+    ).toBeNull();
+    const html = `<div class="pf-item" id="entry-4886" data-id="4886" data-lat="40.9703216" data-lng="-73.8203721" data-title="Annunciation - Our Lady of Fatima: Annunciation Church" data-address="470, Westchester Avenue, Crestwood Gardens, City of Yonkers, Westchester County, New York, 10707, United States" data-phone="914-779-7345" data-website="https://www.annunciation-fatima.com/" data-url="https://www.archny.org/places/x">`;
+    expect(parsePfItems(html, PF_ITEMS_SOURCES["us-archdiocese-new-york"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-archdiocese-new-york:4886",
+        name: "Annunciation Church",
+        street: "470 Westchester Avenue",
+        city: "Yonkers",
+        postalCode: "10707",
+        phone: "914-779-7345",
+        diocese: "Archdiocese of New York",
+      }),
+    ]);
+  });
+});
