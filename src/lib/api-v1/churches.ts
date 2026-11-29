@@ -1,5 +1,5 @@
 /**
- * The Churches the API accepts (docs/api-v1.md §4.12), so the apps read the list
+ * The Churches the API accepts (docs/api-v1.md §4.13), so the apps read the list
  * instead of carrying their own copy.
  *
  * The ids and their order are `CHURCHES` (today.ts), the values `church=` takes on
