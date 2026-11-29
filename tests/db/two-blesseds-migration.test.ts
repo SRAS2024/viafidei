@@ -17,6 +17,33 @@ const raw = readFileSync(
 );
 const sql = raw.replace(/^--[^\n]*$/gm, "");
 
+describe("migration 0140_three_blesseds_named_as_the_church_names_them", () => {
+  const raw = readFileSync(
+    join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "0140_three_blesseds_named_as_the_church_names_them",
+      "migration.sql",
+    ),
+    "utf8",
+  );
+  const body = raw.replace(/^--[^\n]*$/gm, "");
+  for (const [name, old, qid] of [
+    ["Peter Donders", "Saint", "Q2528626"],
+    ["Nikolaus Gross", "Saint", "Q68294"],
+    ["Teresio Olivelli", "Venerable", "Q3984333"],
+  ] as const) {
+    it(`${name}: Blessed only while the old title is there, and the worker agrees`, () => {
+      expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
+      expect(body).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
+      expect(body).toContain(`SET "title" = 'Blessed ${name}'`);
+      expect(body).toContain(`AND content."title" = '${old} ${name}'`);
+      expect(STAGE_CORRECTIONS.get(qid)).toBe("beatified");
+    });
+  }
+});
+
 describe("migration 0138_blessed_franciszek_rogaczewski", () => {
   const raw = readFileSync(
     join(

@@ -431,6 +431,15 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // World War beatified by Saint John Paul II in Warsaw on 13 June 1999; not canonized. He
   // was live as "Saint" (migration 0138).
   ["Q445645", "beatified"],
+  // Peter (Peerke) Donders, Redemptorist missionary in Suriname: beatified by Saint John
+  // Paul II on 23 May 1982; not canonized (migration 0140; he was live as "Saint").
+  ["Q2528626", "beatified"],
+  // Nikolaus Gross, layman and martyr: beatified by Saint John Paul II on 7 October 2001;
+  // not canonized (migration 0140; he was live as "Saint").
+  ["Q68294", "beatified"],
+  // Teresio Olivelli, layman and martyr: beatified at Vigevano on 3 February 2018 under
+  // Pope Francis (migration 0140; he was live as "Venerable").
+  ["Q3984333", "beatified"],
 ]);
 
 /**
