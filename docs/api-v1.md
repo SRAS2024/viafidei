@@ -560,7 +560,7 @@ and changes nothing yet (`dioceseApplied: false`). `church` accepts `roman byzan
 chaldean coptic syro-malabar syro-malankara armenian ethiopic eritrean melkite ukrainian
 ruthenian romanian greek italo-albanian hungarian slovak bulgarian croatian-serbian
 macedonian albanian belarusian russian syriac`; anything else is 400, as is a date outside
-1970-01-01…2099-12-31 or an unknown time zone. `GET /api/v1/churches` (§4.12) lists these
+1970-01-01…2099-12-31 or an unknown time zone. `GET /api/v1/churches` (§4.13) lists these
 values with their names and whether each is computed. `calendar.message` and `calendar.note` are in
 the reader's language (all 12).
 
@@ -736,7 +736,22 @@ saved voice and speed when the parameters are absent.
 - Clip audio: `GET /api/pray-along/clip/{key}?v={version}`: AAC-LC in MP4, mono 24 kHz, Range
   requests, `ETag`, immutable with a matching `v`; 404 `{"status":"pending"}` while not made.
 
-### 4.12 `GET /api/v1/churches`
+### 4.12 Sources: `GET /api/v1/sources` and `GET /api/v1/items/by-id/{id}/sources`
+
+The same data as the website's `/sources` and `/sources/for/<id>` (content lane). Cache group `content`, ETag, `lang`.
+
+- `GET /api/v1/sources?letter=R&page=2` → `{letter, page, pages, total, letters:[{letter, count}], items:[ApiSource]}`.
+  50 per page; `letter` is A–Z or `#` (titles in other scripts, digits); out-of-range pages clamp to the last.
+- `GET /api/v1/items/by-id/{id}/sources` → `{id, uses:[{role, roleLabel, source: ApiSource, pages:[url], article}]}`.
+  `role` is `quoted` | `adapted` | `facts` | `location`; `article` (Wikipedia texts only) is
+  `{title, url, historyUrl}` and must stay one tap away while the text is shown (CC BY-SA 4.0).
+- `ApiSource` = `{key, title, titleLang, author, edition, publisher, year, url, licence:{key, label, url}, credit, note}`.
+  `credit`, when present, is the exact line the provider asks for (shown as written, in English).
+- The app shows a "Sources" row at the bottom of Profile (the list) and one "Sources" link at the end of each item
+  (that item's uses). Parish screens also show "© OpenStreetMap contributors" linked to
+  https://www.openstreetmap.org/copyright wherever parish data is shown, offline bundles included (ODbL).
+
+### 4.13 `GET /api/v1/churches`
 
 Query: `lang`. Every value `church=` accepts on `/today` and `/readings` (§4.6), in that
 order, so an app reads the list instead of carrying its own copy.
@@ -776,21 +791,6 @@ order, so an app reads the list instead of carrying its own copy.
 - Cache group `daily`; rate policy `apiRead`.
 
 ---
-
-### 4.12 Sources: `GET /api/v1/sources` and `GET /api/v1/items/by-id/{id}/sources`
-
-The same data as the website's `/sources` and `/sources/for/<id>` (content lane). Cache group `content`, ETag, `lang`.
-
-- `GET /api/v1/sources?letter=R&page=2` → `{letter, page, pages, total, letters:[{letter, count}], items:[ApiSource]}`.
-  50 per page; `letter` is A–Z or `#` (titles in other scripts, digits); out-of-range pages clamp to the last.
-- `GET /api/v1/items/by-id/{id}/sources` → `{id, uses:[{role, roleLabel, source: ApiSource, pages:[url], article}]}`.
-  `role` is `quoted` | `adapted` | `facts` | `location`; `article` (Wikipedia texts only) is
-  `{title, url, historyUrl}` and must stay one tap away while the text is shown (CC BY-SA 4.0).
-- `ApiSource` = `{key, title, titleLang, author, edition, publisher, year, url, licence:{key, label, url}, credit, note}`.
-  `credit`, when present, is the exact line the provider asks for (shown as written, in English).
-- The app shows a "Sources" row at the bottom of Profile (the list) and one "Sources" link at the end of each item
-  (that item's uses). Parish screens also show "© OpenStreetMap contributors" linked to
-  https://www.openstreetmap.org/copyright wherever parish data is shown, offline bundles included (ODbL).
 
 ## 5. Type bodies (`body` of §3.2)
 
