@@ -1,0 +1,8 @@
+node_modules
+ios
+android
+dist
+.expo
+package-lock.json
+src/i18n/site/*.json
+assets

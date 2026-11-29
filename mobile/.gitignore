@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+# Continuous Native Generation: made by `expo prebuild` for each build, never committed.
+/ios
+/android
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+.env*.local
+npm-debug.*

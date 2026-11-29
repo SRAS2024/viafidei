@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Via Fidei",
+    "NSLocationWhenInUseUsageDescription": "Via Fidei는 앱을 사용하는 동안에만 대략적인 위치를 사용하여 가까운 본당을 찾고 지역의 전례력을 선택합니다.",
+    "NSMotionUsageDescription": "Via Fidei는 동작 및 피트니스 데이터를 사용하지 않으며 요청하지도 않습니다."
+  }
+}

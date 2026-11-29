@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Via Fidei",
+    "NSLocationWhenInUseUsageDescription": "Via Fidei locum tuum fere tantum adhibet dum applicatione uteris, ut paroeciae propinquae inveniantur et calendarium liturgicum regionis tuae eligatur.",
+    "NSMotionUsageDescription": "Via Fidei notitiis de motu corporis non utitur neque eas umquam petit."
+  }
+}

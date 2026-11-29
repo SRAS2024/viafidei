@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { AccessibilityInfo, Platform, type View } from "react-native";
+
+export type ViewRef = ComponentRef<typeof View>;
+
+/**
+ * Says `text` with VoiceOver / TalkBack. On iOS the message waits for the current speech
+ * (queue), so a screen's name is never cut off by a status message.
+ */
+export function announce(text: string): void {
+  if (!text) return;
+  if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
+    AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+  } else {
+    AccessibilityInfo.announceForAccessibility(text);
+  }
+}
+
+/** Says `text` after a screen closes, so the screen reader names the new screen first. */
+export function announceAfterClosing(text: string, delayMs = 750): () => void {
+  const id = setTimeout(() => announce(text), delayMs);
+  return () => clearTimeout(id);
+}
+
+/** Moves the screen-reader cursor to `ref` (after the screen has settled). */
+export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 400): () => void {
+  const id = setTimeout(() => {
+    const node = ref.current;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+  }, delayMs);
+  return () => clearTimeout(id);
+}
+
+function useAccessibilityFlag(
+  read: () => Promise<boolean>,
+  event: "reduceMotionChanged" | "screenReaderChanged" | "boldTextChanged",
+): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    read()
+      .then((v) => live && setOn(v))
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener(event, (v: boolean) => setOn(v));
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, [read, event]);
+  return on;
+}
+
+const readReduceMotion = () => AccessibilityInfo.isReduceMotionEnabled();
+const readScreenReader = () => AccessibilityInfo.isScreenReaderEnabled();
+
+/** True while the phone asks for reduced motion: animations are skipped, not shortened. */
+export function useReduceMotion(): boolean {
+  return useAccessibilityFlag(readReduceMotion, "reduceMotionChanged");
+}
+
+export function useScreenReaderOn(): boolean {
+  return useAccessibilityFlag(readScreenReader, "screenReaderChanged");
+}
+
+/**
+ * Puts the screen reader on a screen's title each time the screen appears, so a person
+ * hears where they arrived (and the title is the first stop, before the tab bar).
+ */
+export function useFocusTitleOnAppear(ref: RefObject<ViewRef | null>, active: boolean): void {
+  const first = useRef(true);
+  useEffect(() => {
+    if (!active) return;
+    // The first appearance is handled by the navigator's own screen-change focus.
+    const delay = first.current ? 600 : 400;
+    first.current = false;
+    return focusScreenReaderOn(ref, delay);
+  }, [active, ref]);
+}
+
+/** Drawn separators made speakable: a middle dot reads as a comma. */
+export function spoken(text: string): string {
+  return text
+    .replace(/\s*[·•|]\s*/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}

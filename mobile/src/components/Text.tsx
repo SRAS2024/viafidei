@@ -1,0 +1,98 @@
+import { Text as RNText, type TextProps, type TextStyle } from "react-native";
+
+import { fonts, type, tracking, type TypeRole } from "@/theme/tokens";
+import { useTheme } from "@/theme";
+
+const GREEK = /[Ͱ-Ͽἀ-῿]/;
+
+/** Cormorant has no Greek glyphs: Greek text is set in EB Garamond (same weight, Garamond cut). */
+export function serifFamilyFor(text: unknown, base: string = fonts.serif): string {
+  return typeof text === "string" && GREEK.test(text) ? fonts.serifGreek : base;
+}
+
+export type Tone = "ink" | "soft" | "faint" | "accent" | "link" | "error" | "onAccent";
+
+/** Headings and reading text are serif; controls, labels and metadata are sans (the website's rule). */
+const SERIF_ROLES: ReadonlySet<TypeRole> = new Set([
+  "display",
+  "pageTitle",
+  "section",
+  "subsection",
+  "cardTitle",
+  "lede",
+  "body",
+  "prayer",
+  "note",
+]);
+
+/** Titles may grow to twice their size with the largest text settings; reading text grows fully. */
+const MAX_SCALE: Partial<Record<TypeRole, number>> = {
+  display: 2,
+  pageTitle: 2,
+  section: 2.2,
+  tab: 1.3,
+};
+
+export type AppTextProps = TextProps & {
+  /** The type role (size, line height, family). */
+  variant?: TypeRole;
+  tone?: Tone;
+  /** Sans weight for controls/labels (serif is always 500). */
+  weight?: "regular" | "medium" | "strong";
+  italic?: boolean;
+  uppercase?: boolean;
+  /** BCP 47 language of this text when it differs from the interface (prayer in Latin, …). */
+  lang?: string;
+};
+
+export function Text({
+  variant = "body",
+  tone = "ink",
+  weight = "regular",
+  italic,
+  uppercase,
+  lang,
+  style,
+  children,
+  ...rest
+}: AppTextProps) {
+  const { colors } = useTheme();
+  const spec = type[variant];
+  const serif = SERIF_ROLES.has(variant);
+  const color = {
+    ink: colors.ink,
+    soft: colors.inkSoft,
+    faint: colors.inkFaint,
+    accent: colors.accent,
+    link: colors.link,
+    error: colors.errorText,
+    onAccent: colors.onAccent,
+  }[tone];
+  const family = serif
+    ? italic
+      ? fonts.serifItalic
+      : serifFamilyFor(children, weight === "strong" ? fonts.serifStrong : fonts.serif)
+    : { regular: fonts.sans, medium: fonts.sansMedium, strong: fonts.sansStrong }[weight];
+  const base: TextStyle = {
+    fontFamily: family,
+    fontSize: spec.size,
+    lineHeight: Math.round(spec.size * spec.line),
+    color,
+    // Lining figures everywhere (Cormorant's old-style "1" reads as "I").
+    fontVariant: ["lining-nums"],
+    letterSpacing: serif && spec.size >= 24 ? spec.size * tracking.heading : undefined,
+    ...(uppercase
+      ? { textTransform: "uppercase", letterSpacing: spec.size * tracking.button }
+      : null),
+  };
+  return (
+    <RNText
+      maxFontSizeMultiplier={MAX_SCALE[variant]}
+      accessibilityLanguage={lang}
+      style={[base, style]}
+      {...rest}
+    >
+      {children}
+    </RNText>
+  );
+}

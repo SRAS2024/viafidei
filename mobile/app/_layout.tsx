@@ -1,0 +1,120 @@
+import {
+  DarkTheme,
+  DefaultTheme,
+  SplashScreen,
+  Stack,
+  ThemeProvider as NavigationTheme,
+  type ErrorBoundaryProps,
+} from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useMemo, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { useReduceMotion } from "@/a11y";
+import { Button, Paper, Text } from "@/components";
+import { translate, useT } from "@/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useSettings } from "@/store/settings";
+import { ThemeProvider, useTheme } from "@/theme";
+import { light, space } from "@/theme/tokens";
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+const SPLASH_HOLD_MAX_MS = 4000;
+
+/** The splash stays until saved settings are read, so the first frame is already in the right look. */
+function useSettingsHydrated(): boolean {
+  const [ready, setReady] = useState(() => useSettings.persist.hasHydrated());
+  useEffect(() => {
+    const unsub = useSettings.persist.onFinishHydration(() => setReady(true));
+    const cap = setTimeout(() => setReady(true), SPLASH_HOLD_MAX_MS);
+    return () => {
+      unsub();
+      clearTimeout(cap);
+    };
+  }, []);
+  return ready;
+}
+
+function Navigation() {
+  const theme = useTheme();
+  const reduceMotion = useReduceMotion();
+  const t = useT();
+  // The navigator's own colours come from the palette (no grey card flash on a push).
+  const navTheme = useMemo(() => {
+    const base = theme.scheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.accent,
+        background: theme.colors.paper,
+        card: theme.colors.paper,
+        text: theme.colors.ink,
+        border: theme.colors.rule,
+        notification: theme.colors.destructive,
+      },
+    };
+  }, [theme]);
+  return (
+    <NavigationTheme value={navTheme}>
+      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.paper },
+          animation: reduceMotion ? "none" : "default",
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
+        <Stack.Screen name="search" options={{ title: t("site:nav.search") }} />
+      </Stack>
+    </NavigationTheme>
+  );
+}
+
+export default function RootLayout() {
+  const hydrated = useSettingsHydrated();
+  useEffect(() => {
+    if (hydrated) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [hydrated]);
+  if (!hydrated) return null;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <Navigation />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/**
+ * Anything that throws while drawing lands here: said aloud, in the brand look, with Retry.
+ * Uses no providers (they may be what failed).
+ */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const locale = useSettings.getState().locale ?? DEFAULT_LOCALE;
+  const message = translate(locale, "error.generic");
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
+  return (
+    <SafeAreaProvider>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          padding: space.wide,
+          gap: space.wide,
+          backgroundColor: light.paper,
+        }}
+      >
+        <Paper />
+        <Text variant="section" accessibilityRole="header">
+          {message}
+        </Text>
+        <Button label={translate(locale, "error.retry")} onPress={() => void retry()} />
+      </View>
+    </SafeAreaProvider>
+  );
+}
