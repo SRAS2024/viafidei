@@ -110,6 +110,25 @@
       "officialId": "us-archdiocese-washington:jesus-the-divine-word"
     },
     {
+      "id": "cmvwoge4g8casirm6smwsxffr",
+      "slug": "church-of-the-little-flower-bethesda",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "5807 Massachusetts Avenue",
+        "postalCode": "20816"
+      },
+      "set": {
+        "address": "5607 Massachusetts Avenue",
+        "postalCode": "20816",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5607 ave massachusetts 20816 md",
+      "subtitle": "Parish · Bethesda, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/little-flower-church-of-the/",
+      "officialId": "us-archdiocese-washington:little-flower-church-of-the"
+    },
+    {
       "id": "cmvwpgmzgce74irm6al8ymetn",
       "slug": "our-lady-of-mercy-catholic-church-potomac",
       "signals": ["name", "place"],
@@ -338,6 +357,44 @@
       "officialId": "us-archdiocese-washington:st-ann"
     },
     {
+      "id": "cmvwpeumzc761irm6wxzn9030",
+      "slug": "saint-augustine-catholic-church-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1425 V Street Northwest",
+        "postalCode": "20009"
+      },
+      "set": {
+        "address": "1419 V Street, NW",
+        "postalCode": "20009",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1419 nw st v 20009 district of columbia",
+      "subtitle": "Parish · Washington, District of Columbia, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-augustine/",
+      "officialId": "us-archdiocese-washington:st-augustine"
+    },
+    {
+      "id": "cmvwmpt501dgbirm6x347kh5g",
+      "slug": "saint-bartholomew-catholic-church-bethesda",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "6900 River Road",
+        "postalCode": "20817"
+      },
+      "set": {
+        "address": "6902 River Road",
+        "postalCode": "20817",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6902 rd river 20817 maryland",
+      "subtitle": "Parish · Bethesda, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-bartholomew/",
+      "officialId": "us-archdiocese-washington:st-bartholomew"
+    },
+    {
       "id": "cmvwn1yhm2qm5irm6edpzupy8",
       "slug": "saint-benedict-the-moor-washington",
       "signals": ["name", "place"],
@@ -395,6 +452,25 @@
       "officialId": "us-archdiocese-washington:st-catherine-laboure"
     },
     {
+      "id": "cmvwlxg4k0zfihsv0tjtuevrm",
+      "slug": "saint-columba-catholic-church-oxon-hill",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "7800 Livingston Road",
+        "postalCode": "20745"
+      },
+      "set": {
+        "address": "7804 Livingston Road",
+        "postalCode": "20745",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7804 livingston rd 20745 maryland",
+      "subtitle": "Parish · Oxon Hill, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-columba/",
+      "officialId": "us-archdiocese-washington:st-columba"
+    },
+    {
       "id": "cmvwmio0d0kjyirm6dsvcxwzm",
       "slug": "saint-hugh-of-grenoble-church-greenbelt",
       "signals": ["name", "place"],
@@ -412,6 +488,44 @@
       "subtitle": "Parish · Greenbelt, MD, United States · Archdiocese of Washington",
       "sourceUrl": "https://adw.org/parishes/st-hugh-of-grenoble/",
       "officialId": "us-archdiocese-washington:st-hugh-of-grenoble"
+    },
+    {
+      "id": "cmvwpa2m2bnyhirm6fzwkss2i",
+      "slug": "saint-james-catholic-church-mount-rainier",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "3700 Rhode Island Avenue",
+        "postalCode": "20712"
+      },
+      "set": {
+        "address": "3628 Rhode Island Avenue",
+        "postalCode": "20712",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3628 ave island rhode 20712 md",
+      "subtitle": "Parish · Mount Rainier, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-james/",
+      "officialId": "us-archdiocese-washington:st-james"
+    },
+    {
+      "id": "cmvwnwxm266xqirm6lhsgwq2f",
+      "slug": "saint-jane-frances-de-chantal-bethesda",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "9601 Old Georgetown Road",
+        "postalCode": "20814"
+      },
+      "set": {
+        "address": "9701 Old Georgetown Road",
+        "postalCode": "20814",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "9701 georgetown old rd 20814 md",
+      "subtitle": "Parish · Bethesda, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-jane-frances-de-chantal/",
+      "officialId": "us-archdiocese-washington:st-jane-frances-de-chantal"
     },
     {
       "id": "cmvwnejss45l0irm64n02gdyp",
@@ -490,6 +604,25 @@
       "officialId": "us-archdiocese-washington:st-josephs-on-capitol-hill"
     },
     {
+      "id": "cmvwlxg560zfmhsv0qimjk3q7",
+      "slug": "saint-mary-of-the-assumption-catholic-church-upper-marlboro",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "14912 Main Street",
+        "postalCode": "20772"
+      },
+      "set": {
+        "address": "14908 Main Street",
+        "postalCode": "20772",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "14908 main st 20772 maryland",
+      "subtitle": "Parish · Upper Marlboro, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-mary-of-the-assumption/",
+      "officialId": "us-archdiocese-washington:st-mary-of-the-assumption"
+    },
+    {
       "id": "cmvwn93lk3jiwirm6oe5p1ntg",
       "slug": "saint-paul-catholic-church-damascus",
       "signals": ["name", "place"],
@@ -507,6 +640,25 @@
       "subtitle": "Parish · Damascus, Maryland, United States · Archdiocese of Washington",
       "sourceUrl": "https://adw.org/parishes/st-paul/",
       "officialId": "us-archdiocese-washington:st-paul"
+    },
+    {
+      "id": "cmvwlso250ibahsv0mwkda8k2",
+      "slug": "saint-pius-x-church-bowie",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "14716 Annapolis Road",
+        "postalCode": "20715"
+      },
+      "set": {
+        "address": "14720 Annapolis Road",
+        "postalCode": "20715",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "14720 annapolis rd 20715 maryland",
+      "subtitle": "Parish · Bowie, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-pius-x/",
+      "officialId": "us-archdiocese-washington:st-pius-x"
     },
     {
       "id": "cmvwnjb7v4oreirm6ymimzeve",

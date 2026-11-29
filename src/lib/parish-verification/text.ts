@@ -124,3 +124,30 @@ export function streetKey(street: string): string {
     .map((w) => STREET_WORDS[w] ?? w)
     .join(" ");
 }
+
+/** The street's name without its house number ("3165 Paulskirk Drive" → "paulskirk dr"). */
+export function streetName(street: string): string {
+  return streetKey(street).replace(/^[a-z]?-?\d+[a-z]?(?:-\d+)?\s+/, "");
+}
+
+/** True when a line names a building on a street: a house number, and not a post-office box. */
+export function isStreetAddress(street: string): boolean {
+  return /^[A-Z]?-?\d/i.test(street.trim()) && !/\bP\.?\s?O\.?\s*Box\b|\bBox\s+\d/i.test(street);
+}
+
+/**
+ * Whether an official street may replace the one a row holds. It must name a building
+ * (a house number, not a post-office box or a name). From a directory of parish OFFICES
+ * (`officeDirectory`, e.g. the Archdiocese of Washington's, which lists rectories), a
+ * NUMBERED street we hold is replaced only by the same street (another number is a
+ * correction). Elsewhere the diocese's church address wins, as the owner asked.
+ */
+export function mayReplaceStreet(
+  ours: string | null,
+  official: string,
+  opts: { officeDirectory?: boolean } = {},
+): boolean {
+  if (!isStreetAddress(official)) return false;
+  if (!opts.officeDirectory || !ours || !/^[A-Z]?-?\d/i.test(ours.trim())) return true;
+  return streetName(ours) === streetName(official);
+}

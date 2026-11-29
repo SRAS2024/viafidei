@@ -181,6 +181,84 @@ async function recordSource(prisma, source, counts) {
   );
 }
 
+/** Why a correction may not apply to the live row, or null when it may. */
+function correctionSkipReason(live, c) {
+  if (!live) return "missing";
+  if (live.contentType !== "PARISH") return "not a parish";
+  if (live.slug !== c.slug) return "slug changed";
+  const payload = live.payload && typeof live.payload === "object" ? live.payload : {};
+  for (const [key, value] of Object.entries(c.live)) {
+    if (!same(payload[key], value)) return "already corrected or changed";
+  }
+  const confirmed = Array.isArray(payload.verifiedFields) ? payload.verifiedFields : [];
+  if (c.unverify.length > 0 && !c.unverify.some((f) => confirmed.includes(f))) {
+    return "already corrected or changed";
+  }
+  return null;
+}
+
+/**
+ * A correction: put back what a row had before a wrong confirmation (its own `restore`
+ * values), only while the live row still holds exactly the wrong value (`live`); drop the
+ * fields from verifiedFields; mark their checks unconfirmable. Snapshotted first.
+ */
+async function applyCorrection(prisma, c, { dryRun }) {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT_MS}ms'`);
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`);
+      const [live] = await tx.$queryRawUnsafe(
+        `SELECT "id", "contentType"::text AS "contentType", "slug", "payload", "title", "subtitle",
+                "version", "contentChecksum"
+           FROM "PublishedContent" WHERE "id" = $1 ${dryRun ? "" : "FOR UPDATE"}`,
+        c.id,
+      );
+      const reason = correctionSkipReason(live, c);
+      if (reason) return { applied: false, reason };
+      if (dryRun) return { applied: false, reason: "dry run: would correct" };
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "PublishedContentVersion"
+           ("id", "publishedContentId", "contentType", "slug", "version", "title", "subtitle",
+            "payload", "contentChecksum", "changeSummary", "reason", "changeKind", "qualityScore",
+            "evidenceCount", "createdAt")
+         VALUES ($1, $2, 'PARISH', $3, $4, $5, $6, $7::jsonb, $8, $9, 'parish-verification-correction',
+                 'restore', 1, 1, CURRENT_TIMESTAMP)`,
+        idFor("pcv_", `${live.id}:${live.version}:correction`),
+        live.id,
+        live.slug,
+        live.version,
+        live.title,
+        live.subtitle,
+        JSON.stringify(live.payload),
+        live.contentChecksum,
+        `correct: ${c.reason}`,
+      );
+      const confirmed = (live.payload.verifiedFields || []).filter((f) => !c.unverify.includes(f));
+      await tx.$executeRawUnsafe(
+        `UPDATE "PublishedContent"
+            SET "payload" = ("payload" - 'addressKey') || $2::jsonb,
+                "addressKey" = NULL,
+                "contentChecksum" = NULL,
+                "version" = "version" + 1,
+                "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $1`,
+        c.id,
+        JSON.stringify({ ...c.restore, verifiedFields: confirmed }),
+      );
+      await tx.$executeRawUnsafe(
+        `UPDATE "ParishFieldVerification"
+            SET "verdict" = 'unconfirmable', "evidenceExcerpt" = $3, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "contentId" = $1 AND "field" = ANY($2::text[])`,
+        c.id,
+        c.unverify,
+        c.reason,
+      );
+      return { applied: true, reason: "corrected" };
+    },
+    { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
+  );
+}
+
 /** Applies every data file; returns per-file counts. */
 async function applyParishVerifications(
   prisma,
@@ -189,6 +267,26 @@ async function applyParishVerifications(
   const results = [];
   for (const { file, data } of readDataFiles(dir)) {
     const counts = {};
+    if (Array.isArray(data.corrections)) {
+      for (const c of data.corrections) {
+        let outcome;
+        try {
+          outcome = await applyCorrection(prisma, c, { dryRun });
+        } catch (err) {
+          const message = String(err && err.message);
+          outcome = {
+            applied: false,
+            reason: /lock timeout|55P03/i.test(message)
+              ? "locked by another session: skipped"
+              : `error: ${message.replace(/\s+/g, " ").slice(-80)}`,
+          };
+        }
+        counts[outcome.reason] = (counts[outcome.reason] || 0) + 1;
+      }
+      log(`[parish-verifications] ${path.basename(file)}: ${JSON.stringify(counts)}`);
+      results.push({ file, counts });
+      continue;
+    }
     for (const row of data.rows) {
       let outcome;
       try {
@@ -226,7 +324,7 @@ async function applyParishVerifications(
   return results;
 }
 
-module.exports = { applyParishVerifications, readDataFiles, skipReason };
+module.exports = { applyParishVerifications, readDataFiles, skipReason, correctionSkipReason };
 
 if (require.main === module) {
   const dryRun =

@@ -64,7 +64,7 @@ import {
   cleanPhone,
   decodeHtmlEntities,
   isAggregatorSite,
-  streetKey,
+  mayReplaceStreet,
 } from "../../src/lib/parish-verification/text";
 import {
   matchOfficialRecords,
@@ -72,8 +72,8 @@ import {
   type OfficialParishRecord,
 } from "../../src/lib/parish-verification/match";
 
-/** Sources whose addresses are parish offices rather than churches. */
-const OFFICE_ADDRESS_SOURCES = new Set(["us-archdiocese-washington"]);
+/** Directories that list parish offices (rectories) rather than churches. */
+const OFFICE_DIRECTORIES = new Set(["us-archdiocese-washington"]);
 
 const SOURCE_NOTES_BY_KEY: Record<string, string> = {
   "us-diocese-st-augustine":
@@ -415,15 +415,11 @@ async function main() {
       }
       o.street = street;
     }
-    // A directory of parish OFFICES (the Archdiocese of Washington lists the office, which
-    // is often not the church): a numbered street we already hold that differs is kept.
-    const ours = typeof v.row.payload.address === "string" ? v.row.payload.address : "";
-    if (
-      OFFICE_ADDRESS_SOURCES.has(sourceKey) &&
-      /^\d/.test(ours) &&
-      streetKey(ours) !== streetKey(o.street)
-    ) {
-      skippedWeak.push(`${v.row.slug} (office address differs from our numbered street)`);
+    // Only a street with a house number (never a PO box or a name), and never a different
+    // street than the numbered one we hold: directories often list the parish office.
+    const ours = typeof v.row.payload.address === "string" ? v.row.payload.address : null;
+    if (!mayReplaceStreet(ours, o.street, { officeDirectory: OFFICE_DIRECTORIES.has(sourceKey) })) {
+      skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }
     const set: Record<string, unknown> = {

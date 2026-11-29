@@ -388,28 +388,6 @@
       "officialId": "us-archdiocese-baltimore:196939"
     },
     {
-      "id": "cmvwogo7l8dg0irm6y9s3504o",
-      "slug": "saint-ignatius-of-loyola-catholic-church-ijamsville",
-      "signals": ["name", "website", "phone", "place"],
-      "expect": {
-        "address": "4103 Prices Distillery Road",
-        "postalCode": "21754"
-      },
-      "set": {
-        "address": "St. Ignatius Loyola (Ijamsville)",
-        "postalCode": "21754",
-        "diocese": "Archdiocese of Baltimore",
-        "phone": "301-695-8845",
-        "email": "parish21754@archbalt.org",
-        "website": "https://www.e-stignatius.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "ignatius ijamsville loyola st 21754 md",
-      "subtitle": "Parish · Ijamsville, MD, United States · Archdiocese of Baltimore",
-      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
-      "officialId": "us-archdiocese-baltimore:196932"
-    },
-    {
       "id": "cmvwmm2gx0y86irm6d3zpoj2s",
       "slug": "saint-louis-catholic-church-clarksville",
       "signals": ["name", "town", "website", "phone", "place"],

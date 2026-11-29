@@ -434,27 +434,6 @@
       "officialId": "us-diocese-scranton:immaculate-conception-parish-scranton"
     },
     {
-      "id": "cmvwp4jnlb1zairm6f83v2347",
-      "slug": "nativity-of-the-blessed-virgin-mary-tunkhannock",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "East Tioga Street",
-        "postalCode": "18657"
-      },
-      "set": {
-        "address": "PO Box 186",
-        "postalCode": "18657",
-        "diocese": "Diocese of Scranton",
-        "phone": "(570) 836-3275",
-        "website": "http://www.nativitybvmparish.com/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "186 box po 18657 pennsylvania",
-      "subtitle": "Parish · Tunkhannock, Pennsylvania, United States · Diocese of Scranton",
-      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
-      "officialId": "us-diocese-scranton:nativity-of-the-blessed-virgin-mary-parish-tunkhannock"
-    },
-    {
       "id": "cmvwmdzp501tmirm6k0w726ft",
       "slug": "st-mary-s-church-waymart",
       "signals": ["name", "town", "place"],

@@ -17,7 +17,7 @@
     {
       "id": "cmvwmrqzr1l4uirm6gy2f7zge",
       "slug": "saint-dominic-church-posen",
-      "signals": ["name", "phone", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
         "address": "9269 County Road 441",
         "postalCode": "49776"
@@ -38,9 +38,9 @@
     {
       "id": "cmvwpqj9udi6zirm6q33gwm9n",
       "slug": "saint-joseph-catholic-church-east-jordan",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "2nd Street",
+        "address": "207 Nichols",
         "postalCode": "49727"
       },
       "set": {
@@ -61,7 +61,7 @@
       "slug": "saint-mary-cathedral-gaylord",
       "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "606 North Ohio Avenue",
+        "address": "606 N Ohio Ave",
         "postalCode": "49735"
       },
       "set": {
@@ -80,10 +80,10 @@
     {
       "id": "cmvwlwfet0vichsv0n73ldkbv",
       "slug": "saint-aloysius-catholic-church-fife-lake-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Merritt Street",
-        "postalCode": null
+        "address": "403 E. Merritt St.",
+        "postalCode": "49633"
       },
       "set": {
         "address": "403 E. Merritt St.",
@@ -101,9 +101,9 @@
     {
       "id": "cmvwpbydhbvh9irm6tl1rlygr",
       "slug": "saint-augustine-church-boyne-falls",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "2347 Grove Street",
+        "address": "2347 Grove St",
         "postalCode": "49713"
       },
       "set": {
@@ -122,9 +122,9 @@
     {
       "id": "cmvwmso1b1owvirm6gyf9m7l2",
       "slug": "saint-augustine-church-hillman",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "24138 Veterans Memorial Highway",
+        "address": "24138 Veterans Memorial Hwy",
         "postalCode": "49746"
       },
       "set": {
@@ -143,9 +143,9 @@
     {
       "id": "cmvwozyo0ajq8irm6z95kkhch",
       "slug": "saint-paul-catholic-church-onaway",
-      "signals": ["name", "town", "website", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "20811 Washington Street",
+        "address": "3856 Oak St.",
         "postalCode": "49765"
       },
       "set": {
@@ -166,7 +166,7 @@
       "slug": "saint-catherine-church-ossineke",
       "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "2188 West Nicholson Hill Road",
+        "address": "2188 W Nicholson Hill",
         "postalCode": "49766"
       },
       "set": {
@@ -185,9 +185,9 @@
     {
       "id": "cmvwmv6451z4yirm69cjlflkn",
       "slug": "saint-casimir-catholic-church-posen",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "10075 M-65",
+        "address": "10075 M-65 N",
         "postalCode": "49776"
       },
       "set": {
@@ -206,9 +206,9 @@
     {
       "id": "cmvwpoengd9hoirm6cm5i5fs8",
       "slug": "saint-mary-and-saint-charles-catholic-church-cheboygan",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "120 North D Street",
+        "address": "120 North \"D\" Street",
         "postalCode": "49721"
       },
       "set": {
@@ -229,7 +229,7 @@
       "slug": "saint-anthony-of-padua-catholic-church-mackinaw-city",
       "signals": ["name", "town", "phone", "place"],
       "expect": {
-        "address": "600 West Central Avenue",
+        "address": "600 W. Central Ave.",
         "postalCode": "49701"
       },
       "set": {
@@ -247,9 +247,9 @@
     {
       "id": "cmvwlwfbw0vhuhsv0h0omvo20",
       "slug": "saint-clement-catholic-church-mckinley-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "East Edgar Boulevard",
+        "address": "202 N. Maple",
         "postalCode": "49769"
       },
       "set": {
@@ -268,9 +268,9 @@
     {
       "id": "cmvwor2qf9jkuirm62yki4lzh",
       "slug": "holy-cross-catholic-church-saint-james-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Bonner Street",
+        "address": "37860 Kings Hwy",
         "postalCode": "49782"
       },
       "set": {
@@ -289,9 +289,9 @@
     {
       "id": "cmvwmtvqd1tudirm6f7p0sp3b",
       "slug": "holy-family-west-branch",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "402 West Peters Road",
+        "address": "402 W. Peters Road",
         "postalCode": "48661"
       },
       "set": {
@@ -310,10 +310,10 @@
     {
       "id": "cmvwlwfeq0viahsv01ayz6eeq",
       "slug": "our-lady-of-the-lake-catholic-church-prudenville",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "West Houghton Lake Drive",
-        "postalCode": "48629"
+        "address": "1037 W. Houghton Lake Dr.",
+        "postalCode": "48651"
       },
       "set": {
         "address": "1037 W. Houghton Lake Dr.",
@@ -331,9 +331,9 @@
     {
       "id": "cmvwprjsgdmbkirm6h7vmsq5g",
       "slug": "saint-joseph-catholic-church-west-branch",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "961 West Houghton Avenue",
+        "address": "961 W. Houghton Ave",
         "postalCode": "48661"
       },
       "set": {
@@ -352,9 +352,9 @@
     {
       "id": "cmvwlwdob0vd6hsv0waio79ht",
       "slug": "saint-pius-x-church-hale",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "3901 M 65",
+        "address": "3900 M-65",
         "postalCode": "48739"
       },
       "set": {
@@ -373,9 +373,9 @@
     {
       "id": "cmvwlwfa40vhrhsv0a1l7zhyb",
       "slug": "holy-family-catholic-church-east-tawas",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "West Lincoln Street",
+        "address": "516 W Lincoln St",
         "postalCode": "48730"
       },
       "set": {
@@ -394,9 +394,9 @@
     {
       "id": "cmvwlwfbj0vhshsv0tfi9g743",
       "slug": "saint-ann-church-haring-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "West 13th Street",
+        "address": "800 W 13th St",
         "postalCode": "49601"
       },
       "set": {
@@ -415,9 +415,9 @@
     {
       "id": "cmvwo19g76o4virm6x2o8kxhy",
       "slug": "saint-joseph-church-onekama-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "3rd Street",
+        "address": "8380 5th St.",
         "postalCode": "49675"
       },
       "set": {
@@ -436,9 +436,9 @@
     {
       "id": "cmvwmkpij0sqiirm672qn8oga",
       "slug": "holy-rosary-church-centerville-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Gatzke Road",
+        "address": "6982 S Schomberg Rd",
         "postalCode": "49621"
       },
       "set": {
@@ -459,7 +459,7 @@
       "slug": "sacred-heart-church-elk-rapids",
       "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "143 Charles Street",
+        "address": "143 Charles St",
         "postalCode": "49629"
       },
       "set": {
@@ -478,9 +478,9 @@
     {
       "id": "cmvwpu0xsdvzeirm6w50xj2b8",
       "slug": "saint-philip-neri-church-empire",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "11411 South Leelanau Highway",
+        "address": "11411 S Lacore Rd,",
         "postalCode": "49630"
       },
       "set": {
@@ -499,9 +499,9 @@
     {
       "id": "cmvwonadz9456irm6lhicepvs",
       "slug": "saint-mary-of-hannah-catholic-church-kingsley",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "2940 West M 113",
+        "address": "6955 Hannah Road",
         "postalCode": "49649"
       },
       "set": {
@@ -520,9 +520,9 @@
     {
       "id": "cmvwpkb2uct2sirm6v3cq3sqd",
       "slug": "christ-the-king-catholic-church-acme",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Shore Road",
+        "address": "3801 Shore Rd",
         "postalCode": "49690"
       },
       "set": {
@@ -541,9 +541,9 @@
     {
       "id": "cmvwo72x87b4iirm6lmpfrwc3",
       "slug": "saint-mary-s-catholic-church-leland-township",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Saint Mary's Street",
+        "address": "403 St. Mary St",
         "postalCode": "49653"
       },
       "set": {
@@ -562,9 +562,9 @@
     {
       "id": "cmvwminic0khwirm6eetetr79",
       "slug": "saint-patrick-s-catholic-church-grawn",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "Village Court",
+        "address": "630 S West Silver Lake Rd",
         "postalCode": "49684"
       },
       "set": {
@@ -583,9 +583,9 @@
     {
       "id": "cmvwmhzj50hrwirm6kictg6vq",
       "slug": "immaculate-conception-catholic-church-traverse-city",
-      "signals": ["name", "town", "website", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "720 Second Street",
+        "address": "308 N. Cedar St.",
         "postalCode": "49684"
       },
       "set": {
@@ -604,9 +604,9 @@
     {
       "id": "cmvwme6k802k1irm6x3g9mhyw",
       "slug": "st-joseph-catholic-church-traverse-city",
-      "signals": ["name", "town", "website", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "12675 Center Road",
+        "address": "12675 Center Rd",
         "postalCode": "49686"
       },
       "set": {

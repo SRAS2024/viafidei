@@ -110,7 +110,10 @@ export function parseWpslStores(stores: unknown, source: WpslSource): OfficialPa
       officialId: `${source.key}:${String(s.id)}`,
       sourceUrl: source.listUrl,
       name,
-      street: [street, clean(s.address2)].filter(Boolean).join(", "),
+      // A post-office box in either line is the mailing address, not the church's.
+      street: [street, clean(s.address2)]
+        .filter((part): part is string => Boolean(part) && !/\bP\.?\s?O\.?\s*Box\b/i.test(part!))
+        .join(", "),
       city,
       stateCode: /^[A-Z]{2}$/.test(state)
         ? state

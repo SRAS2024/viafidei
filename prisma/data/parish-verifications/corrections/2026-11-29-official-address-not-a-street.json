@@ -1,0 +1,101 @@
+{
+  "note": "Rows applied by the 2026-11-29 deploy whose official 'address' was not a street (a church name; a post-office box), or carried a post-office box after the street. Each is put back to the street it had before (address no longer confirmed) or to the street alone (still confirmed).",
+  "corrections": [
+    {
+      "id": "cmvwogo7l8dg0irm6y9s3504o",
+      "slug": "saint-ignatius-of-loyola-catholic-church-ijamsville",
+      "reason": "official address was a name, not a street",
+      "live": {
+        "address": "St. Ignatius Loyola (Ijamsville)"
+      },
+      "restore": {
+        "address": "4103 Prices Distillery Road"
+      },
+      "unverify": ["address"]
+    },
+    {
+      "id": "cmvwp4jnlb1zairm6f83v2347",
+      "slug": "nativity-of-the-blessed-virgin-mary-tunkhannock",
+      "reason": "official address was a post-office box",
+      "live": {
+        "address": "PO Box 186"
+      },
+      "restore": {
+        "address": "East Tioga Street"
+      },
+      "unverify": ["address"]
+    },
+    {
+      "id": "cmvwnwo3165uyirm60xjz2skc",
+      "slug": "holy-name-of-mary-catholic-church-ellicottville",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "22 Jefferson St, PO Box 543"
+      },
+      "restore": {
+        "address": "22 Jefferson St"
+      },
+      "unverify": []
+    },
+    {
+      "id": "cmvwppf52ddlmirm6w896fenk",
+      "slug": "saint-patrick-catholic-church-fillmore",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "109 W Main St, PO Box 198"
+      },
+      "restore": {
+        "address": "109 W Main St"
+      },
+      "unverify": []
+    },
+    {
+      "id": "cmvwn6vbs3ahxirm6zn2sav0i",
+      "slug": "saint-vincent-de-paul-catholic-church-elma",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "6441 Seneca St, PO Box 290"
+      },
+      "restore": {
+        "address": "6441 Seneca St"
+      },
+      "unverify": []
+    },
+    {
+      "id": "cmvwmufiy1w3sirm6te3huy4j",
+      "slug": "saint-teresa-of-avila-catholic-church-akron",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "5771 Buell St., P.O. Box 168"
+      },
+      "restore": {
+        "address": "5771 Buell St."
+      },
+      "unverify": []
+    },
+    {
+      "id": "cmvwniy0p4ng1irm6mprqn0f6",
+      "slug": "saint-pius-x-catholic-church-getzville",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "1700 North French Rd, PO Box 162"
+      },
+      "restore": {
+        "address": "1700 North French Rd"
+      },
+      "unverify": []
+    },
+    {
+      "id": "cmvwn0uu42m2yirm6e5l0e0ja",
+      "slug": "saint-mary-catholic-church-east-amherst",
+      "reason": "a post-office box was stored with the street",
+      "live": {
+        "address": "6919 Transit Rd, PO Box 460"
+      },
+      "restore": {
+        "address": "6919 Transit Rd"
+      },
+      "unverify": []
+    }
+  ]
+}

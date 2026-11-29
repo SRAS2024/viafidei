@@ -17,9 +17,9 @@
     {
       "id": "cmvwlxi230znkhsv07raat8t4",
       "slug": "all-saints-roman-catholic-church-hammond",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "phone", "place"],
       "expect": {
-        "address": "Kane Street",
+        "address": "570 Sibley St.",
         "postalCode": "46320"
       },
       "set": {
@@ -39,7 +39,7 @@
       "slug": "cathedral-of-the-holy-angels-gary",
       "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "640 Tyler Street",
+        "address": "640 Tyler St.",
         "postalCode": "46402"
       },
       "set": {
@@ -58,9 +58,9 @@
     {
       "id": "cmvwmjrh40p0yirm6cwj18t3x",
       "slug": "holy-name-of-jesus-catholic-church-cedar-lake",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "11000 West 133rd Avenue",
+        "address": "11000 W. 133rd Ave.",
         "postalCode": "46303"
       },
       "set": {
@@ -81,7 +81,7 @@
       "slug": "holy-spirit-catholic-church-crown-point",
       "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "7667 East 109th Avenue",
+        "address": "7667 E. 109th Ave.",
         "postalCode": "46307"
       },
       "set": {
@@ -100,9 +100,9 @@
     {
       "id": "cmvwmt9221ranirm62l4g4hnp",
       "slug": "our-lady-of-guadalupe-roman-catholic-church-east-chicago",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "East 135th Street",
+        "address": "3510 Deodar St.",
         "postalCode": "46312"
       },
       "set": {
@@ -121,9 +121,9 @@
     {
       "id": "cmvwlxi4s0znrhsv0itcxj9qg",
       "slug": "saint-bridget-roman-catholic-church-hobart",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Front Street",
+        "address": "107 Main St.",
         "postalCode": "46342"
       },
       "set": {
@@ -142,9 +142,9 @@
     {
       "id": "cmvwlxi2v0znnhsv0w9gvzgjn",
       "slug": "saint-edward-parish-lowell",
-      "signals": ["name", "town", "phone", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "216 South Nichols Street",
+        "address": "216 S. Nichols St.",
         "postalCode": "46356"
       },
       "set": {
@@ -165,7 +165,7 @@
       "slug": "saint-elizabeth-ann-seton-roman-catholic-church-valparaiso",
       "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "509 West Division Road",
+        "address": "509 W. Division Rd.",
         "postalCode": "46385"
       },
       "set": {
@@ -184,9 +184,9 @@
     {
       "id": "cmvwn3tzu2y3girm62gs29pg2",
       "slug": "saint-francis-xavier-roman-catholic-church-lake-station",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "2453 Putnam Street",
+        "address": "2447 Putnam St.",
         "postalCode": "46405"
       },
       "set": {
@@ -205,9 +205,9 @@
     {
       "id": "cmvwlxi3a0znohsv0f7i1q3xp",
       "slug": "saint-john-bosco-church-hammond",
-      "signals": ["name", "town", "website", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "171st Place",
+        "address": "7113 Columbia Ave.",
         "postalCode": "46324"
       },
       "set": {
@@ -226,9 +226,9 @@
     {
       "id": "cmvwncttd3yixirm6daqrhwoc",
       "slug": "saint-john-the-baptist-catholic-church-hammond",
-      "signals": ["name", "place"],
+      "signals": ["name", "website", "phone", "place"],
       "expect": {
-        "address": "1849 Lincoln Avenue",
+        "address": "1849 Lincoln Ave.",
         "postalCode": "46394"
       },
       "set": {
@@ -247,9 +247,9 @@
     {
       "id": "cmvwmtuqp1tq4irm67ntirfu4",
       "slug": "saint-joseph-church-hammond",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "5304 Hohman Avenue",
+        "address": "5310 Hohman Ave.",
         "postalCode": "46320"
       },
       "set": {
@@ -268,9 +268,9 @@
     {
       "id": "cmvwo72fj7b2firm6irkjow5a",
       "slug": "saint-margaret-mary-church-hammond",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "1455 Hoffman Street",
+        "address": "1445 Hoffman St.",
         "postalCode": "46327"
       },
       "set": {
@@ -289,9 +289,9 @@
     {
       "id": "cmvwn2vvj2ud2irm6grcg0w3n",
       "slug": "maria-goretti-catholic-church-dyer",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Sheffield Avenue",
+        "address": "500 Northgate Dr.",
         "postalCode": "46311"
       },
       "set": {
@@ -310,9 +310,9 @@
     {
       "id": "cmvwmjz6b0ptdirm6gy3lpakq",
       "slug": "saint-mary-s-church-crown-point",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "321 East Joliet Street",
+        "address": "321 E. Joliet St.",
         "postalCode": "46307"
       },
       "set": {
@@ -331,10 +331,10 @@
     {
       "id": "cmvwlxi0x0znbhsv0crtd8qet",
       "slug": "saint-mary-s-roman-catholic-church-east-chicago",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Indianapolis Boulevard",
-        "postalCode": "46324"
+        "address": "802 W. 144th St.",
+        "postalCode": "46312"
       },
       "set": {
         "address": "802 W. 144th St.",
@@ -352,9 +352,9 @@
     {
       "id": "cmvwlxhnf0zluhsv00dstaab6",
       "slug": "saint-mary-of-the-lake-church-gary",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Miller Avenue",
+        "address": "6060 Miller Ave.",
         "postalCode": "46403"
       },
       "set": {
@@ -373,9 +373,9 @@
     {
       "id": "cmvwlxhnf0zlthsv0mal5mfk9",
       "slug": "saint-matthias-church-crown-point",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "West 129th Avenue",
+        "address": "101 W. Burnell Dr.",
         "postalCode": "46307"
       },
       "set": {
@@ -394,9 +394,9 @@
     {
       "id": "cmvwmjyjo0psoirm6lf3hmsas",
       "slug": "saint-patrick-church-chesterton",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "638 North Calumet Road",
+        "address": "638 N. Calumet Rd.",
         "postalCode": "46304"
       },
       "set": {
@@ -415,9 +415,9 @@
     {
       "id": "cmvwlxi130znchsv0iqik2ckk",
       "slug": "saint-patrick-s-roman-catholic-church-east-chicago",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "East 138th Street",
+        "address": "3802 Grand Blvd.",
         "postalCode": "46312"
       },
       "set": {
@@ -436,9 +436,9 @@
     {
       "id": "cmvwmkqhu0sunirm6kxacdxpx",
       "slug": "saint-paul-catholic-church-valparaiso",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Harrison Boulevard",
+        "address": "1855 W. Harrison Rd.",
         "postalCode": "46385"
       },
       "set": {
@@ -457,9 +457,9 @@
     {
       "id": "cmvwlxi2n0znlhsv0dtv9ertp",
       "slug": "saint-thomas-more-catholic-church-munster",
-      "signals": ["name", "town", "place"],
+      "signals": ["name", "town", "website", "phone", "place"],
       "expect": {
-        "address": "Lions Club Drive",
+        "address": "8501 Calumet Ave.",
         "postalCode": "46321"
       },
       "set": {

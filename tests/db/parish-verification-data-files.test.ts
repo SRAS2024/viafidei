@@ -11,12 +11,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
-import { isAggregatorSite } from "@/lib/parish-verification/text";
+import { isAggregatorSite, isStreetAddress } from "@/lib/parish-verification/text";
 
 const require = createRequire(import.meta.url);
 const loader = require(join(process.cwd(), "scripts", "apply-parish-verifications.js")) as {
   readDataFiles: (dir: string) => Array<{ file: string; data: DataFile }>;
   skipReason: (live: unknown, row: Row) => string | null;
+  correctionSkipReason: (live: unknown, c: Correction) => string | null;
 };
 
 interface Row {
@@ -30,17 +31,29 @@ interface Row {
   sourceUrl: string;
   officialId: string;
 }
+interface Correction {
+  id: string;
+  slug: string;
+  reason: string;
+  live: Record<string, unknown>;
+  restore: Record<string, unknown>;
+  unverify: string[];
+}
 interface DataFile {
   source: { key: string; jurisdiction: string; listUrl: string; readOn: string; notes: string };
   rows: Row[];
 }
 
-const files = loader.readDataFiles(join(process.cwd(), "prisma", "data", "parish-verifications"));
+const all = loader.readDataFiles(join(process.cwd(), "prisma", "data", "parish-verifications"));
+const files = all.filter((f) => Array.isArray(f.data.rows));
+const corrections = all.filter((f) =>
+  Array.isArray((f.data as unknown as { corrections?: unknown }).corrections),
+);
 const EXPECTED: Record<string, number> = {
-  "us-diocese-scranton": 25,
+  "us-diocese-scranton": 24,
   "us-diocese-wilmington": 33,
   "us-archdiocese-hartford": 26,
-  "us-archdiocese-baltimore": 93,
+  "us-archdiocese-baltimore": 92,
   "us-diocese-buffalo": 109,
   "us-archdiocese-new-york": 148,
   "us-diocese-cleveland": 63,
@@ -49,7 +62,7 @@ const EXPECTED: Record<string, number> = {
   "us-diocese-kansas-city-st-joseph": 57,
   "us-diocese-gaylord": 29,
   "us-diocese-gary": 22,
-  "us-archdiocese-washington": 28,
+  "us-archdiocese-washington": 36,
 };
 
 describe("parish verification data files", () => {
@@ -82,6 +95,7 @@ describe("parish verification data files", () => {
           expect(String(value)).not.toMatch(/&[a-z]+;|&#\d+;/i);
         }
         if (typeof row.set.phone === "string") expect(row.set.phone).not.toMatch(/[–—]/);
+        expect(isStreetAddress(String(row.set.address))).toBe(true);
         if (typeof row.set.website === "string") {
           expect(isAggregatorSite(row.set.website)).toBe(false);
         }
@@ -146,5 +160,48 @@ describe("the Archdiocese of Washington (office addresses)", () => {
     const slugs = adw.data.rows.map((r) => r.slug);
     expect(slugs).not.toContain("annunciation-catholic-church-washington");
     expect(slugs).not.toContain("saint-michael-the-archangel-catholic-church-silver-spring");
+  });
+});
+
+describe("corrections", () => {
+  const list = corrections.flatMap(
+    (f) => (f.data as unknown as { corrections: Correction[] }).corrections,
+  );
+
+  it("put back the street a row had when its official 'address' was not a street", () => {
+    const notStreets = list
+      .filter((c) => c.unverify.length > 0)
+      .map((c) => c.slug)
+      .sort();
+    expect(notStreets).toEqual([
+      "nativity-of-the-blessed-virgin-mary-tunkhannock",
+      "saint-ignatius-of-loyola-catholic-church-ijamsville",
+    ]);
+    expect(list).toHaveLength(8);
+    for (const c of list) {
+      expect(Object.keys(c.live)).toEqual(["address"]);
+      expect(isStreetAddress(String(c.live.address))).toBe(false);
+      // What is put back is a street, or our own earlier line (Tunkhannock had no number).
+      if (c.unverify.length === 0) expect(isStreetAddress(String(c.restore.address))).toBe(true);
+    }
+  });
+
+  it("apply only while the live row still holds exactly the wrong, confirmed value", () => {
+    const c = list[0]!;
+    const live = (payload: Record<string, unknown>) => ({
+      contentType: "PARISH",
+      slug: c.slug,
+      payload,
+    });
+    expect(
+      loader.correctionSkipReason(live({ ...c.live, verifiedFields: ["address"] }), c),
+    ).toBeNull();
+    expect(loader.correctionSkipReason(live({ ...c.restore, verifiedFields: [] }), c)).toBe(
+      "already corrected or changed",
+    );
+    expect(loader.correctionSkipReason(live({ ...c.live, verifiedFields: ["phone"] }), c)).toBe(
+      "already corrected or changed",
+    );
+    expect(loader.correctionSkipReason(undefined, c)).toBe("missing");
   });
 });
