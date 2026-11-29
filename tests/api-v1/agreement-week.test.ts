@@ -46,7 +46,7 @@ import { PUT as favoritePut } from "@/app/api/v1/me/favorites/[type]/[slug]/rout
 import { GET as meGet } from "@/app/api/v1/me/route";
 import { GET as weekGet } from "@/app/api/v1/readings/week/route";
 import { resetAgreementStoreForTests } from "@/lib/legal/acceptance";
-import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+import { AGREEMENT_VERSION, agreementTextFor, englishAgreement } from "@/lib/legal/agreement";
 
 const req = (
   url: string,
@@ -123,12 +123,23 @@ describe("GET /api/v1/agreement", () => {
     expect(body.screen.submit).toBe("Agree and continue");
   });
 
-  it("shows English text with the screen in the reader's language", async () => {
+  it("shows the reader's own translation, naming the English text an acceptance agrees to", async () => {
     const body = await (await agreementGet(req("/api/v1/agreement?locale=es"))).json();
-    expect(body.locale).toBe("en");
+    expect(body.locale).toBe("es");
     expect(body.requestedLocale).toBe("es");
+    expect(body.translated).toBe(true);
+    expect(body.sha256).toBe(englishAgreement().sha256);
+    expect(body.shownSha256).toBe(agreementTextFor("es")!.sha256);
+    expect(body.body).toBe(agreementTextFor("es")!.body);
+    expect(body.title).toBe("Acuerdo de Via Fidei");
     expect(body.screen.submit).toBe("Aceptar y continuar");
-    expect(body.screen.englishShown).toBeTruthy();
+    expect(body.screen.englishShown).toBeNull();
+    expect(body.sections.map((p: { id: string }) => p.id)).toEqual([
+      "terms-of-use",
+      "privacy-policy",
+      "giving",
+    ]);
+    expect(body.sections[0].sections[20]).toMatchObject({ id: "section-21", number: 21 });
   });
 
   it("can leave the text out, refuses an unknown locale, and answers 304 to its ETag", async () => {

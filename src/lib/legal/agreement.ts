@@ -4,8 +4,11 @@
  *
  * The words never change without a new version: bump AGREEMENT_VERSION (an ISO date)
  * and AGREEMENT_EFFECTIVE_DATE together with any edit of the Markdown, then run
- * scripts/legal/build-agreement-text.mjs. English governs; a language without a reviewed
- * translation is shown the English text, with the screen's own words in its language.
+ * scripts/legal/build-agreement-text.mjs. Every site language has its own translation
+ * (docs/legal/via-fidei-agreement.<locale>.md, same numbered parts and sections; a parity
+ * test holds them to the English), each stored and hashed as its own text of the version.
+ * English governs: each translation says so at its top, and the pages link to the English.
+ * A language with no text of its own is shown the English text.
  */
 import crypto from "node:crypto";
 
@@ -23,13 +26,35 @@ export const AGREEMENT_CHANGE_SUMMARY: string | null = null;
 export const AGREEMENT_GOVERNING_LOCALE = "en";
 export const AGREEMENT_PATH = "/agreement";
 
-/** The locales that have their own text of this version (English only until reviewed translations land). */
+/** The locales that have their own text of this version. */
 export const AGREEMENT_TEXT_LOCALES: readonly string[] = Object.keys(AGREEMENT_SOURCES);
 
-/** "December 1, 2026", as the text prints its effective date. */
-export function formatEffectiveDate(iso: string): string {
+const LATIN_MONTHS = [
+  "Ianuarii",
+  "Februarii",
+  "Martii",
+  "Aprilis",
+  "Maii",
+  "Iunii",
+  "Iulii",
+  "Augusti",
+  "Septembris",
+  "Octobris",
+  "Novembris",
+  "Decembris",
+];
+
+/** The Intl locale for each site language whose own tag Intl does not know as such. */
+const DATE_LOCALES: Readonly<Record<string, string>> = { en: "en-US", tl: "fil", zh: "zh-CN" };
+
+/**
+ * "December 1, 2026", as the text prints its effective date, in the text's language
+ * ("1 de diciembre de 2026", "2026년 12월 1일", "1 Decembris 2026").
+ */
+export function formatEffectiveDate(iso: string, locale = "en"): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US", {
+  if (locale === "la") return `${d} ${LATIN_MONTHS[m! - 1]} ${y}`;
+  return new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -67,10 +92,10 @@ export interface AgreementText {
   sha256: string;
 }
 
-function fill(source: string): string {
+function fill(source: string, locale: string): string {
   return source
     .replaceAll("{{VERSION}}", AGREEMENT_VERSION)
-    .replaceAll("{{EFFECTIVE_DATE}}", formatEffectiveDate(AGREEMENT_EFFECTIVE_DATE));
+    .replaceAll("{{EFFECTIVE_DATE}}", formatEffectiveDate(AGREEMENT_EFFECTIVE_DATE, locale));
 }
 
 const textCache = new Map<string, AgreementText>();
@@ -81,7 +106,7 @@ export function agreementTextFor(locale: string): AgreementText | null {
   if (cached) return cached;
   const source = AGREEMENT_SOURCES[locale];
   if (source === undefined) return null;
-  const body = normalizeAgreementText(fill(source));
+  const body = normalizeAgreementText(fill(source, locale));
   const title = /^# (.+)$/m.exec(body)?.[1]?.trim() ?? "Via Fidei Agreement";
   const text: AgreementText = {
     version: AGREEMENT_VERSION,
@@ -93,6 +118,15 @@ export function agreementTextFor(locale: string): AgreementText | null {
   };
   textCache.set(locale, text);
   return text;
+}
+
+/**
+ * The language a page shows the current text in: the reader's own when it has a text of
+ * its own, English when it has none or when the reader asks for the English (`?text=en`).
+ */
+export function shownAgreementLocale(locale: string, askedText?: string | string[]): string {
+  if (askedText === AGREEMENT_GOVERNING_LOCALE) return AGREEMENT_GOVERNING_LOCALE;
+  return agreementTextFor(locale) ? locale : AGREEMENT_GOVERNING_LOCALE;
 }
 
 /** The governing English text of the current version. */

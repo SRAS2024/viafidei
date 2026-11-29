@@ -6,10 +6,9 @@ import type { Dict } from "./types";
  * the /agreement and /privacy pages, the footer link), in all 12 languages, merged over
  * each language's dictionary in ./index.
  *
- * The Agreement itself is English until a reviewed legal translation exists
- * (docs/legal/implementation.md §5); these are only the screen's words, and every
- * language says that the English text governs. They should be reviewed by a person
- * before the Agreement is translated.
+ * The Agreement itself has its own text in every language
+ * (docs/legal/via-fidei-agreement.<locale>.md); these are only the screen's words, and
+ * every language says that the English text governs. A person should review both.
  */
 
 const en: Dict = {
@@ -58,6 +57,8 @@ const en: Dict = {
   "agreement.privacyPart": "This is Part 2 of the Via Fidei Agreement.",
   "agreement.readWhole": "Read the whole Agreement",
   "agreement.backToContents": "Back to contents",
+  "agreement.readEnglish": "Read the English text, which governs",
+  "agreement.readTranslation": "Read the translation in your language",
   "footer.link.agreement": "Agreement",
 };
 
@@ -107,6 +108,8 @@ const es: Dict = {
   "agreement.privacyPart": "Esta es la Parte 2 del Acuerdo de Via Fidei.",
   "agreement.readWhole": "Leer el Acuerdo completo",
   "agreement.backToContents": "Volver al contenido",
+  "agreement.readEnglish": "Leer el texto en inglés, que prevalece",
+  "agreement.readTranslation": "Leer la traducción en tu idioma",
   "footer.link.agreement": "Acuerdo",
 };
 
@@ -156,6 +159,8 @@ const fr: Dict = {
   "agreement.privacyPart": "Ceci est la Partie 2 de l’Accord Via Fidei.",
   "agreement.readWhole": "Lire l’Accord en entier",
   "agreement.backToContents": "Retour au sommaire",
+  "agreement.readEnglish": "Lire le texte anglais, qui fait foi",
+  "agreement.readTranslation": "Lire la traduction dans votre langue",
   "footer.link.agreement": "Accord",
 };
 
@@ -205,6 +210,8 @@ const it: Dict = {
   "agreement.privacyPart": "Questa è la Parte 2 dell’Accordo Via Fidei.",
   "agreement.readWhole": "Leggi l’intero Accordo",
   "agreement.backToContents": "Torna all’indice",
+  "agreement.readEnglish": "Leggi il testo inglese, che fa fede",
+  "agreement.readTranslation": "Leggi la traduzione nella tua lingua",
   "footer.link.agreement": "Accordo",
 };
 
@@ -255,6 +262,8 @@ const de: Dict = {
   "agreement.privacyPart": "Dies ist Teil 2 der Via-Fidei-Vereinbarung.",
   "agreement.readWhole": "Die ganze Vereinbarung lesen",
   "agreement.backToContents": "Zurück zum Inhalt",
+  "agreement.readEnglish": "Den maßgeblichen englischen Text lesen",
+  "agreement.readTranslation": "Die Übersetzung in Ihrer Sprache lesen",
   "footer.link.agreement": "Vereinbarung",
 };
 
@@ -303,6 +312,8 @@ const pt: Dict = {
   "agreement.privacyPart": "Esta é a Parte 2 do Acordo Via Fidei.",
   "agreement.readWhole": "Ler o Acordo completo",
   "agreement.backToContents": "Voltar ao sumário",
+  "agreement.readEnglish": "Ler o texto em inglês, que prevalece",
+  "agreement.readTranslation": "Ler a tradução no seu idioma",
   "footer.link.agreement": "Acordo",
 };
 
@@ -351,6 +362,8 @@ const pl: Dict = {
   "agreement.privacyPart": "To jest Część 2 Umowy Via Fidei.",
   "agreement.readWhole": "Przeczytaj całą Umowę",
   "agreement.backToContents": "Wróć do spisu treści",
+  "agreement.readEnglish": "Przeczytaj wiążący tekst angielski",
+  "agreement.readTranslation": "Przeczytaj tłumaczenie w swoim języku",
   "footer.link.agreement": "Umowa",
 };
 
@@ -397,6 +410,8 @@ const la: Dict = {
   "agreement.privacyPart": "Haec est Pars 2 Pacti Via Fidei.",
   "agreement.readWhole": "Lege totum Pactum",
   "agreement.backToContents": "Ad indicem redi",
+  "agreement.readEnglish": "Lege textum Anglicum, qui valet",
+  "agreement.readTranslation": "Lege versionem in lingua tua",
   "footer.link.agreement": "Pactum",
 };
 
@@ -446,6 +461,8 @@ const tl: Dict = {
   "agreement.privacyPart": "Ito ang Bahagi 2 ng Kasunduan ng Via Fidei.",
   "agreement.readWhole": "Basahin ang buong Kasunduan",
   "agreement.backToContents": "Bumalik sa mga nilalaman",
+  "agreement.readEnglish": "Basahin ang tekstong Ingles, na siyang masusunod",
+  "agreement.readTranslation": "Basahin ang salin sa iyong wika",
   "footer.link.agreement": "Kasunduan",
 };
 
@@ -494,6 +511,8 @@ const vi: Dict = {
   "agreement.privacyPart": "Đây là Phần 2 của Thỏa thuận Via Fidei.",
   "agreement.readWhole": "Đọc toàn bộ Thỏa thuận",
   "agreement.backToContents": "Trở về mục lục",
+  "agreement.readEnglish": "Đọc văn bản tiếng Anh, là văn bản có giá trị quyết định",
+  "agreement.readTranslation": "Đọc bản dịch bằng ngôn ngữ của bạn",
   "footer.link.agreement": "Thỏa thuận",
 };
 
@@ -541,6 +560,8 @@ const ko: Dict = {
   "agreement.privacyPart": "Via Fidei 약관의 제2부입니다.",
   "agreement.readWhole": "약관 전체 읽기",
   "agreement.backToContents": "목차로 돌아가기",
+  "agreement.readEnglish": "우선 적용되는 영어 원문 읽기",
+  "agreement.readTranslation": "내 언어로 된 번역문 읽기",
   "footer.link.agreement": "약관",
 };
 
@@ -584,6 +605,8 @@ const zh: Dict = {
   "agreement.privacyPart": "这是 Via Fidei 协议的第 2 部分。",
   "agreement.readWhole": "阅读完整协议",
   "agreement.backToContents": "返回目录",
+  "agreement.readEnglish": "阅读具有约束力的英文文本",
+  "agreement.readTranslation": "阅读您所用语言的译本",
   "footer.link.agreement": "协议",
 };
 

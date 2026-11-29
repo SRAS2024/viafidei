@@ -3,6 +3,8 @@ import {
   AGREEMENT_EFFECTIVE_DATE,
   AGREEMENT_VERSION,
   agreementDocument,
+  agreementTextFor,
+  shownAgreementLocale,
 } from "@/lib/legal/agreement";
 import { getTranslator } from "@/lib/i18n/server";
 
@@ -15,15 +17,27 @@ export async function generateMetadata() {
   };
 }
 
-/** The whole Via Fidei Agreement: Terms of Use, Privacy Policy and Giving. */
-export default async function AgreementRoute() {
+/**
+ * The whole Via Fidei Agreement: Terms of Use, Privacy Policy and Giving, in the reader's
+ * language (the English text governs; `?text=en` shows it).
+ */
+export default async function AgreementRoute({
+  searchParams,
+}: {
+  searchParams: Promise<{ text?: string | string[] }>;
+}) {
+  const { text } = await searchParams;
   const { t, locale } = await getTranslator();
-  const doc = agreementDocument("en");
+  const lang = shownAgreementLocale(locale, text);
+  const doc = agreementDocument(lang);
   return (
     <AgreementPage
       t={t}
       locale={locale}
       doc={doc}
+      lang={lang}
+      path="/agreement"
+      hasTranslation={agreementTextFor(locale) !== null}
       version={AGREEMENT_VERSION}
       effectiveDate={AGREEMENT_EFFECTIVE_DATE}
       title={doc.title}

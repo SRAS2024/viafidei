@@ -140,6 +140,13 @@ function parseBlocks(lines: string[]): AgreementBlock[] {
   return blocks;
 }
 
+/** Each part's anchor by its number, whatever language its heading is written in. */
+export const PART_IDS: Readonly<Record<number, string>> = {
+  1: "terms-of-use",
+  2: "privacy-policy",
+  3: "giving",
+};
+
 /** Parse the Agreement's Markdown into its title, preamble, parts and sections. */
 export function parseAgreement(markdown: string): AgreementDocument {
   const lines = markdown.split("\n");
@@ -171,11 +178,15 @@ export function parseAgreement(markdown: string): AgreementDocument {
     title,
     preamble: parseBlocks(preamble),
     parts: parts.map((p) => {
-      const m = /^Part (\d+)\.\s*(.+)$/.exec(p.heading);
+      // "Part 1. Terms of Use", "Parte 1. Términos de uso", "제1부. 이용 약관", "第1部分. 使用条款":
+      // the word around the number is the language's own; the number and the full stop are not.
+      const m = /^[^\d]*?(\d+)[^\d.\s]*\.\s*(.+)$/.exec(p.heading);
       const name = m ? m[2]!.trim() : p.heading;
+      const number = m ? Number(m[1]) : null;
       return {
-        id: slugify(name),
-        number: m ? Number(m[1]) : null,
+        // Anchors are the same in every language, so /privacy, links and the apps find a part by id.
+        id: (number !== null ? PART_IDS[number] : undefined) ?? slugify(name),
+        number,
         name,
         heading: p.heading,
         blocks: parseBlocks(p.lines),

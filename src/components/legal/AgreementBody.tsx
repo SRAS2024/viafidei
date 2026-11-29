@@ -82,6 +82,7 @@ export function AgreementBody({
   contentsLabel,
   backLabel,
   showPreamble = true,
+  chromeLang,
 }: {
   doc: AgreementDocument;
   /** Only these parts (for /privacy); all when omitted. */
@@ -89,6 +90,8 @@ export function AgreementBody({
   contentsLabel: string;
   backLabel: string;
   showPreamble?: boolean;
+  /** The language of the labels when it differs from the Agreement's words. */
+  chromeLang?: string;
 }) {
   const parts = partIds ? doc.parts.filter((p) => partIds.includes(p.id)) : doc.parts;
   return (
@@ -102,7 +105,7 @@ export function AgreementBody({
       ) : null}
 
       <nav aria-labelledby="agreement-contents" className="vf-agreement-contents">
-        <h2 id="agreement-contents" className="vf-subhead">
+        <h2 id="agreement-contents" className="vf-subhead" lang={chromeLang}>
           {contentsLabel}
         </h2>
         <ul>
@@ -150,7 +153,7 @@ export function AgreementBody({
             </section>
           ))}
           <p className="vf-agreement-back">
-            <a href="#agreement-contents" className="vf-link-action">
+            <a href="#agreement-contents" className="vf-link-action" lang={chromeLang}>
               {backLabel}
             </a>
           </p>

@@ -28,6 +28,7 @@ import {
   isCurrentAgreement,
   normalizeAgreementText,
   sha256Hex,
+  shownAgreementLocale,
 } from "@/lib/legal/agreement";
 import {
   AGREEMENT_RECORD_RETENTION_MS,
@@ -61,13 +62,36 @@ describe("the Agreement's text", () => {
     expect(normalizeAgreementText(text.body)).toBe(text.body);
   });
 
-  it("shows English, which governs, to a language with no reviewed translation", () => {
-    const fr = currentAgreement("fr");
-    expect(fr.locale).toBe("en");
-    expect(fr.requestedLocale).toBe("fr");
-    expect(fr.translated).toBe(false);
-    expect(fr.shownSha256).toBe(englishAgreement().sha256);
-    expect(agreementTextFor("fr")).toBeNull();
+  it("shows English, which governs, to a language with no text of its own", () => {
+    const ja = currentAgreement("ja");
+    expect(ja.locale).toBe("en");
+    expect(ja.requestedLocale).toBe("ja");
+    expect(ja.translated).toBe(false);
+    expect(ja.shownSha256).toBe(englishAgreement().sha256);
+    expect(agreementTextFor("ja")).toBeNull();
+  });
+
+  it("shows a translation in its own language, while an acceptance names the English", () => {
+    const es = currentAgreement("es");
+    expect(es.locale).toBe("es");
+    expect(es.translated).toBe(true);
+    expect(es.sha256).toBe(englishAgreement().sha256);
+    expect(es.shownSha256).toBe(agreementTextFor("es")!.sha256);
+    expect(es.shownSha256).not.toBe(es.sha256);
+  });
+
+  it("prints the effective date in the text's language", () => {
+    expect(formatEffectiveDate("2026-12-01")).toBe("December 1, 2026");
+    expect(formatEffectiveDate("2026-12-01", "es")).toBe("1 de diciembre de 2026");
+    expect(formatEffectiveDate("2026-12-01", "la")).toBe("1 Decembris 2026");
+    expect(formatEffectiveDate("2026-12-01", "ko")).toBe("2026년 12월 1일");
+  });
+
+  it("shows the reader's own text, or the English when asked for it", () => {
+    expect(shownAgreementLocale("es")).toBe("es");
+    expect(shownAgreementLocale("es", "en")).toBe("en");
+    expect(shownAgreementLocale("ja")).toBe("en");
+    expect(shownAgreementLocale("en")).toBe("en");
   });
 
   it("accepts only the current version and its English hash", () => {
