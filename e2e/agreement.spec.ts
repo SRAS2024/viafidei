@@ -97,6 +97,49 @@ test("the Agreement page: one heading per part and section, with anchors", async
   await expect(page.getByRole("heading", { name: "Part 1. Terms of Use" })).toHaveCount(0);
 });
 
+test("the Agreement in Spanish: its own text, marked as Spanish, one link from the English", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: "vf_locale", value: "es", url: baseURL ?? "http://127.0.0.1" },
+  ]);
+  await page.goto("/agreement");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Acuerdo de Via Fidei");
+  await expect(page.locator("article .vf-agreement").locator("xpath=..")).toHaveAttribute(
+    "lang",
+    "es",
+  );
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Parte 1. Condiciones de uso" }),
+  ).toHaveAttribute("id", "terms-of-use");
+  await expect(
+    page.getByRole("heading", { level: 3, name: /^21\. Acuerdo de arbitraje/ }),
+  ).toHaveAttribute("id", "section-21");
+  await expect(page.getByText(/Prevalece la versión en inglés de este Acuerdo/)).toBeVisible();
+  // The governing English is one link away, and the way back is one link too.
+  await page.getByRole("link", { name: "Leer el texto en inglés, que prevalece" }).click();
+  await expect(page).toHaveURL(/\/agreement\?text=en$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Via Fidei Agreement");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
+  await page.getByRole("link", { name: "Leer la traducción en tu idioma" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acuerdo de Via Fidei");
+  // /privacy is Part 2 of the same text.
+  await page.goto("/privacy");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Parte 2. Política de privacidad" }),
+  ).toHaveAttribute("id", "privacy-policy");
+  // The app API serves the same Spanish text by locale.
+  const api = await page.request.get("/api/v1/agreement?locale=es");
+  expect(api.status()).toBe(200);
+  const body = await api.json();
+  expect(body).toMatchObject({ locale: "es", translated: true, title: "Acuerdo de Via Fidei" });
+  expect(body.shownSha256).not.toBe(body.sha256);
+  expect(body.body).toContain("Parte 1. Condiciones de uso");
+});
+
 test("sign-up: both boxes are asked for, by name, before the account is made", async ({
   browser,
   baseURL,
