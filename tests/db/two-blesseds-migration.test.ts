@@ -17,6 +17,22 @@ const raw = readFileSync(
 );
 const sql = raw.replace(/^--[^\n]*$/gm, "");
 
+describe("migration 0144_blessed_michal_kozal", () => {
+  const raw = readFileSync(
+    join(process.cwd(), "prisma", "migrations", "0144_blessed_michal_kozal", "migration.sql"),
+    "utf8",
+  );
+  const body = raw.replace(/^--[^\n]*$/gm, "");
+  it("names him Blessed only while the old title is there, and the worker agrees", () => {
+    expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
+    expect(body).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
+    expect(body).toContain(`SET "title" = 'Blessed Michał Kozal'`);
+    expect(body).toContain(`AND content."title" = 'Saint Michał Kozal'`);
+    expect(body).toContain(`"slug" = 'saint-micha-kozal'`);
+    expect(STAGE_CORRECTIONS.get("Q936256")).toBe("beatified");
+  });
+});
+
 describe("migration 0142_blessed_beatrice_d_este", () => {
   const raw = readFileSync(
     join(process.cwd(), "prisma", "migrations", "0142_blessed_beatrice_d_este", "migration.sql"),

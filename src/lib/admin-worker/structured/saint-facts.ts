@@ -444,6 +444,9 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // monastery at Ferrara records her proclamation as Blessed in 1270); not canonized. She
   // was live as "Saint" (migration 0142).
   ["Q3822690", "beatified"],
+  // Michał Kozal, auxiliary bishop of Włocławek, martyr of Dachau: beatified by Saint John
+  // Paul II in 1987; not canonized. He was live as "Saint" (migration 0144).
+  ["Q936256", "beatified"],
 ]);
 
 /**
