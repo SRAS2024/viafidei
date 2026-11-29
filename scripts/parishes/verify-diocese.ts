@@ -1,17 +1,21 @@
 #!/usr/bin/env tsx
 /**
- * Verify the Diocese of St. Augustine's parishes against its own directory (owner item 10).
+ * Verify a diocese's parishes against its own directory (owner item 10).
  *
- *   tsx scripts/parishes/verify-dosafl.ts --out=<dir> [--fetch] [--production]
+ *   tsx scripts/parishes/verify-diocese.ts --source=<key> --out=<dir> [--fetch] [--geocode] [--production]
  *
- * --fetch       reads https://dosafl.com/parishes/ and every parish page (one request every
- *               2 s) into <dir>/dosafl-official.json; without it the saved file is reused.
+ * Sources: "us-diocese-st-augustine" (dosafl.com, one page per parish) and every
+ * Diocesan-platform diocese in DPI_GIS_SOURCES (one finder page with every parish).
+ *
+ * --fetch       reads the source (one request every 2 s) into <dir>/<key>-official.json;
+ *               without it the saved file is reused.
+ * --geocode     adds the US Census Geocoder's position of each official address that has none.
  * --production  reads the published parish rows of north-east Florida from production,
  *               READ-ONLY, through scripts/desktop-app/railway-public-db-url.mjs (in-process;
  *               the URL is never printed). Without it, DATABASE_URL is used.
  *
- * Writes <dir>/dosafl-report.json (matched / ambiguous / unmatched) and
- * <dir>/dosafl-migration.sql: guarded, re-runnable updates for the matched rows only (each
+ * Writes <dir>/<key>-report.json (matched / ambiguous / unmatched) and
+ * <dir>/<key>-migration.sql: guarded, re-runnable updates for the matched rows only (each
  * matched by id + slug + its current address and postal code, and only while it has no
  * verifiedFields yet), plus their ParishFieldVerification rows. Nothing is written to any
  * database by this script.
@@ -30,12 +34,19 @@ import {
   dosaflParishLinks,
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
+import { DPI_GIS_SOURCES, parseDpiGisParishes } from "../../src/lib/parish-verification/dpi-gis";
 import {
   matchOfficialRecords,
   type DirectoryParishRow,
   type OfficialParishRecord,
 } from "../../src/lib/parish-verification/match";
 
+const SOURCE_NOTES_BY_KEY: Record<string, string> = {
+  "us-diocese-st-augustine":
+    "robots.txt allows all user agents but named AI crawlers; Content-Signal search=yes, ai-train=no, use=reference. Used to check listed facts only, by script, 1 request per 2 s.",
+  "us-diocese-orlando":
+    "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
+};
 const UA = "ViaFideiBot/1.0 (+https://etviafidei.com/sources)";
 const arg = (name: string) =>
   process.argv.find((a) => a === `--${name}` || a.startsWith(`--${name}=`))?.split("=")[1] ?? null;
@@ -43,6 +54,18 @@ const has = (name: string) => process.argv.includes(`--${name}`);
 
 const outDir = arg("out");
 if (!outDir) throw new Error("--out=<dir> is required");
+const sourceKey = arg("source") ?? DOSAFL_SOURCE.key;
+const dpi = DPI_GIS_SOURCES[sourceKey];
+if (!dpi && sourceKey !== DOSAFL_SOURCE.key) throw new Error(`unknown --source=${sourceKey}`);
+const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
+const SOURCE = dpi
+  ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
+  : {
+      ...DOSAFL_SOURCE,
+      stateCode: "FL",
+      adapter: "src/lib/parish-verification/dosafl.ts",
+      box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+    };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +77,11 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (dpi) {
+    const records = parseDpiGisParishes(await get(dpi.listUrl), dpi);
+    console.log(`${records.length} records`);
+    return records;
+  }
   // The list links only its neighbouring pages, so page on until a page adds nothing.
   const links = new Set<string>();
   for (let page = 1; page <= 20; page++) {
@@ -136,7 +164,7 @@ const qj = (v: unknown) => `${q(JSON.stringify(v))}::jsonb`;
 const nullable = (v: unknown) => (typeof v === "string" ? q(v) : "NULL");
 
 async function main() {
-  const officialFile = path.join(outDir!, "dosafl-official.json");
+  const officialFile = path.join(outDir!, `${sourceKey}-official.json`);
   const officials: OfficialParishRecord[] =
     has("fetch") || !existsSync(officialFile)
       ? await fetchOfficial()
@@ -157,7 +185,8 @@ async function main() {
       return tx.$queryRawUnsafe<DirectoryParishRow[]>(
         `SELECT "id", "slug", "title", "payload" FROM "PublishedContent"
          WHERE "contentType" = 'PARISH' AND "isPublished"
-           AND "latitude" BETWEEN 28.6 AND 31.2 AND "longitude" BETWEEN -84.0 AND -80.7`,
+           AND "latitude" BETWEEN ${SOURCE.box.minLat} AND ${SOURCE.box.maxLat}
+           AND "longitude" BETWEEN ${SOURCE.box.minLon} AND ${SOURCE.box.maxLon}`,
       );
     });
   } finally {
@@ -169,7 +198,7 @@ async function main() {
   const summary = { matched: 0, ambiguous: 0, unmatched: 0 };
   for (const v of verdicts) summary[v.kind] += 1;
   writeFileSync(
-    path.join(outDir!, "dosafl-report.json"),
+    path.join(outDir!, `${sourceKey}-report.json`),
     JSON.stringify(
       {
         summary,
@@ -256,12 +285,12 @@ ON CONFLICT ("contentId", "field") DO NOTHING;`,
   }
   sql.push(`INSERT INTO "ParishSource" ("id", "key", "countryCode", "jurisdiction", "kind", "listUrl", "termsUrl",
   "termsStatus", "robotsOk", "adapter", "lastRunAt", "recordCount", "matchedCount", "notes")
-VALUES ('psrc_' || md5(${q(DOSAFL_SOURCE.key)}), ${q(DOSAFL_SOURCE.key)}, 'US', ${q(DOSAFL_SOURCE.jurisdiction)},
-  'diocese', ${q(DOSAFL_SOURCE.listUrl)}, ${q(DOSAFL_SOURCE.termsUrl)}, 'ok', true,
-  'src/lib/parish-verification/dosafl.ts', TIMESTAMP '${today} 12:00:00', ${officials.length}, ${summary.matched},
-  'robots.txt allows all user agents but named AI crawlers; Content-Signal search=yes, ai-train=no, use=reference. Used to check listed facts only, by script, 1 request per 2 s.')
+VALUES ('psrc_' || md5(${q(SOURCE.key)}), ${q(SOURCE.key)}, 'US', ${q(SOURCE.jurisdiction)},
+  'diocese', ${q(SOURCE.listUrl)}, ${q(SOURCE.termsUrl)}, 'ok', true,
+  ${q(SOURCE.adapter)}, TIMESTAMP '${today} 12:00:00', ${officials.length}, ${summary.matched},
+  ${q(SOURCE_NOTES)})
 ON CONFLICT ("key") DO NOTHING;`);
-  writeFileSync(path.join(outDir!, "dosafl-migration.sql"), sql.join("\n\n") + "\n");
+  writeFileSync(path.join(outDir!, `${sourceKey}-migration.sql`), sql.join("\n\n") + "\n");
   console.log(JSON.stringify(summary));
 }
 

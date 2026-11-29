@@ -11,15 +11,33 @@ import { describe, expect, it } from "vitest";
 
 import { confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
 
-const NAME = "0162_diocese_of_st_augustine_parishes_at_their_official_addresses";
-const raw = readFileSync(
-  join(process.cwd(), "prisma", "migrations", NAME, "migration.sql"),
-  "utf8",
-);
-const sql = raw.replace(/^--[^\n]*$/gm, "");
-const updates = sql.split('UPDATE "PublishedContent" AS content').slice(1);
+const CASES = [
+  {
+    NAME: "0162_diocese_of_st_augustine_parishes_at_their_official_addresses",
+    count: 33,
+    source: "us-diocese-st-augustine",
+    doubted: "holy-faith-catholic-church-gainesville" as string | null,
+    eastern: "our-lady-of-peace-syriac" as string | null,
+    diocese: "Diocese of St. Augustine",
+  },
+  {
+    NAME: "0163_diocese_of_orlando_parishes_at_their_official_addresses",
+    count: 48,
+    source: "us-diocese-orlando",
+    doubted: null,
+    eastern: null,
+    diocese: "Diocese of Orlando",
+  },
+];
 
-describe(`migration ${NAME}`, () => {
+describe.each(CASES)("migration $NAME", ({ NAME, count, source, doubted, eastern, diocese }) => {
+  const raw = readFileSync(
+    join(process.cwd(), "prisma", "migrations", NAME, "migration.sql"),
+    "utf8",
+  );
+  const sql = raw.replace(/^--[^\n]*$/gm, "");
+  const updates = sql.split('UPDATE "PublishedContent" AS content').slice(1);
+
   it("is certified re-runnable, bounds its locks and removes nothing", () => {
     expect(raw).toContain("@idempotent-recoverable");
     expect(sql.trim()).toMatch(/^SET LOCAL lock_timeout/);
@@ -27,7 +45,7 @@ describe(`migration ${NAME}`, () => {
   });
 
   it("guards every update on the row as read, and confirms only what it stores", () => {
-    expect(updates.length).toBe(33);
+    expect(updates.length).toBe(count);
     const ids = new Set<string>();
     for (const u of updates) {
       const id = /content\."id" = '([^']+)'/.exec(u)?.[1];
@@ -50,13 +68,17 @@ describe(`migration ${NAME}`, () => {
   });
 
   it("leaves out the doubted match and gives an Eastern parish no Latin diocese", () => {
-    expect(sql).not.toContain("holy-faith-catholic-church-gainesville");
-    const syriac = updates.find((u) => u.includes("our-lady-of-peace-syriac"))!;
-    expect(syriac).not.toContain("Diocese of St. Augustine");
+    if (doubted) expect(sql).not.toContain(doubted);
+    if (eastern) expect(updates.find((u) => u.includes(eastern))!).not.toContain(diocese);
+    for (const u of updates) {
+      if (/syriac|maronite|byzantine|melkite|syro/i.test(u.split("\n")[0] ?? "")) {
+        expect(u).not.toContain(`"diocese":"${diocese}"`);
+      }
+    }
   });
 
   it("records each confirmation internally and registers the source", () => {
-    expect(sql.match(/INSERT INTO "ParishFieldVerification"/g)?.length).toBe(33);
-    expect(sql).toContain(`'us-diocese-st-augustine'`);
+    expect(sql.match(/INSERT INTO "ParishFieldVerification"/g)?.length).toBe(count);
+    expect(sql).toContain(`'${source}'`);
   });
 });

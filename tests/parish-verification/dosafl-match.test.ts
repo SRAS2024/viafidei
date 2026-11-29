@@ -160,3 +160,36 @@ describe("matchOfficialRecords", () => {
     expect(matchName("St. Joseph Mission")).toBe(matchName("Saint Joseph Catholic Church"));
   });
 });
+
+describe("the dpi_gis (Diocesan platform) adapter", () => {
+  it("reads each parish item and skips other modules", async () => {
+    const { parseDpiGisParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<li class="dpi_gis-poi-list-item flex-row" data-id="dpi_gis-parishes-list-item-9"
+        data-name="Blessed Trinity Parish" data-address="5 S.E. 17th St."
+        data-city="Ocala" data-statecode=""
+        data-zipcode="34471" data-email=""
+        data-phone="(352) 629-8092" data-latitude="29.172168"
+        data-longitude="-82.136088" data-module="parishes"
+        data-website="http://www.btocala.org/">
+      <li class="dpi_gis-poi-list-item flex-row" data-id="dpi_gis-schools-list-item-1"
+        data-name="A School" data-address="1 Main" data-city="Ocala" data-zipcode="34471" data-module="schools">`;
+    expect(parseDpiGisParishes(html, DPI_GIS_SOURCES["us-diocese-orlando"]!)).toEqual([
+      {
+        officialId: "us-diocese-orlando:9",
+        sourceUrl: "https://www.orlandodiocese.org/find-a-parish/",
+        name: "Blessed Trinity Parish",
+        street: "5 S.E. 17th St.",
+        city: "Ocala",
+        stateCode: "FL",
+        postalCode: "34471",
+        phone: "(352) 629-8092",
+        email: null,
+        website: "http://www.btocala.org/",
+        diocese: "Diocese of Orlando",
+        latitude: 29.172168,
+        longitude: -82.136088,
+      },
+    ]);
+  });
+});

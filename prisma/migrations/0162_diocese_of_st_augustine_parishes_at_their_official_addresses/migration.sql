@@ -8,7 +8,7 @@
 -- often Nominatim's guesses (Christ the King "North Arlington Road", Holy Rosary
 -- "Brentwood Avenue 32208", St. Patrick "Blue Whale Way"). The Diocese of St. Augustine's
 -- own directory (https://dosafl.com/parishes/, every parish page read on 2026-11-28 by
--- scripts/parishes/verify-dosafl.ts) gives each parish's address and contact details.
+-- scripts/parishes/verify-diocese.ts) gives each parish's address and contact details.
 --
 -- Each row was matched to its diocesan page by agreeing signals (src/lib/parish-verification/
 -- match.ts): the same name and town, or the same website or telephone number, and the
