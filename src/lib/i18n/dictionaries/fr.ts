@@ -518,8 +518,10 @@ export const fr: Dict = {
   "api.calendar.name.romanUs": "Calendrier romain pour les États-Unis",
   "api.calendar.name.romanGeneral": "Calendrier romain général",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Byzantin désigne une famille d'Églises. Choisissez votre Église catholique byzantine pour voir son calendrier.",
-  "api.calendar.orthodoxEasterRegion": "Dans ce pays, l'Église catholique célèbre Pâques, en certains lieux ou partout, à la date orthodoxe. Son calendrier n'est pas encore dans Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Byzantin désigne une famille d'Églises. Choisissez votre Église catholique byzantine pour voir son calendrier.",
+  "api.calendar.orthodoxEasterRegion":
+    "Dans ce pays, l'Église catholique célèbre Pâques, en certains lieux ou partout, à la date orthodoxe. Son calendrier n'est pas encore dans Via Fidei.",
   "calendar.church": "Église",
   "calendar.pascha": "Pâques {year}",
   "calendar.paschaSource": "Date confirmée par",

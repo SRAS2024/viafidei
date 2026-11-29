@@ -645,8 +645,10 @@ const common: Dict = {
   "api.calendar.name.romanUs": "Roman Calendar for the United States",
   "api.calendar.name.romanGeneral": "General Roman Calendar",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
-  "api.calendar.orthodoxEasterRegion": "In this country the Catholic Church keeps Easter, in some or all places, on the Orthodox date. Its calendar is not yet in Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
+  "api.calendar.orthodoxEasterRegion":
+    "In this country the Catholic Church keeps Easter, in some or all places, on the Orthodox date. Its calendar is not yet in Via Fidei.",
   "calendar.church": "Church",
   "calendar.pascha": "Pascha (Easter) {year}",
   "calendar.paschaSource": "Date confirmed by",

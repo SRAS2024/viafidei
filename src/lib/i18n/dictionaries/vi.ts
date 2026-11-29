@@ -478,8 +478,10 @@ export const vi: Dict = {
   "api.calendar.name.romanUs": "Lịch Rôma cho Hoa Kỳ",
   "api.calendar.name.romanGeneral": "Lịch Rôma chung",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Byzantine là một gia đình các Giáo hội. Hãy chọn Giáo hội Công giáo Byzantine của bạn để xem lịch của Giáo hội ấy.",
-  "api.calendar.orthodoxEasterRegion": "Tại quốc gia này, Giáo hội Công giáo mừng lễ Phục Sinh, ở một số nơi hoặc mọi nơi, theo ngày của Chính Thống giáo. Lịch của Giáo hội ở đây chưa có trên Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Byzantine là một gia đình các Giáo hội. Hãy chọn Giáo hội Công giáo Byzantine của bạn để xem lịch của Giáo hội ấy.",
+  "api.calendar.orthodoxEasterRegion":
+    "Tại quốc gia này, Giáo hội Công giáo mừng lễ Phục Sinh, ở một số nơi hoặc mọi nơi, theo ngày của Chính Thống giáo. Lịch của Giáo hội ở đây chưa có trên Via Fidei.",
   "calendar.church": "Giáo hội",
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",

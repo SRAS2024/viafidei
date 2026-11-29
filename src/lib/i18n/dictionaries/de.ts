@@ -496,8 +496,10 @@ export const de: Dict = {
   "api.calendar.name.romanUs": "Römischer Kalender für die Vereinigten Staaten",
   "api.calendar.name.romanGeneral": "Allgemeiner Römischer Kalender",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Byzantinisch bezeichnet eine Familie von Kirchen. Wählen Sie Ihre byzantinisch-katholische Kirche, um ihren Kalender zu sehen.",
-  "api.calendar.orthodoxEasterRegion": "In diesem Land feiert die katholische Kirche Ostern an einigen Orten oder überall am orthodoxen Termin. Ihr Kalender ist noch nicht in Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Byzantinisch bezeichnet eine Familie von Kirchen. Wählen Sie Ihre byzantinisch-katholische Kirche, um ihren Kalender zu sehen.",
+  "api.calendar.orthodoxEasterRegion":
+    "In diesem Land feiert die katholische Kirche Ostern an einigen Orten oder überall am orthodoxen Termin. Ihr Kalender ist noch nicht in Via Fidei.",
   "calendar.church": "Kirche",
   "calendar.pascha": "Ostern {year}",
   "calendar.paschaSource": "Datum bestätigt durch",

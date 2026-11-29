@@ -527,8 +527,10 @@ export const es: Dict = {
   "api.calendar.name.romanUs": "Calendario romano para los Estados Unidos",
   "api.calendar.name.romanGeneral": "Calendario Romano General",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
-  "api.calendar.orthodoxEasterRegion": "En este país la Iglesia católica celebra la Pascua, en algunos lugares o en todos, en la fecha ortodoxa. Su calendario aún no está en Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
+  "api.calendar.orthodoxEasterRegion":
+    "En este país la Iglesia católica celebra la Pascua, en algunos lugares o en todos, en la fecha ortodoxa. Su calendario aún no está en Via Fidei.",
   "calendar.church": "Iglesia",
   "calendar.pascha": "Pascua {year}",
   "calendar.paschaSource": "Fecha confirmada por",

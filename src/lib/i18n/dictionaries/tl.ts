@@ -494,8 +494,10 @@ export const tl: Dict = {
   "api.calendar.name.romanUs": "Kalendaryong Romano para sa Estados Unidos",
   "api.calendar.name.romanGeneral": "Pangkalahatang Kalendaryong Romano",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Ang Bisantino ay isang pamilya ng mga Simbahan. Piliin ang iyong Simbahang Katolikong Bisantino upang makita ang kalendaryo nito.",
-  "api.calendar.orthodoxEasterRegion": "Sa bansang ito, ipinagdiriwang ng Simbahang Katolika ang Pasko ng Pagkabuhay, sa ilan o lahat ng lugar, sa petsa ng mga Ortodokso. Wala pa sa Via Fidei ang kalendaryo nito.",
+  "api.calendar.chooseChurch":
+    "Ang Bisantino ay isang pamilya ng mga Simbahan. Piliin ang iyong Simbahang Katolikong Bisantino upang makita ang kalendaryo nito.",
+  "api.calendar.orthodoxEasterRegion":
+    "Sa bansang ito, ipinagdiriwang ng Simbahang Katolika ang Pasko ng Pagkabuhay, sa ilan o lahat ng lugar, sa petsa ng mga Ortodokso. Wala pa sa Via Fidei ang kalendaryo nito.",
   "calendar.church": "Simbahan",
   "calendar.pascha": "Pasko ng Pagkabuhay {year}",
   "calendar.paschaSource": "Petsang pinagtibay ng",

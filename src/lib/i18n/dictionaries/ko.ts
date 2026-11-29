@@ -470,8 +470,10 @@ export const ko: Dict = {
   "api.calendar.name.romanUs": "미국 로마 전례력",
   "api.calendar.name.romanGeneral": "로마 보편 전례력",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "비잔틴은 여러 교회로 이루어진 한 가족입니다. 달력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
-  "api.calendar.orthodoxEasterRegion": "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 달력은 아직 Via Fidei에 없습니다.",
+  "api.calendar.chooseChurch":
+    "비잔틴은 여러 교회로 이루어진 한 가족입니다. 달력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
+  "api.calendar.orthodoxEasterRegion":
+    "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 달력은 아직 Via Fidei에 없습니다.",
   "calendar.church": "교회",
   "calendar.pascha": "{year}년 부활절",
   "calendar.paschaSource": "날짜 확인 출처",

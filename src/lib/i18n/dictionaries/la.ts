@@ -490,8 +490,10 @@ export const la: Dict = {
   "api.calendar.name.romanUs": "Calendarium Romanum pro Civitatibus Foederatis Americae",
   "api.calendar.name.romanGeneral": "Calendarium Romanum Generale",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Byzantina familia est Ecclesiarum. Elige Ecclesiam tuam catholicam Byzantinam ut eius calendarium videas.",
-  "api.calendar.orthodoxEasterRegion": "In hac regione Ecclesia catholica Pascha, in quibusdam locis vel ubique, die Orthodoxorum celebrat. Eius calendarium nondum est in Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Byzantina familia est Ecclesiarum. Elige Ecclesiam tuam catholicam Byzantinam ut eius calendarium videas.",
+  "api.calendar.orthodoxEasterRegion":
+    "In hac regione Ecclesia catholica Pascha, in quibusdam locis vel ubique, die Orthodoxorum celebrat. Eius calendarium nondum est in Via Fidei.",
   "calendar.church": "Ecclesia",
   "calendar.pascha": "Pascha {year}",
   "calendar.paschaSource": "Diem confirmat",

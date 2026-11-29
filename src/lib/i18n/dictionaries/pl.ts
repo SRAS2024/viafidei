@@ -501,8 +501,10 @@ export const pl: Dict = {
   "api.calendar.name.romanUs": "Kalendarz rzymski dla Stanów Zjednoczonych",
   "api.calendar.name.romanGeneral": "Ogólny kalendarz rzymski",
   // The calendars of the Churches (src/lib/content-shared/calendar).
-  "api.calendar.chooseChurch": "Bizantyjski to rodzina Kościołów. Wybierz swój Kościół katolicki obrządku bizantyjskiego, aby zobaczyć jego kalendarz.",
-  "api.calendar.orthodoxEasterRegion": "W tym kraju Kościół katolicki obchodzi Wielkanoc, w niektórych miejscach lub wszędzie, w terminie prawosławnym. Jego kalendarza nie ma jeszcze w Via Fidei.",
+  "api.calendar.chooseChurch":
+    "Bizantyjski to rodzina Kościołów. Wybierz swój Kościół katolicki obrządku bizantyjskiego, aby zobaczyć jego kalendarz.",
+  "api.calendar.orthodoxEasterRegion":
+    "W tym kraju Kościół katolicki obchodzi Wielkanoc, w niektórych miejscach lub wszędzie, w terminie prawosławnym. Jego kalendarza nie ma jeszcze w Via Fidei.",
   "calendar.church": "Kościół",
   "calendar.pascha": "Wielkanoc (Pascha) {year}",
   "calendar.paschaSource": "Datę potwierdza",

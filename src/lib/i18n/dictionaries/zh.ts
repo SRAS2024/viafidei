@@ -457,7 +457,8 @@ export const zh: Dict = {
   "api.calendar.name.romanGeneral": "罗马通用年历",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch": "拜占庭是一个教会大家庭。请选择您的拜占庭天主教会以查看其年历。",
-  "api.calendar.orthodoxEasterRegion": "在这个国家，天主教会在部分或全部地区按东正教的日期庆祝复活节。其年历尚未收入 Via Fidei。",
+  "api.calendar.orthodoxEasterRegion":
+    "在这个国家，天主教会在部分或全部地区按东正教的日期庆祝复活节。其年历尚未收入 Via Fidei。",
   "calendar.church": "教会",
   "calendar.pascha": "{year}年复活节",
   "calendar.paschaSource": "日期确认来源",
