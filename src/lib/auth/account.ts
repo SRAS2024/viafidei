@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { prisma } from "../db/client";
 import { logger } from "../observability";
 import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
+import { markOptOutsAccountDeleted } from "../legal/opt-out";
 import { eraseSupportConversations } from "./erase-hooks";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -105,6 +106,7 @@ export async function deleteAccount(input: {
     await tx.user.delete({ where: { id: user.id } });
     // Agreement records stay, by account id alone, for 5 years from now (section 37).
     await markAgreementRecordsAccountDeleted(user.id, tx);
+    await markOptOutsAccountDeleted(user.id, tx);
     if (avatarId) {
       const stillUsed = await tx.profile.count({ where: { avatarMediaId: avatarId } });
       const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: avatarId } });

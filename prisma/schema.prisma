@@ -3616,3 +3616,32 @@ model AgreementAcceptance {
   @@index([acceptedAt])
   @@index([accountDeletedAt])
 }
+
+/// An arbitration opt-out (Agreement section 21(l)), recorded by an admin from the support
+/// ticket it came in on. Append-only (migration 0188's trigger); kept while the account
+/// exists and 5 years after it is deleted (or, with no account, 5 years after receipt).
+model LegalOptOut {
+  id               String    @id @default(cuid())
+  /// arbitration
+  kind             String    @default("arbitration")
+  /// The account the email came from, if one matched.
+  userId           String?
+  /// HMAC-SHA256 of the lower-cased email address (key purpose "legal-email"); never the address.
+  emailHmac        String
+  /// The Agreement version in force when it was received.
+  version          String
+  receivedAt       DateTime
+  /// The member's first acceptance, to judge the 30 days; null when no account matched.
+  firstAcceptedAt  DateTime?
+  /// The desk ticket it came in on, e.g. "Via Fidei #12".
+  ticketRef        String?
+  /// The admin who recorded it.
+  recordedBy       String
+  createdAt        DateTime  @default(now())
+  accountDeletedAt DateTime?
+
+  @@index([userId])
+  @@index([emailHmac])
+  @@index([accountDeletedAt])
+  @@index([receivedAt])
+}

@@ -36,6 +36,7 @@ describe("getPurposeKey", () => {
         "give-form",
         "give-risk",
         "internal-auth",
+        "legal-email",
         "legal-ip",
         "security-fingerprint",
         "session",

@@ -9,6 +9,7 @@ import { prisma } from "../db/client";
 import { pruneExpiredAppSessions } from "../auth/app-session";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
+import { purgeExpiredOptOuts } from "../legal/opt-out";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,6 +66,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldErrorLogs,
     oldSecurityEvents,
     expiredAgreementRecords,
+    expiredOptOuts,
     unfinishedGifts,
     oldGiftRecords,
   ] = await Promise.all([
@@ -94,6 +96,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     }),
     // Agreement records 5 years after the account was deleted.
     purgeExpiredAgreementRecords(now),
+    // Arbitration opt-outs on the same clock.
+    purgeExpiredOptOuts(now),
     pruneUnfinishedGifts(now),
     pruneOldGiftRecords(now),
   ]);
@@ -109,6 +113,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldErrorLogs: oldErrorLogs.count,
     oldSecurityEvents: oldSecurityEvents.count,
     expiredAgreementRecords,
+    expiredOptOuts,
     unfinishedGifts,
     oldGiftRecords,
   };

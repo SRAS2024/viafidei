@@ -57,6 +57,8 @@ export const KEY_PURPOSE_LABELS = {
   "give-risk": "viafidei/v1/give-risk-digest",
   /** Keyed fingerprint of the network address on an Agreement acceptance (legal/acceptance). */
   "legal-ip": "viafidei/v1/legal-acceptance-ip",
+  /** Keyed fingerprint of the email address an arbitration opt-out came from (legal/opt-out). */
+  "legal-email": "viafidei/v1/legal-opt-out-email",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

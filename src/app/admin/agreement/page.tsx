@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+import { optOutInTime } from "@/lib/legal/opt-out";
 
 import { AdminSection } from "../_sections/AdminSection";
 
@@ -11,8 +12,9 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 100;
 
 /**
- * Read-only: every published version of the Via Fidei Agreement (with its SHA-256) and
- * the acceptance records, newest first, or one member's by email address. Records have
+ * Every published version of the Via Fidei Agreement (with its SHA-256) and
+ * the acceptance records, newest first, or one member's by email address, and the
+ * arbitration opt-outs with a form to record one from its ticket. Records have
  * no edit or delete control: they are evidence, kept 5 years after an account is
  * deleted and then purged by the retention sweep. A record shows a keyed fingerprint of
  * the network address, never the address.
@@ -20,11 +22,12 @@ const PAGE_SIZE = 100;
 export default async function AgreementRecordsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string | string[] }>;
+  searchParams: Promise<{ email?: string | string[]; optout?: string | string[] }>;
 }) {
   const admin = await requireAdmin();
   if (!admin) redirect("/admin/login");
-  const { email: rawEmail } = await searchParams;
+  const { email: rawEmail, optout: rawOptOut } = await searchParams;
+  const optOutResult = typeof rawOptOut === "string" ? rawOptOut : "";
   const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
 
   const member = email
@@ -45,19 +48,48 @@ export default async function AgreementRecordsPage({
       .catch(() => []),
     prisma.agreementAcceptance.count({ where }).catch(() => 0),
   ]);
+  const optOuts = await prisma.legalOptOut
+    .findMany({ orderBy: { receivedAt: "desc" }, take: PAGE_SIZE })
+    .catch(() => []);
   const users = await prisma.user
     .findMany({
-      where: { id: { in: [...new Set(rows.map((r) => r.userId))] } },
+      where: {
+        id: {
+          in: [
+            ...new Set([
+              ...rows.map((r) => r.userId),
+              ...optOuts.flatMap((o) => (o.userId ? [o.userId] : [])),
+            ]),
+          ],
+        },
+      },
       select: { id: true, email: true },
     })
     .catch(() => []);
   const emailOf = new Map(users.map((u) => [u.id, u.email]));
   const current = englishAgreement();
+  const justRecorded = optOuts.find((o) => o.id === optOutResult) ?? null;
+  const optOutMessage =
+    optOutResult === "invalid"
+      ? "Not recorded: enter the email address it came from and the day it was received."
+      : optOutResult === "failed"
+        ? "Not recorded: the database did not answer. Try again."
+        : justRecorded
+          ? `Opt-out recorded${justRecorded.ticketRef ? ` for ${justRecorded.ticketRef}` : ""}. ${
+              justRecorded.userId
+                ? optOutInTime(justRecorded.firstAcceptedAt, justRecorded.receivedAt) === false
+                  ? "It came more than 30 days after the first acceptance, so it is late; tell the member by reply."
+                  : justRecorded.firstAcceptedAt
+                    ? "It came within 30 days of the first acceptance."
+                    : "The account has not accepted the Agreement yet, so it is in time."
+                : "No account has that address; it is kept by the address's fingerprint."
+            } Confirm it to the member by email.`
+          : "";
 
   return (
     <AdminSection
       titleKey="admin.agreement.title"
-      subtitle="Versions of the Via Fidei Agreement and each member's acceptance. Read-only evidence."
+      subtitle="Versions of the Via Fidei Agreement, each member's acceptance and the arbitration opt-outs. Evidence: nothing here can be edited or deleted."
     >
       <div className="mx-auto max-w-6xl space-y-10 rounded-2xl border border-ink/10 bg-paper p-6 font-serif">
         <section aria-labelledby="agreement-versions">
@@ -225,6 +257,133 @@ export default async function AgreementRecordsPage({
               </tbody>
             </table>
           ) : null}
+        </section>
+        <section aria-labelledby="opt-outs">
+          <h2 id="opt-outs" className="font-display text-2xl text-ink">
+            Arbitration opt-outs
+          </h2>
+          <p className="mt-2 text-ink-soft">
+            Record each opt-out email (section 21(l)) from its support ticket. The ticket is deleted
+            after 3 years; this record is kept while the account exists and 5 years after it is
+            deleted. Only a keyed fingerprint of the address is stored.
+          </p>
+          {optOutMessage ? (
+            <p
+              className={`mt-4 ${optOutResult === "invalid" || optOutResult === "failed" ? "vf-notice vf-notice-error" : "vf-notice"}`}
+              role={optOutResult === "invalid" || optOutResult === "failed" ? "alert" : "status"}
+              data-testid="opt-out-result"
+            >
+              {optOutMessage}
+            </p>
+          ) : null}
+          <form
+            method="post"
+            action="/api/admin/agreement/opt-outs"
+            className="mt-4 flex flex-wrap items-end gap-3"
+          >
+            <div>
+              <label htmlFor="opt-out-email" className="vf-label">
+                Email address it came from
+              </label>
+              <input
+                id="opt-out-email"
+                name="email"
+                type="email"
+                required
+                className="vf-input"
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="opt-out-received" className="vf-label">
+                Day it was received
+              </label>
+              <input
+                id="opt-out-received"
+                name="receivedOn"
+                type="date"
+                required
+                className="vf-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="opt-out-ticket" className="vf-label">
+                Ticket number (optional)
+              </label>
+              <input
+                id="opt-out-ticket"
+                name="ticketRef"
+                type="text"
+                maxLength={80}
+                className="vf-input"
+                autoComplete="off"
+              />
+            </div>
+            <button type="submit" className="vf-btn vf-btn-primary">
+              Record opt-out
+            </button>
+          </form>
+          {optOuts.length ? (
+            <table className="mt-4 w-full border-collapse text-sm" data-testid="opt-out-records">
+              <caption className="sr-only">Arbitration opt-outs, newest first</caption>
+              <thead>
+                <tr className="border-b border-ink/10 text-left text-ink-faint">
+                  <th scope="col" className="py-2 pr-3">
+                    Received
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Member
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Version
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    In time
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Ticket
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Recorded by
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {optOuts.map((o) => {
+                  const inTime = optOutInTime(o.firstAcceptedAt, o.receivedAt);
+                  return (
+                    <tr key={o.id} className="border-b border-ink/5 align-top">
+                      <th scope="row" className="py-2 pr-3 text-left font-normal">
+                        {o.receivedAt.toISOString().slice(0, 10)}
+                      </th>
+                      <td className="break-all py-2 pr-3">
+                        {o.userId
+                          ? (emailOf.get(o.userId) ??
+                            (o.accountDeletedAt
+                              ? `Deleted account ${o.userId} (deleted ${o.accountDeletedAt.toISOString().slice(0, 10)})`
+                              : o.userId))
+                          : "No account (kept by address fingerprint)"}
+                      </td>
+                      <td className="py-2 pr-3">{o.version}</td>
+                      <td className="py-2 pr-3">
+                        {inTime === null
+                          ? o.userId
+                            ? "Yes (no acceptance yet)"
+                            : "Unknown (no account)"
+                          : inTime
+                            ? "Yes"
+                            : "No, more than 30 days after the first acceptance"}
+                      </td>
+                      <td className="py-2 pr-3">{o.ticketRef ?? "None"}</td>
+                      <td className="py-2 pr-3">{o.recordedBy}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <p className="mt-4 text-ink-soft">No opt-out is recorded.</p>
+          )}
         </section>
       </div>
     </AdminSection>
