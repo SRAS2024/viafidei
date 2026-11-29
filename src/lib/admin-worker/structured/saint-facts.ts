@@ -423,6 +423,10 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // beatified at Marseille on 30 September 2018 under Pope Francis (causesanti.va). He was
   // live as "Venerable" (migration 0128).
   ["Q3164090", "beatified"],
+  // María Emilia Riquelme y Zayas, founder of the Missionaries of the Most Holy Sacrament
+  // and Immaculate Mary: beatified at Granada on 9 November 2019 under Pope Francis
+  // (causesanti.va). She was live as "Venerable" (migration 0133).
+  ["Q55837909", "beatified"],
 ]);
 
 /**
