@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 
 import { prisma } from "../db/client";
 import { logger } from "../observability";
+import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
 import { eraseSupportConversations } from "./erase-hooks";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -66,7 +67,8 @@ export type DeleteAccountOutcome =
  * Cascade` from User), a profile photo nobody else uses, the member's name, address
  * and connection details in the audit log, and their Via Fidei support conversations
  * (eraseSupportConversations). A record that an account was deleted, by its id alone,
- * is kept.
+ * is kept, and so are the account's Agreement records, marked deleted so they are
+ * purged 5 years later (Agreement section 37).
  */
 export async function deleteAccount(input: {
   userId: string;
@@ -101,6 +103,8 @@ export async function deleteAccount(input: {
       data: { actorUsername: null, ipAddress: null, userAgent: null },
     });
     await tx.user.delete({ where: { id: user.id } });
+    // Agreement records stay, by account id alone, for 5 years from now (section 37).
+    await markAgreementRecordsAccountDeleted(user.id, tx);
     if (avatarId) {
       const stillUsed = await tx.profile.count({ where: { avatarMediaId: avatarId } });
       const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: avatarId } });

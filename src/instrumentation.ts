@@ -83,6 +83,9 @@ export async function register() {
       // Keeps gifts true to Stripe every ten minutes (lib/give/reconcile-timer).
       const { startGiveReconcileTimer } = await import("./lib/give/reconcile-timer");
       startGiveReconcileTimer();
+      // The daily retention sweep the Privacy Policy's periods rest on (lib/data/retention).
+      const { startRetentionSweepTimer } = await import("./lib/data/retention-timer");
+      startRetentionSweepTimer();
     } catch (e) {
       console.error(
         JSON.stringify({

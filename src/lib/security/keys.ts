@@ -55,6 +55,8 @@ export const KEY_PURPOSE_LABELS = {
   "give-form": "viafidei/v1/give-form-token",
   /** Keyed digests of where a gift came from, for the card-testing guard (give/risk). */
   "give-risk": "viafidei/v1/give-risk-digest",
+  /** Keyed fingerprint of the network address on an Agreement acceptance (legal/acceptance). */
+  "legal-ip": "viafidei/v1/legal-acceptance-ip",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

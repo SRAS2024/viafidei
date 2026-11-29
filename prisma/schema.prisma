@@ -3558,4 +3558,59 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+// --- agreement lane (migration 0187): the Via Fidei Agreement --------------------------
+
+/// One published version of the Via Fidei Agreement in one language: the exact words
+/// (Markdown) and their SHA-256 (src/lib/legal/agreement.ts). Rows are written from code
+/// when a version first goes out and never change: a database trigger refuses UPDATE
+/// and DELETE, so a version's words can be shown later exactly as people accepted them.
+model AgreementVersion {
+  id            String   @id @default(cuid())
+  /// ISO date, "2026-12-01".
+  version       String
+  locale        String
+  title         String
+  body          String
+  sha256        String
+  /// SHA-256 of the governing English text of the same version.
+  englishSha256 String
+  effectiveAt   DateTime
+  material      Boolean  @default(true)
+  changeSummary String?
+  createdAt     DateTime @default(now())
+
+  @@unique([version, locale])
+}
+
+/// A person's acceptance of a version of the Agreement (src/lib/legal/acceptance.ts).
+/// `userId` is plain text with no foreign key, so the record outlives the account: it is
+/// kept while the account exists and 5 years after it is deleted (Agreement section 37),
+/// then purged by the retention sweep. Only `accountDeletedAt` may change after insert
+/// (a database trigger refuses any other UPDATE).
+model AgreementAcceptance {
+  id               String    @id @default(cuid())
+  userId           String
+  version          String
+  /// SHA-256 of the governing English text accepted.
+  sha256           String
+  /// The language of the text shown, and that text's SHA-256.
+  shownLocale      String
+  shownSha256      String
+  /// The interface language the screen was shown in.
+  locale           String
+  /// {"agreement": true, "faith": true}
+  consents         Json
+  /// web-signup | web-signin | app-signup | app-signin
+  method           String
+  /// web | ios | android
+  platform         String
+  appVersion       String?
+  /// HMAC-SHA256 of the network address (key purpose "legal-ip"); never the address.
+  ipHmac           String?
+  acceptedAt       DateTime  @default(now())
+  accountDeletedAt DateTime?
+
+  @@index([userId, version])
+  @@index([acceptedAt])
+  @@index([accountDeletedAt])
 }
