@@ -85,7 +85,7 @@ describe("parish verification data files", () => {
         expect(row.expect).toHaveProperty("address");
         expect(row.expect).toHaveProperty("postalCode");
         const confirmed = confirmedParishFields(row.verifiedFields);
-        expect(confirmed.has("address") && confirmed.has("postalCode")).toBe(true);
+        expect(confirmed.has("address")).toBe(true); // a wrong official ZIP is left unconfirmed
         expect(confirmed.has("location")).toBe(false);
         for (const field of confirmed) expect(row.set).toHaveProperty(field);
         expect(row.officialId.startsWith(`${data.source.key}:`)).toBe(true);
@@ -169,7 +169,8 @@ describe("corrections", () => {
   );
 
   it("put back the street a row had when its official 'address' was not a street", () => {
-    const notStreets = list
+    const addressFixes = list.filter((c) => "address" in c.live);
+    const notStreets = addressFixes
       .filter((c) => c.unverify.length > 0)
       .map((c) => c.slug)
       .sort();
@@ -177,13 +178,20 @@ describe("corrections", () => {
       "nativity-of-the-blessed-virgin-mary-tunkhannock",
       "saint-ignatius-of-loyola-catholic-church-ijamsville",
     ]);
-    expect(list).toHaveLength(8);
-    for (const c of list) {
-      expect(Object.keys(c.live)).toEqual(["address"]);
+    expect(addressFixes).toHaveLength(8);
+    for (const c of addressFixes) {
       expect(isStreetAddress(String(c.live.address))).toBe(false);
-      // What is put back is a street, or our own earlier line (Tunkhannock had no number).
       if (c.unverify.length === 0) expect(isStreetAddress(String(c.restore.address))).toBe(true);
     }
+  });
+
+  it("put back our postal code where the diocese's was wrong, and stop calling it confirmed", () => {
+    const zips = list.filter((c) => "postalCode" in c.live);
+    expect(zips.map((c) => [c.slug, c.live.postalCode, c.restore.postalCode])).toEqual([
+      ["our-lady-of-good-counsel-catholic-church-baltimore", "21030", "21230"],
+      ["saint-vincent-de-paul-catholic-church-elma", "14140", "14059"],
+    ]);
+    for (const c of zips) expect(c.unverify).toEqual(["postalCode"]);
   });
 
   it("apply only while the live row still holds exactly the wrong, confirmed value", () => {

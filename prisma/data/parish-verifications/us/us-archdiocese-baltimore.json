@@ -812,12 +812,11 @@
       },
       "set": {
         "address": "1532 East Fort Avenue",
-        "postalCode": "21030",
         "diocese": "Archdiocese of Baltimore",
         "phone": "410-752-8498",
         "website": "https://www.southbaltcatholic.org/"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "website"],
       "addressKey": "1532 ave e fort 21030 md",
       "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
       "sourceUrl": "https://www.archbalt.org/find-a-parish/",

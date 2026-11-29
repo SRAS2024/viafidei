@@ -1252,12 +1252,11 @@
       },
       "set": {
         "address": "6441 Seneca St",
-        "postalCode": "14140",
         "diocese": "Diocese of Buffalo",
         "phone": "(716) 652-3972",
         "website": "https://www.svdpspringbrook.com"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "website"],
       "addressKey": "290 6441 box po seneca st 14140 ny",
       "subtitle": "Parish · Elma, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",

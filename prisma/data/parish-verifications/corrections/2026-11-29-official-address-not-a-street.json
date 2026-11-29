@@ -1,5 +1,5 @@
 {
-  "note": "Rows applied by the 2026-11-29 deploy whose official 'address' was not a street (a church name; a post-office box), or carried a post-office box after the street. Each is put back to the street it had before (address no longer confirmed) or to the street alone (still confirmed).",
+  "note": "Rows applied by the 2026-11-29 deploy whose official 'address' was not a street (a church name; a post-office box), or carried a post-office box after the street. Each is put back to the street it had before (address no longer confirmed) or to the street alone (still confirmed). Two rows also had a wrong official postal code: ours is put back and the postal code is no longer marked confirmed.",
   "corrections": [
     {
       "id": "cmvwogo7l8dg0irm6y9s3504o",
@@ -96,6 +96,30 @@
         "address": "6919 Transit Rd"
       },
       "unverify": []
+    },
+    {
+      "id": "cmvwocxqv7yhoirm62bnmocfs",
+      "slug": "our-lady-of-good-counsel-catholic-church-baltimore",
+      "reason": "the archdiocese lists 21030 (Cockeysville) for 1532 East Fort Avenue, Baltimore (Locust Point, 21230)",
+      "live": {
+        "postalCode": "21030"
+      },
+      "restore": {
+        "postalCode": "21230"
+      },
+      "unverify": ["postalCode"]
+    },
+    {
+      "id": "cmvwn6vbs3ahxirm6zn2sav0i",
+      "slug": "saint-vincent-de-paul-catholic-church-elma",
+      "reason": "the diocese lists 14140 beside a post-office box for 6441 Seneca Street, Elma (14059)",
+      "live": {
+        "postalCode": "14140"
+      },
+      "restore": {
+        "postalCode": "14059"
+      },
+      "unverify": ["postalCode"]
     }
   ]
 }
