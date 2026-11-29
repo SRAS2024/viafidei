@@ -1,9 +1,10 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
 import { ScrollView, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, useReduceMotion, type ViewRef } from "@/a11y";
+import { AnchorContext, type Anchors } from "./anchors";
 import { space } from "@/theme/tokens";
 import { Header } from "./Header";
 import { Paper } from "./Paper";
@@ -33,8 +34,42 @@ export function Screen({
   testID?: string;
 }) {
   const titleRef = useRef<ViewRef>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const contentRef = useRef<ViewRef>(null);
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   useFocusEffect(useCallback(() => focusScreenReaderOn(titleRef, 450), []));
+  const anchors = useMemo<Anchors>(() => {
+    const nodes = new Map<string, React.RefObject<ViewRef | null>>();
+    return {
+      register: (id, ref) => {
+        nodes.set(id, ref);
+        return () => {
+          if (nodes.get(id) === ref) nodes.delete(id);
+        };
+      },
+      jumpTo: (id) => {
+        const ref = nodes.get(id);
+        const node = ref?.current;
+        const content = contentRef.current;
+        if (!ref || !node) return false;
+        try {
+          if (content) {
+            node.measureLayout(content, (_x, y) =>
+              scrollRef.current?.scrollTo({
+                y: Math.max(0, y - space.close),
+                animated: !reduceMotion,
+              }),
+            );
+          }
+        } catch {
+          // Measuring can fail while a layout is in flight; focus still moves.
+        }
+        focusScreenReaderOn(ref, 250);
+        return true;
+      },
+    };
+  }, [reduceMotion]);
 
   const heading = (
     <View
@@ -65,26 +100,31 @@ export function Screen({
   );
 
   return (
-    <View style={{ flex: 1 }} testID={testID}>
-      <Paper />
-      {header !== "none" ? <Header mode={header} /> : null}
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + space.section }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets
-          refreshControl={refreshControl}
-        >
-          {heading}
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={{ flex: 1 }}>
-          {heading}
-          {children}
-        </View>
-      )}
-    </View>
+    <AnchorContext value={anchors}>
+      <View style={{ flex: 1 }} testID={testID}>
+        <Paper />
+        {header !== "none" ? <Header mode={header} /> : null}
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={{ paddingBottom: insets.bottom + space.section }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            automaticallyAdjustKeyboardInsets
+            refreshControl={refreshControl}
+          >
+            <View ref={contentRef} collapsable={false}>
+              {heading}
+              {children}
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={{ flex: 1 }}>
+            {heading}
+            {children}
+          </View>
+        )}
+      </View>
+    </AnchorContext>
   );
 }

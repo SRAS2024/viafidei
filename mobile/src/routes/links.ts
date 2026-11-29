@@ -55,18 +55,71 @@ export function routeForIncoming(input: string): string {
       return "/";
     }
   }
+  const query = path.includes("?") ? path.slice(path.indexOf("?") + 1).split("#")[0] : "";
   path = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 0) return "/";
   const [first, second] = parts;
   if (first === "saints" && second === "today") return "/";
   if (parts.length === 1) {
-    if (["search", "calendar", "parish", "profile", "prayers"].includes(first)) return `/${first}`;
+    if (first === "search") {
+      // The one query kept: a search phrase (plain text, at most 100 characters).
+      let q = "";
+      const pair = query.split("&").find((p) => p.startsWith("q="));
+      try {
+        q = decodeURIComponent((pair ?? "").slice(2).replace(/\+/g, " "))
+          .trim()
+          .slice(0, 100);
+      } catch {
+        q = "";
+      }
+      return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
+    }
+    if (["calendar", "parish", "profile", "prayers", "favorites"].includes(first))
+      return `/${first}`;
     if (first === "liturgical-calendar") return "/calendar";
+    if (first === "parishes") return "/parish";
+    if (SECTION_PATHS.has(first)) return `/explore/${first}`;
     return "/";
   }
   if (parts.length === 2 && first === "i" && ID.test(second)) return `/i/${second}`;
+  if (
+    parts.length === 2 &&
+    first === "explore" &&
+    (SECTION_PATHS.has(second) || second === "prayers")
+  )
+    return `/explore/${second}`;
   if (parts.length === 2 && first in SEGMENT_TYPES && SLUG.test(second))
     return `/${first}/${second.toLowerCase()}`;
   return "/";
 }
+
+/**
+ * Opens a web page outside the app (an official text, Maps, a licence). Only https, so a
+ * stored or received address can never start another app's scheme or a script.
+ */
+export function openExternal(url: string | null | undefined): boolean {
+  if (!url || !/^https:\/\/[^\s/?#]+(?:[/?#][^\s]*)?$/i.test(url)) return false;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Linking } = require("react-native") as typeof import("react-native");
+  void Linking.openURL(url).catch(() => undefined);
+  return true;
+}
+
+/** Website section paths (/litanies, /saints, …) that open the app's list of that section. */
+export const SECTION_PATHS = new Set([
+  "litanies",
+  "saints",
+  "our-lady",
+  "doctors",
+  "popes",
+  "sacraments",
+  "spiritual-life",
+  "guides",
+  "liturgy",
+  "rites",
+  "history",
+  "church-documents",
+  "devotions",
+  "novenas",
+]);

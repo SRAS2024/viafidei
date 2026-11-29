@@ -1,51 +1,69 @@
-import { useRouter } from "expo-router";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { RefreshControl, View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
-import {
-  Button,
-  Card,
-  LiturgicalColorBar,
-  Notice,
-  Screen,
-  SectionHeader,
-  Skeleton,
-  Text,
-} from "@/components";
+import { Button, Notice, Screen, Text } from "@/components";
 import { useT } from "@/i18n";
-import { pathForItem } from "@/routes/links";
+import { DaySkeleton, DayView } from "@/screens/DayView";
+import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
+import { useSettings } from "@/store/settings";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
-function deviceTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
-  } catch {
-    return "America/New_York";
-  }
-}
-
-/** Today: the day in the Church (feast, colour), its saints and prayer. Part B fills the rest. */
+/** Today: the liturgical day, its readings in full, the saints and the prayer of the day. */
 export default function TodayScreen() {
   const t = useT();
-  const router = useRouter();
-  const today = useApiResource<Today>("/today", { query: { tz: deviceTimeZone() } });
-  const date = new Intl.DateTimeFormat(t.locale === "la" ? "en" : t.locale, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
+  const { colors } = useTheme();
+  const church = useSettings((s) => s.church);
+  const [date, setDate] = useState(() => civilDate(new Date()));
+  // A phone left open past midnight moves on to the new day when it comes back.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = civilDate(new Date());
+      setDate((d) => (d === now ? d : now));
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const today = useApiResource<Today>("/today", {
+    query: { date, tz: deviceTimeZone(), church },
+  });
+  const [refreshing, setRefreshing] = useState(false);
+  const before = useRef<Today | null>(null);
+  // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
+  useEffect(() => {
+    if (!refreshing) return;
+    if (today.data !== before.current || today.error) setRefreshing(false);
+    const id = setTimeout(() => setRefreshing(false), 10_000);
+    return () => clearTimeout(id);
+  }, [refreshing, today.data, today.error]);
 
   return (
-    <Screen title={t("tabs.today")} lede={t("tabs.today.lede")} testID="screen-today">
-      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        <Text variant="meta" tone="faint" weight="medium" uppercase>
-          {date}
+    <Screen
+      title={t("tabs.today")}
+      lede={t("tabs.today.lede")}
+      testID="screen-today"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+          accessibilityLabel={t("today.refresh")}
+          onRefresh={() => {
+            before.current = today.data;
+            setRefreshing(true);
+            setDate(civilDate(new Date()));
+            today.reload();
+          }}
+        />
+      }
+    >
+      <View style={{ paddingHorizontal: space.gutter }}>
+        <Text variant="meta" tone="faint" weight="medium" uppercase testID="today-date">
+          {formatDate(date, t.locale)}
         </Text>
       </View>
-      {today.status === "loading" ? (
-        <Skeleton what={t("tabs.today")} layout="detail" rows={3} />
-      ) : null}
+      {today.status === "loading" ? <DaySkeleton what={t("tabs.today")} /> : null}
       {today.offline && today.data ? (
         <View style={{ padding: space.gutter }}>
           <Notice tone="offline" text={t("offline.showingSaved")} />
@@ -61,40 +79,7 @@ export default function TodayScreen() {
           />
         </View>
       ) : null}
-      {today.data?.day ? (
-        <View
-          style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.close }}
-        >
-          <Text variant="section" accessibilityRole="header" lang={today.data.day.lang}>
-            {today.data.day.celebration}
-          </Text>
-          {today.data.day.seasonLabel ? (
-            <Text variant="meta" tone="faint" lang={today.data.day.lang}>
-              {[today.data.day.seasonLabel, today.data.day.rankLabel].filter(Boolean).join(" · ")}
-            </Text>
-          ) : null}
-          <LiturgicalColorBar color={today.data.day.color} testID="today-colour" />
-        </View>
-      ) : today.data?.calendar && !today.data.calendar.available && today.data.calendar.message ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice text={today.data.calendar.message} />
-        </View>
-      ) : null}
-      {today.data?.prayerOfTheDay ? (
-        <>
-          <SectionHeader title={t("site:nav.prayers")} />
-          <View style={{ padding: space.gutter }}>
-            <Card
-              title={today.data.prayerOfTheDay.title}
-              subtitle={today.data.prayerOfTheDay.subtitle}
-              onPress={() => {
-                const p = pathForItem(today.data!.prayerOfTheDay!);
-                if (p) router.push(p);
-              }}
-            />
-          </View>
-        </>
-      ) : null}
+      {today.data ? <DayView data={today.data} church={church} /> : null}
     </Screen>
   );
 }

@@ -111,6 +111,8 @@ it("a website link opens the item's page, with Back", async () => {
 
 it("the prayers list opens a prayer", async () => {
   const r = await renderRouter(APP, { initialUrl: "/prayers" });
+  await fireEvent.press(await screen.findByTestId("hub-prayers"));
+  await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
   const row = await screen.findByRole("link", { name: "Hail Mary, Marian prayer" });
   await fireEvent.press(row);
   await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));

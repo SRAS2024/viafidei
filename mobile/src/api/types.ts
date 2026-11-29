@@ -78,8 +78,9 @@ export type ItemDetail<Body = Record<string, unknown>> = {
   language?: { requested: string; shown: string; machineTranslated: boolean; pending?: number };
   body: Body;
   related?: (Pick<ItemSummary, "id" | "type" | "slug" | "title" | "url"> & { relation?: string })[];
-  prayAlong?: { kind: string; slug: string } | null;
+  prayAlong?: { kind: string; slug: string; day?: number; set?: string } | null;
   credit?: Credit | null;
+  canonical?: { slug: string } | null;
 };
 
 /** §4.1 */
@@ -108,30 +109,266 @@ export type SectionPage = {
 /** §4.5 */
 export type SearchPage = { q: string; items: ItemSummary[]; page: PageInfo; indexed?: boolean };
 
-/** §4.6 (the parts the shell reads; the calendars lane extends it). */
+/** §4.6 calendar block (also §4.7). */
+export type CalendarInfo = {
+  church: string;
+  country?: string | null;
+  diocese?: string | null;
+  available: boolean;
+  id: string | null;
+  name: string | null;
+  note?: string | null;
+  message?: string | null;
+};
+
+export type LiturgicalDay = {
+  date: string;
+  season?: string;
+  seasonLabel?: string;
+  celebration: string;
+  rank?: string;
+  rankLabel?: string;
+  color?: string;
+  colorOptions?: string[];
+  colorLabel?: string;
+  sundayCycle?: string | null;
+  weekdayCycle?: string | null;
+  weekOfSeason?: number | null;
+  isSunday?: boolean;
+  holyDayOfObligation?: boolean;
+  obligationLabel?: string | null;
+  lang?: string;
+};
+
+/** One reading of the day (§4.7). `layout` is the website's typeset form of `body`. */
+export type ReadingText = {
+  citation: string | null;
+  reference?: string | null;
+  body: string | null;
+  note?: string | null;
+  layout?: ReadingLayout;
+};
+export type ReadingLayout =
+  | { form: "prose"; paragraphs: string[] }
+  | { form: "verse"; stanzas: string[][] }
+  | { form: string; paragraphs?: string[]; stanzas?: string[][] }
+  | null;
+
+export type ReadingSection = {
+  alternatives?: ReadingText[];
+  response?: { body: string | null } | null;
+  kind: string;
+  label: string;
+  citation: string | null;
+  reference?: string | null;
+  douayCitation?: string | null;
+  body: string | null;
+  note?: string | null;
+  layout?: ReadingLayout;
+};
+
+export type Readings = {
+  date: string;
+  title: string;
+  dateLine?: string;
+  massNote?: string | null;
+  lectionaryNumber?: string | null;
+  sections: ReadingSection[];
+  masses?: { variant: string | null; label: string; isActive: boolean; url: string }[];
+  hasText?: boolean;
+  url?: string;
+  sourceUrl?: string | null;
+  sourceName?: string | null;
+  attribution?: { source: string; label: string; url?: string; note?: string }[] | null;
+  language?: { shown: string };
+};
+
 export type Today = {
   date: string;
-  calendar: {
-    church: string;
-    available: boolean;
-    id: string | null;
-    name: string | null;
-    note?: string | null;
-    message?: string | null;
-  };
-  day: {
-    date: string;
-    season?: string;
-    seasonLabel?: string;
-    celebration: string;
-    rank?: string;
-    rankLabel?: string;
-    color?: string;
-    colorLabel?: string;
-    lang?: string;
-  } | null;
+  calendar: CalendarInfo;
+  day: LiturgicalDay | null;
+  readings?: Readings | null;
   saints?: ItemSummary[];
   prayerOfTheDay?: ItemSummary | null;
+};
+
+export type ReadingsResponse = { date: string; calendar: CalendarInfo; readings: Readings | null };
+
+/** §3.3 */
+export type PrayerRun = { text: string; role: string };
+export type PrayerLine = {
+  kind: "spoken" | "versicle" | "response" | "rubric" | "note" | "heading" | string;
+  runs: PrayerRun[];
+  marker?: string;
+  markerHangs?: boolean;
+  continuation?: boolean;
+  prose?: boolean;
+};
+export type PrayerVariant = {
+  code: string;
+  label: string;
+  lang: string;
+  status: "received" | "machine" | string;
+  preserve?: boolean;
+  text: string;
+  stanzas?: { lines: PrayerLine[] }[];
+};
+export type PrayerText = {
+  slug: string;
+  title: string;
+  titleTranslated?: boolean;
+  url: string;
+  shown: string;
+  variants: PrayerVariant[];
+};
+
+/** §3.4 */
+export type Mention = { slug: string; start: number; end: number };
+export type Block = {
+  kind: "text" | "spoken" | string;
+  text?: string;
+  lines?: string[];
+  mentions?: Mention[];
+};
+
+export type FactLink = { type?: ItemType; slug?: string; title: string; url?: string };
+export type Fact = { label: string; value: string; valueLang?: string; links?: FactLink[] };
+
+export type Disclosure = {
+  eyebrow?: string | null;
+  title: string;
+  body: Block[];
+  prayAlong?: { kind: string; slug: string; day?: number } | null;
+  /** Novena days: the authorized text of this day (item 17), when the API gives it. */
+  authorizedTextUrl?: string | null;
+  /** Novena days: the day's intention, when the API sends it apart from the title. */
+  intention?: string | null;
+};
+
+export type SectionContent =
+  | { kind: "blocks"; blocks: Block[] }
+  | { kind: "list"; items: string[]; ordered?: boolean }
+  | { kind: "pairs"; pairs: { label: string; value: string }[] }
+  | { kind: "disclosures"; items: Disclosure[]; dayTitlesAreIntentions?: boolean }
+  | { kind: "steps"; steps: { order: number; title: string; body: Block[] }[] };
+
+export type BodySection = {
+  id: string;
+  heading?: string | null;
+  headingLang?: string;
+  content: SectionContent;
+};
+
+/** §5 shared shape, plus the extra fields each type may add. */
+export type ItemBody = {
+  eyebrow?: string | null;
+  lede?: string | null;
+  facts?: Fact[];
+  sections?: BodySection[];
+  prayers?: PrayerText[];
+  prayersOrdered?: boolean;
+  prayersHeading?: string;
+  fullTextUrl?: string | null;
+  guide?: { slug: string; title: string; url?: string } | null;
+};
+
+export type PrayerBody = {
+  prayerType?: string;
+  isLitany?: boolean;
+  category?: string;
+  categoryLabel?: string;
+  prayer: PrayerText;
+  namedPrayers?: PrayerText[];
+};
+
+/** §5.1 */
+export type RosarySet = {
+  key: string;
+  name: string;
+  days: string;
+  mysteries: { number: number; name: string; scripture?: string; fruit?: string }[];
+  prayAlong?: { kind: string; slug: string; set?: string } | null;
+};
+export type GuideBody = ItemBody & {
+  kind?: string;
+  stepCount?: number;
+  durationMinutes?: number;
+  durationLabel?: string;
+  outline?: { id: string; title: string }[];
+  rosary?: { todaySet: string; lang?: string; sets: RosarySet[] } | null;
+};
+
+/** §6.1 */
+export type ParishSummary = {
+  id: string;
+  type: "parish";
+  slug: string;
+  title: string;
+  titleOriginal?: string | null;
+  designation?: string;
+  designationLabel?: string;
+  place?: string | null;
+  country?: string | null;
+  countryCode?: string | null;
+  url: string;
+  location?: { lat: number; lon: number } | null;
+  distanceKm?: number;
+  distanceMiles?: number;
+  typeLabel?: string;
+  tier?: number;
+};
+
+/** §6.2 */
+export type ParishBody = {
+  name: string;
+  nameOriginal?: string | null;
+  nameLang?: string | null;
+  designation?: string;
+  designationLabel?: string;
+  addressLines?: string[];
+  addressLang?: string | null;
+  location?: { lat: number; lon: number } | null;
+  directions?: { query: string; appleMapsUrl?: string; googleMapsUrl?: string } | null;
+  attribution?: { text: string; url: string } | null;
+};
+
+export type ParishPage = { items: ParishSummary[]; page: PageInfo; q?: string };
+export type NearPage = {
+  items: ParishSummary[];
+  total: number;
+  requestedRadiusKm?: number;
+  radiusKm: number | null;
+  widened: boolean;
+};
+
+/** §4.3 */
+export type HistoryEvent = {
+  slug: string;
+  type: "history-event" | "church-document";
+  title: string;
+  year: number;
+  dateLabel: string;
+  era?: string;
+  eraLabel?: string;
+  kind?: string;
+  kindLabel?: string;
+  location?: string | null;
+  context?: string | null;
+  significance?: string | null;
+  excerpt?: string | null;
+  document?: { url: string } | null;
+  fullTextUrl?: string | null;
+  links?: { label: string; url: string; external: boolean }[];
+  url: string;
+  lang?: string;
+};
+export type HistoryPage = {
+  theme: string;
+  era: string | null;
+  items: HistoryEvent[];
+  page: PageInfo;
+  themeCounts?: Record<string, number>;
+  eras?: { key: string; label: string; from: number; to: number; count: number }[];
 };
 
 /** §1.5 */

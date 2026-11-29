@@ -3,19 +3,42 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
-import { useApiResource } from "@/api/hooks";
-import type { SearchPage } from "@/api/types";
-import { Button, ListRow, Notice, Screen, Skeleton, Text, TextField } from "@/components";
+import { usePagedList } from "@/api/paged";
+import type { ItemSummary, SearchPage } from "@/api/types";
+import {
+  Button,
+  ListRow,
+  Notice,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Text,
+  TextField,
+} from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { space } from "@/theme/tokens";
 
 const TYPES = /^[a-z-]+(,[a-z-]+)*$/;
 
+function ResultRow({ item }: { item: ItemSummary & { place?: string | null } }) {
+  const router = useRouter();
+  const detail = [item.typeLabel, item.subtitle || item.place].filter(Boolean).join(" · ");
+  return (
+    <ListRow
+      title={item.title}
+      detail={detail || undefined}
+      onPress={() => {
+        const p = pathForItem(item);
+        if (p) router.push(p);
+      }}
+    />
+  );
+}
+
 /** One search across everything, parishes ranked like the rest (exact titles first). */
 export default function SearchScreen() {
   const t = useT();
-  const router = useRouter();
   const params = useLocalSearchParams<{ q?: string; types?: string }>();
   const [text, setText] = useState(params.q ?? "");
   const [q, setQ] = useState(params.q ?? "");
@@ -26,18 +49,24 @@ export default function SearchScreen() {
     return () => clearTimeout(id);
   }, [text]);
 
-  const results = useApiResource<SearchPage>(q ? "/search" : null, {
-    query: { q, types, pageSize: 30 },
+  const results = usePagedList<ItemSummary, SearchPage>(q ? "/search" : null, {
+    q,
+    types,
+    pageSize: 30,
   });
-  const count = results.data?.page.total ?? 0;
+  const count = results.page?.total ?? 0;
+  const data = results.first;
+  // Exact title matches first (tier 0), as the API ranks them; the rest keep the API's order.
+  const exact = results.items.filter((i) => i.tier === 0);
+  const rest = results.items.filter((i) => i.tier !== 0);
 
   useEffect(() => {
-    if (q && results.status === "ready" && results.data) {
+    if (q && results.status === "ready" && data) {
       announce(
         count ? t("site:search.resultsCount", { count, query: q }) : t("site:search.noResults"),
       );
     }
-  }, [q, results.status, results.data, count, t]);
+  }, [q, results.status, data, count, t]);
 
   return (
     <Screen header="stack" title={t("site:search.title")} testID="screen-search">
@@ -81,24 +110,32 @@ export default function SearchScreen() {
           />
         </View>
       ) : null}
-      {q && results.data && !count ? (
+      {q && data && !count ? (
         <View style={{ paddingHorizontal: space.gutter }}>
           <Text variant="note" tone="soft">
             {t("site:search.noResults")}
           </Text>
         </View>
       ) : null}
-      {results.data?.items.map((item) => (
-        <ListRow
-          key={`${item.type}:${item.id}`}
-          title={item.title}
-          detail={[item.typeLabel, item.subtitle].filter(Boolean).join(" · ") || undefined}
-          onPress={() => {
-            const p = pathForItem(item);
-            if (p) router.push(p);
-          }}
-        />
+      {exact.length && rest.length ? <SectionHeader title={t("search.exact")} /> : null}
+      {exact.map((item) => (
+        <ResultRow key={`${item.type}:${item.id}`} item={item} />
       ))}
+      {exact.length && rest.length ? <SectionHeader title={t("search.more")} /> : null}
+      {rest.map((item) => (
+        <ResultRow key={`${item.type}:${item.id}`} item={item} />
+      ))}
+      {results.hasMore ? (
+        <View style={{ padding: space.gutter, flexDirection: "row" }}>
+          <Button
+            variant="secondary"
+            label={t("list.showMore")}
+            busy={results.loadingMore}
+            onPress={results.loadMore}
+            testID="show-more"
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }

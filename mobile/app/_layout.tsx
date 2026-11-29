@@ -68,6 +68,7 @@ function Navigation() {
       >
         <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
         <Stack.Screen name="search" options={{ title: t("site:nav.search") }} />
+        <Stack.Screen name="favorites" options={{ title: t("site:profile.section.favorites") }} />
       </Stack>
     </NavigationTheme>
   );

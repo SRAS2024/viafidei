@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { ApiError } from "./errors";
+import { useApiResource } from "./hooks";
+import { getApiClient } from "./index";
+import type { PageInfo } from "./types";
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+type Paged<T> = { items: T[]; page: PageInfo };
+
+export type PagedState<T, R> = {
+  /** Page 1's whole answer (counts, eras, …). */
+  first: R | null;
+  items: T[];
+  page: PageInfo | null;
+  status: "loading" | "ready" | "error";
+  error: ApiError | null;
+  offline: boolean;
+  hasMore: boolean;
+  loadingMore: boolean;
+  moreError: ApiError | null;
+  loadMore: () => void;
+  reload: () => void;
+};
+
+/**
+ * A paged list (§1.7): page 1 cache first (offline copy), then "Show more" appends the
+ * next page. The website's pagination, as one growing list a screen reader can walk.
+ */
+export function usePagedList<T, R extends Paged<T> = Paged<T>>(
+  path: string | null,
+  query: Query,
+): PagedState<T, R> {
+  const first = useApiResource<R>(path, { query });
+  const key = `${path}|${JSON.stringify(query)}`;
+  const [more, setMore] = useState<{ key: string; items: T[]; page: PageInfo | null }>({
+    key,
+    items: [],
+    page: null,
+  });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<ApiError | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  const extra = more.key === key ? more : { key, items: [] as T[], page: null };
+  const page = extra.page ?? first.data?.page ?? null;
+  const items = [...(first.data?.items ?? []), ...extra.items];
+  const hasMore = Boolean(page && page.number < page.count && items.length < page.total);
+
+  const loadMore = useCallback(() => {
+    if (!path || !page || loadingMore || page.number >= page.count) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    getApiClient()
+      .get<R>(path, { query: { ...query, page: page.number + 1 } })
+      .then((res) => {
+        if (!live.current) return;
+        setMore((m) => {
+          const base = m.key === key ? m.items : [];
+          return { key, items: [...base, ...res.data.items], page: res.data.page };
+        });
+      })
+      .catch((e: unknown) => {
+        if (live.current) setMoreError(e instanceof ApiError ? e : new ApiError("offline", 0));
+      })
+      .finally(() => {
+        if (live.current) setLoadingMore(false);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, key, page, loadingMore]);
+
+  const { reload: reloadFirst } = first;
+  const reload = useCallback(() => {
+    setMore({ key, items: [], page: null });
+    reloadFirst();
+  }, [key, reloadFirst]);
+
+  return {
+    first: first.data,
+    items,
+    page,
+    status: first.status,
+    error: first.error,
+    offline: first.offline,
+    hasMore,
+    loadingMore,
+    moreError,
+    loadMore,
+    reload,
+  };
+}

@@ -1,30 +1,51 @@
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 
 import { ListRow, Screen, SectionHeader, SegmentedControl, Sheet, Text } from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
-import { useSettings, type Appearance } from "@/store/settings";
+import { useFavorites } from "@/store/favorites";
+import {
+  PRAYER_LANGUAGES,
+  useSettings,
+  type Appearance,
+  type PrayerLanguage,
+  type Rate,
+  type Voice,
+} from "@/store/settings";
 import { space } from "@/theme/tokens";
 
-/** Profile: appearance and language now; part B adds sign-in, saved items, reminders, support. */
+const DOWNLOAD_URL = "https://etviafidei.com/download";
+
+/** A feature that arrives in a later update: said plainly, one stop, not a dead button. */
+function Soon({ title, testID }: { title: string; testID?: string }) {
+  const t = useT();
+  return <ListRow title={title} value={t("profile.soon")} testID={testID} />;
+}
+
+/** Profile: settings, favorites, what comes next, sharing the app, and Sources at the foot. */
 export default function ProfileScreen() {
   const t = useT();
-  const appearance = useSettings((s) => s.appearance);
-  const setAppearance = useSettings((s) => s.setAppearance);
-  const chosen = useSettings((s) => s.locale);
-  const setLocale = useSettings((s) => s.setLocale);
-  const [languageOpen, setLanguageOpen] = useState(false);
+  const router = useRouter();
+  const s = useSettings();
+  const favorites = useFavorites((f) => f.items.length);
+  const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
+  const prayerName = (l: PrayerLanguage | null) =>
+    l ? t(`site:prayerLanguage.${l}`) : t("profile.prayerLanguageAuto");
 
   return (
     <Screen title={t("site:nav.profile")} testID="screen-profile">
-      <SectionHeader title={t("site:profile.settings.section.appearance")} />
-      <View style={{ padding: space.gutter }}>
+      <SectionHeader title={t("site:nav.settings")} />
+      <View style={{ padding: space.gutter, gap: space.close }}>
+        <Text variant="note" weight="medium" aria-hidden>
+          {t("site:profile.settings.section.appearance")}
+        </Text>
         <SegmentedControl<Appearance>
           testID="appearance"
           label={t("site:profile.settings.section.appearance")}
-          value={appearance}
-          onChange={setAppearance}
+          value={s.appearance}
+          onChange={s.setAppearance}
           options={[
             { key: "light", label: t("appearance.light") },
             { key: "dark", label: t("appearance.dark") },
@@ -32,23 +53,96 @@ export default function ProfileScreen() {
           ]}
         />
       </View>
-      <SectionHeader title={t("site:profile.settings.section.language")} />
       <ListRow
         testID="language-row"
         title={t("site:profile.settings.section.language")}
-        value={chosen ? LOCALE_LABELS[chosen] : t("language.followPhone")}
+        value={s.locale ? LOCALE_LABELS[s.locale] : t("language.followPhone")}
         role="button"
-        onPress={() => setLanguageOpen(true)}
+        onPress={() => setSheet("language")}
       />
+      <ListRow
+        testID="prayer-language-row"
+        title={t("site:prayerLanguage.group")}
+        value={prayerName(s.prayerLanguage)}
+        role="button"
+        onPress={() => setSheet("prayer")}
+      />
+      <View style={{ padding: space.gutter, gap: space.close }}>
+        <Text variant="note" weight="medium" aria-hidden>
+          {t("site:profile.settings.audio.voice")}
+        </Text>
+        <SegmentedControl<Voice>
+          testID="voice"
+          label={t("site:profile.settings.audio.voice")}
+          value={s.voice}
+          onChange={s.setVoice}
+          options={[
+            { key: "female", label: t("site:profile.settings.audio.female") },
+            { key: "male", label: t("site:profile.settings.audio.male") },
+          ]}
+        />
+        <Text variant="note" weight="medium" aria-hidden>
+          {t("profile.speed")}
+        </Text>
+        <SegmentedControl<"1" | "1.25" | "1.5">
+          testID="speed"
+          label={t("profile.speed")}
+          value={String(s.rate) as "1" | "1.25" | "1.5"}
+          onChange={(k) => s.setRate(Number(k) as Rate)}
+          options={(["1", "1.25", "1.5"] as const).map((k) => ({
+            key: k,
+            label: t("profile.rate", { rate: k }),
+          }))}
+        />
+        <Text variant="meta" tone="faint">
+          {t("profile.audioNote")}
+        </Text>
+      </View>
+
+      <SectionHeader title={t("site:profile.section.favorites")} />
+      <ListRow
+        testID="favorites-row"
+        title={t("site:profile.section.favorites")}
+        value={String(favorites)}
+        hint={t("profile.favoritesHint")}
+        onPress={() => router.push("/favorites")}
+      />
+
+      <SectionHeader title={t("profile.account")} />
+      <Soon title={t("profile.signIn")} testID="soon-sign-in" />
+      <Soon title={t("profile.reminders")} testID="soon-reminders" />
+      <Soon title={t("profile.downloads")} testID="soon-downloads" />
+      <Soon title={t("profile.support")} testID="soon-support" />
+      <Soon title={t("profile.agreement")} testID="soon-agreement" />
+
+      <SectionHeader title={t("profile.shareApp")} />
+      <ListRow
+        testID="share-app"
+        title={t("profile.shareApp")}
+        detail={t("profile.shareAppDetail")}
+        role="button"
+        onPress={() =>
+          void Share.share({
+            message: DOWNLOAD_URL,
+            url: DOWNLOAD_URL,
+            title: t("profile.shareAppTitle"),
+          })
+        }
+      />
+
+      <View style={{ paddingTop: space.related }}>
+        <Soon title={t("profile.sources")} testID="soon-sources" />
+      </View>
       <View style={{ padding: space.gutter }}>
         <Text variant="meta" tone="faint">
           Via Fidei {Constants.expoConfig?.version ?? ""}
         </Text>
       </View>
+
       <Sheet
-        visible={languageOpen}
+        visible={sheet === "language"}
         title={t("site:profile.settings.section.language")}
-        onClose={() => setLanguageOpen(false)}
+        onClose={() => setSheet(null)}
         testID="language-sheet"
       >
         <View
@@ -58,10 +152,10 @@ export default function ProfileScreen() {
           <ListRow
             title={t("language.followPhone")}
             role="radio"
-            selected={chosen === null}
+            selected={s.locale === null}
             onPress={() => {
-              setLocale(null);
-              setLanguageOpen(false);
+              s.setLocale(null);
+              setSheet(null);
             }}
           />
           {SUPPORTED_LOCALES.map((l) => (
@@ -70,10 +164,37 @@ export default function ProfileScreen() {
               title={LOCALE_LABELS[l]}
               lang={SPEECH_LANGUAGE[l]}
               role="radio"
-              selected={chosen === l}
+              selected={s.locale === l}
               onPress={() => {
-                setLocale(l);
-                setLanguageOpen(false);
+                s.setLocale(l);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+      <Sheet
+        visible={sheet === "prayer"}
+        title={t("site:prayerLanguage.group")}
+        onClose={() => setSheet(null)}
+        testID="prayer-language-sheet"
+      >
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+          <Text variant="meta" tone="faint">
+            {t("profile.prayerLanguageNote")}
+          </Text>
+        </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("site:prayerLanguage.group")}>
+          {[null, ...PRAYER_LANGUAGES].map((l) => (
+            <ListRow
+              key={l ?? "auto"}
+              title={prayerName(l)}
+              lang={l ?? undefined}
+              role="radio"
+              selected={s.prayerLanguage === l}
+              onPress={() => {
+                s.setPrayerLanguage(l);
+                setSheet(null);
               }}
             />
           ))}
