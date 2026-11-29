@@ -39,12 +39,19 @@ import { GET as byIdGet } from "@/app/api/v1/items/by-id/[id]/route";
 import { GET as changesGet } from "@/app/api/v1/changes/route";
 import { clearSignInFailures } from "@/lib/auth/login-guard";
 import { privateKeyPart, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+import { POST as acceptPost } from "@/app/api/v1/agreement/accept/route";
 
 const PREFIX = `int-accounts-${randomBytes(3).toString("hex")}`;
 const EMAIL = `${PREFIX}@integration.test`;
 const PASSWORD = `Vf-${randomBytes(9).toString("base64url")}a1!`;
 const NEW_PASSWORD = `Vf-${randomBytes(9).toString("base64url")}b2?`;
-const device = { name: "Emma's iPhone", platform: "ios" as const };
+const device = { name: "Emma's iPhone", platform: "ios" as const, appVersion: "1.0.0 (1)" };
+const AGREEMENT = {
+  version: AGREEMENT_VERSION,
+  sha256: englishAgreement().sha256,
+  consents: { agreement: true as const, faith: true as const },
+};
 
 /** A fresh client address per call, so the per-connection limits never meet. */
 const address = () => `198.18.${randomBytes(1)[0]! % 250}.${(randomBytes(1)[0]! % 250) + 1}`;
@@ -115,6 +122,7 @@ describe("the apps' account API (real DB)", () => {
           lastName: "Dawson",
           registrationToken: note.token,
           device,
+          agreement: AGREEMENT,
         },
       }),
     );
@@ -132,6 +140,7 @@ describe("the apps' account API (real DB)", () => {
       language: "es",
       registrationToken: note.token,
       device,
+      agreement: AGREEMENT,
     };
     const res = await registerPost(call("/api/v1/auth/register", { method: "POST", body }));
     expect(res.status).toBe(201);
@@ -144,6 +153,40 @@ describe("the apps' account API (real DB)", () => {
     const row = await prisma.appSession.findFirstOrThrow({ where: { userId } });
     expect(row.accessTokenHash).not.toContain(json.tokens.accessToken.slice(4));
     expect(row.deviceName).toBe("Emma's iPhone");
+    // The account and its acceptance of the Agreement were made together.
+    expect(json.agreement).toMatchObject({ required: false, acceptedOnThisPlatform: true });
+    const accepted = await prisma.agreementAcceptance.findMany({ where: { userId } });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0]).toMatchObject({
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      shownLocale: "en",
+      shownSha256: englishAgreement().sha256,
+      locale: "es",
+      method: "app-signup",
+      platform: "ios",
+      appVersion: "1.0.0 (1)",
+      consents: { agreement: true, faith: true },
+    });
+    expect(accepted[0]!.ipHmac).toMatch(/^[0-9a-f]{64}$/);
+    const stored = await prisma.agreementVersion.findUniqueOrThrow({
+      where: { version_locale: { version: AGREEMENT_VERSION, locale: "en" } },
+    });
+    expect(stored.sha256).toBe(englishAgreement().sha256);
+    expect(stored.body).toBe(englishAgreement().body);
+    // Evidence is append-only: the database refuses to change a version or an acceptance.
+    await expect(
+      prisma.agreementVersion.update({ where: { id: stored.id }, data: { title: "x" } }),
+    ).rejects.toThrow(/cannot be changed/);
+    await expect(
+      prisma.agreementAcceptance.update({
+        where: { id: accepted[0]!.id },
+        data: { platform: "web" },
+      }),
+    ).rejects.toThrow(/cannot be changed/);
+    await expect(
+      prisma.agreementAcceptance.delete({ where: { id: accepted[0]!.id } }),
+    ).rejects.toThrow(/kept until 5 years/);
 
     // The same note cannot make a second account.
     const again = await registerPost(
@@ -154,6 +197,60 @@ describe("the apps' account API (real DB)", () => {
     );
     expect(again.status).toBe(403);
     expect((await again.json()).error.reason).toBe("registration_token_used");
+  });
+
+  it("refuses registration with a stale Agreement before spending the note", async () => {
+    const note = issueAppRegistrationToken(Date.now() - 5_000);
+    const res = await registerPost(
+      call("/api/v1/auth/register", {
+        method: "POST",
+        body: {
+          email: `${PREFIX}-stale@integration.test`,
+          password: PASSWORD,
+          firstName: "Marcus",
+          lastName: "Bryan",
+          registrationToken: note.token,
+          device,
+          agreement: { ...AGREEMENT, sha256: "0".repeat(64) },
+        },
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.reason).toBe("agreement_outdated");
+    expect(await prisma.user.count({ where: { email: `${PREFIX}-stale@integration.test` } })).toBe(
+      0,
+    );
+  });
+
+  it("asks again on the first sign-in from Android, and records it", async () => {
+    const android = { name: "Pixel", platform: "android" as const };
+    const login = await loginPost(
+      call("/api/v1/auth/login", {
+        method: "POST",
+        body: { email: EMAIL, password: PASSWORD, device: android },
+      }),
+    );
+    expect(login.status).toBe(200);
+    const signedIn = await login.json();
+    expect(signedIn.agreement).toMatchObject({ required: true, acceptedOnThisPlatform: false });
+    const token = signedIn.tokens.accessToken as string;
+    const blocked = await favoritePut(
+      call("/api/v1/me/favorites/prayer/none", { method: "PUT", token }),
+      { params: Promise.resolve({ type: "prayer", slug: "none" }) },
+    );
+    expect(blocked.status).toBe(403);
+    expect((await blocked.json()).error.reason).toBe("agreement_required");
+    const accept = await acceptPost(
+      call("/api/v1/agreement/accept", { method: "POST", token, body: AGREEMENT }),
+    );
+    expect(accept.status).toBe(200);
+    expect((await accept.json()).agreement).toMatchObject({ required: false });
+    const me = await (await meGet(call("/api/v1/me", { token }))).json();
+    expect(me.agreement.required).toBe(false);
+    expect(await prisma.agreementAcceptance.count({ where: { userId, platform: "android" } })).toBe(
+      1,
+    );
+    await logoutPost(call("/api/v1/auth/logout", { method: "POST", token }));
   });
 
   it("answers a wrong password and an unknown address the same way", async () => {
@@ -688,6 +785,10 @@ describe("the apps' account API (real DB)", () => {
     ]) {
       expect(await count).toBe(0);
     }
+    // The Agreement records stay, by id alone, with the 5-year clock started.
+    const kept = await prisma.agreementAcceptance.findMany({ where: { userId } });
+    expect(kept.length).toBeGreaterThanOrEqual(1);
+    for (const r of kept) expect(r.accountDeletedAt).not.toBeNull();
     const record = await prisma.adminAuditLog.findFirst({
       where: { action: "member.account.deleted", entityId: userId },
     });

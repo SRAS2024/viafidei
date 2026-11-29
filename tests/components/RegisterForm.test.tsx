@@ -139,7 +139,14 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("ties a failure from the server to its field, and moves focus there", () => {
-    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="That email is taken." errorField="email" />);
+    render(
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        error="That email is taken."
+        errorField="email"
+      />,
+    );
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("That email is taken.");
     const email = screen.getByLabelText("Email");
@@ -158,7 +165,14 @@ describe("RegisterForm privacy notice", () => {
     };
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
     try {
-      render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="That email is taken." errorField="email" />);
+      render(
+        <RegisterForm
+          agreement={TEST_AGREEMENT}
+          labels={labels}
+          error="That email is taken."
+          errorField="email"
+        />,
+      );
       const email = screen.getByLabelText("Email");
       expect(screen.getByRole("alert").nextElementSibling).toContainElement(email);
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
@@ -174,13 +188,25 @@ describe("RegisterForm privacy notice", () => {
 
   it("puts each password failure above its own field", () => {
     const { unmount } = render(
-      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too weak." errorField="password" />,
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        error="Too weak."
+        errorField="password"
+      />,
     );
     expect(screen.getByRole("alert").nextElementSibling).toContainElement(
       screen.getByLabelText("Password"),
     );
     unmount();
-    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="No match." errorField="passwordConfirm" />);
+    render(
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        error="No match."
+        errorField="passwordConfirm"
+      />,
+    );
     expect(screen.getByRole("alert").nextElementSibling).toContainElement(
       screen.getByLabelText("Re-enter password"),
     );
@@ -230,7 +256,9 @@ describe("RegisterForm bot guards", () => {
     container.querySelector<HTMLInputElement>("input[name='website']")!;
 
   it("sends the server's signed note of when the form was made", () => {
-    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+    );
     const note = container.querySelector<HTMLInputElement>("input[name='formToken']");
     expect(note).toHaveAttribute("type", "hidden");
     expect(note).toHaveValue("v1.note");
@@ -238,25 +266,33 @@ describe("RegisterForm bot guards", () => {
 
   // Neither bot of 2026 ran the page's scripts, and every browser does.
   it("writes what the server checks only once the page's script has run", () => {
-    const sent = renderToString(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+    const sent = renderToString(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+    );
     expect(sent).toContain('name="formToken"');
     expect(sent).not.toContain('name="formProof"');
 
-    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+    );
     const proof = container.querySelector<HTMLInputElement>("input[name='formProof']");
     expect(proof).toHaveAttribute("type", "hidden");
     expect(proof).toHaveValue(signupFormProof("v1.note"));
   });
 
   it("tells a browser without JavaScript, and only that one, that signing up needs it", () => {
-    const sent = renderToString(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+    const sent = renderToString(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+    );
     expect(sent).toMatch(
       /<noscript><p class="vf-notice vf-notice-error">Creating an account needs JavaScript\.<\/p><\/noscript>/,
     );
   });
 
   it("has a field for machines that a screen reader never reads", () => {
-    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+    );
     const field = trap(container);
     expect(field).toHaveValue("");
     const box = field.closest(".vf-form-trap");
@@ -338,7 +374,9 @@ describe("RegisterForm bot guards", () => {
       const sent = vi
         .spyOn(HTMLFormElement.prototype, "requestSubmit")
         .mockImplementation(() => {});
-      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+      const { container } = render(
+        <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+      );
       const form = container.querySelector("form")!;
       fillIn();
       vi.advanceTimersByTime(1_000);
@@ -360,7 +398,9 @@ describe("RegisterForm bot guards", () => {
       const sent = vi
         .spyOn(HTMLFormElement.prototype, "requestSubmit")
         .mockImplementation(() => {});
-      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
+      const { container } = render(
+        <RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />,
+      );
       fillIn();
       vi.advanceTimersByTime(4_000);
       // fireEvent answers false when a handler called preventDefault.
@@ -399,9 +439,9 @@ describe("RegisterForm: the Via Fidei Agreement", () => {
 
   it("posts the version and the hash with the boxes", () => {
     const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
-    expect(
-      container.querySelector<HTMLInputElement>("input[name=agreementVersion]")!.value,
-    ).toBe(TEST_AGREEMENT.version);
+    expect(container.querySelector<HTMLInputElement>("input[name=agreementVersion]")!.value).toBe(
+      TEST_AGREEMENT.version,
+    );
     expect(container.querySelector<HTMLInputElement>("input[name=agreementSha256]")!.value).toBe(
       TEST_AGREEMENT.sha256,
     );

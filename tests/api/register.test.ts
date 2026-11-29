@@ -38,9 +38,8 @@ vi.mock("@/lib/email", () => ({
 
 const recordAgreementAcceptanceMock = vi.fn();
 vi.mock("@/lib/legal/acceptance", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/legal/acceptance")>(
-    "@/lib/legal/acceptance",
-  );
+  const actual =
+    await vi.importActual<typeof import("@/lib/legal/acceptance")>("@/lib/legal/acceptance");
   return {
     ...actual,
     prepareAgreementAcceptance: async () => undefined,
@@ -505,7 +504,9 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
     issueEmailVerificationTokenMock.mockResolvedValue({ token: "t", expiresAt: new Date() });
     sendWelcomeEmailMock.mockResolvedValue({ ok: true, delivery: "sent" });
     getSessionMock.mockResolvedValue({ save: async () => undefined });
-    recordAgreementAcceptanceMock.mockReset().mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+    recordAgreementAcceptanceMock
+      .mockReset()
+      .mockResolvedValue({ id: "a1", acceptedAt: new Date() });
   });
 
   it("sends the visitor back to the boxes when the agreement box is not ticked", async () => {
