@@ -72,6 +72,27 @@ export async function register() {
     });
   });
 
+  // Sends waiting support requests every minute (lib/support/outbox-timer). Inside an
+  // `if` on NEXT_RUNTIME, not after the early return above: webpack drops a constant
+  // branch while it builds the edge bundle, so node:crypto never reaches that bundle,
+  // and it does not drop code after a return.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    try {
+      const { startSupportOutboxTimer } = await import("./lib/support/outbox-timer");
+      startSupportOutboxTimer();
+    } catch (e) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          time: new Date().toISOString(),
+          msg: "startup.support_outbox_timer_failed",
+          kind: "startup_error",
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      );
+    }
+  }
+
   try {
     const { runStartupTasks } = await import("./lib/startup/auto-seed");
     // Fire-and-forget: register() must return quickly so requests are not blocked.

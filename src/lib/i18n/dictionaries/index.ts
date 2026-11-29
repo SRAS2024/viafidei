@@ -13,11 +13,19 @@ import { vi } from "./vi";
 import { ko } from "./ko";
 import { zh } from "./zh";
 import { ACCOUNT_STRINGS } from "./account";
+import { SUPPORT_DICTIONARIES } from "./support";
 
 export type { Dict };
 
-/** Each locale with the strings kept in their own files merged over it. */
-const withExtras = (locale: Locale, dict: Dict): Dict => ({ ...dict, ...ACCOUNT_STRINGS[locale] });
+/**
+ * Each locale with the strings kept in their own files merged over it: the account
+ * words (./account) and the Support, download and footer-link words (./support).
+ */
+const withExtras = (locale: Locale, dict: Dict): Dict => ({
+  ...dict,
+  ...ACCOUNT_STRINGS[locale],
+  ...SUPPORT_DICTIONARIES[locale],
+});
 
 export const DICTIONARIES: Record<Locale, Dict> = {
   en: withExtras("en", en),

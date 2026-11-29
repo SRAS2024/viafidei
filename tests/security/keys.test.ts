@@ -37,6 +37,7 @@ describe("getPurposeKey", () => {
         "security-fingerprint",
         "session",
         "signup-form",
+        "support-form",
       ].sort(),
     );
     const labels = Object.values(KEY_PURPOSE_LABELS);

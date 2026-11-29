@@ -3365,3 +3365,28 @@ model PrayerAudioClip {
   @@index([status, requestedAt])
   @@index([status, priority])
 }
+
+/// Support requests (and support-erase requests) on their way to Averentium's support
+/// desk (src/lib/support/outbox.ts). A row exists only until the desk accepts it: it is
+/// deleted the moment the desk answers, so no name, address or message stays here once
+/// the desk has it. `payload` is the exact JSON body that is signed, encrypted at rest.
+/// No foreign key to User: an erase request must outlive the account it erases.
+model SupportOutbox {
+  /// The request's nonce, sent as webhook-id; the same on every retry.
+  id            String    @id
+  /// "ticket" or "erase".
+  kind          String
+  payload       String
+  /// The Via Fidei member a ticket belongs to (or an erase is for), when there is one.
+  userId        String?
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  /// Set while one server is sending it, so two never send the same row at once.
+  lockedUntil   DateTime?
+  /// The last closed outcome (e.g. "status_503", "timeout"); never content.
+  lastOutcome   String?
+  createdAt     DateTime  @default(now())
+
+  @@index([nextAttemptAt])
+  @@index([userId])
+}
