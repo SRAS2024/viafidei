@@ -348,6 +348,74 @@ model UserSavedContent {
 /// trigger whenever a PublishedContent slug changes ("renamed"), and by the
 /// duplicate-merge paths ("merged", pointing at the row kept). Every detail page
 /// and API lookup follows it (src/lib/data/slug-aliases.ts).
+/// One official check of one parish field (owner item 10). INTERNAL: never selected by a
+/// public query or API; the payload carries only the names of confirmed fields
+/// (payload.verifiedFields, src/lib/content-shared/parish-confirmed.ts).
+model ParishFieldVerification {
+  id              String   @id @default(cuid())
+  contentId       String
+  /// address | postalCode | location | phone | email | website | diocese | massTimes | confessionTimes | status
+  field           String
+  value           Json?
+  /// confirmed | contradicted | unconfirmable
+  verdict         String
+  /// diocese | eparchy | ordinariate | bishops_conference | parish_site | map_building
+  sourceKind      String
+  sourceUrl       String
+  /// The source's own id for the parish (e.g. "cbck:201000096", "dosafl:<slug>").
+  officialId      String?
+  checkedAt       DateTime
+  evidenceHash    String?
+  evidenceExcerpt String?
+  /// api | scrape | hand
+  method          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  @@unique([contentId, field])
+  @@index([officialId])
+}
+
+/// An official parish directory (diocese, eparchy, bishops' conference): terms checked,
+/// counts. Also the verification coverage ledger.
+model ParishSource {
+  id           String    @id @default(cuid())
+  key          String    @unique
+  countryCode  String
+  jurisdiction String
+  kind         String
+  listUrl      String
+  termsUrl     String?
+  /// ok | permission_needed | refused | unknown
+  termsStatus  String    @default("unknown")
+  robotsOk     Boolean?
+  adapter      String?
+  lastRunAt    DateTime?
+  recordCount  Int       @default(0)
+  matchedCount Int       @default(0)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+}
+
+/// A parish listing withdrawn on official evidence, with a full backup (owner's blanket yes,
+/// 2026-11-28: not in communion, not Catholic, closed, duplicate). Undo = restore the backup.
+model ParishRemoval {
+  id              String    @id @default(cuid())
+  contentId       String    @unique
+  slug            String
+  title           String
+  /// not_in_communion | not_catholic | closed | duplicate
+  reason          String
+  evidenceUrl     String
+  evidenceExcerpt String?
+  mergedIntoId    String?
+  backup          Json
+  removedBy       String
+  removedAt       DateTime  @default(now())
+  restoredAt      DateTime?
+}
+
 model ContentSlugAlias {
   id          String               @id @default(cuid())
   contentType ChecklistContentType

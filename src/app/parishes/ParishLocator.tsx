@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ListControls } from "@/components/ui/ListSearch";
 import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
 import { ParishCard } from "@/components/ui/ParishCard";
+import { OSM_ATTRIBUTION } from "@/lib/content-shared/parish-confirmed";
 import {
   formatDistanceAway,
   formatRadius,
@@ -410,6 +411,15 @@ export function ParishLocator({
         />
       ) : null}
       {located ? null : pagination}
+      {shown.length > 0 ? (
+        // The directory's records come from OpenStreetMap, whose licence (the ODbL)
+        // asks for this credit wherever its data is shown.
+        <p className="vf-entry-meta">
+          <a href={OSM_ATTRIBUTION.url} rel="noopener noreferrer">
+            {OSM_ATTRIBUTION.text}
+          </a>
+        </p>
+      ) : null}
     </div>
   );
 }

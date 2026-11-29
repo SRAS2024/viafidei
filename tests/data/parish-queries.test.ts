@@ -34,6 +34,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   latitude: 41.88,
   longitude: -87.63,
   address: "110 W Madison St",
+  // Confirmed against an official source, so every detail is shown (parish-confirmed.ts).
+  verifiedFields: ["address", "postalCode", "website", "location"],
   city: "Chicago",
   state: "IL",
   country: "US",

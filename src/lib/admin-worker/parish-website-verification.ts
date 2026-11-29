@@ -236,7 +236,7 @@ async function verifyOne(
 
   // A parish confirmed against its own and its diocese's pages is not taken down on a
   // page-reading verdict (parish-verified.ts); a wrong confirmation is the owner's to undo.
-  if (verdict.status === "not-in-communion" && !isVerifiedParish(row.slug)) {
+  if (verdict.status === "not-in-communion" && !isVerifiedParish(row.slug, payload)) {
     const meta: WebsiteVerificationMeta = {
       status: verdict.status,
       checkedAt: now,

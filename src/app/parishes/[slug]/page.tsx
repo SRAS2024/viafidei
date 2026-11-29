@@ -5,6 +5,10 @@ import { SaveContentButton } from "@/components/profile";
 import { ShareButton } from "@/components/ui";
 import { ParishCard } from "@/components/ui/ParishCard";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
+import {
+  parishFromOpenStreetMap,
+  publicParishDetails,
+} from "@/lib/content-shared/parish-confirmed";
 import { localizeParishes } from "@/lib/translation/localize";
 
 export const dynamic = "force-dynamic";
@@ -52,22 +56,25 @@ export default async function ParishDetailPage({ params }: Props) {
       payload,
     },
   ]);
-  const latitude = typeof payload.latitude === "number" ? payload.latitude : null;
-  const longitude = typeof payload.longitude === "number" ? payload.longitude : null;
+  // Only details confirmed against the parish's or its diocese's own pages are shown
+  // (owner item 10); an unconfirmed listing shows its name, kind and town and offers
+  // a Maps search.
+  const shownDetails = publicParishDetails(payload);
 
   return (
     <ParishCard
       variant="detail"
       name={shown!.title}
       designation={text(payload, "designation")}
-      address={text(payload, "address")}
-      postalCode={text(payload, "postalCode")}
+      address={shownDetails.address}
+      postalCode={shownDetails.postalCode}
       city={text(payload, "city")}
       state={text(payload, "state")}
       country={shown!.country}
       countryCode={shown!.countryCode}
-      latitude={latitude}
-      longitude={longitude}
+      latitude={shownDetails.latitude}
+      longitude={shownDetails.longitude}
+      openStreetMapCredit={parishFromOpenStreetMap(payload)}
       // Controls, not parish information: saving and sharing stay available.
       action={
         <>

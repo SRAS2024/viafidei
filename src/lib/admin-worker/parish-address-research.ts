@@ -406,8 +406,8 @@ async function researchRow(
   if (!fresh?.isPublished) return; // gone or unpublished meanwhile: nothing to research
   // Confirmed against the parish's and its diocese's own pages: nothing to research,
   // and never excluded on a map tag (parish-verified.ts).
-  if (isVerifiedParish(row.slug)) return;
   const payload = payloadOf(fresh.payload);
+  if (isVerifiedParish(row.slug, payload)) return;
   const exclusion = parishExclusionFor(row.title, place ? placeTags(place) : {});
   if (exclusion) {
     await excludeRow(prisma, row, payload, exclusion, now);
