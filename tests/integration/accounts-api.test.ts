@@ -488,6 +488,29 @@ describe("the apps' account API (real DB)", () => {
     expect(profile?.myParishId).toBe(kept.id);
   });
 
+  it("keeps a member's parish and old links through a chain of merges (A→B, then B→C)", async () => {
+    const a = await seedItem("PARISH", `${PREFIX}-st-anne-a`);
+    const b = await seedItem("PARISH", `${PREFIX}-st-anne-b`);
+    const c = await seedItem("PARISH", `${PREFIX}-st-anne-c`);
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: a.id } },
+      }),
+    );
+    await prisma.publishedContent.update({ where: { id: a.id }, data: { isPublished: false } });
+    await recordMergedInto({ contentType: "PARISH", fromId: a.id, fromSlug: a.slug, toId: b.id });
+    await prisma.publishedContent.update({ where: { id: b.id }, data: { isPublished: false } });
+    await recordMergedInto({ contentType: "PARISH", fromId: b.id, fromSlug: b.slug, toId: c.id });
+    const profile = await prisma.profile.findUnique({ where: { userId } });
+    expect(profile?.myParishId).toBe(c.id);
+    const aliases = await prisma.contentSlugAlias.findMany({
+      where: { contentType: "PARISH", slug: { in: [a.slug, b.slug] } },
+    });
+    expect(aliases.map((x) => x.contentId)).toEqual([c.id, c.id]);
+  });
+
   it("lists the member's devices and signs one out", async () => {
     const other = await loginPost(
       call("/api/v1/auth/login", {
