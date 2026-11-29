@@ -737,6 +737,21 @@ saved voice and speed when the parameters are absent.
 
 ---
 
+### 4.12 Sources: `GET /api/v1/sources` and `GET /api/v1/items/by-id/{id}/sources`
+
+The same data as the website's `/sources` and `/sources/for/<id>` (content lane). Cache group `content`, ETag, `lang`.
+
+- `GET /api/v1/sources?letter=R&page=2` → `{letter, page, pages, total, letters:[{letter, count}], items:[ApiSource]}`.
+  50 per page; `letter` is A–Z or `#` (titles in other scripts, digits); out-of-range pages clamp to the last.
+- `GET /api/v1/items/by-id/{id}/sources` → `{id, uses:[{role, roleLabel, source: ApiSource, pages:[url], article}]}`.
+  `role` is `quoted` | `adapted` | `facts` | `location`; `article` (Wikipedia texts only) is
+  `{title, url, historyUrl}` and must stay one tap away while the text is shown (CC BY-SA 4.0).
+- `ApiSource` = `{key, title, titleLang, author, edition, publisher, year, url, licence:{key, label, url}, credit, note}`.
+  `credit`, when present, is the exact line the provider asks for (shown as written, in English).
+- The app shows a "Sources" row at the bottom of Profile (the list) and one "Sources" link at the end of each item
+  (that item's uses). Parish screens also show "© OpenStreetMap contributors" linked to
+  https://www.openstreetmap.org/copyright wherever parish data is shown, offline bundles included (ODbL).
+
 ## 5. Type bodies (`body` of §3.2)
 
 Every page-like type shares one shape, the website's detail page in order:
