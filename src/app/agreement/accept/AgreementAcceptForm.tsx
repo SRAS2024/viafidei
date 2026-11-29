@@ -35,11 +35,22 @@ export function AgreementAcceptForm({
   next: string;
   error?: string | null;
 }) {
-  const consent = useAgreementConsent();
+  // A post without JavaScript comes back here with ?error: "missing" marks the boxes,
+  // "outdated" says the text changed, anything else says it could not be saved.
+  const consent = useAgreementConsent(error === "missing");
   const [state, setState] = useState<"idle" | "sending" | "accepted" | "failed" | "outdated">(
-    error === "outdated" ? "outdated" : error ? "failed" : "idle",
+    error === "outdated" ? "outdated" : error && error !== "missing" ? "failed" : "idle",
   );
   const statusRef = useRef<HTMLParagraphElement>(null);
+
+  // A message present when the page loads is not announced by a live region, so focus
+  // goes to it (or to the first box to check), and VoiceOver reads it at once.
+  const { agreementRef } = consent;
+  useEffect(() => {
+    if (!error) return;
+    if (error === "missing") agreementRef.current?.focus();
+    else statusRef.current?.focus();
+  }, [error, agreementRef]);
 
   useEffect(() => {
     if (state !== "accepted") return;
@@ -64,7 +75,9 @@ export function AgreementAcceptForm({
         credentials: "same-origin",
       });
       if (res.ok) setState("accepted");
-      else if (res.status === 409) window.location.reload();
+      else if (res.status === 409)
+        // A new page that says why: a bare reload cleared the boxes without a word.
+        window.location.assign(`/agreement/accept?error=outdated&next=${encodeURIComponent(next)}`);
       else if (res.status === 401)
         window.location.assign(`/login?next=${encodeURIComponent(next)}`);
       else setState("failed");
@@ -101,6 +114,7 @@ export function AgreementAcceptForm({
       />
       <p
         ref={statusRef}
+        tabIndex={-1}
         role={state === "failed" || state === "outdated" ? "alert" : "status"}
         className={
           state === "failed" || state === "outdated" ? "vf-notice vf-notice-error" : "vf-form-note"
