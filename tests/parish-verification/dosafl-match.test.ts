@@ -442,3 +442,48 @@ describe("the embedded JSON finder (Diocese of Cleveland)", () => {
     ]);
   });
 });
+
+describe("the WP Google Map Gold places (Diocese of Tyler)", () => {
+  it("reads each place with its extra fields, and needs a numbered street", async () => {
+    const { parseWpgmpPlaces, WPGMP_SOURCES } =
+      await import("@/lib/parish-verification/json-locations");
+    const places = [
+      {
+        id: "70",
+        title: "St. Edward Parish",
+        address: "800 East Tyler",
+        location: {
+          lat: "32.205443",
+          lng: "-95.842894",
+          city: "Athens",
+          state: "TX",
+          postal_code: "75751-2140",
+          extra_fields: {
+            website: "http://www.stedwardsparish.org",
+            email: "pastor@stedwardsparish.org",
+            phone: "(903) 675-2509",
+          },
+        },
+      },
+      {
+        id: "71",
+        title: "No Number",
+        address: "Main Street",
+        location: { city: "Athens", state: "TX", postal_code: "75751" },
+      },
+    ];
+    const html = `{"map_options":{},"places":${JSON.stringify(places)},"other":[]}`;
+    expect(parseWpgmpPlaces(html, WPGMP_SOURCES["us-diocese-tyler"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-tyler:70",
+        name: "St. Edward Parish",
+        street: "800 East Tyler",
+        city: "Athens",
+        postalCode: "75751",
+        phone: "(903) 675-2509",
+        email: "pastor@stedwardsparish.org",
+        diocese: "Diocese of Tyler",
+      }),
+    ]);
+  });
+});

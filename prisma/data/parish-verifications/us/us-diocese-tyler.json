@@ -1,0 +1,473 @@
+{
+  "source": {
+    "key": "us-diocese-tyler",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Tyler",
+    "kind": "diocese",
+    "listUrl": "https://www.dioceseoftyler.org/parishes/",
+    "termsUrl": "https://www.dioceseoftyler.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "robots.txt disallows only a forms upload folder (read 2026-11-28). The public parishes page (its map plugin's data) is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 67
+  },
+  "rows": [
+    {
+      "id": "cmvwmhnqs0gg6irm6kpkpw4jr",
+      "slug": "st-catherine-of-siena-catholic-church-atlanta",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "309 North Louise Street",
+        "postalCode": "75551"
+      },
+      "set": {
+        "address": "309 North Louise Street",
+        "postalCode": "75551",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 796-4495"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "309 louise n st 75551 tx",
+      "subtitle": "Parish · Atlanta, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:71"
+    },
+    {
+      "id": "cmvwpl7sycwqpirm61gdn3vkd",
+      "slug": "st-therese-catholic-church-canton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "885 First Monday Lane",
+        "postalCode": "75103"
+      },
+      "set": {
+        "address": "885 First Monday Lane",
+        "postalCode": "75103",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 567-4286",
+        "email": "sttheresecanton@gmail.com",
+        "website": "http://www.sttheresecanton.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "885 first ln monday 75103 tx",
+      "subtitle": "Parish · Canton, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:73"
+    },
+    {
+      "id": "cmvwmu3r71urrirm6e3xf64f8",
+      "slug": "st-mary-magdalene-catholic-church-flint",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Crown Road",
+        "postalCode": "75762"
+      },
+      "set": {
+        "address": "18221 FM 2493",
+        "postalCode": "75762",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 894-7647",
+        "email": "general@stmarymagdaleneflint.org",
+        "website": "http://www.stmarymagdaleneflint.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "18221 2493 fm 75762 texas",
+      "subtitle": "Parish · Flint, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:86"
+    },
+    {
+      "id": "cmvwmladw0v29irm6gc5c8pmn",
+      "slug": "st-jude-catholic-church-gun-barrel-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "172 Luther Lane",
+        "postalCode": "75156"
+      },
+      "set": {
+        "address": "172 Luther Lane",
+        "postalCode": "75156",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 887-1452",
+        "email": "stjudegbc@gmail.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "172 ln luther 75156 tx",
+      "subtitle": "Parish · Gun Barrel City, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:90"
+    },
+    {
+      "id": "cmvwpnu57d75pirm6sxpekz3i",
+      "slug": "st-thomas-more-catholic-mission-venetia",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "FM 3",
+        "postalCode": "77871"
+      },
+      "set": {
+        "address": "1 Ranch Road",
+        "postalCode": "77871",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 536-5012",
+        "email": "info@stleocenterville.org",
+        "website": "http://www.stthomasmorehilltop.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1 ranch rd 77871 texas",
+      "subtitle": "Parish · Venetia, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:94"
+    },
+    {
+      "id": "cmvwozh9gahqgirm6rhsaa9nu",
+      "slug": "holy-spirit-catholic-church-holly-lake-ranch",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "Farm-to-Market Road 2869",
+        "postalCode": "75765"
+      },
+      "set": {
+        "address": "1612 South FM 2869",
+        "postalCode": "75765",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 769-3235",
+        "email": "holy.spirit2@yahoo.com",
+        "website": "http://www.holyspirithollylake.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1612 2869 fm s 75765 texas",
+      "subtitle": "Parish · Holly Lake Ranch, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:95"
+    },
+    {
+      "id": "cmvwlsbef0h1vhsv0ucjsuphn",
+      "slug": "our-lady-of-sorrows-catholic-church-jacksonville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Corinth Road",
+        "postalCode": "75766"
+      },
+      "set": {
+        "address": "1023 Corinth Road",
+        "postalCode": "75766",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 586-4538",
+        "email": "secretary@oloschurch.com",
+        "website": "http://oloschurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1023 corinth rd 75766 texas",
+      "subtitle": "Parish · Jacksonville, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:96"
+    },
+    {
+      "id": "cmvwow7bta4lyirm6hcz65pgg",
+      "slug": "christ-the-king-catholic-church-kilgore",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "1407 Broadway Boulevard",
+        "postalCode": "75662"
+      },
+      "set": {
+        "address": "708 Laird Ave.",
+        "postalCode": "75662",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 483-2500",
+        "email": "ctkoffice@ctkkilgore.org",
+        "website": "http://www.ctkkilgore.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "708 ave laird 75662 tx",
+      "subtitle": "Parish · Kilgore, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:98"
+    },
+    {
+      "id": "cmvwpphzsddxnirm6thf2st6w",
+      "slug": "st-matthew-s-catholic-church-longview",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2800 Pine Tree Road",
+        "postalCode": "75604"
+      },
+      "set": {
+        "address": "2800 Pine Tree Road",
+        "postalCode": "75604",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 295-3890",
+        "email": "churchoffice@stmattlgv.com",
+        "website": "http://www.stmattlgv.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2800 pine rd tree 75604 tx",
+      "subtitle": "Parish · Longview, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:100"
+    },
+    {
+      "id": "cmvwonkh695azirm6ph1wnfxr",
+      "slug": "st-mary-s-catholic-church-longview",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "2108 Ridgewood Drive",
+        "postalCode": "75605"
+      },
+      "set": {
+        "address": "2108 Ridgewood",
+        "postalCode": "75605",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 757-5855",
+        "email": "parish@stmaryslgv.org",
+        "website": "http://www.stmaryslgv.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2108 ridgewood 75605 tx",
+      "subtitle": "Parish · Longview, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:101"
+    },
+    {
+      "id": "cmvwoli9u8wtzirm6s5eqf9rd",
+      "slug": "st-anthony-s-catholic-church-longview",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Olive Street",
+        "postalCode": "75601"
+      },
+      "set": {
+        "address": "500 North 6th Street",
+        "postalCode": "75601",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 758-0116",
+        "email": "office@stanthonylongview.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "500 6th n st 75601 texas",
+      "subtitle": "Parish · Longview, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:102"
+    },
+    {
+      "id": "cmvwpnrzad6wwirm64lodnvj7",
+      "slug": "st-elizabeth-ann-seton-catholic-church-madisonville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South Tammye Lane",
+        "postalCode": "77864"
+      },
+      "set": {
+        "address": "100 South Tammye Lane",
+        "postalCode": "77864",
+        "diocese": "Diocese of Tyler",
+        "phone": "(936) 348-6368",
+        "email": "pastor.stelizabeth@sbcglobal.net",
+        "website": "https://www.stelizabethmadisonville.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "100 ln s tammye 77864 texas",
+      "subtitle": "Parish · Madisonville, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:105"
+    },
+    {
+      "id": "cmvwlwrfv0wqdhsv0tht9l91r",
+      "slug": "saint-joseph-catholic-church-marshall",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Grand Avenue",
+        "postalCode": "75671"
+      },
+      "set": {
+        "address": "410 North Alamo Blvd",
+        "postalCode": "75670",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 935-2536",
+        "email": "saintjosephmarshall@yahoo.com",
+        "website": "http://www.stjosephmarshall.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "410 alamo blvd n 75670 texas",
+      "subtitle": "Parish · Marshall, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:107"
+    },
+    {
+      "id": "cmvwmhw7n0hf9irm6u14zmooq",
+      "slug": "saint-peter-the-apostle-mineola",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "203 Meadowbrook Drive",
+        "postalCode": "75773"
+      },
+      "set": {
+        "address": "203 Meadowbrook Drive",
+        "postalCode": "75773",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 569-3665",
+        "email": "stpeter75773@gmail.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "203 dr meadowbrook 75773 tx",
+      "subtitle": "Parish · Mineola, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:108"
+    },
+    {
+      "id": "cmvwlwq930wm4hsv07cpkrqpf",
+      "slug": "immaculate-conception-church-4924",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Spanish Bluff Road",
+        "postalCode": null
+      },
+      "set": {
+        "address": "1422 CR 724",
+        "postalCode": "75964",
+        "diocese": "Diocese of Tyler",
+        "phone": "(936) 564-7807",
+        "email": "moralchireno@gmail.com",
+        "city": "Moral"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "1422 724 cr 75964 texas",
+      "subtitle": "Parish · Moral, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:109"
+    },
+    {
+      "id": "cmvwlzwrd19bmhsv0sstqe17a",
+      "slug": "sacred-heart-catholic-church-mount-vernon",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Rutherford Street",
+        "postalCode": "75457"
+      },
+      "set": {
+        "address": "406 South Highway 37",
+        "postalCode": "75457",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 537-2174",
+        "email": "mvtxsacredheart@gmail.com",
+        "website": "http://www.sacredheartmvtx.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "37 406 hwy s 75457 texas",
+      "subtitle": "Parish · Mount Vernon, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:111"
+    },
+    {
+      "id": "cmvwmkzi00tuhirm6ko2zf6sf",
+      "slug": "our-lady-of-victory-catholic-church-paris",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Clarksville Street",
+        "postalCode": "75460"
+      },
+      "set": {
+        "address": "3300 Clarksville Street",
+        "postalCode": "75460",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 784-1000",
+        "website": "http://www.olvparis.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3300 clarksville st 75460 texas",
+      "subtitle": "Parish · Paris, Texas, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:119"
+    },
+    {
+      "id": "cmvwml2tz0u8eirm6pzcupbgo",
+      "slug": "sacred-heart-catholic-church-texarkana",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4505 Elizabeth Street",
+        "postalCode": "75503"
+      },
+      "set": {
+        "address": "4505 Elizabeth Street",
+        "postalCode": "75503",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 794-4444",
+        "email": "churchoffice@sacredhearttex.com",
+        "website": "https://sacredhearttxk.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4505 elizabeth st 75503 tx",
+      "subtitle": "Parish · Texarkana, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:127"
+    },
+    {
+      "id": "cmvwpvr01e2o9irm68g5kws5d",
+      "slug": "most-holy-trinity-catholic-church-trinity",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "401 Prospect Drive",
+        "postalCode": "75862"
+      },
+      "set": {
+        "address": "401 Prospect Drive",
+        "postalCode": "75862",
+        "diocese": "Diocese of Tyler",
+        "phone": "(936) 594-6694",
+        "email": "mhtc2@windstream.net"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "401 dr prospect 75862 tx",
+      "subtitle": "Parish · Trinity, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:129"
+    },
+    {
+      "id": "cmvwpkmimcudcirm6wxbs52lt",
+      "slug": "cathedral-of-the-immaculate-conception-tyler",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "423 South Broadway Avenue",
+        "postalCode": "75702"
+      },
+      "set": {
+        "address": "423 S Broadway Ave",
+        "postalCode": "75702",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 592-1617",
+        "email": "agonzalez@thecathedral.info",
+        "website": "http://www.thecathedral.info"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "423 ave broadway s 75702 tx",
+      "subtitle": "Cathedral · Tyler, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:130"
+    },
+    {
+      "id": "cmvwn04xd2j4uirm6dpwbum1b",
+      "slug": "st-joseph-the-worker-catholic-church-tyler",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5075 State Park Highway",
+        "postalCode": "75712"
+      },
+      "set": {
+        "address": "5075 FM 14",
+        "postalCode": "75706",
+        "diocese": "Diocese of Tyler",
+        "phone": "(903) 593-5055",
+        "email": "latinmasstyler@gmx.com",
+        "website": "http://latinmasstyler.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "14 5075 fm 75706 tx",
+      "subtitle": "Parish · Tyler, TX, United States · Diocese of Tyler",
+      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
+      "officialId": "us-diocese-tyler:131"
+    }
+  ]
+}

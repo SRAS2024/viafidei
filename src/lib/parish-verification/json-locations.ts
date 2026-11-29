@@ -18,6 +18,70 @@ export interface JsonLocationsSource {
   box: { minLat: number; maxLat: number; minLon: number; maxLon: number };
 }
 
+/**
+ * WP Google Map Gold / WP Maps Pro (a common maps plugin) embeds its markers as
+ * `"places":[{id, title, address, location:{lat, lng, city, state, postal_code,
+ * extra_fields:{website, email, phone}}}]`.
+ */
+export interface WpgmpSource extends Omit<JsonLocationsSource, "variable"> {
+  format: "wpgmp";
+}
+
+export const WPGMP_SOURCES: Record<string, WpgmpSource> = {
+  "us-diocese-tyler": {
+    key: "us-diocese-tyler",
+    format: "wpgmp",
+    jurisdiction: "Diocese of Tyler",
+    stateCode: "TX",
+    listUrl: "https://www.dioceseoftyler.org/parishes/",
+    termsUrl: "https://www.dioceseoftyler.org/robots.txt",
+    box: { minLat: 30.3, maxLat: 33.9, minLon: -96.6, maxLon: -93.5 },
+  },
+};
+
+/** The array after `"places":` in a page, or []. */
+export function wpgmpPlaces(html: string): unknown[] {
+  const at = html.indexOf('"places":[');
+  return at < 0
+    ? []
+    : embeddedArray(`let places = ${html.slice(at + '"places":'.length)}`, "places");
+}
+
+export function parseWpgmpPlaces(html: string, source: WpgmpSource): OfficialParishRecord[] {
+  const out: OfficialParishRecord[] = [];
+  for (const raw of wpgmpPlaces(html)) {
+    const e = raw as Record<string, unknown>;
+    const loc = (e.location ?? {}) as Record<string, unknown>;
+    const extra = (loc.extra_fields ?? {}) as Record<string, unknown>;
+    const name = text(e.title);
+    const street = text(e.address);
+    const city = text(loc.city);
+    const zip = /^\d{5}/.exec(text(loc.postal_code) ?? "")?.[0];
+    if (!name || !street || !city || !zip || NOT_A_PARISH_NAME.test(name)) continue;
+    if (!/^\d/.test(street)) continue; // a street line names one building only with a number
+    const site = text(extra.website);
+    const email = text(extra.email);
+    const lat = Number(loc.lat);
+    const lon = Number(loc.lng);
+    out.push({
+      officialId: `${source.key}:${String(e.id)}`,
+      sourceUrl: source.listUrl,
+      name,
+      street,
+      city,
+      stateCode: text(loc.state) ?? source.stateCode,
+      postalCode: zip,
+      phone: text(extra.phone),
+      email: email && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) ? email.toLowerCase() : null,
+      website: site && /^https?:\/\//i.test(site) ? site : null,
+      diocese: EASTERN_CHURCH_NAME.test(name) ? null : source.jurisdiction,
+      latitude: Number.isFinite(lat) && lat !== 0 ? lat : null,
+      longitude: Number.isFinite(lon) && lon !== 0 ? lon : null,
+    });
+  }
+  return out;
+}
+
 export const JSON_LOCATIONS_SOURCES: Record<string, JsonLocationsSource> = {
   "us-diocese-cleveland": {
     key: "us-diocese-cleveland",
