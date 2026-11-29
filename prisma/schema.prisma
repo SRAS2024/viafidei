@@ -343,11 +343,7 @@ model UserSavedContent {
   @@index([contentId])
 }
 
-// --- api lane (migration 0090): links that survive change --------------------
-/// An old slug of an item, and the item it now points to. Written by a database
-/// trigger whenever a PublishedContent slug changes ("renamed"), and by the
-/// duplicate-merge paths ("merged", pointing at the row kept). Every detail page
-/// and API lookup follows it (src/lib/data/slug-aliases.ts).
+// --- parishes lane (migration 0160): parish verification, kept internal ------
 /// One official check of one parish field (owner item 10). INTERNAL: never selected by a
 /// public query or API; the payload carries only the names of confirmed fields
 /// (payload.verifiedFields, src/lib/content-shared/parish-confirmed.ts).
@@ -416,6 +412,11 @@ model ParishRemoval {
   restoredAt      DateTime?
 }
 
+// --- api lane (migration 0090): links that survive change --------------------
+/// An old slug of an item, and the item it now points to. Written by a database
+/// trigger whenever a PublishedContent slug changes ("renamed"), and by the
+/// duplicate-merge paths ("merged", pointing at the row kept). Every detail page
+/// and API lookup follows it (src/lib/data/slug-aliases.ts).
 model ContentSlugAlias {
   id          String               @id @default(cuid())
   contentType ChecklistContentType
