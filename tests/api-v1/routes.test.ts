@@ -567,6 +567,9 @@ describe("today and readings", () => {
       "2026-12-05",
     ]);
     expect(week.days[0].day.season).toBe("advent");
+    expect(week.end).toBe("2026-12-05");
+    expect(typeof week.complete).toBe("boolean");
+    expect((await readingsWeekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
     expect(week.days[0].readings).not.toBeNull();
     loadReadingsView.mockClear();
     const maronite = await (

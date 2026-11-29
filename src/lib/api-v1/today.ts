@@ -277,11 +277,17 @@ export async function todayFeed(
 /** How many days one readings download holds (the daily reading reminder, item 33). */
 export const READINGS_WEEK_DAYS = 7;
 
+/** Cache-Control for a week whose every day already has its full text (it no longer changes). */
+export const FIXED_WEEK_CACHE =
+  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
+
 /**
  * Seven days of the day's readings for the member's Church and region, for the apps'
  * daily reading reminder: downloaded one week at a time while the reminder is on, so
- * it works off Wi-Fi. A Church whose readings are not yet in Via Fidei gets its days
- * with no readings (never another Church's), and says so once.
+ * it works off Wi-Fi. A Church whose readings are not yet in Via Fidei gets its seven
+ * days with no day and no readings (never another Church's); `calendar` says why.
+ * (Reconciled with the agreement lane's version: `end`, `complete` and the long cache
+ * for a full-text week are theirs.)
  */
 export async function readingsWeek(
   start: Date,
@@ -290,24 +296,33 @@ export async function readingsWeek(
   timeZone?: string | null,
 ) {
   const calendar = resolveCalendar(params, locale, timeZone);
-  const days = [];
-  for (let i = 0; i < READINGS_WEEK_DAYS; i++) {
-    const date = new Date(start.getTime() + i * 86_400_000);
-    if (!parseCivilDate(date.toISOString().slice(0, 10))) break;
-    const iso = date.toISOString().slice(0, 10);
-    days.push({
-      date: iso,
-      day: calendar.id ? presentDay(date, calendar.id) : null,
-      readings:
-        calendar.id && calendar.levels.includes("readings")
-          ? await readingsFor(date, calendar.id, { mass: "day" }).catch(() => null)
-          : null,
+  const dates = Array.from({ length: READINGS_WEEK_DAYS }, (_, i) =>
+    new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10),
+  );
+  const end = dates[dates.length - 1]!;
+  if (!parseCivilDate(end)) {
+    throw new V1Error("invalid_request", "The week runs past the dates the calendar covers.", {
+      issues: [{ path: "start", message: "The last day must be on or before 2099-12-31." }],
     });
   }
+  const id = calendar.id;
+  const withReadings = id !== null && calendar.levels.includes("readings");
+  const days = await Promise.all(
+    dates.map(async (iso) => ({
+      date: iso,
+      day: id ? presentDay(civilDate(iso), id) : null,
+      readings: withReadings
+        ? await readingsFor(civilDate(iso), id, { mass: "day" }).catch(() => null)
+        : null,
+    })),
+  );
   return {
-    start: start.toISOString().slice(0, 10),
+    start: dates[0]!,
+    end,
     calendar,
     pascha: paschaFor(calendar, start),
     days,
+    // True when every day has its full text: the answer will not change, and is cached long.
+    complete: withReadings && days.every((d) => d.readings?.hasText === true),
   };
 }

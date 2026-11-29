@@ -638,7 +638,10 @@ Byzantine Churches, the region's most likely first). Apps read their Church list
 
 `GET /api/v1/readings/week?start=YYYY-MM-DD&tz=&church=&country=` — seven days
 (`days: [{date, day, readings}]`, the day's own Mass) for the daily reading reminder; `start`
-defaults to today in `tz`. `day`/`readings` are null for a Church whose day/readings are not verified.
+defaults to today in `tz`; the last day must be on or before 2099-12-31 (else 400). Also `end`,
+`pascha`, and `complete` (every day has its full text: the answer is then cached for a day, a week in
+shared caches, unless a token was sent). `day`/`readings` are null for a Church whose day/readings are
+not verified; `days` always lists the seven dates.
 
 ### 4.8 Parishes
 
