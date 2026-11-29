@@ -440,6 +440,10 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // Teresio Olivelli, layman and martyr: beatified at Vigevano on 3 February 2018 under
   // Pope Francis (migration 0140; he was live as "Venerable").
   ["Q3984333", "beatified"],
+  // Beatrice II d'Este, Benedictine nun of Ferrara (d. 1262): honoured as Blessed (her
+  // monastery at Ferrara records her proclamation as Blessed in 1270); not canonized. She
+  // was live as "Saint" (migration 0142).
+  ["Q3822690", "beatified"],
 ]);
 
 /**
