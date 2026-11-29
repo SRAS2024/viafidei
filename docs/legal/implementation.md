@@ -92,11 +92,14 @@ giftReference String?, version, englishSha256, shownLocale, shownSha256, consent
 documentsOpened Json? (which links were opened, with times), noticeShown String? (version of the
 change summary shown), acceptedAt, accountDeletedAt DateTime? }`. Insert-only except
   `accountDeletedAt` (set by `deleteAccount`) and the 5-year purge.
-- `LegalOptOut { id, userId?, email (lowercased, HMAC'd for lookup and stored plain only while the
-account exists), kind ("arbitration"|"arbitration-change"), versionAccepted, receivedAt,
-channel ("email"|"in-app"), confirmedAt }`. An opt-out arrives by email to support@averentium.com;
-  the support desk (Help) forwards a structured record to Via Fidei by the existing signed
-  server-to-server route (add a `legal.optout` kind), and the desk sends the confirmation email.
+- `LegalOptOut { id, kind ("arbitration"), userId?, emailHmac (HMAC-SHA256, purpose `legal-email`; the
+address is never stored), version, receivedAt, firstAcceptedAt?, ticketRef?, recordedBy, createdAt,
+accountDeletedAt? }` (migration 0188, built). Append-only by trigger except `accountDeletedAt`; purged
+  5 years after the account is deleted (or after receipt with no account). An opt-out arrives by email
+  to support@averentium.com and becomes an Averentium Console ticket; an admin records it from the
+  ticket at /admin/agreement (form "Record opt-out"), which says whether it came within 30 days of the
+  first acceptance, and confirms it to the member by email from the desk. A signed console action that
+  records it without the Via Fidei admin page is a later step.
 - `ipHmac` = HMAC-SHA256 of the client IP with an HKDF key of purpose `legal-ip` from
   `src/lib/security/keys.ts`. A plain SHA-256 of an IPv4 address can be reversed by trying all
   addresses; a keyed hash cannot without the key.
@@ -111,7 +114,7 @@ channel ("email"|"in-app"), confirmedAt }`. An opt-out arrives by email to suppo
 | First sign-in on a platform        | If the member has no acceptance of the current version: a full-page Agreement screen right after sign-in.                                                                                                                                                                        | First sign-in in the app, whether or not the member accepted on the website: the Agreement screen once (owner's request: "the first time on the app"). Later sign-ins on that platform skip it while the version is current.                                          |
 | Existing members (once, at launch) | Next sign-in, or next page view while signed in: the Agreement screen.                                                                                                                                                                                                           | Same.                                                                                                                                                                                                                                                                 |
 | New material version               | Re-acceptance screen with "What changed" first.                                                                                                                                                                                                                                  | Same.                                                                                                                                                                                                                                                                 |
-| Visitor giving                     | Sign-in-wrap line directly above the pay button: "By giving, you agree to the Via Fidei Agreement, including Part 3 (Giving) and the arbitration agreement in section 21." with a link. The acceptance is recorded against the gift (`giftReference` = Stripe PaymentIntent id). | In-app gift: the same line above the purchase buttons.                                                                                                                                                                                                                |
+| Visitor giving                     | Sign-in-wrap line directly above the pay button: "By giving, you agree to the Via Fidei Agreement, including Part 3 (Giving) and the arbitration agreement in section 21." with a link. The acceptance is recorded against the gift (`giftReference` = Stripe PaymentIntent id). | Apps: no gifts, no Give screen and no link to /give (owner, 2026-11-28).                                                                                                                                                                                              |
 
 Until a member accepts the current version, member API writes (`/api/v1/me/*` except DELETE and
 `/me/agreement`, and the website's `/api/{profile,saved,journal,goals,milestones,settings}`) answer
