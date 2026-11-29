@@ -46,6 +46,12 @@ describe("readings of the General Roman Calendar", () => {
     expect(general.title).not.toMatch(/Epiphany/);
     expect(general.href).toContain("calendar=general");
     for (const m of general.masses) expect(m.href).toContain("calendar=general");
+    // USCCB's page for that date is the Epiphany: not offered as this day's source.
+    expect(general.sourceUrl).toBe("");
+    expect(
+      buildReadingsView(civilDate("2026-11-29"), { calendar: { calendar: "roman-general" } })
+        .sourceUrl,
+    ).toContain("usccb.org");
   });
 
   it("offers no United States Thursday-provinces Mass", () => {

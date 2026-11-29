@@ -31,6 +31,7 @@ import {
 } from "@/lib/content-shared/daily-readings";
 import {
   ascensionNote,
+  civilDate,
   eveningMass,
   massHref,
   massOptions,
@@ -273,6 +274,12 @@ function resolveVigil(
  * the framing and the official source link, with no sections — never invented
  * readings, and never another day's.
  */
+/** Whether the United States keeps the same day (the same Lectionary key) as the General Roman Calendar. */
+function sameDayInUs(date: Date, generalDay: { lectionaryKey: string }, isVigil: boolean): boolean {
+  const general = isVigil ? resolveLiturgicalDay(date, { calendar: "roman-general" }) : generalDay;
+  return resolveLiturgicalDay(date).lectionaryKey === general.lectionaryKey;
+}
+
 export function buildReadingsView(
   date: Date,
   opts: {
@@ -436,7 +443,13 @@ export function buildReadingsView(
     hasText: sections.some((s) => typeof s.body === "string" && s.body.length > 0),
     sourceUrl:
       opts.row?.sourceUrl ??
-      (isVigil ? usccbReadingsUrl(new Date(`${evening.next.date}T00:00:00Z`)) : framing.sourceUrl),
+      // USCCB's page is the United States' day: for the General Roman Calendar it is
+      // named only when the two calendars keep the same day.
+      (general && !sameDayInUs(isVigil ? civilDate(evening.next.date) : date, today, isVigil)
+        ? ""
+        : isVigil
+          ? usccbReadingsUrl(new Date(`${evening.next.date}T00:00:00Z`))
+          : framing.sourceUrl),
     sourceName: opts.row?.sourceName ?? framing.sourceName,
     attribution: LECTIONARY_ATTRIBUTION,
   };

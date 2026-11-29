@@ -173,14 +173,16 @@ export default async function DailyReadingsPage({
             where the Lectionary reads only part of a verse, the whole verse is shown.
           </p>
         ) : null}
-        <p>
-          Readings for the day:{" "}
-          <a href={view.sourceUrl} target="_blank" rel="noopener noreferrer">
-            {view.sourceName}
-            <span aria-hidden="true"> ↗</span>
-            <span className="sr-only"> {t("common.opensInNewTab")}</span>
-          </a>
-        </p>
+        {view.sourceUrl ? (
+          <p>
+            Readings for the day:{" "}
+            <a href={view.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {view.sourceName}
+              <span aria-hidden="true"> ↗</span>
+              <span className="sr-only"> {t("common.opensInNewTab")}</span>
+            </a>
+          </p>
+        ) : null}
         {catholicResources ? <p>{catholicResources.note}</p> : null}
       </div>
     </article>
