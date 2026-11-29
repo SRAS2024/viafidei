@@ -18,7 +18,7 @@ import PrivacyPolicyPage from "@/app/privacy/page";
 
 describe("Privacy policy page", () => {
   it("renders publicly with the Via Fidei layout", async () => {
-    const ui = await PrivacyPolicyPage();
+    const ui = await PrivacyPolicyPage({ searchParams: Promise.resolve({}) });
     render(ui);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     // The page is Part 2 of the Via Fidei Agreement, with its own sections as headings.
@@ -39,7 +39,7 @@ describe("Privacy policy page", () => {
   });
 
   it("has the masthead's mark only, and the shared left-aligned reading header", async () => {
-    const ui = await PrivacyPolicyPage();
+    const ui = await PrivacyPolicyPage({ searchParams: Promise.resolve({}) });
     const { container } = render(ui);
     expect(container.querySelector("svg, img")).toBeNull();
     const header = container.querySelector(".vf-detail-header")!;
