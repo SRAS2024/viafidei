@@ -39,6 +39,22 @@ search words) for up to 90 days, location and search are declared as collected (
    (UserDefaults CA92.1, file timestamp C617.1, system boot time 35F9.1, disk space E174.1, as the
    build's own manifests list them; run `npx expo-doctor` and check the merged manifest in the archive).
 
+## What the server build does (agreement lane, 2026-11-28; checked against the code)
+
+- Agreement records (`AgreementAcceptance`, migration 0187): account id, version, SHA-256 of the
+  English text and of the text shown, the languages, the platform (web, ios, android) taken from
+  the device session, the app version the app sends (`device.appVersion` at registration,
+  `appVersion` on `POST /api/v1/agreement/accept`), the two consents, and an HMAC of the network
+  address (key purpose `legal-ip`), never the address. Kept while the account exists and 5 years
+  after deletion (purged by the daily retention sweep). This is part of the "User ID" row below
+  (agreement records), not a separate data type: the app version is a fact about the acceptance,
+  not diagnostics. Apps: send the version string only, nothing else about the device.
+- The daily retention sweep (`src/lib/data/retention.ts`, run by the web server every 24 hours)
+  deletes error logs after 90 days, security records after 1 year, expired request counters,
+  sign-ins and links, and agreement records 5 years after deletion.
+- The website's "Near me" now rounds to 2 decimals before calling `/api/parishes/near`; the apps
+  must do the same (precondition 1).
+
 ## Apple App Store: App Privacy
 
 Data used to track you: **None.** ("Do you or your third-party partners use data for tracking

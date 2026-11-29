@@ -1,5 +1,31 @@
 # Via Fidei Agreement: how it is versioned, shown, accepted, translated and re-accepted
 
+> **Built (agreement lane, branch claude/vf-agreement-2026-11-28).** Where the build differs from
+> the plan below, the build is what runs:
+>
+> - Tables: `AgreementVersion` and `AgreementAcceptance` (migration 0187, append-only triggers in a
+>   guarded block; an acceptance may only gain `accountDeletedAt`, and is deletable only 5 years
+>   after it). `LegalOptOut` is not built yet (arbitration opt-outs arrive by email to the desk;
+>   the desk keeps them until a structured hand-off is added). No age screen yet (section 4 is a rule
+>   members agree to; see open items).
+> - Code: `src/lib/legal/agreement.ts` (version `2026-12-01`, effective `2026-12-01`; text from
+>   `src/lib/legal/agreement-text.generated.ts`, generated from the Markdown by
+>   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts`,
+>   `markdown.ts` (parts/sections with anchors `terms-of-use`, `privacy-policy`, `giving`,
+>   `section-N`).
+> - Website: `/agreement`, `/agreement/{version}`, `/privacy` (Part 2), footer link "Agreement",
+>   both boxes on `/register` (recorded in the account's transaction), the acceptance screen
+>   `/agreement/accept` after sign-in (Accept, Log out, Delete my account instead), member pages
+>   under /profile (not Settings) send an unaccepted member there. Admin: `/admin/agreement`.
+> - API: `GET /api/v1/agreement?locale=`, `POST /api/v1/agreement/accept` (not `/me/agreement`),
+>   `agreement` on `/me`, login and register; register requires `agreement`; 403
+>   `agreement_required` on `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/…`
+>   (docs/api-v1.md §7.5). The website's own `/api/{saved,journal,…}` writes are not gated; sign-in
+>   always passes through the screen instead.
+> - Gates in §1 done in code: 1 (daily sweep in the web server, `src/lib/data/retention-timer.ts`),
+>   2 (website rounding), 4 (`account.deletion.kept` in 12 languages), 8, 9 (robots.txt AI
+>   crawlers). Still for the owner/orchestrator: 3 (optional), 5, 6, 7 (give lane), 10 (apps).
+
 The text is `docs/legal/via-fidei-agreement.en.md` (English, governing). This file is the build
 contract for the lanes that implement it (api part 3 for the tables and API, apps for the screens,
 web for the site). Migration range for this work: 0187-0189 (CONVENTIONS.md). Help's equivalent,

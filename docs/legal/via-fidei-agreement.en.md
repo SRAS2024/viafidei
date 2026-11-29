@@ -34,7 +34,7 @@ Parts 1 and 3 are a contract between you and Averentium. Part 2, the Privacy Pol
 
 ## 2. How you accept
 
-You accept this Agreement by checking the boxes on the Via Fidei Agreement screen and pressing "Agree and continue" when you create an account or first sign in on the website or in an app, or, for an updated version, when you are asked again. A visitor who gives a gift accepts this Agreement by pressing the button that completes the gift, next to the statement that giving accepts it.
+You accept this Agreement by checking its boxes and pressing the button beside them when you create an account ("Create account" on the website's sign-up form, "Agree and continue" in an app) or first sign in on the website or in an app ("Agree and continue" on the Via Fidei Agreement screen), or, for an updated version, when you are asked again. A visitor who gives a gift accepts this Agreement by pressing the button that completes the gift, next to the statement that giving accepts it.
 
 Each of these actions is your electronic signature. It has the same effect as signing a paper copy, under the Electronic Signatures in Global and National Commerce Act (15 U.S.C. 7001 and following) and the Uniform Electronic Transactions Act as adopted where you live (in Florida, section 668.50, Florida Statutes). If you do not agree, do not accept this Agreement and do not create an account or give.
 
@@ -267,7 +267,7 @@ This Privacy Policy explains what information Via Fidei collects and keeps, why,
 
 This policy covers the website, the iPhone, iPad and Android apps, support requests made through Via Fidei, and gifts. It is a notice, not a contract; your agreement with Averentium is Parts 1 and 3 of this Agreement.
 
-**Information that may show your faith.** Using Via Fidei can reveal that you are Catholic or interested in the Catholic faith, especially what you save, write and plan as a member. When you create an account, you give your explicit consent for Via Fidei to keep that information to provide the account to you (section 36). You can withdraw that consent at any time by deleting the items or your account.
+**Information that may show your faith.** Using Via Fidei can reveal that you are Catholic or interested in the Catholic faith, especially what you save, write and plan as a member. When you create an account, or first accept this Agreement as a member, you give your explicit consent for Via Fidei to keep that information to provide the account to you (section 36). You can withdraw that consent at any time by deleting the items or your account.
 
 ## 30. In short
 
@@ -370,7 +370,7 @@ Via Fidei uses information to:
 If European or UK data protection law applies, Averentium relies on:
 
 - **contract:** to provide your account and the features you ask for, support and gifts (Article 6(1)(b) GDPR);
-- **explicit consent:** to keep information that may reveal your religious beliefs, given when you create an account (Articles 6(1)(a) and 9(2)(a) GDPR), and consent for location and notifications, given through your device's prompts. You may withdraw consent at any time; withdrawal does not affect what was done before;
+- **explicit consent:** to keep information that may reveal your religious beliefs, given when you create an account or first accept this Agreement (Articles 6(1)(a) and 9(2)(a) GDPR), and consent for location and notifications, given through your device's prompts. You may withdraw consent at any time; withdrawal does not affect what was done before;
 - **legitimate interests:** to keep Via Fidei secure, prevent fraud and abuse, fix errors, keep evidence of your acceptance of this Agreement and defend legal claims (Article 6(1)(f) GDPR); and
 - **legal obligation:** to keep financial records and answer lawful requests (Article 6(1)(c) GDPR).
 

@@ -792,6 +792,59 @@ order, so an app reads the list instead of carrying its own copy.
 
 ---
 
+### 4.12 `GET /api/v1/readings/week`
+
+A week of the day's readings, for the apps' daily reading reminder (it downloads one week at a
+time while the switch is on, and keeps nothing in Saved).
+
+Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or before
+2099-12-31), `church`, `country`, `diocese` as in §4.6, `lang` (§1.2). Rate limit `apiRead`.
+
+```jsonc
+{
+  "start": "2026-11-29",
+  "end": "2026-12-05",
+  "calendar": {
+    "church": "roman",
+    "country": "US",
+    "available": true,
+    "id": "roman-us",
+    "name": "…",
+    "note": null,
+    "message": null,
+    "diocese": null,
+    "dioceseApplied": false,
+  },
+  "days": [
+    {
+      "date": "2026-11-29",
+      "day": {
+        /* §4.6 day: season, celebration, rank, color, isSunday, … */
+      },
+      "readings": {
+        /* §4.7 readings, or null when that day could not be loaded */
+      },
+    },
+    /* … 7 days in order … */
+  ],
+  "complete": true,
+}
+```
+
+- `readings.hasText` says whether the full text is in the answer (`sections[].body`); when it is
+  false the day carries the references (`sections[].citation`) and `readings.url` (the website's
+  page for that day). Show the references and open the link; never invent the text.
+- `complete` is true when every day has its full text. Such a week does not change: it is sent
+  with `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800`
+  and a strong ETag (send `If-None-Match` to get `304`). Any other week is cached like today
+  (§1.4 daily group); fetch it again the next day to pick up text that has arrived.
+- Only the Roman calendars are answered today (the United States, and the General Roman Calendar
+  elsewhere, said so in `calendar.note`). For any other Church the answer is
+  `calendar.available: false`, a localized `calendar.message`, `days: null` and
+  `complete: false`: show that message, and never fall back to Roman readings. The calendars
+  lane extends this endpoint Church by Church.
+- Signed-in requests (`Authorization` sent) are answered `private` as everywhere (§1.4).
+
 ## 5. Type bodies (`body` of §3.2)
 
 Every page-like type shares one shape, the website's detail page in order:
@@ -1080,6 +1133,58 @@ deleted, by its id, is kept. The public explanation, required by Google Play, is
 Delete account, as that page says.
 
 ---
+
+### 7.5 The Via Fidei Agreement
+
+One agreement (Terms of Use, Privacy Policy, Giving; English governs) is accepted with the
+Agreement screen (docs/legal/implementation.md §4): at sign-up, and once on each platform at the
+first sign-in there, and again when a new material version is published.
+
+`GET /api/v1/agreement?locale=xx` (or `lang`; public, `content` cache, ETag):
+
+```jsonc
+{
+  "version": "2026-12-01", "effectiveDate": "2026-12-01",
+  "sha256": "…64 hex…",            // of the governing English text: what an acceptance names
+  "locale": "en", "requestedLocale": "es", "translated": false,
+  "shownSha256": "…",              // of the text shown (English until a reviewed translation)
+  "title": "Via Fidei Agreement", "material": true, "changeSummary": null,
+  "url": "https://etviafidei.com/agreement", "privacyUrl": "https://etviafidei.com/privacy",
+  "screen": { "title": "…", "lead": "…", "keyPointsHeading": "…", "keyPoints": ["…"], "read": "…",
+              "agreementCheckbox": "…", "faithCheckbox": "…", "englishGoverns": "…",
+              "englishShown": "…" | null, "missing": "…", "submit": "Agree and continue", "accepted": "…" },
+  "sections": [{ "id": "terms-of-use", "number": 1, "heading": "Part 1. Terms of Use", "name": "Terms of Use",
+                 "sections": [{ "id": "section-1", "number": 1, "heading": "1. About this Agreement" }] }],
+  "body": "# Via Fidei Agreement\n…"   // the exact Markdown hashed; left out with ?body=none
+}
+```
+
+The full-text screen renders `body` with one heading per part and per section (VoiceOver rotor /
+TalkBack headings), not in an external browser. The screen's words come in the reader's language
+in `screen`.
+
+`POST /api/v1/agreement/accept` (Bearer; `apiRead`):
+`{ "version", "sha256", "shownLocale"?: "en", "consents": { "agreement": true, "faith": true }, "appVersion"?: "1.0.0 (12)" }`
+-> `200 { "agreement": <as in /me> }`. A version or hash that is not current: `409`
+`{ error: { code: "conflict", reason: "agreement_outdated", version, sha256 } }` (fetch the
+Agreement again and show it). A consent not `true`: `400`. The record keeps the version, both
+hashes, the languages, the platform (from the device session), the app version, the consents and
+a keyed fingerprint of the address, never the address (Agreement section 31(k)).
+
+`GET /api/v1/me` and the `POST /auth/login` and `/auth/register` answers carry
+`agreement: { required, version, sha256, accepted: { version, at, platform } | null, acceptedOnThisPlatform, url }`.
+`required` is true until the current version has been accepted in an app of this platform (the
+owner's rule: the screen shows the first time on the app, whether or not the website was used).
+Show the Agreement screen whenever `required` is true.
+
+`POST /api/v1/auth/register` requires `agreement: { version, sha256, shownLocale?, consents }`
+(same rules; a stale one is refused with `409 agreement_outdated` before the registration note is
+spent). The account and the acceptance are created in one transaction. `device.appVersion` is
+optional and kept on the record.
+
+Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
+`PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`. Reading, signing out,
+removing a favorite, changing the password and deleting the account always work.
 
 ## 8. Versioning
 
