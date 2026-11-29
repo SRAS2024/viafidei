@@ -14,5 +14,5 @@ const QUERY = calendarParams.extend({
 export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, locale }) => {
   const query = parseWith(QUERY, queryObject(url));
   const date = dateFor(query.date, query.tz);
-  return ok(await todayFeed(date, query, locale));
+  return ok(await todayFeed(date, query, locale, query.tz));
 });

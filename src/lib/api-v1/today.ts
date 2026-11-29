@@ -34,6 +34,8 @@ import {
   type UnavailableReason,
 } from "@/lib/content-shared/calendar/registry";
 
+import { regionFor, type RegionSource } from "@/lib/content-shared/calendar/region";
+
 import { V1Error } from "./http";
 import { presentSummaries } from "./present/summary";
 import { absoluteUrl } from "./types";
@@ -79,6 +81,8 @@ export interface ResolvedCalendar {
   reason: UnavailableReason | null;
   /** The Church's own official calendar, when the answer is incomplete and one is online. */
   officialCalendar: CalendarSource | null;
+  /** Where the country came from: "chosen" (?country), "timeZone" (?tz) or "default". */
+  regionSource: RegionSource;
 }
 
 const REASON_MESSAGE: Record<UnavailableReason, string> = {
@@ -92,9 +96,15 @@ const REASON_MESSAGE: Record<UnavailableReason, string> = {
  * the calendar registry's (src/lib/content-shared/calendar/registry.ts): only the Latin
  * Church answers a whole day; another Church answers only what its own source confirms.
  */
-export function resolveCalendar(params: CalendarParams, locale: Locale): ResolvedCalendar {
+export function resolveCalendar(
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+): ResolvedCalendar {
   const t = createTranslator(locale);
-  const spec = resolveCalendarSpec(params.church, params.country);
+  // A country the app names wins; else the phone's time zone says it.
+  const region = regionFor(params.country, timeZone);
+  const spec = resolveCalendarSpec(params.church, region.country);
   const base = {
     church: params.church,
     country: spec.country,
@@ -103,6 +113,7 @@ export function resolveCalendar(params: CalendarParams, locale: Locale): Resolve
     levels: spec.levels,
     reason: spec.reason,
     officialCalendar: spec.officialCalendar,
+    regionSource: region.source,
   };
   if (!spec.engine) {
     return {
@@ -231,8 +242,13 @@ export async function readingsFor(
  * Church is given none rather than Roman ones; the prayer of the day is the site's own
  * rotation and is the same for everyone.
  */
-export async function todayFeed(date: Date, params: CalendarParams, locale: Locale) {
-  const calendar = resolveCalendar(params, locale);
+export async function todayFeed(
+  date: Date,
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+) {
+  const calendar = resolveCalendar(params, locale, timeZone);
   const iso = date.toISOString().slice(0, 10);
   const [saints, prayer] = await Promise.all([
     calendar.available
@@ -258,47 +274,40 @@ export async function todayFeed(date: Date, params: CalendarParams, locale: Loca
   };
 }
 
-/** Cache-Control for a week whose every day already has its full text (it no longer changes). */
-export const FIXED_WEEK_CACHE =
-  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
+/** How many days one readings download holds (the daily reading reminder, item 33). */
+export const READINGS_WEEK_DAYS = 7;
 
 /**
- * Seven days of readings from `start` (docs/api-v1.md §4.14), for the apps' daily
- * reading reminder, which downloads a week at a time. Each day carries the liturgical
- * day and its readings: the full text where Via Fidei has it, else the references and
- * the link to the full text (`hasText` says which). Only the Roman calendars are
- * answered; any other Church gets `available: false` and no days, never Roman ones.
+ * Seven days of the day's readings for the member's Church and region, for the apps'
+ * daily reading reminder: downloaded one week at a time while the reminder is on, so
+ * it works off Wi-Fi. A Church whose readings are not yet in Via Fidei gets its days
+ * with no readings (never another Church's), and says so once.
  */
-export async function readingsWeek(start: Date, params: CalendarParams, locale: Locale) {
-  const calendar = resolveCalendar(params, locale);
-  const dates = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start.getTime());
-    d.setUTCDate(d.getUTCDate() + i);
-    return d.toISOString().slice(0, 10);
-  });
-  const end = dates[6]!;
-  if (!parseCivilDate(end)) {
-    throw new V1Error("invalid_request", "The week runs past the dates the calendar covers.", {
-      issues: [{ path: "start", message: "The last day must be on or before 2099-12-31." }],
+export async function readingsWeek(
+  start: Date,
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+) {
+  const calendar = resolveCalendar(params, locale, timeZone);
+  const days = [];
+  for (let i = 0; i < READINGS_WEEK_DAYS; i++) {
+    const date = new Date(start.getTime() + i * 86_400_000);
+    if (!parseCivilDate(date.toISOString().slice(0, 10))) break;
+    const iso = date.toISOString().slice(0, 10);
+    days.push({
+      date: iso,
+      day: calendar.id ? presentDay(date, calendar.id) : null,
+      readings:
+        calendar.id && calendar.levels.includes("readings")
+          ? await readingsFor(date, calendar.id, { mass: "day" }).catch(() => null)
+          : null,
     });
   }
-  const id = calendar.id;
-  if (!id) {
-    return { start: dates[0]!, end, calendar, days: null, complete: false };
-  }
-  const days = await Promise.all(
-    dates.map(async (iso) => ({
-      date: iso,
-      day: presentDay(civilDate(iso), id),
-      readings: await readingsFor(civilDate(iso), id).catch(() => null),
-    })),
-  );
   return {
-    start: dates[0]!,
-    end,
+    start: start.toISOString().slice(0, 10),
     calendar,
+    pascha: paschaFor(calendar, start),
     days,
-    // True when every day has its full text: the answer will not change, and is cached long.
-    complete: days.every((d) => d.readings?.hasText === true),
   };
 }

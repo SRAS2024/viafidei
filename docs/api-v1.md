@@ -620,6 +620,26 @@ Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`),
 
 Readings are English (Douay-Rheims text where it is verified, the citation alone otherwise).
 
+#### Calendars (calendars lane, December 2026)
+
+Every calendar answer (`/today`, `/readings`, `/readings/week`) now also carries, in `calendar`:
+`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"paschal"`),
+`reason` (`"choose-church"` for the Byzantine family, `"orthodox-easter-region"` where the Catholic
+Church keeps Easter on the Orthodox date, `"not-yet"`), `officialCalendar` (`{publisher, title, url}`
+of the Church's own calendar, or null) and `regionSource` (`"chosen"` = `?country`, `"timeZone"` =
+from `?tz`, `"default"`). `/today` and `/readings/week` add `pascha` (`{date, paschalion, source}` or
+null): only where the Church's own source confirms that year. Another Church is never answered with
+Roman data. Outside the United States the Latin Church gets the General Roman Calendar (`note` says
+so) and `holyDayOfObligation`/`obligationLabel` are null (each country sets its own).
+
+`GET /api/v1/calendars?country=&tz=` — every Church grouped by tradition, names in `?lang`, and for
+the region its `levels`, `reason`, `officialCalendar`; the `byzantine` entry has `chooseFrom` (the 14
+Byzantine Churches, the region's most likely first). Apps read their Church list here.
+
+`GET /api/v1/readings/week?start=YYYY-MM-DD&tz=&church=&country=` — seven days
+(`days: [{date, day, readings}]`, the day's own Mass) for the daily reading reminder; `start`
+defaults to today in `tz`. `day`/`readings` are null for a Church whose day/readings are not verified.
+
 ### 4.8 Parishes
 
 - `GET /api/v1/parishes?q=&filter=&page=&pageSize=`: the directory searched by name, town,

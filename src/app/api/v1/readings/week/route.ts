@@ -1,22 +1,22 @@
 import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route } from "@/lib/api-v1/http";
-import { calendarParams, dateFor, FIXED_WEEK_CACHE, readingsWeek } from "@/lib/api-v1/today";
+import { calendarParams, dateFor, readingsWeek } from "@/lib/api-v1/today";
 
 export const dynamic = "force-dynamic";
 
-const QUERY = calendarParams.extend({ start: z.string() });
+const QUERY = calendarParams.extend({
+  /** The first day (YYYY-MM-DD); today in `tz` when absent. */
+  start: z.string().optional(),
+  tz: z.string().max(64).optional(),
+});
 
 /**
- * A week of the day's readings for the apps' daily reading reminder
- * (docs/api-v1.md §4.14). A week whose every day has its full text never changes and is
- * cached for a day (a week in shared caches); any other answer is cached like today's.
+ * Seven days of the day's readings for a Church and region: the apps' daily reading
+ * reminder downloads one week at a time while it is switched on (owner item 33).
  */
-export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async (ctx) => {
-  const query = parseWith(QUERY, queryObject(ctx.url));
-  const start = dateFor(query.start, undefined);
-  const week = await readingsWeek(start, query, ctx.locale);
-  const headers: Record<string, string> =
-    week.complete && !ctx.bearerSent ? { "cache-control": FIXED_WEEK_CACHE } : {};
-  return ok(week, { headers });
+export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, locale }) => {
+  const query = parseWith(QUERY, queryObject(url));
+  const start = dateFor(query.start, query.tz);
+  return ok(await readingsWeek(start, query, locale, query.tz));
 });

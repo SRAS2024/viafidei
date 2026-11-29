@@ -13,13 +13,14 @@ const QUERY = calendarParams.extend({
     .regex(/^[a-z][a-z-]{0,39}$/, "Not a formulary key.")
     .optional(),
   ascension: z.enum(["thursday"]).optional(),
+  tz: z.string().max(64).optional(),
 });
 
 /** One Mass's readings for a date (docs/api-v1.md §4.7). */
 export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, locale }) => {
   const query = parseWith(QUERY, queryObject(url));
   const date = dateFor(query.date, undefined);
-  const calendar = resolveCalendar(query, locale);
+  const calendar = resolveCalendar(query, locale, query.tz);
   if (!calendar.id) return ok({ date: query.date, calendar, readings: null });
   return ok({
     date: query.date,

@@ -133,6 +133,7 @@ vi.mock("@/lib/pray-along/store", () => ({
 
 import { NextRequest } from "next/server";
 
+import { GET as calendarsGet } from "@/app/api/v1/calendars/route";
 import { GET as catalogGet } from "@/app/api/v1/catalog/route";
 import { GET as changesGet } from "@/app/api/v1/changes/route";
 import { GET as churchesGet } from "@/app/api/v1/churches/route";
@@ -145,6 +146,7 @@ import { GET as nearGet } from "@/app/api/v1/parishes/near/route";
 import { GET as parishesGet } from "@/app/api/v1/parishes/route";
 import { GET as prayAlongGet } from "@/app/api/v1/pray-along/route";
 import { GET as readingsGet } from "@/app/api/v1/readings/route";
+import { GET as readingsWeekGet } from "@/app/api/v1/readings/week/route";
 import { GET as indexGet } from "@/app/api/v1/route";
 import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
@@ -522,6 +524,59 @@ describe("today and readings", () => {
     expect(ruth.calendar.officialCalendar.url).toBe(
       "https://mci.archpitt.org/LiturgicalCalendar.html",
     );
+  });
+
+  it("takes the country from the phone's time zone when none is named", async () => {
+    const ph = await (await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila"))).json();
+    expect(ph.calendar).toMatchObject({
+      id: "roman-general",
+      country: "PH",
+      regionSource: "timeZone",
+    });
+    expect(ph.day.holyDayOfObligation).toBeNull();
+    const chosen = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila&country=US"))
+    ).json();
+    expect(chosen.calendar).toMatchObject({ id: "roman-us", regionSource: "chosen" });
+  });
+
+  it("lists every Church with what is verified for the region", async () => {
+    const res = await calendarsGet(req("/api/v1/calendars?country=UA&lang=es"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const all = body.traditions.flatMap((g: { churches: { church: string }[] }) => g.churches);
+    expect(all).toHaveLength(25);
+    const ugcc = all.find((c: { church: string }) => c.church === "ukrainian");
+    expect(ugcc).toMatchObject({ levels: ["paschal"], reason: "not-yet" });
+    const byz = all.find((c: { church: string }) => c.church === "byzantine");
+    expect(byz.chooseFrom[0]).toBe("ukrainian");
+    expect(body.traditions[0]).toMatchObject({ tradition: "latin", name: "Iglesia latina" });
+  });
+
+  it("downloads seven days of readings, and none for a Church not yet in Via Fidei", async () => {
+    const week = await (
+      await readingsWeekGet(req("/api/v1/readings/week?start=2026-11-29"))
+    ).json();
+    expect(week.days.map((d: { date: string }) => d.date)).toEqual([
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+    expect(week.days[0].day.season).toBe("advent");
+    expect(week.days[0].readings).not.toBeNull();
+    loadReadingsView.mockClear();
+    const maronite = await (
+      await readingsWeekGet(req("/api/v1/readings/week?start=2026-11-29&church=maronite"))
+    ).json();
+    expect(maronite.calendar.available).toBe(false);
+    expect(
+      maronite.days.every((d: { day: unknown; readings: unknown }) => !d.day && !d.readings),
+    ).toBe(true);
+    expect(loadReadingsView).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown Church, a bad date and a bad time zone", async () => {
