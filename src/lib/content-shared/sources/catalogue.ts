@@ -408,7 +408,7 @@ const BOOKS: Source[] = [
   {
     key: "roman-martyrology-1916",
     title: "The Roman Martyrology",
-    publisher: "Burns & Oates (London)",
+    publisher: "John Murphy (Baltimore)",
     year: "1916",
     url: "https://archive.org/details/romanmartyrology00cathuoft",
     licence: PD_SCAN,
