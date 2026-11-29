@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CatholicRite } from "@/lib/content-shared/rites";
-
-type Option = { value: CatholicRite; label: string };
+type Option = { value: string; label: string };
+type Group = { label: string; options: Option[] };
 
 type Props = {
-  initialRite: CatholicRite;
-  options: Option[];
+  initialRite: string;
+  /** Every Church, grouped by tradition. */
+  groups: Group[];
   /** The menu's name; the section's heading already says it to the eye. */
   label: string;
   /** Said and shown once a choice has been kept. */
@@ -16,20 +16,20 @@ type Props = {
 
 const RITE_COOKIE_NAME = "vf_rite";
 
-function persistRiteCookie(rite: CatholicRite) {
+function persistRiteCookie(rite: string) {
   if (typeof document === "undefined") return;
   const oneYear = 60 * 60 * 24 * 365;
   document.cookie = `${RITE_COOKIE_NAME}=${rite}; Path=/; Max-Age=${oneYear}; SameSite=Lax`;
 }
 
-export function RitePicker({ initialRite, options, label, savedLabel }: Props) {
-  const [rite, setRite] = useState<CatholicRite>(initialRite);
+export function RitePicker({ initialRite, groups, label, savedLabel }: Props) {
+  const [rite, setRite] = useState<string>(initialRite);
   const [saved, setSaved] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const onChange = (next: CatholicRite) => {
+  const onChange = (next: string) => {
     setRite(next);
     persistRiteCookie(next);
     setSaved(true);
@@ -46,12 +46,16 @@ export function RitePicker({ initialRite, options, label, savedLabel }: Props) {
         id="rite"
         className="vf-input"
         value={rite}
-        onChange={(e) => onChange(e.target.value as CatholicRite)}
+        onChange={(e) => onChange(e.target.value)}
       >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
+        {groups.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
       {/* Always on the page, so the word is announced when it appears. The mark and the word

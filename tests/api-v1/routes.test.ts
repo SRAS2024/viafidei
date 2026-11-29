@@ -511,13 +511,17 @@ describe("today and readings", () => {
     expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
     expect(ua.pascha.source.url).toContain("ugcc.ua");
     expect(ua.day).toBeNull();
-    const byz = await (await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))).json();
+    const byz = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))
+    ).json();
     expect(byz.calendar.reason).toBe("choose-church");
     expect(byz.pascha).toBeNull();
     const ruth = await (
       await todayGet(req("/api/v1/today?date=2026-11-28&church=ruthenian&country=US"))
     ).json();
-    expect(ruth.calendar.officialCalendar.url).toBe("https://mci.archpitt.org/LiturgicalCalendar.html");
+    expect(ruth.calendar.officialCalendar.url).toBe(
+      "https://mci.archpitt.org/LiturgicalCalendar.html",
+    );
   });
 
   it("refuses an unknown Church, a bad date and a bad time zone", async () => {

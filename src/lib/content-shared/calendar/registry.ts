@@ -126,7 +126,9 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
 };
 
 /** The official calendar a "not yet in Via Fidei" answer points to, where one is online. */
-const OFFICIAL_CALENDARS: Partial<Record<ChurchId, { source: CalendarSource; countries: readonly string[] | null }>> = {
+const OFFICIAL_CALENDARS: Partial<
+  Record<ChurchId, { source: CalendarSource; countries: readonly string[] | null }>
+> = {
   ruthenian: { source: SOURCES.mciPittsburgh, countries: ["US"] },
   "syro-malabar": { source: SOURCES.syroMalabar, countries: null },
   "syro-malankara": { source: SOURCES.syroMalankara, countries: null },

@@ -47,8 +47,18 @@ describe("Churches", () => {
 
   it("keeps all 12 old Rite menu values working", () => {
     const legacy = [
-      "roman", "byzantine", "maronite", "chaldean", "coptic", "syroMalabar",
-      "syroMalankara", "armenian", "ethiopic", "melkite", "ukrainian", "ruthenian",
+      "roman",
+      "byzantine",
+      "maronite",
+      "chaldean",
+      "coptic",
+      "syroMalabar",
+      "syroMalankara",
+      "armenian",
+      "ethiopic",
+      "melkite",
+      "ukrainian",
+      "ruthenian",
     ];
     // Each keeps its own meaning: only "roman" becomes the Latin Church.
     for (const v of legacy) expect(normalizeChurch(v) === "roman", v).toBe(v === "roman");
@@ -80,7 +90,10 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
   });
 
   it("asks which Church when 'byzantine' is chosen", () => {
-    expect(resolveCalendarSpec("byzantine", "US")).toMatchObject({ reason: "choose-church", levels: [] });
+    expect(resolveCalendarSpec("byzantine", "US")).toMatchObject({
+      reason: "choose-church",
+      levels: [],
+    });
   });
 
   it("answers the Latin Church: US, General Roman elsewhere, nothing where Easter follows the Orthodox date", () => {
@@ -88,7 +101,10 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
     expect(resolveCalendarSpec("roman", "us").engine).toBe("roman-us");
     expect(resolveCalendarSpec("roman", "PH").engine).toBe("roman-general");
     for (const cc of ["GR", "CY", "EG", "JO"]) {
-      expect(resolveCalendarSpec("roman", cc)).toMatchObject({ engine: null, reason: "orthodox-easter-region" });
+      expect(resolveCalendarSpec("roman", cc)).toMatchObject({
+        engine: null,
+        reason: "orthodox-easter-region",
+      });
     }
   });
 

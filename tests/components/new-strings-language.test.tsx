@@ -54,8 +54,8 @@ describe("the calendar's date hint, for a year it does not cover", () => {
   it("is the page's language", () => {
     render(
       <LiturgicalCalendarBrowser
-        rites={[{ value: "roman", label: "Romano" }]}
-        initialRite="roman"
+        churches={[{ label: "Iglesia latina", options: [{ value: "roman", label: "Romano" }] }]}
+        initialChurch="roman"
         loadingLabel="Cargando el calendario…"
         outOfRangeLabel={es("calendar.outOfRange")}
       />,

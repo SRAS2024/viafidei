@@ -502,9 +502,8 @@ const profile: Dict = {
 };
 
 const rite: Dict = {
-  "rite.label": "Catholic Rite",
-  "rite.help":
-    "Choose the rite you'd like content displayed for. Pages where rite makes no difference will look the same regardless.",
+  "rite.label": "Your Church",
+  "rite.help": "The liturgical calendar is shown for the Church you choose.",
   "rite.roman": "Roman (Latin)",
   "rite.byzantine": "Byzantine",
   "rite.maronite": "Maronite",

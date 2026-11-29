@@ -17,6 +17,8 @@ import {
   parseCivilDate,
   resolveLiturgicalDay,
 } from "@/lib/content-shared/liturgical-calendar";
+import { normalizeChurch } from "@/lib/content-shared/calendar/churches";
+import { paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
@@ -41,20 +43,58 @@ const SWATCH: Record<string, string> = {
   Rose: "#d98ca0",
 };
 
-/** Persists the rite globally (same client-cookie mechanism as the settings picker). */
-function persistRiteCookie(rite: string) {
+/** Persists the Church globally (same client-cookie mechanism as the settings picker). */
+function persistChurchCookie(church: string) {
   if (typeof document === "undefined") return;
-  document.cookie = `vf_rite=${rite}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+  document.cookie = `vf_rite=${church}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`;
 }
+
+/** Keeps the chosen Church in the page's address, so it can be shared and Back works. */
+function writeChurchToUrl(church: string) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (church === "roman") url.searchParams.delete("church");
+  else url.searchParams.set("church", church);
+  window.history.replaceState(window.history.state, "", url);
+}
+
+export interface CalendarStrings {
+  /** The Church menu's name. */
+  church: string;
+  notYet: string;
+  chooseChurch: string;
+  orthodoxEaster: string;
+  /** "Pascha (Easter) {year}" */
+  pascha: string;
+  paschaSource: string;
+  officialCalendar: string;
+}
+
+const ENGLISH: CalendarStrings = {
+  church: "Church",
+  notYet: "The calendar of this Church is not yet available in Via Fidei.",
+  chooseChurch:
+    "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
+  orthodoxEaster:
+    "In this country the Catholic Church keeps Easter, in some or all places, on the Orthodox date. Its calendar is not yet in Via Fidei.",
+  pascha: "Pascha (Easter) {year}",
+  paschaSource: "Date confirmed by",
+  officialCalendar: "This Church's own calendar",
+};
+
+export type ChurchGroup = { label: string; options: { value: string; label: string }[] };
 
 /**
  * Interactive liturgical calendar.
  *
  * Defaults to the visitor's local date (device timezone) and lets them pick
  * any day to see its season, liturgical colour, lectionary cycles, and that
- * day's Mass readings, shown under it. The computed calendar is the
- * Roman Rite's for the Dioceses of the United States; when the visitor's
- * selected rite differs, an honest note points them to its proper calendar.
+ * day's Mass readings, shown under it. The computed day is the Latin Church's
+ * calendar for the Dioceses of the United States. Another Church is never shown
+ * Roman data: it shows only what the calendar registry has verified for it (the
+ * date of Pascha, where its own source confirms it) and says plainly that the rest
+ * of its calendar is not yet in Via Fidei, with a link to its own calendar where
+ * one is online. "Byzantine" is a family of Churches: it asks which one.
  *
  * A date with an evening Mass (a Saturday, or the eve of a holy day) offers both
  * Masses and shows the readings of its own, except on the visitor's current day from
@@ -62,13 +102,16 @@ function persistRiteCookie(rite: string) {
  * moves on when the visitor comes back to the page, never under someone reading it.
  */
 export function LiturgicalCalendarBrowser({
-  rites,
-  initialRite,
+  churches,
+  initialChurch,
+  strings = ENGLISH,
   loadingLabel,
   outOfRangeLabel = "This calendar covers the years {first} to {last}.",
 }: {
-  rites: { value: string; label: string }[];
-  initialRite: string;
+  /** The menu's Churches, grouped by tradition. */
+  churches: ChurchGroup[];
+  initialChurch: string;
+  strings?: CalendarStrings;
   /** What a screen reader is told until the device's date has been read. */
   loadingLabel: string;
   /** What the date's hint says of a year the calendar does not cover. */
@@ -83,10 +126,10 @@ export function LiturgicalCalendarBrowser({
   // a typed year passes through 0002, 0020 and 0202 on its way to 2027. The result
   // and its announcement wait for a whole date, and the field keeps what was typed.
   const [typed, setTyped] = useState<string | null>(null);
-  const [rite, setRite] = useState(initialRite);
+  const [church, setChurch] = useState(() => normalizeChurch(initialChurch));
   const dateId = useId();
   const dateHintId = useId();
-  const riteId = useId();
+  const churchId = useId();
 
   const iso = picked ?? today;
   if (!iso) return <CalendarPanelSkeleton loadingLabel={loadingLabel} />;
@@ -96,9 +139,9 @@ export function LiturgicalCalendarBrowser({
   // actually observed that day and its rank, which is what the readings are
   // keyed on.
   const day = resolveLiturgicalDay(date);
-  const isRoman = rite === "roman";
-  const riteLabel = rites.find((r) => r.value === rite)?.label ?? rite;
   const dateLine = longDate(date);
+  const churchLabel =
+    churches.flatMap((g) => g.options).find((o) => o.value === church)?.label ?? church;
   const colors = liturgicalColorLabel(day);
   const rank = liturgicalRankLabel(day);
   const obligation = liturgicalObligationLabel(day);
@@ -143,96 +186,164 @@ export function LiturgicalCalendarBrowser({
           </p>
         </div>
         <div>
-          <label htmlFor={riteId} className="vf-label">
-            Rite
+          <label htmlFor={churchId} className="vf-label">
+            {strings.church}
           </label>
           <select
-            id={riteId}
-            value={rite}
+            id={churchId}
+            value={church}
             onChange={(e) => {
-              setRite(e.target.value);
-              persistRiteCookie(e.target.value);
+              const next = normalizeChurch(e.target.value);
+              setChurch(next);
+              persistChurchCookie(next);
+              writeChurchToUrl(next);
             }}
             className="vf-input"
           >
-            {rites.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
+            {churches.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
       </div>
 
-      <div className="vf-calendar-result">
-        {/* Changing the date replaces everything below; this says what it became. */}
-        <p className="sr-only" role="status">
-          {dateLine}: {day.celebration}. {day.seasonLabel}. Liturgical colour {colors}.
-          {ascension ? ` ${ascension}` : ""}
-        </p>
-        <div className="vf-calendar-season">
-          <span
-            aria-hidden="true"
-            className="vf-swatch"
-            style={{ backgroundColor: SWATCH[day.color] ?? "#cccccc" }}
+      {church === "roman" ? (
+        <div className="vf-calendar-result">
+          {/* Changing the date replaces everything below; this says what it became. */}
+          <p className="sr-only" role="status">
+            {dateLine}: {day.celebration}. {day.seasonLabel}. Liturgical colour {colors}.
+            {ascension ? ` ${ascension}` : ""}
+          </p>
+          <div className="vf-calendar-season">
+            <span
+              aria-hidden="true"
+              className="vf-swatch"
+              style={{ backgroundColor: SWATCH[day.color] ?? "#cccccc" }}
+            />
+            <p className="vf-eyebrow">{day.seasonLabel}</p>
+          </div>
+          <h2 className="vf-calendar-title text-ink">{day.celebration}</h2>
+          <p className="vf-calendar-date">{dateLine}</p>
+
+          <FactList
+            items={[
+              {
+                label: "Rank",
+                value: obligation ? (
+                  <>
+                    {rank}
+                    <MetaSeparator />
+                    {obligation}
+                  </>
+                ) : (
+                  rank
+                ),
+              },
+              { label: "Liturgical colour", value: colors },
+              { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
+              {
+                label: "Weekday cycle",
+                value: (
+                  <>
+                    Year <WeekdayCycle cycle={day.weekdayCycle} />
+                  </>
+                ),
+              },
+              day.isJubileeYear ? { label: "Holy Year", value: "Jubilee Year" } : null,
+            ]}
           />
-          <p className="vf-eyebrow">{day.seasonLabel}</p>
-        </div>
-        <h2 className="vf-calendar-title text-ink">{day.celebration}</h2>
-        <p className="vf-calendar-date">{dateLine}</p>
 
-        <FactList
-          items={[
-            {
-              label: "Rank",
-              value: obligation ? (
-                <>
-                  {rank}
-                  <MetaSeparator />
-                  {obligation}
-                </>
-              ) : (
-                rank
-              ),
-            },
-            { label: "Liturgical colour", value: colors },
-            { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
-            {
-              label: "Weekday cycle",
-              value: (
-                <>
-                  Year <WeekdayCycle cycle={day.weekdayCycle} />
-                </>
-              ),
-            },
-            day.isJubileeYear ? { label: "Holy Year", value: "Jubilee Year" } : null,
-          ]}
-        />
+          {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
 
-        {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
-
-        {/* The day's Mass readings, computed on the server from the Lectionary tables as
+          {/* The day's Mass readings, computed on the server from the Lectionary tables as
             its readings page computes them, with the official source on that page. */}
-        <CalendarReadings
-          date={iso}
+          <CalendarReadings
+            date={iso}
+            dateLine={dateLine}
+            preferEvening={prefersEveningMass(iso, visit)}
+            calendarNote={ascension}
+          />
+        </div>
+      ) : (
+        <OtherChurchDay
+          church={church}
+          label={churchLabel}
+          date={date}
           dateLine={dateLine}
-          preferEvening={prefersEveningMass(iso, visit)}
-          calendarNote={ascension}
+          strings={strings}
         />
+      )}
+    </div>
+  );
+}
 
-        {/* Always there, so that a rite chosen later is announced when its note appears:
-            picking one changes nothing else on the page, and the result is still this
-            calendar. */}
-        <div role="status">
-          {!isRoman ? (
-            <p className="vf-fineprint vf-calendar-rite-note">
-              This is the Roman Rite&apos;s calendar for the Dioceses of the United States. The{" "}
-              {riteLabel} Rite observes its own proper calendar, which may differ in its seasons and
-              feasts.
+/**
+ * A Church whose whole day is not yet in Via Fidei: its name, what is verified for it
+ * (Pascha, with the source that confirms it), and its own calendar where one is online.
+ * Nothing Roman is shown here.
+ */
+function OtherChurchDay({
+  church,
+  label,
+  date,
+  dateLine,
+  strings,
+}: {
+  church: ReturnType<typeof normalizeChurch>;
+  label: string;
+  date: Date;
+  dateLine: string;
+  strings: CalendarStrings;
+}) {
+  const spec = resolveCalendarSpec(church, null);
+  const year = date.getUTCFullYear();
+  const pascha = paschaOf(spec, year);
+  const message =
+    spec.reason === "choose-church"
+      ? strings.chooseChurch
+      : spec.reason === "orthodox-easter-region"
+        ? strings.orthodoxEaster
+        : strings.notYet;
+  const paschaLabel = strings.pascha.replace("{year}", String(year));
+  const paschaLine = pascha ? longDate(civilDate(pascha.date)) : null;
+
+  return (
+    <div className="vf-calendar-result">
+      {/* Changing the Church or the date replaces everything below; this says what it became. */}
+      <p className="sr-only" role="status">
+        {dateLine}: {label}. {message}
+        {paschaLine ? ` ${paschaLabel}: ${paschaLine}.` : ""}
+      </p>
+      <h2 className="vf-calendar-title text-ink">{label}</h2>
+      <p className="vf-calendar-date">{dateLine}</p>
+      <p className="vf-panel-text vf-calendar-church-note">{message}</p>
+      {pascha && paschaLine ? (
+        <>
+          <FactList items={[{ label: paschaLabel, value: paschaLine }]} />
+          {pascha.source ? (
+            <p className="vf-fineprint vf-calendar-note">
+              {strings.paschaSource}:{" "}
+              <a href={pascha.source.url} rel="noopener">
+                {pascha.source.publisher}, {pascha.source.title}
+              </a>
             </p>
           ) : null}
-        </div>
-      </div>
+        </>
+      ) : null}
+      {spec.officialCalendar ? (
+        <p className="vf-fineprint vf-calendar-note">
+          <a href={spec.officialCalendar.url} rel="noopener">
+            {strings.officialCalendar}
+          </a>{" "}
+          ({spec.officialCalendar.publisher}, {spec.officialCalendar.title})
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -41,7 +41,10 @@ vi.mock("@/lib/i18n/server", () => ({
 vi.mock("@/lib/translation/localize", () => ({
   localizeItems: async (items: unknown[]) => items,
 }));
-vi.mock("@/lib/i18n/rite-cookie", () => ({ getRiteCookieValue: async () => "roman" }));
+vi.mock("@/lib/i18n/rite-cookie", () => ({
+  getRiteCookieValue: async () => "roman",
+  getChurchCookieValue: async () => "roman",
+}));
 
 // React's request-scoped cache exists only in the server runtime Next.js brings.
 vi.mock("react", async (importOriginal) => ({

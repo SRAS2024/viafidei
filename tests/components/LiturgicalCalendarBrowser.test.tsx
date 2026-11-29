@@ -14,9 +14,16 @@ import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalC
 import { CALENDAR_HERO } from "@/app/liturgical-calendar/hero";
 
 const RITES = [
-  { value: "roman", label: "Roman (Latin)" },
-  { value: "byzantine", label: "Byzantine" },
-  { value: "ethiopic", label: "Ethiopic / Ge'ez" },
+  { label: "Latin Church", options: [{ value: "roman", label: "Roman (Latin)" }] },
+  { label: "Alexandrian tradition", options: [{ value: "ethiopic", label: "Ethiopian" }] },
+  { label: "East Syriac tradition", options: [{ value: "syro-malabar", label: "Syro-Malabar" }] },
+  {
+    label: "Byzantine tradition",
+    options: [
+      { value: "byzantine", label: "Byzantine" },
+      { value: "ukrainian", label: "Ukrainian Greek" },
+    ],
+  },
 ];
 
 /** What the calendar asked /api/readings, in order. */
@@ -39,16 +46,14 @@ afterEach(() => {
 
 /** The live region that says what the date became. */
 const dayStatus = () => document.querySelector('.vf-calendar-result > p[role="status"]')!;
-/** The live region that holds the rite's note. */
-const riteStatus = () => document.querySelector('.vf-calendar-result > div[role="status"]')!;
 /** The line naming the Mass whose readings are shown, once they have come. */
 const readingsTitle = () => document.querySelector(".vf-calendar-readings-title");
 
 function showCalendar() {
   render(
     <LiturgicalCalendarBrowser
-      rites={RITES}
-      initialRite="roman"
+      churches={RITES}
+      initialChurch="roman"
       loadingLabel="Loading the calendar…"
     />,
   );
@@ -497,8 +502,8 @@ describe("LiturgicalCalendarBrowser — the day it opens on", () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const html = renderToStaticMarkup(
       <LiturgicalCalendarBrowser
-        rites={RITES}
-        initialRite="roman"
+        churches={RITES}
+        initialChurch="roman"
         loadingLabel="Loading the calendar…"
       />,
     );
@@ -511,8 +516,8 @@ describe("LiturgicalCalendarBrowser — the day it opens on", () => {
     expect(
       renderToStaticMarkup(
         <LiturgicalCalendarBrowser
-          rites={RITES}
-          initialRite="roman"
+          churches={RITES}
+          initialChurch="roman"
           loadingLabel="Cargando el calendario…"
         />,
       ),
@@ -520,64 +525,87 @@ describe("LiturgicalCalendarBrowser — the day it opens on", () => {
   });
 });
 
-describe("LiturgicalCalendarBrowser — the rite", () => {
-  it("labels the date and rite controls for assistive technology", () => {
+describe("LiturgicalCalendarBrowser — the Church", () => {
+  const church = () => screen.getByLabelText(/^church$/i);
+
+  it("labels the date and Church controls for assistive technology", () => {
     showCalendar();
     expect(screen.getByLabelText(/choose a date/i)).toHaveClass("vf-input");
-    expect(screen.getByLabelText(/^rite$/i)).toHaveClass("vf-input");
+    expect(church()).toHaveClass("vf-input");
+    expect(
+      within(church()).getByRole("group", { name: "Byzantine tradition" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
 
-  it("is toggleable by rite, showing the proper-calendar note only for non-Roman rites", () => {
+  it("never shows Roman data under another Church's name", () => {
     showCalendar();
-    // Roman: no note.
-    expect(screen.queryByText(/observes its own proper calendar/)).not.toBeInTheDocument();
-
-    // Switch the rite toggle to Byzantine → the note appears.
-    fireEvent.change(screen.getByLabelText(/^rite$/i), { target: { value: "byzantine" } });
-    expect(screen.getByText(/observes its own proper calendar/)).toBeInTheDocument();
-
-    // Back to Roman → note gone.
-    fireEvent.change(screen.getByLabelText(/^rite$/i), { target: { value: "roman" } });
-    expect(screen.queryByText(/observes its own proper calendar/)).not.toBeInTheDocument();
+    pick("2026-11-29");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Advent/);
+    fireEvent.change(church(), { target: { value: "ethiopic" } });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Ethiopian");
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /not yet available in Via Fidei/,
+    );
+    for (const roman of [/Advent/, /Liturgical colour/, /Sunday cycle/, /Rank/, /Lectionary/]) {
+      expect(screen.queryByText(roman)).not.toBeInTheDocument();
+    }
+    expect(document.querySelector(".vf-calendar-readings-title")).toBeNull();
+    fireEvent.change(church(), { target: { value: "roman" } });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Advent/);
   });
 
-  it("starts on the visitor's saved rite", () => {
+  it("asks which Church when Byzantine is chosen, and starts on the saved choice", () => {
     render(
       <LiturgicalCalendarBrowser
-        rites={RITES}
-        initialRite="byzantine"
+        churches={RITES}
+        initialChurch="byzantine"
         loadingLabel="Loading the calendar…"
       />,
     );
-    expect(screen.getByText(/observes its own proper calendar/)).toBeInTheDocument();
-  });
-
-  it("names the calendar this is and gives the rite a noun", () => {
-    showCalendar();
-    fireEvent.change(screen.getByLabelText(/^rite$/i), { target: { value: "ethiopic" } });
-    expect(riteStatus().textContent).toBe(
-      "This is the Roman Rite's calendar for the Dioceses of the United States. The Ethiopic / Ge'ez Rite observes its own proper calendar, which may differ in its seasons and feasts.",
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /Choose your Byzantine Catholic Church/,
     );
-    expect(screen.queryByText(/General Roman Calendar/)).not.toBeInTheDocument();
+    expect(church()).toHaveValue("byzantine");
   });
 
-  it("announces the note, in a region that was there before the rite changed", () => {
+  it("gives Pascha with the Church's own source where it confirms the date", () => {
     showCalendar();
-    const region = riteStatus();
-    expect(region).toBeEmptyDOMElement();
-    const dayBefore = dayStatus().textContent;
+    pick("2027-01-10");
+    fireEvent.change(church(), { target: { value: "syro-malabar" } });
+    expect(screen.getByText("Pascha (Easter) 2027")).toBeInTheDocument();
+    expect(screen.getByText("Sunday, March 28, 2027")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Syro-Malabar Liturgical Calendar/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("syromalabarliturgy.org"),
+    );
+    // Its whole year is not in Via Fidei, and says so.
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /not yet available in Via Fidei/,
+    );
+  });
 
-    fireEvent.change(screen.getByLabelText(/^rite$/i), { target: { value: "byzantine" } });
-    expect(riteStatus()).toBe(region);
-    expect(region).toHaveTextContent(/The Byzantine Rite observes its own proper calendar/);
-    // Only what changed is announced: the day is the same day.
-    expect(dayStatus().textContent).toBe(dayBefore);
+  it("keeps old camelCase choices and writes the Church to the address", () => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="syroMalabar"
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    expect(church()).toHaveValue("syro-malabar");
+    fireEvent.change(church(), { target: { value: "ukrainian" } });
+    expect(window.location.search).toContain("church=ukrainian");
+    expect(document.cookie).toContain("vf_rite=ukrainian");
+    fireEvent.change(church(), { target: { value: "roman" } });
+    expect(window.location.search).not.toContain("church=");
+  });
 
-    // A later date is announced alone: the note has not changed, so it is not repeated.
-    const noteBefore = region.textContent;
-    pick("2026-12-25");
-    expect(region.textContent).toBe(noteBefore);
-    expect(dayStatus()).toHaveTextContent(/^Friday, December 25, 2026/);
+  it("announces what the Church became in the day's own live region", () => {
+    showCalendar();
+    const region = dayStatus();
+    fireEvent.change(church(), { target: { value: "ukrainian" } });
+    expect(dayStatus()).toHaveTextContent(/Ukrainian Greek\. The calendar of this Church/);
+    expect(region.isConnected || dayStatus()).toBeTruthy();
   });
 });

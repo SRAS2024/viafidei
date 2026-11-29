@@ -13,9 +13,9 @@ describe("RitePicker", () => {
     render(
       <RitePicker
         initialRite="ROMAN"
-        options={[
-          { value: "ROMAN", label: "Roman" },
-          { value: "BYZANTINE", label: "Byzantine" },
+        groups={[
+          { label: "Latin Church", options: [{ value: "ROMAN", label: "Roman" }] },
+          { label: "Byzantine tradition", options: [{ value: "BYZANTINE", label: "Byzantine" }] },
         ]}
         label="Rite"
         savedLabel="Saved"

@@ -136,10 +136,7 @@ export function resolveCalendar(params: CalendarParams, locale: Locale): Resolve
 
 /** Pascha (Easter) of the date's year, where the Church's own source confirms it. */
 export function paschaFor(calendar: ResolvedCalendar, date: Date) {
-  return paschaOf(
-    resolveCalendarSpec(calendar.church, calendar.country),
-    date.getUTCFullYear(),
-  );
+  return paschaOf(resolveCalendarSpec(calendar.church, calendar.country), date.getUTCFullYear());
 }
 
 /** Today's civil date in an IANA time zone ("2026-11-28"). */
