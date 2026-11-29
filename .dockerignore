@@ -43,3 +43,7 @@ voice-engine
 # Railway's settings (.railway/railway.ts) are applied with the Railway CLI;
 # no build reads them.
 .railway
+
+# The iOS + Android apps (Expo) live in mobile/ with their own package.json and
+# node_modules; the website image never needs them.
+mobile

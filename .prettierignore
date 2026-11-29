@@ -34,3 +34,6 @@ ios/build-signed
 # The voice engine is its own Python project; its JSON (voice designs, the registry,
 # test fixtures) is written by its own tools.
 voice-engine/
+
+# The iOS + Android apps (Expo): their own package, formatter and lint config.
+mobile/

@@ -40,8 +40,8 @@ export default defineConfig({
       ? ["tests/**/*.test.ts", "tests/**/*.test.tsx"]
       : ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
     exclude: runIntegration
-      ? ["**/node_modules/**", "**/dist/**"]
-      : ["**/node_modules/**", "**/dist/**", "tests/integration/**"],
+      ? ["**/node_modules/**", "**/dist/**", "mobile/**"]
+      : ["**/node_modules/**", "**/dist/**", "mobile/**", "tests/integration/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
