@@ -8,11 +8,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
 import { followSlugAlias } from "@/lib/data/slug-aliases";
+import { parishDisplayName } from "@/lib/content-shared/parish";
 import { PRAYER_LANGUAGE_CHOICES } from "@/lib/content-shared/prayer-language-choices";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { RATES } from "@/lib/pray-along/rate";
 
 import { V1Error } from "./http";
+import { parishWithdrawalReason } from "./items";
 import { presentParishSummaries, type ApiParishSummary } from "./present/parish";
 import { presentSummaries, type ApiSummary } from "./present/summary";
 
@@ -70,11 +72,18 @@ export interface ApiSettings {
   audioVoice: "female" | "male";
   audioRate: number;
   myParish: ApiParishSummary | null;
+  /**
+   * The member's parish when it is no longer listed (withdrawn on official evidence, or
+   * unpublished) and no parish took its place: the app says "Your parish, <name>, is no
+   * longer listed" and asks them to choose again, instead of forgetting it silently.
+   */
+  myParishWithdrawn: { id: string; name: string; reason: string | null } | null;
 }
 
 export async function settingsFor(user: User, locale: Locale): Promise<ApiSettings> {
   const profile = await getProfileForUser(user.id).catch(() => null);
   let myParish: ApiParishSummary | null = null;
+  let myParishWithdrawn: ApiSettings["myParishWithdrawn"] = null;
   if (profile?.myParishId) {
     let row = await prisma.publishedContent.findFirst({
       where: { id: profile.myParishId, contentType: "PARISH", isPublished: true },
@@ -98,6 +107,18 @@ export async function settingsFor(user: User, locale: Locale): Promise<ApiSettin
     }
     if (row) {
       [myParish] = (await summariesFor([row], locale)) as ApiParishSummary[];
+    } else {
+      const gone = await prisma.publishedContent
+        .findUnique({ where: { id: profile.myParishId }, select: { id: true, title: true } })
+        .catch(() => null);
+      if (gone) {
+        const { reason } = await parishWithdrawalReason(gone.id);
+        myParishWithdrawn = {
+          id: gone.id,
+          name: parishDisplayName(gone.title),
+          reason: reason ?? null,
+        };
+      }
     }
   }
   const theme = (THEMES as readonly string[]).includes(profile?.theme ?? "")
@@ -110,6 +131,7 @@ export async function settingsFor(user: User, locale: Locale): Promise<ApiSettin
     audioVoice: profile?.audioVoice === "male" ? "male" : "female",
     audioRate: profile?.audioRate ?? 1,
     myParish,
+    myParishWithdrawn,
   };
 }
 

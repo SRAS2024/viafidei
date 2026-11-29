@@ -45,6 +45,18 @@ async function loadRow(where: Prisma.PublishedContentWhereInput): Promise<Row | 
   return prisma.publishedContent.findFirst({ where, select: ROW_SELECT });
 }
 
+/**
+ * Why a parish was withdrawn, when it was on official evidence (ParishRemoval): "closed",
+ * "not_in_communion", "not_catholic" or "duplicate". A code only — the evidence and its
+ * source stay internal. An app tells a member whose parish it was, rather than dropping it.
+ */
+export async function parishWithdrawalReason(contentId: string): Promise<{ reason?: string }> {
+  const removal = await prisma.parishRemoval
+    .findUnique({ where: { contentId }, select: { reason: true, restoredAt: true } })
+    .catch(() => null);
+  return removal && !removal.restoredAt ? { reason: removal.reason } : {};
+}
+
 /** The published item, or the refusal (404 / 410) an app can act on. */
 async function resolve(
   row: Row | null,
@@ -55,6 +67,7 @@ async function resolve(
     throw new V1Error("withdrawn", "This item was withdrawn.", {
       id: row.id,
       type: apiTypeOf(row.contentType),
+      ...(String(row.contentType) === "PARISH" ? await parishWithdrawalReason(row.id) : {}),
     });
   }
   const item = await getPublishedBySlug(row.contentType, row.slug);

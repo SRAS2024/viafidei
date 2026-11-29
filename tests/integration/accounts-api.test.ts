@@ -488,6 +488,45 @@ describe("the apps' account API (real DB)", () => {
     expect(profile?.myParishId).toBe(kept.id);
   });
 
+  it("tells a member their parish is no longer listed, with the reason, after a withdrawal", async () => {
+    const parish = await seedItem("PARISH", `${PREFIX}-st-pius-chapel`);
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: parish.id } },
+      }),
+    );
+    // Withdrawn on official evidence (as migration 0161 does): a ParishRemoval row, then unpublished.
+    await prisma.parishRemoval.create({
+      data: {
+        contentId: parish.id,
+        slug: parish.slug,
+        title: parish.title,
+        reason: "not_in_communion",
+        evidenceUrl: "https://example.org/",
+        backup: {},
+        removedBy: "test",
+      },
+    });
+    await prisma.publishedContent.update({
+      where: { id: parish.id },
+      data: { isPublished: false },
+    });
+    const settings = await (
+      await settingsGet(call("/api/v1/me/settings", { token: access }))
+    ).json();
+    expect(settings.myParish).toBeNull();
+    expect(settings.myParishWithdrawn).toMatchObject({ id: parish.id, reason: "not_in_communion" });
+    const gone = await byIdGet(call(`/api/v1/items/by-id/${parish.id}`), params({ id: parish.id }));
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error).toMatchObject({
+      code: "withdrawn",
+      reason: "not_in_communion",
+    });
+    await prisma.parishRemoval.delete({ where: { contentId: parish.id } });
+  });
+
   it("keeps a member's parish and old links through a chain of merges (A→B, then B→C)", async () => {
     const a = await seedItem("PARISH", `${PREFIX}-st-anne-a`);
     const b = await seedItem("PARISH", `${PREFIX}-st-anne-b`);
