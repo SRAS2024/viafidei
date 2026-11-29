@@ -1,0 +1,237 @@
+/**
+ * Which calendar answers a Church and region, and how much of it Via Fidei has verified.
+ *
+ * The rule (owner, 2026-11-28): never Roman data under another Church's name. A Church
+ * and region shows only the levels listed here, each checked against that Church's own
+ * official source; everything else is said plainly to be not yet in Via Fidei.
+ *
+ * Levels:
+ * - "day": the whole liturgical day (celebration, season, rank, colour, cycles).
+ *   Only the Latin Church has it today, from the engine in liturgical-calendar.ts.
+ * - "readings": the day's Mass readings (Latin: the Lectionary tables).
+ * - "paschal": the date of Pascha (Easter) by the Church's own Paschalion, for the
+ *   years its official source confirms.
+ *
+ * Pure data, no imports beyond the calendar folder.
+ */
+import { type ChurchChoice, type ChurchId } from "./churches";
+import { paschaFor, type Paschalion } from "./paschalion";
+
+export type CalendarLevel = "day" | "readings" | "paschal";
+
+export interface CalendarSource {
+  publisher: string;
+  title: string;
+  url: string;
+}
+
+/**
+ * Countries where the Catholic Church keeps Holy Week and Easter, in some or all places,
+ * on the Orthodox date even though it otherwise uses the Gregorian Easter: Greece,
+ * Cyprus, Egypt, Ethiopia, Eritrea, Jordan, the Ramallah region and Northern Palestine,
+ * Antakya; and, from 2015, the Eastern Catholic Churches in the Holy Land. Sources:
+ * B. J. Groen, "Calendrical Labyrinth and Paschal Envisioning" (Graz/Pro Oriente, 2021);
+ * Agenzia Fides, 10 April 2015; the Syriac Catholic Eparchy of Cairo, 2 May 2021
+ * (syr-cath.org/news/printn/3935). Until each place's own rule is modelled and checked,
+ * no Gregorian-Easter calendar is answered for them.
+ */
+export const ORTHODOX_EASTER_COUNTRIES: ReadonlySet<string> = new Set([
+  "GR",
+  "CY",
+  "EG",
+  "ET",
+  "ER",
+  "JO",
+  "PS",
+  "IL",
+  "TR",
+]);
+
+export const SOURCES = {
+  usccb: {
+    publisher: "United States Conference of Catholic Bishops, Secretariat of Divine Worship",
+    title: "Liturgical Calendar for the Dioceses of the United States of America",
+    url: "https://www.usccb.org/resources/liturgical-calendar-dioceses-united-states-america",
+  },
+  ugccCalendarReform: {
+    publisher: "Ukrainian Greek Catholic Church",
+    title:
+      "Historical decision: the UGCC in Ukraine switches to a new calendar (6 February 2023; the Paschalia are kept)",
+    url: "https://ugcc.ua/en/data/historical-decision-the-ugcc-in-ukraine-switches-to-a-new-calendar-232/",
+  },
+  mciPittsburgh: {
+    publisher: "Metropolitan Cantor Institute, Byzantine Catholic Archeparchy of Pittsburgh",
+    title: "Liturgical Calendar for the Year of Grace 2026",
+    url: "https://mci.archpitt.org/LiturgicalCalendar.html",
+  },
+  syroMalabar: {
+    publisher: "Commission for Liturgy, Syro-Malabar Major Archiepiscopal Curia, Mount St. Thomas",
+    title: "Syro-Malabar Liturgical Calendar (Second Set) 2025-2026",
+    url: "https://www.syromalabarliturgy.org/assets/uploads/pdfs/beef9-2025-2026-panchangam-english-pdf-text-.pdf",
+  },
+  syroMalankara: {
+    publisher: "Synodal Commission for Liturgy, Syro-Malankara Major Archiepiscopal Curia",
+    title: "The Syro-Malankara Catholic Church: The Sacred Lectionary 2025-2026",
+    url: "https://malankaracatholicchurch.in//admin/about/Panchangam_2025-26_English.pdf",
+  },
+} satisfies Record<string, CalendarSource>;
+
+interface PaschalRule {
+  paschalion: Paschalion;
+  /** The civil years the source confirms (inclusive). */
+  from: number;
+  to: number;
+  source: CalendarSource;
+  /** Countries the rule is confirmed for; null = the whole Church, except ORTHODOX_EASTER_COUNTRIES. */
+  countries: readonly string[] | null;
+}
+
+/**
+ * Pascha dates confirmed by a Church's own official source:
+ * - Ukrainian Greek Catholic Church in Ukraine: Julian Paschalion kept by the Synod's
+ *   decision of 1-2 February 2023 (fixed feasts moved to the new style on 1 Sept 2023).
+ * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): Pascha 5 April 2026.
+ * - Syro-Malabar Church: the printed table of Easter 2026-2030 (all Gregorian).
+ * - Syro-Malankara Catholic Church: the Great Lent 15 February - 5 April 2026.
+ */
+const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
+  ukrainian: {
+    paschalion: "julian",
+    from: 2023,
+    to: 2030,
+    source: SOURCES.ugccCalendarReform,
+    countries: ["UA"],
+  },
+  ruthenian: {
+    paschalion: "gregorian",
+    from: 2026,
+    to: 2026,
+    source: SOURCES.mciPittsburgh,
+    countries: ["US"],
+  },
+  "syro-malabar": {
+    paschalion: "gregorian",
+    from: 2026,
+    to: 2030,
+    source: SOURCES.syroMalabar,
+    countries: null,
+  },
+  "syro-malankara": {
+    paschalion: "gregorian",
+    from: 2026,
+    to: 2026,
+    source: SOURCES.syroMalankara,
+    countries: null,
+  },
+};
+
+/** The official calendar a "not yet in Via Fidei" answer points to, where one is online. */
+const OFFICIAL_CALENDARS: Partial<Record<ChurchId, { source: CalendarSource; countries: readonly string[] | null }>> = {
+  ruthenian: { source: SOURCES.mciPittsburgh, countries: ["US"] },
+  "syro-malabar": { source: SOURCES.syroMalabar, countries: null },
+  "syro-malankara": { source: SOURCES.syroMalankara, countries: null },
+};
+
+export type UnavailableReason =
+  /** "byzantine" is a family: the person is asked which Church. */
+  | "choose-church"
+  /** The Catholic Church there keeps Easter on the Orthodox date in some or all places. */
+  | "orthodox-easter-region"
+  /** This Church's calendar is not yet in Via Fidei. */
+  | "not-yet";
+
+export interface CalendarResolution {
+  church: ChurchChoice;
+  country: string | null;
+  /** The Roman engine calendar that answers the whole day, or null. */
+  engine: "roman-us" | "roman-general" | null;
+  levels: CalendarLevel[];
+  reason: UnavailableReason | null;
+  /** The Church's own official calendar, when the answer is incomplete and one is online. */
+  officialCalendar: CalendarSource | null;
+  /** Where the paschal level comes from (null without it). */
+  paschalSource: CalendarSource | null;
+}
+
+function appliesTo(countries: readonly string[] | null, country: string | null): boolean {
+  if (countries) return country !== null && countries.includes(country);
+  return country === null || !ORTHODOX_EASTER_COUNTRIES.has(country);
+}
+
+/** Resolve a Church (any stored spelling already normalized) and an ISO country code. */
+export function resolveCalendarSpec(
+  church: ChurchChoice,
+  country: string | null,
+): CalendarResolution {
+  const cc = country ? country.toUpperCase() : null;
+  const base = { church, country: cc, officialCalendar: null, paschalSource: null };
+
+  if (church === "byzantine") {
+    return { ...base, engine: null, levels: [], reason: "choose-church" };
+  }
+
+  if (church === "roman") {
+    if (cc && ORTHODOX_EASTER_COUNTRIES.has(cc)) {
+      return { ...base, engine: null, levels: [], reason: "orthodox-easter-region" };
+    }
+    if (!cc || cc === "US") {
+      return {
+        ...base,
+        country: "US",
+        engine: "roman-us",
+        levels: ["day", "readings", "paschal"],
+        reason: null,
+        officialCalendar: null,
+        paschalSource: SOURCES.usccb,
+      };
+    }
+    return {
+      ...base,
+      engine: "roman-general",
+      levels: ["day", "readings", "paschal"],
+      reason: null,
+      paschalSource: null,
+    };
+  }
+
+  const rule = PASCHAL_RULES[church];
+  const paschal = rule && appliesTo(rule.countries, cc);
+  const official = OFFICIAL_CALENDARS[church];
+  return {
+    ...base,
+    engine: null,
+    levels: paschal ? ["paschal"] : [],
+    reason: "not-yet",
+    officialCalendar: official && appliesTo(official.countries, cc) ? official.source : null,
+    paschalSource: paschal ? rule.source : null,
+  };
+}
+
+export interface PaschalAnswer {
+  /** "2026-04-12" */
+  date: string;
+  paschalion: Paschalion;
+  source: CalendarSource | null;
+}
+
+/**
+ * Pascha (Easter) of a civil year for a resolved calendar, or null when that year is not
+ * confirmed by the Church's source (or the calendar has no paschal level).
+ */
+export function paschaOf(resolution: CalendarResolution, year: number): PaschalAnswer | null {
+  if (!resolution.levels.includes("paschal")) return null;
+  if (resolution.church === "roman") {
+    return {
+      date: paschaFor(year, "gregorian").toISOString().slice(0, 10),
+      paschalion: "gregorian",
+      source: resolution.paschalSource,
+    };
+  }
+  const rule = PASCHAL_RULES[resolution.church as ChurchId];
+  if (!rule || year < rule.from || year > rule.to) return null;
+  return {
+    date: paschaFor(year, rule.paschalion).toISOString().slice(0, 10),
+    paschalion: rule.paschalion,
+    source: rule.source,
+  };
+}
