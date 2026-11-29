@@ -17,6 +17,28 @@ const raw = readFileSync(
 );
 const sql = raw.replace(/^--[^\n]*$/gm, "");
 
+describe("migration 0128_blessed_jean_baptiste_fouque", () => {
+  const raw0128 = readFileSync(
+    join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "0128_blessed_jean_baptiste_fouque",
+      "migration.sql",
+    ),
+    "utf8",
+  );
+  const sql0128 = raw0128.replace(/^--[^\n]*$/gm, "");
+  it("names him Blessed only while the old title is there, and the worker agrees", () => {
+    expect(raw0128.startsWith("-- @idempotent-recoverable")).toBe(true);
+    expect(sql0128).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
+    expect(sql0128).toContain(`SET "title" = 'Blessed Jean-Baptiste Fouque'`);
+    expect(sql0128).toContain(`AND content."title" = 'Venerable Jean-Baptiste Fouque'`);
+    expect(sql0128).toContain(`'canonizationStatus', 'beatified'::text`);
+    expect(STAGE_CORRECTIONS.get("Q3164090")).toBe("beatified");
+  });
+});
+
 describe(`migration ${NAME}`, () => {
   it("is recoverable and only updates", () => {
     expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);

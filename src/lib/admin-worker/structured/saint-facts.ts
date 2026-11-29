@@ -419,6 +419,10 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // Málaga on 20 October 2018, both under Pope Francis (causesanti.va). He was live as
   // "Venerable" (migration 0126).
   ["Q28740754", "beatified"],
+  // Jean-Baptiste Fouque, priest of Marseille: declared Venerable on 21 December 2016 and
+  // beatified at Marseille on 30 September 2018 under Pope Francis (causesanti.va). He was
+  // live as "Venerable" (migration 0128).
+  ["Q3164090", "beatified"],
 ]);
 
 /**
