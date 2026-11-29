@@ -173,11 +173,24 @@ One screen, one button. English wording below; each locale shows its translation
 
 - Languages: the 12 site locales (en, es, fr, it, de, pt, pl, la, tl, vi, ko, zh).
 - Legal text is never machine-translated with the site's OPUS-MT engine (and Korean has no model).
-  Translate with a professional legal translator, or at least a careful human-reviewed translation;
-  until a locale has a reviewed translation, that locale shows the English Agreement with the screen
-  chrome and the "English governs" line in the locale's language.
-- Latin: show the English Agreement with Latin chrome (a Latin legal translation would not help
-  anyone understand their rights).
+- Built (2026-11-28): every site locale has its own text, `docs/legal/via-fidei-agreement.<locale>.md`
+  (es fr it de pt pl la tl vi ko zh; zh is Simplified), drafted as a careful legal translation of the
+  English with the same numbered parts and sections, product and company names unchanged, and a bold
+  first paragraph saying the English version governs (section 26). Part headings use the language's
+  own word ("Parte 1.", "제1부.", "第1部分."); anchors stay `terms-of-use` / `privacy-policy` /
+  `giving` / `section-N` in every language. The effective date prints in the text's language.
+  `tests/legal/agreement-parity.test.ts` holds each one to the English: same parts and section
+  numbers, same paragraph/list/table shape per section (list item counts, table size), same links and
+  email addresses, every digit-figure the English gives, cookie names, the version tokens once, and
+  the governing-English paragraph first.
+- Gate before publishing: a fluent human (ideally a lawyer in that jurisdiction) reviews each
+  translation. These were not reviewed by a person. To fall back to English for a locale, delete its
+  `.md` and rerun `scripts/legal/build-agreement-text.mjs`; the pages and API then show English with
+  the "shown in English" line, as before.
+- Pages: /agreement, /agreement/{version} and /privacy show the reader's own text; `?text=en` shows the
+  governing English, and each view links to the other (`agreement.readEnglish`,
+  `agreement.readTranslation`). `GET /api/v1/agreement?locale=` returns that locale's `body`,
+  `shownSha256` and outline, with `sha256` always the English one that an acceptance must name.
 - Each translation is its own `LegalDocumentVersion` row with its own hash and `englishSha256`
   pointing at the English text it translates. A translation never changes without a new version.
 - The acceptance records `shownLocale` and `shownSha256`, so the record shows exactly which words the
