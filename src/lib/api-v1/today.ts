@@ -25,6 +25,15 @@ import { prayerOfTheDay } from "@/lib/data/prayer-of-the-day";
 import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
+import { CHURCH_IDS } from "@/lib/content-shared/calendar/churches";
+import {
+  paschaOf,
+  resolveCalendarSpec,
+  type CalendarLevel,
+  type CalendarSource,
+  type UnavailableReason,
+} from "@/lib/content-shared/calendar/registry";
+
 import { V1Error } from "./http";
 import { presentSummaries } from "./present/summary";
 import { absoluteUrl } from "./types";
@@ -33,33 +42,7 @@ import { absoluteUrl } from "./types";
  * The Churches an app may name (the Rite menu's twelve, in the API's spelling, and the
  * other Churches sui iuris). Only "roman" is computed today.
  */
-export const CHURCHES = [
-  "roman",
-  "byzantine",
-  "maronite",
-  "chaldean",
-  "coptic",
-  "syro-malabar",
-  "syro-malankara",
-  "armenian",
-  "ethiopic",
-  "eritrean",
-  "melkite",
-  "ukrainian",
-  "ruthenian",
-  "romanian",
-  "greek",
-  "italo-albanian",
-  "hungarian",
-  "slovak",
-  "bulgarian",
-  "croatian-serbian",
-  "macedonian",
-  "albanian",
-  "belarusian",
-  "russian",
-  "syriac",
-] as const;
+export const CHURCHES = CHURCH_IDS;
 
 export type Church = (typeof CHURCHES)[number];
 
@@ -84,36 +67,56 @@ export interface ResolvedCalendar {
   country: string | null;
   diocese: string | null;
   dioceseApplied: boolean;
+  /** True when the whole liturgical day is answered. */
   available: boolean;
   id: LiturgicalCalendarId | null;
   name: string | null;
   note: string | null;
   message: string | null;
+  /** What has been verified for this Church and region ("day", "readings", "paschal"). */
+  levels: CalendarLevel[];
+  /** Why the day is not answered: "choose-church", "orthodox-easter-region", "not-yet". */
+  reason: UnavailableReason | null;
+  /** The Church's own official calendar, when the answer is incomplete and one is online. */
+  officialCalendar: CalendarSource | null;
 }
 
-/** Which calendar answers these parameters, or none (never a stand-in). */
+const REASON_MESSAGE: Record<UnavailableReason, string> = {
+  "choose-church": "api.calendar.chooseChurch",
+  "orthodox-easter-region": "api.calendar.orthodoxEasterRegion",
+  "not-yet": "api.calendar.notYetAvailable",
+};
+
+/**
+ * Which calendar answers these parameters, or none (never a stand-in). The decision is
+ * the calendar registry's (src/lib/content-shared/calendar/registry.ts): only the Latin
+ * Church answers a whole day; another Church answers only what its own source confirms.
+ */
 export function resolveCalendar(params: CalendarParams, locale: Locale): ResolvedCalendar {
   const t = createTranslator(locale);
+  const spec = resolveCalendarSpec(params.church, params.country);
   const base = {
     church: params.church,
-    country: params.country,
+    country: spec.country,
     diocese: params.diocese,
     dioceseApplied: false,
+    levels: spec.levels,
+    reason: spec.reason,
+    officialCalendar: spec.officialCalendar,
   };
-  if (params.church !== "roman") {
+  if (!spec.engine) {
     return {
       ...base,
       available: false,
       id: null,
       name: null,
       note: null,
-      message: t("api.calendar.notYetAvailable"),
+      message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
-  if (!params.country || params.country === "US") {
+  if (spec.engine === "roman-us") {
     return {
       ...base,
-      country: "US",
       available: true,
       id: "roman-us",
       name: t("api.calendar.name.romanUs"),
@@ -129,6 +132,14 @@ export function resolveCalendar(params: CalendarParams, locale: Locale): Resolve
     note: t("api.calendar.generalRomanNote"),
     message: null,
   };
+}
+
+/** Pascha (Easter) of the date's year, where the Church's own source confirms it. */
+export function paschaFor(calendar: ResolvedCalendar, date: Date) {
+  return paschaOf(
+    resolveCalendarSpec(calendar.church, calendar.country),
+    date.getUTCFullYear(),
+  );
 }
 
 /** Today's civil date in an IANA time zone ("2026-11-28"). */
@@ -241,6 +252,7 @@ export async function todayFeed(date: Date, params: CalendarParams, locale: Loca
   return {
     date: iso,
     calendar,
+    pascha: paschaFor(calendar, date),
     day,
     readings,
     saints: saintRows,

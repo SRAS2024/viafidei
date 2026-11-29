@@ -475,7 +475,7 @@ describe("today and readings", () => {
     const body = await res.json();
     expect(body.calendar).toMatchObject({ church: "byzantine", available: false, id: null });
     expect(body.calendar.message).toBe(
-      "El calendario de esta Iglesia aún no está disponible en Via Fidei.",
+      "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
     );
     expect(body.day).toBeNull();
     expect(body.readings).toBeNull();
@@ -487,6 +487,37 @@ describe("today and readings", () => {
     const body = await (await todayGet(req("/api/v1/today?date=2026-11-28&country=ph"))).json();
     expect(body.calendar).toMatchObject({ id: "roman-general", country: "PH" });
     expect(body.calendar.note).toContain("General Roman Calendar");
+  });
+
+  it("answers no day where the Catholic Church keeps the Orthodox Easter date", async () => {
+    const body = await (await todayGet(req("/api/v1/today?date=2026-04-05&country=gr"))).json();
+    expect(body.calendar).toMatchObject({
+      church: "roman",
+      country: "GR",
+      available: false,
+      id: null,
+      reason: "orthodox-easter-region",
+    });
+    expect(body.day).toBeNull();
+    expect(body.readings).toBeNull();
+    expect(body.saints).toEqual([]);
+  });
+
+  it("gives another Church only the Pascha its own source confirms", async () => {
+    const ua = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA"))
+    ).json();
+    expect(ua.calendar).toMatchObject({ available: false, levels: ["paschal"], reason: "not-yet" });
+    expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
+    expect(ua.pascha.source.url).toContain("ugcc.ua");
+    expect(ua.day).toBeNull();
+    const byz = await (await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))).json();
+    expect(byz.calendar.reason).toBe("choose-church");
+    expect(byz.pascha).toBeNull();
+    const ruth = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ruthenian&country=US"))
+    ).json();
+    expect(ruth.calendar.officialCalendar.url).toBe("https://mci.archpitt.org/LiturgicalCalendar.html");
   });
 
   it("refuses an unknown Church, a bad date and a bad time zone", async () => {
