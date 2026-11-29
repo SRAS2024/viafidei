@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
 import { useTheme } from "@/theme";
@@ -30,6 +30,8 @@ export function ListRow({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  // With large text a value moves under the title instead of squeezing it off the row.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
   const content = (
     <>
@@ -42,8 +44,13 @@ export function ListRow({
             {detail}
           </Text>
         ) : null}
+        {value && stacked ? (
+          <Text variant="meta" tone="faint">
+            {value}
+          </Text>
+        ) : null}
       </View>
-      {value ? (
+      {value && !stacked ? (
         <Text
           variant="meta"
           tone="faint"
@@ -52,6 +59,7 @@ export function ListRow({
           {value}
         </Text>
       ) : null}
+
       {role === "radio" && selected ? (
         <Text
           variant="meta"

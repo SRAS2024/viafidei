@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
@@ -20,14 +20,15 @@ export function SegmentedControl<K extends string>({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
+  // With large text the choices stack (full width each) so no word is ever broken.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   return (
     <View
       testID={testID}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
+        flexDirection: stacked ? "column" : "row",
         borderWidth: 1,
         borderColor: colors.ruleControl,
         borderRadius: radius.control,
@@ -47,14 +48,19 @@ export function SegmentedControl<K extends string>({
             onPress={() => onChange(o.key)}
             style={({ pressed }) => ({
               flexGrow: 1,
-              flexBasis: 96,
+              flexBasis: stacked ? "auto" : 0,
               minHeight: minTarget,
               justifyContent: "center",
               alignItems: "center",
               paddingHorizontal: space.close,
               paddingVertical: space.tight,
-              borderLeftWidth: i === 0 ? 0 : 1,
-              borderLeftColor: colors.ruleControl,
+              borderLeftWidth: !stacked && i > 0 ? 1 : 0,
+              borderTopWidth: stacked && i > 0 ? 1 : 0,
+              borderColor: colors.ruleControl,
+              // Dark theme: the website's light edge around a blue fill (#4A6FC4 alone is 2.8:1).
+              ...(selected && colors.accentEdge
+                ? { borderWidth: 2, borderColor: colors.accentEdge }
+                : null),
               backgroundColor: selected
                 ? colors.accent
                 : pressed
