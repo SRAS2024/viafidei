@@ -1,0 +1,626 @@
+{
+  "source": {
+    "key": "us-diocese-gaylord",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Gaylord",
+    "kind": "diocese",
+    "listUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+    "termsUrl": "https://www.dioceseofgaylord.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-parish map page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 70
+  },
+  "rows": [
+    {
+      "id": "cmvwmrqzr1l4uirm6gy2f7zge",
+      "slug": "saint-dominic-church-posen",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "9269 County Road 441",
+        "postalCode": "49776"
+      },
+      "set": {
+        "address": "9269 County Road 441",
+        "postalCode": "49776",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 766-2660",
+        "website": "https://posencatholics.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "441 9269 county rd 49776 mi",
+      "subtitle": "Parish · Posen, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:24"
+    },
+    {
+      "id": "cmvwpqj9udi6zirm6q33gwm9n",
+      "slug": "saint-joseph-catholic-church-east-jordan",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2nd Street",
+        "postalCode": "49727"
+      },
+      "set": {
+        "address": "207 Nichols",
+        "postalCode": "49727",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 536-2934",
+        "website": "https://www.stjosepheastjordan.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "207 nichols 49727 michigan",
+      "subtitle": "Parish · East Jordan, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:4"
+    },
+    {
+      "id": "cmvwpm2d4d037irm6cyyqw4rl",
+      "slug": "saint-mary-cathedral-gaylord",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "606 North Ohio Avenue",
+        "postalCode": "49735"
+      },
+      "set": {
+        "address": "606 N Ohio Ave",
+        "postalCode": "49735",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 732-5448",
+        "website": "http://www.stmarycathedral.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "606 ave n ohio 49735 mi",
+      "subtitle": "Cathedral · Gaylord, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:7"
+    },
+    {
+      "id": "cmvwlwfet0vichsv0n73ldkbv",
+      "slug": "saint-aloysius-catholic-church-fife-lake-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Merritt Street",
+        "postalCode": null
+      },
+      "set": {
+        "address": "403 E. Merritt St.",
+        "postalCode": "49633",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 258-5021",
+        "website": "https://www.maryaloysius.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "403 e merritt st 49633 michigan",
+      "subtitle": "Parish · Fife Lake Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:11"
+    },
+    {
+      "id": "cmvwpbydhbvh9irm6tl1rlygr",
+      "slug": "saint-augustine-church-boyne-falls",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "2347 Grove Street",
+        "postalCode": "49713"
+      },
+      "set": {
+        "address": "2347 Grove St",
+        "postalCode": "49713",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 582-7718",
+        "website": "http://www.jamcc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2347 grove st 49713 mi",
+      "subtitle": "Parish · Boyne Falls, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:17"
+    },
+    {
+      "id": "cmvwmso1b1owvirm6gyf9m7l2",
+      "slug": "saint-augustine-church-hillman",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "24138 Veterans Memorial Highway",
+        "postalCode": "49746"
+      },
+      "set": {
+        "address": "24138 Veterans Memorial Hwy",
+        "postalCode": "49746",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 742-4542",
+        "website": "https://restfulhearts.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "24138 hwy memorial veterans 49746 mi",
+      "subtitle": "Parish · Hillman, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:21"
+    },
+    {
+      "id": "cmvwozyo0ajq8irm6z95kkhch",
+      "slug": "saint-paul-catholic-church-onaway",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "20811 Washington Street",
+        "postalCode": "49765"
+      },
+      "set": {
+        "address": "3856 Oak St.",
+        "postalCode": "49765",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 500-6053",
+        "website": "http://www.stpaul-onaway.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3856 oak st 49765 mi",
+      "subtitle": "Parish · Onaway, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:25"
+    },
+    {
+      "id": "cmvwmuy011y7birm6sz57q7af",
+      "slug": "saint-catherine-church-ossineke",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "2188 West Nicholson Hill Road",
+        "postalCode": "49766"
+      },
+      "set": {
+        "address": "2188 W Nicholson Hill",
+        "postalCode": "49766",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 471-5121",
+        "website": "http://www.resurrectionacgr.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2188 hill nicholson w 49766 mi",
+      "subtitle": "Parish · Ossineke, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:26"
+    },
+    {
+      "id": "cmvwmv6451z4yirm69cjlflkn",
+      "slug": "saint-casimir-catholic-church-posen",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "10075 M-65",
+        "postalCode": "49776"
+      },
+      "set": {
+        "address": "10075 M-65 N",
+        "postalCode": "49776",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 766-2660",
+        "website": "https://posencatholics.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10075 65 m n 49776 mi",
+      "subtitle": "Parish · Posen, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:28"
+    },
+    {
+      "id": "cmvwpoengd9hoirm6cm5i5fs8",
+      "slug": "saint-mary-and-saint-charles-catholic-church-cheboygan",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "120 North D Street",
+        "postalCode": "49721"
+      },
+      "set": {
+        "address": "120 North \"D\" Street",
+        "postalCode": "49721",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 627-2105",
+        "website": "http://www.cprparishes.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "120 d n st 49721 mi",
+      "subtitle": "Parish · Cheboygan, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:35"
+    },
+    {
+      "id": "cmvwphuzhcj60irm6x7g542n6",
+      "slug": "saint-anthony-of-padua-catholic-church-mackinaw-city",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "600 West Central Avenue",
+        "postalCode": "49701"
+      },
+      "set": {
+        "address": "600 W. Central Ave.",
+        "postalCode": "49701",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 436-5561"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "600 ave central w 49701 mi",
+      "subtitle": "Parish · Mackinaw City, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:41"
+    },
+    {
+      "id": "cmvwlwfbw0vhuhsv0h0omvo20",
+      "slug": "saint-clement-catholic-church-mckinley-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "East Edgar Boulevard",
+        "postalCode": "49769"
+      },
+      "set": {
+        "address": "202 N. Maple",
+        "postalCode": "49769",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 539-8805",
+        "website": "http://www.cprparishes.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "202 maple n 49769 michigan",
+      "subtitle": "Parish · McKinley Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:43"
+    },
+    {
+      "id": "cmvwor2qf9jkuirm62yki4lzh",
+      "slug": "holy-cross-catholic-church-saint-james-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Bonner Street",
+        "postalCode": "49782"
+      },
+      "set": {
+        "address": "37860 Kings Hwy",
+        "postalCode": "49782",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 448-2230",
+        "website": "https://www.holycrossbeaverisland.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "37860 hwy kings 49782 michigan",
+      "subtitle": "Parish · Saint James Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:45"
+    },
+    {
+      "id": "cmvwmtvqd1tudirm6f7p0sp3b",
+      "slug": "holy-family-west-branch",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "402 West Peters Road",
+        "postalCode": "48661"
+      },
+      "set": {
+        "address": "402 W. Peters Road",
+        "postalCode": "48661",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 345-0064",
+        "website": "https://www.sotncc.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "402 peters rd w 48661 mi",
+      "subtitle": "Parish · West Branch, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:47"
+    },
+    {
+      "id": "cmvwlwfeq0viahsv01ayz6eeq",
+      "slug": "our-lady-of-the-lake-catholic-church-prudenville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Houghton Lake Drive",
+        "postalCode": "48629"
+      },
+      "set": {
+        "address": "1037 W. Houghton Lake Dr.",
+        "postalCode": "48651",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 366-5533",
+        "website": "https://www.ollrcs.org/church/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1037 dr houghton lake w 48651 michigan",
+      "subtitle": "Parish · Prudenville, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:49"
+    },
+    {
+      "id": "cmvwprjsgdmbkirm6h7vmsq5g",
+      "slug": "saint-joseph-catholic-church-west-branch",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "961 West Houghton Avenue",
+        "postalCode": "48661"
+      },
+      "set": {
+        "address": "961 W. Houghton Ave",
+        "postalCode": "48661",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 345-0064",
+        "website": "http://www.sotncc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "961 ave houghton w 48661 mi",
+      "subtitle": "Parish · West Branch, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:54"
+    },
+    {
+      "id": "cmvwlwdob0vd6hsv0waio79ht",
+      "slug": "saint-pius-x-church-hale",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "3901 M 65",
+        "postalCode": "48739"
+      },
+      "set": {
+        "address": "3900 M-65",
+        "postalCode": "48739",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 728-2278",
+        "website": "https://www.holythree.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3900 65 m 48739 mi",
+      "subtitle": "Parish · Hale, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:56"
+    },
+    {
+      "id": "cmvwlwfa40vhrhsv0a1l7zhyb",
+      "slug": "holy-family-catholic-church-east-tawas",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Lincoln Street",
+        "postalCode": "48730"
+      },
+      "set": {
+        "address": "516 W Lincoln St",
+        "postalCode": "48730",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(989) 362-3162",
+        "website": "https://hftawas.org/church/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "516 lincoln st w 48730 michigan",
+      "subtitle": "Parish · East Tawas, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:57"
+    },
+    {
+      "id": "cmvwlwfbj0vhshsv0tfi9g743",
+      "slug": "saint-ann-church-haring-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "West 13th Street",
+        "postalCode": "49601"
+      },
+      "set": {
+        "address": "800 W 13th St",
+        "postalCode": "49601",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 775-2471",
+        "website": "http://www.stannparishcadillac.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "13th 800 st w 49601 michigan",
+      "subtitle": "Parish · Haring Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:59"
+    },
+    {
+      "id": "cmvwo19g76o4virm6x2o8kxhy",
+      "slug": "saint-joseph-church-onekama-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "3rd Street",
+        "postalCode": "49675"
+      },
+      "set": {
+        "address": "8380 5th St.",
+        "postalCode": "49675",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 889-4254",
+        "website": "https://www.stjosephonekama.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "5th 8380 st 49675 michigan",
+      "subtitle": "Parish · Onekama Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:63"
+    },
+    {
+      "id": "cmvwmkpij0sqiirm672qn8oga",
+      "slug": "holy-rosary-church-centerville-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Gatzke Road",
+        "postalCode": "49621"
+      },
+      "set": {
+        "address": "6982 S Schomberg Rd",
+        "postalCode": "49621",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 228-5429",
+        "website": "https://www.holyrosarycedar.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "6982 rd s schomberg 49621 michigan",
+      "subtitle": "Parish · Centerville Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:66"
+    },
+    {
+      "id": "cmvwlwfdx0vi1hsv0ws5f7g9v",
+      "slug": "sacred-heart-church-elk-rapids",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "143 Charles Street",
+        "postalCode": "49629"
+      },
+      "set": {
+        "address": "143 Charles St",
+        "postalCode": "49629",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 264-8087",
+        "website": "https://sacredheartelkrapids.org/about-us/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "143 charles st 49629 mi",
+      "subtitle": "Parish · Elk Rapids, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:67"
+    },
+    {
+      "id": "cmvwpu0xsdvzeirm6w50xj2b8",
+      "slug": "saint-philip-neri-church-empire",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "11411 South Leelanau Highway",
+        "postalCode": "49630"
+      },
+      "set": {
+        "address": "11411 S Lacore Rd,",
+        "postalCode": "49630",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 326-5255",
+        "website": "http://www.stphilipneriempire.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "11411 lacore rd s 49630 mi",
+      "subtitle": "Parish · Empire, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:68"
+    },
+    {
+      "id": "cmvwonadz9456irm6lhicepvs",
+      "slug": "saint-mary-of-hannah-catholic-church-kingsley",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2940 West M 113",
+        "postalCode": "49649"
+      },
+      "set": {
+        "address": "6955 Hannah Road",
+        "postalCode": "49649",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 263-5640",
+        "website": "http://www.stmaryhannah.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "6955 hannah rd 49649 mi",
+      "subtitle": "Parish · Kingsley, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:72"
+    },
+    {
+      "id": "cmvwpkb2uct2sirm6v3cq3sqd",
+      "slug": "christ-the-king-catholic-church-acme",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Shore Road",
+        "postalCode": "49690"
+      },
+      "set": {
+        "address": "3801 Shore Rd",
+        "postalCode": "49690",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 938-9214",
+        "website": "http://christkingchurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3801 rd shore 49690 michigan",
+      "subtitle": "Parish · Acme, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:73"
+    },
+    {
+      "id": "cmvwo72x87b4iirm6lmpfrwc3",
+      "slug": "saint-mary-s-catholic-church-leland-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Saint Mary's Street",
+        "postalCode": "49653"
+      },
+      "set": {
+        "address": "403 St. Mary St",
+        "postalCode": "49653",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 256-9676",
+        "website": "http://www.stmaryparishll.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "403 mary st st 49653 michigan",
+      "subtitle": "Parish · Leland Township, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:74"
+    },
+    {
+      "id": "cmvwminic0khwirm6eetetr79",
+      "slug": "saint-patrick-s-catholic-church-grawn",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Village Court",
+        "postalCode": "49684"
+      },
+      "set": {
+        "address": "630 S West Silver Lake Rd",
+        "postalCode": "49684",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 943-4633",
+        "website": "http://www.stpatricktc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "630 lake rd s silver w 49684 michigan",
+      "subtitle": "Parish · Grawn, Michigan, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:76"
+    },
+    {
+      "id": "cmvwmhzj50hrwirm6kictg6vq",
+      "slug": "immaculate-conception-catholic-church-traverse-city",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "720 Second Street",
+        "postalCode": "49684"
+      },
+      "set": {
+        "address": "308 N. Cedar St.",
+        "postalCode": "49684",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 946-4211",
+        "website": "http://www.immaculatetc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "308 cedar n st 49684 mi",
+      "subtitle": "Parish · Traverse City, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:78"
+    },
+    {
+      "id": "cmvwme6k802k1irm6x3g9mhyw",
+      "slug": "st-joseph-catholic-church-traverse-city",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "12675 Center Road",
+        "postalCode": "49686"
+      },
+      "set": {
+        "address": "12675 Center Rd",
+        "postalCode": "49686",
+        "diocese": "Diocese of Gaylord",
+        "phone": "(231) 421-7310",
+        "website": "http://www.stjosephtc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "12675 center rd 49686 mi",
+      "subtitle": "Parish · Traverse City, MI, United States · Diocese of Gaylord",
+      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
+      "officialId": "us-diocese-gaylord:80"
+    }
+  ]
+}

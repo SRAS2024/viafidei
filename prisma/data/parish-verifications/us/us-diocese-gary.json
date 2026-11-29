@@ -1,0 +1,479 @@
+{
+  "source": {
+    "key": "us-diocese-gary",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Gary",
+    "kind": "diocese",
+    "listUrl": "https://www.dcgary.org/find-a-church/",
+    "termsUrl": "https://www.dcgary.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-church map page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 59
+  },
+  "rows": [
+    {
+      "id": "cmvwlxi230znkhsv07raat8t4",
+      "slug": "all-saints-roman-catholic-church-hammond",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Kane Street",
+        "postalCode": "46320"
+      },
+      "set": {
+        "address": "570 Sibley St.",
+        "postalCode": "46320",
+        "diocese": "Diocese of Gary",
+        "phone": "219-932-0204"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "570 sibley st 46320 indiana",
+      "subtitle": "Parish · Hammond, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:340"
+    },
+    {
+      "id": "cmvwmhpot0go5irm6v9gbe0wd",
+      "slug": "cathedral-of-the-holy-angels-gary",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "640 Tyler Street",
+        "postalCode": "46402"
+      },
+      "set": {
+        "address": "640 Tyler St.",
+        "postalCode": "46402",
+        "diocese": "Diocese of Gary",
+        "phone": "219-882-6079",
+        "website": "https://www.garycathedral.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "640 st tyler 46402 in",
+      "subtitle": "Cathedral · Gary, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:343"
+    },
+    {
+      "id": "cmvwmjrh40p0yirm6cwj18t3x",
+      "slug": "holy-name-of-jesus-catholic-church-cedar-lake",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "11000 West 133rd Avenue",
+        "postalCode": "46303"
+      },
+      "set": {
+        "address": "11000 W. 133rd Ave.",
+        "postalCode": "46303",
+        "diocese": "Diocese of Gary",
+        "phone": "219-374-7160",
+        "website": "https://holynamecl.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "11000 133rd ave w 46303 in",
+      "subtitle": "Parish · Cedar Lake, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:345"
+    },
+    {
+      "id": "cmvwpiv1kcn8eirm61vdcw6qj",
+      "slug": "holy-spirit-catholic-church-crown-point",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "7667 East 109th Avenue",
+        "postalCode": "46307"
+      },
+      "set": {
+        "address": "7667 E. 109th Ave.",
+        "postalCode": "46307",
+        "diocese": "Diocese of Gary",
+        "phone": "219-661-0644",
+        "website": "http://www.catholicfamilyhs.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "109th 7667 ave e 46307 in",
+      "subtitle": "Parish · Crown Point, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:346"
+    },
+    {
+      "id": "cmvwmt9221ranirm62l4g4hnp",
+      "slug": "our-lady-of-guadalupe-roman-catholic-church-east-chicago",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 135th Street",
+        "postalCode": "46312"
+      },
+      "set": {
+        "address": "3510 Deodar St.",
+        "postalCode": "46312",
+        "diocese": "Diocese of Gary",
+        "phone": "219-398-0253",
+        "website": "https://www.facebook.com/olguadalupeec"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3510 deodar st 46312 indiana",
+      "subtitle": "Parish · East Chicago, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:352"
+    },
+    {
+      "id": "cmvwlxi4s0znrhsv0itcxj9qg",
+      "slug": "saint-bridget-roman-catholic-church-hobart",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Front Street",
+        "postalCode": "46342"
+      },
+      "set": {
+        "address": "107 Main St.",
+        "postalCode": "46342",
+        "diocese": "Diocese of Gary",
+        "phone": "219-942-6441",
+        "website": "https://www.stbridgethobart.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "107 main st 46342 indiana",
+      "subtitle": "Parish · Hobart, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:367"
+    },
+    {
+      "id": "cmvwlxi2v0znnhsv0w9gvzgjn",
+      "slug": "saint-edward-parish-lowell",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "216 South Nichols Street",
+        "postalCode": "46356"
+      },
+      "set": {
+        "address": "216 S. Nichols St.",
+        "postalCode": "46356",
+        "diocese": "Diocese of Gary",
+        "phone": "219-696-7307",
+        "website": "http://stedlowell.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "216 nichols s st 46356 indiana",
+      "subtitle": "Parish · Lowell, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:371"
+    },
+    {
+      "id": "cmvwlxhmr0zlrhsv07tnqqqaw",
+      "slug": "saint-elizabeth-ann-seton-roman-catholic-church-valparaiso",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "509 West Division Road",
+        "postalCode": "46385"
+      },
+      "set": {
+        "address": "509 W. Division Rd.",
+        "postalCode": "46385",
+        "diocese": "Diocese of Gary",
+        "phone": "219-464-1624",
+        "website": "http://www.seseton.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "509 division rd w 46385 indiana",
+      "subtitle": "Parish · Valparaiso, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:372"
+    },
+    {
+      "id": "cmvwn3tzu2y3girm62gs29pg2",
+      "slug": "saint-francis-xavier-roman-catholic-church-lake-station",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2453 Putnam Street",
+        "postalCode": "46405"
+      },
+      "set": {
+        "address": "2447 Putnam St.",
+        "postalCode": "46405",
+        "diocese": "Diocese of Gary",
+        "phone": "219-962-8626",
+        "website": "http://www.francis-xavier-ls.net/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2447 putnam st 46405 in",
+      "subtitle": "Parish · Lake Station, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:373"
+    },
+    {
+      "id": "cmvwlxi3a0znohsv0f7i1q3xp",
+      "slug": "saint-john-bosco-church-hammond",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "171st Place",
+        "postalCode": "46324"
+      },
+      "set": {
+        "address": "7113 Columbia Ave.",
+        "postalCode": "46324",
+        "diocese": "Diocese of Gary",
+        "phone": "219-844-9027",
+        "website": "http://www.sjbhammond.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "7113 ave columbia 46324 indiana",
+      "subtitle": "Parish · Hammond, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:377"
+    },
+    {
+      "id": "cmvwncttd3yixirm6daqrhwoc",
+      "slug": "saint-john-the-baptist-catholic-church-hammond",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1849 Lincoln Avenue",
+        "postalCode": "46394"
+      },
+      "set": {
+        "address": "1849 Lincoln Ave.",
+        "postalCode": "46394",
+        "diocese": "Diocese of Gary",
+        "phone": "219-659-0023",
+        "website": "http://www.stjohnbap.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1849 ave lincoln 46394 in",
+      "subtitle": "Parish · Hammond, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:379"
+    },
+    {
+      "id": "cmvwmtuqp1tq4irm67ntirfu4",
+      "slug": "saint-joseph-church-hammond",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5304 Hohman Avenue",
+        "postalCode": "46320"
+      },
+      "set": {
+        "address": "5310 Hohman Ave.",
+        "postalCode": "46320",
+        "diocese": "Diocese of Gary",
+        "phone": "219-932-0702",
+        "website": "https://www.stjoehmd.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "5310 ave hohman 46320 in",
+      "subtitle": "Parish · Hammond, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:383"
+    },
+    {
+      "id": "cmvwo72fj7b2firm6irkjow5a",
+      "slug": "saint-margaret-mary-church-hammond",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1455 Hoffman Street",
+        "postalCode": "46327"
+      },
+      "set": {
+        "address": "1445 Hoffman St.",
+        "postalCode": "46327",
+        "diocese": "Diocese of Gary",
+        "phone": "219-931-5229",
+        "website": "https://www.facebook.com/saint.margaretmary.hammondIN/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1445 hoffman st 46327 indiana",
+      "subtitle": "Parish · Hammond, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:385"
+    },
+    {
+      "id": "cmvwn2vvj2ud2irm6grcg0w3n",
+      "slug": "maria-goretti-catholic-church-dyer",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Sheffield Avenue",
+        "postalCode": "46311"
+      },
+      "set": {
+        "address": "500 Northgate Dr.",
+        "postalCode": "46311",
+        "diocese": "Diocese of Gary",
+        "phone": "219-865-8956",
+        "website": "https://stmariagorettichurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "500 dr northgate 46311 indiana",
+      "subtitle": "Parish · Dyer, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:386"
+    },
+    {
+      "id": "cmvwmjz6b0ptdirm6gy3lpakq",
+      "slug": "saint-mary-s-church-crown-point",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "321 East Joliet Street",
+        "postalCode": "46307"
+      },
+      "set": {
+        "address": "321 E. Joliet St.",
+        "postalCode": "46307",
+        "diocese": "Diocese of Gary",
+        "phone": "219-663-0044",
+        "website": "https://stmarycp.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "321 e joliet st 46307 in",
+      "subtitle": "Parish · Crown Point, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:388"
+    },
+    {
+      "id": "cmvwlxi0x0znbhsv0crtd8qet",
+      "slug": "saint-mary-s-roman-catholic-church-east-chicago",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Indianapolis Boulevard",
+        "postalCode": "46324"
+      },
+      "set": {
+        "address": "802 W. 144th St.",
+        "postalCode": "46312",
+        "diocese": "Diocese of Gary",
+        "phone": "219-398-2409",
+        "website": "https://www.stmaryec.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "144th 802 st w 46312 indiana",
+      "subtitle": "Parish · East Chicago, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:390"
+    },
+    {
+      "id": "cmvwlxhnf0zluhsv00dstaab6",
+      "slug": "saint-mary-of-the-lake-church-gary",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Miller Avenue",
+        "postalCode": "46403"
+      },
+      "set": {
+        "address": "6060 Miller Ave.",
+        "postalCode": "46403",
+        "diocese": "Diocese of Gary",
+        "phone": "219-938-1373",
+        "website": "http://www.stmaryofthelakegary.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "6060 ave miller 46403 indiana",
+      "subtitle": "Parish · Gary, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:394"
+    },
+    {
+      "id": "cmvwlxhnf0zlthsv0mal5mfk9",
+      "slug": "saint-matthias-church-crown-point",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 129th Avenue",
+        "postalCode": "46307"
+      },
+      "set": {
+        "address": "101 W. Burnell Dr.",
+        "postalCode": "46307",
+        "diocese": "Diocese of Gary",
+        "phone": "219-663-2201",
+        "website": "https://www.stmatthiasparish.net"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "101 burnell dr w 46307 indiana",
+      "subtitle": "Parish · Crown Point, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:395"
+    },
+    {
+      "id": "cmvwmjyjo0psoirm6lf3hmsas",
+      "slug": "saint-patrick-church-chesterton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "638 North Calumet Road",
+        "postalCode": "46304"
+      },
+      "set": {
+        "address": "638 N. Calumet Rd.",
+        "postalCode": "46304",
+        "diocese": "Diocese of Gary",
+        "phone": "219-926-1282",
+        "website": "https://www.stpatsparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "638 calumet n rd 46304 in",
+      "subtitle": "Parish · Chesterton, IN, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:397"
+    },
+    {
+      "id": "cmvwlxi130znchsv0iqik2ckk",
+      "slug": "saint-patrick-s-roman-catholic-church-east-chicago",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 138th Street",
+        "postalCode": "46312"
+      },
+      "set": {
+        "address": "3802 Grand Blvd.",
+        "postalCode": "46312",
+        "diocese": "Diocese of Gary",
+        "phone": "219-398-1036",
+        "website": "https://www.facebook.com/pages/St-Pat-Church/120223527994224"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3802 blvd grand 46312 indiana",
+      "subtitle": "Parish · East Chicago, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:398"
+    },
+    {
+      "id": "cmvwmkqhu0sunirm6kxacdxpx",
+      "slug": "saint-paul-catholic-church-valparaiso",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Harrison Boulevard",
+        "postalCode": "46385"
+      },
+      "set": {
+        "address": "1855 W. Harrison Rd.",
+        "postalCode": "46385",
+        "diocese": "Diocese of Gary",
+        "phone": "219-464-4831",
+        "website": "http://www.saintpaulvalpo.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1855 harrison rd w 46385 indiana",
+      "subtitle": "Parish · Valparaiso, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:399"
+    },
+    {
+      "id": "cmvwlxi2n0znlhsv0dtv9ertp",
+      "slug": "saint-thomas-more-catholic-church-munster",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Lions Club Drive",
+        "postalCode": "46321"
+      },
+      "set": {
+        "address": "8501 Calumet Ave.",
+        "postalCode": "46321",
+        "diocese": "Diocese of Gary",
+        "phone": "219-836-8610",
+        "website": "http://stm-church.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "8501 ave calumet 46321 indiana",
+      "subtitle": "Parish · Munster, Indiana, United States · Diocese of Gary",
+      "sourceUrl": "https://www.dcgary.org/find-a-church/",
+      "officialId": "us-diocese-gary:406"
+    }
+  ]
+}

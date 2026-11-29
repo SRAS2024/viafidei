@@ -559,3 +559,39 @@ describe("the GEO my WP map (Diocese of Kansas City–St. Joseph)", () => {
     ]);
   });
 });
+
+describe("Drupal Leaflet popups (Dioceses of Gaylord and Gary)", () => {
+  it("reads name, address lines, website and phone from each feature's popup", async () => {
+    const { parseLeafletFeatures, LEAFLET_SOURCES } =
+      await import("@/lib/parish-verification/json-locations");
+    const popup =
+      '<div class="directory"><div class="field field--name-field-name field--item"><a href="/church/st-thomas">St. Thomas Aquinas</a></div>' +
+      '<div class="field field--name-field-primary-address"><p class="address" translate="no">\n 2567 Buell Road <br>\n Elmira, MI 49730<br>\n </p></div>' +
+      '<div class="field field--name-field-website"><div class="field--label">Website</div><div class="field--item"><a href="http://www.stmarycathedral.org/">x</a></div></div>' +
+      '<div class="field field--name-field-phone"><div class="field--label">Phone</div><div class="field--item">(231) 555-0100</div></div></div>';
+    const features = [
+      { type: "point", lat: 45.0667, lon: -84.8586, entity_id: "5", popup: { value: popup } },
+      {
+        type: "point",
+        lat: 45,
+        lon: -84,
+        entity_id: "6",
+        popup: { value: '<div class="field--name-field-name"><a>No Address</a></div>' },
+      },
+    ];
+    const html = `{"leaflet":{"features":${JSON.stringify(features)}}}`;
+    expect(parseLeafletFeatures(html, LEAFLET_SOURCES["us-diocese-gaylord"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-gaylord:5",
+        name: "St. Thomas Aquinas",
+        street: "2567 Buell Road",
+        city: "Elmira",
+        stateCode: "MI",
+        postalCode: "49730",
+        phone: "(231) 555-0100",
+        website: "http://www.stmarycathedral.org/",
+        diocese: "Diocese of Gaylord",
+      }),
+    ]);
+  });
+});

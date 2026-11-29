@@ -204,6 +204,98 @@ export function parseGmwLocations(html: string, source: GmwSource): OfficialPari
   return out;
 }
 
+/**
+ * Drupal Leaflet maps (`"features":[{lat, lon, entity_id, popup:{value: HTML}}]`): the popup
+ * holds the church's name (field-name), its address (`<p class="address">street<br>City, ST
+ * ZIP<br></p>`), website and telephone fields (the Dioceses of Gaylord and Gary).
+ */
+export interface LeafletSource extends Omit<JsonLocationsSource, "variable"> {
+  format: "leaflet";
+}
+
+export const LEAFLET_SOURCES: Record<string, LeafletSource> = {
+  "us-diocese-gaylord": {
+    key: "us-diocese-gaylord",
+    format: "leaflet",
+    jurisdiction: "Diocese of Gaylord",
+    stateCode: "MI",
+    listUrl: "https://www.dioceseofgaylord.org/find-a-parish/",
+    termsUrl: "https://www.dioceseofgaylord.org/robots.txt",
+    box: { minLat: 43.8, maxLat: 45.9, minLon: -86.5, maxLon: -82.9 },
+  },
+  "us-diocese-gary": {
+    key: "us-diocese-gary",
+    format: "leaflet",
+    jurisdiction: "Diocese of Gary",
+    stateCode: "IN",
+    listUrl: "https://www.dcgary.org/find-a-church/",
+    termsUrl: "https://www.dcgary.org/robots.txt",
+    box: { minLat: 40.9, maxLat: 41.8, minLon: -87.6, maxLon: -86.4 },
+  },
+};
+
+function strip(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function parseLeafletFeatures(html: string, source: LeafletSource): OfficialParishRecord[] {
+  const out: OfficialParishRecord[] = [];
+  const seen = new Set<string>();
+  let from = 0;
+  for (;;) {
+    const at = html.indexOf('"features":[', from);
+    if (at < 0) break;
+    from = at + 12;
+    const list = embeddedArray(`let f = ${html.slice(at + '"features":'.length)}`, "f");
+    for (const raw of list) {
+      const e = raw as Record<string, unknown>;
+      const popup = String(((e.popup ?? {}) as Record<string, unknown>).value ?? "");
+      if (!popup) continue;
+      const nameHtml = /field--name-field-name[^>]*>([\s\S]*?)<\/div>/.exec(popup)?.[1] ?? "";
+      const name = strip(nameHtml);
+      const addr = /<p class="address"[^>]*>([\s\S]*?)<\/p>/.exec(popup)?.[1] ?? "";
+      const lines = addr
+        .split(/<br\s*\/?>/i)
+        .map(strip)
+        .filter(Boolean);
+      const place = /^(.+?),\s*([A-Z]{2})\s+(\d{5})/.exec(lines[lines.length - 1] ?? "");
+      const street = lines.length >= 2 ? lines.slice(0, -1).join(", ") : null;
+      if (!name || !street || !place || !/^\d/.test(street) || NOT_A_PARISH_NAME.test(name))
+        continue;
+      const id = String(e.entity_id ?? name);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const site = /field--name-field-website[\s\S]*?href="([^"]+)"/.exec(popup)?.[1] ?? null;
+      const phone =
+        strip(
+          /field--name-field-phone[\s\S]*?field--item[^>]*>([\s\S]*?)<\/div>/.exec(popup)?.[1] ??
+            "",
+        ) || null;
+      const lat = Number(e.lat);
+      const lon = Number(e.lon);
+      out.push({
+        officialId: `${source.key}:${id}`,
+        sourceUrl: source.listUrl,
+        name,
+        street,
+        city: place[1]!,
+        stateCode: place[2]!,
+        postalCode: place[3]!,
+        phone,
+        email: null,
+        website: site && /^https?:\/\//i.test(site) ? site : null,
+        diocese: EASTERN_CHURCH_NAME.test(name) ? null : source.jurisdiction,
+        latitude: Number.isFinite(lat) && lat !== 0 ? lat : null,
+        longitude: Number.isFinite(lon) && lon !== 0 ? lon : null,
+      });
+    }
+  }
+  return out;
+}
+
 export const JSON_LOCATIONS_SOURCES: Record<string, JsonLocationsSource> = {
   "us-diocese-cleveland": {
     key: "us-diocese-cleveland",
