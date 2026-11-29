@@ -8,7 +8,10 @@
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - A clip that stops loading (network lost) is tried again every 3 s for up to 2 minutes,
- *   from where it stopped, then the prayer says it could not continue.
+ *   from where it stopped (a second before, so the cut word is heard whole), then the
+ *   prayer says it could not continue.
+ * - Offline, a prayer downloaded in the other voice plays in that voice (and says so)
+ *   rather than not at all.
  * - States are spoken: preparing, praying, paused, finished, stopped, error.
  */
 
@@ -42,8 +45,13 @@ export type PlayerState =
 export type PlayerError = "missing" | "unavailable" | "offline" | "failed";
 
 export interface AudioBackend {
-  /** Loads and plays `uri` at `rate`; `onEnded` when it finishes, `onError` when it cannot. */
-  playClip(uri: string, rate: number): void;
+  /**
+   * Loads and plays `uri` at `rate` from `fromSec` seconds (0: the start); `onEnded` when it
+   * finishes, `onError` when it cannot.
+   */
+  playClip(uri: string, rate: number, fromSec?: number): void;
+  /** How far into the current clip playback has got, in seconds (0 when unknown). */
+  position(): number;
   /** Plays looped silence (a pause item). */
   playSilence(): void;
   pause(): void;
@@ -63,6 +71,11 @@ export interface PlaylistSource {
   /** A local file for a clip when it was downloaded, else null. */
   localClip(url: string): string | null;
   isOffline(): boolean;
+  /**
+   * Offline only: the same playlist downloaded in the other voice (the voice was changed
+   * after downloading), or null.
+   */
+  otherVoice?(target: PrayAlongTarget): Promise<Playlist | null>;
 }
 
 export type Clock = {
@@ -104,7 +117,12 @@ export type Snapshot = {
   index: number;
   count: number;
   rate: number;
+  /** Playing, offline, in the voice it was downloaded in rather than the chosen one. */
+  otherVoice: boolean;
 };
+
+/** A clip tried again starts this much before where it stopped (the cut word is heard whole). */
+export const RESUME_BACK_SEC = 1;
 
 export class PrayAlongEngine {
   private snap: Snapshot = {
@@ -115,6 +133,7 @@ export class PrayAlongEngine {
     index: 0,
     count: 0,
     rate: 1,
+    otherVoice: false,
   };
   private items: PlaylistItem[] = [];
   private album: string | null = null;
@@ -123,6 +142,8 @@ export class PrayAlongEngine {
   private pauseLeft = 0;
   private pauseStarted = 0;
   private retryUntil = 0;
+  /** Where the current clip is played from when it is tried again (seconds). */
+  private resumeAt = 0;
   private listeners = new Set<(s: Snapshot) => void>();
 
   constructor(
@@ -172,6 +193,7 @@ export class PrayAlongEngine {
       index: 0,
       count: 0,
       rate,
+      otherVoice: false,
     });
     const startedAt = this.clock.now();
     for (;;) {
@@ -182,6 +204,8 @@ export class PrayAlongEngine {
         if (run !== this.run) return;
         const status = (e as { status?: number }).status;
         const code = (e as { code?: string }).code;
+        if (code === "offline" && (await this.playOtherVoice(target, title, run))) return;
+        if (run !== this.run) return;
         return this.fail(
           status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed",
         );
@@ -190,14 +214,9 @@ export class PrayAlongEngine {
       const p = loaded.playlist;
       const offline = this.source.isOffline() || loaded.fromCache;
       const problem = playlistProblem(p, (u) => this.source.localClip(u), offline);
-      if (problem === null) {
-        this.items = p.items;
-        this.album = p.album;
-        this.set({ title: p.title || title, count: p.items.length, index: 0, state: "playing" });
-        this.backend.lockScreen({ title: p.title || title, album: p.album });
-        this.play();
-        return;
-      }
+      if (problem === null) return this.begin(p, title, false);
+      if (problem === "offline" && (await this.playOtherVoice(target, title, run))) return;
+      if (run !== this.run) return;
       if (problem !== "notReady") return this.fail(problem);
       if (this.clock.now() - startedAt + POLL_MS > POLL_MAX_MS) return this.fail("unavailable");
       await new Promise<void>((r) => {
@@ -205,6 +224,36 @@ export class PrayAlongEngine {
       });
       if (run !== this.run) return;
     }
+  }
+
+  private begin(p: Playlist, title: string, otherVoice: boolean) {
+    this.items = p.items;
+    this.album = p.album;
+    this.resumeAt = 0;
+    this.set({
+      title: p.title || title,
+      count: p.items.length,
+      index: 0,
+      state: "playing",
+      otherVoice,
+    });
+    this.backend.lockScreen({ title: p.title || title, album: p.album });
+    this.play();
+  }
+
+  /** Offline: plays the copy downloaded in the other voice when every clip is on the phone. */
+  private async playOtherVoice(target: PrayAlongTarget, title: string, run: number) {
+    if (!this.source.otherVoice) return false;
+    let p: Playlist | null = null;
+    try {
+      p = await this.source.otherVoice(target);
+    } catch {
+      p = null;
+    }
+    if (run !== this.run || !p) return false;
+    if (playlistProblem(p, (u) => this.source.localClip(u), true) !== null) return false;
+    this.begin(p, title, true);
+    return true;
   }
 
   private fail(error: PlayerError) {
@@ -228,7 +277,7 @@ export class PrayAlongEngine {
       return;
     }
     const uri = this.source.localClip(item.url) ?? item.url;
-    this.backend.playClip(uri, this.snap.rate);
+    this.backend.playClip(uri, this.snap.rate, this.resumeAt);
   }
 
   private runPause() {
@@ -246,6 +295,7 @@ export class PrayAlongEngine {
   private next() {
     if (this.snap.state !== "playing" && this.snap.state !== "waiting") return;
     this.retryUntil = 0;
+    this.resumeAt = 0;
     this.set({ index: this.snap.index + 1, state: "playing" });
     this.play();
   }
@@ -255,6 +305,9 @@ export class PrayAlongEngine {
     const now = this.clock.now();
     if (!this.retryUntil) this.retryUntil = now + RETRY_MAX_MS;
     if (now >= this.retryUntil) return this.fail("failed");
+    // From where it stopped; a retry that never got further keeps the earlier place.
+    const at = this.backend.position();
+    if (at > this.resumeAt + RESUME_BACK_SEC) this.resumeAt = at - RESUME_BACK_SEC;
     this.set({ state: "waiting" });
     const run = this.run;
     this.clearTimer();
@@ -267,6 +320,8 @@ export class PrayAlongEngine {
   }
 
   pause(): void {
+    // Nothing is playing yet while preparing: a pause then stops it (and says so).
+    if (this.snap.state === "preparing") return this.stop();
     if (this.snap.state !== "playing" && this.snap.state !== "waiting") return;
     const item = this.items[this.snap.index];
     if (item?.type === "pause" && this.timer != null) {
@@ -295,6 +350,7 @@ export class PrayAlongEngine {
     this.clearTimer();
     this.items = [];
     this.retryUntil = 0;
+    this.resumeAt = 0;
     this.backend.stop();
   }
 

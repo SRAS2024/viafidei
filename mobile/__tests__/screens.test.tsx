@@ -472,7 +472,10 @@ jest.mock("@/api/index", () => {
   };
   return {
     getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
-    getAccountApi: () => ({ agreement: async () => null }),
+    getAccountApi: () => ({
+      agreement: async () => null,
+      agreementCheck: async () => ({ doc: null, state: "absent" }),
+    }),
     getSession: () => ({ signedIn: async () => false }),
     setOnSignedOut: () => undefined,
     accountErrorKey: () => "site:auth.error.generic",

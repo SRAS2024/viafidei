@@ -284,6 +284,16 @@ export const en = {
   "downloads.savedHint": "Opens your downloads.",
   "downloads.airplane":
     "Downloaded pages open and pray along in airplane mode. Via Fidei looks for changes about once a week.",
+  "prayAlong.otherVoiceOffline":
+    "You're offline, so this prayer plays in the voice it was downloaded in. It is downloaded again in your chosen voice once you are back online.",
+  "account.agreementUnreachable":
+    "The Via Fidei Agreement could not be loaded, so no account was made yet. Check your connection and try again.",
+  "account.agreementNow":
+    "Please read the Via Fidei Agreement and accept it to create your account.",
+  "reminders.exact.note":
+    "Reminders may arrive a few minutes late on this phone. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
+  "reminders.exact.allow": "Allow exact times",
+  "reminders.exact.on": "Reminders will arrive at the exact time.",
 } as const;
 
 export type AppKey = keyof typeof en;

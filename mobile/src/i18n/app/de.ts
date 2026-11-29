@@ -292,4 +292,14 @@ export const de: AppDict = {
   "downloads.savedHint": "Öffnet Ihre Downloads.",
   "downloads.airplane":
     "Geladene Seiten öffnen sich und beten im Flugmodus mit. Via Fidei sucht etwa einmal pro Woche nach Änderungen.",
+  "prayAlong.otherVoiceOffline":
+    "Sie sind offline, daher erklingt dieses Gebet in der Stimme, mit der es heruntergeladen wurde. Sobald Sie wieder online sind, wird es in der gewählten Stimme neu heruntergeladen.",
+  "account.agreementUnreachable":
+    "Die Via-Fidei-Vereinbarung konnte nicht geladen werden, daher wurde noch kein Konto erstellt. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "account.agreementNow":
+    "Bitte lesen Sie die Via-Fidei-Vereinbarung und nehmen Sie sie an, um Ihr Konto zu erstellen.",
+  "reminders.exact.note":
+    "Erinnerungen können auf diesem Telefon einige Minuten zu spät kommen. Damit sie genau pünktlich kommen, erlauben Sie Via Fidei „Wecker und Erinnerungen“.",
+  "reminders.exact.allow": "Genaue Zeiten erlauben",
+  "reminders.exact.on": "Erinnerungen kommen jetzt genau pünktlich.",
 };

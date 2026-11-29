@@ -60,27 +60,35 @@ export function PrayAlongPlayer({
                   ? t(ERROR_KEY[snap.error])
                   : "";
 
+  // Offline with only the other voice downloaded: it plays in that voice, and says so.
+  const voiceNote =
+    mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";
+
   const said = useRef<string>("");
   useEffect(() => {
     if (!mine) return;
-    const text = state === "preparing" ? t("site:prayAlong.preparing", { title }) : status;
-    const tag = `${state}|${snap.error ?? ""}`;
+    const base = state === "preparing" ? t("site:prayAlong.preparing", { title }) : status;
+    const text = state === "playing" && voiceNote ? `${base} ${voiceNote}` : base;
+    const tag = `${state}|${snap.error ?? ""}|${voiceNote ? "v" : ""}`;
     if (text && said.current !== tag) {
       said.current = tag;
       announce(text);
     }
-  }, [mine, state, status, snap.error, t, title]);
+  }, [mine, state, status, snap.error, t, title, voiceNote]);
 
-  const active = state === "playing" || state === "waiting" || state === "preparing";
+  const active = state === "playing" || state === "waiting";
+  // While preparing nothing plays yet, so there is nothing to pause: the button stops it.
   const main =
-    state === "paused"
-      ? { label: t("site:prayAlong.resume", { title }), run: () => getPlayer().resume() }
-      : active
-        ? { label: t("site:prayAlong.pause", { title }), run: () => getPlayer().pause() }
-        : {
-            label: t("site:prayAlong.play", { title }),
-            run: () => void getPlayer().start(target, title, rate),
-          };
+    state === "preparing"
+      ? { label: t("site:prayAlong.stop", { title }), run: () => getPlayer().stop() }
+      : state === "paused"
+        ? { label: t("site:prayAlong.resume", { title }), run: () => getPlayer().resume() }
+        : active
+          ? { label: t("site:prayAlong.pause", { title }), run: () => getPlayer().pause() }
+          : {
+              label: t("site:prayAlong.play", { title }),
+              run: () => void getPlayer().start(target, title, rate),
+            };
 
   return (
     <View style={{ gap: space.close }} testID={testID}>
@@ -103,6 +111,11 @@ export function PrayAlongPlayer({
           testID={`${testID}-status`}
         >
           {status}
+        </Text>
+      ) : null}
+      {voiceNote ? (
+        <Text variant="note" tone="soft" testID={`${testID}-voice-note`}>
+          {voiceNote}
         </Text>
       ) : null}
       <Text variant="note" weight="medium" aria-hidden>

@@ -109,4 +109,26 @@ describe("release plumbing", () => {
       1,
     );
   });
+
+  it("exact reminders are asked for (SCHEDULE_EXACT_ALARM), never USE_EXACT_ALARM", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkManifest } = require("../tools/check-android-release");
+    const use = checkManifest(
+      '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+    );
+    expect(use.problems).toHaveLength(1);
+    const ask = checkManifest(
+      '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>',
+    );
+    expect(ask.problems).toEqual([]);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    expect(config.android.permissions).toContain("android.permission.SCHEDULE_EXACT_ALARM");
+    expect(config.android.blockedPermissions).toContain("android.permission.USE_EXACT_ALARM");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    const allowed = fs.readFileSync(`${__dirname}/../tools/android-permissions.txt`, "utf8");
+    expect(allowed).toMatch(/^android\.permission\.SCHEDULE_EXACT_ALARM$/m);
+    expect(allowed).not.toMatch(/^android\.permission\.USE_EXACT_ALARM$/m);
+  });
 });

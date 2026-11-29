@@ -41,7 +41,9 @@ const mockClient = new ApiClient({
 jest.mock("@/api", () => ({ getApiClient: () => mockClient }));
 
 // eslint-disable-next-line import/first
-import { downloadItem, removeDownload, useDownloads } from "@/offline/downloads";
+import { downloadItem, followVoice, removeDownload, useDownloads } from "@/offline/downloads";
+// eslint-disable-next-line import/first
+import { useSettings } from "@/store/settings";
 // eslint-disable-next-line import/first
 import { localClipFor } from "@/offline/clips";
 
@@ -70,6 +72,26 @@ describe("downloads for offline", () => {
     removeDownload("prayer", "memorare");
     expect(useDownloads.getState().items).toHaveLength(0);
     expect(localClipFor(bundle.clips[0]!.url)).toBeNull();
+  });
+
+  it("a change of voice downloads again in the new voice; old clips go once it is complete", async () => {
+    net.offline = false;
+    const female = "https://etviafidei.com/api/pray-along/clip/m?v=1";
+    const male = "https://etviafidei.com/api/pray-along/clip/m-male?v=1";
+    await downloadItem({ type: "prayer", slug: "memorare", title: "Memorare" });
+    expect(localClipFor(female)).toMatch(/^file:/);
+    bundle.clips = [{ url: male, ready: true }];
+    followVoice();
+    useSettings.getState().setVoice("male");
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    const d = useDownloads.getState().items[0]!;
+    expect(d).toMatchObject({ voice: "male", clips: [male], complete: true });
+    expect(localClipFor(male)).toMatch(/^file:/);
+    expect(localClipFor(female)).toBeNull();
+    removeDownload("prayer", "memorare");
+    useSettings.getState().setVoice("female");
+    bundle.clips = [{ url: female, ready: true }];
   });
 
   it("sizes people can picture", () => {

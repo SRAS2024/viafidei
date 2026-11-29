@@ -278,4 +278,13 @@ export const ko: AppDict = {
   "downloads.savedHint": "다운로드 목록을 엽니다.",
   "downloads.airplane":
     "내려받은 페이지는 비행기 모드에서도 열리고 함께 기도할 수 있습니다. Via Fidei는 약 일주일에 한 번 변경 사항을 확인합니다.",
+  "prayAlong.otherVoiceOffline":
+    "오프라인 상태이므로 이 기도는 다운로드할 때의 목소리로 재생됩니다. 다시 온라인이 되면 선택한 목소리로 다시 다운로드됩니다.",
+  "account.agreementUnreachable":
+    "Via Fidei 약관을 불러오지 못해 아직 계정이 만들어지지 않았습니다. 연결을 확인하고 다시 시도하세요.",
+  "account.agreementNow": "계정을 만들려면 Via Fidei 약관을 읽고 동의해 주세요.",
+  "reminders.exact.note":
+    "이 휴대전화에서는 알림이 몇 분 늦게 올 수 있습니다. 정확한 시간에 받으려면 Via Fidei에 알람 및 리마인더를 허용하세요.",
+  "reminders.exact.allow": "정확한 시간 허용",
+  "reminders.exact.on": "이제 알림이 정확한 시간에 옵니다.",
 };

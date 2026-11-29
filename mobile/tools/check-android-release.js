@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks the Android release build (ported from Help's tools/check-android-release.js):
-// - the packaged manifest has no screen-orientation lock, no NFC permission, and no
+// - the packaged manifest has no screen-orientation lock, no NFC permission, no
+//   USE_EXACT_ALARM (reminders ask for SCHEDULE_EXACT_ALARM instead), and no
 //   foreground-service type except mediaPlayback (expo-audio's background praying, which
 //   Play asks a declaration for: "Pray along keeps playing with the screen locked");
 // - its uses-permission entries are exactly tools/android-permissions.txt;
@@ -30,6 +31,10 @@ function checkManifest(xml) {
   if (/android:screenOrientation/.test(clean))
     problems.push("an orientation lock (Play flags it on tablets and foldables)");
   if (/android\.permission\.NFC\b/.test(clean)) problems.push("the NFC permission");
+  if (/android\.permission\.USE_EXACT_ALARM\b/.test(clean))
+    problems.push(
+      "USE_EXACT_ALARM (Play allows it only for alarm-clock and calendar apps; SCHEDULE_EXACT_ALARM is asked instead)",
+    );
   for (const m of clean.matchAll(/android:foregroundServiceType="([^"]*)"/g)) {
     for (const type of m[1].split("|")) {
       if (type !== "mediaPlayback")

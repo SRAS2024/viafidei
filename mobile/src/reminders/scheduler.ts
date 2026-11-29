@@ -2,7 +2,17 @@
  * Puts the plan (model.ts) into the system's notification schedule: all of the app's own
  * local notifications are replaced each time, so the schedule is always exactly the plan.
  * Runs at launch, when the app comes back or goes to the background, after any change,
- * and when the phone's time zone changes. Taps open the screen in `data.url`.
+ * and when the phone's time zone changes: the zone the schedule was made in is kept and
+ * compared at launch, on each return to the app, on the system's time-change event
+ * (iOS: significant time change; both: calendar settings) and once a minute while the app
+ * is open. A new zone fetches the week of readings again (its days are the new zone's)
+ * and reschedules the dated reminders (8:00 a.m. readings, every two weeks), which are
+ * fixed moments. Daily and weekly reminders follow the clock by themselves.
+ *
+ * Android: reminders are exact only when the person allows "Alarms & reminders"
+ * (SCHEDULE_EXACT_ALARM, asked from the Reminders screen, never at launch); without it
+ * the system may deliver them some minutes late (expo-notifications falls back to an
+ * inexact alarm). Taps open the screen in `data.url`.
  */
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
@@ -83,6 +93,37 @@ async function ensureChannel(): Promise<void> {
   });
 }
 
+/** Pure and tested: the schedule was made in another zone than the phone's now. */
+export function zoneMoved(scheduledTz: string | null, now: string): boolean {
+  return scheduledTz !== null && scheduledTz !== now;
+}
+
+/** Android 12+: may reminders be exact? (true elsewhere, and when it cannot be told). */
+export async function exactAlarmsAllowed(): Promise<boolean> {
+  if (Platform.OS !== "android") return true;
+  try {
+    const p = await Notifications.getExactAlarmPermissionsAsync();
+    return p.granted;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Opens Android's "Alarms & reminders" page for Via Fidei (the person decides there); on
+ * return the schedule is made again so the alarms become exact. Resolves with the answer.
+ */
+export async function askExactAlarms(): Promise<boolean> {
+  if (Platform.OS !== "android") return true;
+  try {
+    const p = await Notifications.requestExactAlarmPermissionsAsync();
+    await reschedule();
+    return p.granted;
+  } catch {
+    return false;
+  }
+}
+
 export async function permissionGranted(): Promise<boolean> {
   try {
     const p = await Notifications.getPermissionsAsync();
@@ -156,11 +197,36 @@ export function startReminders(): void {
       shouldSetBadge: false,
     }),
   });
-  const refresh = () => void refreshReadingsWeek().finally(() => void reschedule());
+  // A new zone fetches the readings again (their days are the new zone's), then reschedules.
+  const refresh = () => {
+    const moved = zoneMoved(useReminders.getState().scheduledTz, deviceTimeZone());
+    void refreshReadingsWeek(moved).finally(() => void reschedule());
+  };
+  const ifMoved = () => {
+    if (zoneMoved(useReminders.getState().scheduledTz, deviceTimeZone())) refresh();
+  };
   refresh();
+  let tick: ReturnType<typeof setInterval> | null = null;
+  const watch = (on: boolean) => {
+    if (tick) clearInterval(tick);
+    tick = on ? setInterval(ifMoved, 60_000) : null;
+  };
+  watch(AppState.currentState === "active");
   AppState.addEventListener("change", (s) => {
     if (s === "active" || s === "background") refresh();
+    watch(s === "active");
   });
+  try {
+    // expo-localization's own event (the one useCalendars follows; not exported by name):
+    // iOS sends it on a significant time change (a new time zone among them).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require("expo") as typeof import("expo");
+    requireOptionalNativeModule<{
+      addListener: (e: string, f: () => void) => unknown;
+    }>("ExpoLocalization")?.addListener("onCalendarSettingsChanged", ifMoved);
+  } catch {
+    // The return to the app and the minute check still see the change.
+  }
   useReminders.subscribe((s, prev) => {
     if (s.items !== prev.items || s.readings.enabled !== prev.readings.enabled) {
       if (s.readings.enabled && !prev.readings.enabled) refresh();

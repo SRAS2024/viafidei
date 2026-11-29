@@ -25,6 +25,11 @@ export type User = {
   createdAt: string;
 };
 
+export type AgreementCheck = {
+  doc: AgreementDoc | null;
+  state: "live" | "absent" | "unknown";
+};
+
 export type AgreementStanding = {
   required: boolean;
   version: string;
@@ -100,8 +105,8 @@ export const APP_VERSION_LABEL = (): string => {
 const platform = (): "ios" | "android" => (Platform.OS === "android" ? "android" : "ios");
 
 export class AccountApi {
-  /** Cached answer of the Agreement check for this run: a doc when live, null when not. */
-  private agreementProbe: Promise<AgreementDoc | null> | null = null;
+  /** Cached answer of the Agreement check for this run (a doc when live). */
+  private agreementProbe: Promise<AgreementCheck> | null = null;
   private agreementProbeLocale = "";
 
   constructor(
@@ -112,18 +117,37 @@ export class AccountApi {
 
   /**
    * The current Agreement in `locale`, or null when the live API does not have it yet
-   * (404, or the server is unreachable and no copy was saved). Asked once per run.
+   * (404), or the server could not be asked and no copy was saved. Asked once per run.
    */
-  agreement(locale: string, fresh = false): Promise<AgreementDoc | null> {
+  async agreement(locale: string, fresh = false): Promise<AgreementDoc | null> {
+    return (await this.agreementCheck(locale, fresh)).doc;
+  }
+
+  /**
+   * The Agreement and whether the answer is known: "live" (a doc), "absent" (the server
+   * answered that it has none: 404 or 410) or "unknown" (no answer: offline, a timeout, a
+   * server error). Sign-up never registers on "unknown": the live server would refuse an
+   * account made without the Agreement. Only a doc is remembered for the run.
+   */
+  agreementCheck(locale: string, fresh = false): Promise<AgreementCheck> {
     if (!this.agreementProbe || fresh || this.agreementProbeLocale !== locale) {
       this.agreementProbeLocale = locale;
-      this.agreementProbe = this.client
+      const probe: Promise<AgreementCheck> = this.client
         .get<AgreementDoc>("/agreement", { query: { locale } })
-        .then((r) => (r.data && typeof r.data.sha256 === "string" ? r.data : null))
-        .catch(() => null);
-      // A failed probe is asked again next time instead of being remembered.
-      void this.agreementProbe.then((doc) => {
-        if (!doc) this.agreementProbe = null;
+        .then((r): AgreementCheck =>
+          r.data && typeof r.data.sha256 === "string"
+            ? { doc: r.data, state: "live" }
+            : { doc: null, state: "unknown" },
+        )
+        .catch((e: unknown): AgreementCheck => ({
+          doc: null,
+          state:
+            e instanceof ApiError && (e.status === 404 || e.status === 410) ? "absent" : "unknown",
+        }));
+      this.agreementProbe = probe;
+      // A probe without a doc is asked again next time instead of being remembered.
+      void probe.then((c) => {
+        if (!c.doc && this.agreementProbe === probe) this.agreementProbe = null;
       });
     }
     return this.agreementProbe;

@@ -28,7 +28,15 @@ const list = (items: Playlist["items"], over: Partial<Playlist> = {}): Playlist 
   ...over,
 });
 
-function rig(playlists: Playlist[], opts: { offline?: boolean; local?: Set<string> } = {}) {
+function rig(
+  playlists: Playlist[],
+  opts: {
+    offline?: boolean;
+    local?: Set<string>;
+    otherVoice?: Playlist | null;
+    loadError?: { code: string; status: number };
+  } = {},
+) {
   let t = 0;
   const timers: { at: number; fn: () => void; id: number }[] = [];
   let seq = 0;
@@ -60,8 +68,11 @@ function rig(playlists: Playlist[], opts: { offline?: boolean; local?: Set<strin
   };
   const log: string[] = [];
   const cb: { ended?: () => void; error?: () => void; remote?: (p: boolean) => void } = {};
+  const pos = { sec: 0 };
   const backend: AudioBackend = {
-    playClip: (uri, rate) => log.push(`clip ${uri.split("/").pop()} @${rate}`),
+    playClip: (uri, rate, from = 0) =>
+      log.push(`clip ${uri.split("/").pop()} @${rate}${from ? ` from ${from}` : ""}`),
+    position: () => pos.sec,
     playSilence: () => log.push("silence"),
     pause: () => log.push("pause"),
     resume: () => log.push("resume"),
@@ -74,15 +85,17 @@ function rig(playlists: Playlist[], opts: { offline?: boolean; local?: Set<strin
   };
   let n = 0;
   const source: PlaylistSource = {
-    load: async () => ({
-      playlist: playlists[Math.min(n++, playlists.length - 1)]!,
-      fromCache: false,
-    }),
+    load: async () => {
+      n++;
+      if (opts.loadError) throw opts.loadError;
+      return { playlist: playlists[Math.min(n - 1, playlists.length - 1)]!, fromCache: false };
+    },
     localClip: (u) => (opts.local?.has(u) ? `file:///clips/${u.split("/").pop()}` : null),
     isOffline: () => Boolean(opts.offline),
+    ...(opts.otherVoice !== undefined ? { otherVoice: async () => opts.otherVoice ?? null } : {}),
   };
   const engine = new PrayAlongEngine(backend, source, clock);
-  return { engine, log, cb, advance, loads: () => n };
+  return { engine, log, cb, advance, loads: () => n, pos };
 }
 
 const flush = () => new Promise((r) => setImmediate(r));
@@ -163,6 +176,34 @@ describe("playing", () => {
     expect(r.log.filter((l) => l === "clip 1?v=1 @1")).toHaveLength(2);
   });
 
+  it("a clip tried again starts a second before where it stopped, not from the start", async () => {
+    const r = rig([list([clip(1), clip(2)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.pos.sec = 7.5;
+    r.cb.error!();
+    await r.advance(RETRY_MS);
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
+    // The retry never loaded (still at its start point): the same place is kept.
+    r.pos.sec = 6.5;
+    r.cb.error!();
+    await r.advance(RETRY_MS);
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
+    // The next line starts from its beginning.
+    r.cb.ended!();
+    expect(r.log.at(-1)).toBe("clip 2?v=1 @1");
+  });
+
+  it("while preparing, a pause stops it (nothing is playing yet) and says Stopped", async () => {
+    const r = rig([list([clip(1, false)], { ready: 0 })]);
+    void r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    await flush();
+    expect(r.engine.state.state).toBe("preparing");
+    r.engine.pause();
+    expect(r.engine.state.state).toBe("stopped");
+    await r.advance(POLL_MS * 3);
+    expect(r.log.some((l) => l.startsWith("clip"))).toBe(false);
+  });
+
   it("gives up after two minutes without the network and says so", async () => {
     const r = rig([list([clip(1)])]);
     await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
@@ -180,6 +221,43 @@ describe("playing", () => {
     expect(r.engine.state.state).toBe("paused");
     r.cb.remote!(true);
     expect(r.engine.state.state).toBe("playing");
+  });
+});
+
+describe("offline after the voice was changed", () => {
+  const female = list([clip(1), clip(2)]);
+  const male = list([clip(11), clip(12)], { voice: "male" });
+  const local = new Set(female.items.map((i) => (i as { url: string }).url));
+
+  it("plays the copy downloaded in the other voice, and says so", async () => {
+    const r = rig([male], { offline: true, local, otherVoice: female });
+    await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+    expect(r.log).toContain("clip 1?v=1 @1");
+  });
+
+  it("also when the chosen voice was never saved (the load itself is offline)", async () => {
+    const r = rig([male], {
+      offline: true,
+      local,
+      otherVoice: female,
+      loadError: { code: "offline", status: 0 },
+    });
+    await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+  });
+
+  it("not downloaded in either voice: the honest offline message", async () => {
+    const r = rig([male], { offline: true, local: new Set(), otherVoice: female });
+    await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "offline", otherVoice: false });
+  });
+
+  it("online in the chosen voice, the other voice is never used", async () => {
+    const r = rig([male], { otherVoice: female });
+    await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: false });
+    expect(r.log).toContain("clip 11?v=1 @1");
   });
 });
 

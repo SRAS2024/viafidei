@@ -140,6 +140,33 @@ describe("the Agreement step hides until the live API serves it", () => {
   });
 });
 
+describe("the Agreement check tells a server without it from no answer", () => {
+  const api = (answer: () => Response) =>
+    new AccountApi(
+      new ApiClient({
+        baseUrl: () => "https://etviafidei.com/api/v1",
+        locale: () => "en",
+        fetch: async () => answer(),
+        cache: null,
+        sleep: async () => undefined,
+        maxAttempts: 1,
+      }),
+      new Session(memory(), async () => null),
+    );
+  const json = (status: number, data: unknown) => () =>
+    new Response(JSON.stringify(data), { status });
+  it("404 is absent, 200 is live, a 503 or no connection is unknown (and asked again)", async () => {
+    expect((await api(json(404, {})).agreementCheck("en")).state).toBe("absent");
+    expect((await api(json(200, DOC)).agreementCheck("en")).state).toBe("live");
+    expect((await api(json(503, {})).agreementCheck("en")).state).toBe("unknown");
+    const offline = api(() => {
+      throw new TypeError("Network request failed");
+    });
+    expect(await offline.agreementCheck("en")).toEqual({ doc: null, state: "unknown" });
+    expect(await offline.agreement("en")).toBeNull();
+  });
+});
+
 describe("account errors in the member's words", () => {
   it.each([
     [new ApiError("unauthorized", 401, { reason: "invalid_credentials" }), "site:auth.invalid"],

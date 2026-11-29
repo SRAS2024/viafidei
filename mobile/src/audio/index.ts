@@ -24,6 +24,9 @@ export function prayAlongQuery(t: PrayAlongTarget, voice: "female" | "male") {
   };
 }
 
+export const otherVoiceOf = (v: "female" | "male"): "female" | "male" =>
+  v === "female" ? "male" : "female";
+
 let offline = false;
 let netWatch = false;
 function watchNetwork() {
@@ -51,6 +54,7 @@ export const usePlayer = create<Snapshot>(() => ({
   index: 0,
   count: 0,
   rate: 1,
+  otherVoice: false,
 }));
 
 let engine: PrayAlongEngine | null = null;
@@ -70,6 +74,11 @@ export function getPlayer(): PrayAlongEngine {
       },
       localClip: localClipFor,
       isOffline: () => offline,
+      // Downloaded before the voice was changed: the saved copy in the other voice.
+      otherVoice: (target) =>
+        getApiClient().cached<Playlist>("/pray-along", {
+          query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)),
+        }),
     });
     engine.subscribe((s) => usePlayer.setState(s));
   }

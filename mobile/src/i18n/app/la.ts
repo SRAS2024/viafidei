@@ -285,4 +285,13 @@ export const la: AppDict = {
   "downloads.savedHint": "Deprompta tua aperit.",
   "downloads.airplane":
     "Paginae depromptae in modo aeroplani aperiuntur et orantur. Via Fidei mutationes semel fere in hebdomada quaerit.",
+  "prayAlong.otherVoiceOffline":
+    "Sine conexione es; ideo haec oratio ea voce sonat qua deprompta est. Cum iterum conexus eris, voce electa iterum deprometur.",
+  "account.agreementUnreachable":
+    "Pactum Via Fidei onerari non potuit; ideo ratio nondum facta est. Conexionem inspice et iterum conare.",
+  "account.agreementNow": "Lege, quaeso, Pactum Via Fidei et accipe ut rationem tuam crees.",
+  "reminders.exact.note":
+    "Monitiones in hoc telephono paucis minutis serius advenire possunt. Ut tempore exacto adveniant, Via Fidei permitte Alarms & reminders.",
+  "reminders.exact.allow": "Tempora exacta permitte",
+  "reminders.exact.on": "Monitiones tempore exacto advenient.",
 };

@@ -10,6 +10,7 @@ import {
 import { cleanReminders, hourReminders } from "@/store/reminders";
 import { formatTime } from "@/components/TimeStepper";
 import { routeForIncoming } from "@/routes/links";
+import { zoneMoved } from "@/reminders/scheduler";
 
 const base = (over: Partial<Reminder>): Reminder => ({
   id: "a",
@@ -119,5 +120,13 @@ describe("stored reminders", () => {
   it("times read in the person's language", () => {
     expect(formatTime(8, 0, "en")).toMatch(/^8:00\sAM$/);
     expect(formatTime(18, 5, "de")).toBe("18:05");
+  });
+});
+
+describe("a new time zone", () => {
+  it("is a move only when the schedule was made in another zone", () => {
+    expect(zoneMoved(null, "America/New_York")).toBe(false); // first schedule
+    expect(zoneMoved("America/New_York", "America/New_York")).toBe(false);
+    expect(zoneMoved("America/New_York", "Europe/Rome")).toBe(true);
   });
 });

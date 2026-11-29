@@ -289,4 +289,13 @@ export const fr: AppDict = {
   "downloads.savedHint": "Ouvre vos téléchargements.",
   "downloads.airplane":
     "Les pages téléchargées s'ouvrent et se prient en mode avion. Via Fidei cherche les changements environ une fois par semaine.",
+  "prayAlong.otherVoiceOffline":
+    "Vous êtes hors ligne : cette prière est donc lue avec la voix choisie lors du téléchargement. Elle sera téléchargée de nouveau avec la voix choisie dès votre retour en ligne.",
+  "account.agreementUnreachable":
+    "L'Accord Via Fidei n'a pas pu être chargé : le compte n'a donc pas encore été créé. Vérifiez votre connexion et réessayez.",
+  "account.agreementNow": "Veuillez lire l'Accord Via Fidei et l'accepter pour créer votre compte.",
+  "reminders.exact.note":
+    "Les rappels peuvent arriver avec quelques minutes de retard sur ce téléphone. Pour les recevoir à l'heure exacte, autorisez Alarmes et rappels pour Via Fidei.",
+  "reminders.exact.allow": "Autoriser les heures exactes",
+  "reminders.exact.on": "Les rappels arriveront à l'heure exacte.",
 };

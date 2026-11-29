@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { announce } from "@/a11y";
 import { consentFor, signUp } from "@/account";
 import { accountErrorKey, getAccountApi } from "@/api";
+import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { Button, Checkbox, Notice, Screen, Text, TextField } from "@/components";
 import { useT, type MessageKey } from "@/i18n";
@@ -53,7 +54,7 @@ function waitUntil(notBefore: string): Promise<void> {
 export default function SignUpScreen() {
   const t = useT();
   const router = useRouter();
-  const { doc, reload } = useAgreementDoc();
+  const { doc, state: agreementState, reload } = useAgreementDoc();
   const [step, setStep] = useState<"details" | "agreement">("details");
   const [f, setF] = useState({
     first: "",
@@ -111,7 +112,29 @@ export default function SignUpScreen() {
     return true;
   };
 
-  const create = async (attempt = 0): Promise<void> => {
+  /**
+   * The Agreement to show before the account is made, null when the server has none yet,
+   * or "unknown" when it could not be asked (then nothing is sent: the live server would
+   * refuse an account made without it). Asks again when the last answer was unknown.
+   */
+  const agreementFor = async (): Promise<AgreementDoc | null | "unknown"> => {
+    if (doc) return doc;
+    if (agreementState === "absent") return null;
+    const c = await reload();
+    return c.doc ?? (c.state === "absent" ? null : "unknown");
+  };
+
+  const next = async () => {
+    if (!checkDetails()) return;
+    setBusy(true);
+    setError(null);
+    const a = await agreementFor().finally(() => setBusy(false));
+    if (a === "unknown") return fail(t("account.agreementUnreachable"));
+    if (a) setStep("agreement");
+    else void create(null);
+  };
+
+  const create = async (agreementDoc: AgreementDoc | null, attempt = 0): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
@@ -128,7 +151,7 @@ export default function SignUpScreen() {
         firstName: f.first.trim(),
         lastName: f.last.trim(),
         registrationToken: tok.token,
-        agreement: doc ? consentFor(doc) : null,
+        agreement: agreementDoc ? consentFor(agreementDoc) : null,
       });
       announce(t("site:auth.success.created"));
       router.back();
@@ -141,13 +164,24 @@ export default function SignUpScreen() {
           reason === "registration_token_used")
       ) {
         askToken();
-        return create(1);
+        return create(agreementDoc, 1);
       }
       if (reason === "agreement_outdated") {
         await reload();
         setChecks({ agreement: false, faith: false, guardian: false });
         fail(t("account.agreementChanged"));
         return;
+      }
+      // Made without the Agreement and refused: the server has it now. Show it, never resend.
+      if (!agreementDoc && e instanceof ApiError && e.status === 400) {
+        const c = await reload();
+        if (c.doc) {
+          askToken();
+          setChecks({ agreement: false, faith: false, guardian: false });
+          setStep("agreement");
+          fail(t("account.agreementNow"));
+          return;
+        }
       }
       if (reason === "email_taken" || reason === "weak_password" || reason === "placeholder_name") {
         setStep("details");
@@ -276,13 +310,7 @@ export default function SignUpScreen() {
             label={doc ? t("account.continue") : t("site:auth.submitRegister")}
             busy={busy}
             testID="sign-up-submit"
-            onPress={() => {
-              if (!checkDetails()) return;
-              if (doc) {
-                setError(null);
-                setStep("agreement");
-              } else void create();
-            }}
+            onPress={() => void next()}
           />
           <Button
             variant="quiet"
@@ -297,7 +325,7 @@ export default function SignUpScreen() {
           onChecks={setChecks}
           askGuardian={minor}
           busy={busy}
-          onSubmit={() => void create()}
+          onSubmit={() => void create(doc)}
         />
       ) : null}
     </Screen>

@@ -23,6 +23,10 @@ export function createExpoBackend(): AudioBackend {
   let silent = false;
   let loadTimer: ReturnType<typeof setTimeout> | null = null;
   let modeSet = false;
+  /** Seconds into the current clip (for a retry from where it stopped). */
+  let lastTime = 0;
+  /** A start point to seek to once the clip has loaded (a retry). */
+  let pendingSeek = 0;
 
   const clearLoad = () => {
     if (loadTimer) clearTimeout(loadTimer);
@@ -42,6 +46,13 @@ export function createExpoBackend(): AudioBackend {
     const p = createAudioPlayer(null, { updateInterval: 250 });
     p.addListener("playbackStatusUpdate", (s: AudioStatus) => {
       if (s.isLoaded) clearLoad();
+      if (s.isLoaded && !silent) {
+        if (pendingSeek > 0) {
+          const at = pendingSeek;
+          pendingSeek = 0;
+          void p.seekTo(at).catch(() => undefined);
+        } else if (s.currentTime > 0) lastTime = s.currentTime;
+      }
       if (s.error) {
         clearLoad();
         if (!silent) failed();
@@ -63,10 +74,12 @@ export function createExpoBackend(): AudioBackend {
   };
 
   return {
-    playClip(uri, rate) {
+    playClip(uri, rate, fromSec = 0) {
       const p = ensure();
       silent = false;
       p.loop = false;
+      lastTime = fromSec;
+      pendingSeek = fromSec > 0 ? fromSec : 0;
       p.replace({ uri });
       p.setPlaybackRate(rate, "high");
       expectPlaying = true;
@@ -76,9 +89,14 @@ export function createExpoBackend(): AudioBackend {
         if (!p.isLoaded) failed();
       }, LOAD_TIMEOUT_MS);
     },
+    position() {
+      return silent ? 0 : lastTime;
+    },
     playSilence() {
       const p = ensure();
       silent = true;
+      pendingSeek = 0;
+      lastTime = 0;
       clearLoad();
       p.replace(SILENCE);
       p.loop = true;
@@ -99,6 +117,8 @@ export function createExpoBackend(): AudioBackend {
     },
     stop() {
       clearLoad();
+      pendingSeek = 0;
+      lastTime = 0;
       expectPlaying = false;
       silent = false;
       if (player) {

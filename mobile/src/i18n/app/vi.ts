@@ -287,4 +287,13 @@ export const vi: AppDict = {
   "downloads.savedHint": "Mở mục tải xuống.",
   "downloads.airplane":
     "Các trang đã tải mở và cầu nguyện được ở chế độ máy bay. Via Fidei kiểm tra thay đổi khoảng mỗi tuần một lần.",
+  "prayAlong.otherVoiceOffline":
+    "Bạn đang ngoại tuyến, nên lời cầu nguyện này phát bằng giọng đã tải xuống. Lời cầu nguyện sẽ được tải lại bằng giọng bạn chọn khi bạn có mạng trở lại.",
+  "account.agreementUnreachable":
+    "Không tải được Thỏa thuận Via Fidei, nên tài khoản chưa được tạo. Hãy kiểm tra kết nối và thử lại.",
+  "account.agreementNow": "Vui lòng đọc Thỏa thuận Via Fidei và chấp nhận để tạo tài khoản.",
+  "reminders.exact.note":
+    "Lời nhắc có thể đến trễ vài phút trên điện thoại này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
+  "reminders.exact.allow": "Cho phép đúng giờ",
+  "reminders.exact.on": "Lời nhắc sẽ đến đúng giờ.",
 };

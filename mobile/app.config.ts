@@ -154,8 +154,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.ACCESS_COARSE_LOCATION",
+      // Reminders at the exact time once the person allows "Alarms & reminders" (asked on
+      // the Reminders screen; without it they may arrive some minutes late).
+      "android.permission.SCHEDULE_EXACT_ALARM",
     ],
     blockedPermissions: [
+      // Play allows it only for alarm-clock and calendar apps: Via Fidei asks instead.
+      "android.permission.USE_EXACT_ALARM",
       "android.permission.ACCESS_FINE_LOCATION",
       "android.permission.ACCESS_BACKGROUND_LOCATION",
       "android.permission.RECORD_AUDIO",

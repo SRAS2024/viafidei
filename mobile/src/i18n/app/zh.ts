@@ -266,4 +266,13 @@ export const zh: AppDict = {
   "downloads.saved": "已下载",
   "downloads.savedHint": "打开您的下载。",
   "downloads.airplane": "已下载的页面在飞行模式下也能打开和跟读。Via Fidei 大约每周检查一次更新。",
+  "prayAlong.otherVoiceOffline":
+    "您目前离线，因此这篇祈祷使用下载时的声音播放。恢复联网后，将用您选择的声音重新下载。",
+  "account.agreementUnreachable":
+    "无法加载 Via Fidei 协议，因此尚未创建账户。请检查网络连接后重试。",
+  "account.agreementNow": "请阅读并接受 Via Fidei 协议以创建您的账户。",
+  "reminders.exact.note":
+    "在这部手机上，提醒可能会晚几分钟到达。如需准时收到，请为 Via Fidei 允许“闹钟和提醒”。",
+  "reminders.exact.allow": "允许准时提醒",
+  "reminders.exact.on": "提醒将准时到达。",
 };

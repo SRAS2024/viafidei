@@ -1,5 +1,18 @@
-/** The phone's time zone (the API's default is New York; the reader's own day is what counts). */
+/**
+ * The phone's time zone (the API's default is New York; the reader's own day is what counts).
+ * Read from the system each time (expo-localization), so a zone changed while the app runs
+ * is seen at once; the JavaScript engine's own Intl zone is the fallback.
+ */
 export function deviceTimeZone(): string {
+  try {
+    // Required lazily so pure modules and tests never need the native module.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const L = require("expo-localization") as typeof import("expo-localization");
+    const tz = L.getCalendars?.()[0]?.timeZone;
+    if (tz) return tz;
+  } catch {
+    // Not available: Intl below.
+  }
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   } catch {

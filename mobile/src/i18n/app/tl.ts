@@ -290,4 +290,14 @@ export const tl: AppDict = {
   "downloads.savedHint": "Bubuksan ang iyong mga download.",
   "downloads.airplane":
     "Nabubuksan at nadadasal ang mga na-download na pahina kahit naka-airplane mode. Sinusuri ng Via Fidei ang mga pagbabago halos minsan bawat linggo.",
+  "prayAlong.otherVoiceOffline":
+    "Offline ka, kaya ang dasal na ito ay tumutugtog sa boses kung saan ito na-download. Ida-download itong muli sa napili mong boses kapag online ka na ulit.",
+  "account.agreementUnreachable":
+    "Hindi ma-load ang Kasunduan ng Via Fidei, kaya wala pang account na nagawa. Suriin ang iyong koneksyon at subukang muli.",
+  "account.agreementNow":
+    "Pakibasa ang Kasunduan ng Via Fidei at tanggapin ito para magawa ang iyong account.",
+  "reminders.exact.note":
+    "Maaaring dumating nang ilang minutong huli ang mga paalala sa teleponong ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
+  "reminders.exact.allow": "Payagan ang eksaktong oras",
+  "reminders.exact.on": "Darating ang mga paalala sa eksaktong oras.",
 };

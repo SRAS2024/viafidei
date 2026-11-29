@@ -285,4 +285,13 @@ export const pt: AppDict = {
   "downloads.savedHint": "Abre seus downloads.",
   "downloads.airplane":
     "As páginas baixadas abrem e rezam no modo avião. A Via Fidei procura alterações cerca de uma vez por semana.",
+  "prayAlong.otherVoiceOffline":
+    "Você está offline, por isso esta oração toca na voz em que foi baixada. Ela será baixada de novo na voz escolhida assim que você voltar a ficar online.",
+  "account.agreementUnreachable":
+    "Não foi possível carregar o Acordo do Via Fidei, por isso a conta ainda não foi criada. Verifique sua conexão e tente novamente.",
+  "account.agreementNow": "Leia o Acordo do Via Fidei e aceite-o para criar sua conta.",
+  "reminders.exact.note":
+    "Os lembretes podem chegar alguns minutos atrasados neste telefone. Para recebê-los na hora exata, permita Alarmes e lembretes para o Via Fidei.",
+  "reminders.exact.allow": "Permitir horários exatos",
+  "reminders.exact.on": "Os lembretes chegarão na hora exata.",
 };

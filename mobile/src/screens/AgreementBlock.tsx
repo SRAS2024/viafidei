@@ -5,7 +5,7 @@ import { AccessibilityInfo, View } from "react-native";
 import { announce } from "@/a11y";
 import { locale as accountLocale } from "@/account";
 import { getAccountApi } from "@/api";
-import type { AgreementDoc } from "@/api/account";
+import type { AgreementCheck, AgreementDoc } from "@/api/account";
 import { Button, Checkbox, Text } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
@@ -121,20 +121,27 @@ export function AgreementBlock({
   );
 }
 
-/** The current Agreement for the reader's language, or null while the live API lacks it. */
+/**
+ * The current Agreement for the reader's language, or null while the live API lacks it.
+ * `state` says whether that is known ("absent") or the server could not be asked
+ * ("unknown"); `reload` asks again and resolves with the new answer.
+ */
 export function useAgreementDoc(): {
   doc: AgreementDoc | null;
+  state: AgreementCheck["state"];
   loading: boolean;
-  reload: () => Promise<void>;
+  reload: () => Promise<AgreementCheck>;
 } {
-  const [state, setState] = useState<{ doc: AgreementDoc | null; loading: boolean }>({
+  const [check, setCheck] = useState<AgreementCheck & { loading: boolean }>({
     doc: null,
+    state: "unknown",
     loading: true,
   });
   const live = useRef(true);
   const load = useCallback(async (fresh: boolean) => {
-    const doc = await getAccountApi().agreement(accountLocale(), fresh);
-    if (live.current) setState({ doc, loading: false });
+    const c = await getAccountApi().agreementCheck(accountLocale(), fresh);
+    if (live.current) setCheck({ ...c, loading: false });
+    return c;
   }, []);
   useEffect(() => {
     live.current = true;
@@ -143,5 +150,5 @@ export function useAgreementDoc(): {
       live.current = false;
     };
   }, [load]);
-  return { ...state, reload: () => load(true) };
+  return { ...check, reload: () => load(true) };
 }

@@ -1,13 +1,18 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { AppState, Linking, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { Button, ListRow, Notice, Screen, SectionHeader, Text, Toggle } from "@/components";
 import { useT, type MessageKey } from "@/i18n";
 import { reminderTitle, useScheduleText } from "@/reminders/text";
 import { refreshReadingsWeek } from "@/reminders/readings";
-import { askPermission, permissionGranted } from "@/reminders/scheduler";
+import {
+  askExactAlarms,
+  askPermission,
+  exactAlarmsAllowed,
+  permissionGranted,
+} from "@/reminders/scheduler";
 import { useReminders } from "@/store/reminders";
 import { space } from "@/theme/tokens";
 
@@ -21,11 +26,23 @@ export default function RemindersScreen() {
   const save = useReminders((s) => s.save);
   const when = useScheduleText();
   const [denied, setDenied] = useState(false);
+  // Android: without "Alarms & reminders" the system may deliver reminders minutes late.
+  const [inexact, setInexact] = useState(false);
+  const anyOn = items.some((r) => r.enabled) || readings.enabled;
 
   useEffect(() => {
-    const anyOn = items.some((r) => r.enabled) || readings.enabled;
-    if (anyOn) void permissionGranted().then((ok) => setDenied(!ok));
-  }, [items, readings.enabled]);
+    if (!anyOn) return;
+    const check = () => {
+      void permissionGranted().then((ok) => setDenied(!ok));
+      void exactAlarmsAllowed().then((ok) => setInexact(!ok));
+    };
+    check();
+    // Back from the system's settings: see what the person chose there.
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") check();
+    });
+    return () => sub.remove();
+  }, [anyOn, items, readings.enabled]);
 
   const turnOn = async (): Promise<boolean> => {
     const ok = await askPermission();
@@ -53,6 +70,27 @@ export default function RemindersScreen() {
                 variant="secondary"
                 label={t("parish.openSettings")}
                 onPress={() => void Linking.openSettings()}
+              />
+            }
+          />
+        </View>
+      ) : null}
+
+      {anyOn && !denied && inexact ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+          <Notice
+            text={t("reminders.exact.note")}
+            testID="reminders-inexact"
+            action={
+              <Button
+                variant="secondary"
+                label={t("reminders.exact.allow")}
+                testID="reminders-allow-exact"
+                onPress={async () => {
+                  const ok = await askExactAlarms();
+                  setInexact(!ok);
+                  if (ok) announce(t("reminders.exact.on"));
+                }}
               />
             }
           />

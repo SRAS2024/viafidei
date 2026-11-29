@@ -289,4 +289,13 @@ export const pl: AppDict = {
   "downloads.savedHint": "Otwiera pobrane.",
   "downloads.airplane":
     "Pobrane strony otwierają się i odtwarzają w trybie samolotowym. Via Fidei sprawdza zmiany mniej więcej raz w tygodniu.",
+  "prayAlong.otherVoiceOffline":
+    "Jesteś offline, więc ta modlitwa odtwarza się głosem, w którym została pobrana. Zostanie pobrana ponownie w wybranym głosie, gdy znów będziesz online.",
+  "account.agreementUnreachable":
+    "Nie udało się wczytać Umowy Via Fidei, więc konto nie zostało jeszcze utworzone. Sprawdź połączenie i spróbuj ponownie.",
+  "account.agreementNow": "Przeczytaj Umowę Via Fidei i zaakceptuj ją, aby utworzyć konto.",
+  "reminders.exact.note":
+    "Na tym telefonie przypomnienia mogą przychodzić z kilkuminutowym opóźnieniem. Aby przychodziły dokładnie o czasie, zezwól aplikacji Via Fidei na Alarmy i przypomnienia.",
+  "reminders.exact.allow": "Zezwól na dokładny czas",
+  "reminders.exact.on": "Przypomnienia będą przychodzić dokładnie o czasie.",
 };

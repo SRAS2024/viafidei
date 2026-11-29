@@ -4,6 +4,10 @@
  * page and playlists are written into the response cache under the same keys the screens
  * ask for, so airplane mode opens and prays them; the bundle is also kept as a file and put
  * back into the cache at each launch (the cache's own limits never drop a download).
+ *
+ * A download follows the chosen voice: changing it downloads each item again in the new
+ * voice (when online). Until that is done, offline pray-along plays the voice it was
+ * downloaded in (the player says so); the old voice's clips go once the new set is complete.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
@@ -153,6 +157,7 @@ export async function downloadItem(it: {
     } catch {
       // The cache copy still works until it is evicted; the next refresh writes the file.
     }
+    const prev = useDownloads.getState().items.find((x) => downloadKey(x.type, x.slug) === key);
     const d: Download = {
       type: b.item.type ?? it.type,
       slug: b.item.slug ?? it.slug,
@@ -164,6 +169,12 @@ export async function downloadItem(it: {
       voice,
     };
     useDownloads.getState().put(d);
+    // Clips this item no longer uses (another voice, a changed text): only once the new set
+    // is all on the phone, so offline praying never loses its last complete copy.
+    if (prev && complete) {
+      const keep = new Set([...urls, ...useDownloads.getState().items.flatMap((o) => o.clips)]);
+      for (const url of prev.clips) if (!keep.has(url)) deleteClip(url);
+    }
     return d;
   } finally {
     useDownloads.getState().setBusy(key, false);
@@ -197,10 +208,27 @@ export async function restoreDownloads(): Promise<void> {
     }
   }
   const week = 7 * 86_400_000;
+  const voice = useSettings.getState().voice;
   for (const d of useDownloads.getState().items) {
-    // Clips that were not ready yet, and a weekly look for changes (an unchanged bundle is a 304).
-    if (!d.complete || Date.now() - Date.parse(d.savedAt) > week) {
+    // Clips that were not ready yet, another voice chosen since, and a weekly look for
+    // changes (an unchanged bundle is a 304).
+    if (!d.complete || d.voice !== voice || Date.now() - Date.parse(d.savedAt) > week) {
       void downloadItem(d).catch(() => undefined);
     }
   }
+  followVoice();
+}
+
+let following = false;
+
+/** Once per run: a change of voice downloads every item again in the new voice. */
+export function followVoice(): void {
+  if (following) return;
+  following = true;
+  useSettings.subscribe((s, prev) => {
+    if (s.voice === prev.voice) return;
+    for (const d of useDownloads.getState().items) {
+      if (d.voice !== s.voice) void downloadItem(d).catch(() => undefined);
+    }
+  });
 }
