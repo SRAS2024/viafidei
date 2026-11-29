@@ -50,6 +50,22 @@ describe("readDeskConfig", () => {
     expect(config?.eraseUrl).toBe("https://averentium.com/api/support/viafidei/erase");
   });
 
+  it("posts to the Averentium Console's desk, the old name only while the new one is unset", () => {
+    const both = readDeskConfig({
+      VIAFIDEI_SUPPORT_SECRET: SECRET,
+      AVERENTIUM_SUPPORT_URL: "https://console.averentium.com/api/support/viafidei",
+      HELP_SUPPORT_URL: "https://averentium.com/api/support/viafidei",
+    } as NodeJS.ProcessEnv);
+    expect(both?.ticketUrl).toBe("https://console.averentium.com/api/support/viafidei");
+    expect(both?.eraseUrl).toBe("https://console.averentium.com/api/support/viafidei/erase");
+    const oldOnly = readDeskConfig({
+      VIAFIDEI_SUPPORT_SECRET: SECRET,
+      AVERENTIUM_SUPPORT_URL: "  ",
+      HELP_SUPPORT_URL: "https://averentium.com/api/support/viafidei",
+    } as NodeJS.ProcessEnv);
+    expect(oldOnly?.ticketUrl).toBe("https://averentium.com/api/support/viafidei");
+  });
+
   it("never sends over plain http except to this machine", () => {
     const env = (url: string) =>
       ({ VIAFIDEI_SUPPORT_SECRET: SECRET, HELP_SUPPORT_URL: url }) as NodeJS.ProcessEnv;

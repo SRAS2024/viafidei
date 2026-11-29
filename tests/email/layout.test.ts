@@ -66,9 +66,9 @@ describe("email layout — what keeps it intact across inboxes", () => {
     expect(html).toMatch(/<th scope="row"[^>]*>Saints<\/th><td[^>]*>3,752<\/td>/);
   });
 
-  it("closes with the site's address and the copyright notice, centered", () => {
+  it("closes with the site's address, the Support our mission link and the copyright notice, centered", () => {
     expect(html).toMatch(
-      /<p class="vf-sans" align="center" [^>]*text-align:center;[^>]*><a href="https:\/\/etviafidei\.com"[^>]*>etviafidei\.com<\/a><\/p><p class="vf-sans" align="center" [^>]*>© 2026 Via Fidei\. All rights reserved\.<\/p>/,
+      /<p class="vf-sans" align="center" [^>]*text-align:center;[^>]*><a href="https:\/\/etviafidei\.com"[^>]*>etviafidei\.com<\/a><\/p><p class="vf-sans" align="center" [^>]*><a href="https:\/\/etviafidei\.com\/give"[^>]*>Support our mission<\/a><\/p><p class="vf-sans" align="center" [^>]*>© 2026 Via Fidei\. All rights reserved\.<\/p>/,
     );
   });
 
@@ -149,7 +149,11 @@ describe("email layout — plain text copy", () => {
     expect(text).toContain("Open: https://etviafidei.com/x?a=1&b=2");
     expect(text).toContain("Blessings,\nThe Via Fidei Team");
     expect(
-      text.trimEnd().endsWith("https://etviafidei.com\n© 2026 Via Fidei. All rights reserved."),
+      text
+        .trimEnd()
+        .endsWith(
+          "https://etviafidei.com\nSupport our mission: https://etviafidei.com/give\n© 2026 Via Fidei. All rights reserved.",
+        ),
     ).toBe(true);
     expect(text).not.toMatch(/<[a-z]/i);
     // Rules made of "=" or "-" are read aloud character by character.

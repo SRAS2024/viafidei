@@ -55,6 +55,17 @@ const baseSchema = z.object({
   // so a mistyped value never stops the site from starting.
   VIAFIDEI_SUPPORT_SECRET: optionalString(z.string().min(1)),
   HELP_SUPPORT_URL: optionalString(z.string().min(1)),
+  // The Averentium Console's support desk URL (https://<console>/api/support/viafidei);
+  // read before HELP_SUPPORT_URL, which is kept only as the old name.
+  AVERENTIUM_SUPPORT_URL: optionalString(z.string().min(1)),
+  // Gifts on /give (src/lib/give): Averentium's own Stripe account. The secret key stays
+  // on the server; the publishable key is handed to the Give page.
+  STRIPE_SECRET_KEY: optionalString(z.string().min(1)),
+  STRIPE_PUBLISHABLE_KEY: optionalString(z.string().min(1)),
+  // "whsec_" + base64: signs the Averentium Console's calls to /api/averentium/* (and
+  // _PREVIOUS while a new secret is rolled out).
+  VIAFIDEI_CONSOLE_SECRET: optionalString(z.string().min(1)),
+  VIAFIDEI_CONSOLE_SECRET_PREVIOUS: optionalString(z.string().min(1)),
 });
 
 const productionSchema = baseSchema.superRefine((env, ctx) => {

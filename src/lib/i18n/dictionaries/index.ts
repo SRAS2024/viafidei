@@ -14,17 +14,20 @@ import { ko } from "./ko";
 import { zh } from "./zh";
 import { ACCOUNT_STRINGS } from "./account";
 import { SUPPORT_DICTIONARIES } from "./support";
+import { GIVE_DICTIONARIES } from "./give";
 
 export type { Dict };
 
 /**
  * Each locale with the strings kept in their own files merged over it: the account
- * words (./account) and the Support, download and footer-link words (./support).
+ * words (./account), the Support, download and footer-link words (./support) and the
+ * Give page's words (./give).
  */
 const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...dict,
   ...ACCOUNT_STRINGS[locale],
   ...SUPPORT_DICTIONARIES[locale],
+  ...GIVE_DICTIONARIES[locale],
 });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

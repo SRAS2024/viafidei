@@ -14,6 +14,10 @@ vi.mock("@/lib/i18n/server", async () => {
   return { getTranslator: async () => ({ t: make("en"), locale: "en" }) };
 });
 
+// The request headers the Footer reads: the app marker (x-vf-app) is set per test.
+const requestHeaders = new Headers();
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
+
 import { Footer } from "@/components/layout/Footer";
 
 const t = createTranslator("en");
@@ -164,7 +168,8 @@ describe("SupportForm", () => {
 });
 
 describe("Footer", () => {
-  it("lists Support and Privacy in a named landmark, hides Give and Sources, keeps the copyright", async () => {
+  it("lists Give, Support and Privacy in a named landmark, hides Sources, keeps the copyright", async () => {
+    requestHeaders.delete("x-vf-app");
     const html = renderToStaticMarkup(await Footer());
     document.body.innerHTML = html;
     const nav = screen.getByRole("navigation", { name: "Site information" });
@@ -173,12 +178,22 @@ describe("Footer", () => {
       a.getAttribute("href"),
     ]);
     expect(links).toEqual([
+      ["Give", "/give"],
       ["Support", "/support"],
       ["Privacy", "/privacy"],
     ]);
-    expect(html).not.toContain("Give");
     expect(html).not.toContain("Sources");
     expect(html).toContain(`© ${new Date().getFullYear()} Via Fidei. All rights reserved.`);
+    await act(async () => {});
+  });
+
+  it("leaves out Give on a page the apps opened", async () => {
+    requestHeaders.set("x-vf-app", "1");
+    const html = renderToStaticMarkup(await Footer());
+    expect(html).not.toContain("Give");
+    expect(html).not.toContain("/give");
+    expect(html).toContain('href="/support"');
+    requestHeaders.delete("x-vf-app");
     await act(async () => {});
   });
 });

@@ -51,6 +51,10 @@ export const KEY_PURPOSE_LABELS = {
   "app-registration": "viafidei/v1/app-registration-token",
   /** Signature on the support form's note of when it was handed out (support/form-guard). */
   "support-form": "viafidei/v1/support-form-token",
+  /** Signature on the Give form's note of when it was handed out (give/form-guard). */
+  "give-form": "viafidei/v1/give-form-token",
+  /** Keyed digests of where a gift came from, for the card-testing guard (give/risk). */
+  "give-risk": "viafidei/v1/give-risk-digest",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 /**
  * The signed door into Averentium's support desk, which answers Via Fidei's support
- * requests (Help's POST /api/support/viafidei). Server to server: a browser never
+ * requests (the Averentium Console's POST /api/support/viafidei, AVERENTIUM_SUPPORT_URL). Server to server: a browser never
  * reaches the desk, and the apps reach it only through Via Fidei's own routes.
  *
  * Signed the Standard Webhooks way, which the desk already reads for its mail provider:
@@ -42,7 +42,9 @@ export function deskKeyFrom(secret: string | undefined | null): Buffer | null {
  */
 export function readDeskConfig(env: NodeJS.ProcessEnv = process.env): DeskConfig | null {
   const key = deskKeyFrom(env.VIAFIDEI_SUPPORT_SECRET);
-  const raw = env.HELP_SUPPORT_URL?.trim();
+  // The Averentium Console's desk (https://<console>/api/support/viafidei). The old name,
+  // from when Help's server held the desk, is read only while the new one is unset.
+  const raw = env.AVERENTIUM_SUPPORT_URL?.trim() || env.HELP_SUPPORT_URL?.trim();
   if (!key || !raw) return null;
   let url: URL;
   try {

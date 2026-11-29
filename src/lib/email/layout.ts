@@ -106,6 +106,31 @@ export type EmailDocument = {
 
 export const BRAND_NAME = "Via Fidei";
 
+/**
+ * Every Via Fidei email closes with one discreet link to the Give page, in the reader's
+ * language (owner, 2026-11-28), in the HTML and the plain-text copy alike. Always the
+ * public address: an email is never "opened from the apps".
+ */
+export const GIVE_URL = "https://etviafidei.com/give";
+export const SUPPORT_LINK_LABELS: Record<string, string> = {
+  en: "Support our mission",
+  es: "Apoya nuestra misión",
+  fr: "Soutenez notre mission",
+  it: "Sostieni la nostra missione",
+  de: "Unterstützen Sie unsere Mission",
+  pt: "Apoie a nossa missão",
+  pl: "Wesprzyj naszą misję",
+  la: "Missionem nostram adiuva",
+  tl: "Suportahan ang aming misyon",
+  vi: "Ủng hộ sứ mạng của chúng tôi",
+  ko: "저희 사명을 후원해 주세요",
+  zh: "支持我们的使命",
+};
+
+export function supportLinkLabel(locale: string): string {
+  return SUPPORT_LINK_LABELS[locale] ?? SUPPORT_LINK_LABELS.en!;
+}
+
 /** BCP 47 tag for the html lang attribute: Simplified Chinese is the site's zh. */
 export function htmlLangFor(locale: string): string {
   return locale === "zh" ? "zh-Hans" : locale;
@@ -335,8 +360,8 @@ export function renderEmailHtml(doc: EmailDocument): string {
 
   const body = doc.blocks.map((block) => renderBlock(block, doc.locale)).join("\n");
 
-  // The foot of the sheet is centered: the site's address and any lines, then
-  // the copyright notice last.
+  // The foot of the sheet is centered: the site's address and any lines, the
+  // "Support our mission" link, then the copyright notice last.
   const small = `font-family:${SANS};font-size:13px;line-height:20px;color:${C.inkFaint};text-align:center;`;
   const footerParts = [
     ...(doc.footer.link
@@ -345,6 +370,7 @@ export function renderEmailHtml(doc: EmailDocument): string {
         ]
       : []),
     ...(doc.footer.lines ?? []).map((l) => escapeHtml(l)),
+    `<a href="${escapeHtml(GIVE_URL)}" target="_blank" style="color:${C.action};text-decoration:underline;">${escapeHtml(supportLinkLabel(doc.locale))}</a>`,
     escapeHtml(doc.footer.copyright),
   ];
   const footerHtml = footerParts
@@ -484,7 +510,9 @@ export function renderEmailText(doc: EmailDocument): string {
   }
   out.push("--");
   if (doc.footer.link) out.push(doc.footer.link.url);
-  out.push(...(doc.footer.lines ?? []), doc.footer.copyright);
+  out.push(...(doc.footer.lines ?? []));
+  out.push(`${supportLinkLabel(doc.locale)}: ${GIVE_URL}`);
+  out.push(doc.footer.copyright);
   return out.join("\n");
 }
 

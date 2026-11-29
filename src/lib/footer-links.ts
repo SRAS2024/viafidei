@@ -1,6 +1,6 @@
 /**
- * The footer's small links. Support and Privacy have pages now. Give and Sources have
- * slots that stay hidden until their pages exist: set `href` here when the page ships
+ * The footer's small links. Give, Support and Privacy have pages now. Sources has a
+ * slot that stays hidden until its page exists: set `href` here when the page ships
  * (the lanes that build /give and /sources do), and the footer shows the link in every
  * language at once. A link is never shown to a page that is not there.
  */
@@ -12,14 +12,22 @@ export type FooterLink = {
 };
 
 export const FOOTER_LINKS: readonly FooterLink[] = [
-  { key: "give", labelKey: "footer.link.give", href: null },
+  { key: "give", labelKey: "footer.link.give", href: "/give" },
   { key: "support", labelKey: "footer.link.support", href: "/support" },
   { key: "sources", labelKey: "footer.link.sources", href: null },
   { key: "privacy", labelKey: "footer.link.privacy", href: "/privacy" },
 ];
 
+/**
+ * The links a page shows. Opened from the apps (the `x-vf-app` marker, see
+ * src/middleware.ts), the Give link is left out: nothing about giving in the apps.
+ */
 export function visibleFooterLinks(
   links: readonly FooterLink[] = FOOTER_LINKS,
+  options: { fromApp?: boolean } = {},
 ): Array<FooterLink & { href: string }> {
-  return links.filter((link): link is FooterLink & { href: string } => Boolean(link.href));
+  return links.filter(
+    (link): link is FooterLink & { href: string } =>
+      Boolean(link.href) && !(options.fromApp && link.key === "give"),
+  );
 }

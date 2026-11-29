@@ -36,7 +36,9 @@ tickets (queued like a request when the desk is unreachable). It never throws.
 
 Variables on the `viafidei` Railway service: `VIAFIDEI_SUPPORT_SECRET` (`whsec_` +
 base64 of at least 24 random bytes; Help holds the same value under the same name) and
-`HELP_SUPPORT_URL` (the full ticket URL; the erase URL is that plus `/erase`).
+`HELP_SUPPORT_URL` (the full ticket URL; the erase URL is that plus `/erase`). Since 2026-11-28 the
+desk is the Averentium Console's: `AVERENTIUM_SUPPORT_URL` (`https://<console>/api/support/viafidei`)
+is read first, and `HELP_SUPPORT_URL` only while it is unset.
 
 Headers: `content-type: application/json; charset=utf-8`, `webhook-id` (the request's
 nonce, a UUID, the same on every retry), `webhook-timestamp` (unix seconds of this

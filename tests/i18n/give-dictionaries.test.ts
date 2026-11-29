@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
+
+// The Give page in all 12 languages: every key, translated, each {placeholder} kept, and
+// the owner's message word for word in English.
+
+const ENGLISH = GIVE_DICTIONARIES.en;
+const KEYS = Object.keys(ENGLISH);
+const SAME_AS_ENGLISH = new Set(["es give.total", "pt give.total", "fr give.wallets.label"]);
+
+function placeholders(text: string): string[] {
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
+}
+
+describe("Give page words", () => {
+  it("has every key in all 12 languages, and the site's dictionaries carry them", () => {
+    expect(Object.keys(GIVE_DICTIONARIES)).toHaveLength(12);
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      expect(Object.keys(dict).sort(), locale).toEqual([...KEYS].sort());
+      for (const key of KEYS) {
+        expect(dict[key]?.trim(), `${locale} ${key}`).toBeTruthy();
+        expect(placeholders(dict[key]!), `${locale} ${key}`).toEqual(placeholders(ENGLISH[key]!));
+        expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
+          dict[key],
+        );
+      }
+    }
+  });
+
+  it("translates every phrase that is not a name", () => {
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      if (locale === "en") continue;
+      for (const key of KEYS) {
+        if (key === "give.wallets.label" || SAME_AS_ENGLISH.has(`${locale} ${key}`)) continue;
+        expect(dict[key], `${locale} ${key}`).not.toBe(ENGLISH[key]);
+      }
+    }
+  });
+
+  it("keeps the owner's message and the recipient line exactly", () => {
+    expect(ENGLISH["give.message"]).toBe(
+      "We thank you for considering supporting our mission. Via Fidei is a free resource for people and thus only funded by donations.",
+    );
+    expect(ENGLISH["give.recipient"]).toBe(
+      "Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible.",
+    );
+    for (const dict of Object.values(GIVE_DICTIONARIES)) {
+      expect(dict["give.recipient"]).toContain("Averentium LLC");
+    }
+  });
+});

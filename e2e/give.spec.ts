@@ -1,0 +1,227 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The Give page on the real server, read the way VoiceOver reads it: through the
+// accessibility tree. Stripe is stubbed twice over: Stripe.js is replaced by a small
+// stand-in served for https://js.stripe.com/v3/, and the page's own /api/give/* calls are
+// answered here, so no request reaches Stripe and no payment can be made. Run in Chromium
+// and, by name, in WebKit (E2E_WEBKIT=1 ... --project=webkit).
+
+const STRIPE_STUB = `
+(() => {
+  window.__stripe = { updates: [], wallets: window.__walletsAvailable ?? null };
+  window.Stripe = function Stripe(key, options) {
+    window.__stripe.key = key;
+    window.__stripe.locale = options && options.locale;
+    return {
+      elements(opts) {
+        window.__stripe.amount = opts.amount;
+        window.__stripe.elementsOptions = opts;
+        return {
+          update(next) { window.__stripe.updates.push(next.amount); window.__stripe.amount = next.amount; },
+          async submit() { return {}; },
+          create(type) {
+            const handlers = {};
+            return {
+              on(name, handler) { handlers[name] = handler; },
+              mount(target) {
+                if (type === "payment") {
+                  target.innerHTML = '<label for="stub-card">Card number</label><input id="stub-card" autocomplete="cc-number">';
+                  setTimeout(() => handlers.ready && handlers.ready({}), 0);
+                } else {
+                  target.innerHTML = '<button type="button" id="stub-wallet">Support with Apple Pay</button>';
+                  setTimeout(() => handlers.ready && handlers.ready({ availablePaymentMethods: window.__stripe.wallets }), 0);
+                }
+              },
+              destroy() {},
+            };
+          },
+        };
+      },
+      async createPaymentMethod() { return { paymentMethod: { id: "pm_e2eStubOnly0001" } }; },
+      async handleNextAction() { return {}; },
+      async createRadarSession() { return { radarSession: { id: "rse_e2eStub" } }; },
+    };
+  };
+})();
+`;
+
+async function openGive(page: Page, path = "/give") {
+  await page.route("https://js.stripe.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: STRIPE_STUB }),
+  );
+  await page.goto(path);
+  await expect(page.getByLabel("Card number")).toBeVisible({ timeout: 15_000 });
+}
+
+test.describe("Give", () => {
+  test("names every control, and the fee line starts on", async ({ page }) => {
+    await openGive(page);
+    await expect(page).toHaveTitle("Give · Via Fidei");
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - heading "Support our mission" [level=1]
+      - paragraph: We thank you for considering supporting our mission. Via Fidei is a free resource for people and thus only funded by donations.
+      - group "Choose an amount in US dollars":
+        - radio "$10.00"
+        - radio "$25.00" [checked]
+        - radio "$50.00"
+        - radio "$100.00"
+        - radio "Other amount"
+        - paragraph: Any amount from $1.00 to $10,000.00.
+      - checkbox "Add $1.06 so Via Fidei receives your full $25.00" [checked]
+      - paragraph: "Total: $26.06"
+      - text: Email for your receipt (optional)
+      - textbox "Email for your receipt (optional)"
+      - paragraph: Stripe sends the receipt to this address. Via Fidei does not keep it.
+      - region "Or pay by card":
+        - heading "Or pay by card" [level=2]
+        - text: Card number
+        - textbox "Card number"
+      - button "Give $26.06"
+      - status
+      - paragraph: Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible. Payments are processed securely by Stripe. Via Fidei never sees your card number.
+    `);
+  });
+
+  test("one tap removes the fee line; the total is announced and handed to the wallet sheet", async ({
+    page,
+  }) => {
+    await openGive(page);
+    const total = page.locator(".vf-give-total");
+    await expect(total).toHaveAttribute("aria-live", "polite");
+    await page.getByRole("checkbox", { name: /Add \$1\.06/ }).uncheck();
+    await expect(total).toHaveText("Total: $25.00");
+    await expect(page.getByRole("button", { name: "Give $25.00" })).toBeVisible();
+    await page.getByRole("radio", { name: "$10.00" }).check();
+    await expect(
+      page.getByRole("checkbox", { name: "Add $0.61 so Via Fidei receives your full $10.00" }),
+    ).not.toBeChecked();
+    await page.getByRole("checkbox", { name: /Add \$0\.61/ }).check();
+    await expect(total).toHaveText("Total: $10.61");
+    const updates = await page.evaluate(
+      () => (window as unknown as { __stripe: { updates: number[] } }).__stripe.updates,
+    );
+    expect(updates).toContain(2500);
+    expect(updates[updates.length - 1]).toBe(1061);
+  });
+
+  test("an amount out of range is said above the form and its field takes the focus", async ({
+    page,
+  }) => {
+    let called = false;
+    await page.route("**/api/give/intent", (route) => {
+      called = true;
+      return route.abort();
+    });
+    await openGive(page);
+    await page.getByRole("radio", { name: "Other amount" }).check();
+    const other = page.getByLabel("Other amount, in US dollars");
+    await expect(other).toBeFocused();
+    await other.fill("0.50");
+    await page.getByRole("button", { name: /^Give/ }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Please choose an amount from $1.00 to $10,000.00.",
+    );
+    await expect(other).toBeFocused();
+    await expect(other).toHaveAttribute("aria-invalid", "true");
+    expect(called).toBe(false);
+  });
+
+  test("a decline is one generic sentence", async ({ page }) => {
+    let sent: Record<string, unknown> = {};
+    await page.route("**/api/give/intent", async (route) => {
+      sent = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 402,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, outcome: "declined", formToken: "v1.x" }),
+      });
+    });
+    await openGive(page);
+    await page.getByLabel("Email for your receipt (optional)").fill("emma@example.com");
+    await page.getByRole("button", { name: "Give $26.06" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Your payment did not go through. Please check your details or use another card.",
+      { timeout: 15_000 },
+    );
+    expect(sent).toMatchObject({
+      giftCents: 2500,
+      coverFee: true,
+      email: "emma@example.com",
+      paymentMethod: "pm_e2eStubOnly0001",
+      radarSession: "rse_e2eStub",
+      website: "",
+    });
+    expect(typeof sent.formToken).toBe("string");
+    expect(typeof sent.formProof).toBe("string");
+  });
+
+  test("a gift that went through lands on the thank-you page, its heading focused", async ({
+    page,
+  }) => {
+    await page.route("**/api/give/intent", (route) =>
+      route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          outcome: "succeeded",
+          donationId: "00000000-0000-4000-8000-000000000000",
+        }),
+      }),
+    );
+    await openGive(page);
+    await page.getByRole("button", { name: "Give $26.06" }).click();
+    await page.waitForURL(/\/give\/thank-you\?gift=00000000-0000-4000-8000-000000000000/, {
+      timeout: 15_000,
+    });
+    // The server asks Stripe itself; a gift it has no record of is never called a success.
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toBeFocused();
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - heading "Give" [level=1]
+      - paragraph: /This gift could not be confirmed/
+      - link "Back to the Give page"
+      - link "Go to the home page"
+    `);
+  });
+
+  test("shows the wallet buttons as a named group when the device has a wallet", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __walletsAvailable: unknown }).__walletsAvailable = {
+        applePay: true,
+      };
+    });
+    await openGive(page);
+    await expect(page.getByRole("group", { name: "Apple Pay or Google Pay" })).toBeVisible();
+  });
+
+  test("Stripe may load on /give only", async ({ request }) => {
+    const give = await request.get("/give");
+    expect(give.headers()["content-security-policy"]).toContain("https://js.stripe.com");
+    expect(give.headers()["permissions-policy"]).toContain(
+      'payment=(self "https://js.stripe.com")',
+    );
+    const home = await request.get("/");
+    expect(home.headers()["content-security-policy"]).not.toContain("stripe");
+    expect(home.headers()["permissions-policy"]).toContain("payment=()");
+  });
+});
+
+test.describe("the Give link", () => {
+  test("is in the footer, and left out on a page the apps open", async ({ page, browserName }) => {
+    await page.goto("/support");
+    const footer = page.getByRole("navigation", { name: "Site information" });
+    await expect(footer.getByRole("link", { name: "Give" })).toHaveAttribute("href", "/give");
+    await page.goto("/support?app=1");
+    await expect(footer.getByRole("link", { name: "Support" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Give" })).toHaveCount(0);
+    // The marker stays for the rest of that browser session. (The production server marks
+    // it Secure, which WebKit keeps only over https: checked in Chromium here.)
+    if (browserName !== "webkit") {
+      await page.goto("/privacy");
+      await expect(footer.getByRole("link", { name: "Give" })).toHaveCount(0);
+    }
+  });
+});

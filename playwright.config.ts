@@ -52,6 +52,11 @@ export default defineConfig({
       HOSTNAME: "127.0.0.1",
       SESSION_SECRET:
         process.env.SESSION_SECRET ?? "e2e-only-session-secret-must-be-32-chars-minimum",
+      // Stand-in keys so /give mounts its (stubbed) Stripe.js: e2e/give.spec.ts replaces
+      // https://js.stripe.com/v3/ and answers /api/give/* itself, so neither key ever
+      // reaches Stripe. Not real keys, and never set on Railway.
+      STRIPE_PUBLISHABLE_KEY: "pk_test_e2eStubOnlyNotARealKey",
+      STRIPE_SECRET_KEY: "sk_test_e2eStubOnlyNotARealKey",
       DATABASE_URL:
         process.env.E2E_DATABASE_URL ??
         process.env.TEST_DATABASE_URL ??

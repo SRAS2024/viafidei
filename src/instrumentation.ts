@@ -80,6 +80,9 @@ export async function register() {
     try {
       const { startSupportOutboxTimer } = await import("./lib/support/outbox-timer");
       startSupportOutboxTimer();
+      // Keeps gifts true to Stripe every ten minutes (lib/give/reconcile-timer).
+      const { startGiveReconcileTimer } = await import("./lib/give/reconcile-timer");
+      startGiveReconcileTimer();
     } catch (e) {
       console.error(
         JSON.stringify({

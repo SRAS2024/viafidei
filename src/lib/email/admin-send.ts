@@ -1393,3 +1393,40 @@ export async function sendAdminWorkerBannedDevice(
     htmlBody: rendered.htmlBody,
   });
 }
+
+/**
+ * The Give page's card-testing guard (src/lib/give/alerts.ts): giving paused because the
+ * site-wide hourly ceiling was reached, or a spike of failed payments. Sent at most once
+ * a day per kind (the caller claims the day first). Counts only, never a donor's details.
+ */
+export async function sendGiveProtectionAlert(params: {
+  kind: "ceiling" | "declines";
+  count: number;
+  windowLabel: string;
+}): Promise<AdminSendOutcome> {
+  const ceiling = params.kind === "ceiling";
+  const heading = ceiling ? "Giving Paused" : "Failed Gifts Spike";
+  const intro = ceiling
+    ? `Gifts on /give reached the site-wide ceiling (${params.count} in ${params.windowLabel}). New gifts are refused until the hour's count falls, which is what card testing looks like.`
+    : `${params.count} gifts failed on /give in ${params.windowLabel}, which is what card testing looks like.`;
+  const rendered = renderAdminEmail({
+    subject: heading,
+    heading,
+    intro,
+    sections: [
+      {
+        title: "What to do",
+        paragraphs: [
+          "Open the Averentium Console's Via Fidei donations view and the Stripe Dashboard (Payments, filtered to failed). Refund any gift flagged as possible card testing as fraud. The Radar rules in docs/give.md stop most of this at Stripe.",
+        ],
+      },
+    ],
+    signoff: "This alert is sent at most once a day.",
+  });
+  return sendAdminEmail({
+    flow: `give_${params.kind}`,
+    subject: rendered.subject,
+    textBody: rendered.textBody,
+    htmlBody: rendered.htmlBody,
+  });
+}

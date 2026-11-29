@@ -3390,3 +3390,103 @@ model SupportOutbox {
   @@index([nextAttemptAt])
   @@index([userId])
 }
+
+/// One gift on /give (src/lib/give), from the moment its PaymentIntent is asked for.
+/// Never a card number, an address or an email: only Stripe's ids and keyed digests.
+model Donation {
+  /// Random UUID; the thank-you page and the Averentium Console use it.
+  id                    String    @id
+  stripePaymentIntentId String?   @unique
+  stripeChargeId        String?
+  /// created | requires_action | processing | succeeded | failed | canceled
+  status                String    @default("created")
+  giftCents             Int
+  feeCents              Int
+  totalCents            Int
+  coverFee              Boolean
+  currency              String    @default("usd")
+  /// card | apple_pay | google_pay | link | other, once Stripe has said
+  method                String?
+  cardBrand             String?
+  /// Stripe's fee and what reached the balance, once the charge's balance transaction exists.
+  stripeFeeCents        Int?
+  netCents              Int?
+  refundedCents         Int       @default(0)
+  disputed              Boolean   @default(false)
+  disputeStatus         String?
+  disputedCents         Int       @default(0)
+  locale                String
+  receiptRequested      Boolean   @default(false)
+  /// Keyed digests (HMAC under the "give-risk" key) of where the gift came from.
+  ipHash                String
+  networkHash           String
+  emailHash             String?
+  deviceHash            String
+  cardHash              String?
+  /// Possible card testing: succeeded on a card or from a source with recent failures.
+  riskFlag              Boolean   @default(false)
+  failureCount          Int       @default(0)
+  succeededAt           DateTime?
+  reconciledAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  refunds DonationRefund[]
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([emailHash, createdAt])
+  @@index([deviceHash, createdAt])
+}
+
+/// A refund of a gift, made from the Averentium Console or seen in Stripe.
+model DonationRefund {
+  id             String   @id
+  donationId     String
+  donation       Donation @relation(fields: [donationId], references: [id], onDelete: Restrict)
+  stripeRefundId String?  @unique
+  /// The console's idempotency key; null for a refund made in the Stripe Dashboard.
+  requestKey     String?  @unique
+  amountCents    Int
+  /// pending | succeeded | failed | canceled | requires_action
+  status         String
+  /// requested_by_customer | duplicate | fraudulent | null
+  reason         String?
+  /// console | stripe
+  source         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([donationId])
+}
+
+/// The card-testing guard's memory (src/lib/give/risk.ts): failed payments and blocks
+/// per keyed digest, the hours the site-wide ceiling was reached, the alerts sent.
+/// Pruned after 30 days.
+model GiftRiskEvent {
+  id          String   @id @default(cuid())
+  /// failure | block | ceiling | alert
+  kind        String
+  /// ip | email | device | card | intent | site
+  subject     String
+  subjectHash String
+  /// Makes the same event written twice one row.
+  eventKey    String   @unique
+  giftCents   Int?
+  createdAt   DateTime @default(now())
+
+  @@index([kind, subject, subjectHash, createdAt])
+  @@index([createdAt])
+}
+
+/// The Averentium Console's signed requests seen in the last minutes (replay guard).
+model ConsoleRequestNonce {
+  /// The request's webhook-id.
+  id        String   @id
+  /// SHA-256 of the signed body: the same id with another body is refused.
+  bodyHash  String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

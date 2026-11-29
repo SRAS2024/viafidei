@@ -167,9 +167,40 @@ function generateCspNonce(): string {
  * 'unsafe-eval' is added OUTSIDE production only: the webpack dev build
  * evaluates modules with eval(), and the production bundle never does.
  */
-function buildCsp(nonce: string): string {
+/**
+ * The Give page and its thank-you page take payments through Stripe.js, so they alone
+ * may load Stripe's script, frame Stripe's card fields, wallet buttons and 3-D Secure
+ * screens, and talk to Stripe's API (https://docs.stripe.com/security/guide). Every
+ * other page, the admin pages among them, keeps the site's own policy unchanged.
+ */
+export const GIVE_PATHS: ReadonlySet<string> = new Set(["/give", "/give/thank-you"]);
+
+export function isGivePath(pathname: string): boolean {
+  return GIVE_PATHS.has(pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
+}
+
+const STRIPE_SCRIPT_SRC = ["https://js.stripe.com", "https://*.js.stripe.com"];
+const STRIPE_FRAME_SRC = [
+  "https://js.stripe.com",
+  "https://*.js.stripe.com",
+  "https://hooks.stripe.com",
+];
+const STRIPE_CONNECT_SRC = [
+  "https://api.stripe.com",
+  "https://m.stripe.network",
+  "https://r.stripe.com",
+];
+
+/** Wallets (Apple Pay, Google Pay) work through the Payment Request API in Stripe's frames. */
+export const GIVE_PERMISSIONS_POLICY =
+  'camera=(), microphone=(), geolocation=(self), payment=(self "https://js.stripe.com")';
+export const SITE_PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(self), payment=()";
+
+export function buildCsp(nonce: string, options: { stripe?: boolean } = {}): string {
   const scriptSrc = ["'self'", `'nonce-${nonce}'`];
   if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
+  const stripe = options.stripe === true;
+  if (stripe) scriptSrc.push(...STRIPE_SCRIPT_SRC);
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
@@ -180,7 +211,8 @@ function buildCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: https://res.cloudinary.com https://images.unsplash.com",
-    "connect-src 'self'",
+    stripe ? `connect-src 'self' ${STRIPE_CONNECT_SRC.join(" ")}` : "connect-src 'self'",
+    ...(stripe ? [`frame-src ${STRIPE_FRAME_SRC.join(" ")}`] : []),
     // The app embeds no plugins, applets, or <object>/<embed> content, so
     // deny them outright — this is the classic SVG/Flash-style XSS vector.
     "object-src 'none'",
@@ -208,13 +240,31 @@ function sendToStore(req: NextRequest): NextResponse | null {
   return redirect;
 }
 
+/**
+ * Pages the apps open (Sources, the agreement, account deletion, /download) must not
+ * show anything about giving (owner, 2026-11-28). An app opens them with `?app=1`; the
+ * marker is kept for the rest of that browser session in the `vf_app` cookie (an in-app
+ * browser keeps its own cookies), and handed to the pages as the `x-vf-app` request
+ * header, which @/components/layout/Footer reads to leave out the Give link.
+ */
+export const APP_CONTEXT_COOKIE = "vf_app";
+export const APP_CONTEXT_HEADER = "x-vf-app";
+
+export function isAppContext(req: NextRequest): boolean {
+  return (
+    req.nextUrl.searchParams.get("app") === "1" ||
+    req.cookies.get(APP_CONTEXT_COOKIE)?.value === "1"
+  );
+}
+
 export function middleware(req: NextRequest) {
   const toStore = sendToStore(req);
   if (toStore !== null) return toStore;
 
   const requestId = ensureRequestId(req.headers.get(REQUEST_ID_HEADER));
   const nonce = generateCspNonce();
-  const csp = buildCsp(nonce);
+  const givePage = isGivePath(req.nextUrl.pathname);
+  const csp = buildCsp(nonce, { stripe: givePage });
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set(REQUEST_ID_HEADER, requestId);
@@ -256,6 +306,9 @@ export function middleware(req: NextRequest) {
   // without having to import next/navigation in a layout that needs to
   // stay async-server-component-safe.
   requestHeaders.set("x-pathname", pathname);
+  const fromApp = isAppContext(req);
+  if (fromApp) requestHeaders.set(APP_CONTEXT_HEADER, "1");
+  else requestHeaders.delete(APP_CONTEXT_HEADER);
 
   // Next writes the title and the og: and twitter: tags into <head> only for an agent
   // it knows; with no User-Agent at all they are streamed after the body, where a
@@ -280,11 +333,25 @@ export function middleware(req: NextRequest) {
     ensureDeviceCredentialCookie(req, res);
   }
 
+  if (fromApp && req.cookies.get(APP_CONTEXT_COOKIE)?.value !== "1") {
+    res.cookies.set({
+      name: APP_CONTEXT_COOKIE,
+      value: "1",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    });
+  }
+
   res.headers.set("Content-Security-Policy", csp);
   res.headers.set("X-Frame-Options", "DENY");
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=()");
+  res.headers.set(
+    "Permissions-Policy",
+    givePage ? GIVE_PERMISSIONS_POLICY : SITE_PERMISSIONS_POLICY,
+  );
   if (process.env.NODE_ENV === "production") {
     res.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   }
