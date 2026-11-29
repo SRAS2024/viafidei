@@ -105,6 +105,9 @@ export function PrayAlongPlayer({
           {status}
         </Text>
       ) : null}
+      <Text variant="note" weight="medium" aria-hidden>
+        {t("profile.speed")}
+      </Text>
       <SegmentedControl<"1" | "1.25" | "1.5">
         testID={`${testID}-speed`}
         label={t("profile.speed")}
@@ -119,6 +122,9 @@ export function PrayAlongPlayer({
           label: t("profile.rate", { rate: k }),
         }))}
       />
+      <Text variant="note" weight="medium" aria-hidden>
+        {t("site:profile.settings.audio.voice")}
+      </Text>
       <SegmentedControl<Voice>
         testID={`${testID}-voice`}
         label={t("site:profile.settings.audio.voice")}
