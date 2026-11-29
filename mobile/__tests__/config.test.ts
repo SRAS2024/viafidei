@@ -47,7 +47,7 @@ describe("largest text sizes", () => {
     type[role].size * Math.min(scale, MAX_SCALE[role] ?? Infinity);
 
   it("the page title stays the largest text, and each heading above the next", () => {
-    for (const role of ["section", "subsection", "cardTitle", "lede"] as const) {
+    for (const role of ["section", "subsection", "cardTitle", "lede", "meta", "label"] as const) {
       expect(largest(role)).toBeLessThan(largest("pageTitle"));
     }
     expect(largest("subsection")).toBeLessThan(largest("section"));
