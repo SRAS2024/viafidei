@@ -223,9 +223,14 @@ describe("storing the version", () => {
       await import("@/lib/legal/acceptance");
     resetAgreementStoreForTests();
     let storedSha = "0".repeat(64);
+    // Each language's row must hold that language's own text of the version.
+    const shaOf = (locale: string) =>
+      locale === "en" ? storedSha : agreementTextFor(locale)!.sha256;
     const db = {
       agreementVersion: {
-        findUnique: async () => ({ sha256: storedSha }),
+        findUnique: async (args: { where: { version_locale: { locale: string } } }) => ({
+          sha256: shaOf(args.where.version_locale.locale),
+        }),
         create: async () => {
           throw new Error("not reached");
         },
@@ -237,7 +242,7 @@ describe("storing the version", () => {
     resetAgreementStoreForTests();
   });
 
-  it("writes a missing row once, with the English hash", async () => {
+  it("writes each language's missing row once, each with its own hash and the English one", async () => {
     const { ensureAgreementVersionStored, resetAgreementStoreForTests } =
       await import("@/lib/legal/acceptance");
     resetAgreementStoreForTests();
@@ -247,13 +252,21 @@ describe("storing the version", () => {
     const db = { agreementVersion: { findUnique: async () => null, create } } as never;
     expect(await ensureAgreementVersionStored(db)).toBe(true);
     expect(await ensureAgreementVersionStored(db)).toBe(true);
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(create.mock.calls[0]![0].data).toMatchObject({
-      version: AGREEMENT_VERSION,
-      locale: "en",
-      sha256: englishAgreement().sha256,
-      englishSha256: englishAgreement().sha256,
-    });
+    const locales = Object.keys(AGREEMENT_SOURCES);
+    expect(create).toHaveBeenCalledTimes(locales.length);
+    const rows = create.mock.calls.map(
+      (call) => (call[0] as { data: Record<string, unknown> }).data,
+    );
+    expect(rows.map((r) => r.locale).sort()).toEqual([...locales].sort());
+    for (const row of rows) {
+      const text = agreementTextFor(row.locale as string)!;
+      expect(row).toMatchObject({
+        version: AGREEMENT_VERSION,
+        sha256: text.sha256,
+        body: text.body,
+        englishSha256: englishAgreement().sha256,
+      });
+    }
     resetAgreementStoreForTests();
   });
 });
