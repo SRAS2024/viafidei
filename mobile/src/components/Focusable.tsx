@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import {
   Pressable,
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
+  type View,
   type ViewStyle,
 } from "react-native";
 
@@ -15,6 +16,7 @@ import { border } from "@/theme/tokens";
  * Keyboard Access), drawn in the website's focus colour.
  */
 export type FocusableProps = Omit<PressableProps, "style"> & {
+  ref?: Ref<ComponentRef<typeof View>>;
   style?: StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
 };
 

@@ -176,4 +176,34 @@ export const vi: AppDict = {
   "church.belarusian": "Hy Lạp Belarus",
   "church.russian": "Hy Lạp Nga",
   "church.syriac": "Syriac",
+  "account.title": "Tài khoản",
+  "account.signedInAs": "Đã đăng nhập: {name}",
+  "account.offline": "Bạn đang ngoại tuyến. Hãy kết nối internet rồi thử lại.",
+  "account.error.placeholderName": "Vui lòng nhập họ và tên thật của bạn.",
+  "account.signedIn":
+    "Bạn đã đăng nhập. Mục yêu thích và cài đặt giờ sẽ theo bạn sang các thiết bị khác.",
+  "account.signedOut": "Bạn đã đăng xuất. Mục yêu thích vẫn ở trên điện thoại này.",
+  "account.deleted":
+    "Tài khoản của bạn đã bị xóa. Mục yêu thích lưu trên điện thoại này vẫn ở đây.",
+  "account.syncNote":
+    "Khi có tài khoản, mục yêu thích, cài đặt và Giáo xứ của tôi sẽ theo bạn trên các điện thoại khác và trên trang web.",
+  "account.forgot.websiteNote":
+    "Liên kết trong email sẽ mở trang web Via Fidei, nơi bạn chọn mật khẩu mới.",
+  "account.age.legend": "Tháng và năm sinh",
+  "account.age.month": "Tháng (1 đến 12)",
+  "account.age.year": "Năm",
+  "account.age.invalid": "Vui lòng nhập tháng (1 đến 12) và năm sinh của bạn.",
+  "account.age.under13":
+    "Tài khoản Via Fidei dành cho người từ 13 tuổi trở lên. Bạn vẫn có thể dùng Via Fidei mà không cần tài khoản.",
+  "account.age.guardian":
+    "Cha mẹ hoặc người giám hộ của tôi đã xem Thỏa thuận này và cùng tôi đồng ý.",
+  "account.checkBoxes": "Hãy đánh dấu các ô để tiếp tục.",
+  "account.agreementChanged": "Thỏa thuận Via Fidei vừa thay đổi. Vui lòng đọc và chấp nhận lại.",
+  "account.agreementNotNow": "Để sau (đăng xuất khỏi tài khoản)",
+  "account.agreementHeldSignedOut":
+    "Bạn đã đăng xuất. Hãy chấp nhận Thỏa thuận Via Fidei khi đăng nhập để dùng tài khoản.",
+  "account.agreementHeld":
+    "Mục yêu thích và cài đặt của tài khoản tạm dừng cho đến khi bạn chấp nhận Thỏa thuận Via Fidei hiện hành.",
+  "account.continue": "Tiếp tục",
+  "account.keepAccount": "Giữ tài khoản của tôi",
 };

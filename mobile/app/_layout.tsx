@@ -1,4 +1,5 @@
 import {
+  useRouter,
   DarkTheme,
   DefaultTheme,
   SplashScreen,
@@ -7,14 +8,16 @@ import {
   type ErrorBoundaryProps,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { bootAccount } from "@/account";
 import { useReduceMotion } from "@/a11y";
 import { Button, Paper, Text } from "@/components";
 import { translate, useT } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { ThemeProvider, useTheme } from "@/theme";
 import { light, space } from "@/theme/tokens";
@@ -34,6 +37,26 @@ function useSettingsHydrated(): boolean {
     };
   }, []);
   return ready;
+}
+
+/**
+ * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
+ * screen opens once per launch (reading never waits for it).
+ */
+function AccountGate() {
+  const router = useRouter();
+  const held = useAccount((a) => Boolean(a.user) && a.agreementRequired);
+  const shown = useRef(false);
+  useEffect(() => {
+    void bootAccount();
+  }, []);
+  useEffect(() => {
+    if (!held || shown.current) return;
+    shown.current = true;
+    const id = setTimeout(() => router.push("/account/agreement"), 600);
+    return () => clearTimeout(id);
+  }, [held, router]);
+  return null;
 }
 
 function Navigation() {
@@ -59,6 +82,7 @@ function Navigation() {
   return (
     <NavigationTheme value={navTheme}>
       <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+      <AccountGate />
       <Stack
         screenOptions={{
           headerShown: false,

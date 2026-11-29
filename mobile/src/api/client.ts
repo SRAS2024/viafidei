@@ -123,6 +123,20 @@ export class ApiClient {
     return { ...opts.query, lang: this.opts.locale() };
   }
 
+  /** Saves an answer as if it had been fetched (offline downloads fill the item pages' copies). */
+  async store(path: string, opts: GetOptions, data: unknown, etag: string | null = null) {
+    if (!this.opts.cache) return;
+    await this.opts.cache
+      .put({
+        key: this.cacheKey(path, opts),
+        etag,
+        body: JSON.stringify(data),
+        fetchedAt: this.opts.now(),
+        kept: true,
+      })
+      .catch(() => undefined);
+  }
+
   /** The cached copy alone (to draw instantly before revalidating). */
   async cached<T>(path: string, opts: GetOptions = {}): Promise<T | null> {
     if (opts.auth || !this.opts.cache) return null;
@@ -251,9 +265,12 @@ export class ApiClient {
     throw lastError ?? new ApiError("offline", 0);
   }
 
-  /** Part-2 calls (JSON bodies). Never cached; retried only on network failure before a reply. */
+  /**
+   * Part-2 calls (JSON bodies, and the member's own GETs). Never cached, never retried
+   * unchanged: a lost answer is the caller's to ask again.
+   */
   async send<T>(
-    method: "POST" | "PATCH" | "PUT" | "DELETE",
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
     body?: unknown,
     opts: { auth?: boolean } = {},

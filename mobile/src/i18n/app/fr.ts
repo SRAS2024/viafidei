@@ -177,4 +177,34 @@ export const fr: AppDict = {
   "church.belarusian": "Grecque-catholique biélorusse",
   "church.russian": "Grecque-catholique russe",
   "church.syriac": "Syriaque",
+  "account.title": "Compte",
+  "account.signedInAs": "Connecté en tant que {name}",
+  "account.offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez.",
+  "account.error.placeholderName": "Veuillez saisir vos vrais prénom et nom.",
+  "account.signedIn":
+    "Vous êtes connecté. Vos favoris et réglages vous suivent désormais sur vos autres appareils.",
+  "account.signedOut": "Vous êtes déconnecté. Vos favoris restent sur ce téléphone.",
+  "account.deleted":
+    "Votre compte a été supprimé. Les favoris enregistrés sur ce téléphone y restent.",
+  "account.syncNote":
+    "Avec un compte, vos favoris, réglages et Ma paroisse vous suivent sur vos autres téléphones et sur le site.",
+  "account.forgot.websiteNote":
+    "Le lien du courriel ouvre le site Via Fidei, où vous choisissez un nouveau mot de passe.",
+  "account.age.legend": "Mois et année de naissance",
+  "account.age.month": "Mois (1 à 12)",
+  "account.age.year": "Année",
+  "account.age.invalid": "Veuillez saisir le mois (1 à 12) et l'année de votre naissance.",
+  "account.age.under13":
+    "Les comptes Via Fidei sont réservés aux personnes de 13 ans et plus. Vous pouvez utiliser Via Fidei sans compte.",
+  "account.age.guardian": "Mon parent ou tuteur a lu ce Contrat et l'accepte avec moi.",
+  "account.checkBoxes": "Cochez les cases pour continuer.",
+  "account.agreementChanged":
+    "Le Contrat Via Fidei vient de changer. Veuillez le lire et l'accepter à nouveau.",
+  "account.agreementNotNow": "Pas maintenant (déconnecte le compte)",
+  "account.agreementHeldSignedOut":
+    "Vous êtes déconnecté. Acceptez le Contrat Via Fidei à la connexion pour utiliser votre compte.",
+  "account.agreementHeld":
+    "Les favoris et réglages de votre compte sont en pause jusqu'à ce que vous acceptiez le Contrat Via Fidei actuel.",
+  "account.continue": "Continuer",
+  "account.keepAccount": "Garder mon compte",
 };

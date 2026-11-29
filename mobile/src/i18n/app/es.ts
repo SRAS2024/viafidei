@@ -175,4 +175,34 @@ export const es: AppDict = {
   "church.belarusian": "Greco-católica bielorrusa",
   "church.russian": "Greco-católica rusa",
   "church.syriac": "Siria",
+  "account.title": "Cuenta",
+  "account.signedInAs": "Sesión iniciada como {name}",
+  "account.offline": "No tienes conexión. Conéctate a internet e inténtalo de nuevo.",
+  "account.error.placeholderName": "Escribe tu nombre y apellido reales.",
+  "account.signedIn":
+    "Has iniciado sesión. Tus favoritos y ajustes te acompañan ahora en tus otros dispositivos.",
+  "account.signedOut": "Has cerrado sesión. Tus favoritos se quedan en este teléfono.",
+  "account.deleted":
+    "Tu cuenta se eliminó. Los favoritos guardados en este teléfono se quedan aquí.",
+  "account.syncNote":
+    "Con una cuenta, tus favoritos, ajustes y Mi parroquia te acompañan en tus otros teléfonos y en el sitio web.",
+  "account.forgot.websiteNote":
+    "El enlace del correo abre el sitio web de Via Fidei, donde eliges una nueva contraseña.",
+  "account.age.legend": "Mes y año de nacimiento",
+  "account.age.month": "Mes (1 a 12)",
+  "account.age.year": "Año",
+  "account.age.invalid": "Escribe el mes (1 a 12) y el año en que naciste.",
+  "account.age.under13":
+    "Las cuentas de Via Fidei son para personas de 13 años o más. Puedes seguir usando Via Fidei sin una cuenta.",
+  "account.age.guardian": "Mi padre, madre o tutor ha revisado este Acuerdo y lo acepta conmigo.",
+  "account.checkBoxes": "Marca las casillas para continuar.",
+  "account.agreementChanged":
+    "El Acuerdo de Via Fidei acaba de cambiar. Léelo y acéptalo de nuevo.",
+  "account.agreementNotNow": "Ahora no (cierra la sesión de la cuenta)",
+  "account.agreementHeldSignedOut":
+    "Has cerrado sesión. Acepta el Acuerdo de Via Fidei al iniciar sesión para usar tu cuenta.",
+  "account.agreementHeld":
+    "Los favoritos y ajustes de tu cuenta están en pausa hasta que aceptes el Acuerdo de Via Fidei vigente.",
+  "account.continue": "Continuar",
+  "account.keepAccount": "Conservar mi cuenta",
 };

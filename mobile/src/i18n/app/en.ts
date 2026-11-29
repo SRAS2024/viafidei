@@ -171,6 +171,36 @@ export const en = {
   "church.belarusian": "Belarusian Greek",
   "church.russian": "Russian Greek",
   "church.syriac": "Syriac",
+  "account.title": "Account",
+  "account.signedInAs": "Signed in as {name}",
+  "account.offline": "You're offline. Connect to the internet and try again.",
+  "account.error.placeholderName": "Please type your real first and last name.",
+  "account.signedIn":
+    "You're signed in. Your favorites and settings now follow you to your other devices.",
+  "account.signedOut": "You're signed out. Your favorites stay on this phone.",
+  "account.deleted": "Your account was deleted. Favorites saved on this phone stay here.",
+  "account.syncNote":
+    "With an account, your favorites, settings and My parish follow you on your other phones and on the website.",
+  "account.forgot.websiteNote":
+    "The link in the email opens the Via Fidei website, where you choose a new password.",
+  "account.age.legend": "Month and year of birth",
+  "account.age.month": "Month (1 to 12)",
+  "account.age.year": "Year",
+  "account.age.invalid": "Please type the month (1 to 12) and the year you were born.",
+  "account.age.under13":
+    "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
+  "account.age.guardian":
+    "My parent or guardian has reviewed this Agreement and agrees to it with me.",
+  "account.checkBoxes": "Check the boxes to continue.",
+  "account.agreementChanged":
+    "The Via Fidei Agreement has just changed. Please read it and accept it again.",
+  "account.agreementNotNow": "Not now (signs out of the account)",
+  "account.agreementHeldSignedOut":
+    "You are signed out. Accept the Via Fidei Agreement when you sign in to use your account.",
+  "account.agreementHeld":
+    "Your account's favorites and settings are paused until you accept the current Via Fidei Agreement.",
+  "account.continue": "Continue",
+  "account.keepAccount": "Keep my account",
 } as const;
 
 export type AppKey = keyof typeof en;

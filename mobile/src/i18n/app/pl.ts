@@ -175,4 +175,33 @@ export const pl: AppDict = {
   "church.belarusian": "Greckokatolicki białoruski",
   "church.russian": "Greckokatolicki rosyjski",
   "church.syriac": "Syryjski",
+  "account.title": "Konto",
+  "account.signedInAs": "Zalogowano jako {name}",
+  "account.offline": "Brak połączenia. Połącz się z internetem i spróbuj ponownie.",
+  "account.error.placeholderName": "Wpisz swoje prawdziwe imię i nazwisko.",
+  "account.signedIn":
+    "Zalogowano. Ulubione i ustawienia są teraz dostępne na Twoich innych urządzeniach.",
+  "account.signedOut": "Wylogowano. Ulubione zostają na tym telefonie.",
+  "account.deleted": "Konto zostało usunięte. Ulubione zapisane na tym telefonie zostają tutaj.",
+  "account.syncNote":
+    "Z kontem ulubione, ustawienia i Moja parafia są dostępne na innych telefonach i na stronie.",
+  "account.forgot.websiteNote":
+    "Link w e-mailu otwiera stronę Via Fidei, gdzie wybierzesz nowe hasło.",
+  "account.age.legend": "Miesiąc i rok urodzenia",
+  "account.age.month": "Miesiąc (1–12)",
+  "account.age.year": "Rok",
+  "account.age.invalid": "Wpisz miesiąc (1–12) i rok urodzenia.",
+  "account.age.under13":
+    "Konta Via Fidei są dla osób od 13 lat. Możesz korzystać z Via Fidei bez konta.",
+  "account.age.guardian": "Mój rodzic lub opiekun przeczytał tę Umowę i akceptuje ją razem ze mną.",
+  "account.checkBoxes": "Zaznacz pola, aby kontynuować.",
+  "account.agreementChanged":
+    "Umowa Via Fidei właśnie się zmieniła. Przeczytaj ją i zaakceptuj ponownie.",
+  "account.agreementNotNow": "Nie teraz (wylogowuje z konta)",
+  "account.agreementHeldSignedOut":
+    "Wylogowano. Zaakceptuj Umowę Via Fidei przy logowaniu, aby korzystać z konta.",
+  "account.agreementHeld":
+    "Ulubione i ustawienia konta są wstrzymane, dopóki nie zaakceptujesz obecnej Umowy Via Fidei.",
+  "account.continue": "Dalej",
+  "account.keepAccount": "Zachowaj moje konto",
 };

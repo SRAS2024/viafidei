@@ -171,4 +171,31 @@ export const ko: AppDict = {
   "church.belarusian": "벨라루스 그리스",
   "church.russian": "러시아 그리스",
   "church.syriac": "시리아",
+  "account.title": "계정",
+  "account.signedInAs": "{name}(으)로 로그인됨",
+  "account.offline": "오프라인 상태입니다. 인터넷에 연결한 뒤 다시 시도하세요.",
+  "account.error.placeholderName": "실제 이름과 성을 입력하세요.",
+  "account.signedIn": "로그인되었습니다. 이제 즐겨찾기와 설정이 다른 기기에서도 함께합니다.",
+  "account.signedOut": "로그아웃되었습니다. 즐겨찾기는 이 휴대폰에 남아 있습니다.",
+  "account.deleted": "계정이 삭제되었습니다. 이 휴대폰에 저장된 즐겨찾기는 그대로 남습니다.",
+  "account.syncNote":
+    "계정이 있으면 즐겨찾기, 설정, 내 본당이 다른 휴대폰과 웹사이트에서도 함께합니다.",
+  "account.forgot.websiteNote":
+    "이메일의 링크는 Via Fidei 웹사이트를 열며, 그곳에서 새 비밀번호를 정합니다.",
+  "account.age.legend": "출생 월과 연도",
+  "account.age.month": "월(1~12)",
+  "account.age.year": "연도",
+  "account.age.invalid": "태어난 월(1~12)과 연도를 입력하세요.",
+  "account.age.under13":
+    "Via Fidei 계정은 13세 이상만 만들 수 있습니다. 계정 없이도 Via Fidei를 이용할 수 있습니다.",
+  "account.age.guardian": "부모님 또는 보호자가 이 약관을 검토했으며 저와 함께 동의합니다.",
+  "account.checkBoxes": "계속하려면 확인란을 선택하세요.",
+  "account.agreementChanged": "Via Fidei 약관이 방금 변경되었습니다. 읽고 다시 동의해 주세요.",
+  "account.agreementNotNow": "나중에(계정에서 로그아웃)",
+  "account.agreementHeldSignedOut":
+    "로그아웃되었습니다. 계정을 사용하려면 로그인할 때 Via Fidei 약관에 동의하세요.",
+  "account.agreementHeld":
+    "현재 Via Fidei 약관에 동의할 때까지 계정의 즐겨찾기와 설정 동기화가 일시 중지됩니다.",
+  "account.continue": "계속",
+  "account.keepAccount": "계정 유지",
 };

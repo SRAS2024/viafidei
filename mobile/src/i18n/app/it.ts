@@ -175,4 +175,34 @@ export const it: AppDict = {
   "church.belarusian": "Greco-cattolica bielorussa",
   "church.russian": "Greco-cattolica russa",
   "church.syriac": "Siro-cattolica",
+  "account.title": "Account",
+  "account.signedInAs": "Accesso effettuato come {name}",
+  "account.offline": "Sei offline. Connettiti a internet e riprova.",
+  "account.error.placeholderName": "Scrivi il tuo vero nome e cognome.",
+  "account.signedIn":
+    "Hai effettuato l'accesso. I tuoi preferiti e le impostazioni ora ti seguono sugli altri dispositivi.",
+  "account.signedOut": "Sei uscito. I tuoi preferiti restano su questo telefono.",
+  "account.deleted":
+    "Il tuo account è stato eliminato. I preferiti salvati su questo telefono restano qui.",
+  "account.syncNote":
+    "Con un account, preferiti, impostazioni e La mia parrocchia ti seguono sugli altri telefoni e sul sito.",
+  "account.forgot.websiteNote":
+    "Il link nell'email apre il sito di Via Fidei, dove scegli una nuova password.",
+  "account.age.legend": "Mese e anno di nascita",
+  "account.age.month": "Mese (da 1 a 12)",
+  "account.age.year": "Anno",
+  "account.age.invalid": "Scrivi il mese (da 1 a 12) e l'anno in cui sei nato.",
+  "account.age.under13":
+    "Gli account Via Fidei sono per persone dai 13 anni in su. Puoi usare Via Fidei anche senza account.",
+  "account.age.guardian": "Un mio genitore o tutore ha letto questo Accordo e lo accetta con me.",
+  "account.checkBoxes": "Seleziona le caselle per continuare.",
+  "account.agreementChanged":
+    "L'Accordo Via Fidei è appena cambiato. Leggilo e accettalo di nuovo.",
+  "account.agreementNotNow": "Non ora (esce dall'account)",
+  "account.agreementHeldSignedOut":
+    "Sei uscito. Accetta l'Accordo Via Fidei quando accedi per usare il tuo account.",
+  "account.agreementHeld":
+    "Preferiti e impostazioni dell'account sono in pausa finché non accetti l'Accordo Via Fidei attuale.",
+  "account.continue": "Continua",
+  "account.keepAccount": "Mantieni il mio account",
 };

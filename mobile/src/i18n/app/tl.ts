@@ -175,4 +175,35 @@ export const tl: AppDict = {
   "church.belarusian": "Belarusong Griyego",
   "church.russian": "Rusong Griyego",
   "church.syriac": "Siriako",
+  "account.title": "Account",
+  "account.signedInAs": "Naka-sign in bilang {name}",
+  "account.offline": "Offline ka. Kumonekta sa internet at subukang muli.",
+  "account.error.placeholderName": "Pakisulat ang tunay mong pangalan at apelyido.",
+  "account.signedIn":
+    "Naka-sign in ka na. Sasama na sa iyong ibang device ang mga paborito at setting mo.",
+  "account.signedOut": "Naka-sign out ka na. Mananatili sa teleponong ito ang mga paborito mo.",
+  "account.deleted":
+    "Nabura na ang iyong account. Mananatili rito ang mga paboritong naka-save sa teleponong ito.",
+  "account.syncNote":
+    "Kapag may account, sasama sa iba mong telepono at sa website ang mga paborito, setting at Aking parokya.",
+  "account.forgot.websiteNote":
+    "Bubuksan ng link sa email ang website ng Via Fidei, kung saan ka pipili ng bagong password.",
+  "account.age.legend": "Buwan at taon ng kapanganakan",
+  "account.age.month": "Buwan (1 hanggang 12)",
+  "account.age.year": "Taon",
+  "account.age.invalid": "Pakisulat ang buwan (1 hanggang 12) at taon ng iyong kapanganakan.",
+  "account.age.under13":
+    "Ang mga account sa Via Fidei ay para sa edad 13 pataas. Magagamit mo pa rin ang Via Fidei nang walang account.",
+  "account.age.guardian":
+    "Nabasa ng aking magulang o tagapag-alaga ang Kasunduang ito at sumasang-ayon dito kasama ko.",
+  "account.checkBoxes": "Lagyan ng tsek ang mga kahon para magpatuloy.",
+  "account.agreementChanged":
+    "Kababago lang ng Kasunduan ng Via Fidei. Pakibasa at tanggapin itong muli.",
+  "account.agreementNotNow": "Hindi muna (mag-sign out sa account)",
+  "account.agreementHeldSignedOut":
+    "Naka-sign out ka. Tanggapin ang Kasunduan ng Via Fidei pag-sign in mo para magamit ang account.",
+  "account.agreementHeld":
+    "Nakahinto ang mga paborito at setting ng account mo hanggang tanggapin mo ang kasalukuyang Kasunduan ng Via Fidei.",
+  "account.continue": "Magpatuloy",
+  "account.keepAccount": "Panatilihin ang account ko",
 };

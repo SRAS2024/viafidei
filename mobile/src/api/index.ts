@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { resolveLocale } from "@/i18n/locales";
 import { deviceLocaleTags } from "@/i18n";
 import { useSettings } from "@/store/settings";
+import { AccountApi } from "./account";
 import { resolveApiBase } from "./baseUrl";
 import { MemoryCache, SqliteCache, type ResponseCache } from "./cache";
 import { ApiClient } from "./client";
@@ -14,6 +15,7 @@ export * from "./types";
 export * from "./errors";
 export { ApiClient, type ApiResult, type GetOptions } from "./client";
 export { PRODUCTION_API } from "./baseUrl";
+export { accountErrorKey, type AgreementDoc, type AgreementStanding, type User } from "./account";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
@@ -57,21 +59,32 @@ function responseCache(): ResponseCache {
 }
 
 let session: Session | null = null;
+let onSignedOut: () => void = () => undefined;
+
+/** What happens on this phone when the server ends the session (set by the account layer). */
+export function setOnSignedOut(fn: () => void): void {
+  onSignedOut = fn;
+}
 let client: ApiClient | null = null;
 
 export function getSession(): Session {
   if (!session) {
-    session = new Session(secureStore(), async (refreshToken) => {
-      try {
-        const res = await getApiClient().send<{ tokens: Tokens }>("POST", "/auth/refresh", {
-          refreshToken,
-        });
-        return res?.tokens ?? null;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null; // invalid, expired or reused
-        throw e;
-      }
-    });
+    session = new Session(
+      secureStore(),
+      async (refreshToken) => {
+        try {
+          const res = await getApiClient().send<{ tokens: Tokens }>("POST", "/auth/refresh", {
+            refreshToken,
+          });
+          return res?.tokens ?? null;
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) return null; // invalid, expired or reused
+          throw e;
+        }
+      },
+      Date.now,
+      () => onSignedOut(),
+    );
   }
   return session;
 }
@@ -88,4 +101,12 @@ export function getApiClient(): ApiClient {
     });
   }
   return client;
+}
+
+let accountApi: AccountApi | null = null;
+
+/** Accounts and the Agreement (src/api/account.ts), sharing the client and the Keychain. */
+export function getAccountApi(): AccountApi {
+  accountApi ??= new AccountApi(getApiClient(), getSession());
+  return accountApi;
 }

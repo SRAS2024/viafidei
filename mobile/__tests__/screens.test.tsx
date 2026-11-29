@@ -470,7 +470,13 @@ jest.mock("@/api/index", () => {
     }
     throw new ApiError("not_found", 404);
   };
-  return { getApiClient: () => ({ cached: async () => null, get }) };
+  return {
+    getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
+    getAccountApi: () => ({ agreement: async () => null }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
+  };
 });
 
 const APP = path.join(__dirname, "..", "app");
@@ -910,8 +916,10 @@ describe("Profile", () => {
     expect(useSettings.getState().rate).toBe(1.25);
     await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
     expect(useSettings.getState().voice).toBe("male");
+    expect(screen.getByTestId("account-row").props.accessibilityLabel).toMatch(
+      /^Sign in or create an account/,
+    );
     for (const id of [
-      "soon-sign-in",
       "soon-reminders",
       "soon-downloads",
       "soon-support",

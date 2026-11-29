@@ -176,4 +176,36 @@ export const de: AppDict = {
   "church.belarusian": "Belarussisch griechisch-katholisch",
   "church.russian": "Russisch griechisch-katholisch",
   "church.syriac": "Syrisch",
+  "account.title": "Konto",
+  "account.signedInAs": "Angemeldet als {name}",
+  "account.offline":
+    "Sie sind offline. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
+  "account.error.placeholderName": "Bitte geben Sie Ihren richtigen Vor- und Nachnamen ein.",
+  "account.signedIn":
+    "Sie sind angemeldet. Ihre Favoriten und Einstellungen begleiten Sie jetzt auf Ihre anderen Geräte.",
+  "account.signedOut": "Sie sind abgemeldet. Ihre Favoriten bleiben auf diesem Telefon.",
+  "account.deleted":
+    "Ihr Konto wurde gelöscht. Auf diesem Telefon gespeicherte Favoriten bleiben hier.",
+  "account.syncNote":
+    "Mit einem Konto begleiten Sie Favoriten, Einstellungen und Meine Pfarrei auf anderen Telefonen und auf der Website.",
+  "account.forgot.websiteNote":
+    "Der Link in der E-Mail öffnet die Via-Fidei-Website, auf der Sie ein neues Passwort wählen.",
+  "account.age.legend": "Geburtsmonat und -jahr",
+  "account.age.month": "Monat (1 bis 12)",
+  "account.age.year": "Jahr",
+  "account.age.invalid": "Bitte geben Sie Monat (1 bis 12) und Jahr Ihrer Geburt ein.",
+  "account.age.under13":
+    "Via-Fidei-Konten sind für Personen ab 13 Jahren. Sie können Via Fidei auch ohne Konto nutzen.",
+  "account.age.guardian":
+    "Ein Elternteil oder Vormund hat diese Vereinbarung gelesen und stimmt ihr mit mir zu.",
+  "account.checkBoxes": "Kreuzen Sie die Kästchen an, um fortzufahren.",
+  "account.agreementChanged":
+    "Die Via-Fidei-Vereinbarung wurde gerade geändert. Bitte lesen Sie sie und stimmen Sie erneut zu.",
+  "account.agreementNotNow": "Nicht jetzt (meldet vom Konto ab)",
+  "account.agreementHeldSignedOut":
+    "Sie sind abgemeldet. Stimmen Sie bei der Anmeldung der Via-Fidei-Vereinbarung zu, um Ihr Konto zu nutzen.",
+  "account.agreementHeld":
+    "Favoriten und Einstellungen Ihres Kontos ruhen, bis Sie der aktuellen Via-Fidei-Vereinbarung zustimmen.",
+  "account.continue": "Weiter",
+  "account.keepAccount": "Mein Konto behalten",
 };

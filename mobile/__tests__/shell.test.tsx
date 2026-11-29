@@ -77,7 +77,12 @@ jest.mock("@/api/index", () => {
         if (p in FIXTURES) return { data: FIXTURES[p], source: "network", stale: false };
         throw new ApiError("not_found", 404);
       },
+      store: async () => undefined,
     }),
+    getAccountApi: () => ({ agreement: async () => null }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
   };
 });
 

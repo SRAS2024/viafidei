@@ -175,4 +175,32 @@ export const la: AppDict = {
   "church.belarusian": "Bielorussica Graeca",
   "church.russian": "Russica Graeca",
   "church.syriac": "Syra",
+  "account.title": "Ratio",
+  "account.signedInAs": "Ingressus es ut {name}",
+  "account.offline": "Sine conexu es. Te conecte cum interreti et iterum conare.",
+  "account.error.placeholderName": "Scribe verum praenomen et nomen tuum.",
+  "account.signedIn":
+    "Ingressus es. Dilecta et optiones tua nunc te in aliis instrumentis sequuntur.",
+  "account.signedOut": "Egressus es. Dilecta tua in hoc telephono manent.",
+  "account.deleted": "Ratio tua deleta est. Dilecta in hoc telephono servata hic manent.",
+  "account.syncNote":
+    "Ratione habita, dilecta, optiones et paroecia tua te in aliis telephonis et in situ sequuntur.",
+  "account.forgot.websiteNote":
+    "Nexus in epistula situm Via Fidei aperit, ubi novum signum eligis.",
+  "account.age.legend": "Mensis et annus nativitatis",
+  "account.age.month": "Mensis (1–12)",
+  "account.age.year": "Annus",
+  "account.age.invalid": "Scribe mensem (1–12) et annum quo natus es.",
+  "account.age.under13":
+    "Rationes Via Fidei sunt iis qui annos XIII aut plures habent. Via Fidei sine ratione uti potes.",
+  "account.age.guardian": "Parens aut tutor meus hoc Pactum legit et mecum consentit.",
+  "account.checkBoxes": "Notā capsulas ut pergas.",
+  "account.agreementChanged": "Pactum Via Fidei modo mutatum est. Lege et iterum accipe.",
+  "account.agreementNotNow": "Non nunc (e ratione egreditur)",
+  "account.agreementHeldSignedOut":
+    "Egressus es. Pactum Via Fidei accipe cum ingrederis, ut ratione utaris.",
+  "account.agreementHeld":
+    "Dilecta et optiones rationis tuae suspensa sunt donec Pactum Via Fidei praesens accipias.",
+  "account.continue": "Perge",
+  "account.keepAccount": "Rationem meam serva",
 };

@@ -5,6 +5,8 @@ import { Share, View } from "react-native";
 
 import { ListRow, Screen, SectionHeader, SegmentedControl, Sheet, Text } from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
+import { useAgreementDoc } from "@/screens/AgreementBlock";
+import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import {
   PRAYER_LANGUAGES,
@@ -30,6 +32,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const s = useSettings();
   const favorites = useFavorites((f) => f.items.length);
+  const user = useAccount((a) => a.user);
+  const { doc: agreement } = useAgreementDoc();
   const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
   const prayerName = (l: PrayerLanguage | null) =>
     l ? t(`site:prayerLanguage.${l}`) : t("profile.prayerLanguageAuto");
@@ -109,11 +113,24 @@ export default function ProfileScreen() {
       />
 
       <SectionHeader title={t("profile.account")} />
-      <Soon title={t("profile.signIn")} testID="soon-sign-in" />
+      <ListRow
+        testID="account-row"
+        title={user ? t("account.title") : t("profile.signIn")}
+        value={user ? `${user.firstName} ${user.lastName}`.trim() || user.email : undefined}
+        onPress={() => router.push("/account")}
+      />
       <Soon title={t("profile.reminders")} testID="soon-reminders" />
       <Soon title={t("profile.downloads")} testID="soon-downloads" />
       <Soon title={t("profile.support")} testID="soon-support" />
-      <Soon title={t("profile.agreement")} testID="soon-agreement" />
+      {agreement ? (
+        <ListRow
+          testID="agreement-row"
+          title={t("profile.agreement")}
+          onPress={() => router.push("/account/agreement-text")}
+        />
+      ) : (
+        <Soon title={t("profile.agreement")} testID="soon-agreement" />
+      )}
 
       <SectionHeader title={t("profile.shareApp")} />
       <ListRow
