@@ -16,6 +16,41 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const ERROR_LOG_RETENTION_DAYS = 90;
 /** Security records: 1 year (section 37). Device blocks keep their own row (SetNull). */
 export const SECURITY_EVENT_RETENTION_DAYS = 365;
+/**
+ * A gift attempt that never succeeded (failed, cancelled, abandoned): 30 days, with its
+ * keyed fingerprints, like the card-testing guard's own records (section 37). The
+ * reconciler stops looking at open attempts after 7 days, so by then none can still
+ * turn into a gift.
+ */
+export const UNFINISHED_GIFT_RETENTION_DAYS = 30;
+/** Gift records, with their refunds: 7 years after the gift (section 37). */
+export const GIFT_RECORD_RETENTION_DAYS = 7 * 365 + 2;
+
+/** Attempts that never became a gift, older than 30 days. */
+export async function pruneUnfinishedGifts(now: Date = new Date()): Promise<number> {
+  const result = await prisma.donation.deleteMany({
+    where: {
+      status: { not: "succeeded" },
+      createdAt: { lt: new Date(now.getTime() - UNFINISHED_GIFT_RETENTION_DAYS * DAY_MS) },
+      // A refund row keeps its gift (onDelete: Restrict); such a row waits for the 7 years.
+      refunds: { none: {} },
+    },
+  });
+  return result.count;
+}
+
+/** Gifts (and their refunds) made more than 7 years ago. */
+export async function pruneOldGiftRecords(now: Date = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - GIFT_RECORD_RETENTION_DAYS * DAY_MS);
+  const old = {
+    OR: [{ succeededAt: { lt: cutoff } }, { succeededAt: null, createdAt: { lt: cutoff } }],
+  };
+  const [, gifts] = await prisma.$transaction([
+    prisma.donationRefund.deleteMany({ where: { donation: old } }),
+    prisma.donation.deleteMany({ where: old }),
+  ]);
+  return gifts.count;
+}
 
 export async function runRetentionSweep(now: Date = new Date()) {
   const buildJobCutoff = new Date(now.getTime() - 30 * DAY_MS);
@@ -30,6 +65,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldErrorLogs,
     oldSecurityEvents,
     expiredAgreementRecords,
+    unfinishedGifts,
+    oldGiftRecords,
   ] = await Promise.all([
     prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
@@ -57,6 +94,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     }),
     // Agreement records 5 years after the account was deleted.
     purgeExpiredAgreementRecords(now),
+    pruneUnfinishedGifts(now),
+    pruneOldGiftRecords(now),
   ]);
 
   return {
@@ -70,5 +109,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldErrorLogs: oldErrorLogs.count,
     oldSecurityEvents: oldSecurityEvents.count,
     expiredAgreementRecords,
+    unfinishedGifts,
+    oldGiftRecords,
   };
 }
