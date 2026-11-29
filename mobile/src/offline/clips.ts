@@ -41,7 +41,8 @@ export async function downloadClip(url: string): Promise<number> {
   if (tmp.exists) tmp.delete();
   const got = await File.downloadFileAsync(url, tmp, { idempotent: true });
   got.move(f);
-  return f.size ?? 0;
+  // A fresh handle: the moved one may still report the partial file's size.
+  return new File(dir(), clipFileName(url)).size ?? 0;
 }
 
 export function deleteClip(url: string): void {
