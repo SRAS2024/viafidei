@@ -49,3 +49,16 @@ jest.mock("expo-audio", () => ({
   }),
   setAudioModeAsync: async () => undefined,
 }));
+jest.mock("expo-notifications", () => ({
+  useLastNotificationResponse: () => null,
+  clearLastNotificationResponse: () => undefined,
+  setNotificationHandler: () => undefined,
+  getPermissionsAsync: async () => ({ granted: true }),
+  requestPermissionsAsync: async () => ({ granted: true }),
+  cancelAllScheduledNotificationsAsync: async () => undefined,
+  scheduleNotificationAsync: jest.fn(async () => "id"),
+  setNotificationChannelAsync: async () => undefined,
+  SchedulableTriggerInputTypes: { DAILY: "daily", WEEKLY: "weekly", DATE: "date" },
+  AndroidImportance: { DEFAULT: 3 },
+  IosAuthorizationStatus: { PROVISIONAL: 3 },
+}));

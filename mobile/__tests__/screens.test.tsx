@@ -920,13 +920,9 @@ describe("Profile", () => {
     expect(screen.getByTestId("account-row").props.accessibilityLabel).toMatch(
       /^Sign in or create an account/,
     );
-    for (const id of [
-      "soon-reminders",
-      "soon-downloads",
-      "soon-support",
-      "soon-agreement",
-      "soon-sources",
-    ]) {
+    expect(screen.getByTestId("reminders-row")).toBeTruthy();
+    expect(screen.getByTestId("downloads-row")).toBeTruthy();
+    for (const id of ["soon-support", "soon-agreement", "soon-sources"]) {
       expect(screen.getByTestId(id).props.accessibilityLabel).toMatch(/Coming in a later update$/);
     }
     expect(screen.queryByText(/Give|Donat/)).toBeNull();
@@ -990,5 +986,36 @@ describe("pure helpers", () => {
     expect(openExternal("javascript:alert(1)")).toBe(false);
     expect(openExternal("tel:123")).toBe(false);
     expect(openExternal("http://example.com")).toBe(false);
+  });
+});
+
+describe("Reminders and the Hours", () => {
+  it("the reading switch, Add a reminder, and the seven Hours as switches", async () => {
+    await renderRouter(APP, { initialUrl: "/reminders" });
+    expect(
+      await screen.findByRole("switch", {
+        name: /^Daily reading reminder, Every day at 8:00 a\.m\./,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a reminder" })).toBeTruthy();
+    expect(screen.getAllByRole("switch")).toHaveLength(8);
+    expect(
+      screen.getByRole("switch", { name: /^Evening Prayer \(Vespers\), Daily at 6:00\sPM/ }),
+    ).toBeTruthy();
+  });
+
+  it("an Hour opened from its reminder says its texts are coming", async () => {
+    await renderRouter(APP, { initialUrl: "/hours/evening" });
+    expect(await screen.findByRole("header", { name: "Evening Prayer (Vespers)" })).toBeTruthy();
+    expect(await screen.findByTestId("hour-coming")).toBeTruthy();
+  });
+
+  it("the reminder editor offers what, how often, the day and an adjustable time", async () => {
+    await renderRouter(APP, { initialUrl: "/reminders" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a reminder" }));
+    expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("radio", { name: "Weekly" }));
+    expect(screen.getByRole("radio", { name: "Sunday" })).toBeTruthy();
+    expect(screen.getByTestId("time-hour").props.accessibilityRole).toBe("adjustable");
   });
 });

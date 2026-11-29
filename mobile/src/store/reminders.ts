@@ -1,0 +1,123 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+import { HOURS, type HourKey, type ReadingDay, type Reminder } from "@/reminders/model";
+
+/** The reminders on this phone (never synced: they belong to this phone's clock). */
+export type RemindersState = {
+  items: Reminder[];
+  readings: { enabled: boolean; days: ReadingDay[]; church: string | null };
+  /** The time zone the schedule was last made in (a change reschedules). */
+  scheduledTz: string | null;
+  save: (r: Reminder) => void;
+  remove: (id: string) => void;
+  setReadings: (patch: Partial<RemindersState["readings"]>) => void;
+  setScheduledTz: (tz: string | null) => void;
+};
+
+export const REMINDERS_STORAGE_KEY = "viafidei-reminders";
+const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The seven Hours, off until chosen, at their customary times. */
+export function hourReminders(): Reminder[] {
+  return HOURS.map((h) => ({
+    id: `hour-${h.key}`,
+    kind: "hour" as const,
+    enabled: false,
+    hour: h.hour,
+    minute: h.minute,
+    repeat: { kind: "daily" as const },
+    hourKey: h.key,
+  }));
+}
+
+/** Pure and tested: only well-formed reminders survive what was stored; the Hours are always there. */
+export function cleanReminders(persisted: unknown): Reminder[] {
+  const p = (persisted && typeof persisted === "object" ? persisted : {}) as { items?: unknown };
+  const raw = Array.isArray(p.items) ? p.items : [];
+  const ok = raw.filter((x): x is Reminder => {
+    if (!x || typeof x !== "object") return false;
+    const r = x as Reminder;
+    if (
+      typeof r.id !== "string" ||
+      !["general", "rosary", "chaplet", "prayer", "hour"].includes(r.kind)
+    )
+      return false;
+    if (!Number.isInteger(r.hour) || r.hour < 0 || r.hour > 23) return false;
+    if (!Number.isInteger(r.minute) || r.minute < 0 || r.minute > 59) return false;
+    const rp = r.repeat as Reminder["repeat"] | undefined;
+    if (!rp || !["daily", "weekly", "biweekly"].includes(rp.kind)) return false;
+    if (
+      rp.kind !== "daily" &&
+      !(Number.isInteger(rp.weekday) && rp.weekday >= 0 && rp.weekday <= 6)
+    )
+      return false;
+    if (rp.kind === "biweekly" && !DATE.test(rp.anchor)) return false;
+    if (
+      r.kind === "prayer" &&
+      !(r.prayer && SLUG.test(r.prayer.slug) && typeof r.prayer.title === "string")
+    )
+      return false;
+    if (r.kind === "hour" && !HOURS.some((h) => h.key === r.hourKey)) return false;
+    return true;
+  });
+  const hours = hourReminders().map((h) => ok.find((r) => r.id === h.id) ?? h);
+  return [...hours, ...ok.filter((r) => r.kind !== "hour").slice(0, 40)];
+}
+
+function cleanReadings(persisted: unknown): RemindersState["readings"] {
+  const p = (persisted && typeof persisted === "object" ? persisted : {}) as { readings?: unknown };
+  const r = (p.readings && typeof p.readings === "object" ? p.readings : {}) as Record<
+    string,
+    unknown
+  >;
+  const days = Array.isArray(r.days)
+    ? (r.days as ReadingDay[]).filter((d) => d && DATE.test(d.date)).slice(0, 14)
+    : [];
+  return {
+    enabled: r.enabled === true,
+    days,
+    church: typeof r.church === "string" ? r.church : null,
+  };
+}
+
+export const useReminders = create<RemindersState>()(
+  persist(
+    (set, get) => ({
+      items: hourReminders(),
+      readings: { enabled: false, days: [], church: null },
+      scheduledTz: null,
+      save: (r) => {
+        const rest = get().items.filter((x) => x.id !== r.id);
+        const i = get().items.findIndex((x) => x.id === r.id);
+        const items = [...rest];
+        items.splice(i < 0 ? items.length : i, 0, r);
+        set({ items });
+      },
+      remove: (id) => set({ items: get().items.filter((x) => x.id !== id || x.kind === "hour") }),
+      setReadings: (patch) => set({ readings: { ...get().readings, ...patch } }),
+      setScheduledTz: (scheduledTz) => set({ scheduledTz }),
+    }),
+    {
+      name: REMINDERS_STORAGE_KEY,
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (s) => ({ items: s.items, readings: s.readings, scheduledTz: s.scheduledTz }),
+      merge: (persisted, current) => ({
+        ...current,
+        items: cleanReminders(persisted),
+        readings: cleanReadings(persisted),
+        scheduledTz:
+          typeof (persisted as { scheduledTz?: unknown })?.scheduledTz === "string"
+            ? (persisted as { scheduledTz: string }).scheduledTz
+            : null,
+      }),
+    },
+  ),
+);
+
+export function isHourKey(v: unknown): v is HourKey {
+  return HOURS.some((h) => h.key === v);
+}

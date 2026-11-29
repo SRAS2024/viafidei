@@ -8,6 +8,8 @@ import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n"
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
+import { useDownloads } from "@/offline/downloads";
+import { useReminders } from "@/store/reminders";
 import {
   PRAYER_LANGUAGES,
   useSettings,
@@ -33,6 +35,10 @@ export default function ProfileScreen() {
   const s = useSettings();
   const favorites = useFavorites((f) => f.items.length);
   const user = useAccount((a) => a.user);
+  const reminders = useReminders(
+    (r) => r.items.filter((x) => x.enabled).length + (r.readings.enabled ? 1 : 0),
+  );
+  const downloads = useDownloads((d) => d.items.length);
   const { doc: agreement } = useAgreementDoc();
   const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
   const prayerName = (l: PrayerLanguage | null) =>
@@ -119,8 +125,18 @@ export default function ProfileScreen() {
         value={user ? `${user.firstName} ${user.lastName}`.trim() || user.email : undefined}
         onPress={() => router.push("/account")}
       />
-      <Soon title={t("profile.reminders")} testID="soon-reminders" />
-      <Soon title={t("profile.downloads")} testID="soon-downloads" />
+      <ListRow
+        testID="reminders-row"
+        title={t("profile.reminders")}
+        value={reminders ? String(reminders) : undefined}
+        onPress={() => router.push("/reminders")}
+      />
+      <ListRow
+        testID="downloads-row"
+        title={t("profile.downloads")}
+        value={downloads ? String(downloads) : undefined}
+        onPress={() => router.push("/downloads")}
+      />
       <Soon title={t("profile.support")} testID="soon-support" />
       {agreement ? (
         <ListRow

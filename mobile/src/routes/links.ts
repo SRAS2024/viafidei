@@ -49,6 +49,16 @@ const HOSTS = new Set(["etviafidei.com", "www.etviafidei.com"]);
  * route. Only known shapes pass; queries and fragments are dropped; anything else opens
  * Today, so a crafted link can never reach a screen with arbitrary parameters.
  */
+const HOUR_KEYS = new Set([
+  "office-of-readings",
+  "morning",
+  "midmorning",
+  "midday",
+  "midafternoon",
+  "evening",
+  "night",
+]);
+
 export function routeForIncoming(input: string): string {
   let path = input.trim();
   const m = path.match(/^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)(.*)$/i);
@@ -83,7 +93,18 @@ export function routeForIncoming(input: string): string {
       }
       return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
     }
-    if (["calendar", "parish", "profile", "prayers", "favorites"].includes(first))
+    if (
+      [
+        "calendar",
+        "parish",
+        "profile",
+        "prayers",
+        "favorites",
+        "reminders",
+        "downloads",
+        "support",
+      ].includes(first)
+    )
       return `/${first}`;
     if (first === "liturgical-calendar") return "/calendar";
     if (first === "parishes") return "/parish";
@@ -91,6 +112,7 @@ export function routeForIncoming(input: string): string {
     return "/";
   }
   if (parts.length === 2 && first === "i" && ID.test(second)) return `/i/${second}`;
+  if (parts.length === 2 && first === "hours" && HOUR_KEYS.has(second)) return `/hours/${second}`;
   if (
     parts.length === 2 &&
     first === "explore" &&

@@ -12,7 +12,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import * as Notifications from "expo-notifications";
+
 import { bootAccount } from "@/account";
+import { restoreDownloads } from "@/offline/downloads";
+import { startReminders } from "@/reminders/scheduler";
+import { routeForIncoming } from "@/routes/links";
 import { useReduceMotion } from "@/a11y";
 import { Button, Paper, Text } from "@/components";
 import { translate, useT } from "@/i18n";
@@ -49,7 +54,31 @@ function AccountGate() {
   const shown = useRef(false);
   useEffect(() => {
     void bootAccount();
+    startReminders();
+    void restoreDownloads();
   }, []);
+  // A reminder's tap opens its screen, from a cold start or from the background.
+  const tapped = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!tapped) return;
+    const id = `${tapped.notification.request.identifier}|${tapped.notification.date}`;
+    if (handled.current === id) return;
+    handled.current = id;
+    const url = tapped.notification.request.content.data?.url;
+    if (typeof url !== "string") return;
+    const path = routeForIncoming(url);
+    const timer = setTimeout(() => {
+      router.push(path);
+      // Handled once: a later launch must not open it again.
+      try {
+        Notifications.clearLastNotificationResponse();
+      } catch {
+        // Older systems keep it; the id check above still stops a repeat in this run.
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [tapped, router]);
   useEffect(() => {
     if (!held || shown.current) return;
     shown.current = true;

@@ -1,0 +1,141 @@
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Linking, View } from "react-native";
+
+import { announce } from "@/a11y";
+import { Button, ListRow, Notice, Screen, SectionHeader, Text, Toggle } from "@/components";
+import { useT, type MessageKey } from "@/i18n";
+import { reminderTitle, useScheduleText } from "@/reminders/text";
+import { refreshReadingsWeek } from "@/reminders/readings";
+import { askPermission, permissionGranted } from "@/reminders/scheduler";
+import { useReminders } from "@/store/reminders";
+import { space } from "@/theme/tokens";
+
+/** Profile › Reminders: the daily readings, prayer reminders, and the Liturgy of the Hours. */
+export default function RemindersScreen() {
+  const t = useT();
+  const router = useRouter();
+  const items = useReminders((s) => s.items);
+  const readings = useReminders((s) => s.readings);
+  const setReadings = useReminders((s) => s.setReadings);
+  const save = useReminders((s) => s.save);
+  const when = useScheduleText();
+  const [denied, setDenied] = useState(false);
+
+  useEffect(() => {
+    const anyOn = items.some((r) => r.enabled) || readings.enabled;
+    if (anyOn) void permissionGranted().then((ok) => setDenied(!ok));
+  }, [items, readings.enabled]);
+
+  const turnOn = async (): Promise<boolean> => {
+    const ok = await askPermission();
+    setDenied(!ok);
+    if (!ok) announce(t("reminders.denied"));
+    return ok;
+  };
+
+  const prayers = items.filter((r) => r.kind !== "hour");
+  const hours = items.filter((r) => r.kind === "hour");
+  return (
+    <Screen
+      header="stack"
+      title={t("profile.reminders")}
+      lede={t("reminders.lede")}
+      testID="screen-reminders"
+    >
+      {denied ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+          <Notice
+            tone="error"
+            text={t("reminders.denied")}
+            action={
+              <Button
+                variant="secondary"
+                label={t("parish.openSettings")}
+                onPress={() => void Linking.openSettings()}
+              />
+            }
+          />
+        </View>
+      ) : null}
+
+      <SectionHeader title={t("reminders.readings.section")} />
+      <Toggle
+        testID="readings-toggle"
+        label={t("reminders.readings.toggle")}
+        detail={t("reminders.readings.detail")}
+        value={readings.enabled}
+        onChange={async (on) => {
+          if (on && !(await turnOn())) return;
+          setReadings({ enabled: on, ...(on ? {} : { days: [] }) });
+          if (on) {
+            announce(t("reminders.readings.on"));
+            void refreshReadingsWeek(true);
+          } else announce(t("reminders.readings.off"));
+        }}
+      />
+      {readings.enabled && readings.days.length ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
+          <Text variant="meta" tone="faint" testID="readings-saved">
+            {t("reminders.readings.saved", { count: readings.days.length })}
+          </Text>
+        </View>
+      ) : null}
+
+      <SectionHeader title={t("reminders.prayers.section")} />
+      {prayers.length === 0 ? (
+        <View style={{ paddingHorizontal: space.gutter }}>
+          <Text variant="note" tone="soft">
+            {t("reminders.prayers.empty")}
+          </Text>
+        </View>
+      ) : null}
+      {prayers.map((r) => (
+        <ListRow
+          key={r.id}
+          testID={`reminder-${r.id}`}
+          title={reminderTitle(r, t)}
+          detail={r.enabled ? when(r) : t("reminders.off")}
+          onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
+        />
+      ))}
+      <View style={{ padding: space.gutter }}>
+        <Button
+          label={t("reminders.add")}
+          testID="reminder-add"
+          onPress={() => router.push("/reminders/edit")}
+        />
+      </View>
+
+      <SectionHeader title={t("site:label.guide.liturgyOfTheHours")} />
+      <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
+        <Text variant="meta" tone="faint">
+          {t("reminders.hours.note")}
+        </Text>
+      </View>
+      {hours.map((r) => (
+        <View key={r.id}>
+          <Toggle
+            testID={`hour-toggle-${r.hourKey}`}
+            label={t(`hours.${r.hourKey}` as MessageKey)}
+            detail={when(r)}
+            value={r.enabled}
+            onChange={async (on) => {
+              if (on && !(await turnOn())) return;
+              save({ ...r, enabled: on });
+              announce(on ? t("reminders.saved") : t("reminders.off"));
+            }}
+          />
+          {r.enabled ? (
+            <ListRow
+              title={t("reminders.changeTime", { name: t(`hours.${r.hourKey}` as MessageKey) })}
+              value={when(r)}
+              role="button"
+              onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
+            />
+          ) : null}
+        </View>
+      ))}
+    </Screen>
+  );
+}

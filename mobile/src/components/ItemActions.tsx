@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { Share, View } from "react-native";
 
 import { announce } from "@/a11y";
@@ -27,6 +28,7 @@ export function ItemActions({
   path: string;
 }) {
   const t = useT();
+  const router = useRouter();
   const { colors, minTarget } = useTheme();
   const fav = useIsFavorite(item.type, item.slug);
   const toggle = useFavorites((s) => s.toggle);
@@ -40,6 +42,19 @@ export function ItemActions({
         testID="share"
         onPress={() => void Share.share({ message: link, url: link, title: item.title })}
       />
+      {item.type === "prayer" ? (
+        <Button
+          variant="secondary"
+          label={t("reminders.setForPrayer")}
+          hint={t("reminders.setForPrayerHint")}
+          testID="set-reminder"
+          onPress={() =>
+            router.push(
+              `/reminders/edit?type=prayer&slug=${encodeURIComponent(item.slug)}&title=${encodeURIComponent(item.title.slice(0, 200))}`,
+            )
+          }
+        />
+      ) : null}
       <Focusable
         testID="favorite"
         accessibilityRole="togglebutton"
