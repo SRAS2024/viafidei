@@ -102,10 +102,18 @@ export function ensureAgreementVersionStored(db: PrismaClient = prisma): Promise
       }
     }
     return true;
-  })().catch((error: unknown) => {
-    stored = null;
-    throw error;
-  });
+  })().then(
+    (ok) => {
+      // Only success is remembered: after a refusal the next acceptance checks again, so
+      // a corrected row (or a new version) is picked up without a restart.
+      if (!ok) stored = null;
+      return ok;
+    },
+    (error: unknown) => {
+      stored = null;
+      throw error;
+    },
+  );
   return stored;
 }
 

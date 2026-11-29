@@ -37,6 +37,8 @@ async function signUp(context: BrowserContext) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  await page.check("#register-agreement-accept");
+  await page.check("#register-agreement-faith");
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
   await Promise.all([
     page.waitForURL("**/profile"),

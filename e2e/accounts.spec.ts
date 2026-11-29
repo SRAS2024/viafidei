@@ -52,6 +52,8 @@ async function signUp(context: BrowserContext) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  await page.check("#register-agreement-accept");
+  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   await Promise.all([
     page.waitForURL("**/profile"),
@@ -302,6 +304,8 @@ test.describe("with no script", () => {
     await page.fill("#email", newEmail());
     await page.fill("#password", password);
     await page.fill("#passwordConfirm", password);
+    await page.check("#register-agreement-accept");
+    await page.check("#register-agreement-faith");
     await waitAsAPersonWould(page, openedAt);
     await Promise.all([
       page.waitForURL(/\/register\?error=retry/),
@@ -407,6 +411,8 @@ test("a taken address keeps the typed fields, and never the passwords", async ({
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  await page.check("#register-agreement-accept");
+  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   await Promise.all([
     page.waitForURL(/error=exists/),
