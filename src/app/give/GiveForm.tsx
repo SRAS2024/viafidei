@@ -50,6 +50,10 @@ type ErrorKey =
   | "form";
 
 export type GiveLabels = {
+  /** "By giving, you agree to the {Via Fidei Agreement}, including …" (Agreement section 2). */
+  agreementBefore?: string;
+  agreementLink?: string;
+  agreementAfter?: string;
   amountLegend: string;
   other: string;
   otherLabel: string;
@@ -598,6 +602,16 @@ export function GiveForm({
           defaultValue=""
         />
       </div>
+
+      {labels.agreementLink ? (
+        <p className="vf-form-note" data-testid="give-agreement">
+          {labels.agreementBefore}
+          <a href="/agreement#giving" target="_blank" rel="noopener" className="vf-link">
+            {labels.agreementLink}
+          </a>
+          {labels.agreementAfter}
+        </p>
+      ) : null}
 
       <div
         role="group"
