@@ -1,0 +1,50 @@
+/**
+ * Migration 0126 names Louise-Thérèse de Montaignac and Tiburcio Arnáiz Muñoz Blessed. The
+ * stage it stores must be the one the worker derives (STAGE_CORRECTIONS), and each update
+ * must touch its row only while the old title is still there.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { STAGE_CORRECTIONS } from "@/lib/admin-worker/structured/saint-facts";
+
+const NAME = "0126_two_blesseds_named_as_the_church_names_them";
+const raw = readFileSync(
+  join(process.cwd(), "prisma", "migrations", NAME, "migration.sql"),
+  "utf8",
+);
+const sql = raw.replace(/^--[^\n]*$/gm, "");
+
+describe(`migration ${NAME}`, () => {
+  it("is recoverable and only updates", () => {
+    expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
+    expect(sql).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
+    expect(sql.match(/^UPDATE /gm)).toHaveLength(4);
+  });
+
+  for (const [slug, qid, oldTitle, newTitle] of [
+    [
+      "saint-louise-therese-de-montaignac",
+      "Q456410",
+      "Saint Louise Thérèse de Montaignac",
+      "Blessed Louise Thérèse de Montaignac",
+    ],
+    [
+      "saint-tiburcio-arnaiz-munoz",
+      "Q28740754",
+      "Venerable Tiburcio Arnaiz Muñoz",
+      "Blessed Tiburcio Arnaiz Muñoz",
+    ],
+  ] as const) {
+    it(`${slug}: Blessed in the row, the checklist item and the worker's stage`, () => {
+      const block = sql.split(/^UPDATE /m).find((b) => b.includes(`"slug" = '${slug}'`));
+      expect(block).toContain(`SET "title" = '${newTitle}'`);
+      expect(block).toContain(`AND content."title" = '${oldTitle}'`);
+      expect(block).toContain(`'canonizationStatus', 'beatified'::text`);
+      expect(sql).toContain(`"canonicalSlug" = '${slug}'`);
+      expect(STAGE_CORRECTIONS.get(qid)).toBe("beatified");
+    });
+  }
+});

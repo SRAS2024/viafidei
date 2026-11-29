@@ -410,6 +410,15 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // Square on 23 April 1989 (his homily of that day, and the Holy See's list of his
   // beatifications, both on vatican.va); she has not been canonized (migration 0190).
   ["Q1094869", "beatified"],
+  // Louise-Thérèse de Montaignac, founder of the Oblates of the Sacred Heart of Jesus:
+  // beatified by Saint John Paul II on 4 November 1990 (the Holy See's list of his
+  // beatifications on vatican.va, and the Dicastery for the Causes of Saints,
+  // causesanti.va); not canonized. She was live as "Saint" (migration 0126).
+  ["Q456410", "beatified"],
+  // Tiburcio Arnáiz Muñoz, S.J.: declared Venerable on 10 October 2016 and beatified at
+  // Málaga on 20 October 2018, both under Pope Francis (causesanti.va). He was live as
+  // "Venerable" (migration 0126).
+  ["Q28740754", "beatified"],
 ]);
 
 /**
