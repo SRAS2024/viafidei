@@ -1764,6 +1764,82 @@
     margin-top: 0.875rem;
   }
 
+  /* Compact in-page links at the top of the long prayer guides (JumpLinks.tsx). Each
+     link is a full 44px target and they wrap onto as many lines as the width and the
+     text size need, so nothing shifts or scrolls sideways at 200% text. */
+  .vf-jump-links {
+    margin-top: var(--space-close);
+  }
+
+  .vf-jump-links > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vf-jump-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    border-radius: var(--radius-control);
+  }
+
+  .vf-jump-link:hover {
+    color: var(--link-hover);
+  }
+
+  /* The pray-along button's wrapper is only a link target: it adds no box. */
+  .vf-jump-control {
+    display: contents;
+  }
+
+  /* A novena day's parts: the day's intention, then the prayers it prays. */
+  .vf-novena-part + .vf-novena-part {
+    margin-top: 1rem;
+  }
+
+  .vf-novena-part-label {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* The day's authorized text, linked beside the day: small, but a full 44px target. */
+  .vf-novena-day-link {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    border-radius: var(--radius-control);
+  }
+
+  .vf-novena-day-link:hover {
+    color: var(--link-hover);
+  }
+
   .vf-lede {
     margin-top: var(--space-close);
     font-family: var(--font-serif);
@@ -2239,6 +2315,21 @@
     flex: 1 1 auto;
     min-width: 0;
     width: auto;
+  }
+
+  /* A head with an aside (a novena day's link) lets it drop under the title when the
+     width or the text size leaves no room beside it. */
+  .vf-disclosure-head:has(> .vf-disclosure-aside) {
+    flex-wrap: wrap;
+  }
+
+  .vf-disclosure-head:has(> .vf-disclosure-aside) > .vf-disclosure-trigger {
+    flex-basis: 14rem;
+  }
+
+  .vf-disclosure-aside {
+    flex-shrink: 0;
+    padding-right: min(0.5rem, 2vw);
   }
 
   .vf-disclosure-action {

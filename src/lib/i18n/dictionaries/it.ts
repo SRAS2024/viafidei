@@ -99,6 +99,17 @@ export const it: Dict = {
   "steps.step": "Passo {n}:",
   "steps.part": "Parte {n}:",
   "rosary.todayChip": "{label} (oggi)",
+  // In-page links atop the Rosary and Divine Mercy Chaplet guides; a novena day's parts.
+  "guide.jump.label": "In questa pagina",
+  "guide.jump.steps": "Istruzioni",
+  "guide.jump.prayers": "Testi delle preghiere",
+  "guide.jump.mysteries": "Misteri",
+  "guide.jump.prayAlong": "Ascolta e prega",
+  "novena.day.number": "Giorno {n}",
+  "novena.day.intention": "Intenzione",
+  "novena.day.prayers": "Preghiere del giorno",
+  "novena.day.authorizedText": "Testo autorizzato",
+  "novena.day.authorizedTextOf": "{day}, sul sito dei Padri Mariani",
   "notFound.body":
     "Questa pagina potrebbe essere stata rimossa, oppure il link potrebbe essere errato.",
   "notFound.page.title": "Pagina non trovata",

@@ -629,7 +629,7 @@ const privacy: Dict = {
     "Third-party infrastructure providers may process your data as needed for hosting, database storage, email delivery, security, and service operation. We work with vendors that take privacy and security seriously.",
   "privacy.contact.title": "Contact",
   "privacy.contact.body":
-    "Questions about this privacy policy can be sent to notifications@viafidei.com.",
+    "Questions about this privacy policy can be sent to support@averentium.com.",
   "privacy.security.title": "A note on security",
   "privacy.security.body":
     "We follow common-sense security practices and continually improve them, but no online service can promise absolute security. We will not make promises we cannot keep.",
@@ -906,6 +906,17 @@ const common: Dict = {
   "steps.step": "Step {n}:",
   "steps.part": "Part {n}:",
   "rosary.todayChip": "{label} (today)",
+  // In-page links atop the Rosary and Divine Mercy Chaplet guides; a novena day's parts.
+  "guide.jump.label": "On this page",
+  "guide.jump.steps": "Instructions",
+  "guide.jump.prayers": "Prayer texts",
+  "guide.jump.mysteries": "Mysteries",
+  "guide.jump.prayAlong": "Pray along",
+  "novena.day.number": "Day {n}",
+  "novena.day.intention": "Intention",
+  "novena.day.prayers": "Prayers of the day",
+  "novena.day.authorizedText": "Authorized text",
+  "novena.day.authorizedTextOf": "{day}, on the Marian Fathers' website",
   "notFound.body": "This page may have been removed, or the link may be incorrect.",
   "notFound.page.title": "Page not found",
   "notFound.page.back": "Return home",

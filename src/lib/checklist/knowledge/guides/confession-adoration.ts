@@ -156,7 +156,7 @@ export const confessionAndAdorationGuides: CuratedEntry[] = [
       {
         order: 5,
         title: "Confess your sins by kind and number",
-        body: "Simply and plainly name your sins: 'I lied to my employer twice. I missed Sunday Mass three times without a serious reason. I looked at pornography, about once a week.' Confess every mortal sin you are aware of after your examination, by kind and, as far as you can, by number; do not hide one out of shame, since a deliberately concealed mortal sin is not forgiven and the confession would need to be made again. You may also confess venial sins, which the Church strongly recommends. There is no need to excuse or explain at length. When you are finished, say: 'For these and all the sins of my past life, I am sorry.'",
+        body: "Simply and plainly name your sins: 'I lied to my employer twice. I missed Sunday Mass three times without a serious reason. I looked at pornography, about once a week.' Confess every mortal sin you are aware of after your examination, by kind and, as far as you can, by number; do not hide one out of shame, since a deliberately concealed mortal sin is not forgiven and the confession would need to be made again. You may also confess venial sins, which the Church strongly recommends. There is no need to excuse or explain at length. When you are finished, let the priest know; you may close with: 'For these sins and all the sins of my life, I am truly sorry.'",
       },
       {
         order: 6,

@@ -405,6 +405,11 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // Arthur as John Thorne's name in religion, but the record does not say it is him, so no
   // stage is printed until the owner decides (migration 0082).
   ["Q4070328", null],
+  // Franciszka Siedliska (Mary of Jesus the Good Shepherd), whom Wikidata gives both
+  // "blessed" and "Catholic saint". Saint John Paul II beatified her in St Peter's
+  // Square on 23 April 1989 (his homily of that day, and the Holy See's list of his
+  // beatifications, both on vatican.va); she has not been canonized (migration 0190).
+  ["Q1094869", "beatified"],
 ]);
 
 /**

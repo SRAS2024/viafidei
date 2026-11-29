@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { GuidePrayers, GuideSteps, RosaryMysteries, ShareButton } from "@/components/ui";
+import { JumpLinks, type JumpLink } from "@/components/ui/JumpLinks";
 import { PrayAlongButton } from "@/components/pray-along/PrayAlongButton";
 import { eyebrowClass } from "@/components/ui/eyebrow";
 import { ReadingText } from "@/components/ui/GuideSteps";
@@ -48,6 +49,16 @@ function stringList(payload: Record<string, unknown>, key: string): string[] {
  * repeated the eyebrow and the step count, and the "Related devotions / practices
  * / saints" rows were not part of praying the guide.
  */
+/**
+ * The long prayer guides that open with compact links to their parts: the
+ * instructions, the prayer texts, the mysteries (the Rosary) and the pray-along
+ * controls. Every section and accordion below stays as it is.
+ */
+const GUIDES_WITH_JUMP_LINKS = new Set([
+  "how-to-pray-the-rosary",
+  "how-to-pray-the-divine-mercy-chaplet",
+]);
+
 export default async function GuideDetailPage({ params }: Props) {
   const { slug } = await params;
   const guide = await localizeItem(await getPublishedBySlug("GUIDE", slug));
@@ -87,6 +98,27 @@ export default async function GuideDetailPage({ params }: Props) {
     durationMinutes != null ? formatDurationMinutes(durationMinutes) : null,
   ].filter((m): m is string => m != null);
 
+  const rosary = isRosaryGuide(payload);
+  // The header's pray-along button, or (a Rosary) the one on its mysteries.
+  const prayAlongShown = rosary || prayers.length > 0;
+  const jumpLinks: JumpLink[] = GUIDES_WITH_JUMP_LINKS.has(slug)
+    ? [
+        ...(steps.length > 0 ? [{ targetId: "guide-steps", label: t("guide.jump.steps") }] : []),
+        ...(prayers.length > 0
+          ? [{ targetId: "guide-prayers", label: t("guide.jump.prayers") }]
+          : []),
+        ...(rosary ? [{ targetId: "rosary-mysteries", label: t("guide.jump.mysteries") }] : []),
+        ...(prayAlongShown
+          ? [
+              {
+                targetId: rosary ? "rosary-pray-along" : "guide-pray-along",
+                label: t("guide.jump.prayAlong"),
+              },
+            ]
+          : []),
+      ]
+    : [];
+
   return (
     <article className="vf-detail">
       <header className="vf-detail-header">
@@ -109,8 +141,11 @@ export default async function GuideDetailPage({ params }: Props) {
         ) : null}
         <div className="vf-detail-actions">
           {/* A Rosary guide's button is on its mysteries, where the set is chosen. */}
-          {isRosaryGuide(payload) || prayers.length === 0 ? null : (
-            <PrayAlongButton target={{ kind: "guide", slug }} title={shownGuide.title} />
+          {rosary || prayers.length === 0 ? null : (
+            // The target of the "Pray along" link above the guide, which focuses its button.
+            <span id="guide-pray-along" data-jump-control className="vf-jump-control">
+              <PrayAlongButton target={{ kind: "guide", slug }} title={shownGuide.title} />
+            </span>
           )}
           <ShareButton title={shownGuide.title} text={summary ?? shownGuide.title} />
         </div>
@@ -119,6 +154,7 @@ export default async function GuideDetailPage({ params }: Props) {
             {summary}
           </p>
         ) : null}
+        <JumpLinks label={t("guide.jump.label")} links={jumpLinks} />
       </header>
 
       {intro ? (
@@ -158,7 +194,7 @@ export default async function GuideDetailPage({ params }: Props) {
 
       {steps.length > 0 ? (
         <section className="vf-detail-section">
-          <h2 id="guide-steps" className="vf-subhead" lang={english}>
+          <h2 id="guide-steps" tabIndex={-1} className="vf-subhead" lang={english}>
             Steps
           </h2>
           {/* A step's spoken number and an opened prayer say their own language. */}
@@ -183,10 +219,8 @@ export default async function GuideDetailPage({ params }: Props) {
         </section>
       ) : null}
 
-      {isRosaryGuide(payload) ? (
-        <RosaryMysteries todayChip={t("rosary.todayChip")} prayAlongSlug={slug} />
-      ) : null}
-      <GuidePrayers prayers={prayers} />
+      {rosary ? <RosaryMysteries todayChip={t("rosary.todayChip")} prayAlongSlug={slug} /> : null}
+      <GuidePrayers prayers={prayers} headingId="guide-prayers" />
     </article>
   );
 }

@@ -15,6 +15,7 @@ function sacrament(
   effects: string[],
   institution: string,
   catechismRefs: string[],
+  preparation: string,
 ): CuratedEntry {
   return {
     contentType: "SACRAMENT",
@@ -32,7 +33,7 @@ function sacrament(
       minister,
       recipient,
       effects,
-      preparation: "See the parish RCIA / OCIA office or your pastor for catechetical preparation.",
+      preparation,
       relatedRites: [],
       catechismReferences: catechismRefs,
       citations: [CCC, USCCB_SACRAMENTS],
@@ -58,6 +59,9 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Christ instituted Baptism by his own baptism in the Jordan and by his command to the apostles: 'Go therefore and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit' (Matthew 28:19).",
     ["CCC 1213-1284"],
+    // Infants: CIC 851 2°, 855, 867 §1; adults: the OCIA (CIC 851 1°, 865; CCC 1232, 1247).
+    // Eastern Churches: chrismation and the Eucharist with Baptism (CCEO 695 §1, 697; CCC 1244, 1292).
+    "For an infant, the parents contact their parish, before the birth or soon after it: the parish prepares the parents and godparents and sets the date, and the Church asks that a baby be baptized within the first weeks of life. An adult, or a child old enough to be taught, who wishes to be baptized should contact the local parish about the Order of Christian Initiation of Adults (OCIA). In the Eastern Catholic Churches, infants as well are given Chrismation together with Baptism, and Holy Communion with them or as soon as each Church's own law provides.",
   ),
   sacrament(
     "confirmation",
@@ -79,6 +83,9 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "The promised Spirit was poured out on the apostles at Pentecost (Acts 2). The apostles continued the gift by the laying on of hands (Acts 8:14-17, 19:5-6).",
     ["CCC 1285-1321"],
+    // CIC 889 §2, 890, 891 (age set by the bishops' conference); adults at the Easter Vigil
+    // (CIC 866, 883 2°). Eastern Churches: chrismation with Baptism (CCEO 695 §1; CCC 1290-1292).
+    "Catholics baptized as infants are prepared for Confirmation by their parish, at the age their diocese sets: ask at your parish. A baptized adult who was never confirmed also asks at the parish, which prepares adults for it. An adult who is not yet baptized is baptized and confirmed at the end of the Order of Christian Initiation of Adults (OCIA): contact your local parish. In the Eastern Catholic Churches, Chrismation (Confirmation) is given together with Baptism, so there is no separate preparation.",
   ),
   sacrament(
     "eucharist",
@@ -98,6 +105,9 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Christ instituted the Eucharist on the night before he died, at the Last Supper, when he gave his apostles the command: 'Do this in remembrance of me' (Luke 22:19, 1 Corinthians 11:24-25).",
     ["CCC 1322-1419"],
+    // CIC 913 §1, 914 (first Communion after the use of reason, preceded by confession);
+    // adults through the OCIA (CIC 866). Eastern Churches: CCEO 697; CCC 1244.
+    "Children who have reached the age of reason are prepared by their parish for First Holy Communion, and make their first Confession before it: parents ask at the parish. An adult who is not yet Catholic receives First Communion at the end of the Order of Christian Initiation of Adults (OCIA): contact your local parish. In the Eastern Catholic Churches, Holy Communion is given with Baptism and Chrismation, as each Church's own law provides.",
   ),
   sacrament(
     "reconciliation",
@@ -118,6 +128,9 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Christ instituted the sacrament on the evening of his resurrection: 'Receive the Holy Spirit. If you forgive the sins of any, they are forgiven' (John 20:22-23).",
     ["CCC 1422-1498"],
+    // No enrolment: CIC 986 §1 (confessions heard at set times), 991 (a confessor of one's
+    // choice, even of another rite), 914 (first confession before first Communion).
+    "No appointment or course is needed. Examine your conscience and go to confession at the times your parish lists, or ask a priest to hear your confession; you are free to confess to any priest who has the faculty to hear confessions, even one of another rite. Children make their first Confession before First Holy Communion, prepared by their parish.",
   ),
   sacrament(
     "anointing-of-the-sick",
@@ -137,6 +150,8 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Christ's compassion toward the sick and his many healings constitute the foundation of this sacrament. The Letter of James commends the sick to call for the priests of the Church to pray over them and anoint them (James 5:14-15).",
     ["CCC 1499-1532"],
+    // CIC 1001, 1003 §1-§3, 1004 §2; CCC 1514-1515, 1516.
+    "Ask a parish priest: call your parish, or in a hospital or care home ask for the Catholic chaplain. Ask in good time: when a serious illness begins, before a serious operation, or when the frailty of old age grows; the sacrament may be received again if the illness worsens. In danger of death, call any Catholic priest at once: every priest can anoint.",
   ),
   sacrament(
     "holy-orders",
@@ -155,6 +170,9 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Christ instituted Holy Orders when he chose the Twelve, gave them authority, and at the Last Supper said: 'Do this in remembrance of me.' The Holy Spirit was given them at Easter and Pentecost to fulfill their mission.",
     ["CCC 1536-1600"],
+    // CIC 1025, 1029, 1031, 1050-1051; the priesthood and diaconate guides in
+    // knowledge/guides/consecration-discernment.ts.
+    "A man who thinks he may be called to the priesthood or the permanent diaconate speaks with his pastor and contacts the diocesan vocation director (for the permanent diaconate, the diocese's diaconate office). A man drawn to a religious order or institute speaks with that community's vocation director. Discernment and formation take several years and are guided by the bishop or the religious superior.",
   ),
   sacrament(
     "matrimony",
@@ -172,5 +190,8 @@ export const sacramentKnowledge: CuratedEntry[] = [
     ],
     "Marriage was instituted by God at the dawn of creation (Genesis 2:24). Christ raised it to the dignity of a sacrament in his own person and made it a sign of his union with the Church (Ephesians 5:25-32).",
     ["CCC 1601-1666"],
+    // CIC 1063, 1067, 1108 §1 and §3 (De concordia inter Codices, 2016), 1127 §2; CCEO 828;
+    // CCC 1623. Six months: the preparing-for-marriage guide (knowledge/guides/sacraments-2.ts).
+    "Contact the parish's marriage preparation staff, or the priest or deacon who prepares couples, well in advance and before you set a date: many dioceses ask for at least six months. The parish explains the preparation and the documents the diocese requires, such as a recent baptismal certificate. A Catholic marries before a priest or deacon, though for a marriage with a non-Catholic the bishop can dispense from this for a serious reason; in the Eastern Catholic Churches, and whenever one party is Eastern, a priest must assist and bless the marriage.",
   ),
 ];
