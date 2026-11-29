@@ -17,6 +17,12 @@ import {
   MIN_GIFT_CENTS,
   type GiveOutcome,
 } from "@/lib/give/config";
+import {
+  giveElementsOptions,
+  giveExpressCheckoutOptions,
+  givePaymentElementOptions,
+  isCardPaymentMethod,
+} from "@/lib/give/elements-options";
 import { formatUsd, isGiftAmount, parseAmountToCents, quoteGift } from "@/lib/give/fee";
 
 /**
@@ -85,7 +91,7 @@ type StripeJs = {
   elements: (options: Record<string, unknown>) => StripeElements;
   createPaymentMethod: (options: {
     elements: StripeElements;
-  }) => Promise<{ paymentMethod?: { id: string }; error?: StripeError }>;
+  }) => Promise<{ paymentMethod?: { id: string; type?: string }; error?: StripeError }>;
   handleNextAction: (options: { clientSecret: string }) => Promise<{ error?: StripeError }>;
   createRadarSession?: () => Promise<{ radarSession?: { id: string }; error?: StripeError }>;
 };
@@ -336,6 +342,12 @@ export function GiveForm({
       fail(made.error?.type === "validation_error" ? "form" : "declined");
       return false;
     }
+    // The server takes cards only (Apple Pay and Google Pay are cards); anything else
+    // would be refused there, so it is not sent.
+    if (!isCardPaymentMethod(made.paymentMethod)) {
+      fail("declined");
+      return false;
+    }
     return send(made.paymentMethod.id);
   }, [fail, send]);
 
@@ -349,44 +361,23 @@ export function GiveForm({
         if (cancelled || !walletRef.current || !cardRef.current) return;
         const stripe = StripeCtor(publishableKey, { locale: stripeLocale });
         stripeRef.current = stripe;
-        const dark = document.documentElement.dataset.theme === "dark";
-        const elements = stripe.elements({
-          mode: "payment",
-          amount: live.current.quote.totalCents,
-          currency: "usd",
-          paymentMethodCreation: "manual",
-          paymentMethodTypes: ["card"],
-          locale: stripeLocale,
-          appearance: {
-            theme: dark ? "night" : "stripe",
-            variables: {
-              colorPrimary: dark ? "#9db4ff" : "#1f3a8a",
-              colorText: dark ? "#fbf8f1" : "#111111",
-              colorDanger: dark ? "#ffb4a8" : "#8b1a1a",
-              fontSizeBase: "16px",
-              borderRadius: "6px",
-            },
-          },
-        });
+        // Cards only, Link nowhere: see src/lib/give/elements-options.ts.
+        const elements = stripe.elements(
+          giveElementsOptions({
+            amountCents: live.current.quote.totalCents,
+            locale: stripeLocale,
+            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+          }),
+        );
         elementsRef.current = elements;
 
-        const wallets = elements.create("expressCheckout", {
-          buttonType: { applePay: "support", googlePay: "plain" },
-          buttonHeight: 48,
-          paymentMethods: {
-            applePay: "auto",
-            googlePay: "auto",
-            link: "never",
-            paypal: "never",
-            amazonPay: "never",
-            klarna: "never",
-          },
-        });
+        const wallets = elements.create("expressCheckout", giveExpressCheckoutOptions());
         wallets.on("ready", ((event: {
           availablePaymentMethods?: Record<string, boolean> | null;
         }) => {
+          // Only the two wallets this page offers name the group (both are cards).
           const available = event.availablePaymentMethods;
-          setWalletsShown(Boolean(available && Object.values(available).some(Boolean)));
+          setWalletsShown(Boolean(available?.applePay || available?.googlePay));
         }) as never);
         wallets.on("click", ((event: { resolve: (options?: Record<string, unknown>) => void }) => {
           const stop = precheck();
@@ -410,10 +401,7 @@ export function GiveForm({
         wallets.mount(walletRef.current);
         mounted.push(wallets);
 
-        const card = elements.create("payment", {
-          layout: "tabs",
-          wallets: { applePay: "never", googlePay: "never" },
-        });
+        const card = elements.create("payment", givePaymentElementOptions());
         card.on("ready", (() => setStripeReady(true)) as never);
         card.mount(cardRef.current);
         mounted.push(card);

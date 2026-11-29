@@ -26,8 +26,13 @@ any donation"). Help is not involved, and Averentium LLC's own Stripe account
   The total is a polite live region; the wallet sheet is always given the total on the page
   (`elements.update({ amount })`), so the choice is made before any sheet opens.
 - Stripe Express Checkout Element (Apple Pay button type `support`, Google Pay `plain`; Link,
-  PayPal, Amazon Pay, Klarna off) above the Payment Element for cards (wallets off there). Both in
-  deferred mode, `paymentMethodTypes: ['card']`, `paymentMethodCreation: 'manual'`.
+  PayPal, Amazon Pay, Klarna `never`) above the Payment Element for cards (Apple Pay, Google Pay
+  and Link `never` there, `paymentMethodOrder: ['card']`). Both in deferred mode,
+  `paymentMethodTypes: ['card']`, `paymentMethodCreation: 'manual'`. All of it lives in
+  `src/lib/give/elements-options.ts`. Cards only is decided in code, not in the Stripe account:
+  the Via Fidei account turns Link (and the Link-powered "Bank ($5 back)" and Klarna tabs) on by
+  default, and the live page showed them until 2026-11-28. The page also refuses to send any
+  PaymentMethod whose type is not `card` (the server refuses it as `not_a_card` anyway).
 - Optional email for Stripe's receipt (`receipt_email`); only a keyed digest is kept.
 - Under the card: "Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible." and the
   Stripe security line.

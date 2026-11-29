@@ -8,7 +8,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const STRIPE_STUB = `
 (() => {
-  window.__stripe = { updates: [], wallets: window.__walletsAvailable ?? null };
+  window.__stripe = {
+    updates: [],
+    created: [],
+    wallets: window.__walletsAvailable ?? null,
+    paymentMethodType: window.__paymentMethodType ?? "card",
+  };
   window.Stripe = function Stripe(key, options) {
     window.__stripe.key = key;
     window.__stripe.locale = options && options.locale;
@@ -19,7 +24,8 @@ const STRIPE_STUB = `
         return {
           update(next) { window.__stripe.updates.push(next.amount); window.__stripe.amount = next.amount; },
           async submit() { return {}; },
-          create(type) {
+          create(type, createOptions) {
+            window.__stripe.created.push({ type, options: createOptions });
             const handlers = {};
             return {
               on(name, handler) { handlers[name] = handler; },
@@ -37,7 +43,9 @@ const STRIPE_STUB = `
           },
         };
       },
-      async createPaymentMethod() { return { paymentMethod: { id: "pm_e2eStubOnly0001" } }; },
+      async createPaymentMethod() {
+        return { paymentMethod: { id: "pm_e2eStubOnly0001", type: window.__stripe.paymentMethodType } };
+      },
       async handleNextAction() { return {}; },
       async createRadarSession() { return { radarSession: { id: "rse_e2eStub" } }; },
     };
@@ -235,6 +243,73 @@ test.describe("Give", () => {
     });
     await openGive(page);
     await expect(page.getByRole("group", { name: "Apple Pay or Google Pay" })).toBeVisible();
+  });
+
+  test("Stripe.js is asked for cards only: no Link, Bank, Klarna or other tab", async ({
+    page,
+  }) => {
+    await openGive(page);
+    const seen = await page.evaluate(() => {
+      const stub = (
+        window as unknown as {
+          __stripe: {
+            elementsOptions: Record<string, unknown>;
+            created: { type: string; options: Record<string, unknown> }[];
+          };
+        }
+      ).__stripe;
+      return { elements: stub.elementsOptions, created: stub.created };
+    });
+    expect(seen.elements).toMatchObject({
+      mode: "payment",
+      amount: 2613,
+      currency: "usd",
+      paymentMethodCreation: "manual",
+      paymentMethodTypes: ["card"],
+    });
+    expect(seen.created.map((entry) => entry.type)).toEqual(["expressCheckout", "payment"]);
+    expect(seen.created[0].options).toMatchObject({
+      buttonType: { applePay: "support", googlePay: "plain" },
+      paymentMethods: {
+        applePay: "auto",
+        googlePay: "auto",
+        link: "never",
+        paypal: "never",
+        amazonPay: "never",
+        klarna: "never",
+      },
+    });
+    expect(seen.created[1].options).toEqual({
+      layout: "tabs",
+      paymentMethodOrder: ["card"],
+      wallets: { applePay: "never", googlePay: "never", link: "never" },
+    });
+  });
+
+  test("a PaymentMethod that is not a card is never sent to the server", async ({ page }) => {
+    let called = false;
+    await page.route("**/api/give/intent", (route) => {
+      called = true;
+      return route.abort();
+    });
+    await page.addInitScript(() => {
+      (window as unknown as { __paymentMethodType: string }).__paymentMethodType = "link";
+    });
+    await openGive(page);
+    await page.getByRole("button", { name: "Give $26.13" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Your payment did not go through. Please check your details or use another card.",
+      { timeout: 15_000 },
+    );
+    expect(called).toBe(false);
+  });
+
+  test("Link alone does not show the wallet group", async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __walletsAvailable: unknown }).__walletsAvailable = { link: true };
+    });
+    await openGive(page);
+    await expect(page.getByRole("group", { name: "Apple Pay or Google Pay" })).toBeHidden();
   });
 
   test("Stripe may load on /give only", async ({ request }) => {
