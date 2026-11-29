@@ -45,5 +45,12 @@ describe("item paths", () => {
       "/spiritual-life/lectio",
     );
     expect(pathForItem({ type: "history-event", slug: "nicaea" })).toBeNull();
+    // A list hands the row's title to the page, so its heading is named at once.
+    expect(pathForItem({ type: "prayer", slug: "jesus-prayer", title: " The Jesus Prayer " })).toBe(
+      "/prayers/jesus-prayer?title=The%20Jesus%20Prayer",
+    );
+    expect(pathForItem({ type: "prayer", slug: "x", title: "a".repeat(500) })).toBe(
+      `/prayers/x?title=${"a".repeat(200)}`,
+    );
   });
 });

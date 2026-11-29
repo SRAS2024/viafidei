@@ -27,10 +27,18 @@ const TYPE_SEGMENT: Partial<Record<ItemType, string>> = Object.fromEntries(
 );
 
 /** The app route (and website path) of an item; null for types without a page of their own. */
-export function pathForItem(item: { type: ItemType; slug: string }): string | null {
+export function pathForItem(item: { type: ItemType; slug: string; title?: string }): string | null {
   const segment = TYPE_SEGMENT[item.type];
-  return segment ? `/${segment}/${encodeURIComponent(item.slug)}` : null;
+  if (!segment) return null;
+  const path = `/${segment}/${encodeURIComponent(item.slug)}`;
+  // The row's title goes along (in-app only: incoming links drop queries) so the page is
+  // named the moment it opens, before or without its own answer.
+  const title = item.title?.trim().slice(0, TITLE_MAX);
+  return title ? `${path}?title=${encodeURIComponent(title)}` : path;
 }
+
+/** The longest title a list hands to the page it opens. */
+export const TITLE_MAX = 200;
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 const ID = /^[a-z0-9_-]{1,64}$/i;

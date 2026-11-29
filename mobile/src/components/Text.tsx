@@ -25,11 +25,19 @@ const SERIF_ROLES: ReadonlySet<TypeRole> = new Set([
   "note",
 ]);
 
-/** Titles may grow to twice their size with the largest text settings; reading text grows fully. */
-const MAX_SCALE: Partial<Record<TypeRole, number>> = {
+/**
+ * Titles may grow to about twice their size with the largest text settings; reading text
+ * grows fully. Secondary text above the content is capped too, so at every size the page
+ * title stays the largest text and each heading level stays above the next:
+ * pageTitle 72 > section 66 > subsection 60 > cardTitle 57.5; lede 40.
+ */
+export const MAX_SCALE: Partial<Record<TypeRole, number>> = {
   display: 2,
   pageTitle: 2,
   section: 2.2,
+  subsection: 2.5,
+  cardTitle: 2.5,
+  lede: 2,
   tab: 1.3,
 };
 

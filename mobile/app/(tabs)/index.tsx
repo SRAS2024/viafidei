@@ -3,9 +3,9 @@ import { RefreshControl, View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
-import { Button, Notice, Screen, Text } from "@/components";
+import { Screen, Text } from "@/components";
 import { useT } from "@/i18n";
-import { DaySkeleton, DayView } from "@/screens/DayView";
+import { DayState } from "@/screens/DayView";
 import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
@@ -63,23 +63,7 @@ export default function TodayScreen() {
           {formatDate(date, t.locale)}
         </Text>
       </View>
-      {today.status === "loading" ? <DaySkeleton what={t("tabs.today")} /> : null}
-      {today.offline && today.data ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} />
-        </View>
-      ) : null}
-      {today.status === "error" && today.error ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice
-            tone={today.error.code === "offline" ? "offline" : "error"}
-            live
-            text={today.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={today.reload} />}
-          />
-        </View>
-      ) : null}
-      {today.data ? <DayView data={today.data} church={church} /> : null}
+      <DayState day={today} date={date} church={church} what={t("tabs.today")} />
     </Screen>
   );
 }

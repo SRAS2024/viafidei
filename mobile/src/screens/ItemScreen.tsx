@@ -30,7 +30,7 @@ import {
   useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
-import { openExternal, pathForItem, SEGMENT_TYPES } from "@/routes/links";
+import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -298,7 +298,7 @@ const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
 export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES }) {
   const t = useT();
   const router = useRouter();
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, title: passedTitle } = useLocalSearchParams<{ slug: string; title?: string }>();
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);
   const type = types[Math.min(typeIndex, types.length - 1)];
@@ -307,16 +307,37 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     { keep: true, query: type === "guide" ? { weekday: new Date().getDay() } : undefined },
   );
 
-  if (item.status === "error" && item.error?.code === "not_found" && typeIndex + 1 < types.length) {
-    setTypeIndex(typeIndex + 1);
-  }
+  const tryNext =
+    item.status === "error" && item.error?.code === "not_found" && typeIndex + 1 < types.length;
+  if (tryNext) setTypeIndex(typeIndex + 1);
 
   const d = item.data;
-  const title = d?.title ?? "";
+  // Never an unnamed heading: the page's own title, else the one the list handed over,
+  // else what is happening (loading, or why there is nothing to show).
+  const handed = typeof passedTitle === "string" ? passedTitle.trim().slice(0, TITLE_MAX) : "";
+  const failure = item.status === "error" && item.error && !tryNext ? item.error.code : null;
+  const title =
+    d?.title ||
+    handed ||
+    (failure === "offline"
+      ? t("offline.title")
+      : failure === "not_found"
+        ? t("notFound.title")
+        : failure === "withdrawn"
+          ? t("error.withdrawn")
+          : failure
+            ? t("error.title")
+            : t("site:common.loading"));
+  const titlePending = !d?.title && !handed && !failure;
   const body = (d?.body ?? {}) as Body;
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
   return (
-    <Screen header="stack" title={title || " "} testID={`screen-item-${segment}`}>
+    <Screen
+      header="stack"
+      title={title}
+      titlePending={titlePending}
+      testID={`screen-item-${segment}`}
+    >
       {item.status === "loading" ? (
         <Skeleton what={t("site:common.loading")} layout="detail" rows={8} />
       ) : null}

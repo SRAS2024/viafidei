@@ -4,9 +4,9 @@ import { View } from "react-native";
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
-import { Button, DatePicker, ListRow, Notice, Screen, Sheet, Text } from "@/components";
+import { Button, DatePicker, ListRow, Screen, Sheet, Text } from "@/components";
 import { useT, type MessageKey } from "@/i18n";
-import { DaySkeleton, DayView } from "@/screens/DayView";
+import { DayState } from "@/screens/DayView";
 import { addDays, civilDate, deviceTimeZone, formatDate, inRange } from "@/screens/time";
 import { CHURCHES, useSettings, type Church } from "@/store/settings";
 import { space } from "@/theme/tokens";
@@ -38,7 +38,7 @@ export default function CalendarScreen() {
         onPress={() => setChoosingChurch(true)}
       />
       <View style={{ padding: space.gutter, gap: space.close }}>
-        <Text variant="subsection" testID="calendar-date" accessibilityLiveRegion="polite">
+        <Text variant="subsection" testID="calendar-date">
           {formatDate(date, t.locale)}
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
@@ -60,29 +60,18 @@ export default function CalendarScreen() {
             testID="choose-date"
             onPress={() => setPicking(true)}
           />
-          {date !== civilDate(new Date()) ? (
-            <Button
-              variant="quiet"
-              label={t("calendar.goToToday")}
-              onPress={() => go(civilDate(new Date()))}
-            />
-          ) : null}
-        </View>
-      </View>
-      {day.status === "loading" ? <DaySkeleton what={t("tabs.calendar")} /> : null}
-      {day.status === "error" && day.error ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={day.error.code === "offline" ? "offline" : "error"}
-            text={day.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={day.reload} />}
+          {/* Always mounted, so pressing it never leaves the screen reader on nothing. */}
+          <Button
+            variant="quiet"
+            label={t("calendar.goToToday")}
+            testID="go-to-today"
+            disabled={date === civilDate(new Date())}
+            disabledHint={t("calendar.alreadyToday")}
+            onPress={() => go(civilDate(new Date()))}
           />
         </View>
-      ) : null}
-      {day.data && day.data.calendar.church === church ? (
-        <DayView key={`${date}|${church}`} data={day.data} church={church} />
-      ) : null}
+      </View>
+      <DayState day={day} date={date} church={church} what={t("tabs.calendar")} />
       <DatePicker
         key={date}
         visible={picking}

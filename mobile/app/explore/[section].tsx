@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type { Catalog, HistoryEvent, HistoryPage, ItemSummary, SectionKey } from "@/api/types";
@@ -12,10 +12,12 @@ import {
   Card,
   ChipGroup,
   Focusable,
+  Icon,
   ListRow,
   Notice,
   Screen,
   SegmentedControl,
+  Sheet,
   Skeleton,
   Text,
   TextField,
@@ -24,7 +26,8 @@ import { useT, type MessageKey, type Translate } from "@/i18n";
 import { HUB_GROUPS } from "@/routes/hub";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useListState } from "@/store/lists";
-import { space } from "@/theme/tokens";
+import { useTheme } from "@/theme";
+import { radius, space } from "@/theme/tokens";
 
 const SECTIONS = new Set(HUB_GROUPS.flatMap((g) => g.sections.map((s) => s.key)));
 const CARD_SECTIONS = new Set<SectionKey>([
@@ -69,6 +72,108 @@ function filterLabel(t: Translate, section: SectionKey, key: string, fallback: s
 }
 
 /** The search field of a list: types freely, searches after a pause or on Search. */
+/** The website's "show all" chip key (FilterChips resetKey). */
+const ALL = "__all__";
+/** The website folds more than three filters into one Filter control (FilterChips collapseAfter). */
+const COLLAPSE_AFTER = 3;
+
+type FilterOption = { key: string; label: string; count?: number };
+
+/**
+ * The website's filter: "All" first (unless the section always filters), one choice at a
+ * time; choosing the chosen one again keeps it. Up to three filters show as chips; more
+ * fold into one Filter control that opens the choices in a sheet.
+ */
+function FilterControl({
+  label,
+  filters,
+  value,
+  allowAll,
+  allLabel,
+  onChange,
+}: {
+  label: string;
+  filters: FilterOption[];
+  value: string | null;
+  allowAll: boolean;
+  /** The website's word for "All" on this page. */
+  allLabel?: string;
+  onChange: (key: string | null) => void;
+}) {
+  const t = useT();
+  const { colors, minTarget } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (!filters.length) return null;
+  const options: FilterOption[] = allowAll
+    ? [{ key: ALL, label: allLabel ?? t("site:ourLady.filter.all") }, ...filters]
+    : filters;
+  const chosen = value ?? (allowAll ? ALL : null);
+  const pick = (k: string) => onChange(k === ALL ? null : k);
+  if (filters.length <= COLLAPSE_AFTER) {
+    return <ChipGroup label={label} options={options} value={chosen} onChange={pick} />;
+  }
+  const active = options.find((o) => o.key === chosen) ?? null;
+  const filtered = active !== null && active.key !== ALL;
+  const spokenChoice = active
+    ? active.count != null
+      ? `${active.label}, ${active.count}`
+      : active.label
+    : t("list.filter");
+  return (
+    <View style={{ flexDirection: "row" }}>
+      <Focusable
+        testID="filter-trigger"
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${spokenChoice}`}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => ({
+          minHeight: minTarget,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.tight,
+          paddingHorizontal: space.close + 2,
+          borderRadius: radius.control,
+          borderWidth: 1,
+          borderColor: filtered ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
+          backgroundColor: filtered
+            ? colors.accent
+            : pressed
+              ? colors.surfacePressed
+              : "transparent",
+        })}
+      >
+        <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "ink"}>
+          {filtered && active
+            ? active.count != null
+              ? `${active.label} ${active.count}`
+              : active.label
+            : t("list.filter")}
+        </Text>
+        <Icon name="chevronDown" size={14} color={filtered ? colors.onAccent : colors.ink} />
+      </Focusable>
+      <Sheet visible={open} title={label} onClose={() => setOpen(false)} testID="filter-sheet">
+        <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+          {options.map((o) => (
+            <ListRow
+              key={o.key}
+              testID={`filter-${o.key}`}
+              title={o.label}
+              value={o.count != null ? String(o.count) : undefined}
+              role="radio"
+              selected={o.key === chosen}
+              onPress={() => {
+                pick(o.key);
+                setOpen(false);
+                announceAfterClosing(o.count != null ? `${o.label}, ${o.count}` : o.label);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
 function useDebouncedQuery(q: string, setQ: (q: string) => void) {
   const [text, setText] = useState(q);
   const first = useRef(true);
@@ -172,18 +277,17 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
             clearButtonMode="while-editing"
           />
         ) : null}
-        {filters.length ? (
-          <ChipGroup
-            label={t("list.filterBy", { title })}
-            options={filters.map((f) => ({
-              key: f.key,
-              label: filterLabel(t, section, f.key, f.label),
-              count: f.count,
-            }))}
-            value={filter}
-            onChange={(k) => setState({ filter: k === filter && !meta?.defaultFilter ? null : k })}
-          />
-        ) : null}
+        <FilterControl
+          label={t("list.filterBy", { title })}
+          filters={filters.map((f) => ({
+            key: f.key,
+            label: filterLabel(t, section, f.key, f.label),
+            count: f.count,
+          }))}
+          value={filter}
+          allowAll={!meta?.defaultFilter}
+          onChange={(k) => setState({ filter: k })}
+        />
       </View>
       {list.offline && list.items.length ? (
         <View style={{ padding: space.gutter }}>
@@ -353,17 +457,16 @@ function HistoryList({ title }: { title: string }) {
           onSubmitEditing={search.submit}
           autoCorrect={false}
         />
-        <ChipGroup
+        <FilterControl
           label={t("site:history.theme.menu")}
-          options={[
-            { key: "all", label: t("site:history.theme.all") },
-            ...filters.map((f) => ({
-              key: f.key,
-              label: filterLabel(t, "history", f.key, f.label),
-            })),
-          ]}
-          value={state.filter ?? "all"}
-          onChange={(k) => setState({ filter: k === "all" ? null : k })}
+          filters={filters.map((f) => ({
+            key: f.key,
+            label: filterLabel(t, "history", f.key, f.label),
+          }))}
+          value={state.filter}
+          allowAll
+          allLabel={t("site:history.theme.all")}
+          onChange={(k) => setState({ filter: k })}
         />
         <SegmentedControl<"oldest" | "newest">
           label={t("site:history.order.label")}

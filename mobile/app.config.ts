@@ -9,6 +9,12 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  */
 
 export const IVORY = "#FBF8F1";
+
+/**
+ * A development build (`APP_VARIANT=development npx expo prebuild` / `run:ios`): the only
+ * build that may use plain HTTP on the local network. Every other build is HTTPS-only.
+ */
+export const DEVELOPMENT_BUILD = process.env.APP_VARIANT === "development";
 export const APP_VERSION = "1.0.0";
 export const IOS_BUILD_NUMBER = "1";
 export const ANDROID_VERSION_CODE = 1;
@@ -80,11 +86,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
       // Approximate location only (parishes near me, region calendar); never in the background.
       NSLocationDefaultAccuracyReduced: true,
-      // App Transport Security: HTTPS only. Local networking stays allowed so a development
-      // build can reach a website running on this Mac; it never opens plain HTTP elsewhere.
+      // App Transport Security: HTTPS only. Store builds allow no exception at all (stated
+      // explicitly: the template's default would otherwise allow local networking). Only a
+      // development build (APP_VARIANT=development at prebuild) may reach Metro or a
+      // website running on this Mac over plain HTTP, and only on the local network.
       NSAppTransportSecurity: {
         NSAllowsArbitraryLoads: false,
-        NSAllowsLocalNetworking: true,
+        NSAllowsLocalNetworking: DEVELOPMENT_BUILD,
       },
     },
     privacyManifests: {

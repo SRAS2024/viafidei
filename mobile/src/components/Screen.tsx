@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
 import { ScrollView, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,10 +21,16 @@ export function Screen({
   scroll = true,
   children,
   titleLang,
+  titlePending = false,
   refreshControl,
   testID,
 }: {
   title: string;
+  /**
+   * The title is a stand-in ("Loading") until the page's own arrives; when it does, the
+   * screen reader is moved to the heading again so the page is named.
+   */
+  titlePending?: boolean;
   lede?: string;
   header?: "tab" | "stack" | "none";
   scroll?: boolean;
@@ -38,7 +44,24 @@ export function Screen({
   const contentRef = useRef<ViewRef>(null);
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  useFocusEffect(useCallback(() => focusScreenReaderOn(titleRef, 450), []));
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      const cancel = focusScreenReaderOn(titleRef, 450);
+      return () => {
+        focused.current = false;
+        cancel();
+      };
+    }, []),
+  );
+  const wasPending = useRef(titlePending);
+  useEffect(() => {
+    const named = wasPending.current && !titlePending;
+    wasPending.current = titlePending;
+    if (!named || !focused.current) return undefined;
+    return focusScreenReaderOn(titleRef, 250);
+  }, [titlePending]);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
     return {

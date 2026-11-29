@@ -3,9 +3,10 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { spoken } from "@/a11y";
-import { useApiResource } from "@/api/hooks";
+import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { Readings, ReadingsResponse, Today } from "@/api/types";
 import {
+  Button,
   Card,
   LiturgicalColorBar,
   ListRow,
@@ -23,6 +24,59 @@ import { radius, space, type } from "@/theme/tokens";
 export function massOf(url: string): "vigil" | "day" | null {
   const m = url.match(/[?&]mass=(vigil|day)\b/);
   return m ? (m[1] as "vigil" | "day") : null;
+}
+
+/**
+ * A day as Today and Calendar show it: the day is drawn only when the answer is for the
+ * date and Church chosen (Roman days never show under another Church, nor one day's
+ * feast under another date). Loading shows the day's shape; offline with nothing saved
+ * for this date and Church says so, with Try again.
+ */
+export function DayState({
+  day,
+  date,
+  church,
+  what,
+}: {
+  day: ResourceState<Today>;
+  date: string;
+  church: string;
+  what: string;
+}) {
+  const t = useT();
+  const data = day.data;
+  const shown = data && data.calendar.church === church && data.date === date ? data : null;
+  const failed: "offline" | "error" | null =
+    day.status === "error" && day.error
+      ? day.error.code === "offline"
+        ? "offline"
+        : "error"
+      : day.status === "ready" && !shown
+        ? day.offline
+          ? "offline"
+          : "error"
+        : null;
+  return (
+    <>
+      {day.status === "loading" ? <DaySkeleton what={what} /> : null}
+      {failed ? (
+        <View style={{ padding: space.gutter }}>
+          <Notice
+            live
+            tone={failed}
+            text={failed === "offline" ? t("offline.nothingSaved") : t("error.generic")}
+            action={<Button variant="secondary" label={t("error.retry")} onPress={day.reload} />}
+          />
+        </View>
+      ) : null}
+      {shown && day.offline ? (
+        <View style={{ padding: space.gutter }}>
+          <Notice tone="offline" text={t("offline.showingSaved")} testID="day-offline" />
+        </View>
+      ) : null}
+      {shown ? <DayView key={`${date}|${church}`} data={shown} church={church} /> : null}
+    </>
+  );
 }
 
 /** The shape of the day that is coming: heading, colour, the readings' blocks, saints' rows. */

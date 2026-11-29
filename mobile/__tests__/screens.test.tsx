@@ -333,7 +333,7 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
   "/today": (q) =>
     q.church && q.church !== "roman"
       ? {
-          date: "2026-11-28",
+          date: (q.date as string) ?? ROMAN_DAY.date,
           calendar: {
             church: q.church,
             available: false,
@@ -451,12 +451,23 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
 };
 
 const calls: { path: string; query: Q }[] = [];
+/** The network switch, and what this "phone" has saved (as the real client keeps it). */
+const mockNet = { offline: false, saved: new Map<string, unknown>() };
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
   const get = async (p: string, opts: { query?: Q } = {}) => {
     calls.push({ path: p, query: opts.query ?? {} });
+    const k = `${p}|${JSON.stringify(opts.query ?? {})}`;
+    if (mockNet.offline) {
+      if (mockNet.saved.has(k)) return { data: mockNet.saved.get(k), source: "cache", stale: true };
+      throw new ApiError("offline", 0);
+    }
     const f = FIXTURES[p];
-    if (f) return { data: f(opts.query ?? {}), source: "network", stale: false };
+    if (f) {
+      const data = f(opts.query ?? {});
+      mockNet.saved.set(k, data);
+      return { data, source: "network", stale: false };
+    }
     throw new ApiError("not_found", 404);
   };
   return { getApiClient: () => ({ cached: async () => null, get }) };
@@ -466,6 +477,8 @@ const APP = path.join(__dirname, "..", "app");
 
 beforeEach(async () => {
   calls.length = 0;
+  mockNet.offline = false;
+  mockNet.saved.clear();
   await act(async () => {
     useSettings.setState({
       appearance: "light",
@@ -501,6 +514,23 @@ describe("Today", () => {
     const call = calls.find((c) => c.path === "/today");
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
+  });
+
+  it("after a Church change offline, Today never shows the Roman day under it", async () => {
+    await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+    mockNet.offline = true;
+    await act(async () => useSettings.getState().setChurch("byzantine"));
+    expect(
+      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
+    expect(screen.queryByText("Roman Calendar for the United States")).toBeNull();
+    mockNet.offline = false;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("The calendar of this Church is not yet available in Via Fidei."),
+    ).toBeTruthy();
   });
 
   it("choosing the vigil Mass loads its readings", async () => {
@@ -545,11 +575,20 @@ describe("Prayers hub and lists", () => {
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
     expect(await screen.findByRole("header", { name: "Prayers" })).toBeTruthy();
     expect(screen.getByLabelText("Search prayers")).toBeTruthy();
+    // The website's "All" comes first and is the choice when nothing is filtered.
+    expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
     const marian = await screen.findByRole("radio", { name: "Marian, 103" });
     expect(marian).not.toBeChecked();
     await fireEvent.press(marian);
     expect(await screen.findByRole("radio", { name: "Marian, 103" })).toBeChecked();
     expect(useLists.getState().lists.prayers?.filter).toBe("marian");
+    // Choosing the chosen radio again keeps it; "All" is the way back.
+    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
+    expect(screen.getByRole("radio", { name: "Marian, 103" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("radio", { name: "All" }));
+    expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
+    expect(useLists.getState().lists.prayers?.filter).toBeNull();
+    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByRole("link", { name: "Our Father" })).toBeTruthy();
     expect(screen.getByText("2 of 31")).toBeTruthy();
@@ -569,6 +608,44 @@ describe("Prayers hub and lists", () => {
     expect(screen.getByRole("button", { name: "c. 33: Pentecost" })).toBeExpanded();
     expect(screen.getByRole("link", { name: "Saint Peter the Apostle" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Oldest first" })).toBeChecked();
+  });
+
+  it("more than three filters fold into one Filter control, as on the website", async () => {
+    const prayers = CATALOG.sections[0]!;
+    const before = prayers.filters;
+    prayers.filters = [
+      { key: "marian", label: "Marian", count: 103 },
+      { key: "saints", label: "Saints", count: 90 },
+      { key: "morning", label: "Morning", count: 12 },
+      { key: "evening", label: "Evening", count: 11 },
+    ];
+    try {
+      await renderRouter(APP, { initialUrl: "/explore/prayers" });
+      const trigger = await screen.findByRole("button", { name: "Filter Prayers: All" });
+      expect(screen.queryByRole("radio", { name: "Marian, 103" })).toBeNull();
+      await fireEvent.press(trigger);
+      const sheet = await screen.findByTestId("filter-sheet");
+      expect(within(sheet).getAllByRole("radio")).toHaveLength(5);
+      expect(within(sheet).getByRole("radio", { name: "All" })).toBeChecked();
+      await fireEvent.press(within(sheet).getByRole("radio", { name: "Saints, 90" }));
+      expect(useLists.getState().lists.prayers?.filter).toBe("saints");
+      expect(
+        await screen.findByRole("button", { name: "Filter Prayers: Saints, 90" }),
+      ).toBeTruthy();
+    } finally {
+      prayers.filters = before;
+    }
+  });
+
+  it("offline, a new search never lists the previous results under it", async () => {
+    await renderRouter(APP, { initialUrl: "/explore/prayers" });
+    expect(await screen.findByRole("link", { name: "Hail Mary, Marian prayer" })).toBeTruthy();
+    mockNet.offline = true;
+    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
+    expect(
+      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Hail Mary, Marian prayer" })).toBeNull();
   });
 
   it("a website section link opens the app's list", () => {
@@ -591,6 +668,27 @@ describe("Item pages", () => {
     await fireEvent.press(within(group).getByRole("radio", { name: "Spanish" }));
     expect(screen.getByTestId("machine-flag")).toHaveTextContent("Machine translation");
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+  });
+
+  it("an item page's heading is never empty: the list's title, or what went wrong", async () => {
+    // The list was seen online; the prayer itself was never opened, and now there is no network.
+    await renderRouter(APP, { initialUrl: "/explore/prayers" });
+    const row = await screen.findByRole("link", { name: "Hail Mary, Marian prayer" });
+    mockNet.offline = true;
+    await fireEvent.press(row);
+    expect(
+      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+    ).toBeTruthy();
+    expect(screen.getAllByTestId("screen-title").map((n) => n.props.accessibilityLabel)).toContain(
+      "Hail Mary",
+    );
+  });
+
+  it("an item that cannot be opened names its heading by the reason", async () => {
+    await renderRouter(APP, { initialUrl: "/prayers/no-such-prayer" });
+    await waitFor(() =>
+      expect(screen.getByTestId("screen-title").props.accessibilityLabel).toBe("Page not found"),
+    );
   });
 
   it("Favorite is a toggle that says on or off and is kept on the phone", async () => {
@@ -720,6 +818,35 @@ describe("Calendar", () => {
     ).toBeTruthy();
     expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
     expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
+  });
+
+  it("offline, another day never shows the previous day's feast; a saved day says it is saved", async () => {
+    await renderRouter(APP, { initialUrl: "/calendar" });
+    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+    mockNet.offline = true;
+    await fireEvent.press(screen.getByRole("button", { name: "Next day" }));
+    expect(
+      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
+    expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Previous day" }));
+    expect(
+      await screen.findByText("You're offline. Showing what was saved on this phone."),
+    ).toBeTruthy();
+    expect(screen.getByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+  });
+
+  it("Go to today stays in place (dimmed on today), and the date is spoken once", async () => {
+    await renderRouter(APP, { initialUrl: "/calendar" });
+    const toToday = await screen.findByRole("button", { name: "Go to today" });
+    expect(toToday).toBeDisabled();
+    expect(toToday.props.accessibilityHint).toBe("Today is already shown.");
+    await fireEvent.press(screen.getByRole("button", { name: "Next day" }));
+    expect(screen.getByRole("button", { name: "Go to today" })).toBeEnabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Go to today" }));
+    expect(screen.getByRole("button", { name: "Go to today" })).toBeDisabled();
+    expect(screen.getByTestId("calendar-date").props.accessibilityLiveRegion).toBeUndefined();
   });
 
   it("the date picker's days say their full date and which is chosen", async () => {
