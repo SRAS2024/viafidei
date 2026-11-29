@@ -224,15 +224,22 @@ type OutboxRow = {
   createdAt: Date;
 };
 
-/** Takes up to `limit` rows that are due and not being sent elsewhere. */
+/**
+ * Takes up to `limit` rows that are due and not being sent elsewhere. The columns hold
+ * UTC wall-clock times (Prisma writes DateTime that way) and Prisma binds a Date as
+ * timestamptz, which Postgres would compare and store in the session's time zone, so
+ * every bound time is turned into UTC wall-clock time first (as in pray-along/store).
+ * Without that a server whose database session is not on UTC never sends a due row.
+ */
 async function claimDue(now: Date, limit: number): Promise<OutboxRow[]> {
   const until = new Date(now.getTime() + LEASE_MS);
+  const utc = (at: Date) => Prisma.sql`(${at}::timestamptz AT TIME ZONE 'UTC')`;
   return prisma.$queryRaw<OutboxRow[]>(Prisma.sql`
-    UPDATE "SupportOutbox" SET "lockedUntil" = ${until}
+    UPDATE "SupportOutbox" SET "lockedUntil" = ${utc(until)}
     WHERE "id" IN (
       SELECT "id" FROM "SupportOutbox"
-      WHERE "nextAttemptAt" <= ${now}
-        AND ("lockedUntil" IS NULL OR "lockedUntil" < ${now})
+      WHERE "nextAttemptAt" <= ${utc(now)}
+        AND ("lockedUntil" IS NULL OR "lockedUntil" < ${utc(now)})
       ORDER BY "createdAt"
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED

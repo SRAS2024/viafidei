@@ -32,6 +32,8 @@ type Delivery = { path: string; id: string; body: Record<string, unknown>; signe
 const deliveries: Delivery[] = [];
 let deskDown = false;
 let server: http.Server;
+/** Every member this file made: their outbox rows outlive the accounts by design. */
+const madeUserIds: string[] = [];
 
 function verify(id: string, timestamp: string, raw: string, signature: string): boolean {
   const expected = `v1,${createHmac("sha256", KEY).update(`${id}.${timestamp}.${raw}`).digest("base64")}`;
@@ -65,6 +67,7 @@ async function member(label: string) {
       language: "en",
     },
   });
+  madeUserIds.push(user.id);
   const { tokens } = await createAppSession(user.id, { name: "Emma's iPhone", platform: "ios" });
   return { user, access: tokens.accessToken };
 }
@@ -78,12 +81,8 @@ const request = (subject: string) => ({
 });
 
 async function cleanup() {
-  const users = await prisma.user.findMany({
-    where: { email: { startsWith: PREFIX } },
-    select: { id: true },
-  });
   await prisma.supportOutbox.deleteMany({
-    where: { OR: [{ userId: { in: users.map((u) => u.id) } }, { userId: null }] },
+    where: { OR: [{ userId: { in: madeUserIds } }, { userId: null }] },
   });
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
   await prisma.rateLimitBucket.deleteMany({ where: { bucketKey: { startsWith: "support" } } });
@@ -213,8 +212,13 @@ describe("support and accounts (real DB, local desk)", () => {
       data: { nextAttemptAt: new Date(Date.now() - 1000), lockedUntil: null },
     });
     await drainSupportOutbox();
-    expect(deliveries.map((d) => [d.path, d.id])).toEqual([
-      ["/api/support/viafidei/erase", queued[0]!.id],
+    // Other files' rows may be due in this shared test database too; this member's
+    // erase goes once, signed, with the id it was queued under.
+    const mine = deliveries.filter(
+      (d) => (d.body.member as { id?: string } | null)?.id === user.id,
+    );
+    expect(mine.map((d) => [d.path, d.id, d.signed])).toEqual([
+      ["/api/support/viafidei/erase", queued[0]!.id, true],
     ]);
     expect(await prisma.supportOutbox.count({ where: { userId: user.id } })).toBe(0);
   });
