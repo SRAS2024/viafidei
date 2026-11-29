@@ -26,7 +26,7 @@ import { parishAddressKeyForPayload } from "../../src/lib/admin-worker/parish-ad
 import { generateContentSubtitle } from "../../src/lib/content-shared/content-subtitle";
 import {
   DOSAFL_SOURCE,
-  dosaflLastPage,
+  EASTERN_CHURCH_NAME,
   dosaflParishLinks,
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
@@ -54,15 +54,16 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
-  const first = await get(`${DOSAFL_SOURCE.listUrl}?parish_query_paged=1`);
-  const links = new Set(dosaflParishLinks(first));
-  const last = dosaflLastPage(first);
-  for (let page = 2; page <= Math.min(last, 20); page++) {
-    await sleep(2000);
-    for (const l of dosaflParishLinks(
+  // The list links only its neighbouring pages, so page on until a page adds nothing.
+  const links = new Set<string>();
+  for (let page = 1; page <= 20; page++) {
+    if (page > 1) await sleep(2000);
+    const found = dosaflParishLinks(
       await get(`${DOSAFL_SOURCE.listUrl}?parish_query_paged=${page}`),
-    ))
-      links.add(l);
+    );
+    const before = links.size;
+    for (const l of found) links.add(l);
+    if (links.size === before) break;
   }
   const records: OfficialParishRecord[] = [];
   for (const url of [...links].sort()) {
@@ -77,6 +78,35 @@ async function fetchOfficial(): Promise<OfficialParishRecord[]> {
   }
   console.log(`${links.size} pages, ${records.length} records`);
   return records;
+}
+
+/**
+ * Each official address's position from the US Census Geocoder (public domain), one
+ * request a second; used only to compare with the directory's own point.
+ */
+async function geocode(records: OfficialParishRecord[]): Promise<void> {
+  for (const r of records) {
+    if (typeof r.latitude === "number") continue;
+    const address = `${r.street}, ${r.city}, ${r.stateCode} ${r.postalCode}`;
+    const url =
+      "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=" +
+      encodeURIComponent(address);
+    try {
+      const body = JSON.parse(await get(url)) as {
+        result?: { addressMatches?: Array<{ coordinates: { x: number; y: number } }> };
+      };
+      const hit = body.result?.addressMatches?.[0]?.coordinates;
+      r.latitude = hit ? hit.y : null;
+      r.longitude = hit ? hit.x : null;
+    } catch {
+      r.latitude = null;
+      r.longitude = null;
+    }
+    await sleep(1000);
+  }
+  console.log(
+    `geocoded ${records.filter((r) => typeof r.latitude === "number").length}/${records.length}`,
+  );
 }
 
 function productionUrl(): string {
@@ -111,6 +141,9 @@ async function main() {
     has("fetch") || !existsSync(officialFile)
       ? await fetchOfficial()
       : (JSON.parse(readFileSync(officialFile, "utf8")) as OfficialParishRecord[]);
+  // An Eastern Catholic parish the diocese lists belongs to its own eparchy.
+  for (const o of officials) if (EASTERN_CHURCH_NAME.test(o.name)) o.diocese = null;
+  if (has("geocode")) await geocode(officials);
   writeFileSync(officialFile, JSON.stringify(officials, null, 2));
 
   const prisma = new PrismaClient(
@@ -118,13 +151,15 @@ async function main() {
   );
   let rows: DirectoryParishRow[];
   try {
-    // Read-only: one SELECT of the published parishes in a box around the diocese.
-    await prisma.$executeRawUnsafe("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY");
-    rows = await prisma.$queryRawUnsafe<DirectoryParishRow[]>(
-      `SELECT "id", "slug", "title", "payload" FROM "PublishedContent"
-       WHERE "contentType" = 'PARISH' AND "isPublished"
-         AND "latitude" BETWEEN 28.6 AND 31.2 AND "longitude" BETWEEN -84.0 AND -80.7`,
-    );
+    // Read-only: one SELECT, inside a READ ONLY transaction (the database refuses any write).
+    rows = await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
+      return tx.$queryRawUnsafe<DirectoryParishRow[]>(
+        `SELECT "id", "slug", "title", "payload" FROM "PublishedContent"
+         WHERE "contentType" = 'PARISH' AND "isPublished"
+           AND "latitude" BETWEEN 28.6 AND 31.2 AND "longitude" BETWEEN -84.0 AND -80.7`,
+      );
+    });
   } finally {
     await prisma.$disconnect();
   }
@@ -149,6 +184,7 @@ async function main() {
                 was: {
                   address: v.row.payload.address ?? null,
                   postalCode: v.row.payload.postalCode ?? null,
+                  at: [v.row.payload.latitude ?? null, v.row.payload.longitude ?? null],
                 },
               }
             : v.kind === "ambiguous"
@@ -177,7 +213,7 @@ async function main() {
     const set: Record<string, unknown> = {
       address: o.street,
       postalCode: o.postalCode,
-      diocese: o.diocese,
+      ...(o.diocese ? { diocese: o.diocese } : {}),
       ...(o.phone ? { phone: o.phone } : {}),
       ...(o.email ? { email: o.email } : {}),
       ...(o.website ? { website: o.website } : {}),

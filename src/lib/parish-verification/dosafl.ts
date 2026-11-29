@@ -22,6 +22,10 @@ export const DOSAFL_SOURCE = {
 
 export const DOSAFL_DIOCESE = "Diocese of St. Augustine";
 
+/** Names of the Eastern Catholic Churches' parishes (their bishop is an eparch, not the diocese's). */
+export const EASTERN_CHURCH_NAME =
+  /\b(?:syriac|maronite|melkite|byzantine|ukrainian|ruthenian|chaldean|armenian|coptic|syro|malankara|romanian|greek catholic|ethiopian|eritrean)\b/i;
+
 /** The parish pages a list page links to. */
 export function dosaflParishLinks(html: string): string[] {
   return [
@@ -102,6 +106,7 @@ export function parseDosaflParish(html: string, url: string): OfficialParishReco
     phone: phone && /\d{3}.*\d{4}/.test(phone) ? phone : null,
     email: (cf ? decodeCfEmail(cf) : null) ?? (mailto ? mailto.toLowerCase() : null),
     website,
-    diocese: DOSAFL_DIOCESE,
+    // An Eastern Catholic parish the diocese lists belongs to its own eparchy.
+    diocese: EASTERN_CHURCH_NAME.test(name) ? null : DOSAFL_DIOCESE,
   };
 }
