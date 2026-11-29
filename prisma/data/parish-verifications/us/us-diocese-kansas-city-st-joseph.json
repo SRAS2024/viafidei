@@ -1,0 +1,1101 @@
+{
+  "source": {
+    "key": "us-diocese-kansas-city-st-joseph",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Kansas City–St. Joseph",
+    "kind": "diocese",
+    "listUrl": "https://www.kcsjcatholic.org/parishes/",
+    "termsUrl": "https://www.kcsjcatholic.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "robots.txt allows all with Content-Signal search=yes, ai-train=no, use=reference (read 2026-11-28). The public parishes page is read once, by script, to check listed facts (no training).",
+    "readOn": "2026-11-29",
+    "recordCount": 88
+  },
+  "rows": [
+    {
+      "id": "cmvwn41ad2yxtirm6nfllytti",
+      "slug": "st-peter-parish-stanberry",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 6th Street",
+        "postalCode": "64489"
+      },
+      "set": {
+        "address": "614 N Alanthus Ave",
+        "postalCode": "64489",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "614 alanthus ave n 64489 missouri",
+      "subtitle": "Parish · Stanberry, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:482"
+    },
+    {
+      "id": "cmvwp4p73b2l4irm6srlsycdh",
+      "slug": "good-shepherd-catholic-church-smithville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "18601 U.S. 169",
+        "postalCode": "64089"
+      },
+      "set": {
+        "address": "18601 US-169",
+        "postalCode": "64089",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "169 18601 us 64089 mo",
+      "subtitle": "Parish · Smithville, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:484"
+    },
+    {
+      "id": "cmvwpt23vds9wirm6s9ke58rt",
+      "slug": "saint-rose-of-lima-catholic-church-savannah",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "707 South Hall Avenue",
+        "postalCode": "64485"
+      },
+      "set": {
+        "address": "707 S Hall Ave",
+        "postalCode": "64485",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "707 ave hall s 64485 mo",
+      "subtitle": "Parish · Savannah, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:486"
+    },
+    {
+      "id": "cmvwp9szbbmwbirm6b8ewcdgm",
+      "slug": "saint-patrick-catholic-church-saint-joseph",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "South 12th Street",
+        "postalCode": "64503"
+      },
+      "set": {
+        "address": "1723 S 12th St",
+        "postalCode": "64503",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "12th 1723 s st 64503 mo",
+      "subtitle": "Parish · Saint Joseph, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:488"
+    },
+    {
+      "id": "cmvwp9sf8bmu1irm62zft5dal",
+      "slug": "saint-mary-catholic-church-saint-joseph",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1602 North 2nd Street",
+        "postalCode": "64505"
+      },
+      "set": {
+        "address": "1606 N 2nd St",
+        "postalCode": "64505",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1606 2nd n st 64505 mo",
+      "subtitle": "Parish · Saint Joseph, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:490"
+    },
+    {
+      "id": "cmvwp9fytblipirm6rtdoc2pv",
+      "slug": "saint-james-catholic-church-saint-joseph",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "5814 King Hill Avenue",
+        "postalCode": "64504"
+      },
+      "set": {
+        "address": "5815 Pryor Ave",
+        "postalCode": "64504",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5815 ave pryor 64504 mo",
+      "subtitle": "Parish · Saint Joseph, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:492"
+    },
+    {
+      "id": "cmvwp8yc8bjpyirm6f9mtu218",
+      "slug": "saint-francis-xavier-catholic-church-saint-joseph",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "2618 Seneca Street",
+        "postalCode": "64507"
+      },
+      "set": {
+        "address": "2618 Seneca St",
+        "postalCode": "64507",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2618 seneca st 64507 mo",
+      "subtitle": "Parish · Saint Joseph, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:494"
+    },
+    {
+      "id": "cmvwmrnzz1kthirm6okydqucr",
+      "slug": "immaculate-conception-catholic-church-richmond",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "602 South Camden Street",
+        "postalCode": "64085"
+      },
+      "set": {
+        "address": "602 S Camden St",
+        "postalCode": "64085",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "602 camden s st 64085 mo",
+      "subtitle": "Parish · Richmond, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:500"
+    },
+    {
+      "id": "cmvwp082cakruirm6gpl3709y",
+      "slug": "st-bridget-parish-pleasant-hill",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2103 Lexington Road",
+        "postalCode": "64080"
+      },
+      "set": {
+        "address": "2103 Lexington Rd",
+        "postalCode": "64080",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2103 lexington rd 64080 mo",
+      "subtitle": "Parish · Pleasant Hill, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:506"
+    },
+    {
+      "id": "cmvwpct5ebyxfirm69abmdvqx",
+      "slug": "saint-ann-catholic-church-plattsburg",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "700 West Maple Street",
+        "postalCode": "64477"
+      },
+      "set": {
+        "address": "700 W Maple St",
+        "postalCode": "64477",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "700 maple st w 64477 mo",
+      "subtitle": "Parish · Plattsburg, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:508"
+    },
+    {
+      "id": "cmvwp4p9zb2lairm6g3k3frne",
+      "slug": "twelve-apostles-platte-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "17900 Humphreys Road",
+        "postalCode": "64079"
+      },
+      "set": {
+        "address": "17900 Humphreys Rd",
+        "postalCode": "64079",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "17900 humphreys rd 64079 mo",
+      "subtitle": "Parish · Platte City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:510"
+    },
+    {
+      "id": "cmvwn4cej306qirm6hy7bylcu",
+      "slug": "saint-george-catholic-church-odessa",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "716 South 3rd Street",
+        "postalCode": "64076"
+      },
+      "set": {
+        "address": "716 S 3rd St",
+        "postalCode": "64076",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3rd 716 s st 64076 mo",
+      "subtitle": "Parish · Odessa, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:516"
+    },
+    {
+      "id": "cmvwpqw7tdjoeirm60apth5ft",
+      "slug": "saint-jude-the-apostle-catholic-church-oak-grove",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2001 South Broadway Street",
+        "postalCode": "64075"
+      },
+      "set": {
+        "address": "2001 S Broadway",
+        "postalCode": "64075",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2001 broadway s 64075 mo",
+      "subtitle": "Parish · Oak Grove, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:518"
+    },
+    {
+      "id": "cmvwmrmif1kn8irm6a3vet0yy",
+      "slug": "sacred-heart-catholic-church-norborne",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South Walnut Street",
+        "postalCode": "64668"
+      },
+      "set": {
+        "address": "403 S Walnut St",
+        "postalCode": "64668",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "403 s st walnut 64668 missouri",
+      "subtitle": "Parish · Norborne, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:520"
+    },
+    {
+      "id": "cmvwogoal8dgiirm6wavlg3kw",
+      "slug": "saint-gregory-s-barbarigo-catholic-church-maryville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "333 South Davis Street",
+        "postalCode": "64468"
+      },
+      "set": {
+        "address": "333 S Davis St",
+        "postalCode": "64468",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "333 davis s st 64468 mo",
+      "subtitle": "Parish · Maryville, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:528"
+    },
+    {
+      "id": "cmvwn3ixe2wvdirm6t4wqp9ce",
+      "slug": "saint-james-catholic-church-liberty",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Kings Highway",
+        "postalCode": "64068"
+      },
+      "set": {
+        "address": "309 S Stewart Rd",
+        "postalCode": "64068",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "309 rd s stewart 64068 missouri",
+      "subtitle": "Parish · Liberty, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:530"
+    },
+    {
+      "id": "cmvwp7jm2be3pirm6bfazgzy3",
+      "slug": "immaculate-conception-catholic-church-lexington",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North 18th Street",
+        "postalCode": "64067"
+      },
+      "set": {
+        "address": "107 N 18th St",
+        "postalCode": "64067",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "107 18th n st 64067 missouri",
+      "subtitle": "Parish · Lexington, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:532"
+    },
+    {
+      "id": "cmvwpyezmed6uirm6zdwhlkfj",
+      "slug": "saint-margaret-of-scotland-catholic-church-lees-summit",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "777 Northeast Blackwell Road",
+        "postalCode": "64086"
+      },
+      "set": {
+        "address": "777 NE Blackwell Rd",
+        "postalCode": "64086",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "777 blackwell ne rd 64086 mo",
+      "subtitle": "Parish · Lees Summit, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:534"
+    },
+    {
+      "id": "cmvwlwc8t0v7whsv0fkt5ly2j",
+      "slug": "holy-spirit-catholic-church-lees-summit",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1800 Southwest State Route 150",
+        "postalCode": "64082"
+      },
+      "set": {
+        "address": "1800 SW State Rte 150",
+        "postalCode": "64082",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "150 1800 rte state sw 64082 missouri",
+      "subtitle": "Parish · Lees Summit, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:538"
+    },
+    {
+      "id": "cmvwp09vmakzbirm6cx97x3cj",
+      "slug": "visitation-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5141 Main Street",
+        "postalCode": "64112"
+      },
+      "set": {
+        "address": "5141 Main St",
+        "postalCode": "64112",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5141 main st 64112 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:542"
+    },
+    {
+      "id": "cmvwp5gbhb5mxirm6mk2z44x5",
+      "slug": "saint-thomas-more-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Santa Fe Trail",
+        "postalCode": "64145"
+      },
+      "set": {
+        "address": "11822 Holmes Rd",
+        "postalCode": "64131",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "11822 holmes rd 64131 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:544"
+    },
+    {
+      "id": "cmvwo1hq46p13irm63625f6e7",
+      "slug": "saint-therese-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7207 MO 9",
+        "postalCode": "64152"
+      },
+      "set": {
+        "address": "7207 MO-9",
+        "postalCode": "64151",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7207 9 mo 64151 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:546"
+    },
+    {
+      "id": "cmvwp3a7fawvjirm64obhytvg",
+      "slug": "saint-therese-little-flower-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Euclid Avenue",
+        "postalCode": "64130"
+      },
+      "set": {
+        "address": "5814 Euclid Ave",
+        "postalCode": "64130",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5814 ave euclid 64130 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:548"
+    },
+    {
+      "id": "cmvwp3ozwayjfirm65cadbw2t",
+      "slug": "saint-peter-s-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Holmes Road",
+        "postalCode": "64131"
+      },
+      "set": {
+        "address": "815 E Meyer Blvd",
+        "postalCode": "64131",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "815 blvd e meyer 64131 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:550"
+    },
+    {
+      "id": "cmvwpqipsdi4nirm67jruxsu3",
+      "slug": "saint-patrick-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1357 Northeast 42nd Terrace",
+        "postalCode": "64116"
+      },
+      "set": {
+        "address": "1357 NE 42nd Terrace",
+        "postalCode": "64116",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1357 42nd ne terrace 64116 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:552"
+    },
+    {
+      "id": "cmvwnb4sd3rlnirm6xb3n3c7a",
+      "slug": "saint-monica-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1616 The Paseo",
+        "postalCode": "64108"
+      },
+      "set": {
+        "address": "1616 The Paseo",
+        "postalCode": "64108",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1616 paseo the 64108 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:554"
+    },
+    {
+      "id": "cmvwps4wfdonuirm638rs97ty",
+      "slug": "saint-john-francis-regis-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "James A Reed Road",
+        "postalCode": "64134"
+      },
+      "set": {
+        "address": "8941 James A Reed Rd",
+        "postalCode": "64138",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "8941 a james rd reed 64138 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:560"
+    },
+    {
+      "id": "cmvwp08xrakvcirm6icznozmb",
+      "slug": "saint-james-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3901 Troost Avenue",
+        "postalCode": "64110"
+      },
+      "set": {
+        "address": "3909 Harrison St",
+        "postalCode": "64110",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3909 harrison st 64110 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:562"
+    },
+    {
+      "id": "cmvwmhnss0ggcirm6q3g17vdb",
+      "slug": "saint-gabriel-the-archangel-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4737 North Cleveland Avenue",
+        "postalCode": "64117"
+      },
+      "set": {
+        "address": "4737 N Cleveland Ave",
+        "postalCode": "64117",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4737 ave cleveland n 64117 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:564"
+    },
+    {
+      "id": "cmvwofiqh88tgirm6wd2f0ss7",
+      "slug": "saint-francis-xavier-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 52nd Street",
+        "postalCode": "64110"
+      },
+      "set": {
+        "address": "1001 E 52nd St",
+        "postalCode": "64110",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1001 52nd e st 64110 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:566"
+    },
+    {
+      "id": "cmvwofx428aetirm6fdhqf98b",
+      "slug": "saint-elizabeth-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 75th Street",
+        "postalCode": "64114"
+      },
+      "set": {
+        "address": "2 E 75th St",
+        "postalCode": "64114",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2 75th e st 64114 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:568"
+    },
+    {
+      "id": "cmvwp0rszamz2irm6ddht5b30",
+      "slug": "saint-anthony-s-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "307 Benton Boulevard",
+        "postalCode": "64124"
+      },
+      "set": {
+        "address": "318 Benton Blvd",
+        "postalCode": "64124",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "318 benton blvd 64124 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:576"
+    },
+    {
+      "id": "cmvwnhbiz4grnirm6uxnj8r7d",
+      "slug": "saint-andrew-the-apostle-catholic-church-gladstone",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "6415 Northeast Antioch Road",
+        "postalCode": "64119"
+      },
+      "set": {
+        "address": "6415 NE Antioch Rd",
+        "postalCode": "64119",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6415 antioch ne rd 64119 mo",
+      "subtitle": "Parish · Gladstone, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:578"
+    },
+    {
+      "id": "cmvwov7u6a0mxirm6mbuklnvp",
+      "slug": "sacred-heart-guadalupe-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2538 Madison Avenue",
+        "postalCode": "64108"
+      },
+      "set": {
+        "address": "2544 Madison Ave",
+        "postalCode": "64108",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2544 ave madison 64108 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:580"
+    },
+    {
+      "id": "cmvwp1pjraqrxirm6dgawutna",
+      "slug": "our-lady-of-peace-parish-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 11th Street",
+        "postalCode": "64126"
+      },
+      "set": {
+        "address": "1029 Bennington Ave",
+        "postalCode": "64126",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1029 ave bennington 64126 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:586"
+    },
+    {
+      "id": "cmvwp0dooaldjirm60wo75m3z",
+      "slug": "our-lady-of-good-counsel-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 39th Terrace",
+        "postalCode": "64111"
+      },
+      "set": {
+        "address": "3934 Washington St",
+        "postalCode": "64111",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3934 st washington 64111 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:590"
+    },
+    {
+      "id": "cmvwogzmf8epwirm6ijgrgs7x",
+      "slug": "old-saint-patrick-oratory-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "806 Cherry Street",
+        "postalCode": "64106"
+      },
+      "set": {
+        "address": "806 Cherry St",
+        "postalCode": "64106",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "806 cherry st 64106 mo",
+      "subtitle": "Oratory · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:592"
+    },
+    {
+      "id": "cmvwotuzc9v23irm6hup479b9",
+      "slug": "holy-rosary-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "531 Campbell Street",
+        "postalCode": "64106"
+      },
+      "set": {
+        "address": "911 E Missouri Ave",
+        "postalCode": "64106",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "911 ave e missouri 64106 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:594"
+    },
+    {
+      "id": "cmvwnh0024fgcirm648ud016w",
+      "slug": "holy-family-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "919 Northeast 96th Street",
+        "postalCode": "64155"
+      },
+      "set": {
+        "address": "919 NE 96th St",
+        "postalCode": "64155",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "919 96th ne st 64155 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:596"
+    },
+    {
+      "id": "cmvwp0j0ralzmirm6b4vxstw5",
+      "slug": "holy-cross-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5100 Saint John Avenue",
+        "postalCode": "64123"
+      },
+      "set": {
+        "address": "5106 St John Ave",
+        "postalCode": "64123",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5106 ave john st 64123 mo",
+      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:598"
+    },
+    {
+      "id": "cmvwp0p3namnwirm6q300f36h",
+      "slug": "guardian-angels-catholic-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Mercier Street",
+        "postalCode": "64111"
+      },
+      "set": {
+        "address": "1310 Westport Rd",
+        "postalCode": "64111",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1310 rd westport 64111 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:600"
+    },
+    {
+      "id": "cmvwp5norb6g9irm6pryrzmk7",
+      "slug": "christ-the-king-church-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 85th Street",
+        "postalCode": "64114"
+      },
+      "set": {
+        "address": "8510 Wornall Rd",
+        "postalCode": "64114",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "8510 rd wornall 64114 missouri",
+      "subtitle": "Parish · Kansas City, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:604"
+    },
+    {
+      "id": "cmvwnh5ca4g2nirm65oxsxskc",
+      "slug": "cathedral-of-the-immaculate-conception-kansas-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "416 West 12th Street",
+        "postalCode": "64105"
+      },
+      "set": {
+        "address": "416 W 12th St",
+        "postalCode": "64105",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "12th 416 st w 64105 mo",
+      "subtitle": "Cathedral · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:606"
+    },
+    {
+      "id": "cmvwp0gxnalr6irm6nb5u6iw0",
+      "slug": "saint-mary-s-catholic-church-independence",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North Liberty Street",
+        "postalCode": "64050"
+      },
+      "set": {
+        "address": "600 N Liberty St",
+        "postalCode": "64050",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "600 liberty n st 64050 missouri",
+      "subtitle": "Parish · Independence, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:608"
+    },
+    {
+      "id": "cmvwpxznxeblnirm61urw4kak",
+      "slug": "saint-mark-s-roman-catholic-church-independence",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South Lee's Summit Road",
+        "postalCode": "64055"
+      },
+      "set": {
+        "address": "3736 S Lee&#039;s Summit Rd",
+        "postalCode": "64055",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "039 3736 and lee rd s s summit 64055 missouri",
+      "subtitle": "Parish · Independence, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:610"
+    },
+    {
+      "id": "cmvwmz1ht2epkirm6h44xi12d",
+      "slug": "nativity-of-mary-catholic-church-independence",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10017 East 36th Terrace South",
+        "postalCode": "64052"
+      },
+      "set": {
+        "address": "10017 E 36th Terrace S",
+        "postalCode": "64052",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "10017 36th e s terrace 64052 mo",
+      "subtitle": "Parish · Independence, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:616"
+    },
+    {
+      "id": "cmvwp6tlfbb5girm6usfa29vz",
+      "slug": "st-mary-s-catholic-church-higginsville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "401 West Broadway Street",
+        "postalCode": "64037"
+      },
+      "set": {
+        "address": "401 W Broadway St",
+        "postalCode": "64037",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "401 broadway st w 64037 mo",
+      "subtitle": "Parish · Higginsville, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:622"
+    },
+    {
+      "id": "cmvwpujvddxzzirm6ipyg8rk1",
+      "slug": "our-lady-of-lourdes-catholic-church-harrisonville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2700 East Mechanic Street",
+        "postalCode": "64701"
+      },
+      "set": {
+        "address": "2700 E Mechanic St",
+        "postalCode": "64701",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2700 e mechanic st 64701 mo",
+      "subtitle": "Parish · Harrisonville, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:624"
+    },
+    {
+      "id": "cmvwml2x90u8tirm6wwnhjaqv",
+      "slug": "sacred-heart-parish-hamilton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Middle Street",
+        "postalCode": "64644"
+      },
+      "set": {
+        "address": "205 E Middle St",
+        "postalCode": "64644",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "205 e middle st 64644 missouri",
+      "subtitle": "Parish · Hamilton, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:626"
+    },
+    {
+      "id": "cmvwmqzis1i1kirm6gqgats0g",
+      "slug": "saint-joseph-catholic-church-easton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "107 Short Ridge Street",
+        "postalCode": "64443"
+      },
+      "set": {
+        "address": "107 S Shortridge St",
+        "postalCode": "64443",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "107 s shortridge st 64443 mo",
+      "subtitle": "Parish · Easton, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:638"
+    },
+    {
+      "id": "cmvwp764qbclhirm691un3h8u",
+      "slug": "holy-rosary-parish-clinton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Allen Street",
+        "postalCode": "64735"
+      },
+      "set": {
+        "address": "610 S 4th St",
+        "postalCode": "64735",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4th 610 s st 64735 missouri",
+      "subtitle": "Parish · Clinton, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:641"
+    },
+    {
+      "id": "cmvwpqtdtdjcgirm61ws3ae3b",
+      "slug": "saint-columban-catholic-church-chillicothe",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10th Street",
+        "postalCode": "64601"
+      },
+      "set": {
+        "address": "1111 Trenton St",
+        "postalCode": "64601",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1111 st trenton 64601 missouri",
+      "subtitle": "Parish · Chillicothe, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:643"
+    },
+    {
+      "id": "cmvwpqovldiueirm6w3nmo1n1",
+      "slug": "saint-munchin-catholic-church-cameron",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "North Cedar Street",
+        "postalCode": "64429"
+      },
+      "set": {
+        "address": "301 N Cedar St",
+        "postalCode": "64429",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "301 cedar n st 64429 missouri",
+      "subtitle": "Parish · Cameron, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:647"
+    },
+    {
+      "id": "cmvwp497lb0szirm67silpxok",
+      "slug": "catholic-church-of-the-santa-fe-buckner",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "231 South Sibley Street",
+        "postalCode": "64016"
+      },
+      "set": {
+        "address": "231 S Sibley St",
+        "postalCode": "64016",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "231 s sibley st 64016 mo",
+      "subtitle": "Parish · Buckner, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:653"
+    },
+    {
+      "id": "cmvwp0letam92irm6j1kindt2",
+      "slug": "saint-robert-bellarmine-parish-blue-springs",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "MO 7",
+        "postalCode": "64051"
+      },
+      "set": {
+        "address": "4313 MO-7",
+        "postalCode": "64014",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4313 7 mo 64014 missouri",
+      "subtitle": "Parish · Blue Springs, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:655"
+    },
+    {
+      "id": "cmvwp0j1oalzrirm6bhdej5bt",
+      "slug": "saint-john-lalande-parish-blue-springs",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Northwest Hearnes Avenue",
+        "postalCode": "64015"
+      },
+      "set": {
+        "address": "805 NW R D Mize Rd",
+        "postalCode": "64015",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "805 d mize nw r rd 64015 missouri",
+      "subtitle": "Parish · Blue Springs, Missouri, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:657"
+    },
+    {
+      "id": "cmvwm1ion1fjqhsv0bc218gti",
+      "slug": "saint-sabina-parish-belton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "700 Trevis Avenue",
+        "postalCode": "64012"
+      },
+      "set": {
+        "address": "700 Trevis Ave",
+        "postalCode": "64012",
+        "diocese": "Diocese of Kansas City–St. Joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "700 ave trevis 64012 mo",
+      "subtitle": "Parish · Belton, MO, United States · Diocese of Kansas City–St. Joseph",
+      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
+      "officialId": "us-diocese-kansas-city-st-joseph:661"
+    }
+  ]
+}

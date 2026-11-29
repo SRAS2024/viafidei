@@ -45,6 +45,7 @@ const EXPECTED: Record<string, number> = {
   "us-diocese-cleveland": 63,
   "us-diocese-tyler": 21,
   "us-diocese-wichita": 28,
+  "us-diocese-kansas-city-st-joseph": 57,
 };
 
 describe("parish verification data files", () => {

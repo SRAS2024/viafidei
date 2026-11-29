@@ -524,3 +524,38 @@ describe("the parish-school locator (Diocese of Wichita)", () => {
     ]);
   });
 });
+
+describe("the GEO my WP map (Diocese of Kansas City–St. Joseph)", () => {
+  it("reads the address from the info window and drops the title's note", async () => {
+    const { parseGmwLocations, GMW_SOURCES } =
+      await import("@/lib/parish-verification/json-locations");
+    const locations = [
+      {
+        ID: "468",
+        title: "St. Bartholomew (Mission of Holy Rosary, Clinton)",
+        lat: "38.5294",
+        lng: "-93.518639",
+        info_window_content:
+          '<div class="gmw">St. Bartholomew<br>504 E Benton St, Windsor, MO 65360, USA <a>Get directions</a></div>',
+      },
+      {
+        ID: "469",
+        title: "No Address",
+        lat: "38.5",
+        lng: "-93.5",
+        info_window_content: "<div>Windsor</div>",
+      },
+    ];
+    const html = `{"map":{},"locations":${JSON.stringify(locations)}}`;
+    expect(parseGmwLocations(html, GMW_SOURCES["us-diocese-kansas-city-st-joseph"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-kansas-city-st-joseph:468",
+        name: "St. Bartholomew",
+        street: "504 E Benton St",
+        city: "Windsor",
+        stateCode: "MO",
+        postalCode: "65360",
+      }),
+    ]);
+  });
+});

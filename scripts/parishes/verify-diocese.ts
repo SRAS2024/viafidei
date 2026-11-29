@@ -38,8 +38,10 @@ import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-ver
 import { PF_ITEMS_SOURCES, parsePfItems } from "../../src/lib/parish-verification/pf-items";
 import {
   JSON_LOCATIONS_SOURCES,
+  GMW_SOURCES,
   PSL_SOURCES,
   WPGMP_SOURCES,
+  parseGmwLocations,
   parseJsonLocations,
   parsePslParishes,
   parseWpgmpPlaces,
@@ -81,6 +83,8 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt disallows only a forms upload folder (read 2026-11-28). The public parishes page (its map plugin's data) is read once, by script, to check listed facts.",
   "us-diocese-wichita":
     "No robots.txt (the address serves the site's page; read 2026-11-28). The public find-a-parish page is read once, by script, to check listed facts.",
+  "us-diocese-kansas-city-st-joseph":
+    "robots.txt allows all with Content-Signal search=yes, ai-train=no, use=reference (read 2026-11-28). The public parishes page is read once, by script, to check listed facts (no training).",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -98,27 +102,30 @@ const pf = PF_ITEMS_SOURCES[sourceKey];
 const jl = JSON_LOCATIONS_SOURCES[sourceKey];
 const gmp = WPGMP_SOURCES[sourceKey];
 const psl = PSL_SOURCES[sourceKey];
-if (!dpi && !wpsl && !pf && !jl && !gmp && !psl && sourceKey !== DOSAFL_SOURCE.key)
+const gmw = GMW_SOURCES[sourceKey];
+if (!dpi && !wpsl && !pf && !jl && !gmp && !psl && !gmw && sourceKey !== DOSAFL_SOURCE.key)
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = psl
-  ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-  : gmp
-    ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-    : jl
-      ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-      : pf
-        ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-        : wpsl
-          ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-          : dpi
-            ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-            : {
-                ...DOSAFL_SOURCE,
-                stateCode: "FL",
-                adapter: "src/lib/parish-verification/dosafl.ts",
-                box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-              };
+const SOURCE = gmw
+  ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+  : psl
+    ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+    : gmp
+      ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+      : jl
+        ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+        : pf
+          ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+          : wpsl
+            ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+            : dpi
+              ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
+              : {
+                  ...DOSAFL_SOURCE,
+                  stateCode: "FL",
+                  adapter: "src/lib/parish-verification/dosafl.ts",
+                  box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+                };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -130,6 +137,11 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (gmw) {
+    const records = parseGmwLocations(await get(gmw.listUrl), gmw);
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (psl) {
     const records = parsePslParishes(await get(psl.listUrl), psl);
     console.log(`${records.length} records`);
