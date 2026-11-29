@@ -46,24 +46,24 @@ purposes?" **No.**)
 
 ### Data linked to you
 
-| Apple data type | Collected? | Linked | Tracking | Purposes | What it is |
-|---|---|---|---|---|---|
-| Contact Info: Name | Yes | Yes | No | App Functionality | Account name; support requests |
-| Contact Info: Email Address | Yes | Yes | No | App Functionality | Account, sign-in, account emails, support, gift receipts |
-| User Content: Customer Support | Yes | Yes | No | App Functionality | Support requests sent from the app |
-| User Content: Other User Content | Yes | Yes | No | App Functionality | Journal, goals, checklists, milestones, favorites, settings |
-| User Content: Photos or Videos | Only if the app lets members add a profile photo | Yes | No | App Functionality | Profile photo |
-| Identifiers: User ID | Yes | Yes | No | App Functionality | Account identifier (sign-in, security, support, agreement records) |
-| Identifiers: Device ID | Only if App Attest key ids or another device-level id are stored server-side | Yes | No | App Functionality | Genuine-app check (fraud prevention) |
-| Purchases: Purchase History | Only if the build offers in-app gifts | Yes | No | App Functionality | Gift records (amount, date, store reference) |
-| Diagnostics: Other Diagnostic Data | Yes | Yes | No | App Functionality | Server error and security records tied to requests from the app |
+| Apple data type                    | Collected?                                                                   | Linked | Tracking | Purposes          | What it is                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- | ------ | -------- | ----------------- | ------------------------------------------------------------------ |
+| Contact Info: Name                 | Yes                                                                          | Yes    | No       | App Functionality | Account name; support requests                                     |
+| Contact Info: Email Address        | Yes                                                                          | Yes    | No       | App Functionality | Account, sign-in, account emails, support, gift receipts           |
+| User Content: Customer Support     | Yes                                                                          | Yes    | No       | App Functionality | Support requests sent from the app                                 |
+| User Content: Other User Content   | Yes                                                                          | Yes    | No       | App Functionality | Journal, goals, checklists, milestones, favorites, settings        |
+| User Content: Photos or Videos     | Only if the app lets members add a profile photo                             | Yes    | No       | App Functionality | Profile photo                                                      |
+| Identifiers: User ID               | Yes                                                                          | Yes    | No       | App Functionality | Account identifier (sign-in, security, support, agreement records) |
+| Identifiers: Device ID             | Only if App Attest key ids or another device-level id are stored server-side | Yes    | No       | App Functionality | Genuine-app check (fraud prevention)                               |
+| Purchases: Purchase History        | Only if the build offers in-app gifts                                        | Yes    | No       | App Functionality | Gift records (amount, date, store reference)                       |
+| Diagnostics: Other Diagnostic Data | Yes                                                                          | Yes    | No       | App Functionality | Server error and security records tied to requests from the app    |
 
 ### Data not linked to you
 
-| Apple data type | Collected? | Linked | Tracking | Purposes | What it is |
-|---|---|---|---|---|---|
-| Location: Coarse Location | Yes | No | No | App Functionality | Rounded location sent only for "Near me" and the calendar region (precondition 1) |
-| Usage Data: Other Usage Data | Yes | No | No | App Functionality | Search words and request addresses in the hosting provider's request logs |
+| Apple data type              | Collected? | Linked | Tracking | Purposes          | What it is                                                                        |
+| ---------------------------- | ---------- | ------ | -------- | ----------------- | --------------------------------------------------------------------------------- |
+| Location: Coarse Location    | Yes        | No     | No       | App Functionality | Rounded location sent only for "Near me" and the calendar region (precondition 1) |
+| Usage Data: Other Usage Data | Yes        | No     | No       | App Functionality | Search words and request addresses in the hosting provider's request logs         |
 
 Not collected (answer "No" / leave unchecked): Phone Number, Physical Address, Other User Contact
 Info, Health, Fitness, Financial Info (payment details are entered with Apple), Precise Location
@@ -105,19 +105,19 @@ Overview answers:
 
 ### Data collected
 
-| Category: type | Collected | Shared | Ephemeral | Required or optional | Purposes |
-|---|---|---|---|---|---|
-| Location: Approximate location | Yes | No | No | Optional | App functionality |
-| Personal info: Name | Yes | No | No | Optional (only for an account or a support request) | App functionality, Account management |
-| Personal info: Email address | Yes | No | No | Optional (as above) | App functionality, Account management, Developer communications |
-| Personal info: User IDs | Yes | No | No | Optional (account) | App functionality, Account management, Fraud prevention, security, and compliance |
-| Financial info: Purchase history | Only if the build offers in-app gifts | No | No | Optional | App functionality, Fraud prevention, security, and compliance |
-| Messages: Other in-app messages | Yes | No | No | Optional | App functionality (support requests) |
-| Photos and videos: Photos | Only if the app lets members add a profile photo | No | No | Optional | App functionality |
-| App activity: In-app search history | Yes | No | No | Optional | App functionality |
-| App activity: Other user-generated content | Yes | No | No | Optional | App functionality (journal, goals, milestones, favorites) |
-| App info and performance: Diagnostics | Yes | No | No | Required | App functionality, Fraud prevention, security, and compliance (server error and security records) |
-| Device or other IDs: Device or other IDs | Yes | No | No | Required | Fraud prevention, security, and compliance (network addresses in request counters and security records) |
+| Category: type                             | Collected                                        | Shared | Ephemeral | Required or optional                                | Purposes                                                                                                |
+| ------------------------------------------ | ------------------------------------------------ | ------ | --------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Location: Approximate location             | Yes                                              | No     | No        | Optional                                            | App functionality                                                                                       |
+| Personal info: Name                        | Yes                                              | No     | No        | Optional (only for an account or a support request) | App functionality, Account management                                                                   |
+| Personal info: Email address               | Yes                                              | No     | No        | Optional (as above)                                 | App functionality, Account management, Developer communications                                         |
+| Personal info: User IDs                    | Yes                                              | No     | No        | Optional (account)                                  | App functionality, Account management, Fraud prevention, security, and compliance                       |
+| Financial info: Purchase history           | Only if the build offers in-app gifts            | No     | No        | Optional                                            | App functionality, Fraud prevention, security, and compliance                                           |
+| Messages: Other in-app messages            | Yes                                              | No     | No        | Optional                                            | App functionality (support requests)                                                                    |
+| Photos and videos: Photos                  | Only if the app lets members add a profile photo | No     | No        | Optional                                            | App functionality                                                                                       |
+| App activity: In-app search history        | Yes                                              | No     | No        | Optional                                            | App functionality                                                                                       |
+| App activity: Other user-generated content | Yes                                              | No     | No        | Optional                                            | App functionality (journal, goals, milestones, favorites)                                               |
+| App info and performance: Diagnostics      | Yes                                              | No     | No        | Required                                            | App functionality, Fraud prevention, security, and compliance (server error and security records)       |
+| Device or other IDs: Device or other IDs   | Yes                                              | No     | No        | Required                                            | Fraud prevention, security, and compliance (network addresses in request counters and security records) |
 
 Not collected: Precise location, Address, Phone number, Race and ethnicity, Political or religious
 beliefs (see the Apple note: not asked as a field; saved items are user-generated content), Sexual

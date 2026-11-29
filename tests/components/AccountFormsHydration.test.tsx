@@ -20,6 +20,8 @@ import { ResetPasswordForm } from "@/app/reset-password/ResetPasswordForm";
 
 const STRONG = "Strong1Pass!Word";
 
+const TEST_AGREEMENT = { version: "2026-12-01", sha256: "a".repeat(64) };
+
 const registerLabels = {
   firstName: "First name",
   lastName: "Last name",
@@ -37,6 +39,16 @@ const registerLabels = {
   privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  agreement: {
+    legend: "Via Fidei Agreement",
+    keyPoints: "The points that matter most",
+    points: ["Disputes are settled by individual arbitration."],
+    read: "Read the Via Fidei Agreement (opens in a new tab)",
+    agreement: "I agree to the Via Fidei Agreement.",
+    faith: "I consent to Via Fidei keeping what I save.",
+    englishGoverns: "The English text of the Agreement governs.",
+    missing: "Check the boxes to continue.",
+  },
 };
 const resetLabels = {
   newPassword: "New password",
@@ -116,7 +128,7 @@ describe("text put in a field before the page's script has run", () => {
   });
 
   it("survives on the register form, and passes its checks", async () => {
-    await fillThenHydrate(<RegisterForm labels={registerLabels} />, {
+    await fillThenHydrate(<RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} />, {
       password: STRONG,
       passwordConfirm: STRONG,
     });
@@ -126,6 +138,10 @@ describe("text put in a field before the page's script has run", () => {
     // RegisterForm.test); this one comes after that.
     const later = Date.now() + 10_000;
     vi.spyOn(Date, "now").mockReturnValue(later);
+    // The Via Fidei Agreement's two boxes.
+    for (const box of document.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
+      box.checked = true;
+    }
     // fireEvent answers false when a handler called preventDefault.
     let allowed = false;
     await act(async () => {

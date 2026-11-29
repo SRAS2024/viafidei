@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AgreementPage } from "@/components/legal/AgreementPage";
+import { getTranslator } from "@/lib/i18n/server";
 import { prisma } from "@/lib/db";
 import {
   AGREEMENT_EFFECTIVE_DATE,
@@ -24,11 +25,14 @@ export default async function AgreementVersionRoute({
   params: Promise<{ version: string }>;
 }) {
   const { version } = await params;
+  const { t, locale } = await getTranslator();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(version)) notFound();
   if (version === AGREEMENT_VERSION) {
     const doc = agreementDocument("en");
     return (
       <AgreementPage
+        t={t}
+        locale={locale}
         doc={doc}
         version={version}
         effectiveDate={AGREEMENT_EFFECTIVE_DATE}
@@ -43,6 +47,8 @@ export default async function AgreementVersionRoute({
   const doc = parseAgreement(row.body);
   return (
     <AgreementPage
+      t={t}
+      locale={locale}
       doc={doc}
       version={row.version}
       effectiveDate={row.effectiveAt.toISOString().slice(0, 10)}

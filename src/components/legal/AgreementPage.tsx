@@ -3,19 +3,20 @@ import Link from "next/link";
 import { AgreementBody } from "@/components/legal/AgreementBody";
 import { formatEffectiveDate } from "@/lib/legal/agreement";
 import type { AgreementDocument } from "@/lib/legal/markdown";
-import { getTranslator } from "@/lib/i18n/server";
 
 /**
  * /agreement, /agreement/{version} and /privacy: the Agreement's own words (English,
  * which governs) inside the page's chrome in the reader's language.
  */
-export async function AgreementPage({
+export function AgreementPage({
   doc,
   version,
   effectiveDate,
   title,
   partIds,
   lang = "en",
+  t,
+  locale,
 }: {
   doc: AgreementDocument;
   version: string;
@@ -25,8 +26,10 @@ export async function AgreementPage({
   partIds?: readonly string[];
   /** The language of the Agreement's words. */
   lang?: string;
+  /** The reader's translator and language (the page's chrome). */
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  locale: string;
 }) {
-  const { t, locale } = await getTranslator();
   return (
     <article className="vf-detail">
       <header className="vf-detail-header">

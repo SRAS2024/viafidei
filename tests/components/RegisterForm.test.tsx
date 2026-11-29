@@ -11,6 +11,8 @@ import { renderToString } from "react-dom/server";
 import { RegisterForm } from "@/app/register/RegisterForm";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
 
+const TEST_AGREEMENT = { version: "2026-12-01", sha256: "a".repeat(64) };
+
 const labels = {
   firstName: "First name",
   lastName: "Last name",
@@ -30,6 +32,16 @@ const labels = {
   privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  agreement: {
+    legend: "Via Fidei Agreement",
+    keyPoints: "The points that matter most",
+    points: ["Disputes are settled by individual arbitration."],
+    read: "Read the Via Fidei Agreement (opens in a new tab)",
+    agreement: "I agree to the Via Fidei Agreement.",
+    faith: "I consent to Via Fidei keeping what I save.",
+    englishGoverns: "The English text of the Agreement governs.",
+    missing: "Check the boxes to continue.",
+  },
 };
 
 const STRONG_PASSWORD = "Strong1Pass!Word";
@@ -37,7 +49,7 @@ const ANOTHER_STRONG_PASSWORD = "D1fferent!P@ssword";
 
 describe("RegisterForm privacy notice", () => {
   it("shows the privacy notice with a link to /privacy", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const notice = screen.getByTestId("register-privacy-notice");
     expect(notice).toBeInTheDocument();
     expect(notice.textContent).toContain("By selecting create account, you agree to our");
@@ -46,7 +58,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("renders the required fields", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     expect(screen.getByLabelText("First name")).toBeInTheDocument();
     expect(screen.getByLabelText("Last name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
@@ -55,12 +67,12 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("does not show the password requirements hint by default", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     expect(screen.queryByText(labels.weakPassword)).not.toBeInTheDocument();
   });
 
   it("shows the spec-mandated red alert when the password is too weak", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     fireEvent.change(password, { target: { value: "weak" } });
     fireEvent.blur(password);
@@ -77,7 +89,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("shows the mismatch message when the two passwords differ", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     const confirm = screen.getByLabelText("Re-enter password") as HTMLInputElement;
     fireEvent.change(password, { target: { value: STRONG_PASSWORD } });
@@ -89,7 +101,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("clears the validation message once the password becomes valid", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     const confirm = screen.getByLabelText("Re-enter password") as HTMLInputElement;
     fireEvent.change(password, { target: { value: "weak" } });
@@ -102,7 +114,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("rejects an 11-char password (one short of the minimum) and shows the rule", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     // 11 chars, includes upper / lower / digit / special, but too short.
     fireEvent.change(password, { target: { value: "Aa1!short!!" } });
@@ -111,7 +123,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("rejects a 12-char password missing a special character", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     fireEvent.change(password, { target: { value: "PadreAlb1noXY" } });
     fireEvent.blur(password);
@@ -119,7 +131,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("accepts a 12-char password that includes every required class", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     fireEvent.change(password, { target: { value: STRONG_PASSWORD } });
     fireEvent.blur(password);
@@ -127,7 +139,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("ties a failure from the server to its field, and moves focus there", () => {
-    render(<RegisterForm labels={labels} error="That email is taken." errorField="email" />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="That email is taken." errorField="email" />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("That email is taken.");
     const email = screen.getByLabelText("Email");
@@ -146,7 +158,7 @@ describe("RegisterForm privacy notice", () => {
     };
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
     try {
-      render(<RegisterForm labels={labels} error="That email is taken." errorField="email" />);
+      render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="That email is taken." errorField="email" />);
       const email = screen.getByLabelText("Email");
       expect(screen.getByRole("alert").nextElementSibling).toContainElement(email);
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
@@ -162,27 +174,27 @@ describe("RegisterForm privacy notice", () => {
 
   it("puts each password failure above its own field", () => {
     const { unmount } = render(
-      <RegisterForm labels={labels} error="Too weak." errorField="password" />,
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too weak." errorField="password" />,
     );
     expect(screen.getByRole("alert").nextElementSibling).toContainElement(
       screen.getByLabelText("Password"),
     );
     unmount();
-    render(<RegisterForm labels={labels} error="No match." errorField="passwordConfirm" />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="No match." errorField="passwordConfirm" />);
     expect(screen.getByRole("alert").nextElementSibling).toContainElement(
       screen.getByLabelText("Re-enter password"),
     );
   });
 
   it("starts a reader at the top of the form for a failure that belongs to no field", () => {
-    render(<RegisterForm labels={labels} error="Too many requests." />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too many requests." />);
     expect(screen.getByRole("alert")).toHaveTextContent("Too many requests.");
     expect(screen.getByLabelText("First name")).toHaveFocus();
     expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
   });
 
   it("asks the browser for the right autofill on every field", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     expect(screen.getByLabelText("First name")).toHaveAttribute("autocomplete", "given-name");
     expect(screen.getByLabelText("Last name")).toHaveAttribute("autocomplete", "family-name");
     expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
@@ -194,7 +206,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("puts the Show control after the field it reveals, in reading and tab order", () => {
-    render(<RegisterForm labels={labels} />);
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password");
     const toggle = screen.getByRole("button", { name: "Show" });
     expect(password.compareDocumentPosition(toggle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -205,7 +217,7 @@ describe("RegisterForm privacy notice", () => {
   });
 
   it("has no obvious accessibility violations in its initial render", async () => {
-    const { container } = render(<RegisterForm labels={labels} />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });
@@ -218,7 +230,7 @@ describe("RegisterForm bot guards", () => {
     container.querySelector<HTMLInputElement>("input[name='website']")!;
 
   it("sends the server's signed note of when the form was made", () => {
-    const { container } = render(<RegisterForm labels={labels} formToken="v1.note" />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
     const note = container.querySelector<HTMLInputElement>("input[name='formToken']");
     expect(note).toHaveAttribute("type", "hidden");
     expect(note).toHaveValue("v1.note");
@@ -226,25 +238,25 @@ describe("RegisterForm bot guards", () => {
 
   // Neither bot of 2026 ran the page's scripts, and every browser does.
   it("writes what the server checks only once the page's script has run", () => {
-    const sent = renderToString(<RegisterForm labels={labels} formToken="v1.note" />);
+    const sent = renderToString(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
     expect(sent).toContain('name="formToken"');
     expect(sent).not.toContain('name="formProof"');
 
-    const { container } = render(<RegisterForm labels={labels} formToken="v1.note" />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
     const proof = container.querySelector<HTMLInputElement>("input[name='formProof']");
     expect(proof).toHaveAttribute("type", "hidden");
     expect(proof).toHaveValue(signupFormProof("v1.note"));
   });
 
   it("tells a browser without JavaScript, and only that one, that signing up needs it", () => {
-    const sent = renderToString(<RegisterForm labels={labels} formToken="v1.note" />);
+    const sent = renderToString(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
     expect(sent).toMatch(
       /<noscript><p class="vf-notice vf-notice-error">Creating an account needs JavaScript\.<\/p><\/noscript>/,
     );
   });
 
   it("has a field for machines that a screen reader never reads", () => {
-    const { container } = render(<RegisterForm labels={labels} formToken="v1.note" />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
     const field = trap(container);
     expect(field).toHaveValue("");
     const box = field.closest(".vf-form-trap");
@@ -261,7 +273,7 @@ describe("RegisterForm bot guards", () => {
   });
 
   it("keeps the field out of the Tab order and out of every autofill", async () => {
-    const { container } = render(<RegisterForm labels={labels} />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const field = trap(container);
     expect(field).toHaveAttribute("tabindex", "-1");
     expect(field).toHaveAttribute("autocomplete", "off");
@@ -279,7 +291,7 @@ describe("RegisterForm bot guards", () => {
   });
 
   it("stands between the names and the email, never just before a password", () => {
-    const { container } = render(<RegisterForm labels={labels} />);
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const order = [...container.querySelectorAll("input:not([type=hidden])")].map((input) =>
       input.getAttribute("name"),
     );
@@ -290,6 +302,8 @@ describe("RegisterForm bot guards", () => {
       "email",
       "password",
       "passwordConfirm",
+      "agreement",
+      "faithConsent",
     ]);
   });
 
@@ -312,6 +326,8 @@ describe("RegisterForm bot guards", () => {
       fireEvent.change(screen.getByLabelText("Re-enter password"), {
         target: { value: STRONG_PASSWORD },
       });
+      fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+      fireEvent.click(screen.getByLabelText(labels.agreement.faith));
     }
 
     // Only a person with every field filled for them could be this quick. The server would
@@ -322,7 +338,7 @@ describe("RegisterForm bot guards", () => {
       const sent = vi
         .spyOn(HTMLFormElement.prototype, "requestSubmit")
         .mockImplementation(() => {});
-      const { container } = render(<RegisterForm labels={labels} formToken="v1.note" />);
+      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
       const form = container.querySelector("form")!;
       fillIn();
       vi.advanceTimersByTime(1_000);
@@ -344,7 +360,7 @@ describe("RegisterForm bot guards", () => {
       const sent = vi
         .spyOn(HTMLFormElement.prototype, "requestSubmit")
         .mockImplementation(() => {});
-      const { container } = render(<RegisterForm labels={labels} formToken="v1.note" />);
+      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} formToken="v1.note" />);
       fillIn();
       vi.advanceTimersByTime(4_000);
       // fireEvent answers false when a handler called preventDefault.
@@ -357,12 +373,63 @@ describe("RegisterForm bot guards", () => {
       const sent = vi
         .spyOn(HTMLFormElement.prototype, "requestSubmit")
         .mockImplementation(() => {});
-      const { container } = render(<RegisterForm labels={labels} />);
+      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
       fireEvent.change(screen.getByLabelText("Password"), { target: { value: "weak" } });
       expect(fireEvent.submit(container.querySelector("form")!)).toBe(false);
       vi.advanceTimersByTime(10_000);
       expect(sent).not.toHaveBeenCalled();
       expect(screen.getByLabelText("Password")).toHaveFocus();
     });
+  });
+});
+
+describe("RegisterForm: the Via Fidei Agreement", () => {
+  it("shows both boxes unchecked, with the link to the whole Agreement", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    const box = screen.getByRole("checkbox", { name: labels.agreement.agreement });
+    const faith = screen.getByRole("checkbox", { name: labels.agreement.faith });
+    expect(box).not.toBeChecked();
+    expect(faith).not.toBeChecked();
+    expect(screen.getByRole("link", { name: labels.agreement.read })).toHaveAttribute(
+      "href",
+      "/agreement",
+    );
+    expect(screen.getByRole("group", { name: "Via Fidei Agreement" })).toBeInTheDocument();
+  });
+
+  it("posts the version and the hash with the boxes", () => {
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    expect(
+      container.querySelector<HTMLInputElement>("input[name=agreementVersion]")!.value,
+    ).toBe(TEST_AGREEMENT.version);
+    expect(container.querySelector<HTMLInputElement>("input[name=agreementSha256]")!.value).toBe(
+      TEST_AGREEMENT.sha256,
+    );
+  });
+
+  it("keeps a press with a box unchecked here, focuses that box and says why", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: STRONG_PASSWORD } });
+    fireEvent.change(screen.getByLabelText("Re-enter password"), {
+      target: { value: STRONG_PASSWORD },
+    });
+    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+    const form = document.querySelector("form")!;
+    expect(fireEvent.submit(form)).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.agreement.missing);
+    expect(document.activeElement).toBe(screen.getByLabelText(labels.agreement.faith));
+  });
+
+  it("focuses the agreement box when the server sent the reader back for it", () => {
+    render(
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        error={labels.agreement.missing}
+        errorField="agreement"
+      />,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText(labels.agreement.agreement));
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.agreement.missing);
   });
 });

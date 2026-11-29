@@ -21,9 +21,22 @@ describe("Privacy policy page", () => {
     const ui = await PrivacyPolicyPage();
     render(ui);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    // The page renders the Via Fidei brand and the privacy headings.
+    // The page is Part 2 of the Via Fidei Agreement, with its own sections as headings.
     expect(screen.getByText("Via Fidei")).toBeInTheDocument();
-    expect(screen.getByText("privacy.title")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Privacy Policy");
+    expect(screen.getByRole("heading", { level: 2, name: "Part 2. Privacy Policy" })).toHaveAttribute(
+      "id",
+      "privacy-policy",
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "37. How long we keep information" }),
+    ).toHaveAttribute("id", "section-37");
+    // Only Part 2: the Terms of Use are on /agreement.
+    expect(screen.queryByRole("heading", { name: "Part 1. Terms of Use" })).toBeNull();
+    expect(screen.getByRole("link", { name: "agreement.readWhole" })).toHaveAttribute(
+      "href",
+      "/agreement",
+    );
   });
 
   it("has the masthead's mark only, and the shared left-aligned reading header", async () => {

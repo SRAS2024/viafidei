@@ -36,6 +36,18 @@ vi.mock("@/lib/email", () => ({
   sendWelcomeEmail: (...args: unknown[]) => sendWelcomeEmailMock(...args),
 }));
 
+const recordAgreementAcceptanceMock = vi.fn();
+vi.mock("@/lib/legal/acceptance", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/legal/acceptance")>(
+    "@/lib/legal/acceptance",
+  );
+  return {
+    ...actual,
+    prepareAgreementAcceptance: async () => undefined,
+    recordAgreementAcceptance: (...args: unknown[]) => recordAgreementAcceptanceMock(...args),
+  };
+});
+
 let cookieJar: FakeCookieJar;
 vi.mock("next/headers", () => ({
   cookies: () => cookieJar,
@@ -45,6 +57,7 @@ import { POST } from "@/app/api/auth/register/route";
 import { issueSignupFormToken, SIGNUP_FORM_MAX_AGE_MS } from "@/lib/auth/signup-guard";
 import { SIGNUP_FORM_MIN_FILL_MS, signupFormProof } from "@/lib/auth/signup-guard-fields";
 import type { NextRequest } from "next/server";
+import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 
 /**
  * The form as a person's browser sends it back: carrying the note the page was handed out
@@ -60,6 +73,10 @@ function buildRequest(form: Record<string, string | undefined>): NextRequest {
     formToken,
     formProof: formToken ? signupFormProof(formToken) : undefined,
     website: "",
+    agreement: "on",
+    faithConsent: "on",
+    agreementVersion: AGREEMENT_VERSION,
+    agreementSha256: englishAgreement().sha256,
     ...form,
   };
   for (const [k, v] of Object.entries(fields)) if (v !== undefined) fd.append(k, v);
@@ -466,5 +483,63 @@ describe("POST /api/auth/register", () => {
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toContain("/profile");
     expect(createUserMock).toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/auth/register: the Via Fidei Agreement", () => {
+  const valid = {
+    firstName: "Emma",
+    lastName: "Dawson",
+    email: "emma@example.com",
+    password: "Str0ng!Password",
+    passwordConfirm: "Str0ng!Password",
+  };
+  beforeEach(() => {
+    rateLimitMock.mockResolvedValue({ ok: true, remaining: 9, resetAt: new Date() });
+    findUserByEmailMock.mockResolvedValue(null);
+    createUserMock.mockImplementation(async (_input, opts) => {
+      const user = { id: "u_new", email: "emma@example.com", firstName: "Emma", language: "en" };
+      await opts?.onCreated?.({} as never, user);
+      return user;
+    });
+    issueEmailVerificationTokenMock.mockResolvedValue({ token: "t", expiresAt: new Date() });
+    sendWelcomeEmailMock.mockResolvedValue({ ok: true, delivery: "sent" });
+    getSessionMock.mockResolvedValue({ save: async () => undefined });
+    recordAgreementAcceptanceMock.mockReset().mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+  });
+
+  it("sends the visitor back to the boxes when the agreement box is not ticked", async () => {
+    const res = await POST(buildRequest({ ...valid, agreement: undefined }));
+    expect(res.headers.get("location")).toContain("/register?error=agreement");
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the visitor back when the faith-consent box is not ticked", async () => {
+    const res = await POST(buildRequest({ ...valid, faithConsent: undefined }));
+    expect(res.headers.get("location")).toContain("/register?error=agreement");
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form made for another version of the Agreement", async () => {
+    const res = await POST(buildRequest({ ...valid, agreementSha256: "0".repeat(64) }));
+    expect(res.headers.get("location")).toContain("/register?error=agreement_outdated");
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it("records the acceptance inside the account's own transaction", async () => {
+    const res = await POST(buildRequest(valid));
+    expect(res.headers.get("location")).toContain("/profile");
+    expect(recordAgreementAcceptanceMock).toHaveBeenCalledTimes(1);
+    const [input, tx] = recordAgreementAcceptanceMock.mock.calls[0]!;
+    expect(input).toMatchObject({
+      userId: "u_new",
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      consents: { agreement: true, faith: true },
+      method: "web-signup",
+      platform: "web",
+      ip: "203.0.113.5",
+    });
+    expect(tx).toBeDefined();
   });
 });

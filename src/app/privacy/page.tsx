@@ -1,4 +1,5 @@
 import { AgreementPage } from "@/components/legal/AgreementPage";
+import { getTranslator } from "@/lib/i18n/server";
 import {
   AGREEMENT_EFFECTIVE_DATE,
   AGREEMENT_VERSION,
@@ -17,10 +18,13 @@ export const metadata = {
  * is this same part there).
  */
 export default async function PrivacyPolicyPage() {
+  const { t, locale } = await getTranslator();
   const doc = agreementDocument("en");
   const part = doc.parts.find((p) => p.id === "privacy-policy");
   return (
     <AgreementPage
+      t={t}
+      locale={locale}
       doc={doc}
       version={AGREEMENT_VERSION}
       effectiveDate={AGREEMENT_EFFECTIVE_DATE}

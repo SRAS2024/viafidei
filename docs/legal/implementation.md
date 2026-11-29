@@ -53,22 +53,22 @@ merged and live, or change the text first.
   spaces. `sha256` = SHA-256 of its UTF-8 bytes, lowercase hex. Every translation has its own hash.
 - Migration 0187 `legal_agreement_versions` (`@idempotent-recoverable`):
   `LegalDocumentVersion { id, version, locale, title, body, sha256, effectiveAt, material Boolean,
-  changeSummary String?, englishSha256, createdAt }`, unique `(version, locale)`. Rows are
+changeSummary String?, englishSha256, createdAt }`, unique `(version, locale)`. Rows are
   insert-only: a trigger refuses UPDATE and DELETE (as Help's `legal_document_versions`).
 - On server start, insert any missing version/locale rows from code; if a stored row at the current
   version has a different hash from the code, raise a critical admin alert and refuse acceptances of
   that version until the version moves (Help's rule: words never change without a new version).
 - Migration 0188 `legal_acceptances`:
   `LegalAcceptance { id, userId String? (plain text, no FK, so it survives deletion),
-  giftReference String?, version, englishSha256, shownLocale, shownSha256, consents Json
-  ({"agreement":true,"faith":true}), method ("web-signup"|"web-signin"|"app-signup"|"app-signin"|
-  "reaccept"|"gift"), platform ("web"|"ios"|"android"), appVersion String?, ipHmac String?,
-  documentsOpened Json? (which links were opened, with times), noticeShown String? (version of the
-  change summary shown), acceptedAt, accountDeletedAt DateTime? }`. Insert-only except
+giftReference String?, version, englishSha256, shownLocale, shownSha256, consents Json
+({"agreement":true,"faith":true}), method ("web-signup"|"web-signin"|"app-signup"|"app-signin"|
+"reaccept"|"gift"), platform ("web"|"ios"|"android"), appVersion String?, ipHmac String?,
+documentsOpened Json? (which links were opened, with times), noticeShown String? (version of the
+change summary shown), acceptedAt, accountDeletedAt DateTime? }`. Insert-only except
   `accountDeletedAt` (set by `deleteAccount`) and the 5-year purge.
 - `LegalOptOut { id, userId?, email (lowercased, HMAC'd for lookup and stored plain only while the
-  account exists), kind ("arbitration"|"arbitration-change"), versionAccepted, receivedAt,
-  channel ("email"|"in-app"), confirmedAt }`. An opt-out arrives by email to support@averentium.com;
+account exists), kind ("arbitration"|"arbitration-change"), versionAccepted, receivedAt,
+channel ("email"|"in-app"), confirmedAt }`. An opt-out arrives by email to support@averentium.com;
   the support desk (Help) forwards a structured record to Via Fidei by the existing signed
   server-to-server route (add a `legal.optout` kind), and the desk sends the confirmation email.
 - `ipHmac` = HMAC-SHA256 of the client IP with an HKDF key of purpose `legal-ip` from
@@ -79,13 +79,13 @@ merged and live, or change the text first.
 
 ## 3. Where it is shown
 
-| Moment | Website | Apps |
-|---|---|---|
-| Creating an account | On `/register`, after the details and before "Create account": the agreement block below. The account is created and the acceptance recorded in one transaction. | Sign-up flow, after details, before the account is created: the Agreement screen. `POST /api/v1/auth/register` requires `agreement:{version, sha256, shownLocale, shownSha256, consents}` and refuses a stale version with `409 {error:{code:"agreement_outdated"}}`. |
-| First sign-in on a platform | If the member has no acceptance of the current version: a full-page Agreement screen right after sign-in. | First sign-in in the app, whether or not the member accepted on the website: the Agreement screen once (owner's request: "the first time on the app"). Later sign-ins on that platform skip it while the version is current. |
-| Existing members (once, at launch) | Next sign-in, or next page view while signed in: the Agreement screen. | Same. |
-| New material version | Re-acceptance screen with "What changed" first. | Same. |
-| Visitor giving | Sign-in-wrap line directly above the pay button: "By giving, you agree to the Via Fidei Agreement, including Part 3 (Giving) and the arbitration agreement in section 21." with a link. The acceptance is recorded against the gift (`giftReference` = Stripe PaymentIntent id). | In-app gift: the same line above the purchase buttons. |
+| Moment                             | Website                                                                                                                                                                                                                                                                          | Apps                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating an account                | On `/register`, after the details and before "Create account": the agreement block below. The account is created and the acceptance recorded in one transaction.                                                                                                                 | Sign-up flow, after details, before the account is created: the Agreement screen. `POST /api/v1/auth/register` requires `agreement:{version, sha256, shownLocale, shownSha256, consents}` and refuses a stale version with `409 {error:{code:"agreement_outdated"}}`. |
+| First sign-in on a platform        | If the member has no acceptance of the current version: a full-page Agreement screen right after sign-in.                                                                                                                                                                        | First sign-in in the app, whether or not the member accepted on the website: the Agreement screen once (owner's request: "the first time on the app"). Later sign-ins on that platform skip it while the version is current.                                          |
+| Existing members (once, at launch) | Next sign-in, or next page view while signed in: the Agreement screen.                                                                                                                                                                                                           | Same.                                                                                                                                                                                                                                                                 |
+| New material version               | Re-acceptance screen with "What changed" first.                                                                                                                                                                                                                                  | Same.                                                                                                                                                                                                                                                                 |
+| Visitor giving                     | Sign-in-wrap line directly above the pay button: "By giving, you agree to the Via Fidei Agreement, including Part 3 (Giving) and the arbitration agreement in section 21." with a link. The acceptance is recorded against the gift (`giftReference` = Stripe PaymentIntent id). | In-app gift: the same line above the purchase buttons.                                                                                                                                                                                                                |
 
 Until a member accepts the current version, member API writes (`/api/v1/me/*` except DELETE and
 `/me/agreement`, and the website's `/api/{profile,saved,journal,goals,milestones,settings}`) answer

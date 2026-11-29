@@ -17,9 +17,12 @@ export async function generateMetadata() {
 
 /** The whole Via Fidei Agreement: Terms of Use, Privacy Policy and Giving. */
 export default async function AgreementRoute() {
+  const { t, locale } = await getTranslator();
   const doc = agreementDocument("en");
   return (
     <AgreementPage
+      t={t}
+      locale={locale}
       doc={doc}
       version={AGREEMENT_VERSION}
       effectiveDate={AGREEMENT_EFFECTIVE_DATE}

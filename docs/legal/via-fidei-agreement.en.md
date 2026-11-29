@@ -321,14 +321,14 @@ This policy covers the website, the iPhone, iPad and Android apps, support reque
 
 The website uses only cookies and browser storage that it needs to work or to remember the choices you make. It uses no advertising, analytics or tracking cookies, and none from third parties.
 
-| Name | What it does | How long |
-|---|---|---|
-| vf_session | Keeps you signed in. | Until you sign out, or 14 days |
-| vf_locale | Remembers your language. | 1 year |
-| vf_theme | Remembers light or dark appearance. | 1 year |
-| vf_rite | Remembers your Church for the calendar. | 1 year, and removed when you sign out |
-| vf_dev_id | A random device credential used only for security: to recognize repeated attacks and to block abusive devices. | 1 year |
-| vf_form_flash | After a failed form, keeps what you typed (never a password) so you need not type it again. | 60 seconds |
+| Name          | What it does                                                                                                   | How long                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| vf_session    | Keeps you signed in.                                                                                           | Until you sign out, or 14 days        |
+| vf_locale     | Remembers your language.                                                                                       | 1 year                                |
+| vf_theme      | Remembers light or dark appearance.                                                                            | 1 year                                |
+| vf_rite       | Remembers your Church for the calendar.                                                                        | 1 year, and removed when you sign out |
+| vf_dev_id     | A random device credential used only for security: to recognize repeated attacks and to block abusive devices. | 1 year                                |
+| vf_form_flash | After a failed form, keeps what you typed (never a password) so you need not type it again.                    | 60 seconds                            |
 
 Browser storage: the prayer language you chose, your place in today's saints and readings, and an unsent journal draft are kept in session storage, which your browser clears when you close the tab; the pray-along speed is kept in local storage until you clear it. Because Via Fidei does not sell or share information for advertising, there is nothing to opt out of; Via Fidei also respects Global Privacy Control and similar signals as a request not to sell or share.
 
@@ -378,22 +378,22 @@ Giving your name and email address is necessary to create an account; without th
 
 ## 37. How long we keep information
 
-| Information | How long |
-|---|---|
-| Account, settings, favorites, journal, goals, milestones, profile photo | Until you delete them or your account |
-| Website sign-ins | Until you sign out, or 14 days after sign-in; removed at once when you sign out of all devices, change your password or delete your account |
-| App sign-ins | Until you sign out, or 60 days without use; removed at once as above |
-| Password-reset and confirmation links | 15 minutes and 24 hours; then deleted |
-| Request counters (network address, account identifier) | Until their window ends (at most one day), then deleted within 7 days |
-| Security records | 1 year |
-| Device blocks | While the block is in force |
-| Records of changes to your account | While you have the account; when it is deleted, the network address and browser are removed |
-| Error logs | 90 days |
-| Hosting provider's technical logs | Up to 90 days |
-| Support requests (Averentium's support desk) | Each message 3 years after it was answered, and a closed conversation 3 years after it was closed; the network address and browser are cleared once the request is handled; a signed-in member's conversations are erased when the account is deleted. A request waiting to reach the desk is deleted once delivered, or after 30 days if it never could be |
-| Gift records | 7 years after the gift, for financial and tax records |
-| Records of your agreement and of any opt-out | While you have the account and 5 years after it is deleted |
-| Backups | Deleted information can remain in backup copies, which are used only to recover from a failure, until those copies are replaced (within 90 days) |
+| Information                                                             | How long                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account, settings, favorites, journal, goals, milestones, profile photo | Until you delete them or your account                                                                                                                                                                                                                                                                                                                       |
+| Website sign-ins                                                        | Until you sign out, or 14 days after sign-in; removed at once when you sign out of all devices, change your password or delete your account                                                                                                                                                                                                                 |
+| App sign-ins                                                            | Until you sign out, or 60 days without use; removed at once as above                                                                                                                                                                                                                                                                                        |
+| Password-reset and confirmation links                                   | 15 minutes and 24 hours; then deleted                                                                                                                                                                                                                                                                                                                       |
+| Request counters (network address, account identifier)                  | Until their window ends (at most one day), then deleted within 7 days                                                                                                                                                                                                                                                                                       |
+| Security records                                                        | 1 year                                                                                                                                                                                                                                                                                                                                                      |
+| Device blocks                                                           | While the block is in force                                                                                                                                                                                                                                                                                                                                 |
+| Records of changes to your account                                      | While you have the account; when it is deleted, the network address and browser are removed                                                                                                                                                                                                                                                                 |
+| Error logs                                                              | 90 days                                                                                                                                                                                                                                                                                                                                                     |
+| Hosting provider's technical logs                                       | Up to 90 days                                                                                                                                                                                                                                                                                                                                               |
+| Support requests (Averentium's support desk)                            | Each message 3 years after it was answered, and a closed conversation 3 years after it was closed; the network address and browser are cleared once the request is handled; a signed-in member's conversations are erased when the account is deleted. A request waiting to reach the desk is deleted once delivered, or after 30 days if it never could be |
+| Gift records                                                            | 7 years after the gift, for financial and tax records                                                                                                                                                                                                                                                                                                       |
+| Records of your agreement and of any opt-out                            | While you have the account and 5 years after it is deleted                                                                                                                                                                                                                                                                                                  |
+| Backups                                                                 | Deleted information can remain in backup copies, which are used only to recover from a failure, until those copies are replaced (within 90 days)                                                                                                                                                                                                            |
 
 Averentium may keep information longer where the law requires it, or where it is needed for a legal claim, a fraud or security investigation, or to answer legal process, and only for as long as that need lasts.
 
