@@ -1,0 +1,303 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rateLimit = vi.fn();
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
+  return { ...actual, rateLimit: (...args: unknown[]) => rateLimit(...args) };
+});
+
+const authenticateAccessToken = vi.fn();
+vi.mock("@/lib/auth/app-session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/app-session")>();
+  return { ...actual, authenticateAccessToken: (...a: unknown[]) => authenticateAccessToken(...a) };
+});
+
+const acceptanceFindMany = vi.fn();
+const acceptanceCreate = vi.fn();
+vi.mock("@/lib/db/client", () => ({
+  prisma: {
+    agreementAcceptance: {
+      findMany: (...a: unknown[]) => acceptanceFindMany(...a),
+      create: (...a: unknown[]) => acceptanceCreate(...a),
+    },
+    agreementVersion: {
+      findUnique: async () => null,
+      create: async (args: { data: { sha256: string } }) => ({ sha256: args.data.sha256 }),
+    },
+  },
+}));
+
+const saveContent = vi.fn();
+vi.mock("@/lib/data/saved", () => ({
+  saveContent: (...a: unknown[]) => saveContent(...a),
+  unsaveContent: vi.fn(),
+}));
+
+const loadReadingsView = vi.fn();
+vi.mock("@/app/liturgy/readings/load-readings", () => ({
+  loadReadingsView: (...a: unknown[]) => loadReadingsView(...a),
+}));
+
+import { NextRequest } from "next/server";
+
+import { POST as acceptPost } from "@/app/api/v1/agreement/accept/route";
+import { GET as agreementGet } from "@/app/api/v1/agreement/route";
+import { PUT as favoritePut } from "@/app/api/v1/me/favorites/[type]/[slug]/route";
+import { GET as meGet } from "@/app/api/v1/me/route";
+import { GET as weekGet } from "@/app/api/v1/readings/week/route";
+import { resetAgreementStoreForTests } from "@/lib/legal/acceptance";
+import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+
+const req = (
+  url: string,
+  init: { headers?: Record<string, string>; body?: unknown; method?: string } = {},
+) =>
+  new NextRequest(
+    new Request(`http://localhost${url}`, {
+      method: init.method ?? (init.body ? "POST" : "GET"),
+      headers: {
+        ...(init.body ? { "content-type": "application/json" } : {}),
+        ...init.headers,
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    }),
+  );
+const BEARER = { authorization: "Bearer vfa_test" };
+const USER = {
+  id: "u1",
+  email: "emma@example.com",
+  emailVerifiedAt: null,
+  firstName: "Emma",
+  lastName: "Dawson",
+  language: "en",
+  createdAt: new Date("2026-11-01"),
+};
+const SESSION = { id: "s1", platform: "ios", userId: "u1" };
+const VIEW = (date: string, hasText: boolean) => ({
+  date,
+  title: `Readings for ${date}`,
+  sections: [
+    { kind: "first", label: "Reading 1", citation: "Dn 7:15-27", body: hasText ? "Text" : null },
+  ],
+  masses: [],
+  formularies: [],
+  href: `/liturgy/readings?date=${date}`,
+  eveningHref: null,
+  hasText,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetAgreementStoreForTests();
+  rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
+  authenticateAccessToken.mockResolvedValue({ user: USER, session: SESSION });
+  acceptanceFindMany.mockResolvedValue([]);
+  acceptanceCreate.mockImplementation(async () => ({ id: "a1", acceptedAt: new Date() }));
+  loadReadingsView.mockImplementation(async (date: Date) =>
+    VIEW(date.toISOString().slice(0, 10), true),
+  );
+});
+
+describe("GET /api/v1/agreement", () => {
+  it("answers the current version, its hash, the text, the outline and the screen's words", async () => {
+    const res = await agreementGet(req("/api/v1/agreement?locale=en"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("etag")).toMatch(/^"/);
+    expect(res.headers.get("cache-control")).toContain("public");
+    const body = await res.json();
+    expect(body).toMatchObject({
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      locale: "en",
+      translated: false,
+      shownSha256: englishAgreement().sha256,
+      title: "Via Fidei Agreement",
+      url: "https://etviafidei.com/agreement",
+    });
+    expect(body.body).toBe(englishAgreement().body);
+    expect(body.sections.map((p: { id: string }) => p.id)).toEqual([
+      "terms-of-use",
+      "privacy-policy",
+      "giving",
+    ]);
+    expect(body.screen.submit).toBe("Agree and continue");
+  });
+
+  it("shows English text with the screen in the reader's language", async () => {
+    const body = await (await agreementGet(req("/api/v1/agreement?locale=es"))).json();
+    expect(body.locale).toBe("en");
+    expect(body.requestedLocale).toBe("es");
+    expect(body.screen.submit).toBe("Aceptar y continuar");
+    expect(body.screen.englishShown).toBeTruthy();
+  });
+
+  it("can leave the text out, refuses an unknown locale, and answers 304 to its ETag", async () => {
+    const lean = await (await agreementGet(req("/api/v1/agreement?body=none"))).json();
+    expect(lean.body).toBeUndefined();
+    expect((await agreementGet(req("/api/v1/agreement?locale=xx"))).status).toBe(400);
+    const first = await agreementGet(req("/api/v1/agreement"));
+    const again = await agreementGet(
+      req("/api/v1/agreement", { headers: { "if-none-match": first.headers.get("etag")! } }),
+    );
+    expect(again.status).toBe(304);
+  });
+});
+
+describe("POST /api/v1/agreement/accept", () => {
+  const body = {
+    version: AGREEMENT_VERSION,
+    sha256: englishAgreement().sha256,
+    consents: { agreement: true, faith: true },
+    appVersion: "1.0.0 (1)",
+  };
+
+  it("needs a signed-in app", async () => {
+    authenticateAccessToken.mockResolvedValue(null);
+    expect((await acceptPost(req("/api/v1/agreement/accept", { body }))).status).toBe(401);
+  });
+
+  it("records the acceptance with the platform, app version and a keyed address", async () => {
+    acceptanceFindMany.mockResolvedValue([{ platform: "ios", acceptedAt: new Date() }]);
+    const res = await acceptPost(
+      req("/api/v1/agreement/accept", {
+        body,
+        headers: { ...BEARER, "x-forwarded-for": "203.0.113.9" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    const data = acceptanceCreate.mock.calls[0]![0].data;
+    expect(data).toMatchObject({
+      userId: "u1",
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      shownLocale: "en",
+      platform: "ios",
+      method: "app-signin",
+      appVersion: "1.0.0 (1)",
+      consents: { agreement: true, faith: true },
+    });
+    expect(data.ipHmac).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(data)).not.toContain("203.0.113.9");
+    expect((await res.json()).agreement.required).toBe(false);
+  });
+
+  it("refuses a stale version with 409 agreement_outdated and the current one", async () => {
+    const res = await acceptPost(
+      req("/api/v1/agreement/accept", {
+        body: { ...body, sha256: "0".repeat(64) },
+        headers: BEARER,
+      }),
+    );
+    expect(res.status).toBe(409);
+    const err = (await res.json()).error;
+    expect(err).toMatchObject({
+      code: "conflict",
+      reason: "agreement_outdated",
+      version: AGREEMENT_VERSION,
+    });
+    expect(acceptanceCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unchecked box", async () => {
+    const res = await acceptPost(
+      req("/api/v1/agreement/accept", {
+        body: { ...body, consents: { agreement: true, faith: false } },
+        headers: BEARER,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(acceptanceCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the member's standing", () => {
+  it("/me says the app must show the Agreement until it is accepted on this platform", async () => {
+    acceptanceFindMany.mockResolvedValue([{ platform: "web", acceptedAt: new Date("2026-12-01") }]);
+    const me = await (await meGet(req("/api/v1/me", { headers: BEARER }))).json();
+    expect(me.agreement).toMatchObject({
+      required: true,
+      version: AGREEMENT_VERSION,
+      acceptedOnThisPlatform: false,
+      accepted: { platform: "web" },
+    });
+  });
+
+  it("refuses an account write with 403 agreement_required until then", async () => {
+    const res = await favoritePut(
+      req("/api/v1/me/favorites/prayer/hail-mary", { method: "PUT", headers: BEARER }),
+      {
+        params: Promise.resolve({ type: "prayer", slug: "hail-mary" }),
+      },
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).error.reason).toBe("agreement_required");
+    expect(saveContent).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/v1/readings/week", () => {
+  it("answers seven days from start with the day and its readings", async () => {
+    const res = await weekGet(req("/api/v1/readings/week?start=2026-11-29"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.start).toBe("2026-11-29");
+    expect(body.end).toBe("2026-12-05");
+    expect(body.calendar).toMatchObject({ available: true, id: "roman-us" });
+    expect(body.days.map((d: { date: string }) => d.date)).toEqual([
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+    expect(body.days[0].day.isSunday).toBe(true);
+    expect(body.days[0].readings.url).toBe(
+      "https://etviafidei.com/liturgy/readings?date=2026-11-29",
+    );
+    expect(body.complete).toBe(true);
+    // A week with every text in it never changes: cached long, with a strong ETag.
+    expect(res.headers.get("cache-control")).toContain("max-age=86400");
+    expect(res.headers.get("etag")).toMatch(/^"/);
+    expect(res.headers.get("etag")).not.toMatch(/^W\//);
+  });
+
+  it("is cached like today's readings while a day has only references", async () => {
+    loadReadingsView.mockImplementation(async (date: Date) =>
+      VIEW(date.toISOString().slice(0, 10), date.getUTCDate() !== 1),
+    );
+    const res = await weekGet(req("/api/v1/readings/week?start=2026-11-29"));
+    const body = await res.json();
+    expect(body.complete).toBe(false);
+    expect(body.days[2].readings.hasText).toBe(false);
+    expect(res.headers.get("cache-control")).toBe(
+      "public, max-age=300, s-maxage=600, stale-while-revalidate=3600",
+    );
+  });
+
+  it("names the General Roman Calendar outside the United States", async () => {
+    const body = await (
+      await weekGet(req("/api/v1/readings/week?start=2026-11-29&country=FR"))
+    ).json();
+    expect(body.calendar).toMatchObject({ available: true, id: "roman-general" });
+    expect(body.calendar.note).toBeTruthy();
+  });
+
+  it("never answers another Church with Roman readings", async () => {
+    const res = await weekGet(
+      req("/api/v1/readings/week?start=2026-11-29&church=maronite&lang=es"),
+    );
+    const body = await res.json();
+    expect(body.calendar).toMatchObject({ church: "maronite", available: false, id: null });
+    expect(body.calendar.message).toBeTruthy();
+    expect(body.days).toBeNull();
+    expect(loadReadingsView).not.toHaveBeenCalled();
+  });
+
+  it("refuses a missing or impossible start, and a week past 2099", async () => {
+    expect((await weekGet(req("/api/v1/readings/week"))).status).toBe(400);
+    expect((await weekGet(req("/api/v1/readings/week?start=2026-02-30"))).status).toBe(400);
+    expect((await weekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
+  });
+});
