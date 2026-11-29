@@ -124,7 +124,17 @@ export type ApiSectionContent =
         title: string;
         body: ApiBlock[];
         prayAlong?: PrayAlongTarget | null;
+        /**
+         * A novena day: the https page where those who hold the day's received text
+         * publish it (a button that leaves the app), or null.
+         */
+        authorizedTextUrl?: string | null;
       }>;
+      /**
+       * Novena days: each day's title is that day's intention, shown apart from the
+       * prayers the day prays (the Divine Mercy Novena). Absent on other disclosures.
+       */
+      dayTitlesAreIntentions?: boolean;
     }
   | { kind: "steps"; steps: ApiStep[] };
 
@@ -696,6 +706,13 @@ export function novenaForDisplay(item: PublishedItem): PublishedItem {
   };
 }
 
+/** A novena day's link to its authorized text: https only, as the website's page reads it. */
+export function authorizedTextUrlOf(day: unknown): string | null {
+  if (typeof day !== "object" || day === null) return null;
+  const url = (day as Record<string, unknown>).authorizedTextUrl;
+  return typeof url === "string" && /^https:\/\/[^\s]+$/.test(url) ? url : null;
+}
+
 const novenaBody: BodyBuilder = async (args) => {
   const { item, shown, t, ctx } = args;
   const dayTexts = (toDisclosureItems(item.payload.days) ?? []).map((d) => d.body);
@@ -708,6 +725,10 @@ const novenaBody: BodyBuilder = async (args) => {
   );
   const { localized, texts } = await prayerTexts(named, ctx.locale);
   const days = toDisclosureItems(shown.payload.days) ?? toDisclosureItems(item.payload.days) ?? [];
+  // Read from the stored record, not the translated one: a link is never translated.
+  // toDisclosureItems keeps one item per stored day, so the indexes line up.
+  const storedDays = Array.isArray(args.stored.payload.days) ? args.stored.payload.days : [];
+  const dayTitlesAreIntentions = args.stored.payload.dayTitlesAreIntentions === true;
   return {
     body: {
       ...generic(args, {
@@ -716,14 +737,17 @@ const novenaBody: BodyBuilder = async (args) => {
         prayers: localized,
         custom: {
           // Each day: its title (the eyebrow "Day N") and its prayer, never the
-          // meditation or the intention prompt (the owner's rule).
+          // meditation or the intention prompt (the owner's rule), with the link to
+          // the day's authorized text where the record gives one, as the page does.
           days: () => ({
             kind: "disclosures",
+            dayTitlesAreIntentions,
             items: days.map((d, i) => ({
               eyebrow: d.eyebrow ?? null,
               title: d.title,
               body: presentBlocks(d.body, localized, { matchCase: true }),
               prayAlong: { kind: "novena", slug: item.slug, day: i + 1 },
+              authorizedTextUrl: authorizedTextUrlOf(storedDays[i]),
             })),
           }),
         },

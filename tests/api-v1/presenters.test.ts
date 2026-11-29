@@ -229,6 +229,53 @@ describe("presentItem, per type", () => {
     ]);
   });
 
+  it("novena (Divine Mercy): days say their titles are intentions and link their authorized text", async () => {
+    const d = await presentItem(F.DIVINE_MERCY_NOVENA, en);
+    const days = (
+      d.body.sections as Array<{
+        id: string;
+        content: {
+          kind: string;
+          dayTitlesAreIntentions?: boolean;
+          items: Array<{ title: string; authorizedTextUrl?: string | null }>;
+        };
+      }>
+    ).find((s) => s.id === "days")!;
+    expect(days.content.dayTitlesAreIntentions).toBe(true);
+    expect(days.content.items[0]).toMatchObject({
+      title: "All mankind, especially sinners",
+      authorizedTextUrl: "https://thedivinemercy.org/message/devotions/novena/firstday",
+    });
+    expect(days.content.items[7]!.authorizedTextUrl).toBe(
+      "https://thedivinemercy.org/message/devotions/novena/eighthday",
+    );
+    // Only https leaves the app.
+    expect(days.content.items[8]!.authorizedTextUrl).toBeNull();
+    const text = JSON.stringify(d);
+    expect(text).not.toContain("SECRET MEDITATION");
+    expect(text).not.toContain("SECRET PROMPT");
+    // The flag lives on the days, not as a section of its own.
+    expect((d.body.sections as Array<{ id: string }>).map((s) => s.id)).not.toContain(
+      "dayTitlesAreIntentions",
+    );
+    expectNoInternals(d);
+  });
+
+  it("novena (no intentions, no links): the flag is false and every day's link is null", async () => {
+    const d = await presentItem(F.NOVENA, en);
+    const days = (
+      d.body.sections as Array<{
+        id: string;
+        content: {
+          dayTitlesAreIntentions?: boolean;
+          items: Array<{ authorizedTextUrl?: string | null }>;
+        };
+      }>
+    ).find((s) => s.id === "days")!;
+    expect(days.content.dayTitlesAreIntentions).toBe(false);
+    expect(days.content.items.every((i) => i.authorizedTextUrl === null)).toBe(true);
+  });
+
   it("novena (older day shape keyed text): days still read", async () => {
     const d = await presentItem(F.OLD_NOVENA, en);
     const days = (d.body.sections as Array<{ id: string; content: { items: unknown[] } }>).find(

@@ -560,7 +560,8 @@ and changes nothing yet (`dioceseApplied: false`). `church` accepts `roman byzan
 chaldean coptic syro-malabar syro-malankara armenian ethiopic eritrean melkite ukrainian
 ruthenian romanian greek italo-albanian hungarian slovak bulgarian croatian-serbian
 macedonian albanian belarusian russian syriac`; anything else is 400, as is a date outside
-1970-01-01…2099-12-31 or an unknown time zone. `calendar.message` and `calendar.note` are in
+1970-01-01…2099-12-31 or an unknown time zone. `GET /api/v1/churches` (§4.12) lists these
+values with their names and whether each is computed. `calendar.message` and `calendar.note` are in
 the reader's language (all 12).
 
 ### 4.7 `GET /api/v1/readings`
@@ -735,6 +736,45 @@ saved voice and speed when the parameters are absent.
 - Clip audio: `GET /api/pray-along/clip/{key}?v={version}`: AAC-LC in MP4, mono 24 kHz, Range
   requests, `ETag`, immutable with a matching `v`; 404 `{"status":"pending"}` while not made.
 
+### 4.12 `GET /api/v1/churches`
+
+Query: `lang`. Every value `church=` accepts on `/today` and `/readings` (§4.6), in that
+order, so an app reads the list instead of carrying its own copy.
+
+```jsonc
+{
+  "default": "roman", // what /today and /readings use when `church` is absent
+  "churches": [
+    {
+      "id": "roman",
+      "name": "Roman (Latin)",
+      "nameLang": "en",
+      "available": true,
+      "family": false,
+    },
+    {
+      "id": "byzantine",
+      "name": "Byzantine",
+      "nameLang": "en",
+      "available": false,
+      "family": true,
+    },
+    { "id": "maronite", "name": "Maronite", "nameLang": "en", "available": false, "family": false },
+    // … 25 in all
+  ],
+}
+```
+
+- `available` is what `/today` answers for that Church with no `country`: `true` only for
+  `roman` today (the Roman calendars). It turns `true` for another Church the day its calendar
+  ships, with no app change; an app that shows the list should still render whatever
+  `/today` says (`calendar.available`, `calendar.message`).
+- `name` is in the reader's language where the dictionaries have it, else English;
+  `nameLang` says which.
+- `family: true` marks `byzantine`, the rite family kept as a choice (the Churches sui
+  iuris are the other 24).
+- Cache group `daily`; rate policy `apiRead`.
+
 ---
 
 ### 4.12 Sources: `GET /api/v1/sources` and `GET /api/v1/items/by-id/{id}/sources`
@@ -788,34 +828,34 @@ Every page-like type shares one shape, the website's detail page in order:
 
 `content.kind` is one of:
 
-| kind          | shape                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                             |
-| `list`        | `{ items: string[], ordered: boolean }`                                                                  |
-| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                         |
-| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong? }] }`: accordions (novena days)                   |
-| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order) |
+| kind          | shape                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                                                                                                                  |
+| `list`        | `{ items: string[], ordered: boolean }`                                                                                                                                                       |
+| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                                                                                                              |
+| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong?, authorizedTextUrl? }], dayTitlesAreIntentions? }`: accordions (novena days; the two novena fields are described under `novena` below) |
+| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order)                                                                                      |
 
 Fact labels and headings are in the reader's language where the dictionaries have them
 (`headingLang` says which); fact values are the stored record's words (English today).
 
-| `type`               | Sections (in order) and extra fields                                                                                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prayer`             | Not the shared shape: `{ prayerType, isLitany, category, categoryLabel, prayer: PrayerText (each variant also has mentions), namedPrayers: PrayerText[] }`. The page is the title then the prayer; nothing else is shown.                                           |
-| `saint`              | `biography`, `background` (unheaded). Facts: patronage, feast day, born, died. Extra: `name`, `status` (`saint \| blessed \| venerable \| servant-of-god`), `feastDay: { month, day } \| null`, `patronages[]`. No canonization row; no "fuller biography" pointer. |
-| `pope`               | `background`. Facts: pontificate and the rest of the pope's page.                                                                                                                                                                                                   |
-| `doctor`             | `background`. Eyebrow: the role with "Doctor of the Church". `related`: the saint's page.                                                                                                                                                                           |
-| `rite`               | `history`, `background`. Facts: family, region, faithful.                                                                                                                                                                                                           |
-| `sacrament`          | `theologicalOverview`, `institution`, `matterAndForm` (pairs: matter, form), `minister`, `recipient`, `effects`, `preparation`. Eyebrow: the Catechism's group.                                                                                                     |
-| `marian-title`       | `origin`, `theologicalSignificance`, `iconographyNotes` ("Iconography"). Facts include the linked apparition. Extra: `prayers` (unordered).                                                                                                                         |
-| `apparition`         | `background`, `messageHighlights`. Facts: status, place, year, feast, visionaries, "Under the title". Extra: `visionaries[]`, `approvedStatus`.                                                                                                                     |
-| `novena`             | `purpose`, `intentions`, `days` (disclosures, each with `prayAlong: { kind: "novena", slug, day }`), `background`. Facts: begins / ends. Extra: `prayers`. Day meditations and intention prompts are never sent.                                                    |
-| `devotion`           | `howToPractice` / `practiceInstructions` ("How to practice"), `practiceText` ("Prayer", spoken), `background`. Facts: duration. Extra: `prayers`, `guide` (the step-by-step guide link, or null).                                                                   |
-| `guide`              | See §5.1.                                                                                                                                                                                                                                                           |
-| `spiritual-practice` | `instructions` ("How to practice"), `background`. Facts: tradition, duration, when. Extra: `prayers`.                                                                                                                                                               |
-| `church-document`    | `bodyExcerpt` (when readable), `keyThemes`. Facts: date, type, issued by. Extra: `documentType`, `fullTextUrl` (the official text; a button that leaves the app).                                                                                                   |
-| `liturgical`         | `body` (steps when the text is an order of service), `associatedReadings` ("Readings"). Facts: rank, date, season, related saints. Extra: `kind`, `sequenceLead`.                                                                                                   |
-| `parish`             | §6.2.                                                                                                                                                                                                                                                               |
+| `type`               | Sections (in order) and extra fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prayer`             | Not the shared shape: `{ prayerType, isLitany, category, categoryLabel, prayer: PrayerText (each variant also has mentions), namedPrayers: PrayerText[] }`. The page is the title then the prayer; nothing else is shown.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `saint`              | `biography`, `background` (unheaded). Facts: patronage, feast day, born, died. Extra: `name`, `status` (`saint \| blessed \| venerable \| servant-of-god`), `feastDay: { month, day } \| null`, `patronages[]`. No canonization row; no "fuller biography" pointer.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `pope`               | `background`. Facts: pontificate and the rest of the pope's page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `doctor`             | `background`. Eyebrow: the role with "Doctor of the Church". `related`: the saint's page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `rite`               | `history`, `background`. Facts: family, region, faithful.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `sacrament`          | `theologicalOverview`, `institution`, `matterAndForm` (pairs: matter, form), `minister`, `recipient`, `effects`, `preparation`. Eyebrow: the Catechism's group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `marian-title`       | `origin`, `theologicalSignificance`, `iconographyNotes` ("Iconography"). Facts include the linked apparition. Extra: `prayers` (unordered).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `apparition`         | `background`, `messageHighlights`. Facts: status, place, year, feast, visionaries, "Under the title". Extra: `visionaries[]`, `approvedStatus`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `novena`             | `purpose`, `intentions`, `days` (disclosures, each with `prayAlong: { kind: "novena", slug, day }` and `authorizedTextUrl`: the https page where those who hold the day's received text publish it, or null; a button beside the day that leaves the app, as on the website: "Authorized text"), `background`. The `days` content also carries `dayTitlesAreIntentions` (boolean): when true (the Divine Mercy Novena) each day's `title` is that day's intention; show it inside the open day under an "Intention" heading, apart from the day's prayers under a "Prayers" heading, as the website does. Facts: begins / ends. Extra: `prayers`. Day meditations and intention prompts are never sent. |
+| `devotion`           | `howToPractice` / `practiceInstructions` ("How to practice"), `practiceText` ("Prayer", spoken), `background`. Facts: duration. Extra: `prayers`, `guide` (the step-by-step guide link, or null).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `guide`              | See §5.1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `spiritual-practice` | `instructions` ("How to practice"), `background`. Facts: tradition, duration, when. Extra: `prayers`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `church-document`    | `bodyExcerpt` (when readable), `keyThemes`. Facts: date, type, issued by. Extra: `documentType`, `fullTextUrl` (the official text; a button that leaves the app).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `liturgical`         | `body` (steps when the text is an order of service), `associatedReadings` ("Readings"). Facts: rank, date, season, related saints. Extra: `kind`, `sequenceLead`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `parish`             | §6.2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### 5.1 Guides
 

@@ -180,6 +180,27 @@ export const OLD_NOVENA = row("NOVENA", "old-novena", "Old Novena", {
   days: Array.from({ length: 9 }, (_, i) => ({ day: i + 1, text: `Day text ${i + 1}. Amen.` })),
 });
 
+/**
+ * The Divine Mercy Novena's shape (src/lib/checklist/knowledge/novenas.ts): each day's
+ * title is its intention, and each day links to its authorized text. Day 9's link is
+ * not https and must not be sent. Kept out of BY_TYPE so list counts stay as they are.
+ */
+export const DIVINE_MERCY_NOVENA = row("NOVENA", "divine-mercy-novena", "Divine Mercy Novena", {
+  summary: "Nine days of prayer before Divine Mercy Sunday.",
+  dayTitlesAreIntentions: true,
+  days: Array.from({ length: 9 }, (_, i) => ({
+    day: i + 1,
+    title: i === 0 ? "All mankind, especially sinners" : `Intention ${i + 1}`,
+    meditation: `SECRET MEDITATION ${i + 1}`,
+    intentionPrompt: `SECRET PROMPT ${i + 1}`,
+    prayerText: "Pray the Chaplet of Divine Mercy. Amen.",
+    authorizedTextUrl:
+      i === 8
+        ? "http://thedivinemercy.org/message/devotions/novena/ninthday"
+        : `https://thedivinemercy.org/message/devotions/novena/${["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"][i]}day`,
+  })),
+});
+
 /** An older devotion: instructions under `howToPractice`. */
 export const DEVOTION = row("DEVOTION", "the-holy-rosary", "The Holy Rosary", {
   summary: "The Rosary of the Blessed Virgin Mary.",

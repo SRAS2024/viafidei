@@ -135,6 +135,7 @@ import { NextRequest } from "next/server";
 
 import { GET as catalogGet } from "@/app/api/v1/catalog/route";
 import { GET as changesGet } from "@/app/api/v1/changes/route";
+import { GET as churchesGet } from "@/app/api/v1/churches/route";
 import { GET as historyGet } from "@/app/api/v1/history/events/route";
 import { GET as byIdGet } from "@/app/api/v1/items/by-id/[id]/route";
 import { GET as offlineGet } from "@/app/api/v1/items/[type]/[slug]/offline/route";
@@ -148,6 +149,7 @@ import { GET as indexGet } from "@/app/api/v1/route";
 import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
 import { GET as todayGet } from "@/app/api/v1/today/route";
+import { CHURCHES } from "@/lib/api-v1/today";
 
 const req = (url: string, headers: Record<string, string> = {}) =>
   new NextRequest(new Request(`http://localhost${url}`, { headers }));
@@ -501,6 +503,54 @@ describe("today and readings", () => {
     ).json();
     expect(none.readings).toBeNull();
     expect((await readingsGet(req("/api/v1/readings"))).status).toBe(400);
+  });
+});
+
+describe("churches", () => {
+  it("lists every Church today and readings accept, available only for the Roman calendars", async () => {
+    const res = await churchesGet(req("/api/v1/churches"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("max-age=300");
+    const body = await res.json();
+    expect(body.default).toBe("roman");
+    expect(body.churches).toHaveLength(25);
+    const ids = body.churches.map((c: { id: string }) => c.id);
+    expect(ids).toEqual([...CHURCHES]);
+    const available = body.churches.filter((c: { available: boolean }) => c.available);
+    expect(available.map((c: { id: string }) => c.id)).toEqual(["roman"]);
+    expect(body.churches[0]).toEqual({
+      id: "roman",
+      name: "Roman (Latin)",
+      nameLang: "en",
+      available: true,
+      family: false,
+    });
+    expect(body.churches.find((c: { id: string }) => c.id === "byzantine")).toMatchObject({
+      family: true,
+      available: false,
+    });
+    expect(new Set(body.churches.map((c: { name: string }) => c.name)).size).toBe(25);
+  });
+
+  it("agrees with /today: every listed Church is accepted, and available means a computed day", async () => {
+    const body = await (await churchesGet(req("/api/v1/churches"))).json();
+    for (const c of body.churches as Array<{ id: string; available: boolean }>) {
+      const res = await todayGet(req(`/api/v1/today?date=2026-11-28&church=${c.id}`));
+      expect(res.status).toBe(200);
+      const today = await res.json();
+      expect(today.calendar.available).toBe(c.available);
+      expect(today.day === null).toBe(!c.available);
+    }
+  });
+
+  it("names a Church in English until the dictionaries have its name, and says so", async () => {
+    const res = await churchesGet(req("/api/v1/churches?lang=es"));
+    expect(res.headers.get("content-language")).toBe("es");
+    const body = await res.json();
+    for (const c of body.churches as Array<{ name: string; nameLang: string }>) {
+      expect(["es", "en"]).toContain(c.nameLang);
+      expect(c.name.length).toBeGreaterThan(0);
+    }
   });
 });
 
