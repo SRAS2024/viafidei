@@ -116,8 +116,10 @@ export function metresBetween(
 
 /** Within this, our point and the official address are the same place (GNIS points sit off). */
 export const SAME_PLACE_M = 1_500;
-/** Beyond this, a name-and-town match is doubted: the row may be another church. */
-export const TOO_FAR_M = 5_000;
+/**
+ * Beyond SAME_PLACE_M, a match on name and town alone is doubted (the row may be another
+ * church of the same name, or an old site); a website or telephone match must back it.
+ */
 
 function distanceOf(official: OfficialParishRecord, row: DirectoryParishRow): number | null {
   const lat = row.payload.latitude;
@@ -172,7 +174,7 @@ export function matchOfficialRecords(
       // another church of the same name, or an old site. Not confirmed.
       if (
         d !== null &&
-        d > TOO_FAR_M &&
+        d > SAME_PLACE_M &&
         !signals.includes("website") &&
         !signals.includes("phone")
       ) {

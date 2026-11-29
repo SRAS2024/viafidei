@@ -240,3 +240,24 @@ describe("the older Diocesan list with the address only in data attributes", () 
     ]);
   });
 });
+
+describe("distance", () => {
+  it("doubts a name-and-town match more than 1.5 km from the official address", () => {
+    const o = official({ latitude: 39.68, longitude: -75.75, website: null, phone: null });
+    const far = row("a", "Christ the King", {
+      city: "Jacksonville",
+      latitude: 39.7,
+      longitude: -75.75,
+    });
+    expect(matchOfficialRecords([o], [far])[0]).toMatchObject({ kind: "ambiguous" });
+    const near = row("b", "Christ the King", {
+      city: "Jacksonville",
+      latitude: 39.681,
+      longitude: -75.75,
+    });
+    expect(matchOfficialRecords([o], [near])[0]).toMatchObject({
+      kind: "matched",
+      signals: ["name", "town", "place"],
+    });
+  });
+});

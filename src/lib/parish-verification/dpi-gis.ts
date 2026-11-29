@@ -37,6 +37,23 @@ export const DPI_GIS_SOURCES: Record<string, DpiGisSource> = {
     termsUrl: "https://www.dioceseofvenice.org/robots.txt",
     box: { minLat: 25.8, maxLat: 27.7, minLon: -82.9, maxLon: -80.8 },
   },
+  "us-diocese-scranton": {
+    key: "us-diocese-scranton",
+    format: "module",
+    jurisdiction: "Diocese of Scranton",
+    stateCode: "PA",
+    listUrl: "https://www.dioceseofscranton.org/find-a-parish/",
+    termsUrl: "https://www.dioceseofscranton.org/robots.txt",
+    box: { minLat: 40.5, maxLat: 42.1, minLon: -77.4, maxLon: -74.6 },
+  },
+  "us-diocese-wilmington": {
+    key: "us-diocese-wilmington",
+    jurisdiction: "Diocese of Wilmington",
+    stateCode: "DE",
+    listUrl: "https://www.cdow.org/find-a-parish/",
+    termsUrl: "https://www.cdow.org/robots.txt",
+    box: { minLat: 37.8, maxLat: 39.9, minLon: -76.4, maxLon: -74.9 },
+  },
   "us-diocese-st-petersburg": {
     key: "us-diocese-st-petersburg",
     format: "module",
