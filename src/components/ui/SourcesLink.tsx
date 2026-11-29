@@ -11,7 +11,10 @@ import type { Translator } from "@/lib/i18n/translator";
 export function SourcesLink({ id, title, t }: { id: string; title: string; t: Translator }) {
   return (
     <p className="vf-sources-link vf-fineprint">
-      <Link href={`/sources/for/${encodeURIComponent(id)}`} aria-label={t("sources.linkLabel", { title })}>
+      <Link
+        href={`/sources/for/${encodeURIComponent(id)}`}
+        aria-label={t("sources.linkLabel", { title })}
+      >
         {t("sources.link")}
       </Link>
     </p>
@@ -27,7 +30,12 @@ export function OpenStreetMapNotice({ t }: { t: Translator }) {
   return (
     <p className="vf-fineprint vf-osm-notice">
       {t("sources.osmData")}:{" "}
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" lang="en">
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        lang="en"
+      >
         © OpenStreetMap contributors
         <span className="sr-only"> {t("common.opensInNewTab")}</span>
       </a>

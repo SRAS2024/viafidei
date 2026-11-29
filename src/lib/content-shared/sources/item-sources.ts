@@ -29,7 +29,11 @@ export interface ItemSourceUse {
 }
 
 /** Prayers whose English wording is the 2010 Roman Missal's. */
-const ROMAN_MISSAL_TEXTS: ReadonlySet<string> = new Set(["nicene-creed", "apostles-creed", "confiteor"]);
+const ROMAN_MISSAL_TEXTS: ReadonlySet<string> = new Set([
+  "nicene-creed",
+  "apostles-creed",
+  "confiteor",
+]);
 
 /** Prose fields the ingest records provenance for. */
 const PROSE_FIELDS = [
@@ -80,7 +84,12 @@ export function sourcesForItem(
   payload: Record<string, unknown>,
 ): ItemSourceUse[] {
   const uses = new Map<string, ItemSourceUse>();
-  const add = (source: Source, role: SourceUseRole, page?: string, article?: WikipediaArticleRef) => {
+  const add = (
+    source: Source,
+    role: SourceUseRole,
+    page?: string,
+    article?: WikipediaArticleRef,
+  ) => {
     const id = `${source.key}:${role}:${article?.url ?? ""}`;
     let use = uses.get(id);
     if (!use) {
@@ -104,7 +113,9 @@ export function sourcesForItem(
 
   // Text reworded from a Wikipedia article (migration 0086): an adaptation, credited here.
   const provenance =
-    payload.provenance && typeof payload.provenance === "object" && !Array.isArray(payload.provenance)
+    payload.provenance &&
+    typeof payload.provenance === "object" &&
+    !Array.isArray(payload.provenance)
       ? (payload.provenance as Record<string, unknown>)
       : null;
   if (provenance && typeof provenance.article === "string") {
@@ -127,6 +138,8 @@ export function sourcesForItem(
     add(sourceByKey("roman-missal-icel-2010")!, "quoted");
   }
 
+  const composedFromWikidata =
+    provenance !== null && PROSE_FIELDS.some((f) => provenance[f] === "structured-facts");
   const cited = [
     ...strings(payload.citations),
     ...(typeof payload.canonicalUrl === "string" ? [payload.canonicalUrl] : []),
@@ -135,6 +148,9 @@ export function sourcesForItem(
   for (const url of cited) {
     const source = resolveSource(url);
     if (!source) continue;
+    // A Wikidata entity is the record's identity (the import matches on it); it is a
+    // source only of a text composed from its facts.
+    if (source.key === "wikidata" && !composedFromWikidata) continue;
     if (source.key === "wikipedia") {
       const ref = articleRef(url);
       if (ref && articlesUsedForText.has(ref.url)) continue;

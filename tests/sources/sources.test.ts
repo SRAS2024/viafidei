@@ -23,12 +23,18 @@ describe("source catalogue", () => {
   });
 
   it("matches the most specific source, at host and path boundaries only", () => {
-    expect(sourceForUrl("https://www.newadvent.org/cathen/08197a.htm")?.key).toBe("catholic-encyclopedia-1913");
-    expect(sourceForUrl("https://www.newadvent.org/fathers/0101.htm")?.key).toBe("church-fathers-newadvent");
+    expect(sourceForUrl("https://www.newadvent.org/cathen/08197a.htm")?.key).toBe(
+      "catholic-encyclopedia-1913",
+    );
+    expect(sourceForUrl("https://www.newadvent.org/fathers/0101.htm")?.key).toBe(
+      "church-fathers-newadvent",
+    );
     expect(sourceForUrl("https://www.newadvent.org/")?.key).toBe("new-advent");
     expect(sourceForUrl("https://www.vatican.va/archive/ENG0015/__P17.HTM")?.key).toBe("catechism");
     expect(sourceForUrl("http://w2.vatican.va/content/pius-xii/pt/x.html")?.key).toBe("vatican-va");
-    expect(sourceForUrl("https://archive.org/details/manualofprayersf00wood/page/334")?.key).toBe("manual-of-prayers-1889");
+    expect(sourceForUrl("https://archive.org/details/manualofprayersf00wood/page/334")?.key).toBe(
+      "manual-of-prayers-1889",
+    );
     expect(sourceForUrl("https://notvatican.va.example.com/x")).toBeNull();
     expect(sourceForUrl("https://it.wikipedia.org/wiki/X")?.key).toBe("wikipedia");
     expect(resolveSource("https://www.diocesidicremona.it/x")?.title).toBe("diocesidicremona.it");
@@ -50,7 +56,9 @@ describe("an item's sources", () => {
     });
     const wiki = uses.find((u) => u.source.key === "wikipedia");
     expect(wiki?.role).toBe("quoted");
-    expect(wiki?.article?.historyUrl).toBe("https://en.wikipedia.org/w/index.php?title=Bede&action=history");
+    expect(wiki?.article?.historyUrl).toBe(
+      "https://en.wikipedia.org/w/index.php?title=Bede&action=history",
+    );
     expect(uses.filter((u) => u.source.key === "wikipedia")).toHaveLength(1);
     expect(itemOwesCredit(uses)).toBe(true);
   });
@@ -58,7 +66,10 @@ describe("an item's sources", () => {
   it("credits a reworded text (migration 0086) as adapted from its article", () => {
     const uses = sourcesForItem("SAINT", "saint-mael-ruba", {
       biography: "Máel Ruba was an Irish saint…",
-      provenance: { article: "https://en.wikipedia.org/wiki/M%C3%A1el_Ruba", biography: "rewritten" },
+      provenance: {
+        article: "https://en.wikipedia.org/wiki/M%C3%A1el_Ruba",
+        biography: "rewritten",
+      },
       citations: ["https://en.wikipedia.org/wiki/M%C3%A1el_Ruba"],
     });
     expect(uses[0]?.role).toBe("adapted");
@@ -70,16 +81,26 @@ describe("an item's sources", () => {
     const uses = sourcesForItem("SAINT", "saint-franciszka-siedliska", {
       biography: "Franciszka Siedliska was born…",
       provenance: { biography: "original" },
-      citations: ["https://www.vatican.va/", "https://www.vatican.va/content/john-paul-ii/it/homilies/1989/x.html"],
+      citations: [
+        "https://www.vatican.va/",
+        "https://www.vatican.va/content/john-paul-ii/it/homilies/1989/x.html",
+      ],
     });
     expect(itemOwesCredit(uses)).toBe(false);
     expect(uses).toHaveLength(1);
-    expect(uses[0]?.pages).toEqual(["https://www.vatican.va/content/john-paul-ii/it/homilies/1989/x.html"]);
+    expect(uses[0]?.pages).toEqual([
+      "https://www.vatican.va/content/john-paul-ii/it/homilies/1989/x.html",
+    ]);
   });
 
   it("names OpenStreetMap as a parish's location data, and the Missal for the Creed", () => {
-    const parish = sourcesForItem("PARISH", "x", { citations: ["https://www.openstreetmap.org/way/123"] });
-    expect(parish[0]).toMatchObject({ role: "location", source: { key: "openstreetmap", licence: "odbl" } });
+    const parish = sourcesForItem("PARISH", "x", {
+      citations: ["https://www.openstreetmap.org/way/123"],
+    });
+    expect(parish[0]).toMatchObject({
+      role: "location",
+      source: { key: "openstreetmap", licence: "odbl" },
+    });
     const creed = sourcesForItem("PRAYER", "nicene-creed", { citations: [] });
     expect(creed[0]?.source.key).toBe("roman-missal-icel-2010");
   });
@@ -117,7 +138,9 @@ describe("Sources words", () => {
     for (const [locale, dict] of Object.entries(SOURCES_DICTIONARIES)) {
       expect(Object.keys(dict).sort(), locale).toEqual([...KEYS].sort());
       for (const key of KEYS) {
-        expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(dict[key]);
+        expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
+          dict[key],
+        );
         for (const ph of SOURCES_DICTIONARIES.en[key]!.match(/\{\w+\}/g) ?? []) {
           expect(dict[key], `${locale} ${key}`).toContain(ph);
         }

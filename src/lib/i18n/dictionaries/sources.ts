@@ -13,8 +13,10 @@ import type { Dict } from "./types";
 
 const en: Dict = {
   "sources.title": "Sources",
-  "sources.metaDescription": "Every book, Church document collection, website and dataset Via Fidei draws on.",
-  "sources.lede": "Every book, Church document collection, website and dataset Via Fidei draws on, in alphabetical order.",
+  "sources.metaDescription":
+    "Every book, Church document collection, website and dataset Via Fidei draws on.",
+  "sources.lede":
+    "Every book, Church document collection, website and dataset Via Fidei draws on, in alphabetical order.",
   "sources.byLetter": "Sources by letter",
   "sources.allLetters": "All",
   "sources.pageOf": "Page {page} of {pages}",
@@ -27,7 +29,8 @@ const en: Dict = {
   "sources.licence.cc0": "CC0 1.0, no rights reserved",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
   "sources.licence.odbl": "Open Database License (ODbL) 1.0",
-  "sources.licence.copyright-quoted": "Copyright of its publisher; short passages quoted with credit",
+  "sources.licence.copyright-quoted":
+    "Copyright of its publisher; short passages quoted with credit",
   "sources.licence.copyright-linked": "Copyright of its publisher; linked, not reproduced",
   "sources.licence.facts": "Facts and references only",
   "sources.for.title": "Sources for {title}",
@@ -49,8 +52,10 @@ const en: Dict = {
 
 const es: Dict = {
   "sources.title": "Fuentes",
-  "sources.metaDescription": "Todos los libros, colecciones de documentos de la Iglesia, sitios web y conjuntos de datos en que se basa Via Fidei.",
-  "sources.lede": "Todos los libros, colecciones de documentos de la Iglesia, sitios web y conjuntos de datos en que se basa Via Fidei, en orden alfabético.",
+  "sources.metaDescription":
+    "Todos los libros, colecciones de documentos de la Iglesia, sitios web y conjuntos de datos en que se basa Via Fidei.",
+  "sources.lede":
+    "Todos los libros, colecciones de documentos de la Iglesia, sitios web y conjuntos de datos en que se basa Via Fidei, en orden alfabético.",
   "sources.byLetter": "Fuentes por letra",
   "sources.allLetters": "Todas",
   "sources.pageOf": "Página {page} de {pages}",
@@ -63,14 +68,17 @@ const es: Dict = {
   "sources.licence.cc0": "CC0 1.0, sin derechos reservados",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
   "sources.licence.odbl": "Open Database License (ODbL) 1.0",
-  "sources.licence.copyright-quoted": "Derechos de su editor; se citan pasajes breves con su crédito",
+  "sources.licence.copyright-quoted":
+    "Derechos de su editor; se citan pasajes breves con su crédito",
   "sources.licence.copyright-linked": "Derechos de su editor; se enlaza, no se reproduce",
   "sources.licence.facts": "Solo datos y referencias",
   "sources.for.title": "Fuentes de {title}",
-  "sources.for.lede": "Las fuentes en que se basa esta página. Cada nombre abre su entrada en la lista completa.",
+  "sources.for.lede":
+    "Las fuentes en que se basa esta página. Cada nombre abre su entrada en la lista completa.",
   "sources.for.back": "Volver a {title}",
   "sources.role.quoted": "Texto citado de esta fuente.",
-  "sources.role.adapted": "Texto adaptado de esta fuente, redactado de nuevo por los editores de Via Fidei.",
+  "sources.role.adapted":
+    "Texto adaptado de esta fuente, redactado de nuevo por los editores de Via Fidei.",
   "sources.role.facts": "Datos y referencias.",
   "sources.role.location": "Datos de ubicación y dirección.",
   "sources.article": "Artículo: {title}",
@@ -80,13 +88,16 @@ const es: Dict = {
   "sources.link": "Fuentes",
   "sources.linkLabel": "Fuentes de {title}",
   "sources.osmData": "Datos de las iglesias",
-  "footer.copyrightNoted": "© {year} Via Fidei. Todos los derechos reservados, salvo indicación en contrario.",
+  "footer.copyrightNoted":
+    "© {year} Via Fidei. Todos los derechos reservados, salvo indicación en contrario.",
 };
 
 const fr: Dict = {
   "sources.title": "Sources",
-  "sources.metaDescription": "Tous les livres, recueils de documents de l'Église, sites web et jeux de données sur lesquels s'appuie Via Fidei.",
-  "sources.lede": "Tous les livres, recueils de documents de l'Église, sites web et jeux de données sur lesquels s'appuie Via Fidei, par ordre alphabétique.",
+  "sources.metaDescription":
+    "Tous les livres, recueils de documents de l'Église, sites web et jeux de données sur lesquels s'appuie Via Fidei.",
+  "sources.lede":
+    "Tous les livres, recueils de documents de l'Église, sites web et jeux de données sur lesquels s'appuie Via Fidei, par ordre alphabétique.",
   "sources.byLetter": "Sources par lettre",
   "sources.allLetters": "Toutes",
   "sources.pageOf": "Page {page} sur {pages}",
@@ -103,10 +114,12 @@ const fr: Dict = {
   "sources.licence.copyright-linked": "Droits de son éditeur ; lien seulement, pas de reproduction",
   "sources.licence.facts": "Faits et références seulement",
   "sources.for.title": "Sources de {title}",
-  "sources.for.lede": "Les sources sur lesquelles s'appuie cette page. Chaque nom ouvre sa fiche dans la liste complète.",
+  "sources.for.lede":
+    "Les sources sur lesquelles s'appuie cette page. Chaque nom ouvre sa fiche dans la liste complète.",
   "sources.for.back": "Retour à {title}",
   "sources.role.quoted": "Texte cité de cette source.",
-  "sources.role.adapted": "Texte adapté de cette source, reformulé par les rédacteurs de Via Fidei.",
+  "sources.role.adapted":
+    "Texte adapté de cette source, reformulé par les rédacteurs de Via Fidei.",
   "sources.role.facts": "Faits et références.",
   "sources.role.location": "Données de lieu et d'adresse.",
   "sources.article": "Article : {title}",
@@ -121,8 +134,10 @@ const fr: Dict = {
 
 const it: Dict = {
   "sources.title": "Fonti",
-  "sources.metaDescription": "Tutti i libri, le raccolte di documenti della Chiesa, i siti web e i dati su cui si basa Via Fidei.",
-  "sources.lede": "Tutti i libri, le raccolte di documenti della Chiesa, i siti web e i dati su cui si basa Via Fidei, in ordine alfabetico.",
+  "sources.metaDescription":
+    "Tutti i libri, le raccolte di documenti della Chiesa, i siti web e i dati su cui si basa Via Fidei.",
+  "sources.lede":
+    "Tutti i libri, le raccolte di documenti della Chiesa, i siti web e i dati su cui si basa Via Fidei, in ordine alfabetico.",
   "sources.byLetter": "Fonti per lettera",
   "sources.allLetters": "Tutte",
   "sources.pageOf": "Pagina {page} di {pages}",
@@ -135,11 +150,13 @@ const it: Dict = {
   "sources.licence.cc0": "CC0 1.0, nessun diritto riservato",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
   "sources.licence.odbl": "Open Database License (ODbL) 1.0",
-  "sources.licence.copyright-quoted": "Diritti del suo editore; brevi passi citati con attribuzione",
+  "sources.licence.copyright-quoted":
+    "Diritti del suo editore; brevi passi citati con attribuzione",
   "sources.licence.copyright-linked": "Diritti del suo editore; solo collegamento, non riprodotto",
   "sources.licence.facts": "Solo dati e riferimenti",
   "sources.for.title": "Fonti di {title}",
-  "sources.for.lede": "Le fonti su cui si basa questa pagina. Ogni nome apre la sua voce nell'elenco completo.",
+  "sources.for.lede":
+    "Le fonti su cui si basa questa pagina. Ogni nome apre la sua voce nell'elenco completo.",
   "sources.for.back": "Torna a {title}",
   "sources.role.quoted": "Testo citato da questa fonte.",
   "sources.role.adapted": "Testo adattato da questa fonte, riscritto dai redattori di Via Fidei.",
@@ -157,8 +174,10 @@ const it: Dict = {
 
 const de: Dict = {
   "sources.title": "Quellen",
-  "sources.metaDescription": "Alle Bücher, Sammlungen kirchlicher Dokumente, Websites und Datensätze, auf die sich Via Fidei stützt.",
-  "sources.lede": "Alle Bücher, Sammlungen kirchlicher Dokumente, Websites und Datensätze, auf die sich Via Fidei stützt, in alphabetischer Reihenfolge.",
+  "sources.metaDescription":
+    "Alle Bücher, Sammlungen kirchlicher Dokumente, Websites und Datensätze, auf die sich Via Fidei stützt.",
+  "sources.lede":
+    "Alle Bücher, Sammlungen kirchlicher Dokumente, Websites und Datensätze, auf die sich Via Fidei stützt, in alphabetischer Reihenfolge.",
   "sources.byLetter": "Quellen nach Buchstaben",
   "sources.allLetters": "Alle",
   "sources.pageOf": "Seite {page} von {pages}",
@@ -175,10 +194,12 @@ const de: Dict = {
   "sources.licence.copyright-linked": "Rechte beim Herausgeber; verlinkt, nicht wiedergegeben",
   "sources.licence.facts": "Nur Fakten und Belege",
   "sources.for.title": "Quellen zu {title}",
-  "sources.for.lede": "Die Quellen, auf die sich diese Seite stützt. Jeder Name öffnet seinen Eintrag in der vollständigen Liste.",
+  "sources.for.lede":
+    "Die Quellen, auf die sich diese Seite stützt. Jeder Name öffnet seinen Eintrag in der vollständigen Liste.",
   "sources.for.back": "Zurück zu {title}",
   "sources.role.quoted": "Text aus dieser Quelle zitiert.",
-  "sources.role.adapted": "Text aus dieser Quelle bearbeitet, von der Redaktion von Via Fidei neu formuliert.",
+  "sources.role.adapted":
+    "Text aus dieser Quelle bearbeitet, von der Redaktion von Via Fidei neu formuliert.",
   "sources.role.facts": "Fakten und Belege.",
   "sources.role.location": "Orts- und Adressdaten.",
   "sources.article": "Artikel: {title}",
@@ -188,13 +209,16 @@ const de: Dict = {
   "sources.link": "Quellen",
   "sources.linkLabel": "Quellen zu {title}",
   "sources.osmData": "Kirchendaten",
-  "footer.copyrightNoted": "© {year} Via Fidei. Alle Rechte vorbehalten, soweit nicht anders angegeben.",
+  "footer.copyrightNoted":
+    "© {year} Via Fidei. Alle Rechte vorbehalten, soweit nicht anders angegeben.",
 };
 
 const pt: Dict = {
   "sources.title": "Fontes",
-  "sources.metaDescription": "Todos os livros, coleções de documentos da Igreja, sites e conjuntos de dados em que o Via Fidei se baseia.",
-  "sources.lede": "Todos os livros, coleções de documentos da Igreja, sites e conjuntos de dados em que o Via Fidei se baseia, em ordem alfabética.",
+  "sources.metaDescription":
+    "Todos os livros, coleções de documentos da Igreja, sites e conjuntos de dados em que o Via Fidei se baseia.",
+  "sources.lede":
+    "Todos os livros, coleções de documentos da Igreja, sites e conjuntos de dados em que o Via Fidei se baseia, em ordem alfabética.",
   "sources.byLetter": "Fontes por letra",
   "sources.allLetters": "Todas",
   "sources.pageOf": "Página {page} de {pages}",
@@ -211,7 +235,8 @@ const pt: Dict = {
   "sources.licence.copyright-linked": "Direitos do seu editor; apenas link, não reproduzido",
   "sources.licence.facts": "Apenas dados e referências",
   "sources.for.title": "Fontes de {title}",
-  "sources.for.lede": "As fontes em que esta página se baseia. Cada nome abre sua entrada na lista completa.",
+  "sources.for.lede":
+    "As fontes em que esta página se baseia. Cada nome abre sua entrada na lista completa.",
   "sources.for.back": "Voltar para {title}",
   "sources.role.quoted": "Texto citado desta fonte.",
   "sources.role.adapted": "Texto adaptado desta fonte, reescrito pelos editores do Via Fidei.",
@@ -224,13 +249,16 @@ const pt: Dict = {
   "sources.link": "Fontes",
   "sources.linkLabel": "Fontes de {title}",
   "sources.osmData": "Dados das igrejas",
-  "footer.copyrightNoted": "© {year} Via Fidei. Todos os direitos reservados, salvo indicação em contrário.",
+  "footer.copyrightNoted":
+    "© {year} Via Fidei. Todos os direitos reservados, salvo indicação em contrário.",
 };
 
 const pl: Dict = {
   "sources.title": "Źródła",
-  "sources.metaDescription": "Wszystkie książki, zbiory dokumentów Kościoła, strony internetowe i zbiory danych, z których korzysta Via Fidei.",
-  "sources.lede": "Wszystkie książki, zbiory dokumentów Kościoła, strony internetowe i zbiory danych, z których korzysta Via Fidei, w porządku alfabetycznym.",
+  "sources.metaDescription":
+    "Wszystkie książki, zbiory dokumentów Kościoła, strony internetowe i zbiory danych, z których korzysta Via Fidei.",
+  "sources.lede":
+    "Wszystkie książki, zbiory dokumentów Kościoła, strony internetowe i zbiory danych, z których korzysta Via Fidei, w porządku alfabetycznym.",
   "sources.byLetter": "Źródła według litery",
   "sources.allLetters": "Wszystkie",
   "sources.pageOf": "Strona {page} z {pages}",
@@ -247,10 +275,12 @@ const pl: Dict = {
   "sources.licence.copyright-linked": "Prawa wydawcy; tylko odnośnik, bez przedruku",
   "sources.licence.facts": "Tylko fakty i odniesienia",
   "sources.for.title": "Źródła: {title}",
-  "sources.for.lede": "Źródła, z których korzysta ta strona. Każda nazwa otwiera swój wpis na pełnej liście.",
+  "sources.for.lede":
+    "Źródła, z których korzysta ta strona. Każda nazwa otwiera swój wpis na pełnej liście.",
   "sources.for.back": "Wróć do: {title}",
   "sources.role.quoted": "Tekst zacytowany z tego źródła.",
-  "sources.role.adapted": "Tekst opracowany na podstawie tego źródła, przeredagowany przez redakcję Via Fidei.",
+  "sources.role.adapted":
+    "Tekst opracowany na podstawie tego źródła, przeredagowany przez redakcję Via Fidei.",
   "sources.role.facts": "Fakty i odniesienia.",
   "sources.role.location": "Dane o miejscu i adresie.",
   "sources.article": "Artykuł: {title}",
@@ -260,13 +290,16 @@ const pl: Dict = {
   "sources.link": "Źródła",
   "sources.linkLabel": "Źródła: {title}",
   "sources.osmData": "Dane kościołów",
-  "footer.copyrightNoted": "© {year} Via Fidei. Wszelkie prawa zastrzeżone, o ile nie zaznaczono inaczej.",
+  "footer.copyrightNoted":
+    "© {year} Via Fidei. Wszelkie prawa zastrzeżone, o ile nie zaznaczono inaczej.",
 };
 
 const la: Dict = {
   "sources.title": "Fontes",
-  "sources.metaDescription": "Omnes libri, collectiones documentorum Ecclesiae, situs et data quibus Via Fidei utitur.",
-  "sources.lede": "Omnes libri, collectiones documentorum Ecclesiae, situs et data quibus Via Fidei utitur, ordine litterarum.",
+  "sources.metaDescription":
+    "Omnes libri, collectiones documentorum Ecclesiae, situs et data quibus Via Fidei utitur.",
+  "sources.lede":
+    "Omnes libri, collectiones documentorum Ecclesiae, situs et data quibus Via Fidei utitur, ordine litterarum.",
   "sources.byLetter": "Fontes per litteras",
   "sources.allLetters": "Omnes",
   "sources.pageOf": "Pagina {page} ex {pages}",
@@ -283,10 +316,12 @@ const la: Dict = {
   "sources.licence.copyright-linked": "Iura editoris; nexus tantum, non exscribitur",
   "sources.licence.facts": "Res et indicia tantum",
   "sources.for.title": "Fontes: {title}",
-  "sources.for.lede": "Fontes quibus haec pagina utitur. Quodque nomen locum suum in indice pleno aperit.",
+  "sources.for.lede":
+    "Fontes quibus haec pagina utitur. Quodque nomen locum suum in indice pleno aperit.",
   "sources.for.back": "Redi ad: {title}",
   "sources.role.quoted": "Textus ex hoc fonte citatus.",
-  "sources.role.adapted": "Textus ex hoc fonte aptatus, a redactoribus Viae Fidei aliis verbis scriptus.",
+  "sources.role.adapted":
+    "Textus ex hoc fonte aptatus, a redactoribus Viae Fidei aliis verbis scriptus.",
   "sources.role.facts": "Res et indicia.",
   "sources.role.location": "Data loci et inscriptionis.",
   "sources.article": "Articulus: {title}",
@@ -301,8 +336,10 @@ const la: Dict = {
 
 const tl: Dict = {
   "sources.title": "Mga Pinagkunan",
-  "sources.metaDescription": "Lahat ng aklat, koleksiyon ng mga dokumento ng Simbahan, website at datos na pinagbabatayan ng Via Fidei.",
-  "sources.lede": "Lahat ng aklat, koleksiyon ng mga dokumento ng Simbahan, website at datos na pinagbabatayan ng Via Fidei, ayon sa alpabeto.",
+  "sources.metaDescription":
+    "Lahat ng aklat, koleksiyon ng mga dokumento ng Simbahan, website at datos na pinagbabatayan ng Via Fidei.",
+  "sources.lede":
+    "Lahat ng aklat, koleksiyon ng mga dokumento ng Simbahan, website at datos na pinagbabatayan ng Via Fidei, ayon sa alpabeto.",
   "sources.byLetter": "Mga pinagkunan ayon sa titik",
   "sources.allLetters": "Lahat",
   "sources.pageOf": "Pahina {page} ng {pages}",
@@ -315,14 +352,18 @@ const tl: Dict = {
   "sources.licence.cc0": "CC0 1.0, walang nakareserbang karapatan",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
   "sources.licence.odbl": "Open Database License (ODbL) 1.0",
-  "sources.licence.copyright-quoted": "Karapatan ng tagapaglathala; maiikling bahagi ang sinisipi nang may pagkilala",
-  "sources.licence.copyright-linked": "Karapatan ng tagapaglathala; naka-link lamang, hindi kinokopya",
+  "sources.licence.copyright-quoted":
+    "Karapatan ng tagapaglathala; maiikling bahagi ang sinisipi nang may pagkilala",
+  "sources.licence.copyright-linked":
+    "Karapatan ng tagapaglathala; naka-link lamang, hindi kinokopya",
   "sources.licence.facts": "Mga datos at sanggunian lamang",
   "sources.for.title": "Mga pinagkunan ng {title}",
-  "sources.for.lede": "Ang mga pinagkunan ng pahinang ito. Binubuksan ng bawat pangalan ang tala nito sa buong listahan.",
+  "sources.for.lede":
+    "Ang mga pinagkunan ng pahinang ito. Binubuksan ng bawat pangalan ang tala nito sa buong listahan.",
   "sources.for.back": "Bumalik sa {title}",
   "sources.role.quoted": "Tekstong sinipi mula sa pinagkunang ito.",
-  "sources.role.adapted": "Tekstong hinango mula sa pinagkunang ito, isinulat muli ng mga editor ng Via Fidei.",
+  "sources.role.adapted":
+    "Tekstong hinango mula sa pinagkunang ito, isinulat muli ng mga editor ng Via Fidei.",
   "sources.role.facts": "Mga datos at sanggunian.",
   "sources.role.location": "Datos ng lugar at address.",
   "sources.article": "Artikulo: {title}",
@@ -332,13 +373,16 @@ const tl: Dict = {
   "sources.link": "Mga Pinagkunan",
   "sources.linkLabel": "Mga pinagkunan ng {title}",
   "sources.osmData": "Datos ng mga simbahan",
-  "footer.copyrightNoted": "© {year} Via Fidei. Nakareserba ang lahat ng karapatan, maliban kung may ibang nakasaad.",
+  "footer.copyrightNoted":
+    "© {year} Via Fidei. Nakareserba ang lahat ng karapatan, maliban kung may ibang nakasaad.",
 };
 
 const vi: Dict = {
   "sources.title": "Nguồn tài liệu",
-  "sources.metaDescription": "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào.",
-  "sources.lede": "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào, theo thứ tự chữ cái.",
+  "sources.metaDescription":
+    "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào.",
+  "sources.lede":
+    "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào, theo thứ tự chữ cái.",
   "sources.byLetter": "Nguồn theo chữ cái",
   "sources.allLetters": "Tất cả",
   "sources.pageOf": "Trang {page} / {pages}",
@@ -351,11 +395,14 @@ const vi: Dict = {
   "sources.licence.cc0": "CC0 1.0, không giữ bản quyền",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
   "sources.licence.odbl": "Open Database License (ODbL) 1.0",
-  "sources.licence.copyright-quoted": "Bản quyền của nhà xuất bản; trích những đoạn ngắn có ghi nguồn",
-  "sources.licence.copyright-linked": "Bản quyền của nhà xuất bản; chỉ dẫn liên kết, không sao chép",
+  "sources.licence.copyright-quoted":
+    "Bản quyền của nhà xuất bản; trích những đoạn ngắn có ghi nguồn",
+  "sources.licence.copyright-linked":
+    "Bản quyền của nhà xuất bản; chỉ dẫn liên kết, không sao chép",
   "sources.licence.facts": "Chỉ dữ kiện và tham chiếu",
   "sources.for.title": "Nguồn của {title}",
-  "sources.for.lede": "Các nguồn mà trang này dựa vào. Mỗi tên mở mục của nó trong danh sách đầy đủ.",
+  "sources.for.lede":
+    "Các nguồn mà trang này dựa vào. Mỗi tên mở mục của nó trong danh sách đầy đủ.",
   "sources.for.back": "Trở về {title}",
   "sources.role.quoted": "Văn bản trích từ nguồn này.",
   "sources.role.adapted": "Văn bản phỏng theo nguồn này, được ban biên tập Via Fidei viết lại.",
@@ -374,7 +421,8 @@ const vi: Dict = {
 const ko: Dict = {
   "sources.title": "출처",
   "sources.metaDescription": "Via Fidei가 근거로 삼는 모든 책, 교회 문헌 모음, 웹사이트와 데이터.",
-  "sources.lede": "Via Fidei가 근거로 삼는 모든 책, 교회 문헌 모음, 웹사이트와 데이터를 가나다·알파벳 순으로 보여 드립니다.",
+  "sources.lede":
+    "Via Fidei가 근거로 삼는 모든 책, 교회 문헌 모음, 웹사이트와 데이터를 가나다·알파벳 순으로 보여 드립니다.",
   "sources.byLetter": "글자별 출처",
   "sources.allLetters": "전체",
   "sources.pageOf": "{pages}쪽 중 {page}쪽",
@@ -391,7 +439,8 @@ const ko: Dict = {
   "sources.licence.copyright-linked": "발행처 저작권; 링크만 제공하며 옮겨 싣지 않음",
   "sources.licence.facts": "사실과 참고 자료만",
   "sources.for.title": "{title}의 출처",
-  "sources.for.lede": "이 페이지가 근거로 삼는 출처입니다. 각 이름을 누르면 전체 목록의 해당 항목이 열립니다.",
+  "sources.for.lede":
+    "이 페이지가 근거로 삼는 출처입니다. 각 이름을 누르면 전체 목록의 해당 항목이 열립니다.",
   "sources.for.back": "{title}(으)로 돌아가기",
   "sources.role.quoted": "이 출처에서 인용한 글.",
   "sources.role.adapted": "이 출처를 바탕으로 Via Fidei 편집진이 다시 쓴 글.",

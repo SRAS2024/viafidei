@@ -59,13 +59,18 @@ export default async function ItemSourcesPage({ params }: Props) {
     const n = byLetter.get(l) ?? 0;
     byLetter.set(l, n + 1);
     const page = Math.floor(n / SOURCES_PER_PAGE) + 1;
-    position.set(s.key, `/sources?letter=${encodeURIComponent(l)}${page > 1 ? `&page=${page}` : ""}#src-${s.key}`);
+    position.set(
+      s.key,
+      `/sources?letter=${encodeURIComponent(l)}${page > 1 ? `&page=${page}` : ""}#src-${s.key}`,
+    );
   }
 
   return (
     <article className="vf-detail vf-sources">
       <header className="vf-detail-header">
-        <h1 className="vf-detail-title text-ink">{t("sources.for.title", { title: item.title })}</h1>
+        <h1 className="vf-detail-title text-ink">
+          {t("sources.for.title", { title: item.title })}
+        </h1>
         <p className="vf-lede">{t("sources.for.lede")}</p>
         <p>
           <Link href={itemPath}>{t("sources.for.back", { title: item.title })}</Link>
@@ -76,7 +81,10 @@ export default async function ItemSourcesPage({ params }: Props) {
         {uses.map((use) => {
           const licenceUrl = LICENCE_URLS[use.source.licence];
           return (
-            <li key={`${use.source.key}-${use.role}-${use.article?.url ?? ""}`} className="vf-source">
+            <li
+              key={`${use.source.key}-${use.role}-${use.article?.url ?? ""}`}
+              className="vf-source"
+            >
               <h2 className="vf-subhead">
                 <Link href={position.get(use.source.key) ?? "/sources"}>
                   <cite lang={use.source.titleLang ?? english}>{use.source.title}</cite>
@@ -85,7 +93,12 @@ export default async function ItemSourcesPage({ params }: Props) {
               <p>{t(`sources.role.${use.role}`)}</p>
               {use.article ? (
                 <p>
-                  <a href={use.article.url} target="_blank" rel="noopener noreferrer" lang={english}>
+                  <a
+                    href={use.article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    lang={english}
+                  >
                     {t("sources.article", { title: use.article.title })}
                     <span className="sr-only"> {t("common.opensInNewTab")}</span>
                   </a>
@@ -104,7 +117,12 @@ export default async function ItemSourcesPage({ params }: Props) {
                       .filter((p) => p !== use.article?.url)
                       .map((page) => (
                         <li key={page}>
-                          <a href={page} target="_blank" rel="noopener noreferrer" className="vf-break-anywhere">
+                          <a
+                            href={page}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="vf-break-anywhere"
+                          >
                             {page.replace(/^https?:\/\/(www\.)?/, "")}
                             <span className="sr-only"> {t("common.opensInNewTab")}</span>
                           </a>

@@ -66,27 +66,27 @@ export default async function ParishDetailPage({ params }: Props) {
   const { t } = await getTranslator();
   return (
     <>
-    <ParishCard
-      variant="detail"
-      name={shown!.title}
-      designation={text(payload, "designation")}
-      address={shownDetails.address}
-      postalCode={shownDetails.postalCode}
-      city={text(payload, "city")}
-      state={text(payload, "state")}
-      country={shown!.country}
-      countryCode={shown!.countryCode}
-      latitude={shownDetails.latitude}
-      longitude={shownDetails.longitude}
-      openStreetMapCredit={parishFromOpenStreetMap(payload)}
-      // Controls, not parish information: saving and sharing stay available.
-      action={
-        <>
-          <ShareButton title={shown!.title} />
-          <SaveContentButton contentType="PARISH" slug={slug} contentId={item.id} />
-        </>
-      }
-    />
+      <ParishCard
+        variant="detail"
+        name={shown!.title}
+        designation={text(payload, "designation")}
+        address={shownDetails.address}
+        postalCode={shownDetails.postalCode}
+        city={text(payload, "city")}
+        state={text(payload, "state")}
+        country={shown!.country}
+        countryCode={shown!.countryCode}
+        latitude={shownDetails.latitude}
+        longitude={shownDetails.longitude}
+        openStreetMapCredit={parishFromOpenStreetMap(payload)}
+        // Controls, not parish information: saving and sharing stay available.
+        action={
+          <>
+            <ShareButton title={shown!.title} />
+            <SaveContentButton contentType="PARISH" slug={slug} contentId={item.id} />
+          </>
+        }
+      />
       {/* The licence notice OpenStreetMap's data needs where it is shown, and this
           church's own sources one link away. */}
       <OpenStreetMapNotice t={t} />

@@ -52,7 +52,8 @@ export function buildSourceList(urls: readonly string[]): Source[] {
     if (source && !byKey.has(source.key)) byKey.set(source.key, source);
   }
   return [...byKey.values()].sort(
-    (a, b) => sortForm(a.title).localeCompare(sortForm(b.title), "en") || a.key.localeCompare(b.key),
+    (a, b) =>
+      sortForm(a.title).localeCompare(sortForm(b.title), "en") || a.key.localeCompare(b.key),
   );
 }
 
@@ -76,7 +77,11 @@ export interface SourcePage {
   items: Source[];
 }
 
-export function pageOfSources(all: readonly Source[], letter: string | null, page: number): SourcePage {
+export function pageOfSources(
+  all: readonly Source[],
+  letter: string | null,
+  page: number,
+): SourcePage {
   const counts = new Map<string, number>();
   for (const s of all) counts.set(letterOf(s.title), (counts.get(letterOf(s.title)) ?? 0) + 1);
   const filtered = letter ? all.filter((s) => letterOf(s.title) === letter) : all;
@@ -93,7 +98,10 @@ export function pageOfSources(all: readonly Source[], letter: string | null, pag
 }
 
 /** "?letter=r&page=2" values, read safely. */
-export function parseSourceQuery(letter: unknown, page: unknown): { letter: string | null; page: number } {
+export function parseSourceQuery(
+  letter: unknown,
+  page: unknown,
+): { letter: string | null; page: number } {
   const l = typeof letter === "string" ? letter.trim().toUpperCase() : "";
   const p = typeof page === "string" ? Number.parseInt(page, 10) : NaN;
   return {
