@@ -197,6 +197,19 @@ test("an existing member meets the Agreement once at sign-in, then goes on", asy
   await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile%2Fjournal/);
   await page.goto("/profile/settings");
   await expect(page).toHaveURL(/\/profile\/settings$/);
+  // Saving a favorite from a content page waits too: the button opens the screen, then
+  // comes back to this page (sections 29 and 36: nothing is kept before the consent).
+  const saint = await page.request.get("/saints");
+  const saintPath = /href="(\/saints\/[a-z0-9-]+)"/.exec(await saint.text())?.[1];
+  expect(saintPath, "a published saint in the test database").toBeTruthy();
+  await page.goto(saintPath!);
+  await Promise.all([
+    page.waitForURL(
+      (url) => url.pathname === "/agreement/accept" && url.searchParams.get("next") === saintPath,
+    ),
+    page.getByRole("button", { name: "Favorite" }).first().click(),
+  ]);
+  await expect(page.getByRole("heading", { level: 1, name: "Via Fidei Agreement" })).toBeVisible();
   await page.goto("/agreement/accept?next=/profile/favorites");
 
   const agree = page.getByRole("checkbox", { name: /I agree to the Via Fidei Agreement/ });
