@@ -70,8 +70,8 @@ test.describe("Give", () => {
       - paragraph:
         - text: Card processing fees are automatically added to your gift so Via Fidei receives the full amount.
         - button "Remove"
-      - checkbox "Add $1.06 so Via Fidei receives your full $25.00" [checked]
-      - paragraph: "Total: $26.06"
+      - checkbox "Add $1.13 so Via Fidei receives your full $25.00" [checked]
+      - paragraph: "Total: $26.13"
       - text: Email for your receipt (optional)
       - textbox "Email for your receipt (optional)"
       - paragraph: Stripe sends the receipt to this address. Via Fidei does not keep it.
@@ -79,7 +79,7 @@ test.describe("Give", () => {
         - heading "Or pay by card" [level=2]
         - text: Card number
         - textbox "Card number"
-      - button "Give $26.06"
+      - button "Give $26.13"
       - status
       - paragraph: Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible. Payments are processed securely by Stripe. Via Fidei never sees your card number.
     `);
@@ -91,20 +91,20 @@ test.describe("Give", () => {
     await openGive(page);
     const total = page.locator(".vf-give-total");
     await expect(total).toHaveAttribute("aria-live", "polite");
-    await page.getByRole("checkbox", { name: /Add \$1\.06/ }).uncheck();
+    await page.getByRole("checkbox", { name: /Add \$1\.13/ }).uncheck();
     await expect(total).toHaveText("Total: $25.00");
     await expect(page.getByRole("button", { name: "Give $25.00" })).toBeVisible();
     await page.getByRole("radio", { name: "$10.00" }).check();
     await expect(
-      page.getByRole("checkbox", { name: "Add $0.61 so Via Fidei receives your full $10.00" }),
+      page.getByRole("checkbox", { name: "Add $0.68 so Via Fidei receives your full $10.00" }),
     ).not.toBeChecked();
-    await page.getByRole("checkbox", { name: /Add \$0\.61/ }).check();
-    await expect(total).toHaveText("Total: $10.61");
+    await page.getByRole("checkbox", { name: /Add \$0\.68/ }).check();
+    await expect(total).toHaveText("Total: $10.68");
     const updates = await page.evaluate(
       () => (window as unknown as { __stripe: { updates: number[] } }).__stripe.updates,
     );
     expect(updates).toContain(2500);
-    expect(updates[updates.length - 1]).toBe(1061);
+    expect(updates[updates.length - 1]).toBe(1068);
   });
 
   test("the notice's Remove button takes the fee off and hands the focus to the fee line", async ({
@@ -117,7 +117,7 @@ test.describe("Give", () => {
     );
     await remove.click();
     const fee = page.getByRole("checkbox", {
-      name: "Add $1.06 so Via Fidei receives your full $25.00",
+      name: "Add $1.13 so Via Fidei receives your full $25.00",
     });
     await expect(fee).not.toBeChecked();
     await expect(fee).toBeFocused();
@@ -125,7 +125,7 @@ test.describe("Give", () => {
     await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
     await fee.check();
     await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
-    await expect(page.locator(".vf-give-total")).toHaveText("Total: $26.06");
+    await expect(page.locator(".vf-give-total")).toHaveText("Total: $26.13");
   });
 
   test("while a typed amount is unfinished the fee line names no amount", async ({ page }) => {
@@ -136,7 +136,7 @@ test.describe("Give", () => {
     ).toBeChecked();
     await page.getByLabel("Other amount, in US dollars").fill("10");
     await expect(
-      page.getByRole("checkbox", { name: "Add $0.61 so Via Fidei receives your full $10.00" }),
+      page.getByRole("checkbox", { name: "Add $0.68 so Via Fidei receives your full $10.00" }),
     ).toBeChecked();
     await page.getByLabel("Other amount, in US dollars").fill("10.");
     await expect(
@@ -178,7 +178,7 @@ test.describe("Give", () => {
     });
     await openGive(page);
     await page.getByLabel("Email for your receipt (optional)").fill("emma@example.com");
-    await page.getByRole("button", { name: "Give $26.06" }).click();
+    await page.getByRole("button", { name: "Give $26.13" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(
       "Your payment did not go through. Please check your details or use another card.",
       { timeout: 15_000 },
@@ -210,7 +210,7 @@ test.describe("Give", () => {
       }),
     );
     await openGive(page);
-    await page.getByRole("button", { name: "Give $26.06" }).click();
+    await page.getByRole("button", { name: "Give $26.13" }).click();
     await page.waitForURL(/\/give\/thank-you\?gift=00000000-0000-4000-8000-000000000000/, {
       timeout: 15_000,
     });

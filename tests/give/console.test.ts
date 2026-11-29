@@ -117,15 +117,15 @@ describe("the list", () => {
           id: `d${i}`,
           status: i === 4 ? "failed" : "succeeded",
           giftCents: 1000,
-          feeCents: 61,
-          totalCents: 1061,
+          feeCents: 68,
+          totalCents: 1068,
           coverFee: true,
           locale: "en",
           ipHash: "i",
           networkHash: "n",
           deviceHash: "d",
           stripeFeeCents: 61,
-          netCents: 1000,
+          netCents: 1007,
           createdAt: new Date(Date.UTC(2026, 10, 20 + i)),
         },
       });
@@ -139,9 +139,9 @@ describe("the list", () => {
       attempts: 5,
       succeeded: 4,
       giftCents: 4000,
-      feeCents: 244,
-      totalCents: 4244,
-      netCents: 4000,
+      feeCents: 272,
+      totalCents: 4272,
+      netCents: 4028,
     });
     const second = await listDonations(
       { from: null, to: null, cursor: decodeCursor(first.nextCursor!), limit: 2, status: null },
@@ -168,8 +168,8 @@ describe("a refund", () => {
         status: "succeeded",
         stripePaymentIntentId: "pi_g1",
         giftCents: 1000,
-        feeCents: 61,
-        totalCents: 1061,
+        feeCents: 68,
+        totalCents: 1068,
         coverFee: true,
         locale: "en",
         ipHash: "i",
@@ -273,9 +273,9 @@ describe("a refund", () => {
       deps,
     );
     expect(rest.status).toBe(201);
-    expect(stripe.calls[1]!.params.get("amount")).toBe("561");
+    expect(stripe.calls[1]!.params.get("amount")).toBe("568");
     expect(stripe.calls[1]!.params.get("reason")).toBe("fraudulent");
-    expect(db.donation.rows[0]).toMatchObject({ refundedCents: 1061 });
+    expect(db.donation.rows[0]).toMatchObject({ refundedCents: 1068 });
     if (rest.status === 201) expect(rest.body.donation.refundStatus).toBe("full");
     const none = await refundDonation(
       { v: 1, donationId: "g1", requestKey: "refund-0004", amountCents: null, reason: "duplicate" },

@@ -17,13 +17,15 @@ export const QUICK_GIFTS_CENTS = [1_000, 2_500, 5_000, 10_000] as const;
 export const DEFAULT_GIFT_CENTS = 2_500;
 
 /**
- * Stripe's standard US card price (domestic cards, Apple Pay and Google Pay alike):
- * 2.9% + 30 cents. The card-fee line is worked at this rate: a wallet sheet does not
- * reveal the card's country before the total is set, so a card from abroad (Stripe's
- * extra 1.5%) leaves Via Fidei a little under the gift. Radar's $0.07 per screened
- * transaction is billed by Stripe apart from the charge and is not in this line.
+ * Every fee Stripe takes for a gift (owner, 2026-11-28: "All fees should be included in a
+ * given donation"): the standard US card price (domestic cards, Apple Pay and Google Pay
+ * alike), 2.9% + 30 cents, plus Radar for Fraud Teams' 7 cents per screened transaction
+ * (the Via Fidei account runs Radar Plus). The card-fee line is worked at this rate, so a
+ * gift with the line on leaves Via Fidei the whole gift after both. A wallet sheet does not
+ * reveal the card's country before the total is set, so a card from abroad (Stripe's extra
+ * 1.5%) leaves Via Fidei a little under the gift.
  */
-export const CARD_FEE = { rateThousandths: 29, fixedCents: 30 } as const;
+export const CARD_FEE = { rateThousandths: 29, fixedCents: 30, radarCents: 7 } as const;
 
 /** What every gift's PaymentIntent carries in its metadata. */
 export const GIFT_PRODUCT = "viafidei";

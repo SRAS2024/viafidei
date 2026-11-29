@@ -1,9 +1,9 @@
 import { CARD_FEE, MAX_GIFT_CENTS, MIN_GIFT_CENTS } from "./config";
 
 /**
- * What a gift costs the donor. With the card-fee line on ("Add $0.61 so Via Fidei
- * receives your full $10.00") the charge is the smallest amount whose expected Stripe fee,
- * at the standard card price, still leaves the whole gift: never a cent more than needed.
+ * What a gift costs the donor. With the card-fee line on ("Add $0.68 so Via Fidei
+ * receives your full $10.00") the charge is the smallest amount whose expected Stripe fees,
+ * the standard card price plus Radar's screening, still leave the whole gift: never a cent more than needed.
  * With it off, the charge is the gift and Stripe's fee comes out of it. Pure, and the
  * same code runs on the page and on the server, so the line the donor reads is the
  * amount the server charges. (Ported from Help's tested donations quote, 2026-11-28.)
@@ -27,9 +27,16 @@ export function isGiftAmount(cents: unknown): cents is number {
   );
 }
 
-/** Stripe's expected fee on a charge: 2.9% rounded half up to the cent, plus 30 cents. */
+/**
+ * Stripe's expected fees on a charge: 2.9% rounded half up to the cent, plus 30 cents,
+ * plus Radar's 7 cents for screening it.
+ */
 export function expectedCardFeeCents(totalCents: number): number {
-  return Math.floor((totalCents * CARD_FEE.rateThousandths + 500) / 1000) + CARD_FEE.fixedCents;
+  return (
+    Math.floor((totalCents * CARD_FEE.rateThousandths + 500) / 1000) +
+    CARD_FEE.fixedCents +
+    CARD_FEE.radarCents
+  );
 }
 
 /** The fee that, added to the gift, leaves the whole gift after Stripe's expected fee. */

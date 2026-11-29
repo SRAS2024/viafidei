@@ -1,4 +1,4 @@
-// Copied into Help (web/src/lib/email/viafidei/layout.ts, at 4d9797d6, plus one rendered block); change both together.
+// Copied into the Averentium Console (src/lib/email/viafidei/layout.ts in github.com/SRAS2024/averentium, plus one rendered block); change both together.
 
 /**
  * The one design every Via Fidei email shares: the site's paper and ink, the

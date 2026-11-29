@@ -12,8 +12,8 @@ function base(id: string, extra: Record<string, unknown> = {}) {
   return {
     id,
     giftCents: 1000,
-    feeCents: 61,
-    totalCents: 1061,
+    feeCents: 68,
+    totalCents: 1068,
     coverFee: true,
     locale: "en",
     ipHash: "i",
@@ -65,7 +65,7 @@ describe("reconciling gifts", () => {
                 status: "succeeded",
                 payment_intent: "pi_paid",
                 disputed: false,
-                balance_transaction: { fee: 61, net: 1000 },
+                balance_transaction: { fee: 61, net: 1007 },
               },
               {
                 id: "ch_fail",
@@ -100,7 +100,7 @@ describe("reconciling gifts", () => {
           status: 200,
           body: {
             data: [
-              { id: "dp_1", payment_intent: "pi_paid", amount: 1061, status: "needs_response" },
+              { id: "dp_1", payment_intent: "pi_paid", amount: 1068, status: "needs_response" },
             ],
             has_more: false,
           },
@@ -119,11 +119,11 @@ describe("reconciling gifts", () => {
     expect(byId.open1).toMatchObject({ status: "succeeded", stripeChargeId: "ch_open" });
     expect(byId.paid1).toMatchObject({
       stripeFeeCents: 61,
-      netCents: 1000,
+      netCents: 1007,
       refundedCents: 300,
       disputed: true,
       disputeStatus: "needs_response",
-      disputedCents: 1061,
+      disputedCents: 1068,
     });
     // Never made at Stripe: closed after half an hour.
     expect(byId.lost1).toMatchObject({ status: "canceled" });

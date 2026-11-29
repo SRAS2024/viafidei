@@ -83,7 +83,7 @@ describe("starting a gift", () => {
     expect(result.outcome).toBe("succeeded");
     const create = stripe.calls.find((c) => c.path === "/v1/payment_intents")!;
     const p = create.params;
-    expect(p.get("amount")).toBe("1061");
+    expect(p.get("amount")).toBe("1068");
     expect(p.get("currency")).toBe("usd");
     expect(p.get("confirm")).toBe("true");
     expect(p.get("payment_method")).toBe("pm_stub12345678");
@@ -101,7 +101,7 @@ describe("starting a gift", () => {
     expect(p.get("metadata[product]")).toBe("viafidei");
     expect(p.get("metadata[kind]")).toBe("donation");
     expect(p.get("metadata[giftCents]")).toBe("1000");
-    expect(p.get("metadata[feeCents]")).toBe("61");
+    expect(p.get("metadata[feeCents]")).toBe("68");
     expect(p.get("metadata[coverFee]")).toBe("true");
     expect(p.get("metadata[locale]")).toBe("en");
     expect(create.headers["idempotency-key"]).toMatch(/^viafidei-give:/);
@@ -111,8 +111,8 @@ describe("starting a gift", () => {
     expect(row).toMatchObject({
       status: "succeeded",
       giftCents: 1000,
-      feeCents: 61,
-      totalCents: 1061,
+      feeCents: 68,
+      totalCents: 1068,
       stripePaymentIntentId: "pi_stub1",
       stripeChargeId: "ch_stub1",
       method: "apple_pay",
@@ -507,8 +507,8 @@ describe("the thank-you page's check", () => {
         status: "requires_action",
         stripePaymentIntentId: "pi_t",
         giftCents: 1000,
-        feeCents: 61,
-        totalCents: 1061,
+        feeCents: 68,
+        totalCents: 1068,
         coverFee: true,
         locale: "en",
         ipHash: "i",
@@ -531,7 +531,7 @@ describe("the thank-you page's check", () => {
       fetchImpl: stripe.fetchImpl,
       now: () => NOW,
     });
-    expect(gift).toEqual({ status: "succeeded", giftCents: 1000, totalCents: 1061 });
+    expect(gift).toEqual({ status: "succeeded", giftCents: 1000, totalCents: 1068 });
     expect(stripe.calls[0]!.path).toBe("/v1/payment_intents/pi_t");
     expect(db.donation.rows[0]).toMatchObject({ status: "succeeded", stripeChargeId: "ch_t" });
   });
@@ -573,8 +573,8 @@ describe("the thank-you page's check", () => {
   const giftRow = (id: string, extra: Record<string, unknown>) => ({
     id,
     giftCents: 1000,
-    feeCents: 61,
-    totalCents: 1061,
+    feeCents: 68,
+    totalCents: 1068,
     coverFee: true,
     locale: "en",
     ipHash: "i",

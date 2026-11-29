@@ -9,30 +9,31 @@ import {
   refundSplit,
 } from "@/lib/give/fee";
 
-// The card-fee line ("Add $0.61 so Via Fidei receives your full $10.00") at Stripe's
-// standard card price, 2.9% + 30 cents, to the cent.
+// The card-fee line ("Add $0.68 so Via Fidei receives your full $10.00") at every fee
+// Stripe takes for a gift: the standard card price, 2.9% + 30 cents, plus Radar's 7 cents
+// per screened transaction (owner: "All fees should be included"), to the cent.
 
 describe("the card fee", () => {
-  it("is 2.9% rounded half up, plus 30 cents", () => {
-    expect(expectedCardFeeCents(1000)).toBe(59); // 29.0 + 30
-    expect(expectedCardFeeCents(1061)).toBe(61); // 30.769 -> 31, + 30
-    expect(expectedCardFeeCents(100)).toBe(33); // 2.9 -> 3, + 30
-    expect(expectedCardFeeCents(50)).toBe(31); // 1.45 -> 1, + 30
-    expect(expectedCardFeeCents(1724)).toBe(80); // 49.996 -> 50, + 30
+  it("is 2.9% rounded half up, plus 30 cents, plus Radar's 7 cents", () => {
+    expect(expectedCardFeeCents(1000)).toBe(66); // 29.0 + 30 + 7
+    expect(expectedCardFeeCents(1068)).toBe(68); // 30.972 -> 31, + 30 + 7
+    expect(expectedCardFeeCents(100)).toBe(40); // 2.9 -> 3, + 30 + 7
+    expect(expectedCardFeeCents(50)).toBe(38); // 1.45 -> 1, + 30 + 7
+    expect(expectedCardFeeCents(1724)).toBe(87); // 49.996 -> 50, + 30 + 7
   });
 
   it.each([
-    [100, 34],
-    [500, 46],
-    [1000, 61],
-    [2000, 91],
-    [2500, 106],
-    [5000, 180],
-    [10000, 330],
-    [25000, 778],
-    [100000, 3017],
-    [1000000, 29897],
-    [1234, 68],
+    [100, 41],
+    [500, 53],
+    [1000, 68],
+    [2000, 98],
+    [2500, 113],
+    [5000, 187],
+    [10000, 337],
+    [25000, 785],
+    [100000, 3025],
+    [1000000, 29904],
+    [1234, 75],
   ])("a gift of %i cents takes %i cents to cover", (gift, fee) => {
     expect(coveringFeeCents(gift)).toBe(fee);
   });
@@ -54,8 +55,8 @@ describe("the card fee", () => {
   it("quotes the gift with the line on and off", () => {
     expect(quoteGift(1000, true)).toEqual({
       giftCents: 1000,
-      feeCents: 61,
-      totalCents: 1061,
+      feeCents: 68,
+      totalCents: 1068,
       coverFee: true,
     });
     expect(quoteGift(1000, false)).toEqual({
@@ -64,7 +65,7 @@ describe("the card fee", () => {
       totalCents: 1000,
       coverFee: false,
     });
-    expect(quoteGift(100, true).totalCents).toBe(134);
+    expect(quoteGift(100, true).totalCents).toBe(141);
   });
 
   it("keeps gifts between US$1 and US$10,000", () => {
@@ -106,21 +107,21 @@ describe("a typed amount", () => {
 });
 
 describe("refunds", () => {
-  const donation = { giftCents: 1000, feeCents: 61, totalCents: 1061 };
+  const donation = { giftCents: 1000, feeCents: 68, totalCents: 1068 };
 
   it("comes off the fee and the gift in proportion, adding up exactly", () => {
-    expect(refundSplit(donation, 0, 1061)).toEqual({ giftCents: 1000, feeCents: 61 });
+    expect(refundSplit(donation, 0, 1068)).toEqual({ giftCents: 1000, feeCents: 68 });
     const first = refundSplit(donation, 0, 500);
-    const second = refundSplit(donation, 500, 561);
+    const second = refundSplit(donation, 500, 568);
     expect(first.giftCents + second.giftCents).toBe(1000);
-    expect(first.feeCents + second.feeCents).toBe(61);
+    expect(first.feeCents + second.feeCents).toBe(68);
   });
 });
 
 describe("money in the reader's language", () => {
   it("writes US dollars", () => {
-    expect(formatUsd(1061, "en")).toBe("$10.61");
+    expect(formatUsd(1068, "en")).toBe("$10.68");
     expect(formatUsd(1000000, "en")).toBe("$10,000.00");
-    expect(formatUsd(1061, "fr")).toMatch(/10,61/);
+    expect(formatUsd(1068, "fr")).toMatch(/10,68/);
   });
 });

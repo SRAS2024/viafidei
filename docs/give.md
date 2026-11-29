@@ -16,13 +16,15 @@ any donation"). Help is not involved, and Averentium LLC's own Stripe account
   notice; it unchecks the fee and moves the focus to the fee line, and the new total is announced).
   The fee stays removable: a mandatory card fee would be a surcharge (not allowed on debit cards or
   in several states).
-- The card-fee line is a checkbox that starts checked: "Add $1.06 so Via Fidei receives your full
+- The card-fee line is a checkbox that starts checked: "Add $1.13 so Via Fidei receives your full
   $25.00" ("Add the card fee so Via Fidei receives your full gift" while a typed amount is
-  unfinished, so it never names an amount the donor did not choose). Worked at Stripe's standard US card price, 2.9% + 30¢ (`src/lib/give/fee.ts`): the
-  smallest total that leaves the whole gift. The total is a polite live region; the wallet sheet is
-  always given the total on the page (`elements.update({ amount })`), so the choice is made before
-  any sheet opens. Radar's $0.07 per screened transaction is billed by Stripe apart from the
-  charge and is not in the line (owner's call whether to add it: `CARD_FEE` in config.ts).
+  unfinished, so it never names an amount the donor did not choose). It covers every fee Stripe
+  takes for a gift (owner, 2026-11-28: "All fees should be included in a given donation"): the
+  standard US card price, 2.9% + 30¢, plus Radar for Fraud Teams' 7¢ per screened transaction
+  (`CARD_FEE` in `src/lib/give/config.ts`, worked in `src/lib/give/fee.ts`): the smallest total
+  that leaves the whole gift after both ($1 → $1.41, $10 → $10.68, $25 → $26.13, $100 → $103.37).
+  The total is a polite live region; the wallet sheet is always given the total on the page
+  (`elements.update({ amount })`), so the choice is made before any sheet opens.
 - Stripe Express Checkout Element (Apple Pay button type `support`, Google Pay `plain`; Link,
   PayPal, Amazon Pay, Klarna off) above the Payment Element for cards (wallets off there). Both in
   deferred mode, `paymentMethodTypes: ['card']`, `paymentMethodCreation: 'manual'`.
@@ -157,7 +159,9 @@ totalCents, refundedCents, stripeFeeCents, netCents, disputedCents, flagged}` (s
   gifts; `attempts` counts every row).
 - `stripeFeeCents` / `netCents` are Stripe's balance-transaction fee and net for the charge. They
   do **not** include Radar for Fraud Teams ($0.07 per screened attempt, declined ones too), which
-  Stripe bills apart from the charge; the console should say so beside "Net".
+  Stripe bills apart from the charge; the console should say so beside "Net". (The covered fee
+  on the page does include Radar's 7¢ for the gift's own charge, so a gift with the line on
+  shows a net 7¢ above the gift.)
 
 `POST /api/averentium/donations/<id>/refund` body ≤ 2 KB, strict:
 `{v:1, donationId:"<id, same as the path>", requestKey:"[A-Za-z0-9_.:-]{8,100}", amountCents?: int ≥1
