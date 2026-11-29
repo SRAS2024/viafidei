@@ -92,7 +92,8 @@ describe("the Agreement's translations", () => {
 
   it.each(translations)("%s: keeps the names that are not translated", (locale) => {
     const { body, title } = agreementTextFor(locale)!;
-    expect(title).toContain("Via Fidei");
+    // German joins the name into a compound ("Via-Fidei-Vereinbarung"); the name itself is unchanged.
+    expect(title).toMatch(/Via[ -]Fidei/);
     for (const name of [
       "AVERENTIUM LLC",
       "Averentium",
