@@ -141,27 +141,6 @@
       "officialId": "us-diocese-gaylord:21"
     },
     {
-      "id": "cmvwozyo0ajq8irm6z95kkhch",
-      "slug": "saint-paul-catholic-church-onaway",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "3856 Oak St.",
-        "postalCode": "49765"
-      },
-      "set": {
-        "address": "3856 Oak St.",
-        "postalCode": "49765",
-        "diocese": "Diocese of Gaylord",
-        "phone": "(989) 500-6053",
-        "website": "http://www.stpaul-onaway.com/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "3856 oak st 49765 mi",
-      "subtitle": "Parish · Onaway, MI, United States · Diocese of Gaylord",
-      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
-      "officialId": "us-diocese-gaylord:25"
-    },
-    {
       "id": "cmvwmuy011y7birm6sz57q7af",
       "slug": "saint-catherine-church-ossineke",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -476,48 +455,6 @@
       "officialId": "us-diocese-gaylord:67"
     },
     {
-      "id": "cmvwpu0xsdvzeirm6w50xj2b8",
-      "slug": "saint-philip-neri-church-empire",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "11411 S Lacore Rd,",
-        "postalCode": "49630"
-      },
-      "set": {
-        "address": "11411 S Lacore Rd,",
-        "postalCode": "49630",
-        "diocese": "Diocese of Gaylord",
-        "phone": "(231) 326-5255",
-        "website": "http://www.stphilipneriempire.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "11411 lacore rd s 49630 mi",
-      "subtitle": "Parish · Empire, MI, United States · Diocese of Gaylord",
-      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
-      "officialId": "us-diocese-gaylord:68"
-    },
-    {
-      "id": "cmvwonadz9456irm6lhicepvs",
-      "slug": "saint-mary-of-hannah-catholic-church-kingsley",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "6955 Hannah Road",
-        "postalCode": "49649"
-      },
-      "set": {
-        "address": "6955 Hannah Road",
-        "postalCode": "49649",
-        "diocese": "Diocese of Gaylord",
-        "phone": "(231) 263-5640",
-        "website": "http://www.stmaryhannah.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "6955 hannah rd 49649 mi",
-      "subtitle": "Parish · Kingsley, MI, United States · Diocese of Gaylord",
-      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
-      "officialId": "us-diocese-gaylord:72"
-    },
-    {
       "id": "cmvwpkb2uct2sirm6v3cq3sqd",
       "slug": "christ-the-king-catholic-church-acme",
       "signals": ["name", "website", "phone", "place"],
@@ -579,27 +516,6 @@
       "subtitle": "Parish · Grawn, Michigan, United States · Diocese of Gaylord",
       "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
       "officialId": "us-diocese-gaylord:76"
-    },
-    {
-      "id": "cmvwmhzj50hrwirm6kictg6vq",
-      "slug": "immaculate-conception-catholic-church-traverse-city",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "308 N. Cedar St.",
-        "postalCode": "49684"
-      },
-      "set": {
-        "address": "308 N. Cedar St.",
-        "postalCode": "49684",
-        "diocese": "Diocese of Gaylord",
-        "phone": "(231) 946-4211",
-        "website": "http://www.immaculatetc.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "308 cedar n st 49684 mi",
-      "subtitle": "Parish · Traverse City, MI, United States · Diocese of Gaylord",
-      "sourceUrl": "https://www.dioceseofgaylord.org/find-a-parish/",
-      "officialId": "us-diocese-gaylord:78"
     },
     {
       "id": "cmvwme6k802k1irm6x3g9mhyw",

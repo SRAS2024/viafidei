@@ -147,28 +147,6 @@
       "officialId": "us-archdiocese-hartford:17"
     },
     {
-      "id": "cmvwpspctdqwtirm6o766ex7z",
-      "slug": "saint-cyril-and-saint-methodius-church-hartford",
-      "signals": ["name", "town", "phone", "place"],
-      "expect": {
-        "address": "63 Popieluszko Court",
-        "postalCode": "06106"
-      },
-      "set": {
-        "address": "55 Charter Oak Ave.",
-        "postalCode": "06106",
-        "diocese": "Archdiocese of Hartford",
-        "phone": "(860) 522-9157",
-        "email": "sscyrilandmethodius@aohct.org",
-        "website": "http://www.sscyrilmethodiushartford.org/en/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "55 ave charter oak 06106 ct",
-      "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
-      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
-      "officialId": "us-archdiocese-hartford:22"
-    },
-    {
       "id": "cmvwoy1ilabxkirm67xql06ea",
       "slug": "st-ann-s-church-avon",
       "signals": ["name", "town", "place"],

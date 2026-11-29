@@ -72,9 +72,6 @@ import {
   type OfficialParishRecord,
 } from "../../src/lib/parish-verification/match";
 
-/** Directories that list parish offices (rectories) rather than churches. */
-const OFFICE_DIRECTORIES = new Set(["us-archdiocese-washington"]);
-
 const SOURCE_NOTES_BY_KEY: Record<string, string> = {
   "us-diocese-st-augustine":
     "robots.txt allows all user agents but named AI crawlers; Content-Signal search=yes, ai-train=no, use=reference. Used to check listed facts only, by script, 1 request per 2 s.",
@@ -418,7 +415,7 @@ async function main() {
     // Only a street with a house number (never a PO box or a name), and never a different
     // street than the numbered one we hold: directories often list the parish office.
     const ours = typeof v.row.payload.address === "string" ? v.row.payload.address : null;
-    if (!mayReplaceStreet(ours, o.street, { officeDirectory: OFFICE_DIRECTORIES.has(sourceKey) })) {
+    if (!mayReplaceStreet(ours, o.street)) {
       skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }

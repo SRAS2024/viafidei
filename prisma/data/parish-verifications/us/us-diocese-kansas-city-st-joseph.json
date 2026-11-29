@@ -110,25 +110,6 @@
       "officialId": "us-diocese-kansas-city-st-joseph:490"
     },
     {
-      "id": "cmvwp9fytblipirm6rtdoc2pv",
-      "slug": "saint-james-catholic-church-saint-joseph",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "5814 King Hill Avenue",
-        "postalCode": "64504"
-      },
-      "set": {
-        "address": "5815 Pryor Ave",
-        "postalCode": "64504",
-        "diocese": "Diocese of Kansas City–St. Joseph"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "5815 ave pryor 64504 mo",
-      "subtitle": "Parish · Saint Joseph, MO, United States · Diocese of Kansas City–St. Joseph",
-      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
-      "officialId": "us-diocese-kansas-city-st-joseph:492"
-    },
-    {
       "id": "cmvwp8yc8bjpyirm6f9mtu218",
       "slug": "saint-francis-xavier-catholic-church-saint-joseph",
       "signals": ["name", "place"],
@@ -528,25 +509,6 @@
       "officialId": "us-diocese-kansas-city-st-joseph:560"
     },
     {
-      "id": "cmvwp08xrakvcirm6icznozmb",
-      "slug": "saint-james-church-kansas-city",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "3901 Troost Avenue",
-        "postalCode": "64110"
-      },
-      "set": {
-        "address": "3909 Harrison St",
-        "postalCode": "64110",
-        "diocese": "Diocese of Kansas City–St. Joseph"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "3909 harrison st 64110 mo",
-      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
-      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
-      "officialId": "us-diocese-kansas-city-st-joseph:562"
-    },
-    {
       "id": "cmvwmhnss0ggcirm6q3g17vdb",
       "slug": "saint-gabriel-the-archangel-catholic-church-kansas-city",
       "signals": ["name", "town", "place"],
@@ -716,25 +678,6 @@
       "subtitle": "Oratory · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
       "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
       "officialId": "us-diocese-kansas-city-st-joseph:592"
-    },
-    {
-      "id": "cmvwotuzc9v23irm6hup479b9",
-      "slug": "holy-rosary-catholic-church-kansas-city",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "531 Campbell Street",
-        "postalCode": "64106"
-      },
-      "set": {
-        "address": "911 E Missouri Ave",
-        "postalCode": "64106",
-        "diocese": "Diocese of Kansas City–St. Joseph"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "911 ave e missouri 64106 mo",
-      "subtitle": "Parish · Kansas City, MO, United States · Diocese of Kansas City–St. Joseph",
-      "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
-      "officialId": "us-diocese-kansas-city-st-joseph:594"
     },
     {
       "id": "cmvwnh0024fgcirm648ud016w",

@@ -15,27 +15,6 @@
   },
   "rows": [
     {
-      "id": "cmvwpaf0xbpbvirm6jd376pen",
-      "slug": "cathedral-of-saint-peter-wilmington",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "500 North West Street at West 6th Street",
-        "postalCode": "19801"
-      },
-      "set": {
-        "address": "6th and West Streets",
-        "postalCode": "19801",
-        "diocese": "Diocese of Wilmington",
-        "phone": "(302) 652-0743",
-        "website": "http://www.downtowncatholic.com/the-cathedral-of-saint-peter.html"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "6th and streets w 19801 de",
-      "subtitle": "Cathedral · Wilmington, DE, United States · Diocese of Wilmington",
-      "sourceUrl": "https://www.cdow.org/find-a-parish/",
-      "officialId": "us-diocese-wilmington:183"
-    },
-    {
       "id": "cmvwp5d9zb5ajirm6exudjaan",
       "slug": "corpus-christi-church-elsmere",
       "signals": ["name", "phone", "place"],
@@ -517,27 +496,6 @@
       "subtitle": "Parish · Lewes, DE, United States · Diocese of Wilmington",
       "sourceUrl": "https://www.cdow.org/find-a-parish/",
       "officialId": "us-diocese-wilmington:143"
-    },
-    {
-      "id": "cmvwpgi2ycdp1irm6o17crbwm",
-      "slug": "saint-luke-catholic-church-ocean-city",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "9903 Coastal Highway",
-        "postalCode": "21842"
-      },
-      "set": {
-        "address": "100th & Coastal Hwy.",
-        "postalCode": "21842",
-        "diocese": "Diocese of Wilmington",
-        "phone": "(410) 250-0300",
-        "website": "https://www.stlukeoc.com/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "100th and coastal hwy 21842 md",
-      "subtitle": "Parish · Ocean City, MD, United States · Diocese of Wilmington",
-      "sourceUrl": "https://www.cdow.org/find-a-parish/",
-      "officialId": "us-diocese-wilmington:180"
     },
     {
       "id": "cmvwpqic3di33irm6ex5g63gc",

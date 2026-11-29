@@ -29,21 +29,28 @@ describe("isAggregatorSite", () => {
 });
 
 describe("street rules", () => {
-  it("knows a street from a name or a post-office box, and guards office directories", async () => {
-    const { isStreetAddress, mayReplaceStreet } = await import("@/lib/parish-verification/text");
+  it("knows a street from a name, a post-office box or an intersection", async () => {
+    const { isStreetAddress } = await import("@/lib/parish-verification/text");
     expect(isStreetAddress("4103 Prices Distillery Road")).toBe(true);
     expect(isStreetAddress("S-4737 Lake Shore Rd")).toBe(true);
     expect(isStreetAddress("PO Box 186")).toBe(false);
     expect(isStreetAddress("St. Ignatius Loyola (Ijamsville)")).toBe(false);
-    expect(mayReplaceStreet("1061 Castle Hill Avenue", "2158 Watson Avenue")).toBe(true);
-    expect(
-      mayReplaceStreet("805 Wayne Avenue", "824 Pershing Drive", { officeDirectory: true }),
-    ).toBe(false);
-    expect(
-      mayReplaceStreet("3165 Paulskirk Drive", "3175 Paulskirk Drive", { officeDirectory: true }),
-    ).toBe(true);
-    expect(mayReplaceStreet("Bennett Road", "6320 Bennett Road", { officeDirectory: true })).toBe(
-      true,
-    );
+    expect(isStreetAddress("100th & Coastal Hwy.")).toBe(false);
+    expect(isStreetAddress("6th and West Streets")).toBe(false);
+  });
+
+  it("replaces a numbered street we hold only with the same street", async () => {
+    const { mayReplaceStreet } = await import("@/lib/parish-verification/text");
+    expect(mayReplaceStreet("3165 Paulskirk Drive", "3175 Paulskirk Drive")).toBe(true);
+    expect(mayReplaceStreet("108 South 1st Street", "106 So. First Street")).toBe(true);
+    expect(mayReplaceStreet("928 Turkey Point Road", "928 Turkey Pt Rd.")).toBe(true);
+    expect(mayReplaceStreet("18601 U.S. 169", "18601 US-169")).toBe(true);
+    expect(mayReplaceStreet("3901 M 65", "3900 M-65")).toBe(true);
+    expect(mayReplaceStreet("1061 Castle Hill Avenue", "2158 Watson Avenue")).toBe(false);
+    expect(mayReplaceStreet("805 Wayne Avenue", "824 Pershing Drive")).toBe(false);
+    // A street we hold without a number is a guess, and may be replaced.
+    expect(mayReplaceStreet("Bennett Road", "6320 Bennett Road")).toBe(true);
+    expect(mayReplaceStreet("2nd Street", "207 Nichols")).toBe(true);
+    expect(mayReplaceStreet(null, "PO Box 186")).toBe(false);
   });
 });

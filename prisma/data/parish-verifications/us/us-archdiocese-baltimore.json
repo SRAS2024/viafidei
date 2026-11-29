@@ -932,27 +932,6 @@
       "officialId": "us-archdiocese-baltimore:196879"
     },
     {
-      "id": "cmvwo5boq74cpirm6nn22xoea",
-      "slug": "saint-rita-catholic-church-dundalk",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "2907 Dunleer Road",
-        "postalCode": "21222"
-      },
-      "set": {
-        "address": "3 Dunmanway",
-        "postalCode": "21222",
-        "diocese": "Archdiocese of Baltimore",
-        "phone": "410-284-6600",
-        "website": "https://shmstr.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "3 dunmanway 21222 md",
-      "subtitle": "Parish · Dundalk, MD, United States · Archdiocese of Baltimore",
-      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
-      "officialId": "us-archdiocese-baltimore:196913"
-    },
-    {
       "id": "cmvwocyt57ym7irm6tkulj9nq",
       "slug": "new-all-saints-catholic-church-baltimore",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -1127,28 +1106,6 @@
       "subtitle": "Parish · Rosedale, MD, United States · Archdiocese of Baltimore",
       "sourceUrl": "https://www.archbalt.org/find-a-parish/",
       "officialId": "us-archdiocese-baltimore:196899"
-    },
-    {
-      "id": "cmvwo5bbk74b1irm69bslwmjw",
-      "slug": "saint-michael-the-archangel-catholic-church-raspeburg",
-      "signals": ["name", "website", "phone", "place"],
-      "expect": {
-        "address": "7001 Belair Road",
-        "postalCode": "21206"
-      },
-      "set": {
-        "address": "10 Willow Avenue",
-        "postalCode": "21206",
-        "diocese": "Archdiocese of Baltimore",
-        "phone": "410-665-1054",
-        "email": "parish@smoverlea.org",
-        "website": "https://themacpastorate.org/"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "10 ave willow 21206 md",
-      "subtitle": "Parish · Raspeburg, MD, United States · Archdiocese of Baltimore",
-      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
-      "officialId": "us-archdiocese-baltimore:196911"
     },
     {
       "id": "cmvwp2s59aux2irm6l8n5ohte",

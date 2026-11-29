@@ -11,7 +11,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
-import { isAggregatorSite, isStreetAddress } from "@/lib/parish-verification/text";
+import {
+  isAggregatorSite,
+  isStreetAddress,
+  mayReplaceStreet,
+} from "@/lib/parish-verification/text";
 
 const require = createRequire(import.meta.url);
 const loader = require(join(process.cwd(), "scripts", "apply-parish-verifications.js")) as {
@@ -51,16 +55,16 @@ const corrections = all.filter((f) =>
 );
 const EXPECTED: Record<string, number> = {
   "us-diocese-scranton": 24,
-  "us-diocese-wilmington": 33,
-  "us-archdiocese-hartford": 26,
-  "us-archdiocese-baltimore": 92,
-  "us-diocese-buffalo": 109,
-  "us-archdiocese-new-york": 148,
+  "us-diocese-wilmington": 31,
+  "us-archdiocese-hartford": 25,
+  "us-archdiocese-baltimore": 90,
+  "us-diocese-buffalo": 97,
+  "us-archdiocese-new-york": 137,
   "us-diocese-cleveland": 63,
-  "us-diocese-tyler": 21,
-  "us-diocese-wichita": 28,
-  "us-diocese-kansas-city-st-joseph": 57,
-  "us-diocese-gaylord": 29,
+  "us-diocese-tyler": 19,
+  "us-diocese-wichita": 27,
+  "us-diocese-kansas-city-st-joseph": 54,
+  "us-diocese-gaylord": 25,
   "us-diocese-gary": 22,
   "us-archdiocese-washington": 36,
 };
@@ -96,6 +100,8 @@ describe("parish verification data files", () => {
         }
         if (typeof row.set.phone === "string") expect(row.set.phone).not.toMatch(/[–—]/);
         expect(isStreetAddress(String(row.set.address))).toBe(true);
+        // Never a different street than the numbered one the row held (often the office).
+        expect(mayReplaceStreet(row.expect.address, String(row.set.address))).toBe(true);
         if (typeof row.set.website === "string") {
           expect(isAggregatorSite(row.set.website)).toBe(false);
         }
@@ -170,23 +176,34 @@ describe("corrections", () => {
 
   it("put back the street a row had when its official 'address' was not a street", () => {
     const addressFixes = list.filter((c) => "address" in c.live);
-    const notStreets = addressFixes
-      .filter((c) => c.unverify.length > 0)
-      .map((c) => c.slug)
-      .sort();
-    expect(notStreets).toEqual([
-      "nativity-of-the-blessed-virgin-mary-tunkhannock",
-      "saint-ignatius-of-loyola-catholic-church-ijamsville",
-    ]);
-    expect(addressFixes).toHaveLength(8);
+    expect(addressFixes).toHaveLength(46);
+    expect(new Set(list.map((c) => `${c.id}:${Object.keys(c.live).join()}`)).size).toBe(
+      list.length,
+    );
     for (const c of addressFixes) {
-      expect(isStreetAddress(String(c.live.address))).toBe(false);
-      if (c.unverify.length === 0) expect(isStreetAddress(String(c.restore.address))).toBe(true);
+      if (c.unverify.length === 0) {
+        // A street freed of its post-office box: still confirmed, and a street.
+        expect(String(c.live.address)).toMatch(/P\.?\s?O\.?\s*Box/i);
+        expect(isStreetAddress(String(c.restore.address))).toBe(true);
+      } else {
+        // Put back what the row held, and no longer called confirmed.
+        expect(c.unverify).toContain("address");
+        expect(mayReplaceStreet(String(c.restore.address ?? ""), String(c.live.address))).toBe(
+          false,
+        );
+      }
+    }
+    for (const slug of [
+      "saint-ignatius-of-loyola-catholic-church-ijamsville",
+      "nativity-of-the-blessed-virgin-mary-tunkhannock",
+      "church-of-the-holy-family-new-york",
+    ]) {
+      expect(addressFixes.some((c) => c.slug === slug)).toBe(true);
     }
   });
 
   it("put back our postal code where the diocese's was wrong, and stop calling it confirmed", () => {
-    const zips = list.filter((c) => "postalCode" in c.live);
+    const zips = list.filter((c) => Object.keys(c.live).join() === "postalCode");
     expect(zips.map((c) => [c.slug, c.live.postalCode, c.restore.postalCode])).toEqual([
       ["our-lady-of-good-counsel-catholic-church-baltimore", "21030", "21230"],
       ["saint-vincent-de-paul-catholic-church-elma", "14140", "14059"],

@@ -166,28 +166,6 @@
       "officialId": "us-diocese-tyler:96"
     },
     {
-      "id": "cmvwow7bta4lyirm6hcz65pgg",
-      "slug": "christ-the-king-catholic-church-kilgore",
-      "signals": ["name", "town", "phone", "place"],
-      "expect": {
-        "address": "1407 Broadway Boulevard",
-        "postalCode": "75662"
-      },
-      "set": {
-        "address": "708 Laird Ave.",
-        "postalCode": "75662",
-        "diocese": "Diocese of Tyler",
-        "phone": "(903) 483-2500",
-        "email": "ctkoffice@ctkkilgore.org",
-        "website": "http://www.ctkkilgore.org"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "708 ave laird 75662 tx",
-      "subtitle": "Parish · Kilgore, TX, United States · Diocese of Tyler",
-      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
-      "officialId": "us-diocese-tyler:98"
-    },
-    {
       "id": "cmvwpphzsddxnirm6thf2st6w",
       "slug": "st-matthew-s-catholic-church-longview",
       "signals": ["name", "town", "place"],
@@ -446,28 +424,6 @@
       "subtitle": "Cathedral · Tyler, TX, United States · Diocese of Tyler",
       "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
       "officialId": "us-diocese-tyler:130"
-    },
-    {
-      "id": "cmvwn04xd2j4uirm6dpwbum1b",
-      "slug": "st-joseph-the-worker-catholic-church-tyler",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "5075 State Park Highway",
-        "postalCode": "75712"
-      },
-      "set": {
-        "address": "5075 FM 14",
-        "postalCode": "75706",
-        "diocese": "Diocese of Tyler",
-        "phone": "(903) 593-5055",
-        "email": "latinmasstyler@gmx.com",
-        "website": "http://latinmasstyler.org"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "14 5075 fm 75706 tx",
-      "subtitle": "Parish · Tyler, TX, United States · Diocese of Tyler",
-      "sourceUrl": "https://www.dioceseoftyler.org/parishes/",
-      "officialId": "us-diocese-tyler:131"
     }
   ]
 }

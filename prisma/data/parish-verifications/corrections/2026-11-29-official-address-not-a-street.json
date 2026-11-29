@@ -1,5 +1,5 @@
 {
-  "note": "Rows applied by the 2026-11-29 deploy whose official 'address' was not a street (a church name; a post-office box), or carried a post-office box after the street. Each is put back to the street it had before (address no longer confirmed) or to the street alone (still confirmed). Two rows also had a wrong official postal code: ours is put back and the postal code is no longer marked confirmed.",
+  "note": "Rows applied by the 2026-11-29 deploys (2e4d8092, 747c771c) whose official address cannot be taken as the church: not a street (a name, a post-office box, an intersection), a post-office box after the street, a different street than the numbered church street held, or a wrong postal code. Each is put back to what it had before, only while the live row still holds exactly the applied value; what is put back is not marked confirmed (except a street freed of its post-office box).",
   "corrections": [
     {
       "id": "cmvwogo7l8dg0irm6y9s3504o",
@@ -120,6 +120,538 @@
         "postalCode": "14059"
       },
       "unverify": ["postalCode"]
+    },
+    {
+      "id": "cmvwpaf0xbpbvirm6jd376pen",
+      "slug": "cathedral-of-saint-peter-wilmington",
+      "reason": "official address names no building (an intersection)",
+      "live": {
+        "address": "6th and West Streets",
+        "postalCode": "19801"
+      },
+      "restore": {
+        "address": "500 North West Street at West 6th Street",
+        "postalCode": "19801"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpgi2ycdp1irm6o17crbwm",
+      "slug": "saint-luke-catholic-church-ocean-city",
+      "reason": "official address names no building (an intersection)",
+      "live": {
+        "address": "100th & Coastal Hwy.",
+        "postalCode": "21842"
+      },
+      "restore": {
+        "address": "9903 Coastal Highway",
+        "postalCode": "21842"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpspctdqwtirm6o766ex7z",
+      "slug": "saint-cyril-and-saint-methodius-church-hartford",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "55 Charter Oak Ave.",
+        "postalCode": "06106"
+      },
+      "restore": {
+        "address": "63 Popieluszko Court",
+        "postalCode": "06106"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwo5boq74cpirm6nn22xoea",
+      "slug": "saint-rita-catholic-church-dundalk",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "3 Dunmanway",
+        "postalCode": "21222"
+      },
+      "restore": {
+        "address": "2907 Dunleer Road",
+        "postalCode": "21222"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwo5bbk74b1irm69bslwmjw",
+      "slug": "saint-michael-the-archangel-catholic-church-raspeburg",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "10 Willow Avenue",
+        "postalCode": "21206"
+      },
+      "restore": {
+        "address": "7001 Belair Road",
+        "postalCode": "21206"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwppd3vdddbirm6w40npqxt",
+      "slug": "basilica-of-saint-mary-of-the-angels-olean",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "202 S. Union St",
+        "postalCode": "14760"
+      },
+      "restore": {
+        "address": "113 West Henley Street",
+        "postalCode": "14760"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwn6sgo3a5zirm6qprnvfi9",
+      "slug": "saint-anthony-catholic-church-fredonia",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "66 Cushing St",
+        "postalCode": "14063"
+      },
+      "restore": {
+        "address": "42 Orchard Street",
+        "postalCode": "14063"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpq3xddgflirm63sb94yk2",
+      "slug": "saint-joseph-catholic-church-gowanda",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "26 Erie St",
+        "postalCode": "14070"
+      },
+      "restore": {
+        "address": "67 East Main Street",
+        "postalCode": "14070"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwp69m9b8w0irm6b72tjncg",
+      "slug": "nativity-of-our-lord-catholic-church-orchard-park",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "43 Argyle Place",
+        "postalCode": "14127"
+      },
+      "restore": {
+        "address": "26 Thorn Avenue",
+        "postalCode": "14127"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmt0p31qcrirm6ni0ga9sb",
+      "slug": "holy-cross-catholic-church-buffalo",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "345 Seventh St.",
+        "postalCode": "14201"
+      },
+      "restore": {
+        "address": "140 Maryland Street",
+        "postalCode": "14201"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmmyfh11tyirm6nvkk8jri",
+      "slug": "saint-stanislaus-catholic-church-buffalo",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "123 Townsend St.",
+        "postalCode": "14212"
+      },
+      "restore": {
+        "address": "348 Peckham Street",
+        "postalCode": "14206"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwptl9cdublirm6ocd63dys",
+      "slug": "our-lady-of-hope-catholic-church-buffalo",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "18 Greenwood Pl.",
+        "postalCode": "14213"
+      },
+      "restore": {
+        "address": "240 Lafayette Avenue",
+        "postalCode": "14213"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmubny1vnlirm6w2167d4f",
+      "slug": "nativity-of-the-blessed-virgin-mary-catholic-church-williamsville",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "8500 Main St",
+        "postalCode": "14221"
+      },
+      "restore": {
+        "address": "4375 Harris Hill Road",
+        "postalCode": "14221"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwp7bcybd5jirm68qa4gbf7",
+      "slug": "saint-amelia-catholic-church-tonawanda",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "2999 Eggert Rd",
+        "postalCode": "14150"
+      },
+      "restore": {
+        "address": "210 Saint Amelia Drive",
+        "postalCode": "14150"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpq1drdg4zirm6qw3w918i",
+      "slug": "our-lady-of-czestochowa-catholic-church-north-tonawanda",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "57 Center Ave",
+        "postalCode": "14120"
+      },
+      "restore": {
+        "address": "630 Oliver Street",
+        "postalCode": "14120"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpq0b5dg0xirm6i1e00vwn",
+      "slug": "saint-bernard-catholic-church-youngstown",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "218 Hinman St",
+        "postalCode": "14174"
+      },
+      "restore": {
+        "address": "422 Second Street",
+        "postalCode": "14174"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwppzd5dfwvirm6y3x624d7",
+      "slug": "holy-family-catholic-church-albion",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "106 South Main St",
+        "postalCode": "14411"
+      },
+      "restore": {
+        "address": "30 West Park Street",
+        "postalCode": "14411"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmts1r9pr0j2tjzzflvrfr5zx",
+      "slug": "church-of-the-holy-family-new-york",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "2158 Watson Avenue",
+        "postalCode": "10472"
+      },
+      "restore": {
+        "address": "1061 Castle Hill Avenue",
+        "postalCode": "10472"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwp19araoyjirm6iudg40kr",
+      "slug": "saint-anthony-catholic-church-pine-plains",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "2890 West Church Street",
+        "postalCode": "12567"
+      },
+      "restore": {
+        "address": "68 Poplar Avenue",
+        "postalCode": "12567"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmts1rftj0j3hjzzffe729mcx",
+      "slug": "our-lady-of-the-assumption-catholic-church-new-york",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "1634 Mahan Avenue",
+        "postalCode": "10461"
+      },
+      "restore": {
+        "address": "3100 Roberts Avenue",
+        "postalCode": "10461"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwn6i6w38zoirm61b3gwlqy",
+      "slug": "saint-patrick-catholic-church-highland-mills",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "26 Hunter Street",
+        "postalCode": "10930"
+      },
+      "restore": {
+        "address": "448 State Route 32",
+        "postalCode": "10930"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmxp6b29cdirm6b1tzv7i1",
+      "slug": "saint-anastasia-catholic-church-harriman",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "21 North Main Street",
+        "postalCode": "10926"
+      },
+      "restore": {
+        "address": "110 State Route 17M",
+        "postalCode": "10926"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmj8aq0muyirm6kvhyxqc2",
+      "slug": "saint-augustine-catholic-church-new-city",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "140 Maple Avenue",
+        "postalCode": "10956"
+      },
+      "restore": {
+        "address": "118 South Main Street",
+        "postalCode": "10956"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwnu5dz5vsxirm640ti8118",
+      "slug": "church-of-saint-joseph-new-york",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "466 Tompkins Avenue",
+        "postalCode": "10305"
+      },
+      "restore": {
+        "address": "171 Saint Marys Avenue",
+        "postalCode": "10305"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwn0mfk2l4eirm6p53pxbzo",
+      "slug": "saint-joseph-catholic-church-new-paltz",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "34 South Chestnut Street",
+        "postalCode": "12561"
+      },
+      "restore": {
+        "address": "21 Elting Avenue",
+        "postalCode": "12561"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwowfdua5fxirm63b9pxatv",
+      "slug": "saint-thomas-of-canterbury-catholic-church-cornwall-on-hudson",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "340 Hudson Street",
+        "postalCode": "12520"
+      },
+      "restore": {
+        "address": "10 Second Street",
+        "postalCode": "12520"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwn0nwt2laqirm6uggc74qt",
+      "slug": "saint-pius-x-catholic-church-scarsdale",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "91 Secor Road",
+        "postalCode": "10583"
+      },
+      "restore": {
+        "address": "85 Palmer Avenue",
+        "postalCode": "10583"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmznmt2h70irm6xo5vtari",
+      "slug": "saint-peter-catholic-church-monticello-12701",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "10 Liberty Street",
+        "postalCode": "12701"
+      },
+      "restore": {
+        "address": "482 Broadway",
+        "postalCode": "12701"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwow7bta4lyirm6hcz65pgg",
+      "slug": "christ-the-king-catholic-church-kilgore",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "708 Laird Ave.",
+        "postalCode": "75662"
+      },
+      "restore": {
+        "address": "1407 Broadway Boulevard",
+        "postalCode": "75662"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwn04xd2j4uirm6dpwbum1b",
+      "slug": "st-joseph-the-worker-catholic-church-tyler",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "5075 FM 14",
+        "postalCode": "75706"
+      },
+      "restore": {
+        "address": "5075 State Park Highway",
+        "postalCode": "75712"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpfaexc8vfirm6bnpip37y",
+      "slug": "cathedral-of-the-immaculate-conception-wichita",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "430 N. Broadway",
+        "postalCode": "67202"
+      },
+      "restore": {
+        "address": "307 East Central Avenue",
+        "postalCode": "67202-2514"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwp9fytblipirm6rtdoc2pv",
+      "slug": "saint-james-catholic-church-saint-joseph",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "5815 Pryor Ave",
+        "postalCode": "64504"
+      },
+      "restore": {
+        "address": "5814 King Hill Avenue",
+        "postalCode": "64504"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwp08xrakvcirm6icznozmb",
+      "slug": "saint-james-church-kansas-city",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "3909 Harrison St",
+        "postalCode": "64110"
+      },
+      "restore": {
+        "address": "3901 Troost Avenue",
+        "postalCode": "64110"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwotuzc9v23irm6hup479b9",
+      "slug": "holy-rosary-catholic-church-kansas-city",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "911 E Missouri Ave",
+        "postalCode": "64106"
+      },
+      "restore": {
+        "address": "531 Campbell Street",
+        "postalCode": "64106"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwozyo0ajq8irm6z95kkhch",
+      "slug": "saint-paul-catholic-church-onaway",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "3856 Oak St.",
+        "postalCode": "49765"
+      },
+      "restore": {
+        "address": "20811 Washington Street",
+        "postalCode": "49765"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwpu0xsdvzeirm6w50xj2b8",
+      "slug": "saint-philip-neri-church-empire",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "11411 S Lacore Rd,",
+        "postalCode": "49630"
+      },
+      "restore": {
+        "address": "11411 South Leelanau Highway",
+        "postalCode": "49630"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwonadz9456irm6lhicepvs",
+      "slug": "saint-mary-of-hannah-catholic-church-kingsley",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "6955 Hannah Road",
+        "postalCode": "49649"
+      },
+      "restore": {
+        "address": "2940 West M 113",
+        "postalCode": "49649"
+      },
+      "unverify": ["address", "postalCode"]
+    },
+    {
+      "id": "cmvwmhzj50hrwirm6kictg6vq",
+      "slug": "immaculate-conception-catholic-church-traverse-city",
+      "reason": "the diocese gives another street than the numbered street held for the church; not confirmed which is the church",
+      "live": {
+        "address": "308 N. Cedar St.",
+        "postalCode": "49684"
+      },
+      "restore": {
+        "address": "720 Second Street",
+        "postalCode": "49684"
+      },
+      "unverify": ["address", "postalCode"]
     }
   ]
 }

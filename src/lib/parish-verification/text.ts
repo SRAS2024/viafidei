@@ -125,29 +125,113 @@ export function streetKey(street: string): string {
     .join(" ");
 }
 
-/** The street's name without its house number ("3165 Paulskirk Drive" → "paulskirk dr"). */
+const STREET_WORD_FORMS: Record<string, string> = {
+  so: "s",
+  no: "n",
+  first: "1st",
+  second: "2nd",
+  third: "3rd",
+  fourth: "4th",
+  fifth: "5th",
+  sixth: "6th",
+  seventh: "7th",
+  eighth: "8th",
+  ninth: "9th",
+  tenth: "10th",
+  saint: "st",
+  mount: "mt",
+  fort: "ft",
+  route: "",
+  rte: "",
+  hwy: "",
+  highway: "",
+  point: "pt",
+};
+
+const STREET_TYPES = new Set([
+  "st",
+  "ave",
+  "rd",
+  "dr",
+  "blvd",
+  "ln",
+  "pl",
+  "ct",
+  "hwy",
+  "pkwy",
+  "way",
+  "ter",
+  "terrace",
+  "cir",
+  "circle",
+  "trl",
+  "trail",
+  "pike",
+  "route",
+  "rte",
+  "n",
+  "s",
+  "e",
+  "w",
+  "ne",
+  "nw",
+  "se",
+  "sw",
+  "ext",
+  "extension",
+]);
+
+/**
+ * The street's core name, for comparing two lines: no house number, no street-type or
+ * direction words, no quotes, state routes joined ("3901 M 65" = "3900 M-65 N";
+ * "2188 West Nicholson Hill Road" = "2188 W Nicholson Hill").
+ */
 export function streetName(street: string): string {
-  return streetKey(street).replace(/^[a-z]?-?\d+[a-z]?(?:-\d+)?\s+/, "");
+  const words = street
+    .toLowerCase()
+    .replace(/["“”]/g, "")
+    .replace(/['’]s\b/g, "s")
+    .replace(/\bu\.?\s?s\.?(?=\s|-|\d)/g, "us")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^[a-z]?\s?\d+[a-z]?(?:\s\d+)?\s+/, "") // the house number
+    .split(" ")
+    .map((w) => STREET_WORD_FORMS[w] ?? STREET_WORDS[w] ?? w)
+    .filter((w) => w && !STREET_TYPES.has(w));
+  return words.join("");
+}
+
+/** True when a street line starts with a house number ("120 North D St"), not "2nd Street". */
+export function hasHouseNumber(street: string | null): boolean {
+  return (
+    Boolean(street) &&
+    /^[A-Z]?-?\d+[A-Z]?(?:-\d+)?\s/i.test(street!.trim()) &&
+    !/^\d+(?:st|nd|rd|th)\b/i.test(street!.trim())
+  );
 }
 
 /** True when a line names a building on a street: a house number, and not a post-office box. */
 export function isStreetAddress(street: string): boolean {
-  return /^[A-Z]?-?\d/i.test(street.trim()) && !/\bP\.?\s?O\.?\s*Box\b|\bBox\s+\d/i.test(street);
+  return (
+    hasHouseNumber(street) &&
+    !/\bP\.?\s?O\.?\s*Box\b|\bBox\s+\d/i.test(street) &&
+    !/\s(?:&|and|at)\s/i.test(street) // an intersection names no building
+  );
 }
 
 /**
- * Whether an official street may replace the one a row holds. It must name a building
- * (a house number, not a post-office box or a name). From a directory of parish OFFICES
- * (`officeDirectory`, e.g. the Archdiocese of Washington's, which lists rectories), a
- * NUMBERED street we hold is replaced only by the same street (another number is a
- * correction). Elsewhere the diocese's church address wins, as the owner asked.
+ * Whether an official street may replace the one a row holds. It must name a building (a
+ * house number, not a post-office box or a name), and a street WITH a house number that we
+ * hold is replaced only by the same street (another number is a correction): when the
+ * diocese gives a different street, it is not confirmed which is the church (directories
+ * often list the parish office), so the address stays unconfirmed. A street we hold without
+ * a number is a guess and may be replaced.
  */
-export function mayReplaceStreet(
-  ours: string | null,
-  official: string,
-  opts: { officeDirectory?: boolean } = {},
-): boolean {
+export function mayReplaceStreet(ours: string | null, official: string): boolean {
   if (!isStreetAddress(official)) return false;
-  if (!opts.officeDirectory || !ours || !/^[A-Z]?-?\d/i.test(ours.trim())) return true;
-  return streetName(ours) === streetName(official);
+  if (!hasHouseNumber(ours)) return true;
+  const a = streetName(ours!);
+  const b = streetName(official);
+  // The same street, or one line a truncation of the other ("20141 de" / "Detroit Rd.").
+  return a === b || (Math.min(a.length, b.length) >= 2 && (a.startsWith(b) || b.startsWith(a)));
 }

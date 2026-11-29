@@ -281,25 +281,6 @@
       "officialId": "us-diocese-wichita:76"
     },
     {
-      "id": "cmvwpfaexc8vfirm6bnpip37y",
-      "slug": "cathedral-of-the-immaculate-conception-wichita",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "307 East Central Avenue",
-        "postalCode": "67202-2514"
-      },
-      "set": {
-        "address": "430 N. Broadway",
-        "postalCode": "67202",
-        "diocese": "Diocese of Wichita"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "430 broadway n 67202 ks",
-      "subtitle": "Cathedral · Wichita, KS, United States · Diocese of Wichita",
-      "sourceUrl": "https://www.cdowk.org/find-a-parish/",
-      "officialId": "us-diocese-wichita:77"
-    },
-    {
       "id": "cmvwp73rsbcbnirm61g8emnd1",
       "slug": "christ-the-king-roman-catholic-church-wichita",
       "signals": ["name", "town", "place"],
