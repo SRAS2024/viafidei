@@ -1,0 +1,1397 @@
+{
+  "source": {
+    "key": "us-diocese-cleveland",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Cleveland",
+    "kind": "diocese",
+    "listUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+    "termsUrl": "https://www.dioceseofcleveland.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/json-locations.ts",
+    "notes": "robots.txt allows all with Crawl-delay 3 (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 183
+  },
+  "rows": [
+    {
+      "id": "cmvwo446t6zkqirm6pxhwelgt",
+      "slug": "cathedral-of-saint-john-the-evangelist-cleveland",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1007 Superior Avenue East",
+        "postalCode": "44114"
+      },
+      "set": {
+        "address": "1007 Superior Ave. NE",
+        "postalCode": "44114",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 771-6666",
+        "email": "cathedral@dioceseofcleveland.org",
+        "website": "http://saintjohncathedral.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1007 ave ne superior 44114 oh",
+      "subtitle": "Cathedral · Cleveland, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:10"
+    },
+    {
+      "id": "cmvwmg7l50amxirm60ny5tslw",
+      "slug": "gesu-church-university-heights",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Miramar Boulevard",
+        "postalCode": "44118"
+      },
+      "set": {
+        "address": "2470 Miramar Blvd.",
+        "postalCode": "44118",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 932-0617",
+        "email": "gesuuniversityhts@dioceseofcleveland.org",
+        "website": "http://www.churchofthegesu.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2470 blvd miramar 44118 ohio",
+      "subtitle": "Parish · University Heights, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:17"
+    },
+    {
+      "id": "cmvwm1ykx1hbhhsv0kr3iia1o",
+      "slug": "guardian-angels-catholic-church-akron",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1686 South Cleveland Massillon Road",
+        "postalCode": "44321"
+      },
+      "set": {
+        "address": "1686 Cleveland-Massillon Rd.",
+        "postalCode": "44321",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 666-1373",
+        "email": "guardianangels@dioceseofcleveland.org",
+        "website": "http://www.guardianangels-copley.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1686 cleveland massillon rd 44321 oh",
+      "subtitle": "Parish · Akron, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:18"
+    },
+    {
+      "id": "cmvwpbnnmbuafirm69gd6o4pj",
+      "slug": "holy-family-catholic-church-of-parma-parma",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7367 York Road",
+        "postalCode": "44130"
+      },
+      "set": {
+        "address": "7367 York Rd.",
+        "postalCode": "44130",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 842-5533",
+        "email": "holyfamilyparma@dioceseofcleveland.org",
+        "website": "http://www.holyfamparma.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "7367 rd york 44130 oh",
+      "subtitle": "Parish · Parma, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:22"
+    },
+    {
+      "id": "cmvwlwxdb0xe5hsv0rcrt2wgn",
+      "slug": "holy-name-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Broadway Avenue",
+        "postalCode": "44105"
+      },
+      "set": {
+        "address": "8328 Broadway Ave. SE.",
+        "postalCode": "44105",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 271-4242",
+        "email": "holynameclev@dioceseofcleveland.org",
+        "website": "https://www.holynamecleveland.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8328 ave broadway se 44105 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:25"
+    },
+    {
+      "id": "cmvwpbrojbupfirm6ibg7ebcb",
+      "slug": "holy-redeemer-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Kipling Avenue",
+        "postalCode": "44110"
+      },
+      "set": {
+        "address": "15712 Kipling Ave.",
+        "postalCode": "44110",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 531-3313",
+        "email": "holyredeemer@dioceseofcleveland.org",
+        "website": "https://www.holyredeemer-cleveland.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "15712 ave kipling 44110 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:26"
+    },
+    {
+      "id": "cmvwp39qoawtpirm6u82feu8f",
+      "slug": "holy-rosary-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Coltman Road",
+        "postalCode": "44106"
+      },
+      "set": {
+        "address": "12021 Mayfield Rd.",
+        "postalCode": "44106",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 421-2995",
+        "email": "holyrosary@dioceseofcleveland.org",
+        "website": "https://holy-rosary.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "12021 mayfield rd 44106 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:27"
+    },
+    {
+      "id": "cmvwmiy6e0lppirm67cvfd4a7",
+      "slug": "mary-queen-of-peace-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Pearl Road",
+        "postalCode": "44136"
+      },
+      "set": {
+        "address": "4423 Pearl Rd.",
+        "postalCode": "44109",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 749-2323",
+        "email": "maryqueenclev@dioceseofcleveland.org",
+        "website": "http://www.maryqop.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4423 pearl rd 44109 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:469"
+    },
+    {
+      "id": "cmvwlwbf30v4lhsv0jcq7ofan",
+      "slug": "our-lady-of-angels-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3644 Rocky River Drive",
+        "postalCode": "44111"
+      },
+      "set": {
+        "address": "3644 Rocky River Dr.",
+        "postalCode": "44111",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 252-2332",
+        "email": "olaclev@dioceseofcleveland.org",
+        "website": "http://www.olangels.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3644 dr river rocky 44111 oh",
+      "subtitle": "Parish · Cleveland, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:45"
+    },
+    {
+      "id": "cmvwpjnvncqfsirm6mojrj9nt",
+      "slug": "our-lady-of-lourdes-roman-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Hamm Avenue",
+        "postalCode": "44127"
+      },
+      "set": {
+        "address": "3395 East 53rd St.",
+        "postalCode": "44127",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 641-2829",
+        "email": "ollourdesclev@dioceseofcleveland.org",
+        "website": "http://www.ourladyoflourdes-cle.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3395 53rd e st 44127 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:49"
+    },
+    {
+      "id": "cmvwoefaq84frirm6575bf3dj",
+      "slug": "our-lady-of-peace-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Shaker Boulevard",
+        "postalCode": "44120"
+      },
+      "set": {
+        "address": "12503 Buckingham Ave.",
+        "postalCode": "44120",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 421-4211",
+        "email": "olpeaceclev@dioceseofcleveland.org",
+        "website": "http://www.olpchurch.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "12503 ave buckingham 44120 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:53"
+    },
+    {
+      "id": "cmvwoxxx4abjtirm6n8a4z7w2",
+      "slug": "our-lady-of-the-lake-parish-euclid",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 200th Street",
+        "postalCode": "44119"
+      },
+      "set": {
+        "address": "19951 Lake Shore Blvd.",
+        "postalCode": "44123",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 486-0850",
+        "email": "ollakeeuclid@dioceseofcleveland.org",
+        "website": "https://olleuclid.org/staff/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "19951 blvd lake shore 44123 ohio",
+      "subtitle": "Parish · Euclid, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:467"
+    },
+    {
+      "id": "cmvwlp6y805mxhsv0s3d6c8k0",
+      "slug": "prince-of-peace-parish-barberton",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "1263 Shannon Avenue",
+        "postalCode": "44203"
+      },
+      "set": {
+        "address": "1263 Shannon Ave.",
+        "postalCode": "44203",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 825-9543",
+        "email": "princeofpeace@dioceseofcleveland.org",
+        "website": "http://www.princeofpeaceparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1263 ave shannon 44203 oh",
+      "subtitle": "Parish · Barberton, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:56"
+    },
+    {
+      "id": "cmvwmomgx18mqirm6gcbnwxox",
+      "slug": "queen-of-heaven-catholic-church-uniontown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1800 Steese Road",
+        "postalCode": "44685"
+      },
+      "set": {
+        "address": "1800 Steese Rd.",
+        "postalCode": "44685",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 896-2345",
+        "email": "queenofheaven@dioceseofcleveland.org",
+        "website": "http://www.queenofheavenparish.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1800 rd steese 44685 oh",
+      "subtitle": "Parish · Uniontown, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:57"
+    },
+    {
+      "id": "cmvwp4e9cb1cvirm6chkjjyhw",
+      "slug": "sacred-heart-church-oberlin",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "410 West Lorain Street",
+        "postalCode": "44074"
+      },
+      "set": {
+        "address": "410 West Lorain St.",
+        "postalCode": "44074",
+        "diocese": "Diocese of Cleveland",
+        "phone": "440-707-6707",
+        "email": "sacredheartoberlin@dioceseofcleveland.org",
+        "website": "https://shoj.cc/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "410 lorain st w 44074 oh",
+      "subtitle": "Parish · Oberlin, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:64"
+    },
+    {
+      "id": "cmvwlx0vf0xrrhsv01gu4fdnt",
+      "slug": "la-sagrada-familia-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7719 Detroit Avenue",
+        "postalCode": "44102"
+      },
+      "set": {
+        "address": "7719 Detroit Ave.",
+        "postalCode": "44102",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 631-2888",
+        "email": "sagradafamilia@dioceseofcleveland.org",
+        "website": "https://lasagradafamiliaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "7719 ave detroit 44102 oh",
+      "subtitle": "Parish · Cleveland, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:65"
+    },
+    {
+      "id": "cmvwmn4kv12jairm6q9e4jibf",
+      "slug": "s-s-cosmas-damian-church-twinsburg",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10439 Ravenna Road",
+        "postalCode": "44087"
+      },
+      "set": {
+        "address": "10419 Ravenna Rd.",
+        "postalCode": "44087",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 425-8141",
+        "email": "cosmasdamian@dioceseofcleveland.org",
+        "website": "http://www.sscosmas-damian.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "10419 ravenna rd 44087 oh",
+      "subtitle": "Parish · Twinsburg, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:67"
+    },
+    {
+      "id": "cmvwowqkua6oxirm6ng4yb4j4",
+      "slug": "ss-robert-william-catholic-parish-euclid",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Forestview Avenue",
+        "postalCode": "44132"
+      },
+      "set": {
+        "address": "367 East 260th St.",
+        "postalCode": "44132",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 731-1515",
+        "email": "robertwilliameuclid@dioceseofcleveland.org",
+        "website": "http://www.srweuclid.cc"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "260th 367 e st 44132 ohio",
+      "subtitle": "Parish · Euclid, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:292"
+    },
+    {
+      "id": "cmvwlx0j20xquhsv0jvnmzvas",
+      "slug": "saint-agnes-roman-catholic-church-elyria",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Bath Street",
+        "postalCode": "44035"
+      },
+      "set": {
+        "address": "611 Lake Ave.",
+        "postalCode": "44035",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 322-5622",
+        "email": "agneselyria@dioceseofcleveland.org",
+        "website": "https://saintagneselyria.church/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "611 ave lake 44035 ohio",
+      "subtitle": "Parish · Elyria, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:76"
+    },
+    {
+      "id": "cmvwlx0hv0xqlhsv0gds2g8m5",
+      "slug": "saint-agnes-catholic-church-orrville",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Spring",
+        "postalCode": "44667"
+      },
+      "set": {
+        "address": "541 Spring St.",
+        "postalCode": "44667",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 682-3606",
+        "email": "agnesorrville@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "541 spring st 44667 ohio",
+      "subtitle": "Parish · Orrville, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:77"
+    },
+    {
+      "id": "cmvwlwxg90xechsv0nbbt9fst",
+      "slug": "saint-albert-the-great-catholic-church-north-royalton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Wallings Road",
+        "postalCode": "44133"
+      },
+      "set": {
+        "address": "6667 Wallings Rd.",
+        "postalCode": "44133",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 237-6760",
+        "email": "albertthegreat@dioceseofcleveland.org",
+        "website": "https://saint-albert.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6667 rd wallings 44133 ohio",
+      "subtitle": "Parish · North Royalton, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:79"
+    },
+    {
+      "id": "cmvwplpjycyojirm62tptrs44",
+      "slug": "st-ambrose-catholic-church-brunswick",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Pearl Road",
+        "postalCode": "44212"
+      },
+      "set": {
+        "address": "929 Pearl Rd.",
+        "postalCode": "44212",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 460-7300",
+        "email": "ambrosebrunswick@dioceseofcleveland.org",
+        "website": "https://stambrose.us/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "929 pearl rd 44212 oh",
+      "subtitle": "Parish · Brunswick, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:81"
+    },
+    {
+      "id": "cmvwp5cvob58zirm62iqu6p8i",
+      "slug": "saint-andrew-kim-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 14th Street",
+        "postalCode": "44113"
+      },
+      "set": {
+        "address": "2310 West 14th St.",
+        "postalCode": "44113",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 861-4630",
+        "email": "andrewkimclev@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "14th 2310 st w 44113 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:267"
+    },
+    {
+      "id": "cmvwlwx1y0xcuhsv0lzbibx1n",
+      "slug": "saint-angela-merici-fairview-park",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Lorain Road",
+        "postalCode": "44126"
+      },
+      "set": {
+        "address": "20970 Lorain Rd.",
+        "postalCode": "44126",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 333-2133",
+        "email": "angelamerici@dioceseofcleveland.org",
+        "website": "https://www.samparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "20970 lorain rd 44126 ohio",
+      "subtitle": "Parish · Fairview Park, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:84"
+    },
+    {
+      "id": "cmvwlx0h90xqihsv0h9f0ulsk",
+      "slug": "saint-anne-catholic-church-rittman",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South 1st Street",
+        "postalCode": "44270"
+      },
+      "set": {
+        "address": "139 South First St.",
+        "postalCode": "44270",
+        "diocese": "Diocese of Cleveland",
+        "phone": "330-658-2145",
+        "email": "annerittman@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "139 first s st 44270 ohio",
+      "subtitle": "Parish · Rittman, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:86"
+    },
+    {
+      "id": "cmvwlx0lc0xr4hsv094o18ex4",
+      "slug": "saint-barbara-roman-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 15th Street",
+        "postalCode": "44109"
+      },
+      "set": {
+        "address": "1505 Denison Ave.",
+        "postalCode": "44109",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 661-1191",
+        "email": "barbaraclev@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "1505 ave denison 44109 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:94"
+    },
+    {
+      "id": "cmvwm3hj01nd8hsv0c1j3i99e",
+      "slug": "saint-barnabas-church-northfield-center-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Olde Eight Road",
+        "postalCode": "44067"
+      },
+      "set": {
+        "address": "9451 Brandywine Rd.",
+        "postalCode": "44067",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 467-7959",
+        "email": "barnabasnorthfield@dioceseofcleveland.org",
+        "website": "http://www.stbarnabasfamily.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "9451 brandywine rd 44067 ohio",
+      "subtitle": "Parish · Northfield Center Township, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:95"
+    },
+    {
+      "id": "cmvwlwxff0xebhsv0lsujz8gy",
+      "slug": "saint-bartholomew-catholic-church-middleburg-heights",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Bagley Road",
+        "postalCode": "44130"
+      },
+      "set": {
+        "address": "14865 East Bagley Rd.",
+        "postalCode": "44130",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 842-5400",
+        "email": "bartholomewmbhts@dioceseofcleveland.org",
+        "website": "https://stbarts.weconnect.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "14865 bagley e rd 44130 ohio",
+      "subtitle": "Parish · Middleburg Heights, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:96"
+    },
+    {
+      "id": "cmvwplpejcyo6irm6jxhujg00",
+      "slug": "saint-boniface-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West 54th Street",
+        "postalCode": "44102"
+      },
+      "set": {
+        "address": "3545 West 54th St.",
+        "postalCode": "44102",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 961-2713",
+        "email": "bonifaceclev@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "3545 54th st w 44102 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:101"
+    },
+    {
+      "id": "cmvwmk9qw0qytirm6jg6hnh9v",
+      "slug": "st-christopher-catholic-church-rocky-river",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "20141 de",
+        "postalCode": "44116"
+      },
+      "set": {
+        "address": "20141 Detroit Rd.",
+        "postalCode": "44116",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 331-4255",
+        "email": "christopherrr@dioceseofcleveland.org",
+        "website": "https://www.stchrisparish.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "20141 detroit rd 44116 oh",
+      "subtitle": "Parish · Rocky River, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:109"
+    },
+    {
+      "id": "cmvwmhdm80fbyirm6qcold3gd",
+      "slug": "the-church-of-saint-clarence-north-olmsted",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "30106 Lorain Road",
+        "postalCode": "44070"
+      },
+      "set": {
+        "address": "30106 Lorain Rd.",
+        "postalCode": "44070",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 734-2414",
+        "email": "clarencenolmsted@dioceseofcleveland.org",
+        "website": "http://www.st-clarence.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "30106 lorain rd 44070 oh",
+      "subtitle": "Parish · North Olmsted, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:111"
+    },
+    {
+      "id": "cmvwp8n8rbii8irm6plzfhkf8",
+      "slug": "saint-columbkille-parma",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Broadview Road",
+        "postalCode": "44147"
+      },
+      "set": {
+        "address": "6740 Broadview Rd.",
+        "postalCode": "44134",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 524-1987",
+        "email": "columbkilleparma@dioceseofcleveland.org",
+        "website": "https://stcolumbkilleparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6740 broadview rd 44134 ohio",
+      "subtitle": "Parish · Parma, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:115"
+    },
+    {
+      "id": "cmvwlqkab0aqahsv0dvqtnl90",
+      "slug": "saint-elizabeth-ann-seton-church-columbia-station",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "25801 Royalton Road",
+        "postalCode": "44028"
+      },
+      "set": {
+        "address": "25801 Royalton Road",
+        "postalCode": "44028",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 236-5095",
+        "email": "elizabethcolumbia@dioceseofcleveland.org",
+        "website": "https://www.seascolumbiastation.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "25801 rd royalton 44028 oh",
+      "subtitle": "Parish · Columbia Station, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:120"
+    },
+    {
+      "id": "cmvwop26p9bg6irm677o1kp0j",
+      "slug": "saint-emeric-roman-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1860 West 22nd Street",
+        "postalCode": "44113"
+      },
+      "set": {
+        "address": "1860 West 22nd St.",
+        "postalCode": "44113",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 965-0061",
+        "email": "emericclev@dioceseofcleveland.org",
+        "website": "http://stemeric.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1860 22nd st w 44113 oh",
+      "subtitle": "Parish · Cleveland, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:122"
+    },
+    {
+      "id": "cmvwmuoc11x3wirm6upbt2dkn",
+      "slug": "st-eugene-s-catholic-church-cuyahoga-falls",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1821 Munroe Falls Avenue",
+        "postalCode": "44221"
+      },
+      "set": {
+        "address": "1821 Munroe Falls Ave.",
+        "postalCode": "44221",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 923-5244",
+        "email": "eugenecuyahogafalls@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "1821 ave falls munroe 44221 ohio",
+      "subtitle": "Parish · Cuyahoga Falls, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:123"
+    },
+    {
+      "id": "cmvwnwkuc65hiirm669z6wuo4",
+      "slug": "saint-francis-of-assisi-catholic-church-gates-mills",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Mayfield Road",
+        "postalCode": "44040"
+      },
+      "set": {
+        "address": "6850 Mayfield Rd.",
+        "postalCode": "44040",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 461-0066",
+        "email": "francisgatesmills@dioceseofcleveland.org",
+        "website": "http://www.stfrancisgm.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6850 mayfield rd 44040 ohio",
+      "subtitle": "Parish · Gates Mills, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:128"
+    },
+    {
+      "id": "cmvwlwxih0xekhsv0vrihmt55",
+      "slug": "saint-gabriel-catholic-church-mentor",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "9925 Johnnycake Ridge Road",
+        "postalCode": "44060"
+      },
+      "set": {
+        "address": "9925 Johnnycake Ridge Rd.",
+        "postalCode": "44060",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 352-8282",
+        "email": "gabrielconcord@dioceseofcleveland.org",
+        "website": "http://www.st-gabriel.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "9925 johnnycake rd ridge 44060 oh",
+      "subtitle": "Parish · Mentor, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:130"
+    },
+    {
+      "id": "cmvwlwx8f0xdohsv0rbodv4zh",
+      "slug": "saint-ignatius-of-antioch-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Lorain Avenue",
+        "postalCode": "44102"
+      },
+      "set": {
+        "address": "10205 Lorain Ave.",
+        "postalCode": "44111",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 251-0300",
+        "email": "ignatiusofantioch@dioceseofcleveland.org",
+        "website": "https://sioaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "10205 ave lorain 44111 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:140"
+    },
+    {
+      "id": "cmvwp33zoaw83irm6k5omz0lj",
+      "slug": "saint-james-catholic-church-lakewood",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Northwood Avenue",
+        "postalCode": "44107"
+      },
+      "set": {
+        "address": "17514 Detroit Ave",
+        "postalCode": "44107",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 226-5116",
+        "email": "jameslakewood@dioceseofcleveland.org",
+        "website": "https://www.stjameslakewood.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "17514 ave detroit 44107 ohio",
+      "subtitle": "Parish · Lakewood, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:141"
+    },
+    {
+      "id": "cmvwlzish17qvhsv0v53bdgca",
+      "slug": "saint-john-bosco-parma-heights",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Big Creek Bikeway",
+        "postalCode": "44130"
+      },
+      "set": {
+        "address": "6480 Pearl Rd.",
+        "postalCode": "44130",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 886-3500",
+        "email": "johnboscoparma@dioceseofcleveland.org",
+        "website": "http://www.sjbparmaheights.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6480 pearl rd 44130 ohio",
+      "subtitle": "Parish · Parma Heights, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:144"
+    },
+    {
+      "id": "cmvwlud6k0o9whsv0uc4lm8a0",
+      "slug": "st-john-cantius-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "906 College Avenue",
+        "postalCode": "44113"
+      },
+      "set": {
+        "address": "906 College Ave.",
+        "postalCode": "44113",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 781-9095",
+        "email": "johncantiusclev@dioceseofcleveland.org",
+        "website": "https://www.stjohncantiuschurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "906 ave college 44113 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:145"
+    },
+    {
+      "id": "cmvwpbohsbudnirm63a6u0mi7",
+      "slug": "saint-john-nepomucene-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 50th Street",
+        "postalCode": "44105"
+      },
+      "set": {
+        "address": "3785 Independence Rd.",
+        "postalCode": "44105",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 641-8444",
+        "email": "johnnepomuceneclev@dioceseofcleveland.org",
+        "website": "https://st-john-nepomucene.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3785 independence rd 44105 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:146"
+    },
+    {
+      "id": "cmvwlx0wl0xrshsv061f0uvwv",
+      "slug": "saint-john-neumann-church-strongsville",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "16271 Pearl Road",
+        "postalCode": "44136"
+      },
+      "set": {
+        "address": "16271 Pearl Rd.",
+        "postalCode": "44136",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 238-1770",
+        "email": "johnneumann@dioceseofcleveland.org",
+        "website": "http://www.sjnohio.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "16271 pearl rd 44136 ohio",
+      "subtitle": "Parish · Strongsville, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:147"
+    },
+    {
+      "id": "cmvwm3v2x1owxhsv083jkt856",
+      "slug": "saint-john-of-the-cross-church-euclid",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "140 Richmond Road",
+        "postalCode": "44143"
+      },
+      "set": {
+        "address": "140 Richmond Rd.",
+        "postalCode": "44143",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 289-0770",
+        "email": "johncrosseuclid@dioceseofcleveland.org",
+        "website": "https://saintjohnofthecross.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "140 rd richmond 44143 oh",
+      "subtitle": "Parish · Euclid, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:291"
+    },
+    {
+      "id": "cmvwp521zb415irm6679p6w7v",
+      "slug": "saint-justin-martyr-parish-eastlake",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "35781 Stevens Boulevard",
+        "postalCode": "44095"
+      },
+      "set": {
+        "address": "35781 Stevens Blvd.",
+        "postalCode": "44095",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 946-1177",
+        "email": "justinmartyr@dioceseofcleveland.org",
+        "website": "http://www.stjustin.net"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "35781 blvd stevens 44095 oh",
+      "subtitle": "Parish · Eastlake, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:159"
+    },
+    {
+      "id": "cmvwpbfd7btc2irm6ir7lnidn",
+      "slug": "st-ladislas-roman-catholic-church-westlake",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2345 Bassett Road",
+        "postalCode": "44145"
+      },
+      "set": {
+        "address": "2345 Bassett Rd.",
+        "postalCode": "44145",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 835-2300",
+        "email": "ladislaswestlake@dioceseofcleveland.org",
+        "website": "https://www.stladislas.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2345 bassett rd 44145 oh",
+      "subtitle": "Parish · Westlake, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:66"
+    },
+    {
+      "id": "cmvwlwxbn0xdyhsv0sqluakgn",
+      "slug": "st-leo-the-great-catholic-church-cleveland",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "4940 Broadview Road",
+        "postalCode": "44109"
+      },
+      "set": {
+        "address": "4940 Broadview Rd.",
+        "postalCode": "44109",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 661-1006",
+        "email": "leothegreat@dioceseofcleveland.org",
+        "website": "https://www.leothegreat.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4940 broadview rd 44109 oh",
+      "subtitle": "Parish · Cleveland, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:162"
+    },
+    {
+      "id": "cmvwms66f1mvkirm6en5u9odb",
+      "slug": "st-mark-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Montrose Avenue",
+        "postalCode": "44111"
+      },
+      "set": {
+        "address": "15800 Montrose Ave.",
+        "postalCode": "44111",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 226-7577",
+        "email": "markclev@dioceseofcleveland.org",
+        "website": "http://www.stmarkcleveland.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "15800 ave montrose 44111 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:168"
+    },
+    {
+      "id": "cmvwp51zab40pirm677gv2e3c",
+      "slug": "saint-mary-magdalene-catholic-parish-willowick",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "32114 Vine Street",
+        "postalCode": "44095"
+      },
+      "set": {
+        "address": "32114 Vine St.",
+        "postalCode": "44095",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 943-2133",
+        "email": "marymagdalene@dioceseofcleveland.org",
+        "website": "http://www.smmwillowick.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "32114 st vine 44095 oh",
+      "subtitle": "Parish · Willowick, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:176"
+    },
+    {
+      "id": "cmvwlwxic0xejhsv085gwmedk",
+      "slug": "saint-mary-of-the-assumption-catholic-church-mentor",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Mentor Avenue",
+        "postalCode": "44060"
+      },
+      "set": {
+        "address": "8560 Mentor Ave.",
+        "postalCode": "44060",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 255-3404",
+        "email": "maryassumptionmentor@dioceseofcleveland.org",
+        "website": "http://www.stmarysmentor.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8560 ave mentor 44060 ohio",
+      "subtitle": "Parish · Mentor, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:177"
+    },
+    {
+      "id": "cmvwlwxc50xe0hsv0n8fzv50m",
+      "slug": "saint-mary-of-the-falls-catholic-church-olmsted-falls",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Columbia Road",
+        "postalCode": "44138"
+      },
+      "set": {
+        "address": "25615 Bagley Rd.",
+        "postalCode": "44138",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 235-2222",
+        "email": "maryfallsnolmsted@dioceseofcleveland.org",
+        "website": "https://stmaryofthefalls.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "25615 bagley rd 44138 ohio",
+      "subtitle": "Parish · Olmsted Falls, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:178"
+    },
+    {
+      "id": "cmvwm0ymx1ddshsv03l82pww6",
+      "slug": "saint-matthias-parma",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Sprague Road",
+        "postalCode": "44136"
+      },
+      "set": {
+        "address": "1200 West Sprague Rd.",
+        "postalCode": "44134",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 888-8220",
+        "email": "matthiasparma@dioceseofcleveland.org",
+        "website": "http://www.stmatthiaschurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1200 rd sprague w 44134 ohio",
+      "subtitle": "Parish · Parma, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:187"
+    },
+    {
+      "id": "cmvwlwx6z0xdjhsv0wbn4jmdc",
+      "slug": "saint-mel-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Orchard Park Avenue",
+        "postalCode": "44111"
+      },
+      "set": {
+        "address": "14436 Triskett Rd.",
+        "postalCode": "44111",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 941-4313",
+        "email": "melclev@dioceseofcleveland.org",
+        "website": "https://www.stmel.net/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "14436 rd triskett 44111 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:188"
+    },
+    {
+      "id": "cmvwouac89wtlirm6bja4l2iy",
+      "slug": "st-noel-catholic-church-willoughby-hills",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "35200 Chardon Road",
+        "postalCode": "44094"
+      },
+      "set": {
+        "address": "35200 Chardon Rd.",
+        "postalCode": "44094",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 946-0887",
+        "email": "noelwilloughbyhills@dioceseofcleveland.org",
+        "website": "http://www.stnoel.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "35200 chardon rd 44094 oh",
+      "subtitle": "Parish · Willoughby Hills, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:192"
+    },
+    {
+      "id": "cmvwnyd0k6cpkirm61gobnks5",
+      "slug": "saint-paschal-baylon-catholic-church-highland-heights",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Wilson Mills Road",
+        "postalCode": "44143"
+      },
+      "set": {
+        "address": "5384 Wilson Mills Rd.",
+        "postalCode": "44143",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 442-3410",
+        "email": "paschalbaylon@dioceseofcleveland.org",
+        "website": "https://www.saintpaschal.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "5384 mills rd wilson 44143 ohio",
+      "subtitle": "Parish · Highland Heights, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:193"
+    },
+    {
+      "id": "cmvwmg1vh0a0kirm6v3aor7l4",
+      "slug": "saint-richard-s-catholic-church-north-olmsted",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "26855 Lorain Road",
+        "postalCode": "44070"
+      },
+      "set": {
+        "address": "26855 Lorain Rd.",
+        "postalCode": "44070",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 777-5050",
+        "email": "richardnolmsted@dioceseofcleveland.org",
+        "website": "http://www.st-richard.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "26855 lorain rd 44070 oh",
+      "subtitle": "Parish · North Olmsted, OH, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:211"
+    },
+    {
+      "id": "cmvwp4ybub3mmirm6mscjws9k",
+      "slug": "st-rita-s-solon",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Baldwin Road",
+        "postalCode": "44139"
+      },
+      "set": {
+        "address": "32820 Baldwin Rd.",
+        "postalCode": "44139",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(440) 248-1350",
+        "email": "ritasolon@dioceseofcleveland.org",
+        "website": "http://www.stritaparish.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "32820 baldwin rd 44139 ohio",
+      "subtitle": "Parish · Solon, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:212"
+    },
+    {
+      "id": "cmvwouuur9z5hirm69qqanulf",
+      "slug": "saint-rocco-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3205 Fulton Road",
+        "postalCode": "44109"
+      },
+      "set": {
+        "address": "3205 Fulton Rd.",
+        "postalCode": "44109",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 961-8331",
+        "email": "roccoclev@dioceseofcleveland.org",
+        "website": "https://saintroccocleveland.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3205 fulton rd 44109 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:214"
+    },
+    {
+      "id": "cmvwlww1d0x8vhsv0o1gp8djd",
+      "slug": "saint-sebastian-catholic-church-akron",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Elmdale Avenue",
+        "postalCode": "44320"
+      },
+      "set": {
+        "address": "476 Mull Ave.",
+        "postalCode": "44320",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(330) 836-2233",
+        "email": "sebastianakron@dioceseofcleveland.org",
+        "website": "http://www.stsebastian.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "476 ave mull 44320 ohio",
+      "subtitle": "Parish · Akron, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:216"
+    },
+    {
+      "id": "cmvwoqggz9h1hirm6jt60dn1v",
+      "slug": "saint-therese-garfield-heights",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5276 East 105th Street",
+        "postalCode": "44125"
+      },
+      "set": {
+        "address": "5276 East 105th St.",
+        "postalCode": "44125",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 581-2852",
+        "email": "theresegarfieldhts@dioceseofcleveland.org",
+        "website": "http://www.sttheresegarfield.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "105th 5276 e st 44125 ohio",
+      "subtitle": "Parish · Garfield Heights, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:222"
+    },
+    {
+      "id": "cmvwp4ljqb273irm6zom0zyf4",
+      "slug": "saint-thomas-more-catholic-church-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "West Boulevard",
+        "postalCode": "44144"
+      },
+      "set": {
+        "address": "4170 North Amber Dr.",
+        "postalCode": "44144",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 749-0414",
+        "email": "thomasmore@dioceseofcleveland.org",
+        "website": "http://www.stmparish.net/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4170 amber dr n 44144 ohio",
+      "subtitle": "Parish · Brooklyn, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:223"
+    },
+    {
+      "id": "cmvwlwx0h0xcmhsv06r6jvixh",
+      "slug": "saint-vitus-catholic-church-cleveland",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East 61st Street",
+        "postalCode": "44103"
+      },
+      "set": {
+        "address": "6019 Lausche Ave.",
+        "postalCode": "44103",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 361-1444",
+        "email": "vitusclev@dioceseofcleveland.org",
+        "website": "http://saintvitus.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6019 ave lausche 44103 ohio",
+      "subtitle": "Parish · Cleveland, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:230"
+    },
+    {
+      "id": "cmvwor5h99jwiirm68adde32g",
+      "slug": "transfiguration-parish-lakewood",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Alameda Avenue",
+        "postalCode": "44107"
+      },
+      "set": {
+        "address": "12608 Madison Ave.",
+        "postalCode": "44107",
+        "diocese": "Diocese of Cleveland",
+        "phone": "(216) 521-7288",
+        "email": "transfigurationlkwd@dioceseofcleveland.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "12608 ave madison 44107 ohio",
+      "subtitle": "Parish · Lakewood, Ohio, United States · Diocese of Cleveland",
+      "sourceUrl": "https://www.dioceseofcleveland.org/find-a-parish/",
+      "officialId": "us-diocese-cleveland:468"
+    }
+  ]
+}

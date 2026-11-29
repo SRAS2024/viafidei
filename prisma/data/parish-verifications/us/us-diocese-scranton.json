@@ -78,6 +78,48 @@
       "officialId": "us-diocese-scranton:saint-gregory-parish-clarks-green"
     },
     {
+      "id": "cmvwm1sst1gnthsv0bo9yflu5",
+      "slug": "our-lady-of-the-snows-clarks-summit",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Stone Avenue",
+        "postalCode": "18411"
+      },
+      "set": {
+        "address": "301 South State Street",
+        "postalCode": "18411",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 586-1741",
+        "website": "http://www.olsparish.net"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "301 s st state 18411 pennsylvania",
+      "subtitle": "Parish · Clarks Summit, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:our-lady-of-the-snows-parish-clarks-summit"
+    },
+    {
+      "id": "cmvwn0a992jr7irm6gnatm2ls",
+      "slug": "church-of-our-lady-of-the-abingtons-west-abington-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Seminary Road",
+        "postalCode": "18440"
+      },
+      "set": {
+        "address": "700 West Main Street",
+        "postalCode": "18414",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 563-1622",
+        "website": "http://www.nepacatholic.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "700 main st w 18414 pennsylvania",
+      "subtitle": "Parish · West Abington Township, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:our-lady-of-the-abingtons-parish-dalton"
+    },
+    {
       "id": "cmvwpderac1csirm6qrtsqgo0",
       "slug": "good-shepherd-church-drums",
       "signals": ["name", "town", "place"],
@@ -183,6 +225,48 @@
       "officialId": "us-diocese-scranton:exaltation-of-the-holy-cross-parish-hanover-township"
     },
     {
+      "id": "cmvwornp69lzkirm612wxld7k",
+      "slug": "holy-rosary-church-hazleton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South Woodward Court",
+        "postalCode": "18201"
+      },
+      "set": {
+        "address": "240 South Poplar Street",
+        "postalCode": "18201",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 454-6693",
+        "website": "http://www.holyrosaryhaz.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "240 poplar s st 18201 pennsylvania",
+      "subtitle": "Parish · Hazleton, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:holy-rosary-parish-hazleton"
+    },
+    {
+      "id": "cmvwp12u7ao8eirm63qw892y8",
+      "slug": "st-john-the-evangelist-church-honesdale",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Vine Street",
+        "postalCode": "18431"
+      },
+      "set": {
+        "address": "414 Church Street",
+        "postalCode": "18431",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 253-4561",
+        "website": "http://www.honesdalecatholic.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "414 church st 18431 pennsylvania",
+      "subtitle": "Parish · Honesdale, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:saint-john-the-evangelist-parish-honesdale"
+    },
+    {
       "id": "cmvwoxk6uaa04irm67kamhp5y",
       "slug": "the-church-of-saint-ignatius-loyola-kingston",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -202,6 +286,27 @@
       "subtitle": "Parish · Kingston, Pennsylvania, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
       "officialId": "us-diocese-scranton:saint-ignatius-loyola-parish-kingston"
+    },
+    {
+      "id": "cmvwm2hp31jg9hsv0fw6p1b8e",
+      "slug": "st-maria-goretti-church-laflin",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Elmwood Drive",
+        "postalCode": "18702"
+      },
+      "set": {
+        "address": "42 Redwood Drive",
+        "postalCode": "18702",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 655-8956",
+        "website": "https://stmariagoretti-laflin.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "42 dr redwood 18702 pennsylvania",
+      "subtitle": "Parish · Laflin, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:saint-maria-goretti-parish-laflin"
     },
     {
       "id": "cmvwlueit0oevhsv0ui6xybtw",
@@ -246,6 +351,27 @@
       "officialId": "us-diocese-scranton:saint-joseph-parish-matamoras"
     },
     {
+      "id": "cmvwlv9o30rcmhsv0f1lxakg2",
+      "slug": "saint-catherine-of-siena-moscow",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Church Street",
+        "postalCode": "18444"
+      },
+      "set": {
+        "address": "220 Church Street",
+        "postalCode": "18444",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 842-4561",
+        "website": "https://scscmoscow.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "220 church st 18444 pennsylvania",
+      "subtitle": "Parish · Moscow, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:saint-catherine-of-siena-parish-moscow"
+    },
+    {
       "id": "cmvwm0t6n1ct4hsv03fph9yl3",
       "slug": "all-saints-parish-plymouth",
       "signals": ["name", "town", "place"],
@@ -267,6 +393,27 @@
       "officialId": "us-diocese-scranton:all-saints-parish-plymouth"
     },
     {
+      "id": "cmvwlsjtw0hvohsv0d1z8lrao",
+      "slug": "saint-eulalia-church-roaring-brook-township",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Blue Shutters Road",
+        "postalCode": "18416"
+      },
+      "set": {
+        "address": "214 Blue Shutters Road",
+        "postalCode": "18444",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 842-7656",
+        "website": "http://www.sainteulalias.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "214 blue rd shutters 18444 pennsylvania",
+      "subtitle": "Parish · Roaring Brook Township, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:saint-eulalia-parish-roaring-brook-township"
+    },
+    {
       "id": "cmvwoz7baagm9irm64080etgu",
       "slug": "saint-peter-s-cathedral-scranton",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -286,6 +433,69 @@
       "subtitle": "Cathedral · Scranton, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
       "officialId": "us-diocese-scranton:cathedral-of-saint-peter-parish-scranton"
+    },
+    {
+      "id": "cmvwov8rga0qtirm67xin1bcn",
+      "slug": "immaculate-conception-scranton",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Gibson Street",
+        "postalCode": "18510"
+      },
+      "set": {
+        "address": "800 Taylor Avenue",
+        "postalCode": "18510",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 961-5211",
+        "website": "http://iccscranton.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "800 ave taylor 18510 pennsylvania",
+      "subtitle": "Parish · Scranton, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:immaculate-conception-parish-scranton"
+    },
+    {
+      "id": "cmvwp4jnlb1zairm6f83v2347",
+      "slug": "nativity-of-the-blessed-virgin-mary-tunkhannock",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "East Tioga Street",
+        "postalCode": "18657"
+      },
+      "set": {
+        "address": "PO Box 186",
+        "postalCode": "18657",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 836-3275",
+        "website": "http://www.nativitybvmparish.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "186 box po 18657 pennsylvania",
+      "subtitle": "Parish · Tunkhannock, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:nativity-of-the-blessed-virgin-mary-parish-tunkhannock"
+    },
+    {
+      "id": "cmvwmdzp501tmirm6k0w726ft",
+      "slug": "st-mary-s-church-waymart",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Carbondale Road",
+        "postalCode": "18472"
+      },
+      "set": {
+        "address": "242 Carbondale Road",
+        "postalCode": "18472",
+        "diocese": "Diocese of Scranton",
+        "phone": "(570) 488-6440",
+        "website": "http://www.stmaryswaymart.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "242 carbondale rd 18472 pennsylvania",
+      "subtitle": "Parish · Waymart, Pennsylvania, United States · Diocese of Scranton",
+      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
+      "officialId": "us-diocese-scranton:saint-mary-parish-waymart"
     },
     {
       "id": "cmvwm2l4r1ju7hsv0drz9u8nd",

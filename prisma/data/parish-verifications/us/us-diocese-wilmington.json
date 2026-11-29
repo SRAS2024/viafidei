@@ -11,7 +11,7 @@
     "adapter": "src/lib/parish-verification/dpi-gis.ts",
     "notes": "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
     "readOn": "2026-11-29",
-    "recordCount": 79
+    "recordCount": 78
   },
   "rows": [
     {
@@ -99,6 +99,27 @@
       "officialId": "us-diocese-wilmington:105"
     },
     {
+      "id": "cmvwmmwv111neirm6gdwnifyh",
+      "slug": "holy-name-of-jesus-church-pocomoke-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Market Street",
+        "postalCode": "21851"
+      },
+      "set": {
+        "address": "1913 Old Virginia Road",
+        "postalCode": "21851",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 957-1215",
+        "website": "https://www.hnjpocomoke.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1913 old rd virginia 21851 maryland",
+      "subtitle": "Parish · Pocomoke City, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:176"
+    },
+    {
       "id": "cmvwluumc0pulhsv0betu4f36",
       "slug": "holy-rosary-roman-catholic-church-claymont",
       "signals": ["name", "town", "phone", "place"],
@@ -120,6 +141,27 @@
       "officialId": "us-diocese-wilmington:108"
     },
     {
+      "id": "cmvwp5119b3wuirm6pldzakxe",
+      "slug": "immaculate-conception-catholic-church-marydel",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Main Street",
+        "postalCode": "21649"
+      },
+      "set": {
+        "address": "522 Main St.",
+        "postalCode": "21649",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 482-7687",
+        "website": "https://www.iccmarydel.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "522 main st 21649 maryland",
+      "subtitle": "Parish · Marydel, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:149"
+    },
+    {
       "id": "cmvwlxf7j0zbqhsv04gwp6hhe",
       "slug": "immaculate-conception-church-elkton",
       "signals": ["name", "town", "place"],
@@ -139,6 +181,90 @@
       "subtitle": "Parish · Elkton, MD, United States · Diocese of Wilmington",
       "sourceUrl": "https://www.cdow.org/find-a-parish/",
       "officialId": "us-diocese-wilmington:153"
+    },
+    {
+      "id": "cmvwpjymycro4irm66a6asxnk",
+      "slug": "our-lady-of-good-counsel-catholic-church-secretary",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Myrtle Street",
+        "postalCode": "21664"
+      },
+      "set": {
+        "address": "115 Main Street",
+        "postalCode": "21664",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 943-4300",
+        "website": "https://www.ourladyofgoodcounselchurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "115 main st 21664 maryland",
+      "subtitle": "Parish · Secretary, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:161"
+    },
+    {
+      "id": "cmvwlxf7s0zbthsv0byp8obfy",
+      "slug": "sacred-heart-roman-catholic-church-chestertown",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "High Street",
+        "postalCode": "21620"
+      },
+      "set": {
+        "address": "508 High Street",
+        "postalCode": "21620",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 778-3160",
+        "website": "https://www.sacredparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "508 high st 21620 maryland",
+      "subtitle": "Parish · Chestertown, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:164"
+    },
+    {
+      "id": "cmvwn708x3b1tirm6r99icmjm",
+      "slug": "saint-francis-de-sales-roman-catholic-church-salisbury",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Wicomico Street",
+        "postalCode": "21803"
+      },
+      "set": {
+        "address": "413 Wicomico St",
+        "postalCode": "21801",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 742-6443",
+        "website": "http://www.visitstfrancis.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "413 st wicomico 21801 maryland",
+      "subtitle": "Parish · Salisbury, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:184"
+    },
+    {
+      "id": "cmvwplb6ucx3iirm67fjn3zrx",
+      "slug": "st-agnes-church-rising-sun",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Biggs Highway",
+        "postalCode": "21911"
+      },
+      "set": {
+        "address": "150 S. Queen St",
+        "postalCode": "21911",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 642-6534",
+        "website": "https://www.goodshepherdcecilmd.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "150 queen s st 21911 maryland",
+      "subtitle": "Parish · Rising Sun, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:154"
     },
     {
       "id": "cmvwo0edj6kpfirm6wa2ylgrk",
@@ -475,6 +601,27 @@
       "subtitle": "Parish · Wilmington, DE, United States · Diocese of Wilmington",
       "sourceUrl": "https://www.cdow.org/find-a-parish/",
       "officialId": "us-diocese-wilmington:127"
+    },
+    {
+      "id": "cmvwlxg5u0zfohsv0sneu0evr",
+      "slug": "saint-mary-refuge-of-sinners-catholic-church-cambridge",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Glasgow Street",
+        "postalCode": "21613"
+      },
+      "set": {
+        "address": "1515 Glasgow Street",
+        "postalCode": "21613",
+        "diocese": "Diocese of Wilmington",
+        "phone": "(410) 228-4770",
+        "website": "https://catholicmasses.org/united-states/79628/maryland/cambridge/roman-latin/st-mary-refuge-of-sinners/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1515 glasgow st 21613 maryland",
+      "subtitle": "Parish · Cambridge, Maryland, United States · Diocese of Wilmington",
+      "sourceUrl": "https://www.cdow.org/find-a-parish/",
+      "officialId": "us-diocese-wilmington:162"
     },
     {
       "id": "cmvwmkdnr0rekirm6wnpmtew1",

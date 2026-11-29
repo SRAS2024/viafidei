@@ -57,6 +57,48 @@
       "officialId": "us-archdiocese-new-york:4330"
     },
     {
+      "id": "cmts1sgge0j7xjzzf5n8fovfl",
+      "slug": "church-of-the-ascension",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "West 107th Street",
+        "postalCode": "10025"
+      },
+      "set": {
+        "address": "221 West 107th Street",
+        "postalCode": "10025",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-222-0666",
+        "website": "https://ascensionchurchnyc.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "107th 221 st w 10025 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/ascension-church",
+      "officialId": "us-archdiocese-new-york:3510"
+    },
+    {
+      "id": "cmvwn1i5h2oq5irm6n2ql2k3f",
+      "slug": "assumption-catholic-church-peekskill",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "131 Union Avenue",
+        "postalCode": "10566"
+      },
+      "set": {
+        "address": "131 Union Avenue",
+        "postalCode": "10566",
+        "diocese": "Archdiocese of New York",
+        "phone": "914-221-4925",
+        "website": "https://assumptionpeekskill.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "131 ave union 10566 new york",
+      "subtitle": "Parish · Peekskill, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/assumption-church",
+      "officialId": "us-archdiocese-new-york:1754"
+    },
+    {
       "id": "cmvwmokl818exirm6hvd7zzsx",
       "slug": "blessed-sacrament-catholic-church-new-york-10310",
       "signals": ["name", "place"],
@@ -160,6 +202,27 @@
       "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
       "sourceUrl": "https://www.archny.org/places/holy-cross-church",
       "officialId": "us-archdiocese-new-york:4036"
+    },
+    {
+      "id": "cmts1r9pr0j2tjzzflvrfr5zx",
+      "slug": "church-of-the-holy-family-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1061 Castle Hill Avenue",
+        "postalCode": "10472"
+      },
+      "set": {
+        "address": "2158 Watson Avenue",
+        "postalCode": "10472",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-863-9156",
+        "website": "https://holyfamilychurchbx.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2158 ave watson 10472 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/holy-family-blessed-sacrament-st-john-vianney-of-ars-church",
+      "officialId": "us-archdiocese-new-york:1872"
     },
     {
       "id": "cmvwoll2v8x5nirm6mj34oa45",
@@ -580,6 +643,27 @@
       "subtitle": "Parish · Wallkill, NY, United States · Archdiocese of New York",
       "sourceUrl": "https://www.archny.org/places/our-lady-of-fatima-church",
       "officialId": "us-archdiocese-new-york:1010"
+    },
+    {
+      "id": "cmvwnstt25qpfirm6zx34qp28",
+      "slug": "saint-peter-s-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "49 Saint Marks Place",
+        "postalCode": "10301"
+      },
+      "set": {
+        "address": "53 Saint Marks Place",
+        "postalCode": "10301",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-273-5275",
+        "website": "https://www.olgcsi.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "53 marks pl st 10301 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/ologc-spspa-st-peter",
+      "officialId": "us-archdiocese-new-york:4834"
     },
     {
       "id": "cmts1jv1b0ghsjzzfuj2jgsyl",
@@ -2051,6 +2135,27 @@
       "officialId": "us-archdiocese-new-york:110398"
     },
     {
+      "id": "cmvwnu5dz5vsxirm640ti8118",
+      "slug": "church-of-saint-joseph-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "171 Saint Marys Avenue",
+        "postalCode": "10305"
+      },
+      "set": {
+        "address": "466 Tompkins Avenue",
+        "postalCode": "10305",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-816-0047",
+        "website": "https://jmi.life"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "466 ave tompkins 10305 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/sj-smi-st-joseph",
+      "officialId": "us-archdiocese-new-york:956"
+    },
+    {
       "id": "cmvwnqrl55iffirm6nhace4ea",
       "slug": "saint-joseph-catholic-church-middletown",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -2492,6 +2597,27 @@
       "officialId": "us-archdiocese-new-york:4930"
     },
     {
+      "id": "cmts1jt9y0ghjjzzf4ela46o2",
+      "slug": "saint-monica-saint-elizabeth-of-hungary-saint-stephen-of-hungary-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "409 East 79th Street",
+        "postalCode": "10075"
+      },
+      "set": {
+        "address": "413 East 79th Street",
+        "postalCode": "10075",
+        "diocese": "Archdiocese of New York",
+        "phone": "212-288-6250",
+        "website": "https://www.stelmo79.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "413 79th e st 10075 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/stelmo79",
+      "officialId": "us-archdiocese-new-york:4932"
+    },
+    {
       "id": "cmvwn6omh39ppirm6bvgooao0",
       "slug": "saint-francis-of-assisi-catholic-church-newburgh",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -2532,6 +2658,27 @@
       "subtitle": "Parish · Armonk, NY, United States · Archdiocese of New York",
       "sourceUrl": "https://www.archny.org/places/st-patrick-armonk",
       "officialId": "us-archdiocese-new-york:2520"
+    },
+    {
+      "id": "cmvwnukne5xihirm6iw14mfge",
+      "slug": "saint-patrick-s-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Saint Patricks Place",
+        "postalCode": "10308"
+      },
+      "set": {
+        "address": "53 Saint Patricks Place",
+        "postalCode": "10306",
+        "diocese": "Archdiocese of New York",
+        "phone": "718-979-4227",
+        "website": "https://stpatrickssi.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "53 patricks pl st 10306 new york",
+      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
+      "sourceUrl": "https://www.archny.org/places/st-patrick-si",
+      "officialId": "us-archdiocese-new-york:1206"
     },
     {
       "id": "cmvwphk40chynirm6hp7qqc2f",

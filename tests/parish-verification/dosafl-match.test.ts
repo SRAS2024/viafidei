@@ -358,3 +358,87 @@ describe("the pf-item finder (Archdiocese of New York)", () => {
     ]);
   });
 });
+
+describe("state names", () => {
+  it("knows a row's state written out in full or abbreviated", () => {
+    const o = official({
+      stateCode: "OH",
+      city: "University Hts.",
+      latitude: 41.4917,
+      longitude: -81.5373,
+      website: null,
+      phone: null,
+      name: "Gesu",
+    });
+    const ours = row("gesu", "Gesu Church", {
+      city: "University Heights",
+      state: "Ohio",
+      latitude: 41.4945,
+      longitude: -81.5373,
+    });
+    expect(matchOfficialRecords([o], [ours])[0]).toMatchObject({
+      kind: "matched",
+      signals: ["name", "place"],
+    });
+  });
+});
+
+describe("the embedded JSON finder (Diocese of Cleveland)", () => {
+  it("reads open parishes from the page's array and drops the town from the title", async () => {
+    const { parseJsonLocations, JSON_LOCATIONS_SOURCES } =
+      await import("@/lib/parish-verification/json-locations");
+    const entries = [
+      {
+        id: "6",
+        type: "Parish",
+        open: "1",
+        title: "Assumption in Broadview Heights",
+        address: "9183 Broadview Rd.",
+        address2: "",
+        city: "Broadview Hts.",
+        state: "OH",
+        zip: "44147-2596",
+        lat: "41.3164",
+        lng: "-81.68385",
+        phone: "(440) 526-1177",
+        site: "http://www.coabvm.org",
+        contact_email2: "a@b.org",
+        note: 'a "quoted" ] bracket',
+      },
+      {
+        id: "7",
+        type: "Parish",
+        open: "0",
+        title: "Closed in Town",
+        address: "1 Main",
+        city: "Town",
+        state: "OH",
+        zip: "44000",
+      },
+      {
+        id: "8",
+        type: "School",
+        open: "1",
+        title: "A School",
+        address: "1 Main",
+        city: "Town",
+        state: "OH",
+        zip: "44000",
+      },
+    ];
+    const html = `<script> let locations = ${JSON.stringify(entries)}; </script>`;
+    expect(parseJsonLocations(html, JSON_LOCATIONS_SOURCES["us-diocese-cleveland"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-cleveland:6",
+        name: "Assumption",
+        street: "9183 Broadview Rd.",
+        city: "Broadview Hts.",
+        postalCode: "44147",
+        phone: "(440) 526-1177",
+        email: "a@b.org",
+        website: "http://www.coabvm.org",
+        diocese: "Diocese of Cleveland",
+      }),
+    ]);
+  });
+});

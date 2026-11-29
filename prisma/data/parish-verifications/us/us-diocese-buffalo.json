@@ -15,6 +15,27 @@
   },
   "rows": [
     {
+      "id": "cmvwppc3ddd94irm671tx2lfx",
+      "slug": "saint-matthias-catholic-church-clymer",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1750 French Creek Mina Road",
+        "postalCode": "14724"
+      },
+      "set": {
+        "address": "1762 French Creek Mina Rd",
+        "postalCode": "14724",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 355-8891",
+        "website": "https://sites.google.com/site/christourhopeparish/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1762 creek french mina rd 14724 new york",
+      "subtitle": "Parish · Clymer, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7653"
+    },
+    {
       "id": "cmvwppckfddb3irm6gmctchds",
       "slug": "sacred-heart-catholic-church-lakewood",
       "signals": ["name", "town", "place"],
@@ -76,6 +97,26 @@
       "subtitle": "Parish · Jamestown, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7678"
+    },
+    {
+      "id": "cmvwlx5b20y8bhsv0inqplmbu",
+      "slug": "our-lady-of-loreto-roman-catholic-church-village-of-falconer",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "West Everett Street",
+        "postalCode": "14733"
+      },
+      "set": {
+        "address": "309 West Everett St.",
+        "postalCode": "14733",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 665-4253"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "309 everett st w 14733 new york",
+      "subtitle": "Parish · Village of Falconer, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7636"
     },
     {
       "id": "cmvwppd2uddd8irm63yn2atqp",
@@ -224,6 +265,47 @@
       "officialId": "us-diocese-buffalo:7850"
     },
     {
+      "id": "cmvwlx6170ybghsv07goemso4",
+      "slug": "saint-patrick-s-roman-catholic-church-village-of-brocton",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Central Avenue",
+        "postalCode": "14716"
+      },
+      "set": {
+        "address": "12 Central Ave",
+        "postalCode": "14716",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 326-2816",
+        "website": "http://www.stdominicrcc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "12 ave central 14716 new york",
+      "subtitle": "Parish · Village of Brocton, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7856"
+    },
+    {
+      "id": "cmvwlx61r0ybjhsv0owvjbg5i",
+      "slug": "immaculate-conception-roman-catholic-church-town-of-stockton",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "88 North Main Street",
+        "postalCode": "14718"
+      },
+      "set": {
+        "address": "88 N Main St",
+        "postalCode": "14718",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 679-4096"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "88 main n st 14718 new york",
+      "subtitle": "Parish · Town of Stockton, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7649"
+    },
+    {
       "id": "cmvwn6sgo3a5zirm6qprnvfi9",
       "slug": "saint-anthony-catholic-church-fredonia",
       "signals": ["name", "town", "place"],
@@ -242,6 +324,27 @@
       "subtitle": "Parish · Fredonia, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7647"
+    },
+    {
+      "id": "cmvwlx54v0y7ohsv0gl5xp2pg",
+      "slug": "saint-joseph-s-roman-catholic-church-village-of-fredonia",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "157 Main Street",
+        "postalCode": "14063"
+      },
+      "set": {
+        "address": "145 E Main St",
+        "postalCode": "14063",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 679-4116",
+        "website": "http://www.stjosephfredonia.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "145 e main st 14063 new york",
+      "subtitle": "Parish · Village of Fredonia, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7651"
     },
     {
       "id": "cmvwppc5ddd9cirm6prbvoahe",
@@ -475,6 +578,27 @@
       "officialId": "us-diocese-buffalo:7828"
     },
     {
+      "id": "cmvwpq48wdgh0irm6l71wef1o",
+      "slug": "st-john-the-baptist-roman-catholic-church-boston",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "6895 Boston Cross Road",
+        "postalCode": "14025"
+      },
+      "set": {
+        "address": "6895 Boston Cross Rd",
+        "postalCode": "14025",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 941-3549",
+        "website": "http://www.stjohnrcchurch.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "6895 boston cross rd 14025 new york",
+      "subtitle": "Parish · Boston, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7531"
+    },
+    {
       "id": "cmvwpq492dgh2irm6626odlg8",
       "slug": "saint-joseph-catholic-church-holland",
       "signals": ["name", "town", "place"],
@@ -575,6 +699,26 @@
       "subtitle": "Parish · Sheldon, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7832"
+    },
+    {
+      "id": "cmvwlx59r0y86hsv0unirfr2m",
+      "slug": "saint-joseph-s-roman-catholic-church-village-of-perry",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Clark Street",
+        "postalCode": "14530"
+      },
+      "set": {
+        "address": "74 Leicester St",
+        "postalCode": "14530",
+        "diocese": "Diocese of Buffalo",
+        "phone": "585) 237-2625"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "74 leicester st 14530 new york",
+      "subtitle": "Parish · Village of Perry, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7806"
     },
     {
       "id": "cmvwoycvbad7girm63gr198dk",
@@ -680,27 +824,6 @@
       "subtitle": "Parish · Buffalo, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:4240"
-    },
-    {
-      "id": "cmvwnzwm36irvirm65u5n9ucc",
-      "slug": "saint-joseph-cathedral-buffalo",
-      "signals": ["name", "town", "phone", "place"],
-      "expect": {
-        "address": "50 Franklin Street",
-        "postalCode": "14202"
-      },
-      "set": {
-        "address": "50 Franklin St.",
-        "postalCode": "14202",
-        "diocese": "Diocese of Buffalo",
-        "phone": "(716) 854-5855",
-        "website": "https://www.buffalodiocese.org/st-joseph-cathedral"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "50 franklin st 14202 ny",
-      "subtitle": "Cathedral · Buffalo, NY, United States · Diocese of Buffalo",
-      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
-      "officialId": "us-diocese-buffalo:4188"
     },
     {
       "id": "cmvwobuul7u8firm63xeindlm",
@@ -1793,6 +1916,27 @@
       "officialId": "us-diocese-buffalo:7511"
     },
     {
+      "id": "cmvwlx5ox0y9vhsv0kx65dufh",
+      "slug": "saint-mary-s-roman-catholic-church-city-of-batavia",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "20 Ellicott Street",
+        "postalCode": "14020"
+      },
+      "set": {
+        "address": "18 Ellicott St",
+        "postalCode": "14020",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(585) 343-5800",
+        "website": "https://www.resurrectionbatavia.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "18 ellicott st 14020 new york",
+      "subtitle": "Parish · City of Batavia, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7515"
+    },
+    {
       "id": "cmvwppyz8dfvdirm6rqawm0kc",
       "slug": "our-lady-of-mercy-catholic-church-leroy",
       "signals": ["name", "town", "phone", "place"],
@@ -1896,6 +2040,27 @@
       "subtitle": "Parish · Lewiston, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7721"
+    },
+    {
+      "id": "cmvwpq1drdg4zirm6qw3w918i",
+      "slug": "our-lady-of-czestochowa-catholic-church-north-tonawanda",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "630 Oliver Street",
+        "postalCode": "14120"
+      },
+      "set": {
+        "address": "57 Center Ave",
+        "postalCode": "14120",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 693-3822",
+        "website": "https://nt-olc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "57 ave center 14120 new york",
+      "subtitle": "Parish · North Tonawanda, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7784"
     },
     {
       "id": "cmvwn2hwa2srnirm6tkpv6dml",
@@ -2127,6 +2292,27 @@
       "subtitle": "Parish · Holley, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7674"
+    },
+    {
+      "id": "cmvwlx6770ybzhsv0emuclijy",
+      "slug": "our-lady-of-the-rosary-roman-catholic-church-village-of-wilson",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Mechanic Street",
+        "postalCode": "14172"
+      },
+      "set": {
+        "address": "345 Lake St",
+        "postalCode": "14172",
+        "diocese": "Diocese of Buffalo",
+        "phone": "(716) 778-9822",
+        "website": "https://www.stbrendanonthelake.org/bgm/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "345 lake st 14172 new york",
+      "subtitle": "Parish · Village of Wilson, New York, United States · Diocese of Buffalo",
+      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
+      "officialId": "us-diocese-buffalo:7751"
     }
   ]
 }

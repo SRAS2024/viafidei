@@ -37,6 +37,10 @@ import {
 import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
 import { PF_ITEMS_SOURCES, parsePfItems } from "../../src/lib/parish-verification/pf-items";
 import {
+  JSON_LOCATIONS_SOURCES,
+  parseJsonLocations,
+} from "../../src/lib/parish-verification/json-locations";
+import {
   NOT_A_PARISH_NAME,
   WPSL_SOURCES,
   parseWpslStores,
@@ -67,6 +71,8 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt disallows only a plugin file (read 2026-11-28). The public parish finder's own JSON feed (WP Store Locator) is read by script, one request every 2 s, to check listed facts.",
   "us-archdiocese-new-york":
     "robots.txt disallows only /cpresources/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
+  "us-diocese-cleveland":
+    "robots.txt allows all with Crawl-delay 3 (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -81,21 +87,24 @@ const sourceKey = arg("source") ?? DOSAFL_SOURCE.key;
 const dpi = DPI_GIS_SOURCES[sourceKey];
 const wpsl = WPSL_SOURCES[sourceKey];
 const pf = PF_ITEMS_SOURCES[sourceKey];
-if (!dpi && !wpsl && !pf && sourceKey !== DOSAFL_SOURCE.key)
+const jl = JSON_LOCATIONS_SOURCES[sourceKey];
+if (!dpi && !wpsl && !pf && !jl && sourceKey !== DOSAFL_SOURCE.key)
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = pf
-  ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-  : wpsl
-    ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-    : dpi
-      ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-      : {
-          ...DOSAFL_SOURCE,
-          stateCode: "FL",
-          adapter: "src/lib/parish-verification/dosafl.ts",
-          box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-        };
+const SOURCE = jl
+  ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+  : pf
+    ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+    : wpsl
+      ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+      : dpi
+        ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
+        : {
+            ...DOSAFL_SOURCE,
+            stateCode: "FL",
+            adapter: "src/lib/parish-verification/dosafl.ts",
+            box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+          };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -107,6 +116,11 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (jl) {
+    const records = parseJsonLocations(await get(jl.listUrl), jl);
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (pf) {
     const records = parsePfItems(await get(pf.listUrl), pf);
     console.log(`${records.length} records`);

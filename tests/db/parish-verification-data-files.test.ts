@@ -36,12 +36,13 @@ interface DataFile {
 
 const files = loader.readDataFiles(join(process.cwd(), "prisma", "data", "parish-verifications"));
 const EXPECTED: Record<string, number> = {
-  "us-diocese-scranton": 16,
-  "us-diocese-wilmington": 26,
-  "us-archdiocese-hartford": 21,
+  "us-diocese-scranton": 26,
+  "us-diocese-wilmington": 33,
+  "us-archdiocese-hartford": 27,
   "us-archdiocese-baltimore": 93,
-  "us-diocese-buffalo": 101,
-  "us-archdiocese-new-york": 142,
+  "us-diocese-buffalo": 110,
+  "us-archdiocese-new-york": 149,
+  "us-diocese-cleveland": 63,
 };
 
 describe("parish verification data files", () => {

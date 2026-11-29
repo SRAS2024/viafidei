@@ -37,6 +37,28 @@
       "officialId": "us-archdiocese-hartford:15"
     },
     {
+      "id": "cmvwlxrbf10o2hsv01bzghhws",
+      "slug": "holy-infant-church-orange",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Rolling Ridge Road",
+        "postalCode": "06477"
+      },
+      "set": {
+        "address": "450 Race Brook Rd.",
+        "postalCode": "06477",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(203) 799-2379",
+        "email": "holyinfant@aohct.org",
+        "website": "http://holyinfantorangect.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "450 brook race rd 06477 connecticut",
+      "subtitle": "Parish · Orange, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:160"
+    },
+    {
       "id": "cmvwn92zb3jgbirm6xmep2wtf",
       "slug": "holy-trinity-roman-catholic-church-hartford",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -147,6 +169,28 @@
       "officialId": "us-archdiocese-hartford:22"
     },
     {
+      "id": "cmvwoy1ilabxkirm67xql06ea",
+      "slug": "st-ann-s-church-avon",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Arch Road",
+        "postalCode": "06001"
+      },
+      "set": {
+        "address": "289 Arch Rd.",
+        "postalCode": "06001",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 673-9858",
+        "email": "stann@aohct.org",
+        "website": "http://stannavon.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "289 arch rd 06001 connecticut",
+      "subtitle": "Parish · Avon, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:4"
+    },
+    {
       "id": "cmvwpstwxdrdvirm64vpkzugf",
       "slug": "saint-anthony-roman-catholic-church-prospect",
       "signals": ["name", "town", "website", "phone", "place"],
@@ -189,6 +233,28 @@
       "subtitle": "Parish · Hartford, CT, United States · Archdiocese of Hartford",
       "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
       "officialId": "us-archdiocese-hartford:24"
+    },
+    {
+      "id": "cmvwn1qc82pofirm6qajgixsf",
+      "slug": "saint-catherine-of-siena-catholic-church-simsbury",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Stratton Brook Road",
+        "postalCode": "06092"
+      },
+      "set": {
+        "address": "265 Stratton Brook Rd.",
+        "postalCode": "06092",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 658-1642",
+        "email": "stcatherineofsiena@aohct.org",
+        "website": "http://www.stcatherine.info"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "265 brook rd stratton 06092 connecticut",
+      "subtitle": "Parish · Simsbury, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:2"
     },
     {
       "id": "cmvwpw2xxe40birm6uy4uppys",
@@ -323,6 +389,50 @@
       "officialId": "us-archdiocese-hartford:95"
     },
     {
+      "id": "cmvwpb0lhbrq0irm61v05j9iu",
+      "slug": "saint-joseph-roman-catholic-church-bristol",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Queen Street",
+        "postalCode": "06010"
+      },
+      "set": {
+        "address": "33 Queen Street",
+        "postalCode": "06010",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 583-1369",
+        "email": "stjosephbristol@aohct.org",
+        "website": "http://www.stjosephbristol.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "33 queen st 06010 connecticut",
+      "subtitle": "Parish · Bristol, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:49"
+    },
+    {
+      "id": "cmvwltojr0lx7hsv09x0v2a1q",
+      "slug": "st-joseph-s-catholic-church-winchester",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Oak Street",
+        "postalCode": "06098"
+      },
+      "set": {
+        "address": "31 Oak St.",
+        "postalCode": "06098",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 379-3369",
+        "email": "stjosephwinsted@aohct.org",
+        "website": "http://www.stjoseph-winsted.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "31 oak st 06098 connecticut",
+      "subtitle": "Parish · Winchester, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:51"
+    },
+    {
       "id": "cmvwpqjqtdi8yirm6pn3s4117",
       "slug": "saint-justin-saint-michael-parish-hartford",
       "signals": ["name", "town", "place"],
@@ -365,6 +475,28 @@
       "subtitle": "Parish · Madison, CT, United States · Archdiocese of Hartford",
       "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
       "officialId": "us-archdiocese-hartford:159"
+    },
+    {
+      "id": "cmvwn0zjo2mm7irm6ijpypjfc",
+      "slug": "saint-mary-s-catholic-church-simsbury",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "Hopmeadow Street",
+        "postalCode": "06070"
+      },
+      "set": {
+        "address": "944 Hopmeadow St.",
+        "postalCode": "06070",
+        "diocese": "Archdiocese of Hartford",
+        "phone": "(860) 658-7627",
+        "email": "stmarysimsbury@aohct.org",
+        "website": "http://www.stmarysimsbury.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "944 hopmeadow st 06070 connecticut",
+      "subtitle": "Parish · Simsbury, Connecticut, United States · Archdiocese of Hartford",
+      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
+      "officialId": "us-archdiocese-hartford:1"
     },
     {
       "id": "cmvwpw5dae4adirm69inuydhe",
