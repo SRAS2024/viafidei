@@ -2,13 +2,7 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/observability";
 import { alertCeilingOnce } from "./alerts";
-import {
-  GIFT_DESCRIPTION,
-  GIFT_KIND,
-  GIFT_PRODUCT,
-  GIFT_STATEMENT_SUFFIX,
-  type GiveOutcome,
-} from "./config";
+import { GIFT_DESCRIPTION, GIFT_KIND, GIFT_PRODUCT, type GiveOutcome } from "./config";
 import { quoteGift } from "./fee";
 import {
   checkGiveGuard,
@@ -43,8 +37,13 @@ import {
  *  - a card that has failed 3 times today is refused before it is charged;
  *  - every decline is seen at once, with no webhook, and counted by the guard;
  *  - the browser is handed a client secret only when the card's bank asks for 3-D Secure.
- * Each attempt is its own PaymentIntent, cancelled when it fails, so no client secret can
- * be used to try another card.
+ * The PaymentIntent is made with confirmation_method "manual": only this server's secret
+ * key can confirm it, so a client secret handed out for 3-D Secure can run the bank's
+ * step (stripe.handleNextAction) but can never attach and try another card; after the
+ * step the server confirms it itself (refreshGift). Each attempt is its own
+ * PaymentIntent, cancelled when it fails. A failed gift's row gets reconciledAt only once
+ * Stripe has said its PaymentIntent is cancelled; until then the reconcile timer and
+ * refreshGift keep trying to cancel it.
  */
 
 export type GiveRequest = {
@@ -137,19 +136,30 @@ export function factsOf(pi: StripeObject): {
   };
 }
 
-async function cancelQuietly(
+/**
+ * Cancels a gift's PaymentIntent. True once nothing more can be paid with it: Stripe
+ * cancelled it now, or answers that it is already cancelled or succeeded. False when that
+ * is not known (a network failure, a key missing a permission): the caller leaves the
+ * row as needing a cancel, so the next try (timer or page) asks again.
+ */
+export async function cancelGiftIntent(
   config: StripeConfig,
   paymentIntentId: string,
   fetchImpl: StripeFetch | undefined,
   reason: "abandoned" | "fraudulent" = "abandoned",
-): Promise<void> {
-  await stripeRequest(
+): Promise<boolean> {
+  const result = await stripeRequest(
     config,
     "POST",
     `/v1/payment_intents/${encodeURIComponent(paymentIntentId)}/cancel`,
     { cancellation_reason: reason },
     { idempotencyKey: `viafidei-give-cancel:${paymentIntentId}`, fetchImpl },
   );
+  if (result.ok) return true;
+  const status = str(result.error.paymentIntent, "status");
+  if (status === "canceled" || status === "succeeded") return true;
+  logger.warn("give.intent.cancel_failed", { status: result.status, type: result.error.type });
+  return false;
 }
 
 export async function startGift(request: GiveRequest, deps: GiveDeps = {}): Promise<GiveResult> {
@@ -232,12 +242,15 @@ export async function startGift(request: GiveRequest, deps: GiveDeps = {}): Prom
     {
       amount: quote.totalCents,
       currency: "usd",
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      // Cards only (Apple Pay and Google Pay pay as cards), the same as the page's
+      // Elements; "manual" so no client secret can ever confirm this PaymentIntent.
+      payment_method_types: ["card"],
+      confirmation_method: "manual",
       payment_method: request.paymentMethodId,
       confirm: true,
       use_stripe_sdk: true,
       description: GIFT_DESCRIPTION,
-      statement_descriptor_suffix: GIFT_STATEMENT_SUFFIX,
+      // No statement_descriptor_suffix: the account's descriptor is already "VIA FIDEI".
       receipt_email: request.email ?? undefined,
       radar_options: request.radarSession ? { session: request.radarSession } : undefined,
       payment_method_options: { card: { request_three_d_secure: "automatic" } },
@@ -263,6 +276,9 @@ export async function startGift(request: GiveRequest, deps: GiveDeps = {}): Prom
       (pi && str(pi, "status") === "requires_payment_method")
     ) {
       const chargeId = pi ? idOf(pi, "latest_charge") : null;
+      const cancelled = paymentIntentId
+        ? await cancelGiftIntent(config, paymentIntentId, deps.fetchImpl).catch(() => false)
+        : true;
       await db.donation
         .update({
           where: { id: donationId },
@@ -271,6 +287,8 @@ export async function startGift(request: GiveRequest, deps: GiveDeps = {}): Prom
             stripePaymentIntentId: paymentIntentId,
             stripeChargeId: chargeId,
             failureCount: { increment: 1 },
+            // No reconciledAt while the cancel is unconfirmed: the timer retries it.
+            reconciledAt: cancelled ? now : null,
           },
         })
         .catch(() => undefined);
@@ -284,8 +302,6 @@ export async function startGift(request: GiveRequest, deps: GiveDeps = {}): Prom
         },
         now,
       ).catch(() => undefined);
-      if (paymentIntentId)
-        await cancelQuietly(config, paymentIntentId, deps.fetchImpl).catch(() => undefined);
       return { outcome: "declined", donationId, reason: "bank_declined" };
     }
     // Not known whether Stripe made it: the reconciliation timer finds it by its metadata.
@@ -355,9 +371,11 @@ async function applyPaymentIntent(
       },
       now,
     ).catch(() => undefined);
-    if (paymentIntentId)
-      await cancelQuietly(config, paymentIntentId, fetchImpl).catch(() => undefined);
+    const cancelled = paymentIntentId
+      ? await cancelGiftIntent(config, paymentIntentId, fetchImpl).catch(() => false)
+      : true;
     data.status = "failed";
+    data.reconciledAt = cancelled ? now : null;
   }
   await db.donation.update({ where: { id: donationId }, data }).catch(() => undefined);
   const outcome = outcomeOf(String(data.status));
@@ -374,6 +392,10 @@ async function applyPaymentIntent(
  * After the card's bank had its say (3-D Secure), or when the thank-you page opens: asks
  * Stripe how the gift stands and writes it down. Only the row's own PaymentIntent is ever
  * asked for, so a donation id from the address bar reveals nothing else.
+ *  - A PaymentIntent waiting for confirmation (the donor finished 3-D Secure) is
+ *    confirmed here, with the server's key: the browser cannot (confirmation_method
+ *    "manual"). A second 3-D Secure step after that is not offered: it is cancelled.
+ *  - A failed gift whose PaymentIntent is not yet known to be cancelled is cancelled.
  */
 export async function refreshGift(
   donationId: string,
@@ -383,27 +405,59 @@ export async function refreshGift(
   const now = (deps.now ?? (() => new Date()))();
   const row = await db.donation.findUnique({ where: { id: donationId } }).catch(() => null);
   if (!row) return null;
+  const answer = (status: string) => ({
+    status,
+    giftCents: row.giftCents,
+    totalCents: row.totalCents,
+  });
   const config = deps.stripe === undefined ? readStripeConfig() : deps.stripe;
-  const settled =
-    row.status === "succeeded" || row.status === "failed" || row.status === "canceled";
-  if (settled || !config || !row.stripePaymentIntentId) {
-    return { status: row.status, giftCents: row.giftCents, totalCents: row.totalCents };
+  if (!config || !row.stripePaymentIntentId) return answer(row.status);
+  const paymentIntentId = row.stripePaymentIntentId;
+  if (row.status === "failed") {
+    if (!row.reconciledAt && (await cancelGiftIntent(config, paymentIntentId, deps.fetchImpl))) {
+      await db.donation
+        .update({ where: { id: row.id }, data: { reconciledAt: now } })
+        .catch(() => undefined);
+    }
+    return answer("failed");
   }
-  const pi = await stripeRequest(
+  if (row.status === "succeeded" || row.status === "canceled") return answer(row.status);
+  const got = await stripeRequest(
     config,
     "GET",
-    `/v1/payment_intents/${encodeURIComponent(row.stripePaymentIntentId)}`,
+    `/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
     { expand: ["latest_charge"] },
     { fetchImpl: deps.fetchImpl },
   );
-  if (!pi.ok) return { status: row.status, giftCents: row.giftCents, totalCents: row.totalCents };
-  if (str(obj(pi.body, "metadata"), "donationId") !== row.id) {
-    return { status: row.status, giftCents: row.giftCents, totalCents: row.totalCents };
+  if (!got.ok) return answer(row.status);
+  if (str(obj(got.body, "metadata"), "donationId") !== row.id) return answer(row.status);
+  let pi = got.body;
+  if (str(pi, "status") === "requires_confirmation") {
+    const confirmed = await stripeRequest(
+      config,
+      "POST",
+      `/v1/payment_intents/${encodeURIComponent(paymentIntentId)}/confirm`,
+      { use_stripe_sdk: true, expand: ["latest_charge"] },
+      { idempotencyKey: `viafidei-give-confirm:${paymentIntentId}`, fetchImpl: deps.fetchImpl },
+    );
+    if (confirmed.ok) pi = confirmed.body;
+    else if (confirmed.error.paymentIntent) pi = confirmed.error.paymentIntent;
+    else return answer(row.status);
+    const again = str(pi, "status");
+    if (again === "requires_action" || again === "requires_confirmation") {
+      if (await cancelGiftIntent(config, paymentIntentId, deps.fetchImpl)) {
+        await db.donation
+          .update({ where: { id: row.id }, data: { status: "canceled", reconciledAt: now } })
+          .catch(() => undefined);
+        return answer("canceled");
+      }
+      return answer(row.status);
+    }
   }
   const result = await applyPaymentIntent(
     db,
     row.id,
-    pi.body,
+    pi,
     { ip: row.ipHash, email: row.emailHash, device: row.deviceHash },
     row.cardHash,
     row.giftCents,
@@ -419,5 +473,5 @@ export async function refreshGift(
         : result.outcome === "requires_action"
           ? "requires_action"
           : "failed";
-  return { status, giftCents: row.giftCents, totalCents: row.totalCents };
+  return answer(status);
 }

@@ -1,7 +1,8 @@
 /**
  * Gifts to Via Fidei on /give: what is fixed in code (owner's decisions, 2026-11-28).
  * One-time gifts in US dollars of any amount between the two limits, paid into
- * Averentium's own Stripe account by card, Apple Pay or Google Pay. Safe for the
+ * the separate "Via Fidei" Stripe account (acct_1Ugx0bGwJl4vCVuJ; never Averentium LLC's,
+ * which is Help's) by card, Apple Pay or Google Pay. Safe for the
  * browser: no secrets and no node modules.
  */
 
@@ -19,7 +20,8 @@ export const DEFAULT_GIFT_CENTS = 2_500;
  * Stripe's standard US card price (domestic cards, Apple Pay and Google Pay alike):
  * 2.9% + 30 cents. The card-fee line is worked at this rate: a wallet sheet does not
  * reveal the card's country before the total is set, so a card from abroad (Stripe's
- * extra 1.5%) leaves Averentium a little under the gift.
+ * extra 1.5%) leaves Via Fidei a little under the gift. Radar's $0.07 per screened
+ * transaction is billed by Stripe apart from the charge and is not in this line.
  */
 export const CARD_FEE = { rateThousandths: 29, fixedCents: 30 } as const;
 
@@ -27,8 +29,10 @@ export const CARD_FEE = { rateThousandths: 29, fixedCents: 30 } as const;
 export const GIFT_PRODUCT = "viafidei";
 export const GIFT_KIND = "donation";
 export const GIFT_DESCRIPTION = "Gift to Via Fidei";
-/** What the donor's statement shows after the account's prefix (10 characters or fewer always fits). */
-export const GIFT_STATEMENT_SUFFIX = "VIA FIDEI";
+/*
+ * No statement_descriptor_suffix: the Via Fidei account's own descriptor is "VIA FIDEI"
+ * (owner, 2026-11-28), so a suffix would print "VIA FIDEI* VIA FIDEI".
+ */
 
 /** The form's bot guards (the sign-up guard's three, on the Give form's own note). */
 export const GIVE_FORM_TOKEN_FIELD = "formToken";

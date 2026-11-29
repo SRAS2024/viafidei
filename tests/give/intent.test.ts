@@ -87,10 +87,14 @@ describe("starting a gift", () => {
     expect(p.get("currency")).toBe("usd");
     expect(p.get("confirm")).toBe("true");
     expect(p.get("payment_method")).toBe("pm_stub12345678");
-    expect(p.get("automatic_payment_methods[enabled]")).toBe("true");
-    expect(p.get("automatic_payment_methods[allow_redirects]")).toBe("never");
+    // Only the server's key can confirm it: a client secret can never try another card.
+    expect(p.get("confirmation_method")).toBe("manual");
+    expect(p.get("payment_method_types[0]")).toBe("card");
+    expect(p.has("payment_method_types[1]")).toBe(false);
+    expect([...p.keys()].some((k) => k.startsWith("automatic_payment_methods"))).toBe(false);
     expect(p.get("description")).toBe("Gift to Via Fidei");
-    expect(p.get("statement_descriptor_suffix")).toBe("VIA FIDEI");
+    // The Via Fidei account's descriptor is already VIA FIDEI (owner): no suffix at all.
+    expect([...p.keys()].some((k) => k.startsWith("statement_descriptor"))).toBe(false);
     expect(p.get("receipt_email")).toBe("Emma.Dawson+give@gmail.com");
     expect(p.get("radar_options[session]")).toBe("rse_stub1234");
     expect(p.get("payment_method_options[card][request_three_d_secure]")).toBe("automatic");
@@ -187,6 +191,8 @@ describe("starting a gift", () => {
       stripePaymentIntentId: "pi_bad1",
       failureCount: 1,
     });
+    // The cancel was confirmed, so the row needs no further cancel.
+    expect(db.donation.rows[0]!.reconciledAt).toEqual(NOW);
     const subjects = db.giftRiskEvent.rows
       .filter((r) => r.kind === "failure")
       .map((r) => r.subject)
@@ -562,5 +568,138 @@ describe("the thank-you page's check", () => {
       now: () => NOW,
     });
     expect(gift?.status).toBe("processing");
+  });
+
+  const giftRow = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    giftCents: 1000,
+    feeCents: 61,
+    totalCents: 1061,
+    coverFee: true,
+    locale: "en",
+    ipHash: "i",
+    networkHash: "n",
+    deviceHash: "d",
+    ...extra,
+  });
+
+  it("confirms with the server's key once the donor finished 3-D Secure", async () => {
+    const id = "33333333-3333-4333-8333-333333333333";
+    const db = fakeGiveDb();
+    await db.donation.create({
+      data: giftRow(id, { status: "requires_action", stripePaymentIntentId: "pi_m" }),
+    });
+    const stripe = fakeStripe((call) => {
+      if (call.method === "GET")
+        return {
+          status: 200,
+          body: { id: "pi_m", status: "requires_confirmation", metadata: { donationId: id } },
+        };
+      if (call.path === "/v1/payment_intents/pi_m/confirm")
+        return {
+          status: 200,
+          body: {
+            id: "pi_m",
+            status: "succeeded",
+            metadata: { donationId: id },
+            latest_charge: { id: "ch_m" },
+          },
+        };
+      return undefined;
+    });
+    const gift = await refreshGift(id, {
+      db: db as never,
+      stripe: STRIPE,
+      fetchImpl: stripe.fetchImpl,
+      now: () => NOW,
+    });
+    expect(gift?.status).toBe("succeeded");
+    const confirm = stripe.calls.find((c) => c.path.endsWith("/confirm"))!;
+    expect(confirm.method).toBe("POST");
+    expect(confirm.headers["idempotency-key"]).toBe("viafidei-give-confirm:pi_m");
+    expect(db.donation.rows[0]).toMatchObject({ status: "succeeded", stripeChargeId: "ch_m" });
+  });
+
+  it("cancels a 3-D Secure gift that failed or asks for a second step", async () => {
+    const id = "44444444-4444-4444-8444-444444444444";
+    const db = fakeGiveDb();
+    await db.donation.create({
+      data: giftRow(id, { status: "requires_action", stripePaymentIntentId: "pi_n" }),
+    });
+    const stripe = fakeStripe((call) => {
+      if (call.method === "GET")
+        return {
+          status: 200,
+          body: { id: "pi_n", status: "requires_payment_method", metadata: { donationId: id } },
+        };
+      if (call.path.endsWith("/cancel"))
+        return { status: 200, body: { id: "pi_n", status: "canceled" } };
+      return undefined;
+    });
+    const gift = await refreshGift(id, {
+      db: db as never,
+      stripe: STRIPE,
+      fetchImpl: stripe.fetchImpl,
+      now: () => NOW,
+    });
+    expect(gift?.status).toBe("failed");
+    expect(stripe.calls.some((c) => c.path === "/v1/payment_intents/pi_n/cancel")).toBe(true);
+    expect(db.donation.rows[0]).toMatchObject({ status: "failed", reconciledAt: NOW });
+
+    const again = "55555555-5555-4555-8555-555555555555";
+    await db.donation.create({
+      data: giftRow(again, { status: "requires_action", stripePaymentIntentId: "pi_o" }),
+    });
+    const second = fakeStripe((call) => {
+      if (call.method === "GET")
+        return {
+          status: 200,
+          body: { id: "pi_o", status: "requires_confirmation", metadata: { donationId: again } },
+        };
+      if (call.path.endsWith("/confirm"))
+        return {
+          status: 200,
+          body: { id: "pi_o", status: "requires_action", metadata: { donationId: again } },
+        };
+      if (call.path.endsWith("/cancel"))
+        return { status: 200, body: { id: "pi_o", status: "canceled" } };
+      return undefined;
+    });
+    const result = await refreshGift(again, {
+      db: db as never,
+      stripe: STRIPE,
+      fetchImpl: second.fetchImpl,
+      now: () => NOW,
+    });
+    expect(result?.status).toBe("canceled");
+    expect(second.calls.some((c) => c.path === "/v1/payment_intents/pi_o/cancel")).toBe(true);
+  });
+
+  it("retries the cancel of a failed gift whose PaymentIntent was not cancelled", async () => {
+    const id = "66666666-6666-4666-8666-666666666666";
+    const db = fakeGiveDb();
+    await db.donation.create({
+      data: giftRow(id, { status: "failed", stripePaymentIntentId: "pi_f", reconciledAt: null }),
+    });
+    const down = fakeStripe(() => ({ status: 500, body: {} }));
+    await refreshGift(id, { db: db as never, stripe: STRIPE, fetchImpl: down.fetchImpl });
+    expect(db.donation.rows[0]!.reconciledAt ?? null).toBeNull();
+    const up = fakeStripe((call) =>
+      call.path === "/v1/payment_intents/pi_f/cancel"
+        ? { status: 200, body: { id: "pi_f", status: "canceled" } }
+        : undefined,
+    );
+    const gift = await refreshGift(id, {
+      db: db as never,
+      stripe: STRIPE,
+      fetchImpl: up.fetchImpl,
+      now: () => NOW,
+    });
+    expect(gift?.status).toBe("failed");
+    expect(db.donation.rows[0]).toMatchObject({ reconciledAt: NOW });
+    // Cancelled once known: no more calls.
+    const later = fakeStripe(() => undefined);
+    await refreshGift(id, { db: db as never, stripe: STRIPE, fetchImpl: later.fetchImpl });
+    expect(later.calls).toHaveLength(0);
   });
 });

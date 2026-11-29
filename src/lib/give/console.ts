@@ -49,6 +49,7 @@ export type ConsoleDonation = {
   method: string | null;
   cardBrand: string | null;
   stripeFeeCents: number | null;
+  /** Stripe's balance net for the charge; Radar's per-screening fee is billed apart and not in it. */
   netCents: number | null;
   refundedCents: number;
   refundStatus: "none" | "partial" | "full";

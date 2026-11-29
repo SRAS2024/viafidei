@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Registers etviafidei.com and www.etviafidei.com as payment method domains on
- * Averentium's Stripe account, so Apple Pay and Google Pay show on /give (Stripe does
+ * the separate "Via Fidei" Stripe account (the key Railway's viafidei service holds;
+ * never Averentium LLC's, which is Help's), so Apple Pay and Google Pay show on /give (Stripe does
  * Apple's merchant validation and reads /.well-known/apple-developer-merchantid-domain-association).
  * A domain already registered is validated again instead. Registering in live mode also
  * registers the sandbox.

@@ -67,6 +67,9 @@ test.describe("Give", () => {
         - radio "$100.00"
         - radio "Other amount"
         - paragraph: Any amount from $1.00 to $10,000.00.
+      - paragraph:
+        - text: Card processing fees are automatically added to your gift so Via Fidei receives the full amount.
+        - button "Remove"
       - checkbox "Add $1.06 so Via Fidei receives your full $25.00" [checked]
       - paragraph: "Total: $26.06"
       - text: Email for your receipt (optional)
@@ -102,6 +105,43 @@ test.describe("Give", () => {
     );
     expect(updates).toContain(2500);
     expect(updates[updates.length - 1]).toBe(1061);
+  });
+
+  test("the notice's Remove button takes the fee off and hands the focus to the fee line", async ({
+    page,
+  }) => {
+    await openGive(page);
+    const remove = page.getByRole("button", { name: "Remove" });
+    await expect(remove).toHaveAccessibleDescription(
+      "Card processing fees are automatically added to your gift so Via Fidei receives the full amount.",
+    );
+    await remove.click();
+    const fee = page.getByRole("checkbox", {
+      name: "Add $1.06 so Via Fidei receives your full $25.00",
+    });
+    await expect(fee).not.toBeChecked();
+    await expect(fee).toBeFocused();
+    await expect(page.locator(".vf-give-total")).toHaveText("Total: $25.00");
+    await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+    await fee.check();
+    await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
+    await expect(page.locator(".vf-give-total")).toHaveText("Total: $26.06");
+  });
+
+  test("while a typed amount is unfinished the fee line names no amount", async ({ page }) => {
+    await openGive(page);
+    await page.getByRole("radio", { name: "Other amount" }).check();
+    await expect(
+      page.getByRole("checkbox", { name: "Add the card fee so Via Fidei receives your full gift" }),
+    ).toBeChecked();
+    await page.getByLabel("Other amount, in US dollars").fill("10");
+    await expect(
+      page.getByRole("checkbox", { name: "Add $0.61 so Via Fidei receives your full $10.00" }),
+    ).toBeChecked();
+    await page.getByLabel("Other amount, in US dollars").fill("10.");
+    await expect(
+      page.getByRole("checkbox", { name: "Add the card fee so Via Fidei receives your full gift" }),
+    ).toBeVisible();
   });
 
   test("an amount out of range is said above the form and its field takes the focus", async ({

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { logger } from "@/lib/observability";
 import { alertDeclineSpikeOnce } from "./alerts";
 import { GIFT_PRODUCT } from "./config";
-import { donationStatusOf, factsOf } from "./intent";
+import { cancelGiftIntent, factsOf } from "./intent";
 import { pruneRiskEvents, recordFailure, riskHash, type RiskDb } from "./risk";
 import {
   cardFacts,
@@ -20,15 +20,19 @@ import {
 /**
  * Keeps every gift's record true to Stripe with no webhook: every ten minutes the server
  * asks Stripe for
- *  1. each gift still open (created, unknown, requires_action, processing), by its
+ *  1. each gift still open (created, unknown, requires_action, processing), and each
+ *     failed gift whose PaymentIntent is not yet known to be cancelled, by its
  *     PaymentIntent, or by its donationId metadata when the PaymentIntent's id was never
- *     heard (a timeout while it was made); a 3-D Secure step left for 30 minutes is
- *     cancelled, so its client secret can try no other card;
+ *     heard (a timeout while it was made);
  *  2. the PaymentIntents tagged product:'viafidei' made in the last 3 days (Search API);
  *  3. the charges of the last 3 days: Stripe's fee and the net, failed attempts (counted
  *     by the card-testing guard), refunds and disputes on each gift's charge;
  *  4. the refunds and disputes made in the last 7 days, however old the gift (a refund in
  *     the Stripe Dashboard shows up here, and a dispute's later status too).
+ * Whenever it sees a gift's PaymentIntent waiting for a new card (requires_payment_method)
+ * it cancels it at once, whatever its age, and a 3-D Secure step left for 30 minutes too;
+ * the row says failed or canceled only after Stripe confirms the cancel, so a cancel that
+ * did not go through is tried again on the next pass.
  * Then it prunes the guard's old rows and the console's spent request ids, and emails
  * the owner once a day when failures spike. Never throws.
  */
@@ -68,7 +72,11 @@ async function listAll(
       { ...params, limit: 100, starting_after: startingAfter ?? undefined },
       { fetchImpl },
     );
-    if (!result.ok) break;
+    if (!result.ok) {
+      // A restricted key missing a permission answers 403 here: said, never silent.
+      logger.warn("give.reconcile.stripe_list_failed", { path, status: result.status });
+      break;
+    }
     const data = Array.isArray(result.body.data) ? (result.body.data as StripeObject[]) : [];
     out.push(...data);
     if (result.body.has_more !== true || data.length === 0) break;
@@ -92,7 +100,13 @@ async function searchAll(
       { query, limit: 100, page: page ?? undefined },
       { fetchImpl },
     );
-    if (!result.ok) break;
+    if (!result.ok) {
+      logger.warn("give.reconcile.stripe_list_failed", {
+        path: "/v1/payment_intents/search",
+        status: result.status,
+      });
+      break;
+    }
     const data = Array.isArray(result.body.data) ? (result.body.data as StripeObject[]) : [];
     out.push(...data);
     page = str(result.body, "next_page");
@@ -105,16 +119,49 @@ function isOurs(pi: StripeObject | null): boolean {
   return str(obj(pi, "metadata"), "product") === GIFT_PRODUCT;
 }
 
-/** Writes a PaymentIntent's state onto its gift's row (no Stripe calls). */
-async function applyIntent(db: Db, pi: StripeObject, now: Date): Promise<boolean> {
+const STALE_ACTION_MS = 30 * MINUTE;
+
+type Applied = "refreshed" | "cancelled" | false;
+
+/**
+ * Writes a PaymentIntent's state onto its gift's row. A PaymentIntent waiting for a new
+ * card, or a 3-D Secure step left for 30 minutes, is cancelled first; when Stripe does
+ * not confirm that cancel the row is left as it was (still open, or failed with no
+ * reconciledAt), so the next pass tries again.
+ */
+async function applyIntent(
+  db: Db,
+  pi: StripeObject,
+  now: Date,
+  config: StripeConfig,
+  fetchImpl: StripeFetch | undefined,
+): Promise<Applied> {
   if (!isOurs(pi)) return false;
   const donationId = str(obj(pi, "metadata"), "donationId");
   if (!donationId) return false;
   const row = await db.donation.findUnique({ where: { id: donationId } });
   if (!row) return false;
   const facts = factsOf(pi);
+  const raw = str(pi, "status");
+  const piId = str(pi, "id");
+  const waitingForCard = raw === "requires_payment_method";
+  const staleStep =
+    (raw === "requires_action" || raw === "requires_confirmation") &&
+    now.getTime() - row.createdAt.getTime() > STALE_ACTION_MS;
+  if ((waitingForCard || staleStep) && piId && row.status !== "succeeded") {
+    if (!(await cancelGiftIntent(config, piId, fetchImpl))) return false;
+    await db.donation.update({
+      where: { id: row.id },
+      data: {
+        status: waitingForCard || row.status === "failed" ? "failed" : "canceled",
+        stripePaymentIntentId: row.stripePaymentIntentId ?? piId,
+        reconciledAt: now,
+      },
+    });
+    return "cancelled";
+  }
   const data: Record<string, unknown> = { reconciledAt: now };
-  if (!row.stripePaymentIntentId) data.stripePaymentIntentId = str(pi, "id");
+  if (!row.stripePaymentIntentId) data.stripePaymentIntentId = piId;
   // A gift that succeeded stays so (refunds are kept beside it); a failed attempt that was
   // then cancelled stays "failed".
   const keep =
@@ -127,7 +174,12 @@ async function applyIntent(db: Db, pi: StripeObject, now: Date): Promise<boolean
   if (facts.method && !row.method) data.method = facts.method;
   if (facts.brand && !row.cardBrand) data.cardBrand = facts.brand;
   await db.donation.update({ where: { id: row.id }, data });
-  return true;
+  return "refreshed";
+}
+
+function count(report: ReconcileReport, applied: Applied): void {
+  if (applied === "refreshed") report.refreshed += 1;
+  else if (applied === "cancelled") report.cancelled += 1;
 }
 
 export async function reconcileGifts(deps: Deps = {}): Promise<ReconcileReport> {
@@ -146,10 +198,13 @@ export async function reconcileGifts(deps: Deps = {}): Promise<ReconcileReport> 
   if (!config) return { ...report, skipped: "stripe_not_configured" };
   const fetchImpl = deps.fetchImpl;
 
-  // 1. Open gifts.
+  // 1. Open gifts, and failed ones whose PaymentIntent is not yet known to be cancelled.
   const open = await db.donation.findMany({
     where: {
-      status: { in: ["created", "unknown", "requires_action", "processing"] },
+      OR: [
+        { status: { in: ["created", "unknown", "requires_action", "processing"] } },
+        { status: "failed", reconciledAt: null, stripePaymentIntentId: { not: null } },
+      ],
       createdAt: { gt: new Date(now.getTime() - 7 * DAY), lt: new Date(now.getTime() - MINUTE) },
     },
     take: 200,
@@ -179,29 +234,7 @@ export async function reconcileGifts(deps: Deps = {}): Promise<ReconcileReport> 
       }
     }
     if (!pi || !isOurs(pi)) continue;
-    const status = donationStatusOf(str(pi, "status"));
-    const stale = now.getTime() - row.createdAt.getTime() > 30 * MINUTE;
-    const piId = str(pi, "id");
-    if ((status === "requires_action" || status === "failed") && stale && piId) {
-      await stripeRequest(
-        config,
-        "POST",
-        `/v1/payment_intents/${encodeURIComponent(piId)}/cancel`,
-        { cancellation_reason: "abandoned" },
-        { idempotencyKey: `viafidei-give-cancel:${piId}`, fetchImpl },
-      );
-      await db.donation.update({
-        where: { id: row.id },
-        data: {
-          status: status === "failed" ? "failed" : "canceled",
-          stripePaymentIntentId: piId,
-          reconciledAt: now,
-        },
-      });
-      report.cancelled += 1;
-      continue;
-    }
-    if (await applyIntent(db, pi, now)) report.refreshed += 1;
+    count(report, await applyIntent(db, pi, now, config, fetchImpl));
   }
 
   // 2. Recent PaymentIntents by their metadata.
@@ -211,7 +244,7 @@ export async function reconcileGifts(deps: Deps = {}): Promise<ReconcileReport> 
     `metadata['product']:'${GIFT_PRODUCT}' AND created>${since3}`,
     fetchImpl,
   )) {
-    if (await applyIntent(db, pi, now)) report.refreshed += 1;
+    count(report, await applyIntent(db, pi, now, config, fetchImpl));
   }
 
   // 3. Recent charges: fees, failures, refunds, disputes.

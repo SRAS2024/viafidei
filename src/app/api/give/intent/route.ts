@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getLocale } from "@/lib/i18n/server";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { evaluateCsrf } from "@/lib/security/csrf";
-import { getClientIp, getUserAgent } from "@/lib/security/request";
+import { getEdgeClientIp, getUserAgent } from "@/lib/security/request";
 import type { GiveOutcome } from "@/lib/give/config";
 import { checkGiveForm, issueGiveFormToken } from "@/lib/give/form-guard";
 import { startGift } from "@/lib/give/intent";
@@ -67,7 +67,8 @@ export async function POST(req: NextRequest) {
     radarSession: body.radarSession,
     formNonce: form.nonce,
     client: {
-      ip: getClientIp(req),
+      // The address Railway's edge saw, never a client-written X-Forwarded-For entry.
+      ip: getEdgeClientIp(req),
       userAgent: getUserAgent(req),
       deviceCredential: req.cookies.get(DEVICE_COOKIE)?.value ?? null,
     },

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { reconcileGifts } from "@/lib/give/reconcile";
 import type { StripeConfig } from "@/lib/give/stripe";
 import { fakeGiveDb, fakeStripe, type StripeCall } from "./fake-db";
@@ -169,6 +169,100 @@ describe("reconciling gifts", () => {
     expect(db.donation.rows[0]).toMatchObject({ status: "canceled" });
     const cancel = stripe.calls.find((c) => c.path.endsWith("/cancel"))!;
     expect(cancel.params.get("cancellation_reason")).toBe("abandoned");
+  });
+
+  it("cancels at once a PaymentIntent waiting for a new card, whatever its age", async () => {
+    const db = fakeGiveDb();
+    await db.donation.create({
+      data: base("tried1", {
+        status: "requires_action",
+        stripePaymentIntentId: "pi_tried",
+        createdAt: new Date(NOW.getTime() - 5 * 60_000),
+      }),
+    });
+    let cancelOk = false;
+    const pi = {
+      id: "pi_tried",
+      status: "requires_payment_method",
+      metadata: { product: "viafidei", donationId: "tried1" },
+    };
+    const stripe = fakeStripe((call) => {
+      if (call.path === "/v1/payment_intents/pi_tried") return { status: 200, body: pi };
+      if (call.path === "/v1/payment_intents/pi_tried/cancel")
+        return cancelOk
+          ? { status: 200, body: { id: "pi_tried", status: "canceled" } }
+          : { status: 503, body: {} };
+      if (call.path === "/v1/payment_intents/search")
+        return { status: 200, body: { data: [pi], has_more: false } };
+      return { status: 200, body: { data: [], has_more: false } };
+    });
+    const deps = { db: db as never, stripe: STRIPE, fetchImpl: stripe.fetchImpl, now: () => NOW };
+    // The cancel does not go through: the row is left open, to be tried again.
+    const first = await reconcileGifts(deps);
+    expect(first.cancelled).toBe(0);
+    expect(db.donation.rows[0]).toMatchObject({ status: "requires_action" });
+    cancelOk = true;
+    const second = await reconcileGifts(deps);
+    expect(second.cancelled).toBeGreaterThanOrEqual(1);
+    expect(db.donation.rows[0]).toMatchObject({ status: "failed", reconciledAt: NOW });
+    const cancel = stripe.calls.filter((c) => c.path.endsWith("/cancel")).pop()!;
+    expect(cancel.params.get("cancellation_reason")).toBe("abandoned");
+    expect(cancel.headers["idempotency-key"]).toBe("viafidei-give-cancel:pi_tried");
+  });
+
+  it("retries the cancel of a failed gift the page could not cancel", async () => {
+    const db = fakeGiveDb();
+    await db.donation.create({
+      data: base("fail1", {
+        status: "failed",
+        stripePaymentIntentId: "pi_fail",
+        reconciledAt: null,
+      }),
+    });
+    const stripe = fakeStripe((call) => {
+      if (call.path === "/v1/payment_intents/pi_fail")
+        return {
+          status: 200,
+          body: {
+            id: "pi_fail",
+            status: "requires_payment_method",
+            metadata: { product: "viafidei", donationId: "fail1" },
+          },
+        };
+      if (call.path === "/v1/payment_intents/pi_fail/cancel")
+        return { status: 200, body: { id: "pi_fail", status: "canceled" } };
+      return { status: 200, body: { data: [], has_more: false } };
+    });
+    const report = await reconcileGifts({
+      db: db as never,
+      stripe: STRIPE,
+      fetchImpl: stripe.fetchImpl,
+      now: () => NOW,
+    });
+    expect(report.cancelled).toBe(1);
+    expect(db.donation.rows[0]).toMatchObject({ status: "failed", reconciledAt: NOW });
+  });
+
+  it("says when Stripe refuses a list (a key missing a permission), never silently", async () => {
+    const { logger } = await import("@/lib/observability");
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const stripe = fakeStripe((call) =>
+      call.path === "/v1/disputes"
+        ? { status: 403, body: { error: { type: "invalid_request_error" } } }
+        : { status: 200, body: { data: [], has_more: false } },
+    );
+    await reconcileGifts({
+      db: fakeGiveDb() as never,
+      stripe: STRIPE,
+      fetchImpl: stripe.fetchImpl,
+      now: () => NOW,
+    });
+    expect(warn).toHaveBeenCalledWith("give.reconcile.stripe_list_failed", {
+      path: "/v1/disputes",
+      status: 403,
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(STRIPE.secretKey);
+    warn.mockRestore();
   });
 
   it("does nothing until the Stripe key is set", async () => {

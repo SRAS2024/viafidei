@@ -6583,6 +6583,36 @@
     cursor: pointer;
   }
 
+  .vf-give-fee-notice {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  /* A text-styled button: underlined so it never reads as plain text by colour alone,
+     and at least 44px tall to tap. */
+  .vf-give-fee-remove {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .vf-give-fee-remove:focus-visible {
+    outline: 3px solid var(--focus-ring, var(--link));
+    outline-offset: 2px;
+  }
+
   .vf-give-fee input {
     flex: none;
     width: 1.375rem;

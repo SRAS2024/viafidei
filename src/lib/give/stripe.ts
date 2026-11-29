@@ -1,7 +1,7 @@
 /**
- * The few Stripe API calls gifts need, over plain HTTPS (no SDK): Averentium's own
- * account, the secret key from STRIPE_SECRET_KEY, never logged and never sent anywhere
- * but api.stripe.com. Every write carries an Idempotency-Key, so a retry never makes a
+ * The few Stripe API calls gifts need, over plain HTTPS (no SDK): the separate "Via Fidei"
+ * Stripe account (never Averentium LLC's, which is Help's), the secret key from
+ * STRIPE_SECRET_KEY, never logged and never sent anywhere but api.stripe.com. Every write carries an Idempotency-Key, so a retry never makes a
  * second charge or refund. Nothing here returns Stripe's error message or decline code
  * to a caller that could pass it to a browser: only the facts the guard needs.
  */
@@ -13,7 +13,7 @@ const TIMEOUT_MS = 20_000;
 
 export type StripeConfig = { secretKey: string; publishableKey: string | null };
 
-/** The Averentium account's keys, or null until the secret key is set. */
+/** The Via Fidei Stripe account's keys, or null until the secret key is set. */
 export function readStripeConfig(env: NodeJS.ProcessEnv = process.env): StripeConfig | null {
   const secretKey = env.STRIPE_SECRET_KEY?.trim();
   if (!secretKey || !/^(sk|rk)_(live|test)_[A-Za-z0-9]{10,}$/.test(secretKey)) return null;

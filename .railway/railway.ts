@@ -52,7 +52,8 @@ export default defineRailway(() => {
       HELP_SUPPORT_URL: preserve(),
       RESEND_API_KEY: preserve(),
       SESSION_SECRET: preserve(),
-      // Gifts on /give: Averentium's Stripe account (src/lib/give/stripe.ts).
+      // Gifts on /give: the separate "Via Fidei" Stripe account, already set on Railway;
+      // never replace them with Averentium LLC's (Help's) keys (src/lib/give/stripe.ts).
       STRIPE_PUBLISHABLE_KEY: preserve(),
       STRIPE_SECRET_KEY: preserve(),
       // Signs the Averentium Console's calls to /api/averentium/* (src/lib/give/console-auth.ts).

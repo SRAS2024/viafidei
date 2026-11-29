@@ -49,4 +49,16 @@ describe("Give page words", () => {
       expect(dict["give.recipient"]).toContain("Averentium LLC");
     }
   });
+
+  it("carries the owner's fee notice, its Remove button and a fee line that names no amount", () => {
+    expect(ENGLISH["give.fee.notice"]).toBe(
+      "Card processing fees are automatically added to your gift so Via Fidei receives the full amount.",
+    );
+    expect(ENGLISH["give.fee.remove"]).toBe("Remove");
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      expect(dict["give.fee.notice"], locale).toContain("Via Fidei");
+      expect(placeholders(dict["give.fee.labelPending"]!), locale).toEqual([]);
+      expect(dict["give.fee.remove"]!.length, locale).toBeLessThanOrEqual(12);
+    }
+  });
 });

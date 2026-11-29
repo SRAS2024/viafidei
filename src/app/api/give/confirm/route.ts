@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { evaluateCsrf } from "@/lib/security/csrf";
 import { rateLimit } from "@/lib/security/rate-limit";
-import { getClientIp } from "@/lib/security/request";
+import { getEdgeClientIp } from "@/lib/security/request";
 import { issueGiveFormToken } from "@/lib/give/form-guard";
 import { refreshGift } from "@/lib/give/intent";
 import { giveStatusFor } from "@/lib/give/request";
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
   // A person confirms a gift or two; this keeps a script from using the route to make
   // Via Fidei ask Stripe over and over.
-  const allowed = await rateLimit(`give-confirm:${getClientIp(req)}`, {
+  const allowed = await rateLimit(`give-confirm:${getEdgeClientIp(req)}`, {
     windowMs: 60_000,
     max: 20,
   });

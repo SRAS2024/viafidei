@@ -50,6 +50,10 @@ export type GiveLabels = {
   hint: string;
   /** Contains {fee} and {gift}. */
   feeLabel: string;
+  /** The fee line while a typed amount is unfinished: names no amount. */
+  feeLabelPending: string;
+  feeNotice: string;
+  feeRemove: string;
   /** Contains {total}. */
   total: string;
   emailLabel: string;
@@ -158,6 +162,7 @@ export function GiveForm({
   const emailHintId = `${ids}-email-hint`;
   const cardHeadingId = `${ids}-card`;
   const statusId = `${ids}-status`;
+  const feeNoticeId = `${ids}-fee-notice`;
 
   const [choice, setChoice] = useState<number | "other">(defaultGift);
   const [otherText, setOtherText] = useState("");
@@ -179,6 +184,7 @@ export function GiveForm({
   const walletRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const otherRef = useRef<HTMLInputElement>(null);
+  const feeRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const trapRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -190,10 +196,14 @@ export function GiveForm({
     [giftCents, validGift, coverFee],
   );
   const money = useCallback((cents: number) => formatUsd(cents, intlLocale), [intlLocale]);
-  // The fee line names the last amount that could be given while a typed one is unfinished.
-  const lastValid = useRef(defaultGift);
-  if (validGift) lastValid.current = giftCents as number;
-  const feeForLine = quoteGift(lastValid.current, true);
+  // While a typed amount is unfinished the fee line names no amount (VoiceOver would
+  // otherwise read out a gift the donor did not choose).
+  const feeLine = validGift
+    ? fill(labels.feeLabel, {
+        fee: money(quoteGift(giftCents as number, true).feeCents),
+        gift: money(giftCents as number),
+      })
+    : labels.feeLabelPending;
   const totalText = validGift ? fill(labels.total, { total: money(quote.totalCents) }) : "";
 
   // Values the Stripe handlers read when they fire (they are registered once).
@@ -520,19 +530,33 @@ export function GiveForm({
         </p>
       </fieldset>
 
+      {coverFee ? (
+        <p className="vf-give-fee-notice">
+          <span id={feeNoticeId}>{labels.feeNotice}</span>{" "}
+          <button
+            type="button"
+            className="vf-give-fee-remove"
+            aria-describedby={feeNoticeId}
+            onClick={() => {
+              setCoverFee(false);
+              // The button goes with the notice: the focus moves to the fee line, now
+              // unchecked, and the new total is announced by the polite region below.
+              window.requestAnimationFrame(() => feeRef.current?.focus());
+            }}
+          >
+            {labels.feeRemove}
+          </button>
+        </p>
+      ) : null}
       <label className="vf-give-fee">
         <input
+          ref={feeRef}
           type="checkbox"
           name="coverFee"
           checked={coverFee}
           onChange={(event) => setCoverFee(event.target.checked)}
         />
-        <span suppressHydrationWarning>
-          {fill(labels.feeLabel, {
-            fee: money(feeForLine.feeCents),
-            gift: money(feeForLine.giftCents),
-          })}
-        </span>
+        <span suppressHydrationWarning>{feeLine}</span>
       </label>
 
       <p

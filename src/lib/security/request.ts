@@ -28,6 +28,54 @@ export function getClientIpOrNull(req: NextRequest): string | null {
   );
 }
 
+/** Addresses that are a proxy's own (private, loopback, link-local, CGNAT, ULA), never a visitor's. */
+function isInternalAddress(ip: string): boolean {
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip.replace(/^::ffff:/i, ""));
+  if (v4) {
+    const a = Number(v4[1]);
+    const b = Number(v4[2]);
+    return (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  const lower = ip.toLowerCase();
+  return (
+    lower === "::1" ||
+    lower === "::" ||
+    lower.startsWith("fe80:") ||
+    lower.startsWith("fc") ||
+    lower.startsWith("fd")
+  );
+}
+
+/**
+ * The visitor's address as the edge proxy saw it, for limits that guard money (the Give
+ * page's card-testing guard). A client may send its own X-Forwarded-For; a proxy adds the
+ * address it saw to the END of the list, so the leftmost entry (what getClientIp reads)
+ * is whatever the client wrote. This reads the list from the right and takes the first
+ * public address (skipping a proxy's own private hops), then X-Real-IP, never the
+ * leftmost entry. etviafidei.com points straight at Railway's edge (no CDN in front).
+ */
+export function getEdgeClientIp(req: NextRequest): string {
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(isLikelyValidIp);
+  for (let i = forwarded.length - 1; i >= 0; i -= 1) {
+    const hop = forwarded[i]!;
+    if (!isInternalAddress(hop)) return hop;
+  }
+  const real = req.headers.get("x-real-ip")?.trim() ?? "";
+  if (isLikelyValidIp(real)) return real;
+  return forwarded[forwarded.length - 1] ?? ANONYMOUS_IP;
+}
+
 export function getUserAgent(req: NextRequest): string | null {
   const ua = req.headers.get("user-agent");
   if (!ua) return null;

@@ -58,8 +58,9 @@ const baseSchema = z.object({
   // The Averentium Console's support desk URL (https://<console>/api/support/viafidei);
   // read before HELP_SUPPORT_URL, which is kept only as the old name.
   AVERENTIUM_SUPPORT_URL: optionalString(z.string().min(1)),
-  // Gifts on /give (src/lib/give): Averentium's own Stripe account. The secret key stays
-  // on the server; the publishable key is handed to the Give page.
+  // Gifts on /give (src/lib/give): the separate "Via Fidei" Stripe account (never
+  // Averentium LLC's, which is Help's). The secret key (a restricted key) stays on the
+  // server; the publishable key is handed to the Give page.
   STRIPE_SECRET_KEY: optionalString(z.string().min(1)),
   STRIPE_PUBLISHABLE_KEY: optionalString(z.string().min(1)),
   // "whsec_" + base64: signs the Averentium Console's calls to /api/averentium/* (and

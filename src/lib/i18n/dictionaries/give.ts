@@ -20,6 +20,10 @@ const en: Dict = {
   "give.amount.otherLabel": "Other amount, in US dollars",
   "give.amount.hint": "Any amount from {min} to {max}.",
   "give.fee.label": "Add {fee} so Via Fidei receives your full {gift}",
+  "give.fee.labelPending": "Add the card fee so Via Fidei receives your full gift",
+  "give.fee.notice":
+    "Card processing fees are automatically added to your gift so Via Fidei receives the full amount.",
+  "give.fee.remove": "Remove",
   "give.total": "Total: {total}",
   "give.email.label": "Email for your receipt (optional)",
   "give.email.hint": "Stripe sends the receipt to this address. Via Fidei does not keep it.",
@@ -66,6 +70,11 @@ const es: Dict = {
   "give.amount.otherLabel": "Otra cantidad, en dólares estadounidenses",
   "give.amount.hint": "Cualquier cantidad de {min} a {max}.",
   "give.fee.label": "Añade {fee} para que Via Fidei reciba tus {gift} completos",
+  "give.fee.labelPending":
+    "Añade la comisión de la tarjeta para que Via Fidei reciba tu donativo completo",
+  "give.fee.notice":
+    "Las comisiones de procesamiento de la tarjeta se añaden automáticamente a tu donativo para que Via Fidei reciba el importe completo.",
+  "give.fee.remove": "Quitar",
   "give.total": "Total: {total}",
   "give.email.label": "Correo electrónico para tu recibo (opcional)",
   "give.email.hint": "Stripe envía el recibo a esta dirección. Via Fidei no la guarda.",
@@ -114,6 +123,11 @@ const fr: Dict = {
   "give.amount.otherLabel": "Autre montant, en dollars américains",
   "give.amount.hint": "Tout montant de {min} à {max}.",
   "give.fee.label": "Ajouter {fee} pour que Via Fidei reçoive l’intégralité de vos {gift}",
+  "give.fee.labelPending":
+    "Ajouter les frais de carte pour que Via Fidei reçoive l’intégralité de votre don",
+  "give.fee.notice":
+    "Les frais de traitement de la carte sont ajoutés automatiquement à votre don pour que Via Fidei reçoive le montant intégral.",
+  "give.fee.remove": "Retirer",
   "give.total": "Total : {total}",
   "give.email.label": "Adresse e-mail pour votre reçu (facultatif)",
   "give.email.hint": "Stripe envoie le reçu à cette adresse. Via Fidei ne la conserve pas.",
@@ -164,6 +178,11 @@ const it: Dict = {
   "give.amount.otherLabel": "Altro importo, in dollari statunitensi",
   "give.amount.hint": "Qualsiasi importo da {min} a {max}.",
   "give.fee.label": "Aggiungi {fee} perché Via Fidei riceva tutti i tuoi {gift}",
+  "give.fee.labelPending":
+    "Aggiungi la commissione della carta perché Via Fidei riceva tutta la tua donazione",
+  "give.fee.notice":
+    "Le commissioni di elaborazione della carta vengono aggiunte automaticamente alla tua donazione perché Via Fidei riceva l’intero importo.",
+  "give.fee.remove": "Rimuovi",
   "give.total": "Totale: {total}",
   "give.email.label": "Email per la ricevuta (facoltativa)",
   "give.email.hint": "Stripe invia la ricevuta a questo indirizzo. Via Fidei non lo conserva.",
@@ -213,6 +232,10 @@ const de: Dict = {
   "give.amount.otherLabel": "Anderer Betrag, in US-Dollar",
   "give.amount.hint": "Jeder Betrag von {min} bis {max}.",
   "give.fee.label": "{fee} hinzufügen, damit Via Fidei Ihre vollen {gift} erhält",
+  "give.fee.labelPending": "Kartengebühr hinzufügen, damit Via Fidei Ihre volle Spende erhält",
+  "give.fee.notice":
+    "Die Kartengebühren werden Ihrer Spende automatisch hinzugefügt, damit Via Fidei den vollen Betrag erhält.",
+  "give.fee.remove": "Entfernen",
   "give.total": "Gesamt: {total}",
   "give.email.label": "E-Mail-Adresse für Ihre Quittung (optional)",
   "give.email.hint": "Stripe sendet die Quittung an diese Adresse. Via Fidei speichert sie nicht.",
@@ -266,6 +289,11 @@ const pt: Dict = {
   "give.amount.otherLabel": "Outro valor, em dólares americanos",
   "give.amount.hint": "Qualquer valor de {min} a {max}.",
   "give.fee.label": "Adicionar {fee} para que a Via Fidei receba os seus {gift} completos",
+  "give.fee.labelPending":
+    "Adicionar a taxa do cartão para que a Via Fidei receba a sua doação completa",
+  "give.fee.notice":
+    "As taxas de processamento do cartão são adicionadas automaticamente à sua doação para que a Via Fidei receba o valor completo.",
+  "give.fee.remove": "Remover",
   "give.total": "Total: {total}",
   "give.email.label": "E-mail para o seu recibo (opcional)",
   "give.email.hint": "A Stripe envia o recibo para este endereço. A Via Fidei não o guarda.",
@@ -314,6 +342,10 @@ const pl: Dict = {
   "give.amount.otherLabel": "Inna kwota, w dolarach amerykańskich",
   "give.amount.hint": "Dowolna kwota od {min} do {max}.",
   "give.fee.label": "Dodaj {fee}, aby Via Fidei otrzymało pełne {gift}",
+  "give.fee.labelPending": "Dolicz opłatę za kartę, aby Via Fidei otrzymało pełną darowiznę",
+  "give.fee.notice":
+    "Opłaty za obsługę płatności kartą są automatycznie doliczane do darowizny, aby Via Fidei otrzymało pełną kwotę.",
+  "give.fee.remove": "Usuń",
   "give.total": "Razem: {total}",
   "give.email.label": "E-mail do potwierdzenia wpłaty (opcjonalnie)",
   "give.email.hint": "Stripe wyśle potwierdzenie na ten adres. Via Fidei go nie przechowuje.",
@@ -359,6 +391,10 @@ const la: Dict = {
   "give.amount.otherLabel": "Alia summa, in dollaris Americanis",
   "give.amount.hint": "Quaelibet summa a {min} ad {max}.",
   "give.fee.label": "Adde {fee}, ut Via Fidei totos {gift} tuos accipiat",
+  "give.fee.labelPending": "Adde pretium chartae, ut Via Fidei donum tuum integrum accipiat",
+  "give.fee.notice":
+    "Pretia chartae tractandae dono tuo sponte adduntur, ut Via Fidei summam integram accipiat.",
+  "give.fee.remove": "Aufer",
   "give.total": "Summa tota: {total}",
   "give.email.label": "Inscriptio electronica pro apocha (ad libitum)",
   "give.email.hint": "Stripe apocham ad hanc inscriptionem mittit. Via Fidei eam non servat.",
@@ -405,6 +441,11 @@ const tl: Dict = {
   "give.amount.otherLabel": "Ibang halaga, sa dolyar ng US",
   "give.amount.hint": "Anumang halaga mula {min} hanggang {max}.",
   "give.fee.label": "Magdagdag ng {fee} para matanggap ng Via Fidei ang buo mong {gift}",
+  "give.fee.labelPending":
+    "Idagdag ang bayad sa card para matanggap ng Via Fidei ang buo mong donasyon",
+  "give.fee.notice":
+    "Awtomatikong idinaragdag sa iyong donasyon ang bayad sa pagproseso ng card para matanggap ng Via Fidei ang buong halaga.",
+  "give.fee.remove": "Alisin",
   "give.total": "Kabuuan: {total}",
   "give.email.label": "Email para sa iyong resibo (opsyonal)",
   "give.email.hint":
@@ -457,6 +498,10 @@ const vi: Dict = {
   "give.amount.otherLabel": "Số tiền khác, bằng đô la Mỹ",
   "give.amount.hint": "Bất kỳ số tiền nào từ {min} đến {max}.",
   "give.fee.label": "Thêm {fee} để Via Fidei nhận đủ {gift} của bạn",
+  "give.fee.labelPending": "Thêm phí thẻ để Via Fidei nhận đủ khoản dâng cúng của bạn",
+  "give.fee.notice":
+    "Phí xử lý thẻ được tự động cộng vào khoản dâng cúng của bạn để Via Fidei nhận đủ số tiền.",
+  "give.fee.remove": "Bỏ",
   "give.total": "Tổng cộng: {total}",
   "give.email.label": "Email để nhận biên nhận (không bắt buộc)",
   "give.email.hint": "Stripe gửi biên nhận đến địa chỉ này. Via Fidei không lưu giữ địa chỉ.",
@@ -505,6 +550,9 @@ const ko: Dict = {
   "give.amount.otherLabel": "다른 금액(미국 달러)",
   "give.amount.hint": "{min}부터 {max}까지 어떤 금액이든 가능합니다.",
   "give.fee.label": "{fee}을(를) 더해 Via Fidei가 {gift} 전액을 받도록 하기",
+  "give.fee.labelPending": "카드 수수료를 더해 Via Fidei가 후원금 전액을 받도록 하기",
+  "give.fee.notice": "카드 결제 수수료가 후원금에 자동으로 더해져 Via Fidei가 전액을 받습니다.",
+  "give.fee.remove": "빼기",
   "give.total": "합계: {total}",
   "give.email.label": "영수증 받을 이메일(선택)",
   "give.email.hint":
@@ -551,6 +599,9 @@ const zh: Dict = {
   "give.amount.otherLabel": "其他金额（美元）",
   "give.amount.hint": "{min} 至 {max} 之间的任意金额。",
   "give.fee.label": "加付 {fee}，让 Via Fidei 收到您全部的 {gift}",
+  "give.fee.labelPending": "加付银行卡手续费，让 Via Fidei 收到您全部的奉献",
+  "give.fee.notice": "银行卡手续费会自动加到您的奉献中，让 Via Fidei 收到全部金额。",
+  "give.fee.remove": "移除",
   "give.total": "合计：{total}",
   "give.email.label": "用于接收收据的电子邮件（可选）",
   "give.email.hint": "Stripe 会把收据发送到此地址。Via Fidei 不会保存它。",
