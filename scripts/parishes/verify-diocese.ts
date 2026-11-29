@@ -34,7 +34,7 @@ import {
   dosaflParishLinks,
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
-import { DPI_GIS_SOURCES, parseDpiGisParishes } from "../../src/lib/parish-verification/dpi-gis";
+import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
 import {
   matchOfficialRecords,
   type DirectoryParishRow,
@@ -44,6 +44,8 @@ import {
 const SOURCE_NOTES_BY_KEY: Record<string, string> = {
   "us-diocese-st-augustine":
     "robots.txt allows all user agents but named AI crawlers; Content-Signal search=yes, ai-train=no, use=reference. Used to check listed facts only, by script, 1 request per 2 s.",
+  "us-diocese-st-petersburg":
+    "robots.txt disallows nothing (read 2026-11-28). The public parish list page is read once, by script, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -78,7 +80,7 @@ async function get(url: string): Promise<string> {
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
   if (dpi) {
-    const records = parseDpiGisParishes(await get(dpi.listUrl), dpi);
+    const records = parseDiocesanParishes(await get(dpi.listUrl), dpi);
     console.log(`${records.length} records`);
     return records;
   }

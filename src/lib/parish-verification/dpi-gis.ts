@@ -9,6 +9,8 @@ import type { OfficialParishRecord } from "./match";
 
 export interface DpiGisSource {
   key: string;
+  /** "gis": the dpi_gis finder list; "module": the older parish list (div.parish.dpiModuleElement). */
+  format?: "gis" | "module";
   jurisdiction: string;
   stateCode: string;
   listUrl: string;
@@ -25,6 +27,15 @@ export const DPI_GIS_SOURCES: Record<string, DpiGisSource> = {
     listUrl: "https://www.orlandodiocese.org/find-a-parish/",
     termsUrl: "https://www.orlandodiocese.org/robots.txt",
     box: { minLat: 27.3, maxLat: 29.6, minLon: -82.7, maxLon: -80.3 },
+  },
+  "us-diocese-st-petersburg": {
+    key: "us-diocese-st-petersburg",
+    format: "module",
+    jurisdiction: "Diocese of St. Petersburg",
+    stateCode: "FL",
+    listUrl: "https://www.dosp.org/parishes/",
+    termsUrl: "https://www.dosp.org/robots.txt",
+    box: { minLat: 27.4, maxLat: 29.1, minLon: -83.0, maxLon: -81.9 },
   },
 };
 
@@ -80,4 +91,48 @@ export function parseDpiGisParishes(html: string, source: DpiGisSource): Officia
     });
   }
   return out;
+}
+
+/** The older Diocesan parish list: one div.parish.dpiModuleElement per parish. */
+export function parseDpiModuleParishes(html: string, source: DpiGisSource): OfficialParishRecord[] {
+  const out: OfficialParishRecord[] = [];
+  const starts = [...html.matchAll(/<div class="parish dpiModuleElement"([^>]*)>/g)];
+  starts.forEach((m, i) => {
+    const tag = m[1]!;
+    const body = html.slice(m.index! + m[0].length, starts[i + 1]?.index ?? m.index! + 6000);
+    const name = attr(tag, "name");
+    const lines = [...body.matchAll(/<div class="address">([^<]*)<\/div>/g)].map((a) =>
+      decode(a[1]!),
+    );
+    const street = lines[0] ?? null;
+    const place = /^(.+?),\s*([A-Z]{2})\s+(\d{5})/.exec(lines[1] ?? "");
+    if (!name || !street || !place) return;
+    const phone = /<div>\s*(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4})\s*<\/div>/.exec(body)?.[1] ?? null;
+    const site = attr(tag, "websiteUrl");
+    const lat = Number(attr(tag, "latitude"));
+    const lon = Number(attr(tag, "longitude"));
+    out.push({
+      officialId: `${source.key}:${attr(tag, "slug") ?? attr(tag, "id") ?? name}`,
+      sourceUrl: source.listUrl,
+      name,
+      street,
+      city: place[1]!,
+      stateCode: place[2]!,
+      postalCode: place[3]!,
+      phone,
+      email: null,
+      website: site ? (/^https?:\/\//i.test(site) ? site : `http://${site}`) : null,
+      diocese: EASTERN_CHURCH_NAME.test(name) ? null : source.jurisdiction,
+      latitude: Number.isFinite(lat) && lat !== 0 ? lat : null,
+      longitude: Number.isFinite(lon) && lon !== 0 ? lon : null,
+    });
+  });
+  return out;
+}
+
+/** A Diocesan-platform page in whichever of its two formats the source uses. */
+export function parseDiocesanParishes(html: string, source: DpiGisSource): OfficialParishRecord[] {
+  return source.format === "module"
+    ? parseDpiModuleParishes(html, source)
+    : parseDpiGisParishes(html, source);
 }

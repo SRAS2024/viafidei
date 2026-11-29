@@ -193,3 +193,30 @@ describe("the dpi_gis (Diocesan platform) adapter", () => {
     ]);
   });
 });
+
+describe("the older Diocesan parish list (dpiModuleElement)", () => {
+  it("reads name, address lines, phone, website and coordinates", async () => {
+    const { parseDiocesanParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<div class="parish dpiModuleElement" data-id="44" data-city="Largo" data-zipcode="33774" data-name="St. Jerome" data-latitude="27.871590" data-longitude="-82.838966" data-websiteUrl="www.stjeromeonline.org/" data-slug="st-jerome-largo">
+ <div class="information left">
+ <h3><a href="/parishes/st-jerome-largo/">St. Jerome</a></h3>
+ <div class="address">10895 Hamlin Blvd</div>
+ <div class="address">Largo, FL 33774</div>
+ <div>(727) 595-4610</div>
+ </div></div>`;
+    expect(parseDiocesanParishes(html, DPI_GIS_SOURCES["us-diocese-st-petersburg"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-st-petersburg:st-jerome-largo",
+        name: "St. Jerome",
+        street: "10895 Hamlin Blvd",
+        city: "Largo",
+        postalCode: "33774",
+        phone: "(727) 595-4610",
+        website: "http://www.stjeromeonline.org/",
+        diocese: "Diocese of St. Petersburg",
+        latitude: 27.87159,
+      }),
+    ]);
+  });
+});
