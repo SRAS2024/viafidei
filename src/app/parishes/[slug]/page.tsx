@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SaveContentButton } from "@/components/profile";
 import { ShareButton } from "@/components/ui";
 import { ParishCard } from "@/components/ui/ParishCard";
-import { OpenStreetMapNotice, SourcesLink } from "@/components/ui/SourcesLink";
+import { SourcesLink } from "@/components/ui/SourcesLink";
 import { getTranslator } from "@/lib/i18n/server";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import {
@@ -87,9 +87,8 @@ export default async function ParishDetailPage({ params }: Props) {
           </>
         }
       />
-      {/* The licence notice OpenStreetMap's data needs where it is shown, and this
-          church's own sources one link away. */}
-      <OpenStreetMapNotice t={t} />
+      {/* This church's own sources, one link away. The OpenStreetMap credit its licence
+          asks for is in the card, shown only when the record came from OpenStreetMap. */}
       <SourcesLink id={item.id} title={shown!.title} t={t} />
     </>
   );

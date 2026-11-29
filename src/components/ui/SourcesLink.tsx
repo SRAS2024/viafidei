@@ -20,25 +20,3 @@ export function SourcesLink({ id, title, t }: { id: string; title: string; t: Tr
     </p>
   );
 }
-
-/**
- * The notice OpenStreetMap's licence (ODbL) asks for wherever its data is shown:
- * "© OpenStreetMap contributors", linked to its copyright page. The words of the notice
- * are OpenStreetMap's own and stay in English.
- */
-export function OpenStreetMapNotice({ t }: { t: Translator }) {
-  return (
-    <p className="vf-fineprint vf-osm-notice">
-      {t("sources.osmData")}:{" "}
-      <a
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noopener noreferrer"
-        lang="en"
-      >
-        © OpenStreetMap contributors
-        <span className="sr-only"> {t("common.opensInNewTab")}</span>
-      </a>
-    </p>
-  );
-}

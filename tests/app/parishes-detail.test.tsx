@@ -87,15 +87,15 @@ const render1 = async () =>
 
 afterEach(() => cleanup());
 
-/** The only links a parish page carries: the OpenStreetMap notice its licence asks for, and its sources. */
+/**
+ * The only link a parish page carries that is not parish information: its sources. (The
+ * OpenStreetMap credit appears only for records from OpenStreetMap; see the test below.)
+ */
 function onlyCreditLinks() {
   const names = screen
     .queryAllByRole("link")
     .map((l) => l.getAttribute("aria-label") ?? l.textContent);
-  expect(names).toEqual([
-    "© OpenStreetMap contributors (opens in a new tab)",
-    expect.stringMatching(/^Sources for /),
-  ]);
+  expect(names).toEqual([expect.stringMatching(/^Sources for /)]);
 }
 
 describe("/parishes/[slug]", () => {

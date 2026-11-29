@@ -19,7 +19,6 @@ import {
   type ParishFilter,
 } from "@/lib/content-shared/parish";
 import { getTranslator } from "@/lib/i18n/server";
-import { OpenStreetMapNotice } from "@/components/ui/SourcesLink";
 
 import { ParishLocator } from "../ParishLocator";
 import { ParishesHero } from "../ParishesHero";
@@ -172,7 +171,6 @@ export default async function ParishesPage({ searchParams }: { searchParams: Sea
           ) : null
         }
       />
-      <OpenStreetMapNotice t={t} />
     </div>
   );
 }
