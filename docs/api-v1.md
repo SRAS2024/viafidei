@@ -792,7 +792,7 @@ order, so an app reads the list instead of carrying its own copy.
 
 ---
 
-### 4.12 `GET /api/v1/readings/week`
+### 4.14 `GET /api/v1/readings/week`
 
 A week of the day's readings, for the apps' daily reading reminder (it downloads one week at a
 time while the switch is on, and keeps nothing in Saved).

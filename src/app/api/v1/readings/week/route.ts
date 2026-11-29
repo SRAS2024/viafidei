@@ -9,7 +9,7 @@ const QUERY = calendarParams.extend({ start: z.string() });
 
 /**
  * A week of the day's readings for the apps' daily reading reminder
- * (docs/api-v1.md §4.12). A week whose every day has its full text never changes and is
+ * (docs/api-v1.md §4.14). A week whose every day has its full text never changes and is
  * cached for a day (a week in shared caches); any other answer is cached like today's.
  */
 export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async (ctx) => {

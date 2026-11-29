@@ -253,7 +253,7 @@ export const FIXED_WEEK_CACHE =
   "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
 
 /**
- * Seven days of readings from `start` (docs/api-v1.md §4.12), for the apps' daily
+ * Seven days of readings from `start` (docs/api-v1.md §4.14), for the apps' daily
  * reading reminder, which downloads a week at a time. Each day carries the liturgical
  * day and its readings: the full text where Via Fidei has it, else the references and
  * the link to the full text (`hasText` says which). Only the Roman calendars are
