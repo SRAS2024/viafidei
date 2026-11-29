@@ -107,6 +107,7 @@ model User {
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   profile                 Profile?
+  calendarPreference      CalendarPreference?
   sessions                Session[]
   /// Signed-in app installs (api lane, migration 0089): one row per device.
   appSessions             AppSession[]
@@ -3561,6 +3562,22 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+
+// --- calendars lane (migration 0100): the member's Church and region -------------
+/// The Church (and country) whose liturgical calendar a member chose, so it follows
+/// them to every device and app. Only explicit choices are kept: a NULL country means
+/// "from my time zone or location", never a guess stored as a choice. The ids are the
+/// calendar's (src/lib/content-shared/calendar/churches.ts): "roman", "ukrainian",
+/// "syro-malabar", … and "byzantine" (asks which Byzantine Church).
+model CalendarPreference {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  church    String
+  /// ISO 3166-1 alpha-2, or NULL for automatic.
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // --- agreement lane (migration 0187): the Via Fidei Agreement --------------------------

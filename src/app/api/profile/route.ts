@@ -13,6 +13,9 @@ import {
 } from "@/lib/i18n/theme-cookie";
 import { writeAudit } from "@/lib/audit";
 import { isRate } from "@/lib/pray-along/rate";
+import { saveCalendarChoice } from "@/lib/calendar/preference";
+import { isChurchChoice, normalizeChurch } from "@/lib/content-shared/calendar/churches";
+import { isCountryCode } from "@/lib/content-shared/calendar/region";
 
 const patchSchema = z.object({
   languageOverride: z.string().max(20).nullable().optional(),
@@ -21,6 +24,19 @@ const patchSchema = z.object({
   audioRate: z.number().refine(isRate).nullable().optional(),
   // A prayer language chip (la, el, …) or "vernacular"; saved so it follows the member.
   prayerLanguage: z.string().max(20).nullable().optional(),
+  // The calendar's Church and country (CalendarPreference); country null = automatic.
+  church: z
+    .string()
+    .max(40)
+    .transform((c) => normalizeChurch(c))
+    .optional(),
+  calendarCountry: z
+    .string()
+    .max(2)
+    .refine((c) => isCountryCode(c.toUpperCase()))
+    .transform((c) => c.toUpperCase())
+    .nullable()
+    .optional(),
 });
 
 export async function GET() {
@@ -53,7 +69,17 @@ export async function PATCH(req: NextRequest) {
   const parsed = patchSchema.safeParse(body.data);
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
-  const result = await updateProfile(user.id, parsed.data);
+  const { church, calendarCountry, ...profilePatch } = parsed.data;
+  if (church !== undefined || calendarCountry !== undefined) {
+    await saveCalendarChoice(user.id, {
+      ...(church !== undefined && isChurchChoice(church) ? { church } : {}),
+      ...(calendarCountry !== undefined ? { country: calendarCountry } : {}),
+    });
+  }
+  // A calendar-only change leaves the profile as it is (and answers with it).
+  const result = Object.keys(profilePatch).length
+    ? await updateProfile(user.id, profilePatch)
+    : { ok: true as const, profile: await getProfileForUser(user.id) };
   if (!result.ok) return jsonError("invalid", { message: result.reason });
 
   // Keep the browser theme cookie in sync with the saved profile so the

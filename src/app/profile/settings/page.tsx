@@ -13,6 +13,7 @@ import {
   traditionLabelKey,
 } from "@/lib/content-shared/calendar/churches";
 import { getChurchCookieValue } from "@/lib/i18n/rite-cookie";
+import { calendarChoiceFor } from "@/lib/calendar/preference";
 import { getThemeCookieValue } from "@/lib/i18n/theme-cookie";
 import { ThemeAppearancePicker } from "./ThemeAppearancePicker";
 import { RitePicker } from "./RitePicker";
@@ -46,7 +47,9 @@ export default async function SettingsPage() {
   // The theme in effect right now, which is what the two buttons must show as
   // chosen: the cookie first, as the page itself renders by it, then the profile.
   const initialTheme = await getThemeCookieValue();
-  const initialRite = await getChurchCookieValue();
+  // The account's choice first (it follows the member), then this browser's.
+  const savedCalendar = user ? await calendarChoiceFor(user.id) : null;
+  const initialRite = savedCalendar?.church ?? (await getChurchCookieValue());
   // The language the reader chose, or none: "Automatic" is a real choice, and the
   // menu has to show which of them is in effect.
   const chosenLocale = (await cookies()).get(LOCALE_COOKIE_NAME)?.value ?? "";

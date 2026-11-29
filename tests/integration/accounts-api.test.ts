@@ -488,6 +488,25 @@ describe("the apps' account API (real DB)", () => {
     );
   });
 
+  it("keeps the member's Church and country for the calendar", async () => {
+    const res = await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { church: "ukrainian", country: "ua" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    const settings = await (
+      await settingsGet(call("/api/v1/me/settings", { token: access }))
+    ).json();
+    expect(settings).toMatchObject({ church: "ukrainian", country: "UA" });
+    const bad = await settingsPatch(
+      call("/api/v1/me/settings", { method: "PATCH", token: access, body: { church: "klingon" } }),
+    );
+    expect(bad.status).toBe(400);
+  });
+
   it("keeps the member's settings, and their parish by id", async () => {
     const parish = await seedItem("PARISH", `${PREFIX}-blessed-trinity`);
     const patch = await settingsPatch(

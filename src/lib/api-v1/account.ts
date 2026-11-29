@@ -2,6 +2,13 @@
  * The member's own data in the app API (docs/api-v1.md §7): the account, favorites and
  * settings. Only what the member typed or chose is sent, never audit or security data.
  */
+import { calendarChoiceFor, saveCalendarChoice } from "@/lib/calendar/preference";
+import {
+  CHURCH_IDS,
+  normalizeChurch,
+  type ChurchChoice,
+} from "@/lib/content-shared/calendar/churches";
+import { isCountryCode } from "@/lib/content-shared/calendar/region";
 import type { PublishedContent, User } from "@prisma/client";
 import { z } from "zod";
 
@@ -72,6 +79,10 @@ export interface ApiSettings {
   audioVoice: "female" | "male";
   audioRate: number;
   myParish: ApiParishSummary | null;
+  /** The Church whose calendar the member chose, or null when never chosen (calendars lane). */
+  church: ChurchChoice | null;
+  /** The country the member chose for the calendar, or null for automatic. */
+  country: string | null;
   /**
    * The member's parish when it is no longer listed (withdrawn on official evidence, or
    * unpublished) and no parish took its place: the app says "Your parish, <name>, is no
@@ -123,7 +134,10 @@ async function liveParishFor(id: string, slug: string | null) {
 }
 
 export async function settingsFor(user: User, locale: Locale): Promise<ApiSettings> {
-  const profile = await getProfileForUser(user.id).catch(() => null);
+  const [profile, calendar] = await Promise.all([
+    getProfileForUser(user.id).catch(() => null),
+    calendarChoiceFor(user.id),
+  ]);
   let myParish: ApiParishSummary | null = null;
   let myParishWithdrawn: ApiSettings["myParishWithdrawn"] = null;
   if (profile?.myParishId) {
@@ -151,6 +165,8 @@ export async function settingsFor(user: User, locale: Locale): Promise<ApiSettin
     audioRate: profile?.audioRate ?? 1,
     myParish,
     myParishWithdrawn,
+    church: calendar?.church ?? null,
+    country: calendar?.country ?? null,
   };
 }
 
@@ -169,6 +185,16 @@ export const SETTINGS_PATCH = z
       .nullable(),
     /** Only null: the member dismissed the "no longer listed" notice. */
     myParishWithdrawn: z.null(),
+    // The calendar's Church (the old camelCase spellings are accepted) and country.
+    church: z
+      .string()
+      .transform((c) => (c === "syroMalabar" || c === "syroMalankara" ? normalizeChurch(c) : c))
+      .pipe(z.enum(CHURCH_IDS)),
+    country: z
+      .string()
+      .transform((c) => c.toUpperCase())
+      .refine((c) => isCountryCode(c), "An ISO 3166-1 alpha-2 country code.")
+      .nullable(),
   })
   .partial()
   .strict();
@@ -232,4 +258,7 @@ export async function applySettings(
       : {}),
   });
   if (!result.ok) throw new V1Error("unprocessable", "A setting has a value it cannot take.");
+  if (patch.church !== undefined || patch.country !== undefined) {
+    await saveCalendarChoice(user.id, { church: patch.church, country: patch.country });
+  }
 }

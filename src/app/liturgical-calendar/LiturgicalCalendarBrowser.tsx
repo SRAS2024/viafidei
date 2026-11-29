@@ -73,6 +73,16 @@ function persistCountryCookie(country: string | null) {
     : "vf_country=; Path=/; Max-Age=0; SameSite=Lax";
 }
 
+/** Keeps a signed-in member's choice in their account, so it follows them everywhere. */
+function saveChoice(patch: { church?: string; calendarCountry?: string | null }) {
+  if (typeof fetch === "undefined") return;
+  void fetch("/api/profile", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(patch),
+  }).catch(() => {});
+}
+
 /** Country names in the page's language, A to Z. */
 function countryOptions(locale: string): { value: string; label: string }[] {
   let names: Intl.DisplayNames | null = null;
@@ -146,6 +156,7 @@ export function LiturgicalCalendarBrowser({
   churches,
   initialChurch,
   initialCountry = null,
+  saveToAccount = false,
   locale = "en",
   strings = ENGLISH,
   loadingLabel,
@@ -156,6 +167,8 @@ export function LiturgicalCalendarBrowser({
   initialChurch: string;
   /** A country the visitor chose (the address's or the cookie's); none = from the time zone. */
   initialCountry?: string | null;
+  /** A signed-in member: choices are also saved to the account. */
+  saveToAccount?: boolean;
   /** The page's language, for country names. */
   locale?: string;
   strings?: CalendarStrings;
@@ -257,6 +270,7 @@ export function LiturgicalCalendarBrowser({
               const next = normalizeChurch(e.target.value);
               setChurch(next);
               persistChurchCookie(next);
+              if (saveToAccount) saveChoice({ church: next });
               writeToUrl("church", next);
             }}
             className="vf-input"
@@ -283,6 +297,7 @@ export function LiturgicalCalendarBrowser({
               const next = isCountryCode(e.target.value) ? e.target.value : null;
               setChosenCountry(next);
               persistCountryCookie(next);
+              if (saveToAccount) saveChoice({ calendarCountry: next });
               writeToUrl("country", next);
             }}
             className="vf-input"

@@ -32,6 +32,12 @@ export function RitePicker({ initialRite, groups, label, savedLabel }: Props) {
   const onChange = (next: string) => {
     setRite(next);
     persistRiteCookie(next);
+    // Settings is for members: the Church also goes to the account, so it follows them.
+    void fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ church: next }),
+    }).catch(() => {});
     setSaved(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setSaved(false), 1800);

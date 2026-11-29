@@ -8,6 +8,8 @@ import {
 import { isCountryCode } from "@/lib/content-shared/calendar/region";
 import { getChurchCookieValue, getCountryCookieValue } from "@/lib/i18n/rite-cookie";
 import { getTranslator } from "@/lib/i18n/server";
+import { requireUser } from "@/lib/auth";
+import { calendarChoiceFor } from "@/lib/calendar/preference";
 
 import { CALENDAR_HERO } from "./hero";
 import { LiturgicalCalendarBrowser } from "./LiturgicalCalendarBrowser";
@@ -24,9 +26,16 @@ export default async function LiturgicalCalendarPage({
   const { church: asked, country: askedCountry } = await searchParams;
   // The address wins over the cookie, so a shared link shows the Church it names.
   const fromUrl = typeof asked === "string" && isChurchChoice(asked) ? asked : null;
-  const church = fromUrl ?? (await getChurchCookieValue());
+  // A member's saved choice follows them to every browser; the address still wins.
+  const user = await requireUser().catch(() => null);
+  const saved = user ? await calendarChoiceFor(user.id) : null;
+  const church = fromUrl ?? saved?.church ?? (await getChurchCookieValue());
   const countryParam = typeof askedCountry === "string" ? askedCountry.toUpperCase() : null;
-  const country = isCountryCode(countryParam) ? countryParam : await getCountryCookieValue();
+  const country = isCountryCode(countryParam)
+    ? countryParam
+    : saved
+      ? saved.country
+      : await getCountryCookieValue();
   const churches = CHURCH_GROUPS.map((g) => ({
     label: t(traditionLabelKey(g.tradition)),
     options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),
@@ -39,6 +48,7 @@ export default async function LiturgicalCalendarPage({
         churches={churches}
         initialChurch={church}
         initialCountry={country}
+        saveToAccount={Boolean(user)}
         locale={locale}
         strings={{
           church: t("calendar.church"),
