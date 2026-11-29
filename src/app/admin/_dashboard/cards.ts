@@ -49,4 +49,5 @@ export const DASHBOARD_CARDS: DashboardCard[] = [
   { href: "/admin/search", labelKey: "admin.card.search", eyebrow: "XII." },
   { href: "/admin/media", labelKey: "admin.card.media", eyebrow: "XIII." },
   { href: "/admin/banned-devices", labelKey: "admin.bannedDevices.title", eyebrow: "XIV." },
+  { href: "/admin/agreement", labelKey: "admin.agreement.title", eyebrow: "XV." },
 ];

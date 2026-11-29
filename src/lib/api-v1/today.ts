@@ -247,3 +247,48 @@ export async function todayFeed(date: Date, params: CalendarParams, locale: Loca
     prayerOfTheDay: prayerRows[0] ?? null,
   };
 }
+
+/** Cache-Control for a week whose every day already has its full text (it no longer changes). */
+export const FIXED_WEEK_CACHE =
+  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
+
+/**
+ * Seven days of readings from `start` (docs/api-v1.md §4.12), for the apps' daily
+ * reading reminder, which downloads a week at a time. Each day carries the liturgical
+ * day and its readings: the full text where Via Fidei has it, else the references and
+ * the link to the full text (`hasText` says which). Only the Roman calendars are
+ * answered; any other Church gets `available: false` and no days, never Roman ones.
+ */
+export async function readingsWeek(start: Date, params: CalendarParams, locale: Locale) {
+  const calendar = resolveCalendar(params, locale);
+  const dates = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start.getTime());
+    d.setUTCDate(d.getUTCDate() + i);
+    return d.toISOString().slice(0, 10);
+  });
+  const end = dates[6]!;
+  if (!parseCivilDate(end)) {
+    throw new V1Error("invalid_request", "The week runs past the dates the calendar covers.", {
+      issues: [{ path: "start", message: "The last day must be on or before 2099-12-31." }],
+    });
+  }
+  const id = calendar.id;
+  if (!id) {
+    return { start: dates[0]!, end, calendar, days: null, complete: false };
+  }
+  const days = await Promise.all(
+    dates.map(async (iso) => ({
+      date: iso,
+      day: presentDay(civilDate(iso), id),
+      readings: await readingsFor(civilDate(iso), id).catch(() => null),
+    })),
+  );
+  return {
+    start: dates[0]!,
+    end,
+    calendar,
+    days,
+    // True when every day has its full text: the answer will not change, and is cached long.
+    complete: days.every((d) => d.readings?.hasText === true),
+  };
+}

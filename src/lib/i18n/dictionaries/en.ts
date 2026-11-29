@@ -577,6 +577,7 @@ const admin: Dict = {
   "admin.contentQA.deletedLog": "Deleted invalid content log",
   "admin.email.title": "Email diagnostics",
   "admin.bannedDevices.title": "Banned devices",
+  "admin.agreement.title": "Agreement records",
   "admin.productionReadiness.title": "Production readiness",
   "admin.contentGrowth.title": "Content growth",
   "admin.sourceConfiguration.title": "Source configuration",
