@@ -28,6 +28,15 @@ export const DPI_GIS_SOURCES: Record<string, DpiGisSource> = {
     termsUrl: "https://www.orlandodiocese.org/robots.txt",
     box: { minLat: 27.3, maxLat: 29.6, minLon: -82.7, maxLon: -80.3 },
   },
+  "us-diocese-venice": {
+    key: "us-diocese-venice",
+    format: "module",
+    jurisdiction: "Diocese of Venice",
+    stateCode: "FL",
+    listUrl: "https://www.dioceseofvenice.org/find-a-parish/",
+    termsUrl: "https://www.dioceseofvenice.org/robots.txt",
+    box: { minLat: 25.8, maxLat: 27.7, minLon: -82.9, maxLon: -80.8 },
+  },
   "us-diocese-st-petersburg": {
     key: "us-diocese-st-petersburg",
     format: "module",
@@ -104,10 +113,16 @@ export function parseDpiModuleParishes(html: string, source: DpiGisSource): Offi
     const lines = [...body.matchAll(/<div class="address">([^<]*)<\/div>/g)].map((a) =>
       decode(a[1]!),
     );
-    const street = lines[0] ?? null;
+    // Some sites print the address lines; others keep them only in data attributes.
     const place = /^(.+?),\s*([A-Z]{2})\s+(\d{5})/.exec(lines[1] ?? "");
-    if (!name || !street || !place) return;
-    const phone = /<div>\s*(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4})\s*<\/div>/.exec(body)?.[1] ?? null;
+    const street = lines[0] ?? attr(tag, "address");
+    const city = place?.[1] ?? attr(tag, "city");
+    const zip = place?.[3] ?? /^\d{5}/.exec(attr(tag, "zipcode") ?? "")?.[0] ?? null;
+    if (!name || !street || !city || !zip) return;
+    const info = body.slice(0, Math.max(0, body.indexOf("assignmentName")) || 1500);
+    const phone =
+      /(\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4})/.exec(info.replace(/\d{5}(?:-\d{4})?/g, " "))?.[1] ??
+      null;
     const site = attr(tag, "websiteUrl");
     const lat = Number(attr(tag, "latitude"));
     const lon = Number(attr(tag, "longitude"));
@@ -116,9 +131,9 @@ export function parseDpiModuleParishes(html: string, source: DpiGisSource): Offi
       sourceUrl: source.listUrl,
       name,
       street,
-      city: place[1]!,
-      stateCode: place[2]!,
-      postalCode: place[3]!,
+      city,
+      stateCode: place?.[2] ?? source.stateCode,
+      postalCode: zip,
       phone,
       email: null,
       website: site ? (/^https?:\/\//i.test(site) ? site : `http://${site}`) : null,

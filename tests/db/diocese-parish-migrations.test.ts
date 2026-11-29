@@ -36,6 +36,14 @@ const CASES = [
     eastern: null,
     diocese: "Diocese of St. Petersburg",
   },
+  {
+    NAME: "0165_diocese_of_venice_parishes_at_their_official_addresses",
+    count: 19,
+    source: "us-diocese-venice",
+    doubted: null,
+    eastern: null,
+    diocese: "Diocese of Venice",
+  },
 ];
 
 describe.each(CASES)("migration $NAME", ({ NAME, count, source, doubted, eastern, diocese }) => {

@@ -46,6 +46,8 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt allows all user agents but named AI crawlers; Content-Signal search=yes, ai-train=no, use=reference. Used to check listed facts only, by script, 1 request per 2 s.",
   "us-diocese-st-petersburg":
     "robots.txt disallows nothing (read 2026-11-28). The public parish list page is read once, by script, to check listed facts.",
+  "us-diocese-venice":
+    "robots.txt disallows only /wp-content/uploads/wpforms/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };

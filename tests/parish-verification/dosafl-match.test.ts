@@ -220,3 +220,23 @@ describe("the older Diocesan parish list (dpiModuleElement)", () => {
     ]);
   });
 });
+
+describe("the older Diocesan list with the address only in data attributes", () => {
+  it("reads data-address, data-city and data-zipcode, and the phone in the item", async () => {
+    const { parseDiocesanParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<div class="parish dpiModuleElement" data-id="1" data-city="Fort Myers Beach" data-zipcode="33931" data-name="Ascension Parish" data-latitude="26.426305" data-longitude="-81.908029" data-websiteUrl="https://example.org/" data-address="6025 Estero Blvd." data-slug="ascension-parish-fort-myers-beach">
+ <div class="information left"><p class="small">6025 Estero Blvd.<br /> Fort Myers Beach, FL 33931<br /> US<br />(239) 463-6754<br /></p>
+ <div><span class='assignmentName'>Rev. A</span> (239) 000-0000</div></div></div>`;
+    expect(parseDiocesanParishes(html, DPI_GIS_SOURCES["us-diocese-venice"]!)).toEqual([
+      expect.objectContaining({
+        street: "6025 Estero Blvd.",
+        city: "Fort Myers Beach",
+        stateCode: "FL",
+        postalCode: "33931",
+        phone: "(239) 463-6754",
+        diocese: "Diocese of Venice",
+      }),
+    ]);
+  });
+});
