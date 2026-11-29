@@ -5,6 +5,7 @@
  * data-email, data-website and the diocese's own coordinates. One adapter reads them all.
  */
 import { EASTERN_CHURCH_NAME } from "./dosafl";
+import { decodeHtmlEntities } from "./text";
 import type { OfficialParishRecord } from "./match";
 
 export interface DpiGisSource {
@@ -74,13 +75,7 @@ export const DPI_GIS_SOURCES: Record<string, DpiGisSource> = {
 };
 
 function decode(text: string): string {
-  return text
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlEntities(text);
 }
 
 function attr(tag: string, name: string): string | null {

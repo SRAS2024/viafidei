@@ -26,7 +26,7 @@
         "address": "6th and West Streets",
         "postalCode": "19801",
         "diocese": "Diocese of Wilmington",
-        "phone": "(302) 652&ndash;0743",
+        "phone": "(302) 652-0743",
         "website": "http://www.downtowncatholic.com/the-cathedral-of-saint-peter.html"
       },
       "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
@@ -593,10 +593,9 @@
         "address": "600 E 6th St.",
         "postalCode": "19801",
         "diocese": "Diocese of Wilmington",
-        "phone": "(302) 652-0743",
-        "website": "https://catholicmasses.org/united-states/79637/delaware/wilmington/roman-latin/st-mary-of-the-immaculate-conception/"
+        "phone": "(302) 652-0743"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
       "addressKey": "600 6th e st 19801 de",
       "subtitle": "Parish · Wilmington, DE, United States · Diocese of Wilmington",
       "sourceUrl": "https://www.cdow.org/find-a-parish/",
@@ -614,10 +613,9 @@
         "address": "1515 Glasgow Street",
         "postalCode": "21613",
         "diocese": "Diocese of Wilmington",
-        "phone": "(410) 228-4770",
-        "website": "https://catholicmasses.org/united-states/79628/maryland/cambridge/roman-latin/st-mary-refuge-of-sinners/"
+        "phone": "(410) 228-4770"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
       "addressKey": "1515 glasgow st 21613 maryland",
       "subtitle": "Parish · Cambridge, Maryland, United States · Diocese of Wilmington",
       "sourceUrl": "https://www.cdow.org/find-a-parish/",

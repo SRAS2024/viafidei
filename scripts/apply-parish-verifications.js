@@ -36,6 +36,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const DEFAULT_DIR = path.join(__dirname, "..", "prisma", "data", "parish-verifications");
+const LOCK_TIMEOUT_MS = 3000;
+const STATEMENT_TIMEOUT_MS = 10000;
+/** The whole run's ceiling: past it the loader logs and exits 0 so the server starts. */
+const WALL_CLOCK_MS = Number(process.env.PARISH_VERIFICATIONS_MAX_MS || 60000);
 
 /** Every data file under the directory, sorted, as parsed JSON. */
 function readDataFiles(dir) {
@@ -66,7 +70,8 @@ function skipReason(live, row) {
   if (live.slug !== row.slug) return "slug changed";
   if (!live.isPublished) return "unpublished";
   const payload = live.payload && typeof live.payload === "object" ? live.payload : {};
-  if (Array.isArray(payload.verifiedFields)) return "already verified";
+  // Present at all (even null) counts, as the migrations' `payload ? 'verifiedFields'` guard.
+  if (Object.prototype.hasOwnProperty.call(payload, "verifiedFields")) return "already verified";
   if (
     !same(payload.address, row.expect.address) ||
     !same(payload.postalCode, row.expect.postalCode)
@@ -77,36 +82,41 @@ function skipReason(live, row) {
 }
 
 async function applyRow(prisma, source, row, { dryRun }) {
-  return prisma.$transaction(async (tx) => {
-    const [live] = await tx.$queryRawUnsafe(
-      `SELECT "id", "contentType"::text AS "contentType", "slug", "isPublished", "payload",
+  return prisma.$transaction(
+    async (tx) => {
+      // Bounded: a row another session holds is skipped quickly ("error: … lock timeout"),
+      // never waited on, so the server's start (and Railway's healthcheck) is not delayed.
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT_MS}ms'`);
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`);
+      const [live] = await tx.$queryRawUnsafe(
+        `SELECT "id", "contentType"::text AS "contentType", "slug", "isPublished", "payload",
               "title", "subtitle", "version", "contentChecksum"
-         FROM "PublishedContent" WHERE "id" = $1 FOR UPDATE`,
-      row.id,
-    );
-    const reason = skipReason(live, row);
-    if (reason) return { applied: false, reason };
-    if (dryRun) return { applied: false, reason: "dry run: would apply" };
+         FROM "PublishedContent" WHERE "id" = $1 ${dryRun ? "" : "FOR UPDATE"}`,
+        row.id,
+      );
+      const reason = skipReason(live, row);
+      if (reason) return { applied: false, reason };
+      if (dryRun) return { applied: false, reason: "dry run: would apply" };
 
-    await tx.$executeRawUnsafe(
-      `INSERT INTO "PublishedContentVersion"
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "PublishedContentVersion"
          ("id", "publishedContentId", "contentType", "slug", "version", "title", "subtitle",
           "payload", "contentChecksum", "changeSummary", "reason", "changeKind", "qualityScore",
           "evidenceCount", "createdAt")
        VALUES ($1, $2, 'PARISH', $3, $4, $5, $6, $7::jsonb, $8, $9, 'parish-verification',
                'replace', 1, 1, CURRENT_TIMESTAMP)`,
-      idFor("pcv_", `${live.id}:${live.version}:${source.key}`),
-      live.id,
-      live.slug,
-      live.version,
-      live.title,
-      live.subtitle,
-      JSON.stringify(live.payload),
-      live.contentChecksum,
-      `verify: ${row.verifiedFields.join(",")} from ${source.key}`,
-    );
-    await tx.$executeRawUnsafe(
-      `UPDATE "PublishedContent"
+        idFor("pcv_", `${live.id}:${live.version}:${source.key}`),
+        live.id,
+        live.slug,
+        live.version,
+        live.title,
+        live.subtitle,
+        JSON.stringify(live.payload),
+        live.contentChecksum,
+        `verify: ${row.verifiedFields.join(",")} from ${source.key}`,
+      );
+      await tx.$executeRawUnsafe(
+        `UPDATE "PublishedContent"
           SET "payload" = "payload" || $2::jsonb,
               "addressKey" = $3,
               "subtitle" = $4,
@@ -114,31 +124,33 @@ async function applyRow(prisma, source, row, { dryRun }) {
               "version" = "version" + 1,
               "updatedAt" = CURRENT_TIMESTAMP
         WHERE "id" = $1`,
-      row.id,
-      JSON.stringify({ ...row.set, verifiedFields: row.verifiedFields }),
-      row.addressKey,
-      row.subtitle,
-    );
-    for (const field of row.verifiedFields) {
-      await tx.$executeRawUnsafe(
-        `INSERT INTO "ParishFieldVerification"
+        row.id,
+        JSON.stringify({ ...row.set, verifiedFields: row.verifiedFields }),
+        row.addressKey,
+        row.subtitle,
+      );
+      for (const field of row.verifiedFields) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO "ParishFieldVerification"
            ("id", "contentId", "field", "value", "verdict", "sourceKind", "sourceUrl", "officialId",
             "checkedAt", "method", "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4::jsonb, 'confirmed', $5, $6, $7, $8::timestamp, 'scrape',
                  CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
          ON CONFLICT ("contentId", "field") DO NOTHING`,
-        idFor("pfv_", `${row.id}:${field}`),
-        row.id,
-        field,
-        JSON.stringify(row.set[field]),
-        source.kind,
-        row.sourceUrl,
-        row.officialId,
-        `${source.readOn} 12:00:00`,
-      );
-    }
-    return { applied: true, reason: "applied" };
-  });
+          idFor("pfv_", `${row.id}:${field}`),
+          row.id,
+          field,
+          JSON.stringify(row.set[field]),
+          source.kind,
+          row.sourceUrl,
+          row.officialId,
+          `${source.readOn} 12:00:00`,
+        );
+      }
+      return { applied: true, reason: "applied" };
+    },
+    { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
+  );
 }
 
 async function recordSource(prisma, source, counts) {
@@ -150,6 +162,7 @@ async function recordSource(prisma, source, counts) {
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamp, $12, $13, $14,
              CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
      ON CONFLICT ("key") DO UPDATE SET "matchedCount" = EXCLUDED."matchedCount",
+       "recordCount" = EXCLUDED."recordCount", "lastRunAt" = EXCLUDED."lastRunAt",
        "updatedAt" = CURRENT_TIMESTAMP`,
     idFor("psrc_", source.key),
     source.key,
@@ -181,17 +194,31 @@ async function applyParishVerifications(
       try {
         outcome = await applyRow(prisma, data.source, row, { dryRun });
       } catch (err) {
-        outcome = { applied: false, reason: `error: ${String(err && err.message).slice(0, 80)}` };
+        const message = String(err && err.message);
+        outcome = {
+          applied: false,
+          reason: /lock timeout|could not obtain lock|55P03/i.test(message)
+            ? "locked by another session: skipped"
+            : /statement timeout|57014/i.test(message)
+              ? "statement timeout: skipped"
+              : `error: ${message.replace(/\s+/g, " ").slice(-80)}`,
+        };
       }
       counts[outcome.reason] = (counts[outcome.reason] || 0) + 1;
     }
     if (!dryRun) {
-      const [{ n }] = await prisma.$queryRawUnsafe(
-        `SELECT count(DISTINCT v."contentId")::int AS n FROM "ParishFieldVerification" v
-          WHERE v."officialId" LIKE $1`,
-        `${data.source.key}:%`,
-      );
-      await recordSource(prisma, data.source, { verifiedTotal: n }).catch(() => undefined);
+      try {
+        const [{ n }] = await prisma.$queryRawUnsafe(
+          `SELECT count(DISTINCT v."contentId")::int AS n FROM "ParishFieldVerification" v
+            WHERE v."officialId" LIKE $1`,
+          `${data.source.key}:%`,
+        );
+        await recordSource(prisma, data.source, { verifiedTotal: n });
+      } catch (err) {
+        log(
+          `[parish-verifications] ${path.basename(file)}: source not recorded (${String(err && err.message).slice(0, 80)})`,
+        );
+      }
     }
     log(`[parish-verifications] ${path.basename(file)}: ${JSON.stringify(counts)}`);
     results.push({ file, counts });
@@ -207,6 +234,15 @@ if (require.main === module) {
   const dirArg = process.argv.find((a) => a.startsWith("--dir="));
   const { PrismaClient } = require("@prisma/client");
   const prisma = new PrismaClient();
+  // Never hold the server's start: whatever is still running after the ceiling is left
+  // for the next deploy (every row is its own transaction, so nothing is half-applied).
+  const timer = setTimeout(() => {
+    console.log(
+      `[parish-verifications] stopped after ${WALL_CLOCK_MS} ms; the rest waits for the next deploy`,
+    );
+    process.exit(0);
+  }, WALL_CLOCK_MS);
+  timer.unref();
   applyParishVerifications(prisma, {
     dir: dirArg ? dirArg.slice("--dir=".length) : DEFAULT_DIR,
     dryRun,

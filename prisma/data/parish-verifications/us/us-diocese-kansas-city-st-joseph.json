@@ -859,12 +859,12 @@
         "postalCode": "64055"
       },
       "set": {
-        "address": "3736 S Lee&#039;s Summit Rd",
+        "address": "3736 S Lee's Summit Rd",
         "postalCode": "64055",
         "diocese": "Diocese of Kansas City–St. Joseph"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "039 3736 and lee rd s s summit 64055 missouri",
+      "addressKey": "3736 lee rd s s summit 64055 missouri",
       "subtitle": "Parish · Independence, Missouri, United States · Diocese of Kansas City–St. Joseph",
       "sourceUrl": "https://www.kcsjcatholic.org/parishes/",
       "officialId": "us-diocese-kansas-city-st-joseph:610"

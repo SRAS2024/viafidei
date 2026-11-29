@@ -26,10 +26,9 @@
         "address": "1762 French Creek Mina Rd",
         "postalCode": "14724",
         "diocese": "Diocese of Buffalo",
-        "phone": "(716) 355-8891",
-        "website": "https://sites.google.com/site/christourhopeparish/"
+        "phone": "(716) 355-8891"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
       "addressKey": "1762 creek french mina rd 14724 new york",
       "subtitle": "Parish · Clymer, New York, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
@@ -1872,27 +1871,6 @@
       "subtitle": "Parish · Pavilion, NY, United States · Diocese of Buffalo",
       "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
       "officialId": "us-diocese-buffalo:7623"
-    },
-    {
-      "id": "cmvwppyyjdfv8irm6zpvpdtq9",
-      "slug": "holy-name-of-mary-catholic-church-corfu",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "8656 Church Street",
-        "postalCode": "14036"
-      },
-      "set": {
-        "address": "8656 Church St",
-        "postalCode": "14056",
-        "diocese": "Diocese of Buffalo",
-        "phone": "(585) 499-4833",
-        "website": "https://stmax.net"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "8656 church st 14056 ny",
-      "subtitle": "Parish · Corfu, NY, United States · Diocese of Buffalo",
-      "sourceUrl": "https://www.buffalodiocese.org/find-a-parish/",
-      "officialId": "us-diocese-buffalo:7565"
     },
     {
       "id": "cmvwppyzkdfvfirm69c0f73hu",

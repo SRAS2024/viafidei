@@ -499,28 +499,6 @@
       "officialId": "us-archdiocese-hartford:1"
     },
     {
-      "id": "cmvwpw5dae4adirm69inuydhe",
-      "slug": "saint-matthew-roman-catholic-church-bristol",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "120 Church Avenue",
-        "postalCode": "06010"
-      },
-      "set": {
-        "address": "120 Church Ave.",
-        "postalCode": "06011",
-        "diocese": "Archdiocese of Hartford",
-        "phone": "(860) 583-1833",
-        "email": "stmatthew@aohct.org",
-        "website": "http://www.stmatthewrcc.com"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
-      "addressKey": "120 ave church 06011 ct",
-      "subtitle": "Parish · Bristol, CT, United States · Archdiocese of Hartford",
-      "sourceUrl": "https://www.archdioceseofhartford.org/parishes/",
-      "officialId": "us-archdiocese-hartford:41"
-    },
-    {
       "id": "cmvwn904s3j4cirm6xbld9qfo",
       "slug": "saint-patrick-saint-anthony-church-hartford",
       "signals": ["name", "town", "website", "phone", "place"],

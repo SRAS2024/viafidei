@@ -2660,27 +2660,6 @@
       "officialId": "us-archdiocese-new-york:2520"
     },
     {
-      "id": "cmvwnukne5xihirm6iw14mfge",
-      "slug": "saint-patrick-s-church-new-york",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "Saint Patricks Place",
-        "postalCode": "10308"
-      },
-      "set": {
-        "address": "53 Saint Patricks Place",
-        "postalCode": "10306",
-        "diocese": "Archdiocese of New York",
-        "phone": "718-979-4227",
-        "website": "https://stpatrickssi.org"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "53 patricks pl st 10306 new york",
-      "subtitle": "Parish · New York, New York, United States · Archdiocese of New York",
-      "sourceUrl": "https://www.archny.org/places/st-patrick-si",
-      "officialId": "us-archdiocese-new-york:1206"
-    },
-    {
       "id": "cmvwphk40chynirm6hp7qqc2f",
       "slug": "saint-patrick-catholic-church-bedford",
       "signals": ["name", "town", "website", "phone", "place"],

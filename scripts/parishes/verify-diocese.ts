@@ -53,6 +53,11 @@ import {
   wpslSearchUrls,
 } from "../../src/lib/parish-verification/wpsl";
 import {
+  cleanPhone,
+  decodeHtmlEntities,
+  isAggregatorSite,
+} from "../../src/lib/parish-verification/text";
+import {
   matchOfficialRecords,
   type DirectoryParishRow,
   type OfficialParishRecord,
@@ -268,6 +273,17 @@ async function main() {
     has("fetch") || !existsSync(officialFile)
       ? await fetchOfficial()
       : (JSON.parse(readFileSync(officialFile, "utf8")) as OfficialParishRecord[]);
+  // Every official text decoded once more (named entities such as &ndash; included), a
+  // phone written as people write it, and an aggregator's page never taken as the parish's site.
+  for (const o of officials) {
+    for (const k of ["name", "street", "city", "email", "website"] as const) {
+      const v = o[k];
+      if (typeof v === "string")
+        (o as unknown as Record<string, string>)[k] = decodeHtmlEntities(v);
+    }
+    o.phone = cleanPhone(o.phone);
+    if (isAggregatorSite(o.website)) o.website = null;
+  }
   // Schools, offices and the like are not parishes (a finder may list them beside parishes).
   for (let i = officials.length - 1; i >= 0; i--) {
     if (NOT_A_PARISH_NAME.test(officials[i]!.name)) officials.splice(i, 1);
@@ -339,6 +355,7 @@ async function main() {
 
   const sql: string[] = [];
   const dataRows: unknown[] = [];
+  const skippedWeak: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   for (const v of verdicts) {
     if (v.kind !== "matched") continue;
@@ -353,6 +370,14 @@ async function main() {
       ...(v.row.payload.city ? {} : { city: o.city }),
       ...(v.row.payload.countryCode ? {} : { countryCode: "US", country: "United States" }),
     };
+    // Name and place alone, and a ZIP other than ours: not enough to change the ZIP (a
+    // diocese may list a post-office-box ZIP). The row waits for a stronger signal.
+    const ourZip = typeof v.row.payload.postalCode === "string" ? v.row.payload.postalCode : null;
+    const weak = !v.signals.some((s) => s === "town" || s === "website" || s === "phone");
+    if (weak && ourZip && ourZip.slice(0, 5) !== o.postalCode) {
+      skippedWeak.push(v.row.slug);
+      continue;
+    }
     const confirmed = ["address", "postalCode", "diocese", "phone", "email", "website"].filter(
       (k) => k in set,
     );
@@ -430,7 +455,9 @@ ON CONFLICT ("key") DO NOTHING;`);
     rows: dataRows,
   };
   writeFileSync(path.join(outDir!, `${sourceKey}.json`), JSON.stringify(data, null, 2) + "\n");
-  console.log(JSON.stringify(summary));
+  console.log(
+    JSON.stringify({ ...summary, written: dataRows.length, skippedWeakZip: skippedWeak }),
+  );
 }
 
 void main().catch((e) => {

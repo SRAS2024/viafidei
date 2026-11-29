@@ -99,27 +99,6 @@
       "officialId": "us-diocese-scranton:our-lady-of-the-snows-parish-clarks-summit"
     },
     {
-      "id": "cmvwn0a992jr7irm6gnatm2ls",
-      "slug": "church-of-our-lady-of-the-abingtons-west-abington-township",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "Seminary Road",
-        "postalCode": "18440"
-      },
-      "set": {
-        "address": "700 West Main Street",
-        "postalCode": "18414",
-        "diocese": "Diocese of Scranton",
-        "phone": "(570) 563-1622",
-        "website": "http://www.nepacatholic.com"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
-      "addressKey": "700 main st w 18414 pennsylvania",
-      "subtitle": "Parish · West Abington Township, Pennsylvania, United States · Diocese of Scranton",
-      "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
-      "officialId": "us-diocese-scranton:our-lady-of-the-abingtons-parish-dalton"
-    },
-    {
       "id": "cmvwpderac1csirm6qrtsqgo0",
       "slug": "good-shepherd-church-drums",
       "signals": ["name", "town", "place"],
@@ -131,10 +110,9 @@
         "address": "87 South Hunter Highway",
         "postalCode": "18222",
         "diocese": "Diocese of Scranton",
-        "phone": "(570) 788-3141",
-        "website": "https://sites.google.com/view/good-shepherd-church-drums-pa/home"
+        "phone": "(570) 788-3141"
       },
-      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
       "addressKey": "87 hunter hwy s 18222 pa",
       "subtitle": "Parish · Drums, PA, United States · Diocese of Scranton",
       "sourceUrl": "https://www.dioceseofscranton.org/find-a-parish/",
