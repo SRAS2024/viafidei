@@ -306,3 +306,27 @@ describe("the WP Store Locator adapter", () => {
     expect(wpslSearchUrls(source)[0]).toContain("action=store_search");
   });
 });
+
+describe("far away", () => {
+  it("never confirms a row more than 5 km from the official address, even on a shared phone", () => {
+    const o = official({ latitude: 42.75, longitude: -78.3, website: null });
+    const far = row("a", "Christ the King", {
+      city: "Elsewhere",
+      phone: "(904) 724-0080",
+      latitude: 42.86,
+      longitude: -78.3,
+    });
+    expect(matchOfficialRecords([o], [far])[0]).toMatchObject({ kind: "ambiguous" });
+  });
+});
+
+describe("wpslChurchName", () => {
+  it("names the church of a worship site and drops notes", async () => {
+    const { wpslChurchName } = await import("@/lib/parish-verification/wpsl");
+    expect(wpslChurchName("Christ Our Hope [2008] – St. Matthias Worship Site")).toBe(
+      "St. Matthias",
+    );
+    expect(wpslChurchName("St. Anthony Of Padua [1891]")).toBe("St. Anthony Of Padua");
+    expect(wpslChurchName("St. Vincent de Paul (merged with St. Leo)")).toBe("St. Vincent de Paul");
+  });
+});

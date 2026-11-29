@@ -62,6 +62,8 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
   "us-archdiocese-baltimore":
     "robots.txt disallows only calendar views (read 2026-11-28). The public parish finder's own JSON feed (WP Store Locator) is read by script, one request every 2 s, to check listed facts.",
+  "us-diocese-buffalo":
+    "robots.txt disallows only a plugin file (read 2026-11-28). The public parish finder's own JSON feed (WP Store Locator) is read by script, one request every 2 s, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };

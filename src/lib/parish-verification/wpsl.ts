@@ -32,6 +32,16 @@ export const WPSL_SOURCES: Record<string, WpslSource> = {
     box: { minLat: 38.8, maxLat: 39.8, minLon: -79.5, maxLon: -75.9 },
     step: 0.25,
   },
+  "us-diocese-buffalo": {
+    key: "us-diocese-buffalo",
+    jurisdiction: "Diocese of Buffalo",
+    stateCode: "NY",
+    origin: "https://www.buffalodiocese.org",
+    listUrl: "https://www.buffalodiocese.org/find-a-parish/",
+    termsUrl: "https://www.buffalodiocese.org/robots.txt",
+    box: { minLat: 41.9, maxLat: 43.4, minLon: -79.8, maxLon: -77.9 },
+    step: 0.25,
+  },
 };
 
 /** The searches that cover a source's area. */
@@ -54,6 +64,7 @@ function clean(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const v = value
     .replace(/&#0?39;|&#8217;/g, "'")
+    .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, "–")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
@@ -64,13 +75,27 @@ function clean(value: unknown): string | null {
 export const NOT_A_PARISH_NAME =
   /\b(?:school|academy|college|university|high school|center|centre|office|ministry|cemetery|retreat|hospital)\b/i;
 
+/**
+ * The church an entry names. "Christ Our Hope [2008] – St. Matthias Worship Site" is the St.
+ * Matthias church of Christ Our Hope parish (the directory lists churches); "St. Vincent de
+ * Paul (merged with St. Leo)" and "St. Anthony Of Padua [1891]" carry notes, not names.
+ */
+export function wpslChurchName(full: string): string {
+  const site = /^.+?\s*–\s*(.+?)\s+Worship Site$/i.exec(full);
+  const name = site ? site[1]! : full;
+  return name
+    .replace(/\s*(?:\([^)]*\)|\[[^\]]*\])/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** One feed answer's parishes as official records (a parenthetical note is not the name). */
 export function parseWpslStores(stores: unknown, source: WpslSource): OfficialParishRecord[] {
   if (!Array.isArray(stores)) return [];
   const out: OfficialParishRecord[] = [];
   for (const s of stores as Array<Record<string, unknown>>) {
     const full = clean(s.store);
-    const name = full?.replace(/\s*\([^)]*\)\s*$/, "").trim() ?? null;
+    const name = full ? wpslChurchName(full) : null;
     const street = clean(s.address);
     const city = clean(s.city);
     const zip = /^\d{5}/.exec(clean(s.zip) ?? "")?.[0] ?? null;

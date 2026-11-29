@@ -116,6 +116,8 @@ export function metresBetween(
 
 /** Within this, our point and the official address are the same place (GNIS points sit off). */
 export const SAME_PLACE_M = 1_500;
+/** Beyond this, never the same place. */
+export const NEVER_SAME_M = 5_000;
 /**
  * Beyond SAME_PLACE_M, a match on name and town alone is doubted (the row may be another
  * church of the same name, or an old site); a website or telephone match must back it.
@@ -172,6 +174,16 @@ export function matchOfficialRecords(
       }
       // Name and town alone, but our point is far from the official address: perhaps
       // another church of the same name, or an old site. Not confirmed.
+      // Beyond this, not even a shared website or telephone (often one parish office for
+      // several churches) makes our point the official church.
+      if (d !== null && d > NEVER_SAME_M) {
+        return {
+          kind: "ambiguous",
+          official,
+          candidates: pool,
+          reason: `${Math.round(d)} m from the official address`,
+        };
+      }
       if (
         d !== null &&
         d > SAME_PLACE_M &&
