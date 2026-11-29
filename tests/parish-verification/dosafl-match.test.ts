@@ -261,3 +261,48 @@ describe("distance", () => {
     });
   });
 });
+
+describe("the WP Store Locator adapter", () => {
+  it("reads the feed, drops a parenthetical note and skips schools", async () => {
+    const { parseWpslStores, wpslSearchUrls, WPSL_SOURCES } =
+      await import("@/lib/parish-verification/wpsl");
+    const source = WPSL_SOURCES["us-archdiocese-baltimore"]!;
+    const stores = [
+      {
+        id: 196859,
+        store: "St. Vincent de Paul (merged with St. Leo)",
+        address: "120 Front Street",
+        address2: "",
+        city: "Baltimore",
+        state: "Maryland",
+        zip: "21202",
+        lat: "39.291352",
+        lng: "-76.606312",
+        phone: "410-962-5078",
+        email: "parishoffice@stvchurch.org",
+        url: "https://www.stvchurch.org/",
+      },
+      {
+        id: 2,
+        store: "St. Mary's School",
+        address: "1 Main",
+        city: "Baltimore",
+        state: "Maryland",
+        zip: "21202",
+      },
+    ];
+    expect(parseWpslStores(stores, source)).toEqual([
+      expect.objectContaining({
+        officialId: "us-archdiocese-baltimore:196859",
+        name: "St. Vincent de Paul",
+        street: "120 Front Street",
+        stateCode: "MD",
+        postalCode: "21202",
+        phone: "410-962-5078",
+        email: "parishoffice@stvchurch.org",
+        diocese: "Archdiocese of Baltimore",
+      }),
+    ]);
+    expect(wpslSearchUrls(source)[0]).toContain("action=store_search");
+  });
+});

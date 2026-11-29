@@ -1,0 +1,2052 @@
+{
+  "source": {
+    "key": "us-archdiocese-baltimore",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of Baltimore",
+    "kind": "diocese",
+    "listUrl": "https://www.archbalt.org/find-a-parish/",
+    "termsUrl": "https://www.archbalt.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/wpsl.ts",
+    "notes": "robots.txt disallows only calendar views (read 2026-11-28). The public parish finder's own JSON feed (WP Store Locator) is read by script, one request every 2 s, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 118
+  },
+  "rows": [
+    {
+      "id": "cmvwp3anwawxairm61vlwgaay",
+      "slug": "holy-family-catholic-church-davidsonville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "826 Central Avenue",
+        "postalCode": "21035"
+      },
+      "set": {
+        "address": "826 W Central Ave",
+        "postalCode": "21035",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-269-0586",
+        "email": "office@hfccmail.org",
+        "website": "https://www.holyfamilychurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "826 ave central w 21035 md",
+      "subtitle": "Parish · Davidsonville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196777"
+    },
+    {
+      "id": "cmvwp3bjqax0yirm63idutlf6",
+      "slug": "our-lady-of-sorrows-catholic-church-west-river",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "101 Owensville Road",
+        "postalCode": "20778"
+      },
+      "set": {
+        "address": "101 Owensville Road",
+        "postalCode": "20778",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-867-2059",
+        "email": "ols@archbalt.org",
+        "website": "https://pastorateofourlady.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "101 owensville rd 20778 md",
+      "subtitle": "Parish · West River, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196781"
+    },
+    {
+      "id": "cmvwn6aw53864irm6pvwmclpt",
+      "slug": "saint-elizabeth-ann-seton-catholic-church-crofton",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1800 Seton Drive",
+        "postalCode": "21114"
+      },
+      "set": {
+        "address": "1800 Seton Drive",
+        "postalCode": "21114",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-721-5770",
+        "email": "seascrof@archbalt.org",
+        "website": "https://www.seaseton.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1800 dr seton 21114 md",
+      "subtitle": "Parish · Crofton, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196794"
+    },
+    {
+      "id": "cmvwmq45q1entirm6fwmh0h3k",
+      "slug": "resurrection-of-our-lord-catholic-church-laurel",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8402 Brock Bridge Road",
+        "postalCode": "20724"
+      },
+      "set": {
+        "address": "8402 Brock Bridge Road",
+        "postalCode": "20724",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-792-7982",
+        "email": "rool@earthlink.net",
+        "website": "https://roollaurel.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8402 bridge brock rd 20724 md",
+      "subtitle": "Parish · Laurel, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196788"
+    },
+    {
+      "id": "cmvwp1z2garttirm6xcnyf428",
+      "slug": "saint-francis-of-assisi-catholic-church-fulton",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8300 Old Columbia Road",
+        "postalCode": "20759"
+      },
+      "set": {
+        "address": "8300 Old Columbia Road",
+        "postalCode": "20759",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-792-0470",
+        "email": "sfafulto@archbalt.org",
+        "website": "https://www.instrumentofpeace.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8300 columbia old rd 20759 md",
+      "subtitle": "Parish · Fulton, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196988"
+    },
+    {
+      "id": "cmvwp3b52awziirm6bouxo6ke",
+      "slug": "our-lady-of-perpetual-help-catholic-church-edgewater",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "515 Loch Haven Road",
+        "postalCode": "21037"
+      },
+      "set": {
+        "address": "515 Loch Haven Road",
+        "postalCode": "21037",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "443-203-1002",
+        "email": "secretary@olph.net",
+        "website": "https://pastorateofourlady.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "515 haven loch rd 21037 md",
+      "subtitle": "Parish · Edgewater, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196779"
+    },
+    {
+      "id": "cmvwp33aaaw56irm6heee92op",
+      "slug": "our-lady-of-the-fields-catholic-church-millersville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1070 Cecil Avenue",
+        "postalCode": "21108"
+      },
+      "set": {
+        "address": "1070 Cecil Avenue South",
+        "postalCode": "21108",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-923-7060",
+        "email": "info@olfparish.com",
+        "website": "https://www.ourladyofthefields.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1070 ave cecil s 21108 md",
+      "subtitle": "Parish · Millersville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196786"
+    },
+    {
+      "id": "cmvwotl879txxirm6x6qc8k7u",
+      "slug": "saint-john-neumann-catholic-church-annapolis",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "620 North Bestgate Road",
+        "postalCode": "21401"
+      },
+      "set": {
+        "address": "620 Bestgate Road",
+        "postalCode": "21401",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-266-2498",
+        "email": "parishinfo@stmarysannapolis.org",
+        "website": "https://www.stmarysannapolis.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "620 bestgate rd 21401 md",
+      "subtitle": "Parish · Annapolis, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196798"
+    },
+    {
+      "id": "cmvwnx6bb67wlirm6ui05yyoh",
+      "slug": "saint-mary-catholic-church-annapolis",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "109 Duke of Gloucester Street",
+        "postalCode": "21401"
+      },
+      "set": {
+        "address": "109 Duke of Gloucester Street",
+        "postalCode": "21401",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-263-2396",
+        "email": "stmarys_annapolis@archbalt.org",
+        "website": "https://www.stmarysannapolis.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "109 duke gloucester of st 21401 md",
+      "subtitle": "Parish · Annapolis, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196806"
+    },
+    {
+      "id": "cmvwnygdp6d2pirm6o6xtns7m",
+      "slug": "saint-joseph-catholic-church-odenton",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "1283 Odenton Road",
+        "postalCode": "21113"
+      },
+      "set": {
+        "address": "1283 Odenton Road",
+        "postalCode": "21113",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-674-9238",
+        "email": "info@gocc.org",
+        "website": "https://www.stjosephodenton.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1283 odenton rd 21113 md",
+      "subtitle": "Parish · Odenton, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196802"
+    },
+    {
+      "id": "cmvwp34ivawafirm6msnjk92g",
+      "slug": "saint-andrew-by-the-bay-catholic-church-annapolis",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "701 College Parkway",
+        "postalCode": "21401"
+      },
+      "set": {
+        "address": "701 College Parkway",
+        "postalCode": "21409",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-974-4366",
+        "email": "sabbanna@archbalt.org",
+        "website": "https://www.standrewbythebay.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "701 college pkwy 21409 md",
+      "subtitle": "Parish · Annapolis, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196790"
+    },
+    {
+      "id": "cmvwpj22yco0lirm6xcdurk5a",
+      "slug": "saint-lawrence-martyr-catholic-church-hanover",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7850 Parkside Boulevard",
+        "postalCode": "21076"
+      },
+      "set": {
+        "address": "7850 Parkside Blvd",
+        "postalCode": "21076",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-799-1970",
+        "email": "office@saintlawrencemartyr.org",
+        "website": "https://www.saintlawrencemartyr.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "7850 blvd parkside 21076 md",
+      "subtitle": "Parish · Hanover, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196804"
+    },
+    {
+      "id": "cmvwpw727e4hgirm67hj6avdr",
+      "slug": "saint-bernadette-catholic-church-severn",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "801 Stevenson Road",
+        "postalCode": "21144"
+      },
+      "set": {
+        "address": "801 Stevenson Road",
+        "postalCode": "21144",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-969-2783",
+        "website": "https://ctkandstb.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "801 rd stevenson 21144 md",
+      "subtitle": "Parish · Severn, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196792"
+    },
+    {
+      "id": "cmvwn2xt82ujkirm6e3unzdws",
+      "slug": "our-lady-of-the-chesapeake-catholic-church-pasadena",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8325 Ventnor Road",
+        "postalCode": "21122"
+      },
+      "set": {
+        "address": "8325 Ventnor Road",
+        "postalCode": "21122",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-255-3677",
+        "email": "info@olchesapeake.org",
+        "website": "https://www.olchesapeake.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8325 rd ventnor 21122 md",
+      "subtitle": "Parish · Pasadena, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196784"
+    },
+    {
+      "id": "cmvwndgd7413virm695dbywf9",
+      "slug": "saint-jane-frances-de-chantal-catholic-church-pasadena",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8499 Virginia Avenue",
+        "postalCode": "21122"
+      },
+      "set": {
+        "address": "8499 Virginia Avenue",
+        "postalCode": "21122",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-255-4646",
+        "email": "stjane@archbalt.org",
+        "website": "https://www.stjane.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8499 ave virginia 21122 md",
+      "subtitle": "Parish · Pasadena, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196796"
+    },
+    {
+      "id": "cmvwoonp199rqirm6ybwq3dje",
+      "slug": "saint-mary-catholic-church-petersville",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "4231 Catholic Church Road",
+        "postalCode": "21758"
+      },
+      "set": {
+        "address": "4231 Catholic Church Road",
+        "postalCode": "21716",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-834-9185",
+        "email": "sfabrunswick@archbalt.org",
+        "website": "https://www.thepastorate.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4231 catholic church rd 21716 md",
+      "subtitle": "Parish · Petersville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196943"
+    },
+    {
+      "id": "cmvwogo2v8dfoirm6nfedp1no",
+      "slug": "saint-joseph-on-carrollton-manor-catholic-church-frederick",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "5843 Manor Woods Road",
+        "postalCode": "21703"
+      },
+      "set": {
+        "address": "5843 Manor Woods Road",
+        "postalCode": "21703",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-663-0907",
+        "email": "office@sjcmmd.org",
+        "website": "https://stjoesbuckeystown.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "5843 manor rd woods 21703 md",
+      "subtitle": "Parish · Frederick, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196939"
+    },
+    {
+      "id": "cmvwogo7l8dg0irm6y9s3504o",
+      "slug": "saint-ignatius-of-loyola-catholic-church-ijamsville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "4103 Prices Distillery Road",
+        "postalCode": "21754"
+      },
+      "set": {
+        "address": "St. Ignatius Loyola (Ijamsville)",
+        "postalCode": "21754",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-695-8845",
+        "email": "parish21754@archbalt.org",
+        "website": "https://www.e-stignatius.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "ignatius ijamsville loyola st 21754 md",
+      "subtitle": "Parish · Ijamsville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196932"
+    },
+    {
+      "id": "cmvwmm2gx0y86irm6d3zpoj2s",
+      "slug": "saint-louis-catholic-church-clarksville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "12500 Clarksville Pike",
+        "postalCode": "21029"
+      },
+      "set": {
+        "address": "12500 Clarksville Pike",
+        "postalCode": "21029",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-531-6040",
+        "email": "parishoffice@stlouisparish.org",
+        "website": "https://www.stlouisparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "12500 clarksville pike 21029 md",
+      "subtitle": "Parish · Clarksville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196992"
+    },
+    {
+      "id": "cmvwmykr22ctmirm62n63vzsk",
+      "slug": "saint-michael-catholic-church-mount-airy",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "1125 Saint Michaels Road",
+        "postalCode": "21771"
+      },
+      "set": {
+        "address": "1125 Saint Michael's Road",
+        "postalCode": "21771",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-489-7667",
+        "email": "parish_secretary@stmichaelpoplarsprings.org",
+        "website": "https://www.stmichaelpoplarsprings.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1125 michael rd s st 21771 md",
+      "subtitle": "Parish · Mount Airy, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196994"
+    },
+    {
+      "id": "cmvwlqzqi0caghsv04bkzhh5q",
+      "slug": "saint-john-the-evangelist-catholic-church-columbia",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "10431 Twin Rivers Road",
+        "postalCode": "21044"
+      },
+      "set": {
+        "address": "10431 Twin Rivers Road",
+        "postalCode": "21044",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-964-1425",
+        "email": "john.papania@sjerc.org",
+        "website": "https://sjcolumbia.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "10431 rd rivers twin 21044 maryland",
+      "subtitle": "Parish · Columbia, Maryland, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196990"
+    },
+    {
+      "id": "cmvwmkcor0rahirm6ahee3egk",
+      "slug": "church-of-the-resurrection-ellicott-city",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3165 Paulskirk Drive",
+        "postalCode": "21042"
+      },
+      "set": {
+        "address": "3175 Paulskirk Drive",
+        "postalCode": "21042",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-461-9112",
+        "email": "aappleby@res-ec.org",
+        "website": "https://www.resurrectionmd.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3175 dr paulskirk 21042 md",
+      "subtitle": "Parish · Ellicott City, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196984"
+    },
+    {
+      "id": "cmvwmp3ig1akgirm6qbvy5vcf",
+      "slug": "saint-paul-catholic-church-ellicott-city",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "3749 Saint Paul Street",
+        "postalCode": "21043"
+      },
+      "set": {
+        "address": "3755 Saint Paul Street",
+        "postalCode": "21043",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-465-1670",
+        "email": "stpaulsrc@archbalt.org",
+        "website": "https://www.stpaulec.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3755 paul st st 21043 md",
+      "subtitle": "Parish · Ellicott City, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196996"
+    },
+    {
+      "id": "cmvwnxsq36aesirm6xikpbfw3",
+      "slug": "saint-mark-catholic-church-catonsville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "26 Melvin Avenue",
+        "postalCode": "21228"
+      },
+      "set": {
+        "address": "30 Melvin Avenue",
+        "postalCode": "21228",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-744-6560",
+        "email": "smcatons@archbalt.org",
+        "website": "https://www.stmarkchurch-catonsville.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "30 ave melvin 21228 md",
+      "subtitle": "Parish · Catonsville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196909"
+    },
+    {
+      "id": "cmvwoeb9e83z2irm6j7p48wsb",
+      "slug": "ascension-catholic-church-halethorpe",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "4603 Poplar Avenue",
+        "postalCode": "21227"
+      },
+      "set": {
+        "address": "4603 Poplar Avenue",
+        "postalCode": "21227",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-242-2292",
+        "website": "https://ccasta.faith/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "4603 ave poplar 21227 md",
+      "subtitle": "Parish · Halethorpe, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196978"
+    },
+    {
+      "id": "cmvwmugda1w7firm6pglhspj2",
+      "slug": "saint-alphonsus-rodriguez-catholic-church-woodstock",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "10800 Old Court Road",
+        "postalCode": "21163"
+      },
+      "set": {
+        "address": "10800 Old Court Road",
+        "postalCode": "21163",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-461-5267",
+        "email": "business@stalchurch.org",
+        "website": "https://www.stalchurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "10800 ct old rd 21163 md",
+      "subtitle": "Parish · Woodstock, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196893"
+    },
+    {
+      "id": "cmvwp2y3favjkirm6ynmcn0th",
+      "slug": "saint-philip-neri-catholic-church-linthicum-heights",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "6405 South Orchard Road",
+        "postalCode": "21090"
+      },
+      "set": {
+        "address": "6405 South Orchard Road",
+        "postalCode": "21090",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-859-0571",
+        "email": "stphilip@archbalt.org",
+        "website": "http://www.stclementandstphilipneripastorate.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6405 orchard rd s 21090 md",
+      "subtitle": "Parish · Linthicum Heights, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196808"
+    },
+    {
+      "id": "cmvwmo4wo16n7irm6x9f4uu8y",
+      "slug": "our-lady-of-the-angels-catholic-church-catonsville",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "711 Maiden Choice Lane",
+        "postalCode": "21228"
+      },
+      "set": {
+        "address": "711 Maiden Choice Lane",
+        "postalCode": "21228",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-247-4779",
+        "email": "llarrivee@archbalt.org",
+        "website": "https://sulpicians.org/other-ministries/our-lady-of-the-angels-parish/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "711 choice ln maiden 21228 md",
+      "subtitle": "Parish · Catonsville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196883"
+    },
+    {
+      "id": "cmvwnvdwj60q1irm6h36litx6",
+      "slug": "saint-agnes-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "5422 Old Frederick Road",
+        "postalCode": "21229"
+      },
+      "set": {
+        "address": "5422 Old Frederick Road",
+        "postalCode": "21229",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-744-2900",
+        "email": "sagnes@archbalt.org",
+        "website": "https://www.stagnescatholicchurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "5422 frederick old rd 21229 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196891"
+    },
+    {
+      "id": "cmvwmi3ed0i7zirm64qc68qfb",
+      "slug": "saint-gabriel-catholic-church-windsor-mill",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "6950 Dogwood Road",
+        "postalCode": "21244"
+      },
+      "set": {
+        "address": "6950 Dogwood Road",
+        "postalCode": "21244",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-944-2106",
+        "email": "parish@stgabrielch.org",
+        "website": "https://www.stgabrielch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6950 dogwood rd 21244 md",
+      "subtitle": "Parish · Windsor Mill, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196901"
+    },
+    {
+      "id": "cmvwnofvt5928irm6vd19lsu4",
+      "slug": "holy-korean-martyrs-catholic-church-gwynn-oak",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "5801 Security Boulevard",
+        "postalCode": "21207"
+      },
+      "set": {
+        "address": "5801 Security Boulevard",
+        "postalCode": "21207",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-265-8885",
+        "email": "kmartyrs@archbalt.org",
+        "website": "https://www.hkmcc.us/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "5801 blvd security 21207 md",
+      "subtitle": "Parish · Gwynn Oak, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196870"
+    },
+    {
+      "id": "cmvwocyta7ym9irm670naupco",
+      "slug": "saint-bernardine-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "3812 Edmondson Avenue",
+        "postalCode": "21229"
+      },
+      "set": {
+        "address": "3812 Edmondson Avenue",
+        "postalCode": "21229",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-362-8664",
+        "email": "stbernardine@archbalt.org",
+        "website": "https://www.stbernardinechurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3812 ave edmondson 21229 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196838"
+    },
+    {
+      "id": "cmvwo1m7w6pjoirm680eskueq",
+      "slug": "saint-veronica-catholic-church-brooklyn",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "802 Cherry Hill Road",
+        "postalCode": "21225"
+      },
+      "set": {
+        "address": "806 Cherry Hill Road",
+        "postalCode": "21225",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-355-7466",
+        "email": "stveronicas@gmail.com",
+        "website": "https://stveronicacherryhill.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "806 cherry hill rd 21225 md",
+      "subtitle": "Parish · Brooklyn, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196857"
+    },
+    {
+      "id": "cmvwo5bte74d3irm6sb8edcd4",
+      "slug": "holy-family-catholic-church-randallstown",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "9533 Liberty Road",
+        "postalCode": "21133"
+      },
+      "set": {
+        "address": "9531 Liberty Road",
+        "postalCode": "21133",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-922-3800",
+        "email": "holyfamilyrandallstown@archbalt.org",
+        "website": "https://www.holyfamilyrandallstown.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "9531 liberty rd 21133 md",
+      "subtitle": "Parish · Randallstown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196868"
+    },
+    {
+      "id": "cmvwo0rts6m7airm6kduv3fmj",
+      "slug": "saint-joseph-catholic-church-eldersburg",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "915 Liberty Road",
+        "postalCode": "21784"
+      },
+      "set": {
+        "address": "915 Liberty Road",
+        "postalCode": "21784",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "443-920-9191",
+        "website": "https://www.saintjosephcatholiccommunity.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "915 liberty rd 21784 md",
+      "subtitle": "Parish · Eldersburg, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196922"
+    },
+    {
+      "id": "cmvwocxqo7yhmirm6lxa0vioh",
+      "slug": "saint-athanasius-catholic-church-baltimore",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "4710 Prudence Street",
+        "postalCode": "21226"
+      },
+      "set": {
+        "address": "4708 Prudence Street",
+        "postalCode": "21226",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-355-5740",
+        "email": "sathana@archbalt.org",
+        "website": "https://starl.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4708 prudence st 21226 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196836"
+    },
+    {
+      "id": "cmvwocy497yjdirm6ay0t0lzx",
+      "slug": "holy-cross-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "108 East West Street",
+        "postalCode": "21230"
+      },
+      "set": {
+        "address": "110 E West St",
+        "postalCode": "21230",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-752-8498",
+        "website": "https://www.southbaltcatholic.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "110 e st w 21230 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196816"
+    },
+    {
+      "id": "cmvwocxqv7yhoirm62bnmocfs",
+      "slug": "our-lady-of-good-counsel-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "1532 East Fort Avenue",
+        "postalCode": "21230"
+      },
+      "set": {
+        "address": "1532 East Fort Avenue",
+        "postalCode": "21030",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-752-8498",
+        "website": "https://www.southbaltcatholic.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1532 ave e fort 21030 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196818"
+    },
+    {
+      "id": "cmvwncv6m3yokirm64h36kb23",
+      "slug": "saint-casimir-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "2800 O'Donnell Street",
+        "postalCode": "21224"
+      },
+      "set": {
+        "address": "2736 O'Donnell Street",
+        "postalCode": "21224",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-276-1981",
+        "email": "scasimir@archbalt.org",
+        "website": "https://stcasimir.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2736 donnell o st 21224 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196840"
+    },
+    {
+      "id": "cmvwocxr77yhsirm6m9b402p7",
+      "slug": "holy-rosary-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "400 South Chester Street",
+        "postalCode": "21231"
+      },
+      "set": {
+        "address": "408 South Chester Street",
+        "postalCode": "21231",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-732-3960",
+        "email": "holyrosarybalto@comcast.net",
+        "website": "http://holyrosarypl.org/en/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "408 chester s st 21231 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196820"
+    },
+    {
+      "id": "cmvwocy547yjfirm69n9wqrjy",
+      "slug": "saint-ignatius-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "720 North Calvert Street",
+        "postalCode": "21202"
+      },
+      "set": {
+        "address": "740 North Calvert Street",
+        "postalCode": "21202",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-727-3848",
+        "email": "parish@st-ignatius.net",
+        "website": "https://www.st-ignatius.net/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "740 calvert n st 21202 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196847"
+    },
+    {
+      "id": "cmvwocyjf7yl7irm6t5rincdd",
+      "slug": "saint-peter-claver-catholic-church-baltimore",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "1526,1546 North Fremont Avenue",
+        "postalCode": "21217"
+      },
+      "set": {
+        "address": "1546 North Fremont Avenue",
+        "postalCode": "21217",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-669-0512",
+        "email": "stbernardine@archbalt.org",
+        "website": "https://stbernardinechurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1546 ave fremont n 21217 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196855"
+    },
+    {
+      "id": "cmvwo5bni74clirm6mle14i2r",
+      "slug": "our-lady-of-lavang-catholic-church-dundalk",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "335 Sollers Point Road",
+        "postalCode": "21222"
+      },
+      "set": {
+        "address": "335 Sollers Point Road",
+        "postalCode": "21222",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-282-1496",
+        "email": "olol_baltimore@yahoo.com"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email"],
+      "addressKey": "335 point rd sollers 21222 md",
+      "subtitle": "Parish · Dundalk, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196879"
+    },
+    {
+      "id": "cmvwo5boq74cpirm6nn22xoea",
+      "slug": "saint-rita-catholic-church-dundalk",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "2907 Dunleer Road",
+        "postalCode": "21222"
+      },
+      "set": {
+        "address": "3 Dunmanway",
+        "postalCode": "21222",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-284-6600",
+        "website": "https://shmstr.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "3 dunmanway 21222 md",
+      "subtitle": "Parish · Dundalk, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196913"
+    },
+    {
+      "id": "cmvwocyt57ym7irm6tkulj9nq",
+      "slug": "new-all-saints-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "4408 Liberty Heights Avenue",
+        "postalCode": "21207"
+      },
+      "set": {
+        "address": "4408 Liberty Heights Avenue",
+        "postalCode": "21207",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-542-0445",
+        "email": "nasaints@archbalt.org",
+        "website": "http://www.naschurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4408 ave heights liberty 21207 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196822"
+    },
+    {
+      "id": "cmvwocxec7ygeirm6kboa870j",
+      "slug": "our-lady-of-fatima-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "6420 East Pratt Street",
+        "postalCode": "21224"
+      },
+      "set": {
+        "address": "6400 East Pratt Street",
+        "postalCode": "21224",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-624-7737",
+        "email": "lfatima@archbalt.org",
+        "website": "https://olfmd.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "6400 e pratt st 21224 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196826"
+    },
+    {
+      "id": "cmvwo5bqp74cvirm686k4ogah",
+      "slug": "our-lady-of-hope-catholic-church-dundalk",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "1727 Lynch Road",
+        "postalCode": "21222"
+      },
+      "set": {
+        "address": "1727 Lynch Road",
+        "postalCode": "21222",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-284-6600",
+        "email": "michael.forehand@archbalt.org",
+        "website": "https://www.olhstchurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1727 lynch rd 21222 md",
+      "subtitle": "Parish · Dundalk, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196877"
+    },
+    {
+      "id": "cmvwocypy7ylrirm6ij7kgsrm",
+      "slug": "saint-ambrose-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "4504 Park Heights Avenue",
+        "postalCode": "21215"
+      },
+      "set": {
+        "address": "4502 Park Heights Avenue",
+        "postalCode": "21215",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-367-9918",
+        "email": "pastor@saintambrose.com",
+        "website": "https://www.saintambrose.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "4502 ave heights park 21215 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196834"
+    },
+    {
+      "id": "cmvwocxoa7yhgirm67q79wh54",
+      "slug": "saint-francis-of-assisi-catholic-church-baltimore",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "3615 Harford Road",
+        "postalCode": "21218"
+      },
+      "set": {
+        "address": "3615 Harford Road",
+        "postalCode": "21218",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-235-5136",
+        "email": "stmatthew@archbalt.org",
+        "website": "https://stmatthewbaltimore.org/mass-times"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "3615 harford rd 21218 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196842"
+    },
+    {
+      "id": "cmvwocy817yjoirm6urdckdmw",
+      "slug": "cathedral-of-mary-our-queen-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "5200 North Charles Street",
+        "postalCode": "21210"
+      },
+      "set": {
+        "address": "5200 North Charles Street",
+        "postalCode": "21210",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-464-4000",
+        "email": "cathedral@archbalt.org",
+        "website": "https://www.cathedralofmary.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "5200 charles n st 21210 md",
+      "subtitle": "Cathedral · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196813"
+    },
+    {
+      "id": "cmvwmlbdy0v6eirm6fbo92ml3",
+      "slug": "saint-charles-borromeo-catholic-church-pikesville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "101 Church Lane",
+        "postalCode": "21208"
+      },
+      "set": {
+        "address": "101 Church Lane",
+        "postalCode": "21208",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-486-5400",
+        "email": "parish@ourstcharles.org",
+        "website": "https://www.ourstcharles.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "101 church ln 21208 md",
+      "subtitle": "Parish · Pikesville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196895"
+    },
+    {
+      "id": "cmvwo57z273xhirm6joxln6bt",
+      "slug": "saint-clement-mary-hofbauer-catholic-church-rosedale",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "1212 Chesaco Avenue",
+        "postalCode": "21237"
+      },
+      "set": {
+        "address": "1220 Chesaco Avenue",
+        "postalCode": "21237",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-665-1054",
+        "email": "parish@smoverlea.org",
+        "website": "https://themacpastorate.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1220 ave chesaco 21237 md",
+      "subtitle": "Parish · Rosedale, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196899"
+    },
+    {
+      "id": "cmvwo5bbk74b1irm69bslwmjw",
+      "slug": "saint-michael-the-archangel-catholic-church-raspeburg",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "7001 Belair Road",
+        "postalCode": "21206"
+      },
+      "set": {
+        "address": "10 Willow Avenue",
+        "postalCode": "21206",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-665-1054",
+        "email": "parish@smoverlea.org",
+        "website": "https://themacpastorate.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "10 ave willow 21206 md",
+      "subtitle": "Parish · Raspeburg, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196911"
+    },
+    {
+      "id": "cmvwp2s59aux2irm6l8n5ohte",
+      "slug": "our-lady-of-mount-carmel-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1704 Old Eastern Avenue",
+        "postalCode": "21221"
+      },
+      "set": {
+        "address": "1704 Old Eastern Avenue",
+        "postalCode": "21221",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-686-4972",
+        "email": "catherine.husson@olmcparishmd.org",
+        "website": "https://www.olmc-stclare.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1704 ave eastern old 21221 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196881"
+    },
+    {
+      "id": "cmvwo59zl745mirm6fjz6mtbm",
+      "slug": "our-lady-queen-of-peace-catholic-church-middle-river",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "10003 Bird River Road",
+        "postalCode": "21220"
+      },
+      "set": {
+        "address": "10003 Bird River Road",
+        "postalCode": "21220",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-686-3085",
+        "website": "https://www.olqpmd.org"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10003 bird rd river 21220 md",
+      "subtitle": "Parish · Middle River, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196887"
+    },
+    {
+      "id": "cmvwo5bc274b5irm6xve203nh",
+      "slug": "saint-ursula-catholic-church-parkville",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "8801 Harford Road",
+        "postalCode": "21234"
+      },
+      "set": {
+        "address": "8801 Harford Road",
+        "postalCode": "21234",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-665-2111",
+        "email": "stursula@comcast.net",
+        "website": "https://www.stursulaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8801 harford rd 21234 md",
+      "subtitle": "Parish · Parkville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196916"
+    },
+    {
+      "id": "cmvwn4v1w32agirm6otoil3eq",
+      "slug": "saint-joseph-catholic-church-nottingham",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "8420 Belair Road",
+        "postalCode": "21236"
+      },
+      "set": {
+        "address": "8420 Belair Road",
+        "postalCode": "21236",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-256-1630",
+        "email": "stjoefullerton@archbalt.org",
+        "website": "https://www.stjoefullerton.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8420 belair rd 21236 md",
+      "subtitle": "Parish · Nottingham, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196907"
+    },
+    {
+      "id": "cmvwpbyv4bvj8irm6ttz100op",
+      "slug": "immaculate-heart-of-mary-catholic-church-parkville",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "8501 Loch Raven Boulevard",
+        "postalCode": "21234"
+      },
+      "set": {
+        "address": "8501 Loch Raven Boulevard",
+        "postalCode": "21286",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-668-7935",
+        "email": "ihmparishoffice@ihmchurchmd.org",
+        "website": "https://www.ihmchurchmd.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8501 blvd loch raven 21286 md",
+      "subtitle": "Parish · Parkville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196872"
+    },
+    {
+      "id": "cmvwo57hk73veirm6ns5gysp4",
+      "slug": "saint-isaac-jogues-catholic-church-baltimore",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "9215 Old Harford Road",
+        "postalCode": "21234"
+      },
+      "set": {
+        "address": "9215 Old Harford Road",
+        "postalCode": "21234",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-661-4888",
+        "email": "sij@sij.org",
+        "website": "https://sij.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "9215 harford old rd 21234 md",
+      "subtitle": "Parish · Baltimore, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196903"
+    },
+    {
+      "id": "cmvwouxsy9zhairm6ojvj2o40",
+      "slug": "saint-peter-the-apostle-catholic-church-oakland",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "206 South 4th Street",
+        "postalCode": "21550"
+      },
+      "set": {
+        "address": "208 South Fourth Street",
+        "postalCode": "21550",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-334-2202",
+        "email": "info@garrettstpeter.com",
+        "website": "https://www.garrettstpeter.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "208 fourth s st 21550 md",
+      "subtitle": "Parish · Oakland, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196951"
+    },
+    {
+      "id": "cmvwnn6bf53y1irm66ypyxl99",
+      "slug": "saint-patrick-catholic-church-little-orleans",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "12517 Saint Patrick Road Southeast",
+        "postalCode": "21766"
+      },
+      "set": {
+        "address": "12517 Saint Patrick Rd SE",
+        "postalCode": "21766",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-678-6339",
+        "email": "parishoffice@sspeterpatrick.org",
+        "website": "https://sspeterpatrick.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "12517 patrick rd se st 21766 md",
+      "subtitle": "Parish · Little Orleans, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196771"
+    },
+    {
+      "id": "cmvwpwbcve4ybirm68e8oi328",
+      "slug": "saint-augustine-catholic-church-williamsport",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "32 East Potomac Street",
+        "postalCode": "21795"
+      },
+      "set": {
+        "address": "32 East Potomac Street",
+        "postalCode": "21795",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-223-7959",
+        "email": "sawilliam@archbalt.org",
+        "website": "https://cpswc.org/st-augustine"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "32 e potomac st 21795 md",
+      "subtitle": "Parish · Williamsport, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197000"
+    },
+    {
+      "id": "cmvwlxfta0zebhsv0vndmd1wv",
+      "slug": "saint-james-catholic-church-boonsboro",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "121 North Main Street",
+        "postalCode": "21713"
+      },
+      "set": {
+        "address": "121 N. Main Street",
+        "postalCode": "21713",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-432-2887",
+        "website": "https://cpswc.org/st-james"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "121 main n st 21713 md",
+      "subtitle": "Parish · Boonsboro, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197002"
+    },
+    {
+      "id": "cmvwn29dp2rvmirm6rq7683is",
+      "slug": "saint-michael-catholic-church-clear-spring",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "31 South Martin Street",
+        "postalCode": "21722"
+      },
+      "set": {
+        "address": "31 South Martin Street",
+        "postalCode": "21722",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-739-0390",
+        "email": "church@saintmarysonline.org",
+        "website": "https://www.archbalt.org/parishes/all-parishes/st-michael-clear-spring/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "31 martin s st 21722 md",
+      "subtitle": "Parish · Clear Spring, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197009"
+    },
+    {
+      "id": "cmvwpwcl2e528irm6b12n6ob5",
+      "slug": "holy-family-catholic-community-middletown",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "7321 Burkittsville Road",
+        "postalCode": "21769"
+      },
+      "set": {
+        "address": "7321 Burkittsville Road",
+        "postalCode": "21769",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-473-4800",
+        "email": "info@hfccmd.org",
+        "website": "https://www.thepastorate.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "7321 burkittsville rd 21769 md",
+      "subtitle": "Parish · Middletown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196926"
+    },
+    {
+      "id": "cmvwocj7m7wweirm6tyivad1g",
+      "slug": "saint-john-the-evangelist-catholic-church-frederick",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "112 East 2nd Street",
+        "postalCode": "21701"
+      },
+      "set": {
+        "address": "112 East Second Street",
+        "postalCode": "21701",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-662-8288",
+        "email": "stjohnfrederick@archbalt.org",
+        "website": "https://www.stjohn-frederick.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "112 e second st 21701 md",
+      "subtitle": "Parish · Frederick, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196934"
+    },
+    {
+      "id": "cmvwpw89ae4m2irm6dqgndhal",
+      "slug": "saint-joseph-catholic-church-hagerstown",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "17630 Virginia Avenue",
+        "postalCode": "21740"
+      },
+      "set": {
+        "address": "17630 Virginia Avenue",
+        "postalCode": "21740",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-797-9445",
+        "email": "stjoe@archbalt.org",
+        "website": "https://cpswc.org/st-joseph"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "17630 ave virginia 21740 md",
+      "subtitle": "Parish · Hagerstown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197005"
+    },
+    {
+      "id": "cmvwpwbcne4yairm6a5j8p29i",
+      "slug": "saint-mary-catholic-church-hagerstown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "224 West Washington Street",
+        "postalCode": "21740"
+      },
+      "set": {
+        "address": "224 West Washington Street",
+        "postalCode": "21740",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-739-0390",
+        "email": "church@saintmarysonline.org",
+        "website": "https://www.saintmarysonline.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "224 st w washington 21740 md",
+      "subtitle": "Parish · Hagerstown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197007"
+    },
+    {
+      "id": "cmvwoqzfd9j7airm6gp50hcnw",
+      "slug": "saint-timothy-catholic-church-walkersville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8651 Biggs Ford Road",
+        "postalCode": "21793"
+      },
+      "set": {
+        "address": "8651 Biggs Ford Road",
+        "postalCode": "21793",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-845-8043",
+        "email": "sainttimothy@archbalt.org",
+        "website": "https://www.stimothys.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8651 biggs ford rd 21793 md",
+      "subtitle": "Parish · Walkersville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196947"
+    },
+    {
+      "id": "cmvwpwbdbe4ydirm6zgm8i8b0",
+      "slug": "our-lady-of-mount-carmel-catholic-church-thurmont",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "103 North Church Street",
+        "postalCode": "21788"
+      },
+      "set": {
+        "address": "103 N. Church Street",
+        "postalCode": "21788",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-271-7300",
+        "email": "saolmc@archbalt.org",
+        "website": "https://www.sasolmc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "103 church n st 21788 md",
+      "subtitle": "Parish · Thurmont, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196928"
+    },
+    {
+      "id": "cmvwp36ibawijirm6krjyx411",
+      "slug": "saint-john-catholic-church-westminster",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "43 Monroe Street",
+        "postalCode": "21157"
+      },
+      "set": {
+        "address": "43 Monroe Street",
+        "postalCode": "21157",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-876-2248",
+        "email": "sjwest@archbalt.org",
+        "website": "https://www.sjwest.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "43 monroe st 21157 md",
+      "subtitle": "Parish · Westminster, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196920"
+    },
+    {
+      "id": "cmvwmuejj1vzpirm6tqynprjo",
+      "slug": "sacred-heart-catholic-church-reisterstown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "65 Sacred Heart Lane",
+        "postalCode": "21136"
+      },
+      "set": {
+        "address": "65 Sacred Heart Lane",
+        "postalCode": "21136",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-833-1696",
+        "email": "parish@shgparish.org",
+        "website": "https://shgparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "65 heart ln sacred 21136 md",
+      "subtitle": "Parish · Reisterstown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196889"
+    },
+    {
+      "id": "cmvwo52o573dcirm614evwwys",
+      "slug": "catholic-community-of-saint-francis-xavier-cockeysville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "13717 Cuba Road",
+        "postalCode": "21030"
+      },
+      "set": {
+        "address": "13717 Cuba Road",
+        "postalCode": "21030",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-785-0356",
+        "email": "officeccsfx@ccsfx.org",
+        "website": "https://www.ccsfx.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "13717 cuba rd 21030 md",
+      "subtitle": "Parish · Cockeysville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196862"
+    },
+    {
+      "id": "cmvwn5bws346birm6gb4fs5nb",
+      "slug": "church-of-the-immaculate-conception-towson",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "200 Ware Avenue",
+        "postalCode": "21204"
+      },
+      "set": {
+        "address": "200 Ware Avenue",
+        "postalCode": "21204",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-427-4700",
+        "email": "churchoftheimmaculateconception@archbalt.org",
+        "website": "https://www.theimmaculate.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "200 ave ware 21204 md",
+      "subtitle": "Parish · Towson, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196864"
+    },
+    {
+      "id": "cmvwp65bpb8e6irm61zzc7vcp",
+      "slug": "saint-joseph-catholic-church-cockeysville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "101 Church Lane",
+        "postalCode": "21030"
+      },
+      "set": {
+        "address": "101 Church Lane",
+        "postalCode": "21030",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-683-0600",
+        "website": "https://www.sjpmd.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "101 church ln 21030 md",
+      "subtitle": "Parish · Cockeysville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196905"
+    },
+    {
+      "id": "cmvwn9oj83lwdirm68fcmpjxy",
+      "slug": "church-of-the-nativity-lutherville",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "20 East Ridgely Road",
+        "postalCode": "21093"
+      },
+      "set": {
+        "address": "20 East Ridgely Road",
+        "postalCode": "21093",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-252-6080",
+        "email": "nlord@archbalt.org",
+        "website": "https://www.churchnativity.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "20 e rd ridgely 21093 md",
+      "subtitle": "Parish · Lutherville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196866"
+    },
+    {
+      "id": "cmvwo56hq73rairm6p7j7xhgh",
+      "slug": "saint-stephen-catholic-church-kingsville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "8030 Bradshaw Road",
+        "postalCode": "21087"
+      },
+      "set": {
+        "address": "8030 Bradshaw Road",
+        "postalCode": "21087",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-592-7071",
+        "email": "marydemski@ssparish.org",
+        "website": "https://www.ssparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "8030 bradshaw rd 21087 md",
+      "subtitle": "Parish · Kingsville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196976"
+    },
+    {
+      "id": "cmvwmiknr0k65irm6ybplef9z",
+      "slug": "holy-spirit-catholic-church-joppa",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "540 Joppa Farm Road",
+        "postalCode": "21085"
+      },
+      "set": {
+        "address": "540 Joppa Farm Road",
+        "postalCode": "21085",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-593-7162",
+        "email": "hspiritchurch@comcast.net",
+        "website": "https://www.holyspiritjoppa.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "540 farm joppa rd 21085 md",
+      "subtitle": "Parish · Joppa, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196953"
+    },
+    {
+      "id": "cmvwo56j973rmirm6prt69w89",
+      "slug": "saint-john-the-evangelist-catholic-church-hydes",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "13305 Long Green Pike",
+        "postalCode": "21082"
+      },
+      "set": {
+        "address": "13305 Long Green Pike",
+        "postalCode": "21082",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-592-6206",
+        "email": "sjehydes@sjehydes.org",
+        "website": "https://www.sjehydes.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "13305 green long pike 21082 md",
+      "subtitle": "Parish · Hydes, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196961"
+    },
+    {
+      "id": "cmvwmhx0k0hi1irm6mmdpu1lo",
+      "slug": "saint-mark-catholic-church-fallston",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "2407 Laurel Brook Road",
+        "postalCode": "21047"
+      },
+      "set": {
+        "address": "2407 Laurel Brook Road",
+        "postalCode": "21047",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "443-299-6489",
+        "email": "stmark@archbalt.org",
+        "website": "https://www.saintmarkfallston.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2407 brook laurel rd 21047 md",
+      "subtitle": "Parish · Fallston, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196967"
+    },
+    {
+      "id": "cmvwonugb96gfirm6jn5n7ulr",
+      "slug": "saint-francis-de-sales-catholic-church-abingdon",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1450 Abingdon Road",
+        "postalCode": "21009"
+      },
+      "set": {
+        "address": "1450 Abingdon Road",
+        "postalCode": "21009",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-676-5119",
+        "email": "sfabing@archbalt.org",
+        "website": "https://www.stfrancisabingdon.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1450 abingdon rd 21009 md",
+      "subtitle": "Parish · Abingdon, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196955"
+    },
+    {
+      "id": "cmvwoy9zqacwkirm6jx3pu9t2",
+      "slug": "saint-joan-of-arc-catholic-church-aberdeen",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "222 South Law Street",
+        "postalCode": "21001"
+      },
+      "set": {
+        "address": "222 Law Street",
+        "postalCode": "21001",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-272-4535",
+        "email": "parishoffice@sjaparish.org",
+        "website": "https://www.sjaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "222 law st 21001 md",
+      "subtitle": "Parish · Aberdeen, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196959"
+    },
+    {
+      "id": "cmvwpgrw6cerkirm6znfb38w6",
+      "slug": "saint-mary-magdalen-mission-bel-air",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1716 Churchville Road",
+        "postalCode": "21015"
+      },
+      "set": {
+        "address": "1716 Churchville Road",
+        "postalCode": "21015",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-838-6969",
+        "website": "https://stmargaret.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1716 churchville rd 21015 md",
+      "subtitle": "Parish · Bel Air, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196969"
+    },
+    {
+      "id": "cmvwp6tqxbb62irm6vf3lp8aq",
+      "slug": "saint-patrick-catholic-church-havre-de-grace",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "615 Congress Avenue",
+        "postalCode": "21078"
+      },
+      "set": {
+        "address": "615 Congress Avenue",
+        "postalCode": "21078",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-939-2525",
+        "email": "sphgrace@archbalt.org",
+        "website": "https://www.stpatrickhdg.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "615 ave congress 21078 md",
+      "subtitle": "Parish · Havre de Grace, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196974"
+    },
+    {
+      "id": "cmvwown8ca6bdirm657y0dmox",
+      "slug": "saint-ignatius-catholic-church-hickory",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "533 East Jarrettsville Road",
+        "postalCode": "21050"
+      },
+      "set": {
+        "address": "533 East Jarrettsville Road",
+        "postalCode": "21050",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-879-1926",
+        "email": "sihickor@archbalt.org",
+        "website": "https://www.stignatiushickory.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "533 e jarrettsville rd 21050 md",
+      "subtitle": "Parish · Hickory, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196957"
+    },
+    {
+      "id": "cmvwpm8bxd0ojirm6sgt4ys9l",
+      "slug": "saint-peter-catholic-church-hancock",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "16 East High Street",
+        "postalCode": "21750"
+      },
+      "set": {
+        "address": "16 East High Street",
+        "postalCode": "21750",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-678-6339",
+        "email": "parishoffice@sspeterpatrick.org",
+        "website": "https://www.sspeterpatrick.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "16 e high st 21750 md",
+      "subtitle": "Parish · Hancock, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:197011"
+    },
+    {
+      "id": "cmvwpuqbvdyq0irm6x5tli1nk",
+      "slug": "saint-ann-catholic-church-hagerstown",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1525 Oak Hill Avenue",
+        "postalCode": "21742"
+      },
+      "set": {
+        "address": "1525 Oak Hill Avenue",
+        "postalCode": "21742",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-733-0410",
+        "email": "church@stannchurch.com",
+        "website": "https://www.stannchurch.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1525 ave hill oak 21742 md",
+      "subtitle": "Parish · Hagerstown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196998"
+    },
+    {
+      "id": "cmvwoxhtia9q9irm6zw15lmwe",
+      "slug": "saint-anthony-catholic-church-and-shrine-emmitsburg",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "16150 Saint Anthony Road",
+        "postalCode": "21727"
+      },
+      "set": {
+        "address": "16150 Saint Anthony Road",
+        "postalCode": "21727",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-447-2367",
+        "website": "https://www.sasolmc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "16150 anthony rd st 21727 md",
+      "subtitle": "Shrine · Emmitsburg, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196930"
+    },
+    {
+      "id": "cmvwn8o8m3ht7irm6cxe7x15s",
+      "slug": "saint-joseph-catholic-church-emmitsburg",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "100 North Seton Avenue",
+        "postalCode": "21727"
+      },
+      "set": {
+        "address": "100 North Seton Ave",
+        "postalCode": "21727",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "301-447-2326",
+        "email": "stjosephemmitsburg@comcast.net",
+        "website": "https://www.stjosephcatholicchurchemmitsburg.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "100 ave n seton 21727 md",
+      "subtitle": "Parish · Emmitsburg, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196937"
+    },
+    {
+      "id": "cmvwnih194li8irm6d4sg9zjt",
+      "slug": "saint-joseph-catholic-church-taneytown",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "44 Frederick Street",
+        "postalCode": "21787"
+      },
+      "set": {
+        "address": "44 Frederick Street",
+        "postalCode": "21787",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-756-2500",
+        "email": "sjtaney@archbalt.org",
+        "website": "https://stjosephtaneytown.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "44 frederick st 21787 md",
+      "subtitle": "Parish · Taneytown, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196924"
+    },
+    {
+      "id": "cmvwoof7v98shirm6j0ij9sje",
+      "slug": "saint-bartholomew-catholic-church-manchester",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "2930 Hanover Pike",
+        "postalCode": "21102"
+      },
+      "set": {
+        "address": "2930 Hanover Pike",
+        "postalCode": "21102",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-239-8881",
+        "email": "shirley.mangold@archbalt.org",
+        "website": "https://stbartholomewmanchester.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "2930 hanover pike 21102 md",
+      "subtitle": "Parish · Manchester, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196918"
+    },
+    {
+      "id": "cmvwnolrj59qdirm6vigqvw7j",
+      "slug": "our-lady-of-grace-catholic-church-parkton",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "18310 Middletown Road",
+        "postalCode": "21120"
+      },
+      "set": {
+        "address": "18310 Middletown Road",
+        "postalCode": "21120",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-329-6826",
+        "email": "ibernardo@ourladygrace.org",
+        "website": "https://ourladygrace.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "18310 middletown rd 21120 md",
+      "subtitle": "Parish · Parkton, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196874"
+    },
+    {
+      "id": "cmvwpcegmbxa5irm6su796vza",
+      "slug": "saint-mary-of-the-assumption-catholic-church-pylesville",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "1021 Saint Marys Road",
+        "postalCode": "21132"
+      },
+      "set": {
+        "address": "1021 Saint Mary's Road",
+        "postalCode": "21132",
+        "diocese": "Archdiocese of Baltimore",
+        "phone": "410-838-7471",
+        "email": "smpylesv@archbalt.org",
+        "website": "https://www.stmaryspylesville.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "email", "website"],
+      "addressKey": "1021 mary rd s st 21132 md",
+      "subtitle": "Parish · Pylesville, MD, United States · Archdiocese of Baltimore",
+      "sourceUrl": "https://www.archbalt.org/find-a-parish/",
+      "officialId": "us-archdiocese-baltimore:196972"
+    }
+  ]
+}
