@@ -336,7 +336,8 @@ function OtherChurchDay({
           ) : null}
         </>
       ) : null}
-      {spec.officialCalendar ? (
+      {/* Once is enough when the Church's own calendar is the source just named. */}
+      {spec.officialCalendar && spec.officialCalendar.url !== pascha?.source?.url ? (
         <p className="vf-fineprint vf-calendar-note">
           <a href={spec.officialCalendar.url} rel="noopener">
             {strings.officialCalendar}
