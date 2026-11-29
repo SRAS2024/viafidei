@@ -137,7 +137,11 @@ export default function ProfileScreen() {
         value={downloads ? String(downloads) : undefined}
         onPress={() => router.push("/downloads")}
       />
-      <Soon title={t("profile.support")} testID="soon-support" />
+      <ListRow
+        testID="support-row"
+        title={t("profile.support")}
+        onPress={() => router.push("/support")}
+      />
       {agreement ? (
         <ListRow
           testID="agreement-row"

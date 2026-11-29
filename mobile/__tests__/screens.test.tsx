@@ -922,7 +922,8 @@ describe("Profile", () => {
     );
     expect(screen.getByTestId("reminders-row")).toBeTruthy();
     expect(screen.getByTestId("downloads-row")).toBeTruthy();
-    for (const id of ["soon-support", "soon-agreement", "soon-sources"]) {
+    expect(screen.getByTestId("support-row")).toBeTruthy();
+    for (const id of ["soon-agreement", "soon-sources"]) {
       expect(screen.getByTestId(id).props.accessibilityLabel).toMatch(/Coming in a later update$/);
     }
     expect(screen.queryByText(/Give|Donat/)).toBeNull();
