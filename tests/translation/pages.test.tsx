@@ -329,6 +329,7 @@ describe("a church's page in Spanish", () => {
     put("PARISH", "myeongdong-cathedral", "명동대성당", {
       designation: "cathedral",
       address: "74 Myeongdong-gil, Jung-gu",
+      verifiedFields: ["address", "postalCode", "location"],
       postalCode: "04537",
       city: "Seoul",
       country: "South Korea",
@@ -355,6 +356,7 @@ describe("a church's page in Spanish", () => {
     put("PARISH", "st-turibius", "St. Turibius Catholic Church", {
       designation: "parish",
       address: "5646 S Karlov Ave",
+      verifiedFields: ["address", "postalCode", "location"],
       postalCode: "60629",
       city: "Chicago",
       state: "IL",

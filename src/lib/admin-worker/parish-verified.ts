@@ -15,9 +15,33 @@
  * the stored payload reaches signed-in readers' JSON (/api/saved/parishes).
  */
 
+import { VERIFIED_FIELDS_KEY, confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
+
+/**
+ * The payload keys a set of confirmed fields locks. A confirmed street locks the town
+ * it stands in too; "location" is the coordinate pair; the list of confirmed names is
+ * itself locked, so no lane can drop a confirmation.
+ */
+export function lockedPayloadKeys(confirmed: Iterable<string>): Set<string> {
+  const keys = new Set<string>();
+  for (const name of confirmed) {
+    if (name === "location") {
+      keys.add("latitude");
+      keys.add("longitude");
+    } else {
+      keys.add(name);
+    }
+    if (name === "address" || name === "postalCode") {
+      for (const k of ["city", "state", "country", "countryCode"]) keys.add(k);
+    }
+  }
+  if (keys.size > 0) keys.add(VERIFIED_FIELDS_KEY);
+  return keys;
+}
+
 export interface VerifiedParish {
-  /** The confirmed values, as the payload stores them. */
-  fields: Readonly<Record<string, string | number>>;
+  /** The confirmed values, as the payload stores them (with `verifiedFields`). */
+  fields: Readonly<Record<string, string | number | readonly string[]>>;
   /** The pages each value was read from. */
   sources: readonly string[];
   /** When they were last read (YYYY-MM-DD). */
@@ -45,6 +69,16 @@ export const VERIFIED_PARISHES: ReadonlyMap<string, VerifiedParish> = new Map([
         // Boulevard (node 8691932082) is 240 m south, by the school.
         latitude: 30.28597796362,
         longitude: -81.54194211731,
+        // Migration 0160 stamps the same list on the row (parish-confirmed.ts).
+        verifiedFields: [
+          "address",
+          "postalCode",
+          "location",
+          "phone",
+          "email",
+          "website",
+          "diocese",
+        ],
       },
       sources: [
         "https://btccjax.org",
@@ -61,30 +95,64 @@ export function verifiedParish(slug: string | null | undefined): VerifiedParish 
   return slug ? (VERIFIED_PARISHES.get(slug) ?? null) : null;
 }
 
-/** True when a lane must never unpublish this parish on its own judgment. */
-export function isVerifiedParish(slug: string | null | undefined): boolean {
-  return verifiedParish(slug) !== null;
+/**
+ * True when a lane must never unpublish this parish on its own judgment: it is listed
+ * here, or its stored payload records any field confirmed against an official source
+ * (`verifiedFields`, written only by the verification writer and migrations).
+ */
+export function isVerifiedParish(
+  slug: string | null | undefined,
+  payload?: Record<string, unknown> | null,
+): boolean {
+  return verifiedParish(slug) !== null || confirmedParishFields(payload ?? null).size > 0;
 }
 
-/** A proposed parish payload with every confirmed value put back. */
+/** The payload keys no lane may change on this parish. */
+function lockedKeysFor(
+  slug: string | null | undefined,
+  current: Record<string, unknown> | null | undefined,
+): Set<string> {
+  const keys = lockedPayloadKeys(confirmedParishFields(current ?? null));
+  const verified = verifiedParish(slug);
+  if (verified) for (const key of Object.keys(verified.fields)) keys.add(key);
+  return keys;
+}
+
+/**
+ * A proposed parish payload with every confirmed value put back: the code-listed
+ * values first, then whatever the stored row has confirmed (`current`). Only the
+ * verification writer passes `{ verification: true }`, which lets it change them.
+ */
 export function withVerifiedParishFields(
   slug: string | null | undefined,
   proposed: Record<string, unknown>,
+  current?: Record<string, unknown> | null,
+  opts: { verification?: boolean } = {},
 ): Record<string, unknown> {
   const verified = verifiedParish(slug);
-  return verified ? { ...proposed, ...verified.fields } : proposed;
+  const confirmedNow = confirmedParishFields(current ?? null);
+  if (opts.verification || (!verified && confirmedNow.size === 0)) return proposed;
+  const out = { ...proposed };
+  if (current) {
+    for (const key of lockedPayloadKeys(confirmedNow)) {
+      if (key in current) out[key] = current[key];
+      else delete out[key];
+    }
+  }
+  return verified ? { ...out, ...verified.fields } : out;
 }
 
 /** A lane's changes without the ones that would move a confirmed value. */
 export function withoutVerifiedParishChanges<T extends Record<string, unknown>>(
   slug: string | null | undefined,
   changes: T,
+  current?: Record<string, unknown> | null,
 ): Partial<T> {
-  const verified = verifiedParish(slug);
-  if (!verified) return changes;
+  const locked = lockedKeysFor(slug, current);
+  if (locked.size === 0) return changes;
   const kept: Partial<T> = {};
   for (const [key, value] of Object.entries(changes)) {
-    if (!(key in verified.fields)) (kept as Record<string, unknown>)[key] = value;
+    if (!locked.has(key)) (kept as Record<string, unknown>)[key] = value;
   }
   return kept;
 }

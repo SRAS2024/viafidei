@@ -116,6 +116,12 @@ export async function recordMergedInto(
     },
     update: { contentId: input.toId, reason: "merged" },
   });
+  // Older links that meant the duplicate now mean the parish kept: A→B, then B→C, sends
+  // A's links (and an app's stored "my parish") straight to C.
+  await db.contentSlugAlias.updateMany({
+    where: { contentType: input.contentType, contentId: input.fromId },
+    data: { contentId: input.toId },
+  });
   const saves = await db.userSavedContent.findMany({
     where: {
       contentType: input.contentType,

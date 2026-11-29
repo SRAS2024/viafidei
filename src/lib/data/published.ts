@@ -24,6 +24,7 @@ import {
   type SaintCardDetails,
 } from "@/lib/content-shared/saints";
 import { accentBlindPattern, parishDisplayName } from "@/lib/content-shared/parish";
+import { confirmedParishFields, publicParishDetails } from "@/lib/content-shared/parish-confirmed";
 import { categorizePrayer, prayerCategoryLabel } from "@/lib/content-shared/prayer-categories";
 import { MAX_PAGE_NUMBER } from "@/lib/content-shared/list-page";
 import {
@@ -1008,6 +1009,8 @@ export interface ParishListItem {
   href: string;
   /** Only set by `listParishesNear`. */
   distanceMiles?: number;
+  /** The names of the confirmed details (no sources, no dates); the rest are null above. */
+  verifiedFields: string[];
 }
 
 type ParishRow = {
@@ -1025,10 +1028,23 @@ type ParishRow = {
   country: string | null;
   countryCode?: string | null;
   website: string | null;
+  /** payload.verifiedFields: the names of the confirmed details (parish-confirmed.ts). */
+  verifiedFields?: unknown;
   distance_miles?: number | null;
 };
 
-function toParishItem(row: ParishRow): ParishListItem {
+function toParishItem(raw: ParishRow): ParishListItem {
+  // Only confirmed details leave the server (owner item 10): an unconfirmed street,
+  // postal code, website or coordinate is withheld here, for every list surface.
+  const shown = publicParishDetails(raw as unknown as Record<string, unknown>, raw.verifiedFields);
+  const row: ParishRow = {
+    ...raw,
+    address: shown.address,
+    postalCode: shown.postalCode,
+    website: shown.website,
+    latitude: shown.latitude,
+    longitude: shown.longitude,
+  };
   const designation = row.subtype ?? "parish";
   const location = [row.address, row.city, row.state]
     .map((v) => (typeof v === "string" ? v.trim() : ""))
@@ -1056,6 +1072,7 @@ function toParishItem(row: ParishRow): ParishListItem {
     latitude: row.latitude,
     longitude: row.longitude,
     href: publicRouteFor("PARISH", row.slug).slugPath,
+    verifiedFields: [...confirmedParishFields(raw.verifiedFields)],
     ...(row.distance_miles == null ? {} : { distanceMiles: Number(row.distance_miles) }),
   };
 }
@@ -1069,7 +1086,8 @@ const PARISH_COLUMNS = Prisma.sql`
   payload->>'state'       AS "state",
   payload->>'country'     AS "country",
   payload->>'countryCode' AS "countryCode",
-  payload->>'website'     AS "website"
+  payload->>'website'     AS "website",
+  payload->'verifiedFields' AS "verifiedFields"
 `;
 
 /**
@@ -1105,7 +1123,9 @@ function parishWords(q: string): string[] {
  */
 function parishSearchSql(q: string): Prisma.Sql {
   const words = parishWords(q);
-  const postal = Prisma.sql`(payload->>'postalCode')`;
+  // Only a confirmed postal code is searched: a computed one (Nominatim's "33216" for
+  // Blessed Trinity, Jacksonville) matched churches in other countries.
+  const postal = Prisma.sql`(CASE WHEN payload->'verifiedFields' @> '["postalCode"]'::jsonb THEN payload->>'postalCode' END)`;
   const wordMatches = words.map((word) => {
     const lower = word.toLowerCase();
     const pattern = accentBlindPattern(word);

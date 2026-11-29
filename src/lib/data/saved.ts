@@ -15,6 +15,11 @@
 import type { ChecklistContentType, Prisma, PublishedContent } from "@prisma/client";
 
 import { parishDisplayName } from "@/lib/content-shared/parish";
+import {
+  CONFIRMABLE_PARISH_FIELDS,
+  confirmedParishFields,
+  publicParishDetails,
+} from "@/lib/content-shared/parish-confirmed";
 
 import { prisma } from "@/lib/db";
 import { followSlugAlias, liveItemForSlug } from "./slug-aliases";
@@ -265,6 +270,41 @@ export async function isSaved(
   return isContentSaved(userId, SAVED_KIND_TO_CONTENT_TYPE[kind], slug, contentId);
 }
 
+/**
+ * A favorite's payload as a reader may see it. The stored payload carries internal
+ * provenance (`_meta`: research, dedup, website checks) and, for a parish, details not
+ * yet confirmed against an official source (owner item 10); neither may leave the
+ * server through GET /api/saved/<segment>.
+ */
+export function publicSavedPayload(
+  contentType: ChecklistContentType,
+  payload: Prisma.JsonValue,
+): Prisma.JsonValue {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  const { _meta: _internal, ...rest } = payload as Record<string, Prisma.JsonValue>;
+  void _internal;
+  if (String(contentType) !== "PARISH") return rest;
+  const shown = publicParishDetails(rest as Record<string, unknown>);
+  const confirmed = confirmedParishFields(rest);
+  const out: Record<string, Prisma.JsonValue> = { ...rest };
+  for (const key of CONFIRMABLE_PARISH_FIELDS) {
+    if (key === "location") continue;
+    if (key === "massTimes" || key === "confessionTimes") {
+      if (!confirmed.has(key)) delete out[key];
+      continue;
+    }
+    const value = (shown as unknown as Record<string, unknown>)[key];
+    if (value === null || value === undefined) delete out[key];
+  }
+  if (shown.latitude === null) {
+    delete out.latitude;
+    delete out.longitude;
+  }
+  // Fields the directory never confirms or shows.
+  for (const key of ["addressKey", "sourceRef", "citations"]) delete out[key];
+  return out;
+}
+
 /** One kind's favorites in the website's shape (what GET /api/saved/<segment> answers). */
 export async function listSavedForKind(kind: SavedKind, userId: string) {
   const rows = await listSavedContent(userId, [SAVED_KIND_TO_CONTENT_TYPE[kind]]);
@@ -274,7 +314,7 @@ export async function listSavedForKind(kind: SavedKind, userId: string) {
     contentType: row.contentType,
     slug: row.slug,
     title: row.title,
-    payload: row.payload,
+    payload: publicSavedPayload(row.contentType, row.payload),
     publishedAt: row.publishedAt,
   }));
 }

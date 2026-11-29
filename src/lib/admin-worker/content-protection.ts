@@ -195,6 +195,11 @@ export interface ProtectedUpdateInput {
   qualityScore?: number | null;
   evidenceCount?: number;
   passId?: string;
+  /**
+   * Only the parish verification writer sets this: it may change a parish's
+   * confirmed fields (parish-confirmed.ts). Every other caller has them put back.
+   */
+  parishVerification?: boolean;
 }
 
 export interface ProtectedUpdateResult {
@@ -243,7 +248,9 @@ export async function applyProtectedContentUpdate(
   // them, whatever a lane proposes (parish-verified.ts).
   const proposedPayload =
     String(row.contentType) === "PARISH"
-      ? withVerifiedParishFields(row.slug, input.proposedPayload)
+      ? withVerifiedParishFields(row.slug, input.proposedPayload, current, {
+          verification: input.parishVerification === true,
+        })
       : input.proposedPayload;
   const assessment = evaluateContentChange(current, proposedPayload);
 

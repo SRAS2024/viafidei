@@ -115,8 +115,16 @@ describe("ParishCard", () => {
   it("degrades gracefully: no postal code, no street, no designation, no address at all", () => {
     const { unmount } = render(<ParishCard name="St Anne" city="Denver" state="Colorado" />);
     expect(addressLines()).toEqual(["Denver, Colorado"]);
-    // A town alone is no destination: no street and no coordinates, no directions.
+    // A town alone is no destination: no street and no coordinates, no directions; a
+    // Maps search for the name and town instead (owner item 10).
     expect(screen.queryByRole("button", { name: /get directions/i })).not.toBeInTheDocument();
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    screen.getByRole("button", { name: "Look up St Anne in Maps" }).click();
+    expect(String(open.mock.calls[0]![0])).toContain(
+      `query=${encodeURIComponent("St Anne, Denver, Colorado")}`,
+    );
+    vi.unstubAllGlobals();
     unmount();
 
     render(<ParishCard name="St Jude" designation="oratory-of-unknown-kind" />);
@@ -258,7 +266,8 @@ describe("the directory card", () => {
 
   it("has no directions row for a town with no coordinates, and no address row without parts", () => {
     const { unmount } = render(<ParishCard name="St Anne" city="Denver" />);
-    expect(document.querySelector(".vf-entry-action")).toBeNull();
+    expect(screen.queryByRole("button", { name: /get directions/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Look up St Anne in Maps" })).toBeInTheDocument();
     unmount();
     render(<ParishCard name="Kapelle" latitude={46.7} longitude={9.1} />);
     expect(document.querySelector("address")).toBeNull();
@@ -318,7 +327,7 @@ describe("the parish page", () => {
   });
 
   it("has no controls row when there is nothing to put in it", () => {
-    render(<ParishCard variant="detail" name="St Anne" city="Denver" />);
+    render(<ParishCard variant="detail" name="St Anne" />);
     expect(document.querySelector(".vf-detail-actions")).toBeNull();
   });
 });

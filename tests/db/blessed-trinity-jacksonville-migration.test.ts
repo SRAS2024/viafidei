@@ -43,7 +43,20 @@ describe(`migration ${NAME}`, () => {
     expect(stored).not.toBeNull();
     const fields = JSON.parse(stored![1]!) as Record<string, unknown>;
     const { addressKey, ...rest } = fields;
-    expect(rest).toEqual(verified.fields);
+    // The confirmed fields' names are stamped by 0160 (parish-confirmed.ts).
+    const { verifiedFields, ...values } = verified.fields;
+    expect(rest).toEqual(values);
+    const stamp = readFileSync(
+      join(
+        process.cwd(),
+        "prisma",
+        "migrations",
+        "0160_parish_verification_kept_internal",
+        "migration.sql",
+      ),
+      "utf8",
+    ).match(/'\{"verifiedFields": (\[[^\]]*\])\}'::jsonb/);
+    expect(JSON.parse(stamp![1]!)).toEqual(verifiedFields);
     expect(addressKey).toBe(parishAddressKeyForPayload({ ...verified.fields }));
     expect(sql).toContain(`"addressKey" = '${String(addressKey)}'`);
     expect(verified.fields).toMatchObject({

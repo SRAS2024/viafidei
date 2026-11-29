@@ -1,0 +1,242 @@
+/**
+ * The Diocese of St. Augustine adapter reads its parish page's "Parish Information" card,
+ * and the matcher confirms a directory row only on agreeing, unrivalled signals.
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  decodeCfEmail,
+  dosaflLastPage,
+  dosaflParishLinks,
+  parseDosaflParish,
+} from "@/lib/parish-verification/dosafl";
+import {
+  matchName,
+  matchOfficialRecords,
+  type OfficialParishRecord,
+} from "@/lib/parish-verification/match";
+
+/** "office@example.org" obfuscated by Cloudflare with key 0x42. */
+const cf = (email: string, key = 0x42) =>
+  key.toString(16).padStart(2, "0") +
+  [...email].map((c) => (c.charCodeAt(0) ^ key).toString(16).padStart(2, "0")).join("");
+
+const PAGE = `<h1 style="color: #fff">Christ the King Catholic Church</h1>
+<div class="parish-card-item">
+  <span class="parish-card-label">Address</span>
+  <span class="parish-card-value">742 Arlington Road N.</span>
+  <span class="parish-card-value">Jacksonville, FL 32211</span>
+</div>
+<div class="parish-card-item">
+  <span class="parish-card-label">Phone</span>
+  <span class="parish-card-value">
+    <a href="tel:9047240080">(904) 724-0080</a>
+  </span>
+</div>
+<div class="parish-card-item">
+  <span class="parish-card-label">Email</span>
+  <span class="parish-card-value">
+    <a href="/cdn-cgi/l/email-protection#x"><span class="__cf_email__" data-cfemail="${cf("office@ctkcatholic.com")}">[email&#160;protected]</span></a>
+  </span>
+</div>
+<div class="parish-card-item">
+  <span class="parish-card-label">Website</span>
+  <span class="parish-card-value">
+    <a href="http://www.ctkcatholic.com" target="_blank" rel="noopener">ctkcatholic.com</a>
+  </span>
+</div>`;
+
+const URL_ = "https://dosafl.com/parish/christ-the-king-catholic-church/";
+
+describe("the dosafl.com adapter", () => {
+  it("reads the parish card", () => {
+    expect(parseDosaflParish(PAGE, URL_)).toEqual({
+      officialId: "dosafl:christ-the-king-catholic-church",
+      sourceUrl: URL_,
+      name: "Christ the King Catholic Church",
+      street: "742 Arlington Road N.",
+      city: "Jacksonville",
+      stateCode: "FL",
+      postalCode: "32211",
+      phone: "(904) 724-0080",
+      email: "office@ctkcatholic.com",
+      website: "http://www.ctkcatholic.com",
+      diocese: "Diocese of St. Augustine",
+    });
+  });
+
+  it("refuses a page without a full address", () => {
+    expect(
+      parseDosaflParish(PAGE.replace("Jacksonville, FL 32211", "Jacksonville"), URL_),
+    ).toBeNull();
+  });
+
+  it("decodes Cloudflare's email obfuscation and rejects junk", () => {
+    expect(decodeCfEmail(cf("a@b.org", 0x13))).toBe("a@b.org");
+    expect(decodeCfEmail("zz")).toBeNull();
+  });
+
+  it("lists the parish pages and the last list page", () => {
+    const list = `<a href="https://dosafl.com/parish/b-church/">B</a><a href="https://dosafl.com/parish/a-church/">A</a>
+      <a href="?parish_query_paged=2">2</a><a href="?parish_query_paged=4">4</a>`;
+    expect(dosaflParishLinks(list)).toEqual([
+      "https://dosafl.com/parish/a-church/",
+      "https://dosafl.com/parish/b-church/",
+    ]);
+    expect(dosaflLastPage(list)).toBe(4);
+  });
+});
+
+const official = (over: Partial<OfficialParishRecord> = {}): OfficialParishRecord => ({
+  officialId: "dosafl:x",
+  sourceUrl: URL_,
+  name: "Christ the King Catholic Church",
+  street: "742 Arlington Road N.",
+  city: "Jacksonville",
+  stateCode: "FL",
+  postalCode: "32211",
+  phone: "(904) 724-0080",
+  email: null,
+  website: "http://www.ctkcatholic.com",
+  diocese: "Diocese of St. Augustine",
+  ...over,
+});
+const row = (id: string, title: string, payload: Record<string, unknown>) => ({
+  id,
+  slug: id,
+  title,
+  payload,
+});
+
+describe("matchOfficialRecords", () => {
+  it("confirms a row with the same name in the same town", () => {
+    const [v] = matchOfficialRecords(
+      [official()],
+      [
+        row("ctk", "Christ the King Catholic Church", { city: "Jacksonville", state: "Florida" }),
+        row("ctk-elsewhere", "Christ the King", { city: "Tampa", state: "Florida" }),
+      ],
+    );
+    expect(v).toMatchObject({ kind: "matched", row: { id: "ctk" }, signals: ["name", "town"] });
+  });
+
+  it("is ambiguous with two same-named rows in town, or one only in another town", () => {
+    const two = matchOfficialRecords(
+      [official()],
+      [
+        row("a", "Christ the King", { city: "Jacksonville" }),
+        row("b", "Christ the King Church", { city: "Jacksonville" }),
+      ],
+    );
+    expect(two[0]!.kind).toBe("ambiguous");
+    const away = matchOfficialRecords(
+      [official()],
+      [row("a", "Christ the King", { city: "Orange Park" })],
+    );
+    expect(away[0]).toMatchObject({ kind: "ambiguous", reason: "same name, another town" });
+  });
+
+  it("takes the website as the second signal when the town differs", () => {
+    const [v] = matchOfficialRecords(
+      [official()],
+      [row("a", "Christ the King", { city: "Arlington", website: "https://ctkcatholic.com/" })],
+    );
+    expect(v).toMatchObject({ kind: "matched", signals: ["name", "website"] });
+  });
+
+  it("never confirms one row as two parishes, and reports what has no listing", () => {
+    const out = matchOfficialRecords(
+      [
+        official(),
+        official({ officialId: "dosafl:y", website: null, phone: null }),
+        official({ name: "Holy Family" }),
+      ],
+      [row("a", "Christ the King", { city: "Jacksonville" })],
+    );
+    expect(out.map((v) => v.kind)).toEqual(["ambiguous", "ambiguous", "unmatched"]);
+  });
+
+  it("folds Saint/St and drops Mission and Catholic Church", () => {
+    expect(matchName("St. Joseph Mission")).toBe(matchName("Saint Joseph Catholic Church"));
+  });
+});
+
+describe("the dpi_gis (Diocesan platform) adapter", () => {
+  it("reads each parish item and skips other modules", async () => {
+    const { parseDpiGisParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<li class="dpi_gis-poi-list-item flex-row" data-id="dpi_gis-parishes-list-item-9"
+        data-name="Blessed Trinity Parish" data-address="5 S.E. 17th St."
+        data-city="Ocala" data-statecode=""
+        data-zipcode="34471" data-email=""
+        data-phone="(352) 629-8092" data-latitude="29.172168"
+        data-longitude="-82.136088" data-module="parishes"
+        data-website="http://www.btocala.org/">
+      <li class="dpi_gis-poi-list-item flex-row" data-id="dpi_gis-schools-list-item-1"
+        data-name="A School" data-address="1 Main" data-city="Ocala" data-zipcode="34471" data-module="schools">`;
+    expect(parseDpiGisParishes(html, DPI_GIS_SOURCES["us-diocese-orlando"]!)).toEqual([
+      {
+        officialId: "us-diocese-orlando:9",
+        sourceUrl: "https://www.orlandodiocese.org/find-a-parish/",
+        name: "Blessed Trinity Parish",
+        street: "5 S.E. 17th St.",
+        city: "Ocala",
+        stateCode: "FL",
+        postalCode: "34471",
+        phone: "(352) 629-8092",
+        email: null,
+        website: "http://www.btocala.org/",
+        diocese: "Diocese of Orlando",
+        latitude: 29.172168,
+        longitude: -82.136088,
+      },
+    ]);
+  });
+});
+
+describe("the older Diocesan parish list (dpiModuleElement)", () => {
+  it("reads name, address lines, phone, website and coordinates", async () => {
+    const { parseDiocesanParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<div class="parish dpiModuleElement" data-id="44" data-city="Largo" data-zipcode="33774" data-name="St. Jerome" data-latitude="27.871590" data-longitude="-82.838966" data-websiteUrl="www.stjeromeonline.org/" data-slug="st-jerome-largo">
+ <div class="information left">
+ <h3><a href="/parishes/st-jerome-largo/">St. Jerome</a></h3>
+ <div class="address">10895 Hamlin Blvd</div>
+ <div class="address">Largo, FL 33774</div>
+ <div>(727) 595-4610</div>
+ </div></div>`;
+    expect(parseDiocesanParishes(html, DPI_GIS_SOURCES["us-diocese-st-petersburg"]!)).toEqual([
+      expect.objectContaining({
+        officialId: "us-diocese-st-petersburg:st-jerome-largo",
+        name: "St. Jerome",
+        street: "10895 Hamlin Blvd",
+        city: "Largo",
+        postalCode: "33774",
+        phone: "(727) 595-4610",
+        website: "http://www.stjeromeonline.org/",
+        diocese: "Diocese of St. Petersburg",
+        latitude: 27.87159,
+      }),
+    ]);
+  });
+});
+
+describe("the older Diocesan list with the address only in data attributes", () => {
+  it("reads data-address, data-city and data-zipcode, and the phone in the item", async () => {
+    const { parseDiocesanParishes, DPI_GIS_SOURCES } =
+      await import("@/lib/parish-verification/dpi-gis");
+    const html = `<div class="parish dpiModuleElement" data-id="1" data-city="Fort Myers Beach" data-zipcode="33931" data-name="Ascension Parish" data-latitude="26.426305" data-longitude="-81.908029" data-websiteUrl="https://example.org/" data-address="6025 Estero Blvd." data-slug="ascension-parish-fort-myers-beach">
+ <div class="information left"><p class="small">6025 Estero Blvd.<br /> Fort Myers Beach, FL 33931<br /> US<br />(239) 463-6754<br /></p>
+ <div><span class='assignmentName'>Rev. A</span> (239) 000-0000</div></div></div>`;
+    expect(parseDiocesanParishes(html, DPI_GIS_SOURCES["us-diocese-venice"]!)).toEqual([
+      expect.objectContaining({
+        street: "6025 Estero Blvd.",
+        city: "Fort Myers Beach",
+        stateCode: "FL",
+        postalCode: "33931",
+        phone: "(239) 463-6754",
+        diocese: "Diocese of Venice",
+      }),
+    ]);
+  });
+});

@@ -17,6 +17,14 @@ import {
   parishDirectionsAddress,
   parishTextLanguage,
 } from "@/lib/content-shared/parish";
+import {
+  OSM_ATTRIBUTION,
+  mapsSearchUrls,
+  parishFromOpenStreetMap,
+  parishMapsSearchQuery,
+  publicParishDetails,
+  type PublicParishDetails,
+} from "@/lib/content-shared/parish-confirmed";
 import type { Locale } from "@/lib/i18n/locales";
 import { localizeParishes } from "@/lib/translation/localize";
 
@@ -38,6 +46,8 @@ export interface ParishSource {
   latitude?: number | null;
   longitude?: number | null;
   distanceMiles?: number;
+  /** payload.verifiedFields, when the row is a projected list row. */
+  verifiedFields?: unknown;
 }
 
 export interface ApiParishSummary {
@@ -66,16 +76,15 @@ export interface ApiParishBody {
   addressLines: string[];
   addressLang: string | null;
   location: { lat: number; lon: number } | null;
+  /** Only when the street address is confirmed (parish-confirmed.ts). */
   directions: { query: string; appleMapsUrl: string; googleMapsUrl: string } | null;
+  /** An unconfirmed listing's "Look it up in Maps": a search for "<name>, <town>". */
+  mapsSearch: { query: string; appleMapsUrl: string; googleMapsUrl: string } | null;
   attribution: { text: string; url: string } | null;
 }
 
 function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function num(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /** A field from the row, or from its payload when the row is a full item. */
@@ -96,13 +105,31 @@ function splitOriginal(shown: string, stored: string): { title: string; original
 
 /** True when a parish record came from OpenStreetMap, whose licence asks for credit. */
 function fromOpenStreetMap(source: ParishSource): boolean {
-  const ref = text(source.payload?.sourceRef);
-  if (ref && /^(?:osm|node|way|relation)[:/]/i.test(ref)) return true;
-  const citations = source.payload?.citations;
-  return (
-    Array.isArray(citations) &&
-    citations.some((c) => typeof c === "string" && /openstreetmap\.org/i.test(c))
-  );
+  return parishFromOpenStreetMap(source.payload ?? null);
+}
+
+/**
+ * The row's details as a reader may see them: anything not confirmed against an
+ * official source is null (owner item 10). Every value below reads through this.
+ */
+function shownDetails(source: ParishSource): PublicParishDetails {
+  const keys = [
+    "address",
+    "postalCode",
+    "city",
+    "state",
+    "country",
+    "countryCode",
+    "latitude",
+    "longitude",
+    "phone",
+    "email",
+    "website",
+    "diocese",
+  ] as const;
+  const values: Record<string, unknown> = {};
+  for (const key of keys) values[key] = field(source, key as keyof ParishSource & string);
+  return publicParishDetails(values, source.verifiedFields ?? source.payload?.verifiedFields);
 }
 
 interface Prepared {
@@ -137,8 +164,7 @@ async function prepare(sources: readonly ParishSource[], locale: Locale): Promis
 }
 
 function locationOf(source: ParishSource): { lat: number; lon: number } | null {
-  const lat = num(field(source, "latitude"));
-  const lon = num(field(source, "longitude"));
+  const { latitude: lat, longitude: lon } = shownDetails(source);
   return lat !== null && lon !== null ? { lat, lon } : null;
 }
 
@@ -183,20 +209,27 @@ export async function presentParish(source: ParishSource, locale: Locale): Promi
   const [p] = await prepare([source], locale);
   const prepared = p!;
   const designation = text(field(source, "designation")) ?? "parish";
+  const shown = shownDetails(source);
   const parts = {
-    address: text(field(source, "address")),
-    postalCode: text(field(source, "postalCode")),
-    city: text(field(source, "city")),
-    state: text(field(source, "state")),
+    address: shown.address,
+    postalCode: shown.postalCode,
+    city: shown.city,
+    state: shown.state,
     country: prepared.country,
     countryCode: prepared.countryCode,
   };
   const addressLines = parishAddressLines(parts);
   const location = locationOf(source);
-  const query = location
-    ? `${location.lat},${location.lon}`
-    : parishDirectionsAddress({ ...parts, country: text(field(source, "country")) });
+  // Directions only to a confirmed address or building; otherwise a Maps search.
+  const query = !shown.addressConfirmed
+    ? null
+    : location
+      ? `${location.lat},${location.lon}`
+      : parishDirectionsAddress({ ...parts, country: shown.country });
   const named = encodeURIComponent(prepared.title);
+  const searchQuery = query
+    ? null
+    : parishMapsSearchQuery(prepared.title, { ...parts, country: prepared.country });
   return {
     name: prepared.title,
     nameOriginal: prepared.original,
@@ -215,12 +248,8 @@ export async function presentParish(source: ParishSource, locale: Locale): Promi
           googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
         }
       : null,
-    attribution: fromOpenStreetMap(source)
-      ? {
-          text: "Map data © OpenStreetMap contributors",
-          url: "https://www.openstreetmap.org/copyright",
-        }
-      : null,
+    mapsSearch: searchQuery ? { query: searchQuery, ...mapsSearchUrls(searchQuery) } : null,
+    attribution: fromOpenStreetMap(source) ? { ...OSM_ATTRIBUTION } : null,
   };
 }
 

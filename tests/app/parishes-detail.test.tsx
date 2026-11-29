@@ -44,6 +44,8 @@ import ParishDetailPage from "@/app/parishes/[slug]/page";
 const FULL_PAYLOAD: Record<string, unknown> = {
   designation: "cathedral",
   address: "1530 Logan St",
+  // Confirmed against an official source (parish-confirmed.ts); phone, times are not.
+  verifiedFields: ["address", "postalCode", "location"],
   postalCode: "80203",
   city: "Denver",
   state: "Colorado",
@@ -122,8 +124,24 @@ describe("/parishes/[slug]", () => {
     expect(screen.getByText("Major Basilica")).toBeInTheDocument();
   });
 
+  it("withholds an unconfirmed address: name, town and a Maps search instead (owner item 10)", async () => {
+    const { verifiedFields: _confirmed, ...unconfirmed } = FULL_PAYLOAD;
+    void _confirmed;
+    seed({ ...unconfirmed, sourceRef: "osm:node/1" });
+    await render1();
+    const lines = Array.from(document.querySelectorAll("address span")).map((s) => s.textContent);
+    expect(lines).toEqual(["Denver, Colorado", "United States"]);
+    expect(screen.queryByText(/1530 Logan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/80203/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /get directions/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Look up .+ in Maps$/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
+    ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+  });
+
   it("degrades to what the record has: a street alone, no postal code, no designation", async () => {
-    seed({ address: "12 Chapel Rd", website: "" });
+    seed({ address: "12 Chapel Rd", website: "", verifiedFields: ["address"] });
     await render1();
     const lines = Array.from(document.querySelectorAll("address span")).map((s) => s.textContent);
     expect(lines).toEqual(["12 Chapel Rd"]);

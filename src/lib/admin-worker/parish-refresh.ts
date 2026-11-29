@@ -246,7 +246,7 @@ export async function runParishAddressMaintenance(
       // Nothing to do: no keeper, or a keeper that cannot take down a verified
       // parish (below), and the key is already stamped. Without the second case a
       // verified parish with an earlier duplicate was rewritten unchanged every lap.
-      if (!needsStamp && (!keeper || isVerifiedParish(row.slug))) continue;
+      if (!needsStamp && (!keeper || isVerifiedParish(row.slug, payload))) continue;
 
       // Every write lands on the row as it is NOW: the batch was read a while
       // ago and another lane may have filled it since. A row whose address
@@ -257,7 +257,7 @@ export async function runParishAddressMaintenance(
 
       // A parish confirmed against its own and its diocese's pages is never taken
       // down as another row's duplicate (parish-verified.ts); its key is still stamped.
-      if (keeper && !isVerifiedParish(row.slug)) {
+      if (keeper && !isVerifiedParish(row.slug, base)) {
         const at = nowFn();
         const dedup: ParishDedupMeta = {
           keeperId: keeper.id,
@@ -515,7 +515,7 @@ export async function runParishMonthlyRefresh(
         if (key && payload.addressKey !== key) changes.addressKey = key;
 
         // A confirmed value (parish-verified.ts) is never replaced from a scrape.
-        const kept = withoutVerifiedParishChanges(row.slug, changes);
+        const kept = withoutVerifiedParishChanges(row.slug, changes, payload);
         for (const key of Object.keys(changes)) if (!(key in kept)) delete changes[key];
         if (Object.keys(changes).length > 0) {
           const updated = { ...payload, ...changes };

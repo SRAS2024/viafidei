@@ -317,6 +317,17 @@ describe("presentParish is the one parish presenter", () => {
     expect(summary!.title).not.toBe("명동대성당");
     const body = await presentParish(F.KOREAN_PARISH, "en");
     expect(body.nameOriginal).toBe("명동대성당");
-    expect(body.directions?.query).toBe("37.5633,126.9873");
+    // Nothing confirmed yet: no coordinates or directions, a Maps search for name and town.
+    expect(body.directions).toBeNull();
+    expect(body.location).toBeNull();
+    expect(body.mapsSearch?.query).toMatch(/^Myeongdong .*, Seoul, South Korea$/);
+    expect(body.mapsSearch?.googleMapsUrl).toContain("google.com/maps/search/");
+    expect(JSON.stringify(body)).not.toContain("37.5633");
+  });
+
+  it("shows directions to a confirmed address and keeps the Maps search out", async () => {
+    const body = await presentParish(F.PARISH, "en");
+    expect(body.directions?.query).toBe("30.2869,-81.5389");
+    expect(body.mapsSearch).toBeNull();
   });
 });

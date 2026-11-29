@@ -34,6 +34,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   latitude: 41.88,
   longitude: -87.63,
   address: "110 W Madison St",
+  // Confirmed against an official source, so every detail is shown (parish-confirmed.ts).
+  verifiedFields: ["address", "postalCode", "website", "location"],
   city: "Chicago",
   state: "IL",
   country: "US",
@@ -95,6 +97,25 @@ describe("the projected parish row", () => {
       location: "110 W Madison St, Chicago, IL",
     });
     expect(textOf(lastSql())).toContain("payload->>'website'");
+  });
+
+  it("withholds every detail not confirmed against an official source (owner item 10)", async () => {
+    queryRaw.mockResolvedValue([
+      row({ verifiedFields: undefined, postalCode: "33216", countryCode: "US" }),
+    ]);
+    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    expect(item).toMatchObject({
+      address: null,
+      postalCode: null,
+      website: null,
+      latitude: null,
+      longitude: null,
+      city: "Chicago",
+      state: "IL",
+      location: "Chicago, IL",
+      verifiedFields: [],
+    });
+    expect(textOf(lastSql())).toContain("payload->'verifiedFields'");
   });
 
   it("normalises a missing website to null rather than undefined", async () => {

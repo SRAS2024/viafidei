@@ -274,6 +274,8 @@ export const PARISH = row(
     massTimes: "Sunday 9:00",
     sourceRef: "osm:way/123",
     citations: ["https://www.openstreetmap.org/way/123"],
+    // Confirmed against an official source; phone, website and times are not.
+    verifiedFields: ["address", "postalCode", "location"],
   },
 );
 

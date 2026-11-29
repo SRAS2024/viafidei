@@ -7,6 +7,7 @@ import {
   parishDirectionsAddress,
   parishTextLanguage,
 } from "@/lib/content-shared/parish";
+import { OSM_ATTRIBUTION, parishMapsSearchQuery } from "@/lib/content-shared/parish-confirmed";
 
 import { MapsAddressLink } from "./MapsAddressLink";
 
@@ -45,6 +46,11 @@ export type ParishCardProps = {
   action?: ReactNode;
   /** "list" is a directory card (h2); "detail" is the parish page (h1). */
   variant?: "list" | "detail";
+  /**
+   * The parish page's OpenStreetMap credit (its licence, the ODbL, asks for it
+   * wherever its data is shown). The directory shows it once, below the list.
+   */
+  openStreetMapCredit?: boolean;
 };
 
 /**
@@ -107,6 +113,7 @@ export function ParishCard({
   distanceSlot,
   action,
   variant = "list",
+  openStreetMapCredit = false,
 }: ParishCardProps) {
   const detail = variant === "detail";
   const parts = { address, postalCode, city, state, country, countryCode };
@@ -131,6 +138,9 @@ export function ParishCard({
       </address>
     ) : null;
 
+  // Every street, postal code and coordinate reaching this card is confirmed
+  // (parish-confirmed.ts withholds the rest). A listing without them offers a Maps
+  // search for its name and town instead of directions to a guessed address.
   const directionsButton = directions ? (
     <MapsAddressLink
       variant="block"
@@ -146,7 +156,28 @@ export function ParishCard({
           : "vf-btn vf-btn-sm vf-btn-ghost vf-entry-control"
       }
     />
+  ) : city || state || country ? (
+    <MapsAddressLink
+      variant="block"
+      search
+      address={parishMapsSearchQuery(name, { city, state, country })}
+      destination={name}
+      className={
+        detail
+          ? "vf-btn vf-btn-sm vf-btn-primary"
+          : "vf-btn vf-btn-sm vf-btn-ghost vf-entry-control"
+      }
+    />
   ) : null;
+
+  const credit =
+    detail && openStreetMapCredit ? (
+      <p className="vf-entry-meta">
+        <a href={OSM_ATTRIBUTION.url} rel="noopener noreferrer">
+          {OSM_ATTRIBUTION.text}
+        </a>
+      </p>
+    ) : null;
 
   if (detail) {
     return (
@@ -161,6 +192,7 @@ export function ParishCard({
               {action}
             </div>
           ) : null}
+          {credit}
         </header>
       </article>
     );

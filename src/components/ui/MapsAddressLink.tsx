@@ -22,6 +22,11 @@ type Props = {
    * buttons has to tell them apart.
    */
   destination?: string;
+  /**
+   * A Maps SEARCH for the address text instead of directions: what a listing whose
+   * street is not yet confirmed offers ("Look it up in Maps", parish-confirmed.ts).
+   */
+  search?: boolean;
 };
 
 /** iOS / iPadOS detection so we deep-link to Apple Maps on Apple devices. */
@@ -41,6 +46,13 @@ function isAppleDevice(): boolean {
  * the postal address otherwise. Apple Maps for Apple devices, Google Maps for
  * everything else — both open directions from the user's current location.
  */
+function searchUrl(query: string): string {
+  const enc = encodeURIComponent(query);
+  return isAppleDevice()
+    ? `https://maps.apple.com/?q=${enc}`
+    : `https://www.google.com/maps/search/?api=1&query=${enc}`;
+}
+
 function directionsUrl(address: string, latitude?: number, longitude?: number): string {
   const dest =
     typeof latitude === "number" && typeof longitude === "number"
@@ -66,28 +78,34 @@ export function MapsAddressLink({
   className,
   label,
   destination,
+  search = false,
 }: Props) {
   const open = useCallback(
     (e: { preventDefault: () => void; stopPropagation: () => void }) => {
       e.preventDefault();
       e.stopPropagation();
-      const url = directionsUrl(address, latitude, longitude);
+      const url = search ? searchUrl(address) : directionsUrl(address, latitude, longitude);
       if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
     },
-    [address, latitude, longitude],
+    [address, latitude, longitude, search],
   );
 
   if (!address || !address.trim()) return null;
 
   if (variant === "block") {
-    const text = label ?? "Get directions";
+    const text = label ?? (search ? "Look it up in Maps" : "Get directions");
+    const named = search
+      ? `Look up ${destination ?? address} in Maps`
+      : destination
+        ? `${text} to ${destination}`
+        : undefined;
     return (
       <button
         type="button"
         onClick={open}
         className={className ?? "vf-btn vf-btn-sm vf-btn-ghost"}
-        title="Open in Maps for directions"
-        aria-label={destination ? `${text} to ${destination}` : undefined}
+        title={search ? "Search for this place in Maps" : "Open in Maps for directions"}
+        aria-label={label && search ? undefined : named}
       >
         <PinIcon className="shrink-0" />
         {text}
