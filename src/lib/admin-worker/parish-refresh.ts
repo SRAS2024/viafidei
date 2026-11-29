@@ -31,6 +31,7 @@
  * sweep. State (cursor + monthly counters) lives in `AdminWorkerMemory`.
  */
 
+import { recordMergedInto } from "@/lib/data/slug-aliases";
 import type { PrismaClient } from "@prisma/client";
 
 import { derivedColumnsFor } from "@/lib/content-shared/derived-columns";
@@ -281,6 +282,11 @@ export async function runParishAddressMaintenance(
             },
           })
           .catch(() => undefined);
+        // The duplicate's address and its members' favorites now lead to the row kept.
+        await recordMergedInto(
+          { contentType: "PARISH", fromId: row.id, fromSlug: row.slug, toId: keeper.id },
+          prisma,
+        ).catch(() => undefined);
         out.duplicatesRemoved += 1;
         if (pairs.length < MAX_LOGGED_PAIRS) {
           pairs.push({

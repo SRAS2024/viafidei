@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "../db/client";
 import { ensureAccountEmailTables } from "../startup/ensure-email-tables";
+import { clearSignInFailures } from "./login-guard";
 import { hashPassword, verifyPassword } from "./password";
 
 // Password reset tokens are short-lived by design — a 15-minute window is
@@ -110,14 +111,14 @@ export async function consumePasswordResetToken(
   const passwordHash = await hashPassword(newPassword);
   // Atomically: rotate the password hash, mark this token consumed,
   // invalidate all reset tokens (so a previously issued one cannot be
-  // replayed by a different actor), and revoke every session for the user.
-  // Readers sign in with a sealed cookie rather than a Session row, so what
-  // actually ends their sessions is the new credential version: requireUser
-  // refuses every cookie issued under an earlier one.
-  await prisma.$transaction([
+  // replayed by a different actor), and revoke every session for the user:
+  // website sign-ins (Session rows), app sign-ins (AppSession rows), and the
+  // pre-change cookies, which the new credential version ends.
+  const [updated] = await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
       data: { passwordHash, credentialVersion: generateRawToken() },
+      select: { email: true },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },
@@ -128,7 +129,12 @@ export async function consumePasswordResetToken(
       data: { usedAt: new Date() },
     }),
     prisma.session.deleteMany({ where: { userId: record.userId } }),
+    prisma.appSession.deleteMany({ where: { userId: record.userId } }),
   ]);
+  // Proof of the mailbox ends any hold on the account after many wrong passwords
+  // (login-guard.ts), so a member kept out by someone else's guessing gets back in.
+  const email = (updated as { email?: unknown } | undefined)?.email;
+  if (typeof email === "string") await clearSignInFailures(email);
   return { ok: true, userId: record.userId };
 }
 

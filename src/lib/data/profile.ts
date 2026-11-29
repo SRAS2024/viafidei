@@ -2,6 +2,7 @@ import { prisma } from "../db/client";
 import { isSupportedLocale } from "../i18n/locales";
 import { isRate } from "@/lib/pray-along/rate";
 import { isVoice } from "@/lib/pray-along/voice-choice";
+import { isPrayerLanguageChoice } from "@/lib/content-shared/prayer-language-choices";
 import { checksumDataUrl, type AvatarDataUrlOk } from "../media/avatar-data-url";
 
 export type ProfileCounts = {
@@ -22,7 +23,15 @@ export type UpdateProfileInput = {
   audioVoice?: string | null;
   /** The pray-along speed: 1, 1.25 or 1.5; null returns to the normal speed. */
   audioRate?: number | null;
+  /** The prayer language chosen on a prayer ("la", "el", …); null is the vernacular. */
+  prayerLanguage?: string | null;
+  /** The member's parish (apps): its id and current slug, both null to clear it. */
+  myParishId?: string | null;
+  myParishSlug?: string | null;
 };
+
+/** The appearance choices a profile keeps (the apps add "system", the phone's own). */
+const THEMES = new Set(["light", "dark", "system"]);
 
 export async function getProfileForUser(userId: string) {
   return prisma.profile.findUnique({
@@ -44,6 +53,9 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     theme?: string | null;
     audioVoice?: string | null;
     audioRate?: number | null;
+    prayerLanguage?: string | null;
+    myParishId?: string | null;
+    myParishSlug?: string | null;
   } = {};
   let userLanguage: string | undefined;
   if (input.languageOverride !== undefined) {
@@ -57,7 +69,20 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     }
   }
   if (input.theme !== undefined) {
-    data.theme = input.theme === null || input.theme === "" ? null : input.theme;
+    if (input.theme === null || input.theme === "") data.theme = null;
+    else if (THEMES.has(input.theme)) data.theme = input.theme;
+    else return { ok: false as const, reason: "invalid_theme" as const };
+  }
+  if (input.prayerLanguage !== undefined) {
+    if (input.prayerLanguage === null || input.prayerLanguage === "vernacular") {
+      data.prayerLanguage = null;
+    } else if (isPrayerLanguageChoice(input.prayerLanguage)) {
+      data.prayerLanguage = input.prayerLanguage;
+    } else return { ok: false as const, reason: "invalid_prayer_language" as const };
+  }
+  if (input.myParishId !== undefined) {
+    data.myParishId = input.myParishId;
+    data.myParishSlug = input.myParishId === null ? null : (input.myParishSlug ?? null);
   }
   if (input.audioVoice !== undefined) {
     if (input.audioVoice === null || input.audioVoice === "") data.audioVoice = null;
@@ -186,7 +211,8 @@ export function listCompletedGoalsForUser(userId: string) {
     orderBy: { completedAt: "desc" },
     include: {
       checklist: { orderBy: { sortOrder: "asc" } },
-      journalEntries: { orderBy: { createdAt: "desc" } },
+      // Only the member's own entries, whatever another account once attached (S8).
+      journalEntries: { where: { userId }, orderBy: { createdAt: "desc" } },
     },
   });
 }

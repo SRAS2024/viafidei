@@ -16,6 +16,10 @@ import { createTranslator } from "@/lib/i18n/translator";
 
 const published = new Map<string, PublishedItem>();
 
+vi.mock("@/components/profile", () => ({
+  SaveContentButton: () => null,
+}));
+
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: createTranslator("en") }),
 }));

@@ -1,123 +1,282 @@
 /**
- * User saved-content data layer.
+ * Members' favorites ("Save" on every detail page, and the apps' /api/v1/me/favorites).
  *
- * Replaces the legacy 5-table UserSaved* feature with a single
- * UserSavedContent table that references PublishedContent by
- * (contentType, slug). The Admin Worker writes every public row to
- * PublishedContent — saved entries point at slugs there, not at
- * legacy id-keyed rows.
+ * One `UserSavedContent` table for every content type. Each favorite keeps the item's
+ * PublishedContent id as well as its slug: lists follow the id, so a favorite survives a
+ * renamed slug (and its stored slug is brought up to date), and a favorite of a
+ * duplicate merged into another row moves to that row (slug-aliases.recordMergedInto).
+ * Favorites saved before ids were kept are matched by slug, then by the slug's alias,
+ * and gain the id the first time they are listed.
  *
- * `SavedKind` keeps the old public string identifiers so existing
- * API URLs (/api/saved/prayers, /api/saved/saints, …) continue to
- * work without breaking client links.
+ * `SavedKind` is the item type as the API names it (docs/api-v1.md §2.1); the website's
+ * /api/saved/<segment> routes use the plural segments in SAVED_ROUTE_SEGMENT.
  */
 
-import type { ChecklistContentType } from "@prisma/client";
+import type { ChecklistContentType, Prisma, PublishedContent } from "@prisma/client";
 
 import { parishDisplayName } from "@/lib/content-shared/parish";
 
-import { prisma } from "../db/client";
+import { prisma } from "@/lib/db";
+import { followSlugAlias, liveItemForSlug } from "./slug-aliases";
 
-export type SavedKind = "prayer" | "saint" | "apparition" | "devotion" | "parish" | "novena";
+export type SavedKind =
+  | "prayer"
+  | "saint"
+  | "apparition"
+  | "devotion"
+  | "parish"
+  | "novena"
+  | "guide"
+  | "marian-title"
+  | "pope"
+  | "doctor"
+  | "sacrament"
+  | "spiritual-practice"
+  | "church-document"
+  | "liturgical"
+  | "rite";
 
-const SAVED_KIND_TO_CONTENT_TYPE: Record<SavedKind, ChecklistContentType> = {
+export const SAVED_KIND_TO_CONTENT_TYPE: Record<SavedKind, ChecklistContentType> = {
   prayer: "PRAYER",
   saint: "SAINT",
   apparition: "APPARITION",
   devotion: "DEVOTION",
   parish: "PARISH",
   novena: "NOVENA",
+  guide: "GUIDE",
+  "marian-title": "MARIAN_TITLE",
+  pope: "POPE",
+  doctor: "DOCTOR",
+  sacrament: "SACRAMENT",
+  "spiritual-practice": "SPIRITUAL_PRACTICE",
+  "church-document": "CHURCH_DOCUMENT",
+  liturgical: "LITURGICAL",
+  rite: "RITE",
 };
 
-export type SaveOutcome = { ok: true; created: boolean } | { ok: false; reason: "not_found" };
+/** The website's /api/saved/<segment> for each kind. */
+export const SAVED_ROUTE_SEGMENT: Record<SavedKind, string> = {
+  prayer: "prayers",
+  saint: "saints",
+  apparition: "apparitions",
+  devotion: "devotions",
+  parish: "parishes",
+  novena: "novenas",
+  guide: "guides",
+  "marian-title": "marian-titles",
+  pope: "popes",
+  doctor: "doctors",
+  sacrament: "sacraments",
+  "spiritual-practice": "spiritual-practices",
+  "church-document": "church-documents",
+  liturgical: "liturgical",
+  rite: "rites",
+};
 
-/**
- * Confirm the slug exists + is currently published before allowing a
- * save. Prevents saves pointing at content that was later unpublished
- * or never existed.
- */
-async function entityExists(kind: SavedKind, slug: string): Promise<boolean> {
-  const contentType = SAVED_KIND_TO_CONTENT_TYPE[kind];
-  const row = await prisma.publishedContent.findFirst({
-    where: { contentType, slug, isPublished: true },
-    select: { id: true },
-  });
-  return Boolean(row);
+export const SAVED_KINDS = Object.keys(SAVED_KIND_TO_CONTENT_TYPE) as SavedKind[];
+
+export function savedKindOf(contentType: ChecklistContentType): SavedKind {
+  return SAVED_KINDS.find((kind) => SAVED_KIND_TO_CONTENT_TYPE[kind] === contentType)!;
 }
 
-export async function saveItem(
-  kind: SavedKind,
+export type SaveOutcome =
+  | { ok: true; created: boolean; favoriteId: string; savedAt: Date }
+  | { ok: false; reason: "not_found" };
+
+function sameItem(contentType: ChecklistContentType, id: string, slug: string) {
+  return { contentType, OR: [{ contentId: id }, { contentSlug: slug }] };
+}
+
+/** Save the item a type and slug name (an old slug finds the item it now means). */
+export async function saveContent(
   userId: string,
+  contentType: ChecklistContentType,
   slug: string,
 ): Promise<SaveOutcome> {
-  if (!(await entityExists(kind, slug))) return { ok: false, reason: "not_found" };
-  const contentType = SAVED_KIND_TO_CONTENT_TYPE[kind];
-  const existing = await prisma.userSavedContent.findUnique({
-    where: {
-      userId_contentType_contentSlug: { userId, contentType, contentSlug: slug },
-    },
-    select: { id: true },
+  const target = await liveItemForSlug([contentType], slug);
+  if (!target) return { ok: false, reason: "not_found" };
+  const existing = await prisma.userSavedContent.findFirst({
+    where: { userId, ...sameItem(contentType, target.id, target.slug) },
   });
-  if (existing) return { ok: true, created: false };
-  await prisma.userSavedContent.create({
-    data: { userId, contentType, contentSlug: slug },
-  });
-  return { ok: true, created: true };
+  if (existing) {
+    if (existing.contentId !== target.id || existing.contentSlug !== target.slug) {
+      await prisma.userSavedContent
+        .update({
+          where: { id: existing.id },
+          data: { contentId: target.id, contentSlug: target.slug },
+        })
+        .catch(() => undefined);
+    }
+    return { ok: true, created: false, favoriteId: existing.id, savedAt: existing.createdAt };
+  }
+  try {
+    const created = await prisma.userSavedContent.create({
+      data: { userId, contentType, contentSlug: target.slug, contentId: target.id },
+    });
+    return { ok: true, created: true, favoriteId: created.id, savedAt: created.createdAt };
+  } catch (error) {
+    // Two presses at once: the other one saved it.
+    const again = await prisma.userSavedContent.findFirst({
+      where: { userId, ...sameItem(contentType, target.id, target.slug) },
+    });
+    if (again) return { ok: true, created: false, favoriteId: again.id, savedAt: again.createdAt };
+    throw error;
+  }
 }
 
-export async function unsaveItem(
-  kind: SavedKind,
+export async function unsaveContent(
   userId: string,
+  contentType: ChecklistContentType,
   slug: string,
 ): Promise<{ ok: true; removed: boolean }> {
-  const contentType = SAVED_KIND_TO_CONTENT_TYPE[kind];
+  const target = await liveItemForSlug([contentType], slug).catch(() => null);
   const result = await prisma.userSavedContent.deleteMany({
-    where: { userId, contentType, contentSlug: slug },
+    where: {
+      userId,
+      contentType,
+      OR: [
+        { contentSlug: slug },
+        ...(target ? [{ contentId: target.id }, { contentSlug: target.slug }] : []),
+      ],
+    },
   });
   return { ok: true, removed: result.count > 0 };
 }
 
-export async function isSaved(kind: SavedKind, userId: string, slug: string): Promise<boolean> {
-  const contentType = SAVED_KIND_TO_CONTENT_TYPE[kind];
-  const row = await prisma.userSavedContent.findUnique({
+export async function isContentSaved(
+  userId: string,
+  contentType: ChecklistContentType,
+  slug: string,
+  contentId?: string,
+): Promise<boolean> {
+  const row = await prisma.userSavedContent.findFirst({
     where: {
-      userId_contentType_contentSlug: { userId, contentType, contentSlug: slug },
+      userId,
+      contentType,
+      OR: [{ contentSlug: slug }, ...(contentId ? [{ contentId }] : [])],
     },
     select: { id: true },
   });
   return Boolean(row);
 }
 
-async function listSavedForKind(kind: SavedKind, userId: string) {
-  const contentType = SAVED_KIND_TO_CONTENT_TYPE[kind];
-  // Inner join: only return saved rows whose PublishedContent is
-  // still published. A row that was unpublished or deleted disappears
-  // from the user's saved list automatically.
+export interface SavedRow {
+  /** The favorite's own id. */
+  id: string;
+  savedAt: Date;
+  contentType: ChecklistContentType;
+  contentId: string;
+  slug: string;
+  title: string;
+  payload: Prisma.JsonValue;
+  publishedAt: Date | null;
+  content: PublishedContent;
+}
+
+/**
+ * A member's favorites, newest first, each with its published item. Favorites of items
+ * no longer published are left out (and kept: a republished item comes back). Stale
+ * slugs and missing ids are corrected as they are read.
+ */
+export async function listSavedContent(
+  userId: string,
+  contentTypes?: readonly ChecklistContentType[],
+): Promise<SavedRow[]> {
   const saves = await prisma.userSavedContent.findMany({
-    where: { userId, contentType },
+    where: { userId, ...(contentTypes ? { contentType: { in: [...contentTypes] } } : {}) },
     orderBy: { createdAt: "desc" },
   });
   if (saves.length === 0) return [];
-  const slugs = saves.map((s) => s.contentSlug);
+  const ids = saves.flatMap((s) => (s.contentId ? [s.contentId] : []));
+  const bySlug = new Map<ChecklistContentType, string[]>();
+  for (const s of saves) {
+    if (s.contentId) continue;
+    bySlug.set(s.contentType, [...(bySlug.get(s.contentType) ?? []), s.contentSlug]);
+  }
   const published = await prisma.publishedContent.findMany({
-    where: { contentType, isPublished: true, slug: { in: slugs } },
+    where: {
+      isPublished: true,
+      OR: [
+        ...(ids.length ? [{ id: { in: ids } }] : []),
+        ...[...bySlug].map(([contentType, slugs]) => ({ contentType, slug: { in: slugs } })),
+      ],
+    },
   });
-  const bySlug = new Map(published.map((p) => [p.slug, p]));
-  return saves
-    .map((save) => {
-      const content = bySlug.get(save.contentSlug);
-      if (!content) return null;
-      return {
-        id: save.id,
-        savedAt: save.createdAt,
-        contentType: save.contentType,
-        slug: save.contentSlug,
-        title: contentType === "PARISH" ? parishDisplayName(content.title) : content.title,
-        payload: content.payload,
-        publishedAt: content.publishedAt,
-      };
-    })
-    .filter((row): row is NonNullable<typeof row> => row !== null);
+  const byId = new Map(published.map((p) => [p.id, p]));
+  const byTypeSlug = new Map(published.map((p) => [`${p.contentType}/${p.slug}`, p]));
+
+  const rows: SavedRow[] = [];
+  const seen = new Set<string>();
+  for (const save of saves) {
+    let content =
+      (save.contentId ? byId.get(save.contentId) : undefined) ??
+      byTypeSlug.get(`${save.contentType}/${save.contentSlug}`);
+    if (!content) {
+      // Withdrawn under its id, or an old slug: follow the alias (a merge, a rename).
+      const alias = await followSlugAlias([save.contentType], save.contentSlug).catch(() => null);
+      if (alias) {
+        content =
+          (await prisma.publishedContent.findUnique({ where: { id: alias.id } })) ?? undefined;
+      }
+    }
+    if (!content || !content.isPublished) continue;
+    // One favorite per item, even when an older copy keyed by slug is still about.
+    if (seen.has(content.id)) continue;
+    seen.add(content.id);
+    if (save.contentId !== content.id || save.contentSlug !== content.slug) {
+      await prisma.userSavedContent
+        .update({
+          where: { id: save.id },
+          data: { contentId: content.id, contentSlug: content.slug },
+        })
+        .catch(() => undefined);
+    }
+    rows.push({
+      id: save.id,
+      savedAt: save.createdAt,
+      contentType: content.contentType,
+      contentId: content.id,
+      slug: content.slug,
+      title: content.contentType === "PARISH" ? parishDisplayName(content.title) : content.title,
+      payload: content.payload,
+      publishedAt: content.publishedAt,
+      content,
+    });
+  }
+  return rows;
+}
+
+// --- the website's per-kind helpers (the /api/saved/<segment> routes) ----------
+
+export async function saveItem(kind: SavedKind, userId: string, slug: string) {
+  return saveContent(userId, SAVED_KIND_TO_CONTENT_TYPE[kind], slug);
+}
+
+export async function unsaveItem(kind: SavedKind, userId: string, slug: string) {
+  return unsaveContent(userId, SAVED_KIND_TO_CONTENT_TYPE[kind], slug);
+}
+
+export async function isSaved(
+  kind: SavedKind,
+  userId: string,
+  slug: string,
+  contentId?: string,
+): Promise<boolean> {
+  return isContentSaved(userId, SAVED_KIND_TO_CONTENT_TYPE[kind], slug, contentId);
+}
+
+/** One kind's favorites in the website's shape (what GET /api/saved/<segment> answers). */
+export async function listSavedForKind(kind: SavedKind, userId: string) {
+  const rows = await listSavedContent(userId, [SAVED_KIND_TO_CONTENT_TYPE[kind]]);
+  return rows.map((row) => ({
+    id: row.id,
+    savedAt: row.savedAt,
+    contentType: row.contentType,
+    slug: row.slug,
+    title: row.title,
+    payload: row.payload,
+    publishedAt: row.publishedAt,
+  }));
 }
 
 export async function listSavedPrayers(userId: string) {
@@ -140,28 +299,30 @@ export async function listSavedNovenas(userId: string) {
 }
 
 /**
- * Sweep saved rows whose target PublishedContent is no longer
- * published. Called by the Admin Worker cleanup pass so a user's
- * saved list never contains an invisible target.
+ * Sweep saved rows whose target is gone for good: no published row by id or slug and no
+ * alias leading to one. Not scheduled (a withdrawn item may come back); kept for an
+ * operator's one-off cleanup.
  */
 export async function pruneOrphanedSaves(): Promise<number> {
-  // Collect all (contentType, slug) pairs currently in UserSavedContent
-  // that don't have a matching published row.
   const allSaves = await prisma.userSavedContent.findMany({
-    select: { id: true, contentType: true, contentSlug: true },
+    select: { id: true, contentType: true, contentSlug: true, contentId: true },
   });
   if (allSaves.length === 0) return 0;
   const orphanedIds: string[] = [];
   for (const save of allSaves) {
     const live = await prisma.publishedContent.findFirst({
       where: {
-        contentType: save.contentType,
-        slug: save.contentSlug,
         isPublished: true,
+        OR: [
+          ...(save.contentId ? [{ id: save.contentId }] : []),
+          { contentType: save.contentType, slug: save.contentSlug },
+        ],
       },
       select: { id: true },
     });
-    if (!live) orphanedIds.push(save.id);
+    if (live) continue;
+    if (await followSlugAlias([save.contentType], save.contentSlug)) continue;
+    orphanedIds.push(save.id);
   }
   if (orphanedIds.length === 0) return 0;
   const result = await prisma.userSavedContent.deleteMany({

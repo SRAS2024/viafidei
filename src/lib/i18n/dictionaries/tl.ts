@@ -480,4 +480,13 @@ export const tl: Dict = {
   "profile.settings.audio.female": "Babae",
   "profile.settings.audio.male": "Lalaki",
   "profile.settings.audio.failed": "Hindi nai-save ang iyong pinili. Pakisubukang muli.",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable":
+    "Hindi pa magagamit sa Via Fidei ang kalendaryo ng Simbahang ito.",
+  "api.calendar.generalRomanNote":
+    "Ito ang Pangkalahatang Kalendaryong Romano; hindi pa kasama ang mga sariling pagdiriwang ng bansang ito.",
+  "api.calendar.name.romanUs": "Kalendaryong Romano para sa Estados Unidos",
+  "api.calendar.name.romanGeneral": "Pangkalahatang Kalendaryong Romano",
+  "api.prayAlong.rosaryTitle": "Ang Santo Rosaryo",
+  "api.prayAlong.novenaDay": "Ika-{day} na Araw",
 };

@@ -214,6 +214,19 @@ describe("middleware", () => {
       expect(m![1]!.length).toBeGreaterThanOrEqual(32);
     });
 
+    it("leaves the cookie-free app API (/api/v1) without a device cookie", () => {
+      for (const url of [
+        "https://app.example.com/api/v1",
+        "https://app.example.com/api/v1/catalog",
+      ]) {
+        const setCookie = middleware(makeRequest(url)).headers.get("set-cookie") ?? "";
+        expect(setCookie, url).not.toContain(`${DEVICE_CREDENTIAL_COOKIE}=`);
+      }
+      // A website path that merely starts alike still gets one.
+      const site = middleware(makeRequest("https://app.example.com/api/v1x"));
+      expect(site.headers.get("set-cookie") ?? "").toContain(`${DEVICE_CREDENTIAL_COOKIE}=`);
+    });
+
     it("does NOT reissue the cookie when a valid one is already present", () => {
       const existing = "a".repeat(64);
       const res = middleware(

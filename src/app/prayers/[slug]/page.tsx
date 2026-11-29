@@ -99,7 +99,7 @@ export default async function PrayerDetailPage({ params }: Props) {
           {/* Prays the prayer aloud, in the language shown (or the Latin / Greek chosen). */}
           <PrayAlongButton target={{ kind: "prayer", slug }} title={shown.title} />
           <ShareButton title={shown.title} text={summary ?? shown.title} />
-          <SaveContentButton contentType="PRAYER" slug={slug} />
+          <SaveContentButton contentType="PRAYER" slug={slug} contentId={prayer.id} />
         </div>
       </header>
 

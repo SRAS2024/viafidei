@@ -1,0 +1,60 @@
+/** Request bodies of the account endpoints (docs/api-v1.md §7). */
+import { z } from "zod";
+
+import { APP_PLATFORMS } from "@/lib/auth/app-session";
+import { PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
+
+export const zDevice = z
+  .object({
+    name: z.string().max(200).optional(),
+    platform: z.enum(APP_PLATFORMS),
+    // A random id the app makes once per install and keeps in the Keychain / Keystore
+    // (never the hardware's). It lets a member's own install sign in while their
+    // account is held after many wrong passwords (src/lib/auth/login-guard.ts).
+    installId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,128}$/)
+      .optional(),
+  })
+  .strict();
+
+export const zEmail = z.string().trim().toLowerCase().email().max(200);
+export const zPasswordInput = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+const zName = z.string().trim().min(1).max(80);
+const zLanguage = z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]);
+
+export const LOGIN_BODY = z
+  .object({ email: zEmail, password: zPasswordInput, device: zDevice })
+  .strict();
+
+export const REGISTER_BODY = z
+  .object({
+    email: zEmail,
+    password: zPasswordInput,
+    firstName: zName,
+    lastName: zName,
+    language: zLanguage.optional(),
+    registrationToken: z.string().min(1).max(200),
+    attestation: z
+      .object({
+        platform: z.enum(APP_PLATFORMS),
+        token: z.string().max(20_000).optional(),
+        keyId: z.string().max(200).optional(),
+      })
+      .strict()
+      .optional(),
+    device: zDevice,
+  })
+  .strict();
+
+export const REFRESH_BODY = z.object({ refreshToken: z.string().min(1).max(200) }).strict();
+export const FORGOT_BODY = z.object({ email: zEmail }).strict();
+export const PASSWORD_BODY = z
+  .object({ currentPassword: zPasswordInput, newPassword: zPasswordInput })
+  .strict();
+export const CURRENT_PASSWORD_BODY = z.object({ currentPassword: zPasswordInput }).strict();
+export const ME_PATCH = z
+  .object({ firstName: zName, lastName: zName, language: zLanguage })
+  .partial()
+  .strict();

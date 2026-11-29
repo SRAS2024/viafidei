@@ -47,6 +47,11 @@ export type SessionData = {
    * sealed, so a browser cannot rewrite it.
    */
   credentialVersion?: string;
+  /**
+   * The raw id of this sign-in's server-side `Session` row (see ./web-session.ts); the
+   * row holds only its SHA-256. Absent on cookies sealed before server-side sessions.
+   */
+  webSessionId?: string;
 };
 
 /** What a successful sign-in writes into a reader's session cookie. */
@@ -59,7 +64,9 @@ export function recordUserSignIn(
     lastName: string;
     credentialVersion?: string | null;
   },
+  webSessionId: string,
 ): void {
+  session.webSessionId = webSessionId;
   session.userId = user.id;
   session.userEmail = user.email;
   session.userName = `${user.firstName} ${user.lastName}`;

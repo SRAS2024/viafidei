@@ -35,14 +35,19 @@ vi.mock("@/lib/i18n/server", async () => {
   return { getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }) };
 });
 
-vi.mock("@/lib/data/saved", () => ({
-  listSavedPrayers: async () => server.prayers,
-  listSavedSaints: async () => [],
-  listSavedApparitions: async () => [],
-  listSavedDevotions: async () => [],
-  listSavedNovenas: async () => [],
-  listSavedParishes: async () => server.parishes,
-}));
+vi.mock("@/lib/data/saved", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/data/saved")>();
+  const rows = (list: typeof server.parishes, contentType: "PARISH" | "PRAYER") =>
+    list.map((r) => ({ ...r, contentType, contentId: `id-${r.slug}`, payload: {} }));
+  return {
+    ...actual,
+    // Every favorite of the member, newest first, as the page reads them.
+    listSavedContent: async () =>
+      [...rows(server.parishes, "PARISH"), ...rows(server.prayers, "PRAYER")].sort(
+        (a, b) => +b.savedAt - +a.savedAt,
+      ),
+  };
+});
 
 import FavoritesPage from "@/app/profile/favorites/page";
 import { FavoritesBrowser, type FavoriteItem } from "@/app/profile/favorites/FavoritesBrowser";
@@ -114,7 +119,10 @@ describe("the favorites page includes saved parishes", () => {
   it("filters down to Parishes and counts them", async () => {
     render(await FavoritesPage());
 
-    fireEvent.click(screen.getByRole("button", { name: /^Filter favorites by type/ }));
+    // Only the kinds this member saved get a chip; a few chips are shown open, many
+    // collapse into one Filter menu.
+    const trigger = screen.queryByRole("button", { name: /^Filter favorites by type/ });
+    if (trigger) fireEvent.click(trigger);
     const parishOption = screen.getByRole("button", { name: /^Parishes/ });
     expect(parishOption).toHaveTextContent("1");
     fireEvent.click(parishOption);

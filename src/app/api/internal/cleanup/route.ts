@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedCron } from "@/lib/security/cron-auth";
 import { prisma } from "@/lib/db/client";
+import { pruneExpiredAppSessions } from "@/lib/auth/app-session";
+import { KNOWN_DEVICE_TTL_MS } from "@/lib/auth/login-guard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,6 +13,8 @@ async function runCleanup(now: Date) {
     expiredPasswordResetTokens,
     expiredEmailVerificationTokens,
     expiredSessions,
+    expiredAppSessions,
+    forgottenSignInDevices,
     expiredRateLimitBuckets,
     staleBuildJobs,
   ] = await Promise.all([
@@ -22,6 +26,12 @@ async function runCleanup(now: Date) {
     }),
     prisma.session.deleteMany({
       where: { expiresAt: { lt: now } },
+    }),
+    // App sign-ins whose refresh token has run out (src/lib/auth/app-session.ts).
+    pruneExpiredAppSessions(now),
+    // Devices that have not signed in for over a year stop counting as known.
+    prisma.knownSignInDevice.deleteMany({
+      where: { lastSignInAt: { lt: new Date(now.getTime() - KNOWN_DEVICE_TTL_MS) } },
     }),
     prisma.rateLimitBucket.deleteMany({
       where: { resetAt: { lt: now } },
@@ -38,6 +48,8 @@ async function runCleanup(now: Date) {
     expiredPasswordResetTokens: expiredPasswordResetTokens.count,
     expiredEmailVerificationTokens: expiredEmailVerificationTokens.count,
     expiredSessions: expiredSessions.count,
+    expiredAppSessions,
+    forgottenSignInDevices: forgottenSignInDevices.count,
     expiredRateLimitBuckets: expiredRateLimitBuckets.count,
     staleBuildJobs: staleBuildJobs.count,
   };

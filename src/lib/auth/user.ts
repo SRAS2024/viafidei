@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from "../i18n/locales"
 import { encryptAtRest } from "../security/crypto";
 import { hashPassword, verifyPassword } from "./password";
 import { getSession } from "./session";
+import { userForSession } from "./web-session";
 
 export type CreateUserInput = {
   firstName: string;
@@ -54,37 +55,31 @@ export async function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
 }
 
+/**
+ * A hash nobody's password matches, checked when the address is not an account's, so
+ * an unknown address costs the same Argon2 work as a wrong password and the answer's
+ * timing never says which it was.
+ */
+let decoyHash: Promise<string> | null = null;
+function decoy(): Promise<string> {
+  decoyHash ??= hashPassword(`decoy-${Math.random()}-${Date.now()}`);
+  return decoyHash;
+}
+
 export async function authenticate(email: string, password: string) {
   const user = await findUserByEmail(email);
-  if (!user) return null;
-  if (user.role !== "USER") return null;
+  if (!user || user.role !== "USER") {
+    await verifyPassword(await decoy(), password).catch(() => false);
+    return null;
+  }
   const ok = await verifyPassword(user.passwordHash, password);
   if (!ok) return null;
   return user;
 }
 
-/**
- * Does a session cookie still speak for this account? A password reset gives the account
- * a new credential version, which no cookie issued earlier carries, so every earlier
- * sign-in ends there. NULL means the account's password has not been reset since the
- * column arrived: such an account accepts any cookie, so that adding the column signed
- * nobody out.
- */
-function credentialsMatch(
-  session: { credentialVersion?: string },
-  account: { credentialVersion?: string | null },
-): boolean {
-  return (
-    account.credentialVersion == null || session.credentialVersion === account.credentialVersion
-  );
-}
-
 export async function requireUser() {
   const session = await getSession();
-  if (!session.userId || session.role !== "USER") return null;
-  const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (!user || !credentialsMatch(session, user)) return null;
-  return user;
+  return userForSession(session);
 }
 
 /**
@@ -93,12 +88,10 @@ export async function requireUser() {
  */
 export async function sessionCredentialsCurrent(session: {
   userId?: string;
+  role?: "USER" | "ADMIN";
   credentialVersion?: string;
+  webSessionId?: string;
 }): Promise<boolean> {
   if (!session.userId) return false;
-  const account = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { credentialVersion: true },
-  });
-  return account != null && credentialsMatch(session, account);
+  return (await userForSession({ role: "USER", ...session })) !== null;
 }

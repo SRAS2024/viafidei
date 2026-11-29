@@ -77,11 +77,20 @@ describe("SaveContentButton maps PARISH like every other saveable type", () => {
     // Every saveable type is wired the same way; parishes are not a special case.
     expect(Object.keys(SAVEABLE_CONTENT).sort()).toEqual([
       "APPARITION",
+      "CHURCH_DOCUMENT",
       "DEVOTION",
+      "DOCTOR",
+      "GUIDE",
+      "LITURGICAL",
+      "MARIAN_TITLE",
       "NOVENA",
       "PARISH",
+      "POPE",
       "PRAYER",
+      "RITE",
+      "SACRAMENT",
       "SAINT",
+      "SPIRITUAL_PRACTICE",
     ]);
   });
 

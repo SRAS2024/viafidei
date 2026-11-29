@@ -3,17 +3,11 @@ import { redirect } from "next/navigation";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { requireUser } from "@/lib/auth";
-import {
-  listSavedApparitions,
-  listSavedDevotions,
-  listSavedNovenas,
-  listSavedParishes,
-  listSavedPrayers,
-  listSavedSaints,
-} from "@/lib/data/saved";
+import { publicRouteFor } from "@/lib/admin-worker/public-routes";
+import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/saved";
 import { getTranslator } from "@/lib/i18n/server";
 
-import { FavoritesBrowser, type FavoriteItem } from "./FavoritesBrowser";
+import { FavoritesBrowser, type FavoriteFilter, type FavoriteItem } from "./FavoritesBrowser";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -21,49 +15,79 @@ export async function generateMetadata() {
   return { title: t("profile.tab.favorites") };
 }
 
-type SavedRow = { id: string; slug: string; title: string; savedAt: Date };
+/**
+ * The chips over the favorites, in the site's tab order: each group's content types and
+ * the dictionary key of its name (the navigation's own words, in every language).
+ */
+const GROUPS: ReadonlyArray<{
+  key: string;
+  label: string;
+  /** What one item of the group is called (the card's line). */
+  one: string;
+  types: readonly string[];
+}> = [
+  { key: "PRAYER", label: "nav.prayers", one: "search.type.prayer", types: ["PRAYER"] },
+  { key: "SAINT", label: "nav.saintsTab", one: "search.type.saint", types: ["SAINT"] },
+  {
+    key: "APPARITION",
+    label: "nav.spiritualGuidance",
+    one: "search.type.ourLady",
+    types: ["APPARITION", "MARIAN_TITLE"],
+  },
+  { key: "DEVOTION", label: "nav.devotions", one: "search.type.devotion", types: ["DEVOTION"] },
+  { key: "NOVENA", label: "nav.novenas", one: "search.type.novena", types: ["NOVENA"] },
+  { key: "GUIDE", label: "nav.guides", one: "search.type.guide", types: ["GUIDE"] },
+  { key: "SACRAMENT", label: "nav.sacraments", one: "search.type.sacrament", types: ["SACRAMENT"] },
+  {
+    key: "SPIRITUAL_PRACTICE",
+    label: "nav.spiritualLife",
+    one: "search.type.spiritualLife",
+    types: ["SPIRITUAL_PRACTICE"],
+  },
+  { key: "LITURGICAL", label: "nav.liturgy", one: "search.type.liturgy", types: ["LITURGICAL"] },
+  {
+    key: "CHURCH_DOCUMENT",
+    label: "nav.churchDocuments",
+    one: "search.type.churchDocument",
+    types: ["CHURCH_DOCUMENT"],
+  },
+  { key: "POPE", label: "nav.popes", one: "search.type.pope", types: ["POPE"] },
+  { key: "DOCTOR", label: "nav.doctors", one: "search.type.doctor", types: ["DOCTOR"] },
+  { key: "RITE", label: "nav.rites", one: "search.type.rite", types: ["RITE"] },
+  { key: "PARISH", label: "nav.parishes", one: "search.type.parish", types: ["PARISH"] },
+];
 
-function toItems(
-  rows: SavedRow[],
-  contentType: FavoriteItem["contentType"],
-  kind: FavoriteItem["kind"],
-  basePath: string,
-  typeLabel: string,
-): FavoriteItem[] {
-  return rows.map((r) => ({
-    id: r.id,
-    contentType,
-    kind,
-    slug: r.slug,
-    title: r.title,
-    href: `${basePath}/${r.slug}`,
-    typeLabel,
-    savedAt: r.savedAt.toISOString(),
-  }));
-}
+const groupOf = (contentType: string) =>
+  GROUPS.find((group) => group.types.includes(contentType)) ?? GROUPS[0]!;
 
 export default async function FavoritesPage() {
   const user = await requireUser();
   if (!user) redirect("/login?next=/profile/favorites");
   const { t } = await getTranslator();
 
-  const [prayers, saints, apparitions, devotions, novenas, parishes] = await Promise.all([
-    listSavedPrayers(user.id),
-    listSavedSaints(user.id),
-    listSavedApparitions(user.id),
-    listSavedDevotions(user.id),
-    listSavedNovenas(user.id),
-    listSavedParishes(user.id),
-  ]);
-
-  const items: FavoriteItem[] = [
-    ...toItems(prayers, "PRAYER", "prayers", "/prayers", "Prayer"),
-    ...toItems(saints, "SAINT", "saints", "/saints", "Saint"),
-    ...toItems(apparitions, "APPARITION", "apparitions", "/our-lady", "Our Lady"),
-    ...toItems(devotions, "DEVOTION", "devotions", "/devotions", "Devotion"),
-    ...toItems(novenas, "NOVENA", "novenas", "/novenas", "Novena"),
-    ...toItems(parishes, "PARISH", "parishes", "/parishes", "Parish"),
-  ].sort((a, b) => +new Date(b.savedAt) - +new Date(a.savedAt));
+  const rows = await listSavedContent(user.id);
+  const items: FavoriteItem[] = rows.map((row) => {
+    const group = groupOf(row.contentType);
+    return {
+      id: row.id,
+      contentType: row.contentType,
+      kind: SAVED_ROUTE_SEGMENT[savedKindOf(row.contentType)],
+      group: group.key,
+      slug: row.slug,
+      title: row.title,
+      href: publicRouteFor(row.contentType, row.slug).slugPath,
+      typeLabel: t(group.one),
+      savedAt: row.savedAt.toISOString(),
+    };
+  });
+  // "All", then only the groups this member has saved something in.
+  const filters: FavoriteFilter[] = [
+    { key: "ALL", label: t("ourLady.filter.all") },
+    ...GROUPS.filter((group) => items.some((item) => item.group === group.key)).map((group) => ({
+      key: group.key,
+      label: t(group.label),
+    })),
+  ];
 
   return (
     <div>
@@ -75,6 +99,7 @@ export default async function FavoritesPage() {
       />
       <FavoritesBrowser
         items={items}
+        filters={filters}
         labels={{
           remove: t("profile.saved.remove"),
           cancel: t("common.cancel"),

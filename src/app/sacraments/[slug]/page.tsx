@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SaveContentButton } from "@/components/profile";
 import { notFound } from "next/navigation";
 
 import { PublishedDetail } from "@/components/ui";
@@ -35,6 +36,7 @@ export default async function SacramentDetailPage({ params }: Props) {
     <PublishedDetail
       t={t}
       item={item}
+      action={<SaveContentButton contentType="SACRAMENT" slug={item.slug} contentId={item.id} />}
       eyebrow={group || undefined}
       showSubtitle={false}
       primaryFields={[

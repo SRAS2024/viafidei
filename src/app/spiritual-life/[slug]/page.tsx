@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SaveContentButton } from "@/components/profile";
 import { notFound, redirect } from "next/navigation";
 
 import { GuidePrayers, PublishedDetail } from "@/components/ui";
@@ -62,6 +63,13 @@ export default async function SpiritualLifeDetailPage({ params }: Props) {
       <PublishedDetail
         t={t}
         item={withPrayerList(practice, prayers)}
+        action={
+          <SaveContentButton
+            contentType="SPIRITUAL_PRACTICE"
+            slug={practice.slug}
+            contentId={practice.id}
+          />
+        }
         // From the stored English, put into the reader's language by the dictionaries.
         eyebrow={practiceKind(practice.subtitle)}
         showSubtitle={false}

@@ -72,7 +72,7 @@ export default async function ParishDetailPage({ params }: Props) {
       action={
         <>
           <ShareButton title={shown!.title} />
-          <SaveContentButton contentType="PARISH" slug={slug} />
+          <SaveContentButton contentType="PARISH" slug={slug} contentId={item.id} />
         </>
       }
     />

@@ -9,8 +9,8 @@ const nextConfig = {
   // screen reader says the title first, and Next's route announcer reads it on every
   // client navigation: with streamed metadata the title was blank for a moment on
   // each move, so the announcer spoke over the page's own status messages. A missing
-  // detail item still answers 200, not 404, because its [slug]/loading.tsx boundary
-  // flushes before the not-found takes effect; it has a not-found title and noindex.
+  // detail item answers a real 404 (and an old slug a 308): each [slug]/layout.tsx
+  // decides before its loading.tsx boundary streams (src/lib/data/detail-gate.ts).
   htmlLimitedBots: /.*/,
   // Next 15 promoted `outputFileTracingIncludes` out of `experimental`
   // and the file-based `instrumentation.ts` no longer needs an

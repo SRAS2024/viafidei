@@ -12,20 +12,24 @@ import { tl } from "./tl";
 import { vi } from "./vi";
 import { ko } from "./ko";
 import { zh } from "./zh";
+import { ACCOUNT_STRINGS } from "./account";
 
 export type { Dict };
 
+/** Each locale with the strings kept in their own files merged over it. */
+const withExtras = (locale: Locale, dict: Dict): Dict => ({ ...dict, ...ACCOUNT_STRINGS[locale] });
+
 export const DICTIONARIES: Record<Locale, Dict> = {
-  en,
-  es,
-  fr,
-  it,
-  de,
-  pt,
-  pl,
-  la,
-  tl,
-  vi,
-  ko,
-  zh,
+  en: withExtras("en", en),
+  es: withExtras("es", es),
+  fr: withExtras("fr", fr),
+  it: withExtras("it", it),
+  de: withExtras("de", de),
+  pt: withExtras("pt", pt),
+  pl: withExtras("pl", pl),
+  la: withExtras("la", la),
+  tl: withExtras("tl", tl),
+  vi: withExtras("vi", vi),
+  ko: withExtras("ko", ko),
+  zh: withExtras("zh", zh),
 };

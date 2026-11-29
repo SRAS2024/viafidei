@@ -17,6 +17,15 @@ export const SAVEABLE_CONTENT: Record<string, { kind: SaveKind; savedKind: Saved
   DEVOTION: { kind: "devotions", savedKind: "devotion" },
   PARISH: { kind: "parishes", savedKind: "parish" },
   NOVENA: { kind: "novenas", savedKind: "novena" },
+  GUIDE: { kind: "guides", savedKind: "guide" },
+  MARIAN_TITLE: { kind: "marian-titles", savedKind: "marian-title" },
+  POPE: { kind: "popes", savedKind: "pope" },
+  DOCTOR: { kind: "doctors", savedKind: "doctor" },
+  SACRAMENT: { kind: "sacraments", savedKind: "sacrament" },
+  SPIRITUAL_PRACTICE: { kind: "spiritual-practices", savedKind: "spiritual-practice" },
+  CHURCH_DOCUMENT: { kind: "church-documents", savedKind: "church-document" },
+  LITURGICAL: { kind: "liturgical", savedKind: "liturgical" },
+  RITE: { kind: "rites", savedKind: "rite" },
 };
 
 /**
@@ -29,16 +38,19 @@ export const SAVEABLE_CONTENT: Record<string, { kind: SaveKind; savedKind: Saved
 export async function SaveContentButton({
   contentType,
   slug,
+  contentId,
   className,
 }: {
   contentType: string;
   slug: string;
+  /** The item's id: a favorite saved under an older slug still shows as saved. */
+  contentId?: string;
   className?: string;
 }) {
   const entry = SAVEABLE_CONTENT[contentType];
   if (!entry) return null;
   const user = await requireUser();
-  const initiallySaved = user ? await isSaved(entry.savedKind, user.id, slug) : false;
+  const initiallySaved = user ? await isSaved(entry.savedKind, user.id, slug, contentId) : false;
   const { t } = await getTranslator();
   return (
     <SaveButton

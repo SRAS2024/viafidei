@@ -448,6 +448,9 @@ test("a form posted back the moment it is fetched makes no account", async ({
       formToken: formToken!,
       website: "",
     },
+    // A script can send its own Origin, so the form's guards must stop it on their own
+    // (with no Origin at all the server refuses it before the form is read, a 403).
+    headers: { origin: new URL(baseURL!).origin },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);
@@ -483,6 +486,9 @@ test("a form posted back without the page's script having run makes no account",
       formToken: formToken!,
       website: "",
     },
+    // A script can send its own Origin, so the form's guards must stop it on their own
+    // (with no Origin at all the server refuses it before the form is read, a 403).
+    headers: { origin: new URL(baseURL!).origin },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);
@@ -507,6 +513,27 @@ test("the sign-up form's box for machines is out of every person's reach", async
   await page.focus("#lastName");
   await page.keyboard.press("Tab");
   await expect(page.locator("#email")).toBeFocused();
+});
+
+test("an account held after many wrong passwords says so, and offers the way back in", async ({
+  page,
+}) => {
+  await page.goto("/login?error=account_locked");
+  const alert = page.locator("#login-error");
+  await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toHaveText(
+    "After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.",
+  );
+  // VoiceOver reads the field with the reason, and the reset link is one step away.
+  await expect(page.locator("#email")).toBeFocused();
+  await expect(page.locator("#email")).toHaveAttribute("aria-describedby", "login-error");
+  await expect(page.getByRole("link", { name: /forgot/i })).toHaveAttribute(
+    "href",
+    "/forgot-password",
+  );
+  await expect(page.locator("main")).toMatchAriaSnapshot(`
+    - alert: After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.
+  `);
 });
 
 for (const code of ["constructor", "__proto__", "toString"]) {

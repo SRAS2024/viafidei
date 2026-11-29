@@ -11,6 +11,12 @@ export const RATE_POLICIES = {
   publicRead: { windowMs: 60_000, max: 120 },
   search: { windowMs: 60_000, max: 30 },
   login: { windowMs: 15 * 60_000, max: 5 },
+  // Wrong passwords at one account from every connection together (discovery S14: the
+  // per-connection limit alone let many addresses share out a guessing run). Only wrong
+  // passwords count, and a full bucket still lets in the browsers and app installs that
+  // have signed in to the account before, so guessing cannot lock a member out
+  // (src/lib/auth/login-guard.ts); a password reset empties it.
+  loginAccount: { windowMs: 15 * 60_000, max: 30 },
   register: { windowMs: 60 * 60_000, max: 5 },
   // Accounts made in a day: from one connection, and on the whole site. Each new account
   // sends a welcome email, so these bound what a bot that gets past the form's other
@@ -20,6 +26,22 @@ export const RATE_POLICIES = {
   // accounts one run of the browser tests makes, and its retries.
   registerDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
   registerSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
+  // The apps' sign-ups (/api/v1/auth/register) have their own allowance, so a script
+  // driving the API can never use up the website form's day, nor the form the apps'.
+  // Until the device's attestation is really checked (app-attestation.ts), an app
+  // sign-up is held to the website's own caps: the registration note has no trap field
+  // and no page script to prove, the two checks that caught the 2026 sign-up bots.
+  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
+  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
+  // A sign-up whose App Attest / Play Integrity verdict is "verified" (a genuine app on
+  // a real device) gets room for a phone network's many people behind one address and
+  // for launch day. Nothing reaches these until verifyAppAttestation can say "verified".
+  appRegisterVerifiedDaily: { windowMs: 24 * 60 * 60_000, max: 15 },
+  appRegisterVerifiedSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
+  // Registration notes the apps ask for (app-registration.ts), per connection.
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 30 },
+  // Account changes that need the current password: change password, delete account.
+  accountSecurity: { windowMs: 15 * 60_000, max: 10 },
   // One account per copy of the sign-up form: a copy's note is spent once used. The
   // window covers the note's whole life (SIGNUP_FORM_MAX_AGE_MS).
   signupFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
@@ -40,9 +62,24 @@ export const RATE_POLICIES = {
   // Pray-along playlists: the player asks once per press and every few seconds while
   // a clip it waits for is being made, so a minute holds a long wait comfortably.
   prayAlong: { windowMs: 60_000, max: 90 },
+  // The app API (/api/v1, docs/api-v1.md §1.6), per client IP while signed out. Reads
+  // are cheap and an app opening a section asks for a few at once; search, near-me and
+  // offline bundles cost more and are held tighter.
+  apiRead: { windowMs: 60_000, max: 600 },
+  apiSearch: { windowMs: 60_000, max: 60 },
+  apiNear: { windowMs: 60_000, max: 30 },
+  apiBundle: { windowMs: 60_000, max: 60 },
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;
+
+/**
+ * A bucket-key part for a personal value (an email address): its SHA-256, so the
+ * rate-limit table never holds the address itself.
+ */
+export function privateKeyPart(value: string): string {
+  return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex").slice(0, 32);
+}
 
 export type RateLimitResult = {
   ok: boolean;
@@ -176,6 +213,40 @@ export async function rateLimit(
     };
   } catch {
     return memoryRateLimit(key, policy);
+  }
+}
+
+/**
+ * Whether a bucket is already at its limit, without taking from it. For limits that count
+ * only some outcomes (wrong passwords: src/lib/auth/login-guard.ts), checked first and
+ * taken from with rateLimit() once the outcome is known.
+ */
+export async function rateLimitFull(
+  key: string,
+  policy: RatePolicy,
+): Promise<{ full: boolean; resetAt: number }> {
+  const now = Date.now();
+  try {
+    const row = await prisma.rateLimitBucket.findUnique({
+      where: { bucketKey: key },
+      select: { count: true, resetAt: true },
+    });
+    if (!row || row.resetAt.getTime() < now) return { full: false, resetAt: 0 };
+    return { full: row.count >= policy.max, resetAt: row.resetAt.getTime() };
+  } catch {
+    const bucket = memoryBuckets.get(key);
+    if (!bucket || bucket.resetAt < now) return { full: false, resetAt: 0 };
+    return { full: bucket.count >= policy.max, resetAt: bucket.resetAt };
+  }
+}
+
+/** Empties a bucket (a password reset ends the wrong-password count of its account). */
+export async function clearRateLimit(key: string): Promise<void> {
+  memoryBuckets.delete(key);
+  try {
+    await prisma.rateLimitBucket.deleteMany({ where: { bucketKey: key } });
+  } catch {
+    // Best-effort: the bucket also empties when its window ends.
   }
 }
 

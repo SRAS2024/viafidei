@@ -229,10 +229,7 @@ describe("requireUser", () => {
         await sessionCredentialsCurrent({ userId: "u1", credentialVersion: "after-reset" }),
       ).toBe(true);
       expect(await sessionCredentialsCurrent({ userId: "u1" })).toBe(false);
-      expect(prismaMock.user.findUnique).toHaveBeenLastCalledWith({
-        where: { id: "u1" },
-        select: { credentialVersion: true },
-      });
+      expect(prismaMock.user.findUnique).toHaveBeenLastCalledWith({ where: { id: "u1" } });
       prismaMock.user.findUnique.mockResolvedValue({ credentialVersion: null });
       expect(await sessionCredentialsCurrent({ userId: "u1" })).toBe(true);
       prismaMock.user.findUnique.mockResolvedValue(null);
@@ -248,20 +245,21 @@ describe("recordUserSignIn", () => {
   it("copies the account's version into the cookie", async () => {
     const { recordUserSignIn } = await import("@/lib/auth/session");
     const session: Record<string, unknown> = {};
-    recordUserSignIn(session, { ...user, credentialVersion: "v2" });
+    recordUserSignIn(session, { ...user, credentialVersion: "v2" }, "vfw_row");
     expect(session).toMatchObject({
       userId: "u1",
       userEmail: "u@example.com",
       userName: "Pio P",
       role: "USER",
       credentialVersion: "v2",
+      webSessionId: "vfw_row",
     });
   });
 
   it("clears what an earlier account left in this browser's cookie", async () => {
     const { recordUserSignIn } = await import("@/lib/auth/session");
     const session: Record<string, unknown> = { credentialVersion: "someone-elses" };
-    recordUserSignIn(session, { ...user, credentialVersion: null });
+    recordUserSignIn(session, { ...user, credentialVersion: null }, "vfw_row");
     expect(session.credentialVersion).toBeUndefined();
   });
 });

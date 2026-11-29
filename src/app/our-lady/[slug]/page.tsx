@@ -112,6 +112,13 @@ export default async function SpiritualGuidanceDetailPage({ params }: Props) {
         <PublishedDetail
           t={t}
           item={marian}
+          action={
+            <SaveContentButton
+              contentType="MARIAN_TITLE"
+              slug={marian.slug}
+              contentId={marian.id}
+            />
+          }
           eyebrow={marianEyebrow(marian.payload)}
           showSubtitle={false}
           factItems={translateFacts(

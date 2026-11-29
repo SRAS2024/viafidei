@@ -1,0 +1,249 @@
+/**
+ * The today feed and readings (docs/api-v1.md §4.6, §4.7).
+ *
+ * The calendar parameters (church, country, diocese) are accepted now so apps can
+ * send them from day one. Only the Roman calendars the engine computes are answered
+ * (the United States, and the General Roman Calendar elsewhere, said to be so). For
+ * any other Church the answer is a plain "not yet available": Roman data is never
+ * returned under another Church's name.
+ */
+import { z } from "zod";
+
+import { loadReadingsView } from "@/app/liturgy/readings/load-readings";
+import type { ReadingsView } from "@/app/liturgy/readings/readings-view";
+import {
+  civilDate,
+  liturgicalColorLabel,
+  liturgicalObligationLabel,
+  liturgicalRankLabel,
+  parseCivilDate,
+  resolveLiturgicalDay,
+  type LiturgicalCalendarId,
+} from "@/lib/content-shared/liturgical-calendar";
+import { listPublishedBySlugs, listSaintsForFeast } from "@/lib/data/published";
+import { prayerOfTheDay } from "@/lib/data/prayer-of-the-day";
+import type { Locale } from "@/lib/i18n/locales";
+import { createTranslator } from "@/lib/i18n/translator";
+
+import { V1Error } from "./http";
+import { presentSummaries } from "./present/summary";
+import { absoluteUrl } from "./types";
+
+/**
+ * The Churches an app may name (the Rite menu's twelve, in the API's spelling, and the
+ * other Churches sui iuris). Only "roman" is computed today.
+ */
+export const CHURCHES = [
+  "roman",
+  "byzantine",
+  "maronite",
+  "chaldean",
+  "coptic",
+  "syro-malabar",
+  "syro-malankara",
+  "armenian",
+  "ethiopic",
+  "eritrean",
+  "melkite",
+  "ukrainian",
+  "ruthenian",
+  "romanian",
+  "greek",
+  "italo-albanian",
+  "hungarian",
+  "slovak",
+  "bulgarian",
+  "croatian-serbian",
+  "macedonian",
+  "albanian",
+  "belarusian",
+  "russian",
+  "syriac",
+] as const;
+
+export type Church = (typeof CHURCHES)[number];
+
+export const calendarParams = z.object({
+  church: z.enum(CHURCHES).optional().default("roman"),
+  country: z
+    .string()
+    .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
+    .optional()
+    .transform((c) => c?.toUpperCase() ?? null),
+  diocese: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{0,119}$/, "A diocese slug.")
+    .optional()
+    .transform((d) => d ?? null),
+});
+
+export type CalendarParams = z.infer<typeof calendarParams>;
+
+export interface ResolvedCalendar {
+  church: Church;
+  country: string | null;
+  diocese: string | null;
+  dioceseApplied: boolean;
+  available: boolean;
+  id: LiturgicalCalendarId | null;
+  name: string | null;
+  note: string | null;
+  message: string | null;
+}
+
+/** Which calendar answers these parameters, or none (never a stand-in). */
+export function resolveCalendar(params: CalendarParams, locale: Locale): ResolvedCalendar {
+  const t = createTranslator(locale);
+  const base = {
+    church: params.church,
+    country: params.country,
+    diocese: params.diocese,
+    dioceseApplied: false,
+  };
+  if (params.church !== "roman") {
+    return {
+      ...base,
+      available: false,
+      id: null,
+      name: null,
+      note: null,
+      message: t("api.calendar.notYetAvailable"),
+    };
+  }
+  if (!params.country || params.country === "US") {
+    return {
+      ...base,
+      country: "US",
+      available: true,
+      id: "roman-us",
+      name: t("api.calendar.name.romanUs"),
+      note: null,
+      message: null,
+    };
+  }
+  return {
+    ...base,
+    available: true,
+    id: "roman-general",
+    name: t("api.calendar.name.romanGeneral"),
+    note: t("api.calendar.generalRomanNote"),
+    message: null,
+  };
+}
+
+/** Today's civil date in an IANA time zone ("2026-11-28"). */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  } catch {
+    throw new V1Error("invalid_request", "tz is not a known IANA time zone.", {
+      issues: [{ path: "tz", message: "Expected an IANA time zone such as America/New_York." }],
+    });
+  }
+}
+
+/** A civil date the calendar covers, from `date`, or today in `tz`. */
+export function dateFor(raw: string | undefined, tz: string | undefined): Date {
+  const iso = raw ?? todayIn(tz ?? "America/New_York");
+  const date = parseCivilDate(iso);
+  if (!date) {
+    throw new V1Error("invalid_request", "date is not a date the calendar covers.", {
+      issues: [{ path: "date", message: "Expected YYYY-MM-DD between 1970-01-01 and 2099-12-31." }],
+    });
+  }
+  return date;
+}
+
+/** The liturgical day as the app shows it. */
+export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
+  const day = resolveLiturgicalDay(date, { calendar });
+  return {
+    date: day.date,
+    season: day.season,
+    seasonLabel: day.seasonLabel,
+    celebration: day.celebration,
+    rank: day.rank,
+    rankLabel: liturgicalRankLabel(day),
+    color: day.color,
+    colorOptions: [...day.colorOptions],
+    colorLabel: liturgicalColorLabel(day),
+    sundayCycle: day.sundayCycle,
+    weekdayCycle: day.weekdayCycle,
+    weekOfSeason: day.weekOfSeason,
+    isSunday: day.isSunday,
+    holyDayOfObligation: day.isHolyDayOfObligation,
+    obligationLabel: liturgicalObligationLabel(day),
+    // The engine's labels are English; they are marked so.
+    lang: "en",
+  };
+}
+
+/** The readings view with the website's page-relative links made absolute. */
+export function presentReadings(view: ReadingsView) {
+  const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
+  return {
+    ...view,
+    href: undefined,
+    url: absoluteUrl(view.href),
+    eveningUrl: abs(view.eveningHref),
+    eveningHref: undefined,
+    masses: view.masses.map((m) => ({ ...m, href: undefined, url: absoluteUrl(m.href) })),
+    formularies: view.formularies.map((m) => ({ ...m, href: undefined, url: absoluteUrl(m.href) })),
+    language: { shown: "en" },
+  };
+}
+
+export async function readingsFor(
+  date: Date,
+  calendar: LiturgicalCalendarId,
+  opts: {
+    mass?: "vigil" | "day" | null;
+    variant?: string | null;
+    ascensionThursday?: boolean;
+  } = {},
+) {
+  const view = await loadReadingsView(date, {
+    mass: opts.mass ?? null,
+    variant: opts.variant ?? null,
+    calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
+  });
+  return presentReadings(view);
+}
+
+/**
+ * The today feed. The saints of the day are kept by the Roman feast dates, so another
+ * Church is given none rather than Roman ones; the prayer of the day is the site's own
+ * rotation and is the same for everyone.
+ */
+export async function todayFeed(date: Date, params: CalendarParams, locale: Locale) {
+  const calendar = resolveCalendar(params, locale);
+  const iso = date.toISOString().slice(0, 10);
+  const [saints, prayer] = await Promise.all([
+    calendar.available
+      ? listSaintsForFeast(date.getUTCMonth() + 1, date.getUTCDate()).catch(() => [])
+      : Promise.resolve([]),
+    prayerOfTheDay(iso).catch(() => null),
+  ]);
+  const prayerItem = prayer ? (await listPublishedBySlugs("PRAYER", [prayer.slug]))[0] : null;
+  const [saintRows, prayerRows] = await Promise.all([
+    presentSummaries(saints, locale),
+    prayerItem ? presentSummaries([prayerItem], locale) : Promise.resolve([]),
+  ]);
+  const day = calendar.id ? presentDay(civilDate(iso), calendar.id) : null;
+  const readings = calendar.id ? await readingsFor(date, calendar.id).catch(() => null) : null;
+  return {
+    date: iso,
+    calendar,
+    day,
+    readings,
+    saints: saintRows,
+    prayerOfTheDay: prayerRows[0] ?? null,
+  };
+}

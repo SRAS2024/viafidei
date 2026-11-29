@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { revokeCurrentAdminSession } from "@/lib/auth/admin-session";
+import { revokeWebSession } from "@/lib/auth/web-session";
 import { redirectTo } from "@/lib/security/request";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
 import { RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
@@ -20,6 +21,9 @@ export async function POST(req: NextRequest) {
   await revokeCurrentAdminSession("logout");
 
   const session = await getSession();
+  // A reader's sign-in is a server-side row too: deleting it ends every copy of the
+  // cookie, not just this browser's.
+  await revokeWebSession(session).catch(() => undefined);
   session.destroy();
   // Clear the per-browser preference cookies so the next visitor in
   // this browser starts on the app's defaults instead of inheriting

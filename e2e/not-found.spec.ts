@@ -61,13 +61,12 @@ test("a missing page speaks the reader's language", async ({ context, page, base
   await expect(page.getByRole("main").getByRole("link")).toHaveText(/Volver a los santos/);
 });
 
-// What the comments in next.config.js and on buildPublishedMetadata say: a detail route's
-// [slug]/loading.tsx flushes before the not-found takes effect, so only a path with no route
-// answers 404. If a detail route ever answers 404 that is good news, and both comments change.
-test("a missing detail item answers 200 and a path with no route answers 404", async ({
-  request,
-}) => {
-  expect((await request.get("/saints/no-such-entry")).status()).toBe(200);
+// Each detail route's [slug]/layout.tsx decides before its loading.tsx streams
+// (src/lib/data/detail-gate.ts), so a missing item is a real 404, like a path with no route.
+test("a missing detail item answers 404, as a path with no route does", async ({ request }) => {
+  expect((await request.get("/saints/no-such-entry")).status()).toBe(404);
+  expect((await request.get("/prayers/no-such-entry")).status()).toBe(404);
+  expect((await request.get("/liturgy-history/no-such-entry")).status()).toBe(404);
   expect((await request.get("/no-such-page")).status()).toBe(404);
 });
 

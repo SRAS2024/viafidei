@@ -6,7 +6,22 @@ import { LoginRequiredPopup } from "@/components/ui/LoginRequiredPopup";
 
 // One segment per /api/saved/* route. Each must have a matching
 // src/app/api/saved/<kind>/route.ts; see SAVEABLE_CONTENT.
-export type SaveKind = "prayers" | "saints" | "apparitions" | "devotions" | "parishes" | "novenas";
+export type SaveKind =
+  | "prayers"
+  | "saints"
+  | "apparitions"
+  | "devotions"
+  | "parishes"
+  | "novenas"
+  | "guides"
+  | "marian-titles"
+  | "popes"
+  | "doctors"
+  | "sacraments"
+  | "spiritual-practices"
+  | "church-documents"
+  | "liturgical"
+  | "rites";
 
 type Props = {
   kind: SaveKind;

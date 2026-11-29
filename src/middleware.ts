@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { REQUEST_ID_HEADER, ensureRequestId } from "@/lib/observability";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { appConfig } from "@/lib/config";
+import { memberOriginRefusal } from "@/lib/security/member-origin";
 
 /**
  * Server-issued device-credential cookie. Long opaque random string,
@@ -214,6 +215,20 @@ export function middleware(req: NextRequest) {
     }
   }
 
+  // Cookie-authenticated writes must come from the site's own pages (CSRF; see
+  // member-origin.ts). Refused before any route runs.
+  const originRefusal = memberOriginRefusal(req);
+  if (originRefusal) {
+    return new NextResponse(JSON.stringify({ ok: false, error: "csrf", reason: originRefusal }), {
+      status: 403,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        [REQUEST_ID_HEADER]: requestId,
+        "cache-control": "no-store",
+      },
+    });
+  }
+
   // Expose the path to server components via a request header so the
   // root layout can suppress the public navigation on /admin routes
   // without having to import next/navigation in a layout that needs to
@@ -222,7 +237,17 @@ export function middleware(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set(REQUEST_ID_HEADER, requestId);
-  ensureDeviceCredentialCookie(req, res);
+  // The app API (/api/v1) is cookie-free: its answers are cacheable and shared, so a
+  // Set-Cookie there could hand one browser's device credential to another, and the
+  // apps never send cookies back. Device credentials stay with the website.
+  // Nor on the universal-link files, which Apple and Google fetch.
+  if (
+    !pathname.startsWith("/api/v1/") &&
+    pathname !== "/api/v1" &&
+    !pathname.startsWith("/.well-known/")
+  ) {
+    ensureDeviceCredentialCookie(req, res);
+  }
 
   res.headers.set("Content-Security-Policy", csp);
   res.headers.set("X-Frame-Options", "DENY");

@@ -459,4 +459,12 @@ export const ko: Dict = {
   "profile.settings.audio.female": "여성",
   "profile.settings.audio.male": "남성",
   "profile.settings.audio.failed": "선택을 저장하지 못했습니다. 다시 시도해 주세요.",
+  // The app API (/api/v1): calendar states and pray-along lock-screen titles.
+  "api.calendar.notYetAvailable": "이 교회의 전례력은 아직 Via Fidei에서 제공되지 않습니다.",
+  "api.calendar.generalRomanNote":
+    "이것은 로마 보편 전례력입니다. 이 나라의 고유 축일은 아직 포함되지 않았습니다.",
+  "api.calendar.name.romanUs": "미국 로마 전례력",
+  "api.calendar.name.romanGeneral": "로마 보편 전례력",
+  "api.prayAlong.rosaryTitle": "묵주기도",
+  "api.prayAlong.novenaDay": "{day}일째",
 };

@@ -47,6 +47,8 @@ export const KEY_PURPOSE_LABELS = {
   "internal-auth": "viafidei/v1/internal-auth-signature",
   /** Signature on the sign-up form's note of when it was handed out (auth/signup-guard). */
   "signup-form": "viafidei/v1/signup-form-token",
+  /** Signature on the note an app is given before it may create an account (auth/app-registration). */
+  "app-registration": "viafidei/v1/app-registration-token",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

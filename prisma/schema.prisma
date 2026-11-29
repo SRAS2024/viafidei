@@ -108,6 +108,10 @@ model User {
   updatedAt               DateTime                 @updatedAt
   profile                 Profile?
   sessions                Session[]
+  /// Signed-in app installs (api lane, migration 0089): one row per device.
+  appSessions             AppSession[]
+  /// Browsers and app installs that have signed in to this account (migration 0093).
+  knownSignInDevices      KnownSignInDevice[]
   journalEntries          JournalEntry[]
   savedContent            UserSavedContent[]
   goals                   Goal[]
@@ -158,10 +162,70 @@ model Session {
   /// Optional because pre-migration sessions did not have it.
   deviceCredentialHash String?
 
+  // --- api lane (migration 0089): a website sign-in is a row here -------------
+  // The sealed vf_session cookie carries the raw session id; this row holds only
+  // its SHA-256 (tokenHash). Signing out deletes the row, so a copied cookie stops
+  // working at once (src/lib/auth/web-session.ts).
+  /// When this browser last used the session (updated at most every few minutes).
+  lastSeenAt  DateTime?
+  /// A short browser label for the member's device list ("Safari on Mac"); never the full user agent.
+  deviceLabel String?
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([deviceCredentialHash])
+  @@index([expiresAt])
+}
+
+// --- api lane (migration 0089): app sign-ins ---------------------------------
+/// One signed-in install of the iOS or Android app (docs/api-v1.md §7). The app
+/// holds an opaque access token (1 h) and refresh token (60 days, sliding); this
+/// row holds only their SHA-256. Every refresh replaces both; presenting the
+/// refresh token just replaced (outside a short retry grace) ends the session.
+/// Signing out deletes the row (src/lib/auth/app-session.ts).
+model AppSession {
+  id                    String    @id @default(cuid())
+  userId                String
+  accessTokenHash       String    @unique
+  accessExpiresAt       DateTime
+  refreshTokenHash      String    @unique
+  refreshExpiresAt      DateTime
+  /// The refresh token this row's current one replaced (reuse detection).
+  previousRefreshHash   String?   @unique
+  rotatedAt             DateTime?
+  /// The pair a retry inside the grace window replaced (migration 0092): presenting it
+  /// later means the session has two holders, so it ends (src/lib/auth/app-session.ts).
+  supersededRefreshHash String?   @unique
+  /// When that retry happened; one retry per refresh (migration 0092).
+  regrantedAt           DateTime?
+  /// What the app calls the device ("Emma's iPhone"), at most 80 characters.
+  deviceName            String
+  /// ios | android
+  platform              String
+  createdAt             DateTime  @default(now())
+  lastSeenAt            DateTime  @default(now())
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshExpiresAt])
+}
+
+// --- api lane (migration 0093): devices an account has signed in from ---------------
+/// A browser (its device-credential cookie) or an app install (its installId) that has
+/// signed in to this account, held only as an HMAC. When many wrong passwords have been
+/// tried at one account, only these may still try theirs, so nobody can lock a member
+/// out by guessing (src/lib/auth/login-guard.ts). Erased with the account.
+model KnownSignInDevice {
+  id           String   @id @default(cuid())
+  userId       String
+  deviceHash   String
+  createdAt    DateTime @default(now())
+  lastSignInAt DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash])
+  @@index([lastSignInAt])
 }
 
 model Profile {
@@ -176,6 +240,14 @@ model Profile {
   /// The pray-along speed a member last chose with the speed button: 1, 1.25 or 1.5.
   /// Kept here so it follows them to every browser; NULL is the normal speed.
   audioRate        Float?
+  // --- api lane (migration 0091): settings that follow a member ---------------
+  /// The prayer language a member chose on a prayer ("la", "el", …) or NULL for
+  /// the reader's own language (the vernacular).
+  prayerLanguage   String?
+  /// The member's parish in the apps: the PublishedContent id (survives a slug
+  /// change) and the slug it had when chosen.
+  myParishId       String?
+  myParishSlug     String?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -259,12 +331,35 @@ model UserSavedContent {
   userId      String
   contentType ChecklistContentType
   contentSlug String
+  /// api lane (migration 0091): the PublishedContent id, so a favorite follows its
+  /// item when the slug changes (contentSlug is then brought up to date).
+  contentId   String?
   createdAt   DateTime             @default(now())
   user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, contentType, contentSlug])
   @@index([userId])
   @@index([contentType, contentSlug])
+  @@index([contentId])
+}
+
+// --- api lane (migration 0090): links that survive change --------------------
+/// An old slug of an item, and the item it now points to. Written by a database
+/// trigger whenever a PublishedContent slug changes ("renamed"), and by the
+/// duplicate-merge paths ("merged", pointing at the row kept). Every detail page
+/// and API lookup follows it (src/lib/data/slug-aliases.ts).
+model ContentSlugAlias {
+  id          String               @id @default(cuid())
+  contentType ChecklistContentType
+  slug        String
+  contentId   String
+  /// renamed | merged
+  reason      String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([contentType, slug])
+  @@index([contentId])
 }
 
 model MediaAsset {

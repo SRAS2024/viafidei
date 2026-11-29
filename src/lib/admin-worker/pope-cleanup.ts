@@ -27,6 +27,8 @@
 
 import type { PrismaClient, Prisma } from "@prisma/client";
 
+import { recordMergedInto } from "@/lib/data/slug-aliases";
+
 import { writeAdminWorkerLog } from "./logs";
 import { NOT_ROMAN_PONTIFFS, normalizeName } from "./structured/ingestors";
 import { wikidataEntityUrl } from "./structured/wikidata";
@@ -138,12 +140,15 @@ function bestFirst(a: PopeRow, b: PopeRow): number {
 }
 
 /** Keep the best row of each group; return the rest. */
-function collapse(groups: Iterable<PopeRow[]>, losers: PopeRow[]): PopeRow[] {
+/** A duplicate pope row and the row kept in its place. */
+type PopeLoser = PopeRow & { keptId: string };
+
+function collapse(groups: Iterable<PopeRow[]>, losers: PopeLoser[]): PopeRow[] {
   const kept: PopeRow[] = [];
   for (const group of groups) {
     const ranked = [...group].sort(bestFirst);
     kept.push(ranked[0]);
-    losers.push(...ranked.slice(1));
+    losers.push(...ranked.slice(1).map((r) => ({ ...r, keptId: ranked[0].id })));
   }
   return kept;
 }
@@ -159,7 +164,8 @@ function collapse(groups: Iterable<PopeRow[]>, losers: PopeRow[]): PopeRow[] {
  * name are one pope unless both carry regnal numbers and the numbers differ
  * ("Pope Leo I" and "Pope Saint Leo the Great", 440–461). Adrian V and
  * Innocent V both reigned in 1276 alone and stay apart by name. Each group
- * keeps its best record (`bestFirst`); the rest are unpublished. Idempotent +
+ * keeps its best record (`bestFirst`); the rest are unpublished, and their
+ * slugs and favorites lead to the record kept (recordMergedInto). Idempotent +
  * fail-open.
  */
 export async function pruneDuplicatePopeRecords(prisma: PrismaClient): Promise<PopeCleanupResult> {
@@ -180,7 +186,7 @@ export async function pruneDuplicatePopeRecords(prisma: PrismaClient): Promise<P
 
   if (rows.length === 0) return { pruned: 0, titles: [] };
 
-  const losers: PopeRow[] = [];
+  const losers: PopeLoser[] = [];
 
   const byName = new Map<string, PopeRow[]>();
   for (const r of rows) {
@@ -220,6 +226,14 @@ export async function pruneDuplicatePopeRecords(prisma: PrismaClient): Promise<P
       data: { isPublished: false, unpublishedAt: new Date() },
     })
     .catch(() => undefined);
+  // Each duplicate's old address and its members' favorites lead to the pope kept (a
+  // duplicate of one that itself lost in the reign pass is followed on from there).
+  for (const loser of losers) {
+    await recordMergedInto(
+      { contentType: "POPE", fromId: loser.id, fromSlug: loser.slug, toId: loser.keptId },
+      prisma,
+    ).catch(() => undefined);
+  }
 
   await writeAdminWorkerLog(prisma, {
     category: "PUBLISHING",

@@ -19,6 +19,8 @@ const patchSchema = z.object({
   theme: z.string().max(40).nullable().optional(),
   audioVoice: z.enum(["female", "male"]).nullable().optional(),
   audioRate: z.number().refine(isRate).nullable().optional(),
+  // A prayer language chip (la, el, …) or "vernacular"; saved so it follows the member.
+  prayerLanguage: z.string().max(20).nullable().optional(),
 });
 
 export async function GET() {

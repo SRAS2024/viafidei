@@ -1,0 +1,81 @@
+import { type NextRequest } from "next/server";
+import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
+import { z } from "zod";
+
+import { getSession } from "@/lib/auth";
+import { changePassword } from "@/lib/auth/account";
+import { passwordSchema, PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
+import { recordUserSignIn } from "@/lib/auth/session";
+import { createWebSession, userForSession } from "@/lib/auth/web-session";
+import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { prisma } from "@/lib/db/client";
+import { logger } from "@/lib/observability";
+import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { getClientIpOrNull } from "@/lib/security/request";
+
+export const runtime = "nodejs";
+
+const schema = z
+  .object({
+    currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    newPassword: passwordSchema,
+    newPasswordConfirm: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  })
+  .refine((v) => v.newPassword === v.newPasswordConfirm, {
+    path: ["newPasswordConfirm"],
+    message: "mismatch",
+  });
+
+/**
+ * POST /api/account/password — a signed-in member changes their password (the form on
+ * Settings). Every other sign-in ends (browsers and apps); this browser is signed in
+ * again on a fresh session, so the member stays where they are. The Origin check is the
+ * middleware's (member writes).
+ */
+export async function POST(req: NextRequest) {
+  const session = await getSession();
+  const user = await userForSession(session);
+  if (!user) return jsonError("unauthorized");
+  const ip = getClientIpOrNull(req);
+  const limit = await rateLimit(`account-security:${user.id}`, RATE_POLICIES.accountSecurity, {
+    ipAddress: ip,
+    userId: user.id,
+  });
+  if (!limit.ok) return jsonError("rate_limited");
+
+  const body = await readJsonBody(req);
+  if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");
+  const parsed = schema.safeParse(body.data);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const reason =
+      issue?.message === "mismatch"
+        ? "mismatch"
+        : issue?.path[0] === "newPassword"
+          ? "weak"
+          : "invalid";
+    return jsonError("invalid", { message: reason });
+  }
+  const outcome = await changePassword({
+    userId: user.id,
+    currentPassword: parsed.data.currentPassword,
+    newPassword: parsed.data.newPassword,
+  });
+  if (!outcome.ok) return jsonError("unauthorized", { message: "wrong_password" });
+
+  const fresh = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { credentialVersion: true },
+  });
+  recordUserSignIn(
+    session,
+    { ...user, credentialVersion: fresh?.credentialVersion ?? null },
+    await createWebSession(user.id, {
+      userAgent: req.headers.get("user-agent"),
+      deviceCredential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
+    }),
+  );
+  await session.save();
+  logger.info("account.password_changed", { userId: user.id });
+  return jsonOk({ changed: true });
+}

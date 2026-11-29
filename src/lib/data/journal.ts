@@ -68,18 +68,26 @@ export function countJournalEntries(userId: string) {
   return prisma.journalEntry.count({ where: { userId } });
 }
 
-export function createJournalEntry(input: {
+export async function createJournalEntry(input: {
   userId: string;
   title: string;
   body: string;
   goalId?: string | null;
 }) {
+  // An entry is attached only to one of its author's own goals (discovery S8: any goal id
+  // was stored, so text could appear on another member's completed-goals page).
+  const ownGoal = input.goalId
+    ? await prisma.goal.findFirst({
+        where: { id: input.goalId, userId: input.userId },
+        select: { id: true },
+      })
+    : null;
   return prisma.journalEntry.create({
     data: {
       userId: input.userId,
       title: input.title,
       body: input.body,
-      goalId: input.goalId ?? null,
+      goalId: ownGoal?.id ?? null,
     },
   });
 }

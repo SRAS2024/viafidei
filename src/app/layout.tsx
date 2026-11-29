@@ -11,6 +11,9 @@ import { PrayerLanguageProvider } from "@/components/ui/PrayerLanguageChips";
 import { ShareLabelsProvider } from "@/components/ui/ShareButton";
 import { PrayAlongLabelsProvider } from "@/components/pray-along/PrayAlongButton";
 import { appConfig } from "@/lib/config";
+import { requireUser } from "@/lib/auth/user";
+import { prisma } from "@/lib/db/client";
+import { PRAYER_LANGUAGE_CHOICES } from "@/lib/content-shared/prayer-language-choices";
 import { getLocale, getTranslator } from "@/lib/i18n/server";
 import { getThemeCookieValue } from "@/lib/i18n/theme-cookie";
 
@@ -70,17 +73,33 @@ export const metadata: Metadata = {
 // `data-theme`, so it is exact whether the theme came from the system or an
 // in-app toggle. `#fbf8f1` / `#2e2e2e` are the light / dark `--paper` values.
 /** The prayer languages a chip can offer, each named in the reader's language. */
-const PRAYER_LANGUAGE_CODES = ["en", "la", "el", "es", "it", "fr", "pt", "de", "pl"] as const;
+const PRAYER_LANGUAGE_CODES = PRAYER_LANGUAGE_CHOICES;
 
 export async function generateViewport(): Promise<Viewport> {
   const theme = await getThemeCookieValue();
   return { themeColor: theme === "dark" ? "#2e2e2e" : "#fbf8f1" };
 }
 
+/** A signed-in member's saved prayer language, so their Latin or Greek follows them. */
+async function memberPrayerLanguage(): Promise<{ member: boolean; saved: string | null }> {
+  try {
+    const user = await requireUser();
+    if (!user) return { member: false, saved: null };
+    const profile = await prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { prayerLanguage: true },
+    });
+    return { member: true, saved: profile?.prayerLanguage ?? null };
+  } catch {
+    return { member: false, saved: null };
+  }
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const { t } = await getTranslator();
   const theme = await getThemeCookieValue();
+  const prayerLanguage = await memberPrayerLanguage();
   // Admin pages have their own visual chrome (the admin login form's
   // brand header, the AdminSection layout). Showing the public site
   // navigation above them would imply the operator can still reach
@@ -129,6 +148,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   ),
                   groupLabel: t("prayerLanguage.group"),
                   groupFor: t("prayerLanguage.groupFor"),
+                  member: prayerLanguage.member,
+                  saved: prayerLanguage.saved,
                 }}
               >
                 <PrayAlongLabelsProvider

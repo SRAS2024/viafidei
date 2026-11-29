@@ -1,0 +1,1035 @@
+# Via Fidei API v1 (contract for the iOS and Android apps)
+
+Status: **contract v1.0, 2026-11-28.** Part 1 (read API, pray-along, offline) and part 2 (§7:
+accounts, sessions, favorites, settings) are implemented on branch `claude/vf-api-2026-11-28`.
+Anything not written here is not promised.
+
+The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON routes
+(`/api/prayers`, `/api/readings`, …) are internal to the website and may change without notice.
+
+---
+
+## 1. Rules that apply to every endpoint
+
+### 1.1 Transport
+
+- HTTPS only, JSON (`application/json; charset=utf-8`), UTF-8, dates as ISO 8601
+  (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
+- All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
+  (`Content-Type: application/json`, at most 16 KB); anything else is a 400.
+- The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
+  A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
+  public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
+  `Authorization`.
+- Unknown query parameters are ignored. A parameter with an invalid value is a 400 (§1.5),
+  except `page` / `pageSize`, which are clamped.
+- Send `User-Agent: ViaFidei/<version> (<ios|android>; <os version>)` and
+  `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>` (used only for diagnostics
+  and per-client rate-limit tuning).
+
+### 1.2 Language
+
+- `lang` query parameter: one of `en es fr it de pt pl la tl vi ko zh` (the 12 site
+  languages). Without it, `Accept-Language` is negotiated; without that, `en`.
+- Every response carries `Content-Language` and `Vary: Accept-Language`.
+- Content is stored in English (prayers' Latin and Greek are stored as received texts).
+  For es fr it de pt pl tl vi zh the server returns the machine translation where it has one
+  and English where it does not yet; Korean has no machine-translation model and gets
+  English; Latin readers get the received Latin where a prayer has it and English otherwise.
+  **The API always says which is which** (§3.3); an app must show the flag, never hide it.
+- Parish names are never translated; names in a script the reader does not read come
+  transliterated with the original beside them (`titleOriginal`).
+- Person names (saints, popes, doctors) are never machine-translated.
+
+### 1.3 Identity, URLs, share links
+
+- Every item has a stable `id` (opaque string, today a cuid; never parse it), a `type`
+  (§2) and a `slug`. `id` survives title changes; `slug` is the public URL key and is also
+  stable. Store `id` for favorites and offline copies, and keep `type`+`slug` beside it.
+- `url` is the canonical public page (`https://etviafidei.com/prayers/hail-mary`); use it
+  for Share. Universal links / App Links on that host open the app at the same item.
+- `GET /api/v1/items/by-id/{id}` resolves an id; `GET /api/v1/items/{type}/{slug}` a slug.
+- **Old slugs keep working.** When an item's slug changes (renamed, or a duplicate merged
+  into the row kept), the old slug is remembered. Asking for it answers
+  `308 Permanent Redirect` to the same endpoint with the current slug (`Location` is a
+  same-origin path, query kept) and the body `{ "moved": { "id", "type", "slug" } }`; an
+  app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410,
+  by slug and by id alike (`/items/by-id/{id}` of a duplicate answers 308 to
+  `/items/by-id/{keptId}`): an app replaces the stored `id`, `type` and `slug` with `moved`'s.
+- **Stable links:** `https://etviafidei.com/i/{id}` answers 308 to the item's current page,
+  however its slug changes; use it in notifications and anywhere only the id is known.
+- **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
+  claims every detail route (`/prayers/*`, `/saints/*`, `/our-lady/*`, `/devotions/*`,
+  `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
+  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
+  `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill).
+  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
+  SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
+  empty list until that is set. Both are JSON, served directly (no redirect, no cookie).
+- The website's detail pages answer a real `404` for a missing item and `308` for an old
+  slug, so link checkers and the apps' share sheets can rely on the status.
+
+### 1.4 Caching and conditional requests
+
+- Every 200 carries a strong `ETag`. Send it back as `If-None-Match`; an unchanged
+  resource answers `304 Not Modified` with no body (it still counts against the rate limit).
+- `Cache-Control` per endpoint:
+
+| Endpoint group                                  | Cache-Control                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| catalog, section lists, history, items, bundles | `public, max-age=60, s-maxage=300, stale-while-revalidate=600`   |
+| search                                          | `public, max-age=30, s-maxage=60, stale-while-revalidate=300`    |
+| today, readings                                 | `public, max-age=300, s-maxage=600, stale-while-revalidate=3600` |
+| parishes near                                   | `private, max-age=60` (coordinates are personal)                 |
+| changes                                         | `no-cache` (always revalidate; ETag still applies)               |
+| pray-along playlist                             | `private, no-store`                                              |
+| clip audio with matching `?v=`                  | `public, max-age=31536000, immutable`                            |
+| everything signed in (part 2)                   | `private, no-store`                                              |
+
+### 1.5 Errors
+
+Every error has the same body and a real HTTP status (the website's "soft 404" never
+applies to the API):
+
+```json
+{ "error": { "code": "not_found", "message": "No published prayer has this slug." } }
+```
+
+| Status | `code`            | When                                                                                                        |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                              |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                          |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer` |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                              |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                           |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                               |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies                             |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                            |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                   |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                              |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                              |
+
+`message` is English and for logs only. Apps show their own localized words for each `code`.
+
+### 1.6 Rate limits
+
+Fixed windows, keyed per client IP for anonymous calls and per account once signed in (a
+valid bearer token; a signed-in call is never keyed by IP, so many members behind one
+carrier NAT do not share a budget). The limits are the same either way. Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
+`X-RateLimit-Reset` (epoch seconds); a 429 also carries `Retry-After`.
+
+| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
+| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, `/me/favorites` (GET), refresh, logout |
+| `apiSearch`            | 60 / min                        | IP, or account   | search                                                                                                                                                                   |
+| `apiNear`              | 30 / min                        | IP, or account   | parishes near                                                                                                                                                            |
+| `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
+| `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
+| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
+| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
+| `appRegistrationToken` | 30 / hour                       | IP               | `POST /auth/registration-token`                                                                                                                                          |
+| `register`             | 5 / hour                        | IP               | `POST /auth/register`                                                                                                                                                    |
+| sign-up daily caps     | 5 / day per IP, 50 / day site   | IP; the apps     | `POST /auth/register` (the apps' own; 15 and 500 once attestation is verified)                                                                                           |
+| `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
+| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
+| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
+| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
+
+Back off on 429 by `Retry-After`; never retry a 4xx other than 429 unchanged.
+
+### 1.7 Pagination
+
+`page` (1-based, default 1) and `pageSize` (default 30, max 100; history default 60). Lists
+answer:
+
+```json
+"page": { "number": 2, "size": 30, "total": 1028, "count": 35 }
+```
+
+`count` is the number of pages. Order and filters are exactly the website's. Unlike the
+website, a page past the end answers an empty `items` array (so infinite scroll stops)
+rather than repeating the last page.
+
+---
+
+## 2. Types and sections
+
+### 2.1 Item types (`type`)
+
+| `type`               | Web page                        | Notes                                            |
+| -------------------- | ------------------------------- | ------------------------------------------------ |
+| `prayer`             | `/prayers/{slug}`               | litanies are prayers with `prayerType: "litany"` |
+| `saint`              | `/saints/{slug}`                |                                                  |
+| `marian-title`       | `/our-lady/{slug}`              |                                                  |
+| `apparition`         | `/our-lady/{slug}`              |                                                  |
+| `pope`               | `/popes/{slug}`                 |                                                  |
+| `doctor`             | `/doctors/{slug}`               |                                                  |
+| `novena`             | `/novenas/{slug}`               |                                                  |
+| `devotion`           | `/devotions/{slug}`             |                                                  |
+| `guide`              | `/guides/{slug}`                | Rosary and chaplet guides included               |
+| `sacrament`          | `/sacraments/{slug}`            |                                                  |
+| `spiritual-practice` | `/spiritual-life/{slug}`        |                                                  |
+| `church-document`    | `/liturgy-history/{slug}`       |                                                  |
+| `liturgical`         | `/liturgy-history/{slug}`       |                                                  |
+| `rite`               | `/rites/{slug}`                 |                                                  |
+| `parish`             | `/parishes/{slug}`              | always through the parish presenter (§6)         |
+| `history-event`      | `/history#history-event-{slug}` | not a page of its own; listed by §4.3            |
+
+### 2.2 Sections (`section`)
+
+What the website's navigation offers, in its order: `prayers`, `litanies`, `saints`,
+`our-lady`, `doctors`, `popes`, `sacraments`, `parishes`, `spiritual-life`, `guides`,
+`liturgy`, `rites`, `history`, `church-documents`, `devotions`, `novenas`.
+
+---
+
+## 3. Shared shapes
+
+### 3.1 Item summary (every list and search row)
+
+```jsonc
+{
+  "id": "cmabc123…",
+  "type": "prayer",
+  "slug": "hail-mary",
+  "title": "Hail Mary", // in the reader's language where translated
+  "subtitle": "Marian prayer", // may be "" ; never a label like "Title:"
+  "excerpt": "…", // optional: the summary the website's card shows (guides, devotions, novenas, …)
+  "meta": ["Marian"], // optional: the card's short facts, in the website's words
+  "url": "https://etviafidei.com/prayers/hail-mary",
+  "translated": false, // true when the title or excerpt is a machine translation
+}
+```
+
+Search rows add `typeLabel` ("Guide", "Litany", …) and `tier` (§4.5). Parish rows are the
+parish summary of §6.1 instead.
+
+### 3.2 Item detail envelope
+
+```jsonc
+{
+  "id": "…",
+  "type": "saint",
+  "slug": "saint-agnes-of-rome",
+  "title": "Saint Agnes of Rome",
+  "subtitle": "Virgin and Martyr",
+  "version": 7, // increments on edits through the editorial pipeline; the ETag is what tells a change
+  "updatedAt": "2026-11-20T10:01:02.000Z",
+  "url": "https://etviafidei.com/saints/saint-agnes-of-rome",
+  "share": { "url": "…", "title": "Saint Agnes of Rome" },
+  "language": {
+    "requested": "es", // the language asked for
+    "shown": "es", // "es" once any of the text is translated, else "en"
+    "machineTranslated": true, // some text is a machine translation
+    "pending": 3, // units still waiting for the translator (shown in English meanwhile)
+  },
+  "body": {
+    /* type-specific, §5 */
+  },
+  "related": [
+    {
+      "id": "…",
+      "type": "apparition",
+      "slug": "lourdes",
+      "title": "Lourdes",
+      "url": "…",
+      "relation": "apparition",
+    },
+  ],
+  "prayAlong": { "kind": "prayer", "slug": "hail-mary" }, // null when the item has no audio
+  "credit": null, // or the licence credit below
+  "canonical": { "slug": "…" }, // only on a saint published twice: the record the lists show
+}
+```
+
+`credit`, when present, must be shown at the foot of the item: it is the licence's own
+condition.
+
+```jsonc
+{
+  "source": "wikipedia", // or "catholic-encyclopedia-1913" | "roman-martyrology-1916" (Church documents, parishes)
+  "text": "Text from Wikipedia (Agnes of Rome), CC BY-SA 4.0",
+  "work": "Wikipedia",
+  "title": "Agnes of Rome",
+  "url": "https://en.wikipedia.org/wiki/Agnes_of_Rome",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+}
+```
+
+Never returned, anywhere: `_meta`, provenance, citations, verification state, checksums,
+authority levels, derived columns, cross-reference slug lists (they come resolved, as
+`related` links or embedded prayers), novena day meditations and intention prompts, a
+devotion's indulgence source.
+
+### 3.3 Prayer text (`PrayerText`) and language variants
+
+A prayer anywhere in the API (its own page, a guide's prayers, a novena's, a devotion's)
+has one shape:
+
+```jsonc
+{
+  "slug": "hail-mary",
+  "title": "Hail Mary",
+  "titleTranslated": false,
+  "url": "https://etviafidei.com/prayers/hail-mary",
+  "shown": "en", // code of the variant to show first (a Latin reader: "la" where received Latin exists)
+  "variants": [
+    {
+      "code": "en", // en, la, el, or the reader's language when the vernacular is translated
+      "label": "English",
+      "lang": "en", // BCP-47 tag the text is written in: set accessibilityLanguage / xml:lang to it
+      "status": "received", // "received": the stored text in this language (curated English, received Latin/Greek)
+      // "machine":  a machine translation (vernacular MT, or a machine Latin/Greek fill)
+      "preserve": false, // true for Latin/Greek: never auto-translate
+      "text": "Hail Mary, full of grace, …",
+      "stanzas": [
+        {
+          "lines": [
+            { "kind": "spoken", "runs": [{ "text": "Hail Mary, full of grace,", "role": "text" }] },
+          ],
+        },
+      ],
+    },
+    {
+      "code": "la",
+      "label": "Latin",
+      "lang": "la",
+      "status": "received",
+      "preserve": true,
+      "text": "Ave Maria, …",
+      "stanzas": [],
+    },
+  ],
+}
+```
+
+- `stanzas` is the server's typed parse of `text` (line `kind`: `spoken | versicle | response |
+rubric | note | heading`; run `role`: `text | response | rubric | note | symbol | separator`;
+  optional `marker` such as "V." / "R." with `markerHangs`, `continuation`, `prose`). Render it;
+  fall back to `text`.
+- Rubrics and notes are instructions, not words to say; style them so and let VoiceOver /
+  TalkBack read them as such.
+- `status: "machine"` must be visible to the reader (for example "Machine translation") and
+  announced with the text.
+
+### 3.4 Text blocks, mentions and embedded prayers
+
+Reading text arrives as `Block[]`:
+
+```jsonc
+[
+  {
+    "kind": "text",
+    "text": "Make the Sign of the Cross.",
+    "mentions": [{ "slug": "sign-of-the-cross", "start": 9, "end": 26 }],
+  },
+  {
+    "kind": "spoken",
+    "lines": ["You expired, Jesus, but the source of life gushed forth for souls…"],
+  },
+]
+```
+
+`text` blocks are instructions; `spoken` blocks are words the reader says (set them as
+prayer). `mentions` are UTF-16 offsets of a prayer named in the text: make that range a
+button that opens the prayer in place (from the item's `prayers`), as the website does.
+
+Guides, novenas, devotions, spiritual practices and Marian titles carry `prayers:
+PrayerText[]` (resolved server-side: the listed prayers plus the building-block prayers the
+text names, in the order they are prayed), `prayersOrdered` (true when that is the order of
+praying) and `prayersHeading` ("Prayers of this guide"). Each prayer is an accordion.
+
+---
+
+## 4. Read endpoints (part 1)
+
+### 4.1 `GET /api/v1/catalog`
+
+The sections, their filters and counts, as the website shows them.
+
+```jsonc
+{
+  "sections": [
+    {
+      "key": "prayers",
+      "title": "Prayers", // in the reader's language
+      "url": "https://etviafidei.com/prayers",
+      "types": ["prayer"],
+      "count": 1028,
+      "searchable": true,
+      "defaultFilter": null,
+      "filters": [{ "key": "marian", "label": "Marian", "count": 103 }],
+    },
+    {
+      "key": "our-lady",
+      "types": ["marian-title", "apparition"],
+      "defaultFilter": "titles",
+      "filters": [
+        { "key": "titles", "label": "Marian Titles", "count": 61 },
+        { "key": "apparitions", "label": "Apparitions", "count": 52 },
+        { "key": "all", "label": "All", "count": 113 },
+      ],
+    },
+    {
+      "key": "history",
+      "types": ["history-event", "church-document"],
+      "filters": [{ "key": "councils", "label": "Councils", "count": 69 }],
+    },
+  ],
+}
+```
+
+Filters with no items are left out, as the website's chips are. Filter labels are the
+website's chip words; today those are English everywhere except Our Lady's (the apps lane
+localizes them from their `key` until the dictionaries carry them).
+
+### 4.2 `GET /api/v1/sections/{section}/items`
+
+Query: `filter`, `q` (trimmed to 100 characters and 8 words), `page`, `pageSize`.
+
+- Same order as the website (the owner's display orders for prayers, saints, popes, Marian
+  titles and apparitions; liturgy by season; sacraments in the Catechism's order; others by
+  title), the same filter keys as the catalog, and the same search: exact title first, then
+  title starts with the phrase, then phrase at a word start, all words in the title, card
+  facts, then prose. Saints and parishes are paged and searched in SQL as on the website.
+- `our-lady`: default filter `titles`; a search without a filter looks through both
+  (`all`). Under `all` titles come first, then apparitions; each row has its `type`.
+- `parishes`: `filter` = `parish | cathedral | basilica | shrine | chapel`; rows are §6.1.
+- `history`: answers the timeline rows of §4.3 (filter = theme).
+- An unknown section is 404.
+
+```jsonc
+{
+  "section": "prayers",
+  "filter": null,
+  "q": "",
+  "items": [
+    /* §3.1 */
+  ],
+  "page": { "number": 1, "size": 30, "total": 1028, "count": 35 },
+}
+```
+
+### 4.3 `GET /api/v1/history/events`
+
+Query: `theme` (`all beginnings councils doctrine saints schisms marian modern`), `era`,
+`q`, `order` (`oldest|newest`), `year` (jump: the page holding that year's event), `page`,
+`pageSize` (default 60). The 1,427-event spine merged with the published Church documents,
+as /history shows it. History is not machine-translated: every row says `"lang": "en"`.
+
+```jsonc
+{
+  "theme": "councils",
+  "era": null,
+  "items": [
+    {
+      "slug": "council-of-nicaea",
+      "type": "history-event",
+      "title": "First Council of Nicaea",
+      "year": 325,
+      "dateLabel": "325",
+      "precision": "year", // day | year | circa
+      "era": "councils-empire",
+      "eraLabel": "…",
+      "kind": "council",
+      "kindLabel": "Council",
+      "tags": [],
+      "location": "Nicaea",
+      "context": "…",
+      "significance": "…",
+      "excerpt": null,
+      "document": { "url": "https://etviafidei.com/liturgy-history/…" }, // or null
+      "fullTextUrl": null,
+      "links": [{ "label": "…", "url": "https://etviafidei.com/popes/…", "external": false }],
+      "url": "https://etviafidei.com/history?event=council-of-nicaea#history-event-council-of-nicaea",
+      "lang": "en",
+    },
+  ],
+  "page": { "number": 1, "size": 60, "total": 69, "count": 2 },
+  "eraCounts": { "apostolic": 31 },
+  "themeCounts": { "all": 1528, "councils": 69 },
+  "eras": [{ "key": "apostolic", "label": "…", "from": 33, "to": 100, "count": 120 }],
+}
+```
+
+### 4.4 `GET /api/v1/items/{type}/{slug}` and `GET /api/v1/items/by-id/{id}`
+
+The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
+slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
+item that was published and withdrawn. Query: `lang`, `weekday` (0 = Sunday … 6; the
+reader's weekday, which picks today's Rosary mysteries; default the server's UTC weekday).
+
+### 4.5 `GET /api/v1/search`
+
+Query: `q` (required), `types` (comma list of §2.1 types; default all), `page`, `pageSize`.
+One ranked list across every type, **parishes included and ranked like everything else**:
+`tier` 0 is an exact title (ignoring case and a leading "Saint" / "St."), 1 a title that
+starts with the query, 2 a title holding the query's words as whole words, 3 any other
+match. Within a tier: full-text relevance, then title.
+
+```jsonc
+{
+  "q": "rosary",
+  "items": [{ /* §3.1 or §6.1 */ "typeLabel": "Guide", "tier": 2 }],
+  "page": {
+    /* §1.7 */
+  },
+  "indexed": true,
+}
+```
+
+### 4.6 `GET /api/v1/today`
+
+Query: `date` (civil date; default today in `tz`), `tz` (IANA zone, default
+`America/New_York`), `church` (default `roman`), `country` (ISO 3166-1 alpha-2), `diocese`
+(slug), `lang`.
+
+```jsonc
+{
+  "date": "2026-11-28",
+  "calendar": {
+    "church": "roman",
+    "country": "US",
+    "diocese": null,
+    "dioceseApplied": false,
+    "available": true,
+    "id": "roman-us", // the calendar actually used
+    "name": "Roman Calendar for the United States", // in the reader's language
+    "note": null,
+    "message": null,
+  },
+  "day": {
+    "date": "2026-11-28",
+    "season": "ordinary",
+    "seasonLabel": "Ordinary Time",
+    "celebration": "Saturday of the 34th Week in Ordinary Time",
+    "rank": "WEEKDAY",
+    "rankLabel": "Weekday",
+    "color": "green",
+    "colorOptions": ["green"],
+    "colorLabel": "Green",
+    "sundayCycle": "A",
+    "weekdayCycle": "II",
+    "weekOfSeason": 34,
+    "isSunday": false,
+    "holyDayOfObligation": false,
+    "obligationLabel": null,
+    "lang": "en", // the calendar's labels are English today
+  },
+  "readings": {
+    /* §4.7 readings */
+  },
+  "saints": [
+    /* §3.1 saint summaries for the feast, foundational figures first */
+  ],
+  "prayerOfTheDay": {
+    /* §3.1 prayer summary */
+  },
+}
+```
+
+**Calendars other than the Roman.** Until the calendars lane extends the engine, only
+`church=roman` is computed: with `country` absent or `US`, the Roman Calendar for the
+United States; with another country, the General Roman Calendar, said so in
+`calendar.note` ("This is the General Roman Calendar; the proper celebrations of this
+country are not yet included."). Every other Church answers 200 with:
+
+```jsonc
+{
+  "date": "…",
+  "calendar": {
+    "church": "byzantine",
+    "available": false,
+    "id": null,
+    "name": null,
+    "message": "The calendar of this Church is not yet available in Via Fidei.",
+  },
+  "day": null,
+  "readings": null,
+  "saints": [], // the saints of the day are kept by Roman feast dates, so none are given
+  "prayerOfTheDay": {
+    /* the site's own rotation, the same for everyone */
+  },
+}
+```
+
+Roman data is never returned under another Church's name. `diocese` is accepted and echoed
+and changes nothing yet (`dioceseApplied: false`). `church` accepts `roman byzantine maronite
+chaldean coptic syro-malabar syro-malankara armenian ethiopic eritrean melkite ukrainian
+ruthenian romanian greek italo-albanian hungarian slovak bulgarian croatian-serbian
+macedonian albanian belarusian russian syriac`; anything else is 400, as is a date outside
+1970-01-01…2099-12-31 or an unknown time zone. `calendar.message` and `calendar.note` are in
+the reader's language (all 12).
+
+### 4.7 `GET /api/v1/readings`
+
+Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`), `ascension`
+(`thursday`), `church`, `country`, `diocese` (as §4.6).
+
+```jsonc
+{
+  "date": "2026-11-28",
+  "calendar": { /* as §4.6 */ },
+  "readings": {
+    // null when the calendar is not available
+    "date": "2026-11-28",
+    "title": "Saturday of the 34th Week in Ordinary Time",
+    "dateLine": "Saturday, November 28, 2026",
+    "massNote": null,
+    "lectionaryNumber": "508",
+    "lectionaryLabel": "…",
+    "sections": [{ "kind": "first", "label": "Reading 1", "citation": "Rv 22:1-7", "body": "…" | null, "overlaid": false }],
+    "masses": [{ "variant": "vigil", "label": "…", "isActive": false, "url": "https://etviafidei.com/liturgy/readings?…" }],
+    "formularies": [],
+    "isVigil": false,
+    "hasText": true,
+    "url": "https://etviafidei.com/liturgy/readings?date=2026-11-28",
+    "eveningUrl": null,
+    "sourceUrl": "…",
+    "sourceName": "…",
+    "attribution": { /* the Lectionary / Douay-Rheims note the page shows */ },
+    "language": { "shown": "en" },
+  },
+}
+```
+
+Readings are English (Douay-Rheims text where it is verified, the citation alone otherwise).
+
+### 4.8 Parishes
+
+- `GET /api/v1/parishes?q=&filter=&page=&pageSize=`: the directory searched by name, town,
+  region or postal code, in the website's order. Rows are §6.1.
+- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=`: `lat` −90…90, `lon` −180…180,
+  `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25). Widens like the website (asked →
+  240 km → 800 km → nearest anywhere) and says so:
+  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 3, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
+  (`radiusKm: null` = anywhere). Rate-limited `apiNear`, `private` cache, never logged with
+  an identity.
+- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
+
+### 4.9 `GET /api/v1/changes`
+
+Query: `since` (an ISO instant, or the `next` cursor of the previous call; omitted = from the
+beginning), `types` (comma list), `limit` (1–1000, default 500).
+
+```jsonc
+{
+  "changes": [
+    {
+      "id": "…",
+      "type": "prayer",
+      "slug": "hail-mary",
+      "version": 4,
+      "status": "published",
+      "updatedAt": "…",
+    },
+    {
+      "id": "…",
+      "type": "saint",
+      "slug": "…",
+      "version": 2,
+      "status": "withdrawn",
+      "updatedAt": "…",
+    },
+    {
+      "id": "…",
+      "type": "parish",
+      "slug": "…",
+      "version": 3,
+      "status": "moved", // a duplicate merged into another item
+      "movedTo": { "id": "…", "type": "parish", "slug": "…" },
+      "updatedAt": "…",
+    },
+  ],
+  "next": "2026-11-28T10:00:00.000Z~cmabc…", // pass as since=
+  "hasMore": false,
+  "until": "2026-11-28T10:00:00.000Z",
+}
+```
+
+Ordered by `updatedAt` then `id`, so paging never skips or repeats a row. Parishes are
+included only when `types` names `parish` (there are 270,000).
+
+- The feed lists rows whose record changed. `withdrawn` means delete the copy (and show a
+  favorite of it as no longer available); `moved` means the item was merged into
+  `movedTo`: move the favorite and the offline copy there (fetch it by its id).
+- A listed row (or a different `version` or `updatedAt` than the copy's) means re-fetch it.
+  The reverse does not hold: a copy can go stale without its row being listed, when a
+  translation arrives or when the server changes how a page is built. So the copy's `ETag`
+  is the truth: keep it, and revalidate with `If-None-Match` (a 304 costs nothing) when the
+  app starts after an update, at least once a week, and, for a copy whose
+  `language.pending` is above 0, whenever it is opened online until it reaches 0.
+
+### 4.10 `GET /api/v1/items/{type}/{slug}/offline`
+
+Everything an item needs offline. Query: `lang`, `voice` (`female|male`, default female),
+`rate` (`1|1.25|1.5`, default 1), `chosen` (`la|el`), `set` (`joyful|sorrowful|glorious|luminous`,
+for a Rosary guide; default all four), `weekday`.
+
+```jsonc
+{
+  "item": {
+    /* §3.2 detail */
+  },
+  "prayers": [
+    /* every PrayerText the item shows, its own included, each with all its variants */
+  ],
+  "audio": [
+    // one playlist per pray-along target the item offers: a prayer one, a novena one per day,
+    // a Rosary guide one per set, another guide one; playlist null when that target has no audio
+    {
+      "target": { "kind": "novena", "slug": "…", "day": 1 },
+      "playlist": {
+        /* §4.11 */
+      },
+    },
+  ],
+  "clips": [
+    { "url": "https://etviafidei.com/api/pray-along/clip/45b3…?v=mwp81lto", "ready": true },
+  ],
+  "voice": "female",
+  "rate": 1,
+}
+```
+
+- The bundle's `ETag` is its version: re-fetch with `If-None-Match` to learn whether anything
+  inside changed.
+- `clips` is the distinct list of every clip URL. Only `ready: true` clips carry `?v=`:
+  download those (immutable). Re-fetch the bundle later for the rest.
+- `rate` does not change the audio; it is echoed so the app plays at that speed.
+
+### 4.11 `GET /api/v1/pray-along`
+
+Query: `kind` (`prayer|novena|rosary|guide`), `slug` (all but `rosary`), `day` (novena,
+1-based, required for a novena), `set`, `chosen` (`la`, `el`, …), `lang`, `voice`, `rate`.
+Cookies are never read. In part 2 an `Authorization: Bearer` token supplies the member's
+saved voice and speed when the parameters are absent.
+
+```jsonc
+{
+  "title": "El Santo Rosario", // lock-screen title, in the reader's language
+  "album": null, // the novena's name for a novena day; else null
+  "lang": "es",
+  "voice": "female",
+  "rate": 1,
+  "total": 41,
+  "ready": 41,
+  "missing": 0,
+  "items": [
+    { "type": "clip", "url": "https://etviafidei.com/api/pray-along/clip/…?v=…", "ready": true },
+    { "type": "pause", "ms": 3000, "reason": "intention" },
+    { "type": "pause", "ms": 1100 },
+  ],
+}
+```
+
+- Honour every `pause.ms` exactly, the 3,000 ms intention pause in particular (the website
+  rounds it down; apps must not).
+- A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s of
+  waiting) and play what becomes ready; accept a poll only if `items.length` is unchanged.
+- `missing: true` on a clip, or `missing > 0`: this text cannot be prayed aloud. Say so.
+- 404 `not_found`: this item has no audio at all (not "not ready").
+- 429: wait `Retry-After`, then continue; it is not a failure of the audio.
+- Clip audio: `GET /api/pray-along/clip/{key}?v={version}`: AAC-LC in MP4, mono 24 kHz, Range
+  requests, `ETag`, immutable with a matching `v`; 404 `{"status":"pending"}` while not made.
+
+---
+
+## 5. Type bodies (`body` of §3.2)
+
+Every page-like type shares one shape, the website's detail page in order:
+
+```jsonc
+{
+  "eyebrow": "Bishop · Doctor of the Church", // the small line over the title, or null
+  "lede": "…", // the summary under the title when no section repeats it, or null
+  "facts": [
+    {
+      "label": "Feast day",
+      "value": "January 28",
+      "valueLang": "en",
+      "links": [
+        /* optional related items */
+      ],
+    },
+  ],
+  "sections": [
+    {
+      "id": "background",
+      "heading": null,
+      "headingLang": "en",
+      "content": {
+        "kind": "blocks",
+        "blocks": [
+          /* §3.4 */
+        ],
+      },
+    },
+  ],
+}
+```
+
+`content.kind` is one of:
+
+| kind          | shape                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                             |
+| `list`        | `{ items: string[], ordered: boolean }`                                                                  |
+| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                         |
+| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong? }] }`: accordions (novena days)                   |
+| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order) |
+
+Fact labels and headings are in the reader's language where the dictionaries have them
+(`headingLang` says which); fact values are the stored record's words (English today).
+
+| `type`               | Sections (in order) and extra fields                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prayer`             | Not the shared shape: `{ prayerType, isLitany, category, categoryLabel, prayer: PrayerText (each variant also has mentions), namedPrayers: PrayerText[] }`. The page is the title then the prayer; nothing else is shown.                                           |
+| `saint`              | `biography`, `background` (unheaded). Facts: patronage, feast day, born, died. Extra: `name`, `status` (`saint \| blessed \| venerable \| servant-of-god`), `feastDay: { month, day } \| null`, `patronages[]`. No canonization row; no "fuller biography" pointer. |
+| `pope`               | `background`. Facts: pontificate and the rest of the pope's page.                                                                                                                                                                                                   |
+| `doctor`             | `background`. Eyebrow: the role with "Doctor of the Church". `related`: the saint's page.                                                                                                                                                                           |
+| `rite`               | `history`, `background`. Facts: family, region, faithful.                                                                                                                                                                                                           |
+| `sacrament`          | `theologicalOverview`, `institution`, `matterAndForm` (pairs: matter, form), `minister`, `recipient`, `effects`, `preparation`. Eyebrow: the Catechism's group.                                                                                                     |
+| `marian-title`       | `origin`, `theologicalSignificance`, `iconographyNotes` ("Iconography"). Facts include the linked apparition. Extra: `prayers` (unordered).                                                                                                                         |
+| `apparition`         | `background`, `messageHighlights`. Facts: status, place, year, feast, visionaries, "Under the title". Extra: `visionaries[]`, `approvedStatus`.                                                                                                                     |
+| `novena`             | `purpose`, `intentions`, `days` (disclosures, each with `prayAlong: { kind: "novena", slug, day }`), `background`. Facts: begins / ends. Extra: `prayers`. Day meditations and intention prompts are never sent.                                                    |
+| `devotion`           | `howToPractice` / `practiceInstructions` ("How to practice"), `practiceText` ("Prayer", spoken), `background`. Facts: duration. Extra: `prayers`, `guide` (the step-by-step guide link, or null).                                                                   |
+| `guide`              | See §5.1.                                                                                                                                                                                                                                                           |
+| `spiritual-practice` | `instructions` ("How to practice"), `background`. Facts: tradition, duration, when. Extra: `prayers`.                                                                                                                                                               |
+| `church-document`    | `bodyExcerpt` (when readable), `keyThemes`. Facts: date, type, issued by. Extra: `documentType`, `fullTextUrl` (the official text; a button that leaves the app).                                                                                                   |
+| `liturgical`         | `body` (steps when the text is an order of service), `associatedReadings` ("Readings"). Facts: rank, date, season, related saints. Extra: `kind`, `sequenceLead`.                                                                                                   |
+| `parish`             | §6.2.                                                                                                                                                                                                                                                               |
+
+### 5.1 Guides
+
+```jsonc
+{
+  "kind": "rosary",
+  "eyebrow": "Rosary",
+  "lede": "Pray the Rosary step by step.",
+  "stepCount": 7,
+  "durationMinutes": 20,
+  "durationLabel": "About 20 minutes",
+  "sections": [
+    { "id": "guide-intro", "heading": null, "content": { "kind": "blocks" } },
+    { "id": "guide-what-you-need", "heading": "What you need", "content": { "kind": "list" } },
+    { "id": "guide-when", "heading": "When to pray it", "content": { "kind": "blocks" } },
+    { "id": "guide-steps", "heading": "Steps", "content": { "kind": "steps" } },
+    { "id": "guide-tips", "heading": "Tips", "content": { "kind": "list" } },
+  ],
+  "outline": [
+    // the page's structure, for compact "jump to" links near the top
+    { "id": "guide-steps", "title": "Steps" },
+    { "id": "guide-mysteries", "title": "The Mysteries" },
+    { "id": "guide-prayers", "title": "Prayers of this guide" },
+  ],
+  "rosary": {
+    // only for Rosary guides
+    "todaySet": "glorious", // by `weekday`
+    "lang": "en",
+    "sets": [
+      {
+        "key": "joyful",
+        "name": "The Joyful Mysteries",
+        "days": "Monday and Saturday",
+        "mysteries": [
+          {
+            "number": 1,
+            "name": "The Annunciation",
+            "scripture": "Luke 1:26-38",
+            "fruit": "Humility",
+          },
+        ],
+        "prayAlong": { "kind": "guide", "slug": "how-to-pray-the-rosary", "set": "joyful" },
+      },
+    ],
+  },
+  "prayers": [
+    /* PrayerText: "Prayers of this guide", each an accordion, in the order prayed */
+  ],
+  "prayersOrdered": true,
+  "prayersHeading": "Prayers of this guide",
+}
+```
+
+Steps are open, not accordions; a prayer a step names opens in place through `mentions`. A
+Rosary guide's `prayAlong` names today's set; other guides pray their prayers in order.
+
+---
+
+## 6. Parishes (one presenter)
+
+Every parish that leaves the server through the API (list rows, near-me rows, search rows,
+detail, offline; favorites in part 2) passes through ONE presenter, `presentParish`
+(`src/lib/api-v1/present/parish.ts`). A field the parish verification lane withholds
+disappears from every endpoint by changing that one file.
+
+### 6.1 Parish summary
+
+```jsonc
+{
+  "id": "…",
+  "type": "parish",
+  "slug": "…",
+  "title": "Myeongdong Daeseongdang", // transliterated where the script is not the reader's
+  "titleOriginal": "명동대성당", // the name as written, or null
+  "designation": "cathedral",
+  "designationLabel": "Cathedral",
+  "place": "Seoul",
+  "country": "South Korea", // in the reader's language
+  "countryCode": "KR",
+  "url": "https://etviafidei.com/parishes/…",
+  "location": { "lat": 37.5633, "lon": 126.9873 }, // or null
+}
+```
+
+### 6.2 Parish detail (`body`)
+
+```jsonc
+{
+  "name": "Blessed Trinity Catholic Church",
+  "nameOriginal": null,
+  "nameLang": null, // set when the name is in a script with its own language (ko, ja, zh, …)
+  "designation": "parish",
+  "designationLabel": "Parish",
+  "addressLines": ["10472 Beach Boulevard", "Jacksonville, Florida 32246", "United States"],
+  "addressLang": null,
+  "location": { "lat": 30.2869, "lon": -81.5389 },
+  "directions": {
+    "query": "30.2869,-81.5389", // coordinates first, the address when there are none
+    "appleMapsUrl": "https://maps.apple.com/?ll=30.2869,-81.5389&q=…",
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=…",
+  },
+  "attribution": {
+    "text": "Map data © OpenStreetMap contributors",
+    "url": "https://www.openstreetmap.org/copyright",
+  },
+}
+```
+
+The API shows what the website's parish page shows. Phone, website, diocese and Mass /
+confession times are not sent until each is confirmed against an official source (they will
+be added, additively, by the parishes lane). `attribution` is present on every parish that
+came from OpenStreetMap and must be shown.
+
+---
+
+## 7. Accounts, sessions, favorites, settings (part 2)
+
+All under `/api/v1`, JSON bodies. 🔒 = needs `Authorization: Bearer <accessToken>`; without
+a valid one the answer is `401` with `error.reason` `missing_token` or `invalid_token` (then
+refresh once, and sign in again if that fails). Cookies are never read or set here, so these
+endpoints need no CSRF protection; the website's own cookie routes check `Origin` instead.
+
+### 7.1 Tokens and device sessions
+
+- Tokens are opaque random strings (256 bits, never JWTs): access `vfa_…`, refresh `vfr_…`.
+  The server stores only their SHA-256, in one revocable session row per signed-in device.
+- `tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
+  Access tokens last **1 hour**; refresh tokens **60 days**, renewed by every refresh.
+- Every refresh replaces **both** tokens. The refresh token just replaced still works
+  **once** within **60 seconds** of that refresh (an app whose answer was lost on a bad
+  network asks again and gets a fresh pair); the window is not renewed by the retry.
+  Presenting it a second time or after the window ends the device's session (it means two
+  holders of one token) and both must sign in again; so does presenting the pair that a
+  retry replaced. Treat `invalid`, `expired` and `reused` alike: sign out.
+- Store tokens in the Keychain / Android Keystore only. Send the access token on 🔒 calls
+  and, optionally, on public ones (pray-along then uses the member's voice and speed).
+- `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android", installId?: string }`;
+  the name is what the member sees in their device list ("Emma's iPhone"). `installId` is a
+  random id (16–128 of `A–Z a–z 0–9 _ -`) the app makes once per install and keeps in the
+  Keychain / Keystore; send it on every login and register (see below).
+
+### 7.2 Endpoints
+
+| Method + path                           | Body / query                                                                                                                 | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                    |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/registration-token`         | —                                                                                                                            | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                        |
+| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device }` | 201 `{ user, tokens }`; one welcome email with the verification link, in `language`                                    | 400; 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
+| `POST /auth/login`                      | `{ email, password, device }`                                                                                                | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                          |
+| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                           | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                        |
+| `POST /auth/logout` 🔒                  | —                                                                                                                            | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                            |
+| `POST /auth/logout-all` 🔒              | —                                                                                                                            | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                            |
+| `POST /auth/forgot-password`            | `{ email }`                                                                                                                  | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                   |
+| `GET /me` 🔒                            | —                                                                                                                            | `{ user }`                                                                                                             |                                                                                                                                                                                                            |
+| `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                                       | 200 `{ user }`                                                                                                         | 400; 422 `placeholder_name`                                                                                                                                                                                |
+| `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                                           | 204; every other session (apps and browsers) ends, this one stays                                                      | 401 `wrong_password`; 422 `weak_password`; 429                                                                                                                                                             |
+| `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                                        | 204; the account and everything that is the member's erased at once (§7.4)                                             | 401 `wrong_password`; 429                                                                                                                                                                                  |
+| `GET /me/sessions` 🔒                   | —                                                                                                                            | `{ sessions: [{ id, device, platform: "ios"\|"android"\|"web", createdAt, lastUsedAt, current }] }`, most recent first |                                                                                                                                                                                                            |
+| `DELETE /me/sessions/{id}` 🔒           | —                                                                                                                            | 204 (an app or a browser of this member's)                                                                             | 404                                                                                                                                                                                                        |
+| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                               | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                        |
+| `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                            | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                   |
+| `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                            | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                        |
+| `GET /me/settings` 🔒                   | —                                                                                                                            | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                            |
+| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`                                                                   | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                        |
+| `GET /pray-along` with 🔒               | as §4.11                                                                                                                     | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                            |
+
+`user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt }`.
+
+Registration: ask for a registration token when the sign-up screen opens and send it back
+with the form. It is refused sooner than 3 seconds after it was issued (`notBefore`; ask
+again or wait), after 30 minutes, or a second time. `attestation` is where the app sends
+App Attest (iOS: `keyId` + attestation object as `token`) or Play Integrity (Android:
+`token`) bound to `challenge`; it is accepted unverified until the server-side check ships
+(`src/lib/auth/app-attestation.ts`), and a verified failure is refused. The apps' sign-ups
+have their own daily caps (§1.6), as tight as the website form's until the attestation is
+verified, and never shared with the form.
+
+Sign-in: only wrong passwords count against an account's `loginAccount` limit. While an
+account is at it, only installs that have signed in to it before (by `device.installId`)
+may sign in; any other gets 429 `account_locked` with `Retry-After`. Say that the account is
+held for a few minutes after many wrong passwords, and offer "Forgot password": a reset
+ends the hold at once.
+
+Favorites cover every type of §2.1. Each is kept by the item's `id`, so a renamed slug never
+loses it (the list answers with the current slug), and a favorite of a duplicate merged into
+another item moves to the item kept.
+
+### 7.3 Settings
+
+```json
+{
+  "language": "es",
+  "prayerLanguage": "la",
+  "theme": "system",
+  "audioVoice": "female",
+  "audioRate": 1.25,
+  "myParish": { "…": "a parish Summary (§6.1)" }
+}
+```
+
+- `language`: the interface language (one of the 12; the same as `PATCH /me` `language`).
+- `prayerLanguage`: the prayer language chosen on a prayer (`la`, `el`, `en`, `es`, `it`,
+  `fr`, `pt`, `de`, `pl`), or `null` for the reader's own language. The website's chips read
+  and save the same value for a signed-in member.
+- `theme`: `light` | `dark` | `system` (the website honours light and dark; `system` is the
+  apps' "Same as phone").
+- `audioVoice`: `female` | `male`; `audioRate`: `1` | `1.25` | `1.5`.
+- `myParish`: the member's parish, kept by id (and its slug at the time), shown as a parish
+  summary, or `null`. A parish no longer published reads as `null`.
+- Church, country and diocese join this object when the calendars lane ships them
+  (a separate preference record); reminders stay on the device for now.
+
+### 7.4 Deleting an account
+
+`DELETE /me` (and the website's Settings → Account → Delete account) erases at once: the
+account with the name and email address, journal entries, goals and their checklists,
+milestones, favorites, settings and profile photo (unless another account uses the same
+image), every app and website session, outstanding reset and verification links, the
+member's name, address and connection details in the audit log, and the member's Via Fidei
+support conversations (on the Averentium support desk). Only a record that an account was
+deleted, by its id, is kept. The public explanation, required by Google Play, is
+`https://etviafidei.com/account-deletion`; apps must call these screens Settings, Account,
+Delete account, as that page says.
+
+---
+
+## 8. Versioning
+
+- Additive changes (new fields, new types, new filters, new sections) happen without notice;
+  apps must ignore what they do not know.
+- Removing or changing a field's meaning needs `/api/v2`; v1 then keeps working for at least
+  12 months after the apps that use it are updated.
+- `GET /api/v1/` answers `{ "version": "1.0", "docs": "https://github.com/SRAS2024/viafidei/blob/main/docs/api-v1.md" }`.

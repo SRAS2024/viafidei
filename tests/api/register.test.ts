@@ -16,6 +16,10 @@ vi.mock("@/lib/security/rate-limit", async () => {
   return { ...actual, rateLimit: (...args: unknown[]) => rateLimitMock(...args) };
 });
 
+vi.mock("@/lib/auth/web-session", () => ({
+  createWebSession: async () => "vfw_test",
+}));
+
 vi.mock("@/lib/auth", async () => {
   const actual = await vi.importActual<typeof import("@/lib/auth/schemas")>("@/lib/auth/schemas");
   return {

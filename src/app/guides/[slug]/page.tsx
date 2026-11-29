@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { SaveContentButton } from "@/components/profile";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -148,6 +149,7 @@ export default async function GuideDetailPage({ params }: Props) {
             </span>
           )}
           <ShareButton title={shownGuide.title} text={summary ?? shownGuide.title} />
+          <SaveContentButton contentType="GUIDE" slug={slug} contentId={guide.id} />
         </div>
         {summary ? (
           <p className="vf-lede" lang={englishIf("summary")}>
