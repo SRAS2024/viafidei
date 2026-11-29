@@ -54,6 +54,14 @@ export const DPI_GIS_SOURCES: Record<string, DpiGisSource> = {
     termsUrl: "https://www.cdow.org/robots.txt",
     box: { minLat: 37.8, maxLat: 39.9, minLon: -76.4, maxLon: -74.9 },
   },
+  "us-archdiocese-hartford": {
+    key: "us-archdiocese-hartford",
+    jurisdiction: "Archdiocese of Hartford",
+    stateCode: "CT",
+    listUrl: "https://www.archdioceseofhartford.org/parishes/",
+    termsUrl: "https://www.archdioceseofhartford.org/robots.txt",
+    box: { minLat: 40.9, maxLat: 42.1, minLon: -73.8, maxLon: -71.7 },
+  },
   "us-diocese-st-petersburg": {
     key: "us-diocese-st-petersburg",
     format: "module",

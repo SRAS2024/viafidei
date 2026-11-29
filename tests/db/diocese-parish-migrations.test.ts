@@ -60,6 +60,14 @@ const CASES = [
     eastern: null,
     diocese: "Diocese of Wilmington",
   },
+  {
+    NAME: "0168_archdiocese_of_hartford_parishes_at_their_official_addresses",
+    count: 21,
+    source: "us-archdiocese-hartford",
+    doubted: null,
+    eastern: null,
+    diocese: "Archdiocese of Hartford",
+  },
 ];
 
 describe.each(CASES)("migration $NAME", ({ NAME, count, source, doubted, eastern, diocese }) => {
