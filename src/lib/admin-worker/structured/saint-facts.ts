@@ -427,6 +427,10 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // and Immaculate Mary: beatified at Granada on 9 November 2019 under Pope Francis
   // (causesanti.va). She was live as "Venerable" (migration 0133).
   ["Q55837909", "beatified"],
+  // Franciszek Rogaczewski, priest of Gdańsk, one of the 108 Polish martyrs of the Second
+  // World War beatified by Saint John Paul II in Warsaw on 13 June 1999; not canonized. He
+  // was live as "Saint" (migration 0138).
+  ["Q445645", "beatified"],
 ]);
 
 /**
