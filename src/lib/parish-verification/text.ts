@@ -92,3 +92,35 @@ export function isAggregatorSite(url: string | null): boolean {
     return false;
   }
 }
+
+const STREET_WORDS: Record<string, string> = {
+  northwest: "nw",
+  northeast: "ne",
+  southwest: "sw",
+  southeast: "se",
+  north: "n",
+  south: "s",
+  east: "e",
+  west: "w",
+  avenue: "ave",
+  street: "st",
+  road: "rd",
+  drive: "dr",
+  boulevard: "blvd",
+  lane: "ln",
+  place: "pl",
+  court: "ct",
+  highway: "hwy",
+  parkway: "pkwy",
+};
+
+/** A street line folded for comparison ("1315 36th Street Northwest" = "1315 36th St., NW"). */
+export function streetKey(street: string): string {
+  return street
+    .toLowerCase()
+    .replace(/[.,]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => STREET_WORDS[w] ?? w)
+    .join(" ");
+}

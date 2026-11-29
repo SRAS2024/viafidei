@@ -1,0 +1,550 @@
+{
+  "source": {
+    "key": "us-archdiocese-washington",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of Washington",
+    "kind": "diocese",
+    "listUrl": "https://adw.org/parish-directory/",
+    "termsUrl": "https://adw.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/pf-items.ts",
+    "notes": "robots.txt disallows only two upload folders (read 2026-11-29). The public parish directory page is read once, by script, to check listed facts.",
+    "readOn": "2026-11-29",
+    "recordCount": 139
+  },
+  "rows": [
+    {
+      "id": "cmvwp5e9xb5ekirm6vf28jj5f",
+      "slug": "cathedral-of-saint-matthew-the-apostle-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1725 Rhode Island Avenue Northwest",
+        "postalCode": "20036"
+      },
+      "set": {
+        "address": "1725 Rhode Island Avenue, NW",
+        "postalCode": "20036",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1725 ave island nw rhode 20036 dc",
+      "subtitle": "Cathedral · Washington, DC, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/cathedral-of-st-matthew-the-apostle/",
+      "officialId": "us-archdiocese-washington:cathedral-of-st-matthew-the-apostle"
+    },
+    {
+      "id": "cmvwpktbocv3lirm69f4azl39",
+      "slug": "holy-cross-catholic-church-garrett-park",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "4900 Strathmore Avenue",
+        "postalCode": "20896"
+      },
+      "set": {
+        "address": "4900 Strathmore Avenue",
+        "postalCode": "20896",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4900 ave strathmore 20896 md",
+      "subtitle": "Parish · Garrett Park, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/holy-cross/",
+      "officialId": "us-archdiocese-washington:holy-cross"
+    },
+    {
+      "id": "cmvwm44wd1q0nhsv04lng2qwh",
+      "slug": "holy-face-catholic-church-great-mills",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "20408 Point Lookout Road",
+        "postalCode": "20634"
+      },
+      "set": {
+        "address": "20408 Point Lookout Road",
+        "postalCode": "20634",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "20408 lookout point rd 20634 md",
+      "subtitle": "Parish · Great Mills, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/holy-face/",
+      "officialId": "us-archdiocese-washington:holy-face"
+    },
+    {
+      "id": "cmvwmrptj1l0sirm68g5kn6q8",
+      "slug": "holy-ghost-church-issue",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "15848 Rock Point Road",
+        "postalCode": "20664"
+      },
+      "set": {
+        "address": "15848 Rock Point Road",
+        "postalCode": "20664",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "15848 point rd rock 20664 md",
+      "subtitle": "Parish · Issue, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/holy-ghost/",
+      "officialId": "us-archdiocese-washington:holy-ghost"
+    },
+    {
+      "id": "cmvwpalpabq22irm65707pqj0",
+      "slug": "jesus-the-divine-word-catholic-church-huntingtown",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "885 Cox Road",
+        "postalCode": "20639"
+      },
+      "set": {
+        "address": "885 Cox Road",
+        "postalCode": "20639",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "885 cox rd 20639 md",
+      "subtitle": "Parish · Huntingtown, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/jesus-the-divine-word/",
+      "officialId": "us-archdiocese-washington:jesus-the-divine-word"
+    },
+    {
+      "id": "cmvwpgmzgce74irm6al8ymetn",
+      "slug": "our-lady-of-mercy-catholic-church-potomac",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "9200 Kentsdale Drive",
+        "postalCode": "20854"
+      },
+      "set": {
+        "address": "9200 Kentsdale Drive",
+        "postalCode": "20854",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "9200 dr kentsdale 20854 md",
+      "subtitle": "Parish · Potomac, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-of-mercy/",
+      "officialId": "us-archdiocese-washington:our-lady-of-mercy"
+    },
+    {
+      "id": "cmvwp5goub5oiirm6x8rnbw4l",
+      "slug": "our-lady-of-perpetual-help-catholic-church-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1600 Morris Road Southeast",
+        "postalCode": "20020"
+      },
+      "set": {
+        "address": "1600 Morris Road, SE",
+        "postalCode": "20020",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1600 morris rd se 20020 district of columbia",
+      "subtitle": "Parish · Washington, District of Columbia, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-of-perpetual-help/",
+      "officialId": "us-archdiocese-washington:our-lady-of-perpetual-help"
+    },
+    {
+      "id": "cmvwnqtj45ingirm6cad18l6e",
+      "slug": "our-lady-of-sorrows-catholic-church-takoma-park",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Larch Avenue",
+        "postalCode": "20912"
+      },
+      "set": {
+        "address": "1006 Larch Ave,",
+        "postalCode": "20912",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1006 ave larch 20912 maryland",
+      "subtitle": "Parish · Takoma Park, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-of-sorrows/",
+      "officialId": "us-archdiocese-washington:our-lady-of-sorrows"
+    },
+    {
+      "id": "cmvwmqb8a1ffjirm6c4y2c0vp",
+      "slug": "our-lady-of-the-visitation-darnestown",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "14139 Seneca Road",
+        "postalCode": "20874"
+      },
+      "set": {
+        "address": "14139 Seneca Road,",
+        "postalCode": "20874",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "14139 rd seneca 20874 md",
+      "subtitle": "Parish · Darnestown, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-of-the-visitation/",
+      "officialId": "us-archdiocese-washington:our-lady-of-the-visitation"
+    },
+    {
+      "id": "cmvwpce8pbx94irm6lppaupr6",
+      "slug": "our-lady-of-vietnam-catholic-church-silver-spring",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "11814 New Hampshire Avenue",
+        "postalCode": "20904"
+      },
+      "set": {
+        "address": "11814 New Hampshire Avenue",
+        "postalCode": "20904",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "11814 ave hampshire new 20904 md",
+      "subtitle": "Parish · Silver Spring, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-of-vietnam/",
+      "officialId": "us-archdiocese-washington:our-lady-of-vietnam"
+    },
+    {
+      "id": "cmvwlxqqn10ljhsv0gzivh0eu",
+      "slug": "our-lady-queen-of-the-americas-roman-catholic-church-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Phelps Place Northwest",
+        "postalCode": "20008"
+      },
+      "set": {
+        "address": "2200 California Street, NW",
+        "postalCode": "20008",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2200 california nw st 20008 district of columbia",
+      "subtitle": "Parish · Washington, District of Columbia, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/our-lady-queen-of-the-americas/",
+      "officialId": "us-archdiocese-washington:our-lady-queen-of-the-americas"
+    },
+    {
+      "id": "cmvwmjqo80oxpirm6ekjzvsjk",
+      "slug": "resurrection-catholic-church-burtonsville",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "3315 Greencastle Road",
+        "postalCode": "20866"
+      },
+      "set": {
+        "address": "3315 Greencastle Road",
+        "postalCode": "20866",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3315 greencastle rd 20866 md",
+      "subtitle": "Parish · Burtonsville, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/church-of-the-resurrection/",
+      "officialId": "us-archdiocese-washington:church-of-the-resurrection"
+    },
+    {
+      "id": "cmvwoxdg8a996irm6sqt339ic",
+      "slug": "shrine-of-saint-jude-catholic-church-rockville",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "12701 Veirs Mill Road",
+        "postalCode": "20853"
+      },
+      "set": {
+        "address": "12701 Veirs Mill Road",
+        "postalCode": "20853",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "12701 mill rd veirs 20853 md",
+      "subtitle": "Shrine · Rockville, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/shrine-of-st-jude/",
+      "officialId": "us-archdiocese-washington:shrine-of-st-jude"
+    },
+    {
+      "id": "cmvwlxg170zfahsv0dtoi479l",
+      "slug": "saint-ambrose-catholic-church-cheverly",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Jason Street",
+        "postalCode": "20785"
+      },
+      "set": {
+        "address": "6301 Jason St,",
+        "postalCode": "20785",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6301 jason st 20785 maryland",
+      "subtitle": "Parish · Cheverly, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-ambrose/",
+      "officialId": "us-archdiocese-washington:st-ambrose"
+    },
+    {
+      "id": "cmvwpsjdpdq97irm640evjst6",
+      "slug": "saint-andrew-apostle-catholic-church-silver-spring",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "11600 Kemp Mill Road",
+        "postalCode": "20902"
+      },
+      "set": {
+        "address": "11600 Kemp Mill Road",
+        "postalCode": "20902",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "11600 kemp mill rd 20902 md",
+      "subtitle": "Parish · Silver Spring, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-andrew-apostle/",
+      "officialId": "us-archdiocese-washington:st-andrew-apostle"
+    },
+    {
+      "id": "cmvwovm25a2a6irm674fqqhnr",
+      "slug": "saint-andrew-kim-catholic-church-olney",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "17615 Old Baltimore Road",
+        "postalCode": "20832"
+      },
+      "set": {
+        "address": "17615 Old Baltimore Road",
+        "postalCode": "20832",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "17615 baltimore old rd 20832 md",
+      "subtitle": "Parish · Olney, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-andrew-kim/",
+      "officialId": "us-archdiocese-washington:st-andrew-kim"
+    },
+    {
+      "id": "cmvwpemvcc6aairm6t25iec91",
+      "slug": "saint-ann-church-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Yuma Street Northwest",
+        "postalCode": "20016"
+      },
+      "set": {
+        "address": "4001 Yuma Street, NW",
+        "postalCode": "20016",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4001 nw st yuma 20016 dc",
+      "subtitle": "Parish · Washington, DC, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-ann/",
+      "officialId": "us-archdiocese-washington:st-ann"
+    },
+    {
+      "id": "cmvwn1yhm2qm5irm6edpzupy8",
+      "slug": "saint-benedict-the-moor-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "320 21st Street Northeast",
+        "postalCode": "20002"
+      },
+      "set": {
+        "address": "320 21st Street, NE",
+        "postalCode": "20002",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "21st 320 ne st 20002 district of columbia",
+      "subtitle": "Parish · Washington, District of Columbia, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-benedict-the-moor/",
+      "officialId": "us-archdiocese-washington:st-benedict-the-moor"
+    },
+    {
+      "id": "cmvwlxg4x0zflhsv019l17tsg",
+      "slug": "saint-bernardine-of-siena-catholic-church-suitland",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Brooks Drive",
+        "postalCode": "20746"
+      },
+      "set": {
+        "address": "2400 Brooks Drive",
+        "postalCode": "20746",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2400 brooks dr 20746 maryland",
+      "subtitle": "Parish · Suitland, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-bernardine-of-siena/",
+      "officialId": "us-archdiocese-washington:st-bernardine-of-siena"
+    },
+    {
+      "id": "cmvwpx3k1e835irm66rr1p1y0",
+      "slug": "saint-catherine-laboure-church-wheaton",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "11801 Claridge Road",
+        "postalCode": "20902"
+      },
+      "set": {
+        "address": "11801 Claridge Road",
+        "postalCode": "20902",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "11801 claridge rd 20902 md",
+      "subtitle": "Parish · Wheaton, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-catherine-laboure/",
+      "officialId": "us-archdiocese-washington:st-catherine-laboure"
+    },
+    {
+      "id": "cmvwmio0d0kjyirm6dsvcxwzm",
+      "slug": "saint-hugh-of-grenoble-church-greenbelt",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "135 Crescent Road",
+        "postalCode": "20770"
+      },
+      "set": {
+        "address": "135 Crescent Road",
+        "postalCode": "20770",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "135 crescent rd 20770 md",
+      "subtitle": "Parish · Greenbelt, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-hugh-of-grenoble/",
+      "officialId": "us-archdiocese-washington:st-hugh-of-grenoble"
+    },
+    {
+      "id": "cmvwnejss45l0irm64n02gdyp",
+      "slug": "saint-jerome-catholic-church-hyattsville",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "5205 43rd Avenue",
+        "postalCode": "20781"
+      },
+      "set": {
+        "address": "5205 43rd Avenue",
+        "postalCode": "20781",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "43rd 5205 ave 20781 md",
+      "subtitle": "Parish · Hyattsville, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-jerome/",
+      "officialId": "us-archdiocese-washington:st-jerome"
+    },
+    {
+      "id": "cmvwlxfr70ze0hsv0p0lgtbhv",
+      "slug": "saint-john-the-baptist-church-silver-spring",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "12319 New Hampshire Avenue",
+        "postalCode": "20904"
+      },
+      "set": {
+        "address": "12319 New Hampshire Avenue",
+        "postalCode": "20904",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "12319 ave hampshire new 20904 maryland",
+      "subtitle": "Parish · Silver Spring, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-john-the-baptist/",
+      "officialId": "us-archdiocese-washington:st-john-the-baptist"
+    },
+    {
+      "id": "cmvwo9b017jzuirm6mgr16ubq",
+      "slug": "saint-john-vianney-catholic-church-prince-frederick",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "105 Vianney Lane",
+        "postalCode": "20678"
+      },
+      "set": {
+        "address": "105 Vianney Lane",
+        "postalCode": "20678",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "105 ln vianney 20678 md",
+      "subtitle": "Parish · Prince Frederick, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-john-vianney/",
+      "officialId": "us-archdiocese-washington:st-john-vianney"
+    },
+    {
+      "id": "cmvwpehghc5oiirm6ubfbjqxj",
+      "slug": "saint-joseph-s-on-capitol-hill-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "313 2nd Street Northeast",
+        "postalCode": "20002"
+      },
+      "set": {
+        "address": "313 2nd Street, NE",
+        "postalCode": "20002",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2nd 313 ne st 20002 dc",
+      "subtitle": "Parish · Washington, DC, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-josephs-on-capitol-hill/",
+      "officialId": "us-archdiocese-washington:st-josephs-on-capitol-hill"
+    },
+    {
+      "id": "cmvwn93lk3jiwirm6oe5p1ntg",
+      "slug": "saint-paul-catholic-church-damascus",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "9240 Damascus Road",
+        "postalCode": "20872"
+      },
+      "set": {
+        "address": "9240 Damascus Road",
+        "postalCode": "20872",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "9240 damascus rd 20872 maryland",
+      "subtitle": "Parish · Damascus, Maryland, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-paul/",
+      "officialId": "us-archdiocese-washington:st-paul"
+    },
+    {
+      "id": "cmvwnjb7v4oreirm6ymimzeve",
+      "slug": "saint-raphael-catholic-church-rockville",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1513 Dunster Road",
+        "postalCode": "20854"
+      },
+      "set": {
+        "address": "1513 Dunster Road",
+        "postalCode": "20854",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1513 dunster rd 20854 md",
+      "subtitle": "Parish · Rockville, MD, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-raphael/",
+      "officialId": "us-archdiocese-washington:st-raphael"
+    },
+    {
+      "id": "cmvwpfi29c9pjirm6l2ojpy0s",
+      "slug": "saint-thomas-apostle-catholic-church-washington",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "2665 Woodley Road Northwest",
+        "postalCode": "20008"
+      },
+      "set": {
+        "address": "2665 Woodley Road, NW",
+        "postalCode": "20008",
+        "diocese": "Archdiocese of Washington"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2665 nw rd woodley 20008 district of columbia",
+      "subtitle": "Parish · Washington, District of Columbia, United States · Archdiocese of Washington",
+      "sourceUrl": "https://adw.org/parishes/st-thomas-apostle/",
+      "officialId": "us-archdiocese-washington:st-thomas-apostle"
+    }
+  ]
+}

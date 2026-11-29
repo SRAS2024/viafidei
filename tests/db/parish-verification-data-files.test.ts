@@ -49,6 +49,7 @@ const EXPECTED: Record<string, number> = {
   "us-diocese-kansas-city-st-joseph": 57,
   "us-diocese-gaylord": 29,
   "us-diocese-gary": 22,
+  "us-archdiocese-washington": 28,
 };
 
 describe("parish verification data files", () => {
@@ -136,5 +137,14 @@ describe("the dropped weak ZIP change", () => {
     expect(
       hartford.data.rows.some((r) => r.slug === "saint-matthew-roman-catholic-church-bristol"),
     ).toBe(false);
+  });
+});
+
+describe("the Archdiocese of Washington (office addresses)", () => {
+  it("never replaces a numbered church street we hold with a different office address", () => {
+    const adw = files.find((f) => f.data.source.key === "us-archdiocese-washington")!;
+    const slugs = adw.data.rows.map((r) => r.slug);
+    expect(slugs).not.toContain("annunciation-catholic-church-washington");
+    expect(slugs).not.toContain("saint-michael-the-archangel-catholic-church-silver-spring");
   });
 });

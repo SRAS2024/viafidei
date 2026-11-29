@@ -35,7 +35,13 @@ import {
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
 import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
-import { PF_ITEMS_SOURCES, parsePfItems } from "../../src/lib/parish-verification/pf-items";
+import {
+  ADW_SOURCE,
+  PF_ITEMS_SOURCES,
+  parseAdwListing,
+  parsePfItems,
+  splitStreetFromTown,
+} from "../../src/lib/parish-verification/pf-items";
 import {
   JSON_LOCATIONS_SOURCES,
   GMW_SOURCES,
@@ -58,12 +64,16 @@ import {
   cleanPhone,
   decodeHtmlEntities,
   isAggregatorSite,
+  streetKey,
 } from "../../src/lib/parish-verification/text";
 import {
   matchOfficialRecords,
   type DirectoryParishRow,
   type OfficialParishRecord,
 } from "../../src/lib/parish-verification/match";
+
+/** Sources whose addresses are parish offices rather than churches. */
+const OFFICE_ADDRESS_SOURCES = new Set(["us-archdiocese-washington"]);
 
 const SOURCE_NOTES_BY_KEY: Record<string, string> = {
   "us-diocese-st-augustine":
@@ -96,6 +106,8 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-parish map page is read once, by script, to check listed facts.",
   "us-diocese-gary":
     "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-church map page is read once, by script, to check listed facts.",
+  "us-archdiocese-washington":
+    "robots.txt disallows only two upload folders (read 2026-11-29). The public parish directory page is read once, by script, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -115,31 +127,45 @@ const gmp = WPGMP_SOURCES[sourceKey];
 const psl = PSL_SOURCES[sourceKey];
 const gmw = GMW_SOURCES[sourceKey];
 const leaf = LEAFLET_SOURCES[sourceKey];
-if (!dpi && !wpsl && !pf && !jl && !gmp && !psl && !gmw && !leaf && sourceKey !== DOSAFL_SOURCE.key)
+const adw = sourceKey === ADW_SOURCE.key ? ADW_SOURCE : null;
+if (
+  !dpi &&
+  !wpsl &&
+  !pf &&
+  !jl &&
+  !gmp &&
+  !psl &&
+  !gmw &&
+  !leaf &&
+  !adw &&
+  sourceKey !== DOSAFL_SOURCE.key
+)
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = leaf
-  ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-  : gmw
-    ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-    : psl
-      ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-      : gmp
-        ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-        : jl
-          ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-          : pf
-            ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-            : wpsl
-              ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-              : dpi
-                ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-                : {
-                    ...DOSAFL_SOURCE,
-                    stateCode: "FL",
-                    adapter: "src/lib/parish-verification/dosafl.ts",
-                    box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-                  };
+const SOURCE = adw
+  ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+  : leaf
+    ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+    : gmw
+      ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+      : psl
+        ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+        : gmp
+          ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+          : jl
+            ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+            : pf
+              ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+              : wpsl
+                ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+                : dpi
+                  ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
+                  : {
+                      ...DOSAFL_SOURCE,
+                      stateCode: "FL",
+                      adapter: "src/lib/parish-verification/dosafl.ts",
+                      box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+                    };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -151,6 +177,11 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (adw) {
+    const records = parseAdwListing(await get(adw.listUrl));
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (leaf) {
     const records = parseLeafletFeatures(await get(leaf.listUrl), leaf);
     console.log(`${records.length} records`);
@@ -374,6 +405,27 @@ async function main() {
   for (const v of verdicts) {
     if (v.kind !== "matched") continue;
     const o = v.official;
+    // A source whose line runs street and town together: split it with our row's town,
+    // or leave the row out.
+    if (o.city === "") {
+      const street = splitStreetFromTown(o.street, String(v.row.payload.city ?? ""));
+      if (!street) {
+        skippedWeak.push(`${v.row.slug} (street not split)`);
+        continue;
+      }
+      o.street = street;
+    }
+    // A directory of parish OFFICES (the Archdiocese of Washington lists the office, which
+    // is often not the church): a numbered street we already hold that differs is kept.
+    const ours = typeof v.row.payload.address === "string" ? v.row.payload.address : "";
+    if (
+      OFFICE_ADDRESS_SOURCES.has(sourceKey) &&
+      /^\d/.test(ours) &&
+      streetKey(ours) !== streetKey(o.street)
+    ) {
+      skippedWeak.push(`${v.row.slug} (office address differs from our numbered street)`);
+      continue;
+    }
     const set: Record<string, unknown> = {
       address: o.street,
       postalCode: o.postalCode,

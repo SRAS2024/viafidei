@@ -595,3 +595,30 @@ describe("Drupal Leaflet popups (Dioceses of Gaylord and Gary)", () => {
     ]);
   });
 });
+
+describe("the Archdiocese of Washington directory", () => {
+  it("keeps 'street town' whole and splits it only with the matched row's town", async () => {
+    const { parseAdwListing, splitStreetFromTown } =
+      await import("@/lib/parish-verification/pf-items");
+    const html = `<div class="parish-listing__school marker" data-lat="39.0063117" data-lng="-76.7879755"> <h4 class="parish-listing__school-title"> <a href="https://adw.org/parishes/ascension/">Ascension</a> </h4> <div class="parish-listing__address"> <p class="address-wrap"><i class="fa fa-map-marker"></i> <em>Address:</em> 12700 Lanham Severn Road Bowie, MD, 20720</p> </div> </div>`;
+    expect(parseAdwListing(html)).toEqual([
+      expect.objectContaining({
+        officialId: "us-archdiocese-washington:ascension",
+        name: "Ascension",
+        street: "12700 Lanham Severn Road Bowie",
+        city: "",
+        stateCode: "MD",
+        postalCode: "20720",
+      }),
+    ]);
+    expect(splitStreetFromTown("12700 Lanham Severn Road Bowie", "Bowie")).toBe(
+      "12700 Lanham Severn Road",
+    );
+    expect(splitStreetFromTown("12700 Lanham Severn Road Bowie", "Laurel")).toBeNull();
+  });
+
+  it("compares street lines folded", async () => {
+    const { streetKey } = await import("@/lib/parish-verification/text");
+    expect(streetKey("1315 36th Street Northwest")).toBe(streetKey("1315 36th St., NW"));
+  });
+});
