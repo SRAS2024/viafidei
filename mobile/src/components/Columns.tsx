@@ -80,7 +80,12 @@ export function Columns({
       }}
     >
       {fill ? (
-        <ScrollView style={left} testID="column-left">
+        // A ScrollView grows by default (flexGrow 1): a pane of a set width must not, or it
+        // takes half of the room the other pane should have (the Parish website's pane).
+        <ScrollView
+          style={[left, spec.leftWidth != null ? { flexGrow: 0, flexShrink: 0 } : null]}
+          testID="column-left"
+        >
           {spec.left}
         </ScrollView>
       ) : (

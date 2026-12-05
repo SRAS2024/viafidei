@@ -385,13 +385,8 @@ describe("wide screens (iPad, tablets)", () => {
     frame: { x: 0, y: 0, width: 1032, height: 1376 },
     insets: { top: 24, left: 0, right: 0, bottom: 20 },
   };
-  // 1032 pt wide: the 736 pt column, centred.
-  const column = { width: 736, marginLeft: 148 };
+  const column = { width: "100%", maxWidth: 736, alignSelf: "center" };
   const scrollers = () => screen.container.queryAll((n) => n.type === "RCTScrollView");
-  beforeEach(() => {
-    const window = { width: 1032, height: 1376, scale: 2, fontScale: 1 };
-    Dimensions.set({ window, screen: window });
-  });
 
   it("a page keeps the website's 736 pt column, centred, so its lines stay readable", async () => {
     await render(
@@ -431,10 +426,6 @@ describe("wide screens (iPad, tablets)", () => {
         </Sheet>
       </SafeAreaProvider>,
     );
-    expect(styleOf(screen.getByTestId("sheet"))).toMatchObject({
-      width: "100%",
-      maxWidth: 736,
-      alignSelf: "center",
-    });
+    expect(styleOf(screen.getByTestId("sheet"))).toMatchObject(column);
   });
 });

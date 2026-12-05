@@ -2,7 +2,7 @@
  * Screen's 1.1 modes (DESIGN-1.1 §8.2, §10.2): fill, columns, footer, the large title, the
  * Now praying row, Android's rail. Each test fails on 854fe4ed (none of these existed).
  */
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
 import { AccessibilityInfo, Dimensions, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -48,6 +48,15 @@ function windowOf(width: number, fontScale = 1) {
 
 async function show(el: React.ReactElement) {
   await render(<SafeAreaProvider initialMetrics={METRICS}>{el}</SafeAreaProvider>);
+}
+
+/** The layout pass that measures a Screen (none happens under jest by itself). */
+async function measure(testID: string, width: number, height = 1200) {
+  await act(async () =>
+    fireEvent(screen.getByTestId(testID), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height } },
+    }),
+  );
 }
 
 /** The test ids in tree order (the screen reader's order). */
@@ -97,6 +106,7 @@ describe("columns", () => {
   const twoPanes = (
     <Screen
       title="Calendar"
+      testID="screen"
       columns={{ left: <Text testID="left">Month</Text>, right: <Text testID="right">Day</Text> }}
       footer={<Text testID="foot">Footer</Text>}
     />
@@ -107,14 +117,19 @@ describe("columns", () => {
     await show(twoPanes);
     expect(flat(screen.getByTestId("columns").props.style).flexDirection).toBe("row");
     expect(order(["left", "right", "foot"])).toEqual(["left", "right", "foot"]);
-    // The wide column (1080) on a window wider than it, centred; the whole width below it.
+    // Before the screen is measured: the wide column by percentages.
+    expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject({
+      maxWidth: 1080,
+      alignSelf: "center",
+    });
+    // Measured: the wide column (1080) centred in a screen wider than it; the whole width below.
+    await measure("screen", 1032);
     expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject({
       width: 1032,
       marginLeft: 0,
     });
-    windowOf(1366);
-    await show(twoPanes);
-    expect(flat(scrollers().at(-1)!.props.contentContainerStyle)).toMatchObject({
+    await measure("screen", 1366);
+    expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject({
       width: 1080,
       marginLeft: 143,
     });
@@ -166,6 +181,24 @@ describe("columns", () => {
     expect(row).toMatchObject({ flex: 1, alignItems: "stretch", flexDirection: "row" });
     expect(screen.getByTestId("column-left").type).toBe("RCTScrollView");
     expect(order(["left", "right"])).toEqual(["left", "right"]);
+    // A pane of a set width (the Parish's 360) keeps it: the scroller does not grow.
+    await show(
+      <Screen
+        title="Parish"
+        scroll="fill"
+        headingRef={heading}
+        columns={{
+          left: <Text>My parish</Text>,
+          right: <View style={{ flex: 1 }} />,
+          leftWidth: 360,
+        }}
+      />,
+    );
+    expect(flat(screen.getAllByTestId("column-left").at(-1)!.props.style)).toMatchObject({
+      width: 360,
+      flexGrow: 0,
+      flexShrink: 0,
+    });
     windowOf(1032);
     await show(twoPanes);
     expect(flat(screen.getAllByTestId("columns").at(-1)!.props.style).alignItems).toBe(
@@ -298,9 +331,11 @@ describe("the iPad sidebar (a covered leading edge)", () => {
     await iPad(
       <Screen
         title="Profile"
+        testID="profile"
         columns={{ left: <Text>Photo</Text>, right: <Text>Settings</Text>, minClass: "expanded" }}
       />,
     );
+    await measure("profile", 1180, 820);
     const content = flat(scrollers()[0].props.contentContainerStyle);
     // 1180 - 280 = 900 pt left for the page: the wide column (1080) takes all of it.
     expect(content).toMatchObject({ width: 900, marginLeft: 280 });
@@ -308,7 +343,8 @@ describe("the iPad sidebar (a covered leading edge)", () => {
   });
 
   it("a reading page keeps its 680 pt column, centred right of the sidebar", async () => {
-    await iPad(<Screen header="stack" title="Hail Mary" reading />);
+    await iPad(<Screen header="stack" title="Hail Mary" reading testID="page" />);
+    await measure("page", 1180, 820);
     const content = flat(scrollers()[0].props.contentContainerStyle);
     expect(content).toMatchObject({ width: 680, marginLeft: 280 + 110 });
   });
@@ -329,6 +365,11 @@ describe("the iPad sidebar (a covered leading edge)", () => {
     expect(windowClassFor(availableWidth(1180, { left: 280, right: 0 }))).toBe("expanded");
     expect(windowClassFor(availableWidth(820, { left: 280, right: 0 }))).toBe("compact");
     expect(columnFrame(390, { left: 0, right: 0 }, 736)).toEqual({ width: 390, marginLeft: 0 });
+    // An Android tablet's screen beside the 96 dp rail: centred in the screen, not the window.
+    expect(columnFrame(1280 - 96, { left: 0, right: 0 }, 736)).toEqual({
+      width: 736,
+      marginLeft: 224,
+    });
     expect(columnFrame(1180, { left: 280, right: 0 }, 736)).toEqual({
       width: 736,
       marginLeft: 280 + 82,

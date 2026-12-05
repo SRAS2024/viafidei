@@ -46,8 +46,6 @@ export function useWindowClass(): {
   windowClass: WindowClass;
   fontScale: number;
   multiColumn: boolean;
-  /** The whole window's width (the insets included). */
-  windowWidth: number;
 } {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeInsets();
@@ -56,7 +54,6 @@ export function useWindowClass(): {
     windowClass: windowClassFor(content),
     fontScale,
     multiColumn: multiColumnFor(content, fontScale),
-    windowWidth: width,
   };
 }
 
@@ -119,12 +116,19 @@ export const STACK_FONT_SCALE = 1.3;
 /** A label longer than this (in characters) does not fit half a phone's width whole. */
 export const LONG_LABEL = 14;
 
+/**
+ * Android reports its 1.3 text size as a float (1.2999999523…): the comparison allows for it.
+ */
+function atLeastStackScale(fontScale: number): boolean {
+  return fontScale >= STACK_FONT_SCALE - 0.005;
+}
+
 /** Pure and tested: buttons or segments with these labels stand one under another. */
 export function stackLabels(fontScale: number, labels: readonly string[]): boolean {
-  return fontScale >= STACK_FONT_SCALE || labels.some((l) => [...l].length > LONG_LABEL);
+  return atLeastStackScale(fontScale) || labels.some((l) => [...l].length > LONG_LABEL);
 }
 
 /** Pure and tested: a row's value goes under its name (large text, or a long value). */
 export function valueUnderTitle(fontScale: number, value: string | undefined): boolean {
-  return fontScale >= STACK_FONT_SCALE || [...(value ?? "")].length > 18;
+  return atLeastStackScale(fontScale) || [...(value ?? "")].length > 18;
 }

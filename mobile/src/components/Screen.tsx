@@ -58,16 +58,17 @@ export const READING_COLUMN = {
 } as const;
 
 /**
- * Pure and tested: where the page's column stands in a window whose left and right edges are
+ * Pure and tested: where the page's column stands in a screen whose left and right edges are
  * covered (the iPad sidebar, a landscape cut-out): centred in what is left, never wider than
- * `maxWidth`, never under the cover.
+ * `maxWidth`, never under the cover. `screenWidth` is the screen's own width (on an Android
+ * tablet, beside the rail).
  */
 export function columnFrame(
-  windowWidth: number,
+  screenWidth: number,
   insets: { left: number; right: number },
   maxWidth: number,
 ): { width: number; marginLeft: number } {
-  const available = Math.max(0, windowWidth - insets.left - insets.right);
+  const available = Math.max(0, screenWidth - insets.left - insets.right);
   const width = Math.min(maxWidth, available);
   return { width, marginLeft: insets.left + Math.round((available - width) / 2) };
 }
@@ -253,7 +254,14 @@ export function Screen<T = unknown>({
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const chrome = useShellChrome();
-  const { windowClass, multiColumn, windowWidth } = useWindowClass();
+  const { windowClass, multiColumn } = useWindowClass();
+  // The screen's own width (an Android tablet's screen stands beside the rail); until it is
+  // measured, the column is placed by percentages as before.
+  const [screenWidth, setScreenWidth] = useState(0);
+  const onRootLayout = useCallback((e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    setScreenWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
+  }, []);
   const nowPraying = useNowPrayingVisible();
   const focused = useRef(false);
   const focusTarget = headingRef ?? titleRef;
@@ -406,11 +414,12 @@ export function Screen<T = unknown>({
     );
 
   const twoPanes = columns ? columnsShown(windowClass, multiColumn, columns.minClass) : false;
-  const column = columnFrame(
-    windowWidth,
-    insets,
-    twoPanes || (wide && multiColumn) ? layout.wide : reading ? layout.reading : layout.column,
-  );
+  const columnMax =
+    twoPanes || (wide && multiColumn) ? layout.wide : reading ? layout.reading : layout.column;
+  const column =
+    screenWidth > 0
+      ? columnFrame(screenWidth, insets, columnMax)
+      : ({ width: "100%", maxWidth: columnMax, alignSelf: "center" } as const);
   const head = (
     <>
       {hero}
@@ -466,6 +475,7 @@ export function Screen<T = unknown>({
           style={{ flex: 1, paddingTop: barless && header !== "none" ? insets.top : 0 }}
           testID={testID}
           onAccessibilityEscape={escape}
+          onLayout={onRootLayout}
         >
           <Paper />
           {appBar}

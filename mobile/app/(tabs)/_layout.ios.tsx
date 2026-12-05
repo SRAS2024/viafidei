@@ -49,7 +49,14 @@ export default function TabsLayout() {
         disableTransparentOnScrollEdge
       >
         {TABS.map((tab) => (
-          <NativeTabs.Trigger key={tab.name} name={tab.name} testID={`tab-${tab.testId}`}>
+          <NativeTabs.Trigger
+            key={tab.name}
+            name={tab.name}
+            testID={`tab-${tab.testId}`}
+            // Said by VoiceOver: given with the label so a language chosen in the app reaches
+            // it at once (the item's own spoken name kept the first language until a relaunch).
+            accessibilityLabel={t(tab.title)}
+          >
             <NativeTabs.Trigger.Icon src={TAB_ICONS[tab.icon]} renderingMode="template" />
             <NativeTabs.Trigger.Label>{t(tab.title)}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>

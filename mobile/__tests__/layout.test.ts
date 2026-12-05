@@ -7,7 +7,11 @@ import {
   gridColumnsFor,
   inRows,
   isPadRegular,
+  LONG_WORD,
+  longestWord,
   multiColumnFor,
+  stackLabels,
+  valueUnderTitle,
   windowClassFor,
 } from "@/theme/layout";
 import { layout } from "@/theme/tokens";
@@ -58,5 +62,26 @@ describe("window classes", () => {
     expect(inRows([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 2, 3], [4, 5, 6], [7]]);
     expect(inRows([1, 2], 1)).toEqual([[1], [2]]);
     expect(inRows([], 2)).toEqual([]);
+  });
+});
+
+describe("long words and large text (review D3)", () => {
+  it("two-up buttons and segments stack from 1.3 (Android's float too) or with a label over 14", () => {
+    expect(stackLabels(1, ["Share", "Set a reminder"])).toBe(false);
+    expect(stackLabels(1, ["Udostępnij", "Ustaw przypomnienie"])).toBe(true);
+    expect(stackLabels(1.2999999523162842, ["Share", "Favorite"])).toBe(true);
+    expect(stackLabels(1.24, ["Share", "Favorite"])).toBe(false);
+  });
+
+  it("a row's value goes under its name from 1.3 or when it is long", () => {
+    expect(valueUnderTitle(1, "Deutsch")).toBe(false);
+    expect(valueUnderTitle(1, "Wie jedes Gebet es wählt")).toBe(true);
+    expect(valueUnderTitle(1.2999999523162842, "12")).toBe(true);
+  });
+
+  it("a title with a word too long for half a phone stacks the featured cards", () => {
+    expect(longestWord("Wie man den Barmherzigkeitsrosenkranz betet")).toBe(25);
+    expect(longestWord("How to pray the Divine Mercy Chaplet")).toBeLessThanOrEqual(LONG_WORD);
+    expect(longestWord("")).toBe(0);
   });
 });
