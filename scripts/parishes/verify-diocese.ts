@@ -26,6 +26,8 @@ import path from "node:path";
 
 import { PrismaClient } from "@prisma/client";
 
+import { normalizedParishName } from "../../src/lib/admin-worker/parish-address";
+
 import { parishAddressKeyForPayload } from "../../src/lib/admin-worker/parish-address";
 import { generateContentSubtitle } from "../../src/lib/content-shared/content-subtitle";
 import {
@@ -35,6 +37,12 @@ import {
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
 import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
+import { KML_SOURCES, kmlUrl, parseKmlPlacemarks } from "../../src/lib/parish-verification/kml";
+import {
+  ARCHPHILA_SOURCE,
+  archphilaChurchLinks,
+  parseArchphilaParish,
+} from "../../src/lib/parish-verification/archphila";
 import {
   ADW_SOURCE,
   PF_ITEMS_SOURCES,
@@ -105,6 +113,12 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-church map page is read once, by script, to check listed facts.",
   "us-archdiocese-washington":
     "robots.txt disallows only two upload folders (read 2026-11-29). The public parish directory page is read once, by script, to check listed facts.",
+  "us-archdiocese-san-antonio":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+  "us-diocese-brooklyn":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+  "us-archdiocese-philadelphia":
+    "robots.txt carries only the content-signal preamble, no directives (read 2026-12-04). The finder's ArcGIS web map and each parish page are read once, by script, one request every 2 s, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -125,6 +139,8 @@ const psl = PSL_SOURCES[sourceKey];
 const gmw = GMW_SOURCES[sourceKey];
 const leaf = LEAFLET_SOURCES[sourceKey];
 const adw = sourceKey === ADW_SOURCE.key ? ADW_SOURCE : null;
+const kml = KML_SOURCES[sourceKey];
+const phila = sourceKey === ARCHPHILA_SOURCE.key ? ARCHPHILA_SOURCE : null;
 if (
   !dpi &&
   !wpsl &&
@@ -135,34 +151,52 @@ if (
   !gmw &&
   !leaf &&
   !adw &&
+  !kml &&
+  !phila &&
   sourceKey !== DOSAFL_SOURCE.key
 )
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = adw
-  ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-  : leaf
-    ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-    : gmw
-      ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-      : psl
-        ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-        : gmp
-          ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-          : jl
-            ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-            : pf
-              ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-              : wpsl
-                ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-                : dpi
-                  ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-                  : {
-                      ...DOSAFL_SOURCE,
-                      stateCode: "FL",
-                      adapter: "src/lib/parish-verification/dosafl.ts",
-                      box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-                    };
+const SOURCE = phila
+  ? { ...phila, kind: "diocese", adapter: "src/lib/parish-verification/archphila.ts" }
+  : kml
+    ? { ...kml, kind: "diocese", adapter: "src/lib/parish-verification/kml.ts" }
+    : adw
+      ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+      : leaf
+        ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+        : gmw
+          ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+          : psl
+            ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+            : gmp
+              ? {
+                  ...gmp,
+                  kind: "diocese",
+                  adapter: "src/lib/parish-verification/json-locations.ts",
+                }
+              : jl
+                ? {
+                    ...jl,
+                    kind: "diocese",
+                    adapter: "src/lib/parish-verification/json-locations.ts",
+                  }
+                : pf
+                  ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+                  : wpsl
+                    ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+                    : dpi
+                      ? {
+                          ...dpi,
+                          kind: "diocese",
+                          adapter: "src/lib/parish-verification/dpi-gis.ts",
+                        }
+                      : {
+                          ...DOSAFL_SOURCE,
+                          stateCode: "FL",
+                          adapter: "src/lib/parish-verification/dosafl.ts",
+                          box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+                        };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -174,6 +208,26 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (phila) {
+    const links = archphilaChurchLinks(JSON.parse(await get(phila.webMapUrl)));
+    const records: OfficialParishRecord[] = [];
+    for (const link of links) {
+      await sleep(2000);
+      try {
+        const rec = parseArchphilaParish(await get(link.url), link);
+        if (rec) records.push(rec);
+      } catch (e) {
+        console.log(`skipped ${link.url}: ${(e as Error).message}`);
+      }
+    }
+    console.log(`${links.length} pages, ${records.length} records`);
+    return records;
+  }
+  if (kml) {
+    const records = parseKmlPlacemarks(await get(kmlUrl(kml)), kml);
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (adw) {
     const records = parseAdwListing(await get(adw.listUrl));
     console.log(`${records.length} records`);
@@ -395,6 +449,28 @@ async function main() {
     ),
   );
 
+  // A website is confirmed only when it answers and names the parish (review 2026-12-04:
+  // dead hosts, error pages and two hijacked domains were found among official listings).
+  async function websiteChecks(url: string, name: string): Promise<boolean> {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": UA },
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return false;
+      if (isAggregatorSite(res.url)) return false;
+      const text = (await res.text()).toLowerCase();
+      const words = normalizedParishName(name)
+        .split(" ")
+        .filter((w) => w.length >= 4);
+      return words.length > 0 && words.some((w) => text.includes(w));
+    } catch {
+      return false;
+    } finally {
+      await sleep(1000);
+    }
+  }
   const sql: string[] = [];
   const dataRows: unknown[] = [];
   const skippedWeak: string[] = [];
@@ -419,9 +495,10 @@ async function main() {
       skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }
+    if (o.website && !(await websiteChecks(o.website, o.name))) o.website = null;
     const set: Record<string, unknown> = {
       address: o.street,
-      postalCode: o.postalCode,
+      ...(o.postalCode ? { postalCode: o.postalCode } : {}),
       ...(o.diocese ? { diocese: o.diocese } : {}),
       ...(o.phone ? { phone: o.phone } : {}),
       ...(o.email ? { email: o.email } : {}),
@@ -433,10 +510,15 @@ async function main() {
     // diocese may list a post-office-box ZIP). The row waits for a stronger signal.
     const ourZip = typeof v.row.payload.postalCode === "string" ? v.row.payload.postalCode : null;
     const weak = !v.signals.some((s) => s === "town" || s === "website" || s === "phone");
-    if (weak && ourZip && ourZip.slice(0, 5) !== o.postalCode) {
+    if (weak && ourZip && o.postalCode && ourZip.slice(0, 5) !== o.postalCode) {
       skippedWeak.push(v.row.slug);
       continue;
     }
+    // A same-street number change is applied but flagged for review.
+    const numberChanged =
+      typeof ours === "string" &&
+      /^\d/.test(ours) &&
+      /^\S+/.exec(ours)?.[0] !== /^\S+/.exec(o.street)?.[0];
     const confirmed = ["address", "postalCode", "diocese", "phone", "email", "website"].filter(
       (k) => k in set,
     );
@@ -461,6 +543,7 @@ async function main() {
       subtitle,
       sourceUrl: o.sourceUrl,
       officialId: o.officialId,
+      ...(numberChanged ? { flags: ["number-changed"] } : {}),
     });
     sql.push(
       `-- ${v.row.slug} = ${o.sourceUrl} (${v.signals.join("+")})
@@ -508,6 +591,7 @@ ON CONFLICT ("key") DO NOTHING;`);
       robotsOk: true,
       adapter: SOURCE.adapter,
       notes: SOURCE_NOTES,
+      rules: 2,
       readOn: today,
       recordCount: officials.length,
     },

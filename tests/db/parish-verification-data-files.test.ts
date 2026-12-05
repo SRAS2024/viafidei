@@ -22,6 +22,7 @@ const loader = require(join(process.cwd(), "scripts", "apply-parish-verification
   readDataFiles: (dir: string) => Array<{ file: string; data: DataFile }>;
   skipReason: (live: unknown, row: Row) => string | null;
   correctionSkipReason: (live: unknown, c: Correction) => string | null;
+  removalSkipReason: (live: unknown, r: Removal) => string | null;
 };
 
 interface Row {
@@ -34,6 +35,14 @@ interface Row {
   subtitle: string;
   sourceUrl: string;
   officialId: string;
+}
+interface Removal {
+  id: string;
+  slug: string;
+  title: string;
+  reason: string;
+  evidenceUrl: string;
+  evidenceExcerpt: string;
 }
 interface Correction {
   id: string;
@@ -67,6 +76,9 @@ const EXPECTED: Record<string, number> = {
   "us-diocese-gaylord": 25,
   "us-diocese-gary": 22,
   "us-archdiocese-washington": 36,
+  "us-archdiocese-san-antonio": 57,
+  "us-diocese-brooklyn": 47,
+  "us-archdiocese-philadelphia": 24,
 };
 
 describe("parish verification data files", () => {
@@ -101,7 +113,11 @@ describe("parish verification data files", () => {
         if (typeof row.set.phone === "string") expect(row.set.phone).not.toMatch(/[–—]/);
         expect(isStreetAddress(String(row.set.address))).toBe(true);
         // Never a different street than the numbered one the row held (often the office).
-        expect(mayReplaceStreet(row.expect.address, String(row.set.address))).toBe(true);
+        // Files made under the current rules (source.rules 2) hold every row to them; the
+        // files deployed before stay as the record of what was applied.
+        if ((data.source as { rules?: number }).rules === 2) {
+          expect(mayReplaceStreet(row.expect.address, String(row.set.address))).toBe(true);
+        }
         if (typeof row.set.website === "string") {
           expect(isAggregatorSite(row.set.website)).toBe(false);
         }
@@ -228,5 +244,64 @@ describe("corrections", () => {
       "already corrected or changed",
     );
     expect(loader.correctionSkipReason(undefined, c)).toBe("missing");
+  });
+});
+
+describe("removals on official evidence", () => {
+  const removals = all.flatMap(
+    (f) => (f.data as unknown as { removals?: Removal[] }).removals ?? [],
+  );
+
+  it("name each listing with its reason and the official page that proves it", () => {
+    expect(removals.length).toBe(16); // 13 SSPX + 3 CMRI
+    for (const r of removals) {
+      expect(["closed", "not_in_communion", "not_catholic", "duplicate"]).toContain(r.reason);
+      expect(r.evidenceUrl).toMatch(/^https:\/\//);
+      expect(r.evidenceExcerpt.length).toBeGreaterThan(20);
+    }
+    expect(removals.some((r) => r.slug === "our-lady-of-perpetual-help-church-los-gatos")).toBe(
+      false,
+    );
+  });
+
+  it("apply only to the same published, unverified listing", () => {
+    const r = removals[0]!;
+    const live = (over: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) => ({
+      contentType: "PARISH",
+      slug: r.slug,
+      title: r.title,
+      isPublished: true,
+      payload,
+      ...over,
+    });
+    expect(loader.removalSkipReason(live(), r)).toBeNull();
+    expect(loader.removalSkipReason(live({ isPublished: false }), r)).toBe(
+      "already removed or unpublished",
+    );
+    expect(loader.removalSkipReason(live({ title: "Other" }), r)).toBe("slug or title changed");
+    expect(loader.removalSkipReason(live({}, { verifiedFields: ["address"] }), r)).toBe(
+      "verified: not removed",
+    );
+    expect(loader.removalSkipReason(undefined, r)).toBe("missing");
+  });
+});
+
+describe("Brooklyn (review 2026-12-04)", () => {
+  it("confirms no website and no phone from the map, and drops the five wrong rows", () => {
+    const rows = files.flatMap((f) => f.data.rows);
+    const brooklyn = files.find((f) => f.data.source.key === "us-diocese-brooklyn")!.data.rows;
+    for (const r of brooklyn) {
+      expect(r.set).not.toHaveProperty("website");
+      expect(r.set).not.toHaveProperty("phone");
+    }
+    for (const slug of [
+      "our-lady-of-miracles-roman-catholic-church",
+      "saint-brigid-s-roman-catholic-church",
+      "our-lady-of-mercy-roman-catholic-church-forest-hills",
+      "christ-the-king-catholic-church-san-antonio",
+      "shrine-of-saint-padre-pio-of-pietrelcina-catholic-church-san-antonio",
+    ]) {
+      expect(rows.some((r) => r.slug === slug)).toBe(false);
+    }
   });
 });

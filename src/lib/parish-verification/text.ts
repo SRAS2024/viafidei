@@ -148,39 +148,6 @@ const STREET_WORD_FORMS: Record<string, string> = {
   point: "pt",
 };
 
-const STREET_TYPES = new Set([
-  "st",
-  "ave",
-  "rd",
-  "dr",
-  "blvd",
-  "ln",
-  "pl",
-  "ct",
-  "hwy",
-  "pkwy",
-  "way",
-  "ter",
-  "terrace",
-  "cir",
-  "circle",
-  "trl",
-  "trail",
-  "pike",
-  "route",
-  "rte",
-  "n",
-  "s",
-  "e",
-  "w",
-  "ne",
-  "nw",
-  "se",
-  "sw",
-  "ext",
-  "extension",
-]);
-
 /**
  * The street's core name, for comparing two lines: no house number, no street-type or
  * direction words, no quotes, state routes joined ("3901 M 65" = "3900 M-65 N";
@@ -197,7 +164,9 @@ export function streetName(street: string): string {
     .replace(/^[a-z]?\s?\d+[a-z]?(?:\s\d+)?\s+/, "") // the house number
     .split(" ")
     .map((w) => STREET_WORD_FORMS[w] ?? STREET_WORDS[w] ?? w)
-    .filter((w) => w && !STREET_TYPES.has(w));
+    // East/West and the street's type are kept (folded): "223 East Summit" is not
+    // "223 West Summit". A line that omits its type still matches by prefix (mayReplaceStreet).
+    .filter((w) => w);
   return words.join("");
 }
 
@@ -229,9 +198,19 @@ export function isStreetAddress(street: string): boolean {
  */
 export function mayReplaceStreet(ours: string | null, official: string): boolean {
   if (!isStreetAddress(official)) return false;
-  if (!hasHouseNumber(ours)) return true;
-  const a = streetName(ours!);
-  const b = streetName(official);
+  if (!hasHouseNumber(ours)) {
+    // A street we hold without a number is a guess; the official street may replace it only
+    // when it is the same street (one source naming a different street is not enough).
+    if (!ours || !ours.trim()) return true;
+    const a = streetName(ours);
+    const b = streetName(official);
+    return !a || a === b || a.startsWith(b) || b.startsWith(a);
+  }
+  // A line whose every word is a type or direction ("West Street Road") folds to nothing:
+  // compare such lines whole, without the house number.
+  const whole = (line: string) => streetKey(line).replace(/^[a-z]?-?\d+[a-z]?(?:-\d+)?\s+/, "");
+  const a = streetName(ours!) || whole(ours!);
+  const b = streetName(official) || whole(official);
   // The same street, or one line a truncation of the other ("20141 de" / "Detroit Rd.").
   return a === b || (Math.min(a.length, b.length) >= 2 && (a.startsWith(b) || b.startsWith(a)));
 }

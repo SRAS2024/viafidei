@@ -180,9 +180,12 @@ export const NEVER_SAME_M = 5_000;
 function distanceOf(official: OfficialParishRecord, row: DirectoryParishRow): number | null {
   const lat = row.payload.latitude;
   const lon = row.payload.longitude;
-  if (typeof official.latitude !== "number" || typeof official.longitude !== "number") return null;
-  if (typeof lat !== "number" || typeof lon !== "number") return null;
-  return metresBetween({ lat: official.latitude, lon: official.longitude }, { lat, lon });
+  if (!Number.isFinite(official.latitude) || !Number.isFinite(official.longitude)) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return metresBetween(
+    { lat: official.latitude as number, lon: official.longitude as number },
+    { lat: lat as number, lon: lon as number },
+  );
 }
 
 /** Each official record against the rows of its area. */

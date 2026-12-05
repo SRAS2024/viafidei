@@ -622,3 +622,118 @@ describe("the Archdiocese of Washington directory", () => {
     expect(streetKey("1315 36th Street Northwest")).toBe(streetKey("1315 36th St., NW"));
   });
 });
+
+describe("Google My Maps KML (Archdiocese of San Antonio, Diocese of Brooklyn)", () => {
+  it("reads each placemark's ExtendedData, preferring the Name field over the layer label", async () => {
+    const { parseKmlPlacemarks, KML_SOURCES } = await import("@/lib/parish-verification/kml");
+    const kml = `<kml><Document><Placemark>
+      <name>Central Urban Deanery (CUD)</name>
+      <ExtendedData>
+        <Data name="Name"><value>St. Mary</value></Data>
+        <Data name="Street"><value><![CDATA[202 North St. Mary's Street]]></value></Data>
+        <Data name="City"><value>San Antonio</value></Data>
+        <Data name="State"><value>TX</value></Data>
+        <Data name="Zipcode"><value>78205</value></Data>
+      </ExtendedData></Placemark>
+      <Placemark><name>Divine Mercy Parish</name><ExtendedData>
+        <Data name="Address"><value>206 Skillman Avenue</value></Data>
+        <Data name="City"><value>Brooklyn</value></Data>
+        <Data name="Zip"><value>11211.0</value></Data>
+        <Data name="Phone"><value>(347) 521-0068</value></Data>
+        <Data name="Website"><value>http://divinemercybrooklyn.org/</value></Data>
+      </ExtendedData><Point><coordinates>-73.94,40.71,0</coordinates></Point></Placemark></Document></kml>`;
+    const [mary, mercy] = parseKmlPlacemarks(kml, KML_SOURCES["us-diocese-brooklyn"]!);
+    expect(mary).toMatchObject({
+      name: "St. Mary",
+      street: "202 North St. Mary's Street",
+      city: "San Antonio",
+      stateCode: "TX",
+      postalCode: "78205",
+      latitude: null,
+    });
+    expect(mercy).toMatchObject({
+      name: "Divine Mercy Parish",
+      postalCode: "11211",
+      phone: "(347) 521-0068",
+      website: "http://divinemercybrooklyn.org/",
+      latitude: 40.71,
+      longitude: -73.94,
+      diocese: "Diocese of Brooklyn",
+    });
+  });
+});
+
+describe("the Archdiocese of Philadelphia (ArcGIS web map + parish pages)", () => {
+  it("takes each church's page and point from the map, and the church address, not the rectory's", async () => {
+    const { archphilaChurchLinks, parseArchphilaParish, fromWebMercator } =
+      await import("@/lib/parish-verification/archphila");
+    const webMap = {
+      operationalLayers: [
+        { title: "Parish Boundaries", featureCollection: { layers: [] } },
+        {
+          title: "Church Location (territorial)",
+          featureCollection: {
+            layers: [
+              {
+                featureSet: {
+                  features: [
+                    {
+                      attributes: {
+                        NAME: "St. Margaret",
+                        web: "http://archphila.org/parish/st-margaret-narberth/",
+                      },
+                      geometry: { x: -8378900, y: 4865600 },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const [link] = archphilaChurchLinks(webMap);
+    expect(link!.url).toBe("https://archphila.org/parish/st-margaret-narberth/");
+    expect(link!.lat).toBeCloseTo(fromWebMercator(-8378900, 4865600).lat, 6);
+    const page = `<div class="entry-content parish-content"> <h2>St. Margaret</h2>
+      <div><span><b>Address:</b></span> <span id="parishaddress">208 N Narberth Ave., Narberth, PA 19072</span></div>
+      <div><span><b>Rectory Address:</b></span> <span id="fulladdress">200 Rectory Lane, Narberth, PA 19072-1806</span></div>
+      <div><span><b>Rectory Phone:</b></span> <span>610-664-3770</span></div>
+      <div><span><b>Web Site:</b></span> <span><a rel="nofollow" href="http://www.saintmarg.org">www.saintmarg.org</a></span></div>`;
+    expect(parseArchphilaParish(page, link!)).toMatchObject({
+      name: "St. Margaret",
+      street: "208 N Narberth Ave.",
+      city: "Narberth",
+      postalCode: "19072",
+      phone: "610-664-3770",
+      website: "http://www.saintmarg.org",
+      diocese: "Archdiocese of Philadelphia",
+    });
+    // A church line without a ZIP keeps the town and leaves the postal code unstated
+    // (the rectory's ZIP is not taken for the church).
+    const noZip = page.replace(
+      "208 N Narberth Ave., Narberth, PA 19072",
+      "401 Brookline Blvd., Havertown",
+    );
+    expect(parseArchphilaParish(noZip, link!)).toMatchObject({
+      street: "401 Brookline Blvd.",
+      city: "Havertown",
+      stateCode: "PA",
+      postalCode: "",
+    });
+  });
+});
+
+describe("KML schools and coordinates (review 2026-12-04)", () => {
+  it("skips a schools folder and never takes NaN for a coordinate", async () => {
+    const { parseKmlPlacemarks, KML_SOURCES } = await import("@/lib/parish-verification/kml");
+    const pm = (name: string, coords: string) => `<Placemark><name>${name}</name><ExtendedData>
+      <Data name="Address"><value>1 Main Street</value></Data><Data name="City"><value>Brooklyn</value></Data>
+      <Data name="Zip"><value>11211</value></Data></ExtendedData><Point><coordinates>${coords}</coordinates></Point></Placemark>`;
+    const kml = `<kml><Document><Folder><name>Parishes</name>${pm("St. Ann", "x,y,0")}</Folder>
+      <Folder><name>Catholic Schools</name>${pm("St. Ann Elementary", "-73.9,40.7,0")}</Folder></Document></kml>`;
+    const out = parseKmlPlacemarks(kml, KML_SOURCES["us-diocese-brooklyn"]!);
+    expect(out.map((r) => r.name)).toEqual(["St. Ann"]);
+    expect(out[0]).toMatchObject({ latitude: null, longitude: null });
+  });
+});
