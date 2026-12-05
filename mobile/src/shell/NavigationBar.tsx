@@ -1,5 +1,5 @@
-import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect, useState } from "react";
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
+import { use, useEffect, useState } from "react";
 import { Keyboard, View } from "react-native";
 
 import { useT } from "@/i18n";
@@ -34,6 +34,8 @@ export function M3NavigationBar(props: BottomTabBarProps) {
   const theme = useTheme();
   const c = navColors(theme);
   const keyboard = useKeyboardShown();
+  // Screens that ask how tall the bar is (useBottomTabBarHeight) get its real height.
+  const reportHeight = use(BottomTabBarHeightCallbackContext);
   if (keyboard) return null;
   const items = tabItems(props, t);
   const { insets } = props;
@@ -41,6 +43,7 @@ export function M3NavigationBar(props: BottomTabBarProps) {
     <View
       testID="nav-bar"
       accessibilityRole="tablist"
+      onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
       style={{
         flexDirection: "row",
         minHeight: NAV_BAR_HEIGHT + insets.bottom,
