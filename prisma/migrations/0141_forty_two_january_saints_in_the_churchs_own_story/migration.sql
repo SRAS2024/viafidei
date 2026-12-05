@@ -353,7 +353,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.holycrossusa.org/about-us/history-spirituality/blessed-basil-moreau-c-s-c/","https://www.holycrossusa.org/article/prayer-for-the-canonization-of-blessed-basil-moreau/"]'::jsonb
+        ) || '["https://www.holycrossusa.org/about-us/history-spirituality/blessed-basil-moreau-c-s-c/","https://www.holycrossusa.org/article/prayer-for-the-canonization-of-blessed-basil-moreau/","https://www.causesanti.va/it/santi-e-beati/basile-antoine-marie-moreau.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

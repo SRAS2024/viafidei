@@ -575,13 +575,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult soon after, and Pope Urban VIII canonized him in 1629.'::text,
+        'biography', 'Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/01472d.htm","https://roman-martyrology.brandt.id.au/martyrs/02-04.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/01472d.htm","https://roman-martyrology.brandt.id.au/martyrs/02-04.html","https://www.causesanti.va/it/santi-e-beati/andrea-corsini.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -784,13 +784,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification in 1524, and Alexander VIII canonized him in 1690.'::text,
+        'biography', 'Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification on 7 October 1524, and Pope Benedict XIII canonized him on 4 June 1724.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/09091a.htm","https://roman-martyrology.brandt.id.au/martyrs/01-08.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/09091a.htm","https://roman-martyrology.brandt.id.au/martyrs/01-08.html","https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

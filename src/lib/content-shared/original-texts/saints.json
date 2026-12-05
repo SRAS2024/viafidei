@@ -1620,10 +1620,11 @@
   },
   {
     "slug": "saint-peter-fourier",
-    "biography": "Peter Fourier, a priest, canon regular of Lorraine and founder of the Congregation of Notre-Dame, was born at Mirecourt on 30 November 1565. He joined the canons regular at Chaumousey and was ordained in 1589. In 1597 he became parish priest of Mattaincourt, where he renewed the faith of a troubled district and started a mutual-aid bank for the poor. In 1598 he began that congregation, whose sisters taught poor girls free of charge, and later he reformed the canons regular of Lorraine. Exiled for loyalty to the House of Lorraine, he died at Gray on 9 December 1640. Pope Benedict XIII beatified him in 1730, and Pope Leo XIII canonized him in 1897.",
+    "biography": "Peter Fourier, a priest, canon regular of Lorraine and founder of the Congregation of Notre-Dame, was born at Mirecourt on 30 November 1565. He joined the canons regular at Chaumousey and was ordained in 1589. In 1597 he became parish priest of Mattaincourt, where he renewed the faith of a troubled district and started a mutual-aid bank for the poor. In 1598 he began that congregation, whose sisters taught poor girls free of charge, and later he reformed the canons regular of Lorraine. Exiled for loyalty to the House of Lorraine, he died at Gray on 9 December 1640. He was beatified on 29 January 1730, and Pope Leo XIII canonized him on 27 May 1897.",
     "citations": [
       "https://www.newadvent.org/cathen/11767b.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/12-09.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/12-09.html",
+      "https://www.causesanti.va/it/santi-e-beati/pietro-fourier.html"
     ],
     "replacesPrefix": "Peter Fourier, a French canon regular, is honored as a",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1661,7 +1662,8 @@
     "citations": [
       "https://www.capdox.capuchin.org.au/?p=1163",
       "https://www.ofmcap.org/en/?p=1606",
-      "https://www.ewtnnews.com/es/vaticano/el-papa-recuerda-en-el-angelus-a-fraile-beatificado-en-italia"
+      "https://www.ewtnnews.com/es/vaticano/el-papa-recuerda-en-el-angelus-a-fraile-beatificado-en-italia",
+      "https://www.causesanti.va/it/santi-e-beati/arsenio-da-trigolo.html"
     ],
     "replacesPrefix": "Arsenio da Trigolo, OFM Cap., was a Catholic priest from",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1704,7 +1706,8 @@
     "biography": "Eustace White, a priest and martyr, was born at Louth in Lincolnshire around 1560 to Protestant parents. He became a Catholic, studied at Reims and then Rome, and was ordained priest. He then returned to England to work in the west of the country. Betrayed in September 1591 at Blandford, he was tortured in London, condemned for being a priest in England, and executed at Tyburn on 10 December 1591. Pope Pius XI beatified him on 15 December 1929, and Pope Paul VI canonized him on 25 October 1970 among the Forty Martyrs of England and Wales.",
     "citations": [
       "https://www.newadvent.org/cathen/15611b.htm",
-      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/white-eustace-st"
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/white-eustace-st",
+      "https://www.causesanti.va/it/santi-e-beati/40-martiri-di-inghilterra-e-galles.html"
     ],
     "replacesPrefix": "Eustace White was a Catholic priest. On account of his",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1715,7 +1718,8 @@
     "citations": [
       "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/plasden-polydore-st",
       "https://www.newadvent.org/cathen/15611b.htm",
-      "https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157"
+      "https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157",
+      "https://www.causesanti.va/it/santi-e-beati/40-martiri-di-inghilterra-e-galles.html"
     ],
     "replacesPrefix": "Polydore Plasden (1563–1591) belonged to the Catholic Forty",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1725,7 +1729,8 @@
     "biography": "Arthur Bell, a Franciscan friar, priest and martyr, was born at Temple Broughton near Worcester and was ordained priest. He received the Franciscan habit in 1618 at Segovia, taking the name Francis, and was sent to help restore the English Franciscans. He served at Douai, where he taught Hebrew, held office in his order, and later worked on the mission in England. Parliamentary troops arrested him in November 1643 on suspicion of being a spy, and he was imprisoned at Newgate. Condemned to death, he reportedly sang a Te Deum and was executed in London on 11 December 1643. Pope John Paul II beatified him on 22 November 1987.",
     "citations": [
       "https://www.newadvent.org/cathen/02410b.htm",
-      "https://www.friar.org/blessed-arthur-francis-bell/"
+      "https://www.friar.org/blessed-arthur-francis-bell/",
+      "https://www.causesanti.va/it/santi-e-beati/85-martiri-inglesi.html"
     ],
     "replacesPrefix": "Arthur \"Francis\" Bell, OFM was an English Franciscan friar.",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1776,10 +1781,11 @@
   },
   {
     "slug": "saint-martin-lumbreras-peralta",
-    "biography": "Martín Lumbreras Peralta, known in religion as Martín de San Nicolás, a missionary friar of the Augustinian Recollects, was born in Zaragoza in 1598. He entered the order in 1618 and was sent to the Philippines in 1622. In 1632 he sailed to Japan with his companion Melchor de San Agustín to serve the hidden and persecuted Christians. Soon after reaching Nagasaki he was arrested, held in a dark cell and then burned alive for the faith. The Roman Martyrology names him on 11 December. He was beatified in 1989 by Pope John Paul II.",
+    "biography": "Martín Lumbreras Peralta, known in religion as Martín de San Nicolás, a missionary friar of the Augustinian Recollects, was born in Zaragoza in 1598. He entered the order in 1618 and was sent to the Philippines in 1622. In 1632 he sailed to Japan with his companion Melchor de San Agustín to serve the hidden and persecuted Christians. Soon after reaching Nagasaki he was arrested, held in a dark cell and then burned alive for the faith. The Roman Martyrology names him on 11 December. He was beatified by Pope John Paul II on 23 April 1989.",
     "citations": [
       "https://www.archizaragoza.org/diocesis/nuestra-historia",
-      "https://agustinosrecoletos.com/2022/09/28/sangre-recoleta-derramada-en-japon/"
+      "https://agustinosrecoletos.com/2022/09/28/sangre-recoleta-derramada-en-japon/",
+      "https://www.causesanti.va/it/santi-e-beati/martino-di-s-nicola-e-melchiorre-di-s-agostino.html"
     ],
     "replacesPrefix": "Martín Lumbreras y Peralta, who is also called Martín de",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -2394,7 +2400,8 @@
     "biography": "John Cantius, a priest and professor of Sacred Scripture, was born at Kenty, near Oświęcim, in the Diocese of Kraków. After his studies at the Academy of Kraków he was ordained, taught theology, and briefly served as parish priest at Olkusz before returning to the Academy as professor of Scripture until his death. He gave his money and clothing to the poor and lived very austerely. He made one pilgrimage to Jerusalem and four to Rome on foot. He died at Kraków in 1473 and was buried beneath the church of Saint Anne. Pope Clement XIII canonized him in 1767.",
     "citations": [
       "https://www.newadvent.org/cathen/08451b.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/12-24.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/12-24.html",
+      "https://www.causesanti.va/it/santi-e-beati/giovanni-da-kety.html"
     ],
     "replacesPrefix": "John Cantius (Latin: Joannes Cantius; Polish: Jan z Kęt or",
     "migration": "0135_forty_one_saints_of_late_december_in_the_churchs_own_story"
@@ -2954,10 +2961,11 @@
   },
   {
     "slug": "saint-andrew-corsini",
-    "biography": "Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult soon after, and Pope Urban VIII canonized him in 1629.",
+    "biography": "Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.",
     "citations": [
       "https://www.newadvent.org/cathen/01472d.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/02-04.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/02-04.html",
+      "https://www.causesanti.va/it/santi-e-beati/andrea-corsini.html"
     ],
     "replacesPrefix": "Italian by birth, Andrea Corsini was a Catholic prelate and",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -3052,10 +3060,11 @@
   },
   {
     "slug": "saint-lawrence-giustiniani",
-    "biography": "Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification in 1524, and Alexander VIII canonized him in 1690.",
+    "biography": "Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification on 7 October 1524, and Pope Benedict XIII canonized him on 4 June 1724.",
     "citations": [
       "https://www.newadvent.org/cathen/09091a.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/01-08.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/01-08.html",
+      "https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html"
     ],
     "replacesPrefix": "A Venetian Catholic priest and bishop, Lawrence Justinian",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -3159,7 +3168,8 @@
     "slug": "saint-adele-de-batz-de-trenquelleon",
     "biography": "Adèle de Batz de Trenquelléon, a noblewoman and founder of the Daughters of Mary Immaculate, was born on 10 June 1789 at the château of Trenquelléon in Feugarolles, in the Agen region of France. After her confirmation in 1803 she began a small mission-minded circle of friends. In 1816, guided by Father Guillaume-Joseph Chaminade, she established the Institute of the Daughters of Mary, known as the Marianist sisters, whose members ran free schools and boarding schools and taught catechism, even in the local dialect, to country women. She was beatified at Agen on 10 June 2018 under Pope Francis.",
     "citations": [
-      "https://www.vaticannews.va/fr/eglise/news/2018-06/agen-beatification-de-mere-adele-de-batz-de-trenquelleon.html"
+      "https://www.vaticannews.va/fr/eglise/news/2018-06/agen-beatification-de-mere-adele-de-batz-de-trenquelleon.html",
+      "https://www.causesanti.va/it/santi-e-beati/maria-della-concezione-de-trenquelleon.html"
     ],
     "replacesPrefix": "Adèle de Batz de Trenquelléon, FMI, took the religious name",
     "migration": "0137_forty_four_january_saints_in_the_churchs_own_story"
@@ -3178,7 +3188,8 @@
     "slug": "saint-ana-de-los-angeles-monteagudo",
     "biography": "Ana de los Ángeles Monteagudo, a Dominican nun of Arequipa in Peru, was born there around 1600 to a Spanish father and a Peruvian mother. Educated by the Dominican sisters of Santa Catalina de Siena, she won her parents' consent to enter religious life and joined the novitiate in 1618, taking the added name de los Ángeles. She served as novice mistress and in 1647 was elected prioress, reforming a community of nearly three hundred sisters. Known as a mystic, she gave her life to prayer and apostolic work. She died at Arequipa on 10 January 1686 and was beatified there by Pope John Paul II on 2 February 1985.",
     "citations": [
-      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/monteagudo-ana-de-los-angeles-bl"
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/monteagudo-ana-de-los-angeles-bl",
+      "https://www.causesanti.va/it/santi-e-beati/ana-de-los-angeles-monteagudo.html"
     ],
     "replacesPrefix": "Ana Monteagudo Ponce de Leon, OP, a Peruvian Catholic nun",
     "migration": "0137_forty_four_january_saints_in_the_churchs_own_story"
@@ -3401,7 +3412,8 @@
     "slug": "saint-pierre-francois-jamet",
     "biography": "Pierre-François Jamet, a priest of the diocese of Bayeux, was born in 1762 at Fresne and ordained in 1787. During the Revolution he refused the oath to the Civil Constitution of the Clergy and lived in hiding. Afterwards he restored and expanded the Sisters of the Good Saviour at Caen, who cared for poor sick people and for women and girls then called insane. He opened a school for the deaf within that community, developing a sign language and later teaching speech by lip-reading, and he served as rector of the University of Caen from 1822 to 1830. He died at Caen in 1845. Pope John Paul II beatified him in Rome on 10 May 1987. His feast is 12 January.",
     "citations": [
-      "https://nominis.cef.fr/contenus/saint/10001/Bienheureux-Pierre-Francois-Jamet.html"
+      "https://nominis.cef.fr/contenus/saint/10001/Bienheureux-Pierre-Francois-Jamet.html",
+      "https://www.causesanti.va/it/santi-e-beati/pierre-francois-jamet.html"
     ],
     "replacesPrefix": "Pierre-François Jamet, a French Roman Catholic priest,",
     "migration": "0137_forty_four_january_saints_in_the_churchs_own_story"
@@ -3955,7 +3967,8 @@
     "biography": "Basil Moreau, a priest of the diocese of Le Mans in France and founder of the Congregation of Holy Cross, was born on 11 February 1799 at Laigné-en-Belin. He was ordained in 1821. In 1837 he brought together priests and brothers in the Congregation of Holy Cross, which he founded; the Holy See formally recognised it as a religious congregation in 1857. He died on 20 January 1873. He was beatified on 15 September 2007 under Pope Benedict XVI, and his congregation keeps his memory on 20 January.",
     "citations": [
       "https://www.holycrossusa.org/about-us/history-spirituality/blessed-basil-moreau-c-s-c/",
-      "https://www.holycrossusa.org/article/prayer-for-the-canonization-of-blessed-basil-moreau/"
+      "https://www.holycrossusa.org/article/prayer-for-the-canonization-of-blessed-basil-moreau/",
+      "https://www.causesanti.va/it/santi-e-beati/basile-antoine-marie-moreau.html"
     ],
     "replacesPrefix": "Basile-Antoine Marie Moreau, C.S.C., was a French priest",
     "migration": "0141_forty_two_january_saints_in_the_churchs_own_story"
@@ -4660,7 +4673,8 @@
     "slug": "saint-benedict-daswa",
     "biography": "Benedict Daswa, a Catholic layman, husband, father and school principal in Limpopo, South Africa, died a martyr in 1990. When lightning burned huts in a village in January of that year, he refused to contribute to a levy for hiring a witchfinder, saying his Catholic faith did not allow him to take part in anything connected with witchcraft. On 2 February 1990 a mob ambushed his car; he was caught and killed while kneeling in prayer. He was beatified on 13 September 2015 under Pope Francis, whose apostolic letter was read at the ceremony. His feast is 1 February.",
     "citations": [
-      "https://www.vaticannews.va/en/africa/news/2020-09/benedict-daswa-died-with-a-prayer-on-his-lips.html"
+      "https://www.vaticannews.va/en/africa/news/2020-09/benedict-daswa-died-with-a-prayer-on-his-lips.html",
+      "https://www.causesanti.va/it/santi-e-beati/tshimangadzo-samuel-benedict-daswa.html"
     ],
     "replacesPrefix": "Benedict Daswa was a South African teacher and school",
     "migration": "0145_thirty_eight_saints_of_early_february_in_the_churchs_own_story"
@@ -4735,7 +4749,10 @@
   {
     "slug": "saint-catherine-of-ricci",
     "biography": "Catherine de' Ricci, a Dominican nun of the convent of San Vincenzio in Prato, was born in Florence on 23 April 1522 and baptised Alessandra Lucrezia Romola. Resolved from childhood to enter a strictly observant order, she received the habit at Prato in 1535 under the name Catherine and made her vows in 1536. She was given one important office after another and remained prioress or sub-prioress until her death on 2 February 1590. She is best known for a weekly ecstasy of the Passion, which began in February 1542 and was renewed every week for about twelve years. Pope Clement XII beatified her in 1732, and Pope Benedict XIV canonized her in 1746.",
-    "citations": ["https://www.newadvent.org/cathen/03444a.htm"],
+    "citations": [
+      "https://www.newadvent.org/cathen/03444a.htm",
+      "https://www.causesanti.va/it/santi-e-beati/caterina-de-ricci.html"
+    ],
     "replacesPrefix": "Catherine de' Ricci, OP, belonged to the Third Order of",
     "migration": "0145_thirty_eight_saints_of_early_february_in_the_churchs_own_story"
   },
@@ -4988,7 +5005,8 @@
     "biography": "Philip of Jesus, a Franciscan friar and martyr, was born in Mexico. He joined the Discalced Franciscans of the Province of St Didacus, left the order in 1589 and was readmitted at Manila in 1590 after a period of trade in the Philippines. Sailing in July 1596, his ship was driven by a storm onto the Japanese coast, and the party was imprisoned. He was crucified near Nagasaki and pierced with lances in early February 1597. Pope Urban VIII beatified him in 1627, and Pope Pius IX canonized him with his companions on 8 June 1862. The 1916 Roman Martyrology names the twenty-six martyrs of Japan on 5 February.",
     "citations": [
       "https://www.newadvent.org/cathen/12006b.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/02-05.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/02-05.html",
+      "https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"
     ],
     "replacesPrefix": "A Spanish Franciscan missionary, Philip of Jesus, OFM, was",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"
@@ -5030,7 +5048,8 @@
     "citations": [
       "https://www.catholicculture.org/culture/library/view.cfm?recnum=7872",
       "https://www.newadvent.org/cathen/11755b.htm",
-      "https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/"
+      "https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/",
+      "https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"
     ],
     "replacesPrefix": "A group of Catholics, the 26 Martyrs of Japan, were",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"
@@ -5058,7 +5077,8 @@
     "citations": [
       "https://www.newadvent.org/cathen/11755b.htm",
       "https://www.roman-catholic-saints.com/martyrs-of-japan.html",
-      "https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/"
+      "https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/",
+      "https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"
     ],
     "replacesPrefix": "Francisco Blanco, OFM, a Spanish Franciscan missionary and",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"
@@ -5069,7 +5089,8 @@
     "citations": [
       "https://www.newadvent.org/cathen/02343a.htm",
       "https://www.catholicculture.org/culture/library/view.cfm?recnum=7872",
-      "https://www.newadvent.org/cathen/11755b.htm"
+      "https://www.newadvent.org/cathen/11755b.htm",
+      "https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"
     ],
     "replacesPrefix": "Gonsalo Garcia, O.F.M., was a Franciscan lay brother who",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"
@@ -5090,7 +5111,8 @@
     "citations": [
       "https://www.roman-catholic-saints.com/martyrs-of-japan.html",
       "https://www.ewtn.com/catholicism/saints/paul-miki--companions-725",
-      "https://www.newadvent.org/cathen/11755b.htm"
+      "https://www.newadvent.org/cathen/11755b.htm",
+      "https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"
     ],
     "replacesPrefix": "James Kisai, SJ, a Japanese lay brother of the Jesuits and",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"

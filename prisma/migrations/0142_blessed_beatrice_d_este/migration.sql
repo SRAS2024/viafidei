@@ -13,7 +13,7 @@
 -- to it, stays. Her stage is in STAGE_CORRECTIONS
 -- (src/lib/admin-worker/structured/saint-facts.ts), so neither the repair sweep nor the import
 -- puts "Saint" back. The checklist item's name moves with the title, as in migrations 0082,
--- 0126, 0128, 0133, 0138 and 0140. The version goes up by one (the app API's change feed), the
+-- 0126, 0128, 0133, 0138, 0140 and 0190. The version goes up by one (the app API's change feed), the
 -- freshness marker is cleared, and the search vector follows by its trigger.
 --
 -- Deploy safety: targeted updates, no schema change. Safe to run again: the row changes only

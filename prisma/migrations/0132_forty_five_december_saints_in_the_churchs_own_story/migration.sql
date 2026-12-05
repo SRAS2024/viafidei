@@ -366,13 +366,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter Fourier, a priest, canon regular of Lorraine and founder of the Congregation of Notre-Dame, was born at Mirecourt on 30 November 1565. He joined the canons regular at Chaumousey and was ordained in 1589. In 1597 he became parish priest of Mattaincourt, where he renewed the faith of a troubled district and started a mutual-aid bank for the poor. In 1598 he began that congregation, whose sisters taught poor girls free of charge, and later he reformed the canons regular of Lorraine. Exiled for loyalty to the House of Lorraine, he died at Gray on 9 December 1640. Pope Benedict XIII beatified him in 1730, and Pope Leo XIII canonized him in 1897.'::text,
+        'biography', 'Peter Fourier, a priest, canon regular of Lorraine and founder of the Congregation of Notre-Dame, was born at Mirecourt on 30 November 1565. He joined the canons regular at Chaumousey and was ordained in 1589. In 1597 he became parish priest of Mattaincourt, where he renewed the faith of a troubled district and started a mutual-aid bank for the poor. In 1598 he began that congregation, whose sisters taught poor girls free of charge, and later he reformed the canons regular of Lorraine. Exiled for loyalty to the House of Lorraine, he died at Gray on 9 December 1640. He was beatified on 29 January 1730, and Pope Leo XIII canonized him on 27 May 1897.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/11767b.htm","https://roman-martyrology.brandt.id.au/martyrs/12-09.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/11767b.htm","https://roman-martyrology.brandt.id.au/martyrs/12-09.html","https://www.causesanti.va/it/santi-e-beati/pietro-fourier.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -448,7 +448,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.capdox.capuchin.org.au/?p=1163","https://www.ofmcap.org/en/?p=1606","https://www.ewtnnews.com/es/vaticano/el-papa-recuerda-en-el-angelus-a-fraile-beatificado-en-italia"]'::jsonb
+        ) || '["https://www.capdox.capuchin.org.au/?p=1163","https://www.ofmcap.org/en/?p=1606","https://www.ewtnnews.com/es/vaticano/el-papa-recuerda-en-el-angelus-a-fraile-beatificado-en-italia","https://www.causesanti.va/it/santi-e-beati/arsenio-da-trigolo.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -524,7 +524,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/15611b.htm","https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/white-eustace-st"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/15611b.htm","https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/white-eustace-st","https://www.causesanti.va/it/santi-e-beati/40-martiri-di-inghilterra-e-galles.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -543,7 +543,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/plasden-polydore-st","https://www.newadvent.org/cathen/15611b.htm","https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157"]'::jsonb
+        ) || '["https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/plasden-polydore-st","https://www.newadvent.org/cathen/15611b.htm","https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157","https://www.causesanti.va/it/santi-e-beati/40-martiri-di-inghilterra-e-galles.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -562,7 +562,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/02410b.htm","https://www.friar.org/blessed-arthur-francis-bell/"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/02410b.htm","https://www.friar.org/blessed-arthur-francis-bell/","https://www.causesanti.va/it/santi-e-beati/85-martiri-inglesi.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -670,13 +670,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Martín Lumbreras Peralta, known in religion as Martín de San Nicolás, a missionary friar of the Augustinian Recollects, was born in Zaragoza in 1598. He entered the order in 1618 and was sent to the Philippines in 1622. In 1632 he sailed to Japan with his companion Melchor de San Agustín to serve the hidden and persecuted Christians. Soon after reaching Nagasaki he was arrested, held in a dark cell and then burned alive for the faith. The Roman Martyrology names him on 11 December. He was beatified in 1989 by Pope John Paul II.'::text,
+        'biography', 'Martín Lumbreras Peralta, known in religion as Martín de San Nicolás, a missionary friar of the Augustinian Recollects, was born in Zaragoza in 1598. He entered the order in 1618 and was sent to the Philippines in 1622. In 1632 he sailed to Japan with his companion Melchor de San Agustín to serve the hidden and persecuted Christians. Soon after reaching Nagasaki he was arrested, held in a dark cell and then burned alive for the faith. The Roman Martyrology names him on 11 December. He was beatified by Pope John Paul II on 23 April 1989.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.archizaragoza.org/diocesis/nuestra-historia","https://agustinosrecoletos.com/2022/09/28/sangre-recoleta-derramada-en-japon/"]'::jsonb
+        ) || '["https://www.archizaragoza.org/diocesis/nuestra-historia","https://agustinosrecoletos.com/2022/09/28/sangre-recoleta-derramada-en-japon/","https://www.causesanti.va/it/santi-e-beati/martino-di-s-nicola-e-melchiorre-di-s-agostino.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

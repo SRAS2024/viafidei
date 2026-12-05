@@ -220,7 +220,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vaticannews.va/en/africa/news/2020-09/benedict-daswa-died-with-a-prayer-on-his-lips.html"]'::jsonb
+        ) || '["https://www.vaticannews.va/en/africa/news/2020-09/benedict-daswa-died-with-a-prayer-on-his-lips.html","https://www.causesanti.va/it/santi-e-beati/tshimangadzo-samuel-benedict-daswa.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -372,7 +372,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/03444a.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/03444a.htm","https://www.causesanti.va/it/santi-e-beati/caterina-de-ricci.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

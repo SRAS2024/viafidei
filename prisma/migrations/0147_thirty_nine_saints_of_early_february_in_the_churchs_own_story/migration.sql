@@ -163,7 +163,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/12006b.htm","https://roman-martyrology.brandt.id.au/martyrs/02-05.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/12006b.htm","https://roman-martyrology.brandt.id.au/martyrs/02-05.html","https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -239,7 +239,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.catholicculture.org/culture/library/view.cfm?recnum=7872","https://www.newadvent.org/cathen/11755b.htm","https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/"]'::jsonb
+        ) || '["https://www.catholicculture.org/culture/library/view.cfm?recnum=7872","https://www.newadvent.org/cathen/11755b.htm","https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/","https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -296,7 +296,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/11755b.htm","https://www.roman-catholic-saints.com/martyrs-of-japan.html","https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/11755b.htm","https://www.roman-catholic-saints.com/martyrs-of-japan.html","https://www.loyolapress.com/catholic-resources/saints/saints-stories-for-all-ages/saint-paul-miki-and-companions/","https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -315,7 +315,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/02343a.htm","https://www.catholicculture.org/culture/library/view.cfm?recnum=7872","https://www.newadvent.org/cathen/11755b.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/02343a.htm","https://www.catholicculture.org/culture/library/view.cfm?recnum=7872","https://www.newadvent.org/cathen/11755b.htm","https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -353,7 +353,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.roman-catholic-saints.com/martyrs-of-japan.html","https://www.ewtn.com/catholicism/saints/paul-miki--companions-725","https://www.newadvent.org/cathen/11755b.htm"]'::jsonb
+        ) || '["https://www.roman-catholic-saints.com/martyrs-of-japan.html","https://www.ewtn.com/catholicism/saints/paul-miki--companions-725","https://www.newadvent.org/cathen/11755b.htm","https://www.causesanti.va/it/santi-e-beati/paolo-miki-pietro-battista-blasquez-e-compagni.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

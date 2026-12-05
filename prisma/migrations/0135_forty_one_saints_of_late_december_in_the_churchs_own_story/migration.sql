@@ -220,7 +220,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/08451b.htm","https://roman-martyrology.brandt.id.au/martyrs/12-24.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/08451b.htm","https://roman-martyrology.brandt.id.au/martyrs/12-24.html","https://www.causesanti.va/it/santi-e-beati/giovanni-da-kety.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

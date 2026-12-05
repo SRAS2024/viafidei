@@ -239,7 +239,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vaticannews.va/fr/eglise/news/2018-06/agen-beatification-de-mere-adele-de-batz-de-trenquelleon.html"]'::jsonb
+        ) || '["https://www.vaticannews.va/fr/eglise/news/2018-06/agen-beatification-de-mere-adele-de-batz-de-trenquelleon.html","https://www.causesanti.va/it/santi-e-beati/maria-della-concezione-de-trenquelleon.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -277,7 +277,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/monteagudo-ana-de-los-angeles-bl"]'::jsonb
+        ) || '["https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/monteagudo-ana-de-los-angeles-bl","https://www.causesanti.va/it/santi-e-beati/ana-de-los-angeles-monteagudo.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -752,7 +752,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://nominis.cef.fr/contenus/saint/10001/Bienheureux-Pierre-Francois-Jamet.html"]'::jsonb
+        ) || '["https://nominis.cef.fr/contenus/saint/10001/Bienheureux-Pierre-Francois-Jamet.html","https://www.causesanti.va/it/santi-e-beati/pierre-francois-jamet.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
