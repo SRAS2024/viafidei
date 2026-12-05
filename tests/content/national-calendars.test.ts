@@ -198,6 +198,7 @@ describe("readings in a national calendar", () => {
     expect(view.title).toMatch(/Saint George/);
     expect(view.sections).toEqual([]);
     expect(view.massNote).toBe(NATIONAL_READINGS_NOTE);
+    expect(view.hasText).toBe(false);
     // Stored US readings and USCCB's page belong to another day.
     expect(view.sourceUrl).toBe("");
   });

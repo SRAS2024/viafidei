@@ -152,7 +152,7 @@ export default async function DailyReadingsPage({
         </div>
       ) : null}
 
-      {!view.hasText ? (
+      {!view.hasText && view.sections.length > 0 ? (
         <p className="vf-reading-notice">
           The verified text of this day&apos;s readings is not yet available in the public-domain
           translation used here. The citations are shown below; the full text is available from the
