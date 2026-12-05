@@ -118,16 +118,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"],
         },
       ],
-      // What sign-in, the account and Support collect (docs/legal/store-privacy-answers.md on the
-      // agreement lane): linked to the member, never tracking, only for the app's functions.
+      // Mirrors the App Store's App Privacy answers (mobile/store/app-store-privacy.md, the
+      // legal lane's docs/legal/store-privacy-answers.md): never tracking, only for the app's
+      // functions. Linked to the member: the account (name, email, account id), the app
+      // installation's keyed fingerprint kept for sign-in security (Agreement 31(e)), Support,
+      // favorites and synced settings, and server error and security records.
       NSPrivacyCollectedDataTypes: [
         ...(
           [
             "NSPrivacyCollectedDataTypeName",
             "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeDeviceID",
             "NSPrivacyCollectedDataTypeCustomerSupport",
             "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeOtherDiagnosticData",
           ] as const
         ).map((type) => ({
           NSPrivacyCollectedDataType: type,
@@ -135,13 +140,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           NSPrivacyCollectedDataTypeTracking: false,
           NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
         })),
-        // Near me and the calendar region: rounded to about 1 km on the phone, not linked.
-        {
-          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeCoarseLocation",
+        // Not linked: public requests carry no sign-in. Near me sends the location rounded to
+        // about 1 km; search words and the address of each page and pray-along recording asked
+        // for reach the hosting provider's request logs (Agreement 31(g), 31(l), 31(m)).
+        ...(
+          [
+            "NSPrivacyCollectedDataTypeCoarseLocation",
+            "NSPrivacyCollectedDataTypeSearchHistory",
+            "NSPrivacyCollectedDataTypeOtherUsageData",
+          ] as const
+        ).map((type) => ({
+          NSPrivacyCollectedDataType: type,
           NSPrivacyCollectedDataTypeLinked: false,
           NSPrivacyCollectedDataTypeTracking: false,
           NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
-        },
+        })),
       ],
     },
   },

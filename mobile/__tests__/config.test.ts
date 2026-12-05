@@ -61,19 +61,33 @@ describe("largest text sizes", () => {
 });
 
 describe("release plumbing", () => {
-  it("the privacy manifest lists what sign-in and Support collect, none for tracking", () => {
+  it("the privacy manifest mirrors the App Privacy answers, none for tracking", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const config = require("../app.config").default({ config: {} } as never);
-    const types = config.ios.privacyManifests.NSPrivacyCollectedDataTypes;
-    expect(
-      types.map((t: { NSPrivacyCollectedDataType: string }) => t.NSPrivacyCollectedDataType),
-    ).toEqual([
+    type Entry = {
+      NSPrivacyCollectedDataType: string;
+      NSPrivacyCollectedDataTypeLinked: boolean;
+      NSPrivacyCollectedDataTypeTracking: boolean;
+    };
+    const types: Entry[] = config.ios.privacyManifests.NSPrivacyCollectedDataTypes;
+    const names = (linked: boolean) =>
+      types
+        .filter((t) => t.NSPrivacyCollectedDataTypeLinked === linked)
+        .map((t) => t.NSPrivacyCollectedDataType);
+    // mobile/store/app-store-privacy.md: "Data linked to you" and "Data not linked to you".
+    expect(names(true)).toEqual([
       "NSPrivacyCollectedDataTypeName",
       "NSPrivacyCollectedDataTypeEmailAddress",
       "NSPrivacyCollectedDataTypeUserID",
+      "NSPrivacyCollectedDataTypeDeviceID",
       "NSPrivacyCollectedDataTypeCustomerSupport",
       "NSPrivacyCollectedDataTypeOtherUserContent",
+      "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+    ]);
+    expect(names(false)).toEqual([
       "NSPrivacyCollectedDataTypeCoarseLocation",
+      "NSPrivacyCollectedDataTypeSearchHistory",
+      "NSPrivacyCollectedDataTypeOtherUsageData",
     ]);
     expect(
       types.every(
