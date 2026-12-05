@@ -20,6 +20,7 @@
  */
 import { byzantineDay, type ByzantineRules } from "./byzantine";
 import { syroMalabarDay } from "./east-syriac";
+import { maroniteDay } from "./maronite";
 import type { FrameDay } from "./frame";
 import { type ChurchChoice, type ChurchId } from "./churches";
 import { paschaFor, type Paschalion } from "./paschalion";
@@ -73,6 +74,12 @@ export const SOURCES = {
     publisher: "Patriarchal Liturgical Commission, Ukrainian Greek Catholic Church",
     title: "Church calendar of the UGCC for 2026 (Церковний календар УГКЦ на 2026 рік)",
     url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2026-rik-8059/",
+  },
+  maroniteOrdo: {
+    publisher: "Eparchy of Saint Maron of Brooklyn (USA)",
+    title:
+      "Order for the Prayer of the Faithful according to the Rite of the Syriac Maronite Church 2026-2027",
+    url: "https://www.stmaron.org/s/2026-2027-Ordo-Complete.pdf",
   },
   hajdudorogOrdo: {
     publisher: "Metropolia of Hajdúdorog, Hungarian Greek Catholic Church",
@@ -152,6 +159,8 @@ interface PaschalRule {
  *   decision of 1-2 February 2023 (fixed feasts moved to the new style on 1 Sept 2023).
  * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): the Gregorian Pascha in
  *   every one of its calendars 2005-2027.
+ * - Maronite Church, Eparchy of Saint Maron (USA): the Resurrection on 5 April 2026 (desk
+ *   calendar 2026) and 28 March 2027 (Ordo 2026-2027).
  * - Hungarian Greek Catholic Church (Hungary): the Gregorian Pascha in each of its
  *   liturgical ordos 2020/21-2026/27.
  * - Romanian Church United with Rome (Romania): Pascha 20 April 2025 and 12 April 2026
@@ -166,6 +175,13 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
     to: 2030,
     source: SOURCES.ugccCalendarReform,
     countries: ["UA"],
+  },
+  maronite: {
+    paschalion: "gregorian",
+    from: 2026,
+    to: 2027,
+    source: SOURCES.maroniteOrdo,
+    countries: ["US"],
   },
   hungarian: {
     paschalion: "gregorian",
@@ -336,6 +352,15 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
     source: SOURCES.syroMalabar,
     countries: null,
   },
+  // Maronite Church, Eparchy of Saint Maron of Brooklyn (USA): the dates its Ordo
+  // 2026-2027 prints (all 61 Sundays checked), with the Statutes' holy days and fasts.
+  maronite: {
+    day: maroniteDay,
+    from: "2026-11-01",
+    to: "2028-01-02",
+    source: SOURCES.maroniteOrdo,
+    countries: ["US"],
+  },
 };
 
 /** The official calendar a "not yet in Via Fidei" answer points to, where one is online. */
@@ -344,6 +369,7 @@ const OFFICIAL_CALENDARS: Partial<
 > = {
   ruthenian: { source: SOURCES.mciPittsburgh, countries: ["US"] },
   hungarian: { source: SOURCES.hajdudorogOrdo, countries: ["HU"] },
+  maronite: { source: SOURCES.maroniteOrdo, countries: ["US"] },
   romanian: { source: SOURCES.bruCalendar, countries: ["RO"] },
   "syro-malabar": { source: SOURCES.syroMalabar, countries: null },
   "syro-malankara": { source: SOURCES.syroMalankara, countries: null },
