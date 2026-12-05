@@ -73,7 +73,7 @@ function clean(value: unknown): string | null {
 
 /** Entries of a finder that are not parishes or their churches. */
 export const NOT_A_PARISH_NAME =
-  /\b(?:school|academy|college|university|high school|center|centre|office|ministry|cemetery|retreat|hospital)\b/i;
+  /\b(?:school|academy|college|university|high school|elementary|preparatory|center|centre|office|ministry|cemetery|retreat|hospital)\b/i;
 
 /**
  * The church an entry names. "Christ Our Hope [2008] – St. Matthias Worship Site" is the St.

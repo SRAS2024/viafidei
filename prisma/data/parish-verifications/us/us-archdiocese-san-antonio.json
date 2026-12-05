@@ -11,7 +11,8 @@
     "adapter": "src/lib/parish-verification/kml.ts",
     "notes": "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
     "readOn": "2026-12-05",
-    "recordCount": 177
+    "recordCount": 177,
+    "rules": 2
   },
   "rows": [
     {
@@ -32,25 +33,6 @@
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:holy-redeemer-1819-nevada-street"
-    },
-    {
-      "id": "cmvwn72453b9lirm67vg2zz6d",
-      "slug": "immaculate-heart-of-mary-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "617 South Santa Rosa Street",
-        "postalCode": "78204"
-      },
-      "set": {
-        "address": "617 South Santa Rosa Boulevard",
-        "postalCode": "78204",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "617 blvd rosa s santa 78204 tx",
-      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:immaculate-heart-of-mary-617-south-santa-rosa-boulevard"
     },
     {
       "id": "cmvwpolrvda9yirm6punbaxo9",
@@ -127,25 +109,6 @@
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:church-of-the-holy-spirit-758-west-ramsey"
-    },
-    {
-      "id": "cmvwoo26797c5irm6dy4u23ol",
-      "slug": "shrine-of-saint-padre-pio-of-pietrelcina-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "3843 Bulverde Parkway",
-        "postalCode": "78259"
-      },
-      "set": {
-        "address": "3843 Bulverde Pkwy",
-        "postalCode": "78258",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "3843 bulverde pkwy 78258 tx",
-      "subtitle": "Shrine · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:shrine-of-st-padre-pio-of-pietrelcina-3843-bulverde-pkwy"
     },
     {
       "id": "cmvwnseby5oz7irm6y842j1kq",
@@ -395,25 +358,6 @@
       "officialId": "us-archdiocese-san-antonio:blessed-sacrament-600-oblate-drive"
     },
     {
-      "id": "cmvwn7ebm3cogirm621ak5bz8",
-      "slug": "our-lady-of-grace-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "223 East Summit Avenue",
-        "postalCode": "78212"
-      },
-      "set": {
-        "address": "223 Summit Avenue",
-        "postalCode": "78212",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "223 ave summit 78212 tx",
-      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:our-lady-of-grace-223-summit-avenue"
-    },
-    {
       "id": "cmvwn7fkw3ctoirm6b9r23izu",
       "slug": "saint-anthony-of-padua-catholic-church-san-antonio",
       "signals": ["name", "town", "place"],
@@ -431,25 +375,6 @@
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-anthony-de-padua-102-lorenz-road"
-    },
-    {
-      "id": "cmvwn7h1y3cz6irm6ce0n899p",
-      "slug": "saint-john-neumann-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "6680 Crestway Road",
-        "postalCode": "78239"
-      },
-      "set": {
-        "address": "6680 Crestway Drive",
-        "postalCode": "78239",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "6680 crestway dr 78239 tx",
-      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:st-john-neumann-6680-crestway-drive"
     },
     {
       "id": "cmvwn7h1x3cz5irm6zbpje1u2",
@@ -526,25 +451,6 @@
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-thomas-more-4411-moana-drive"
-    },
-    {
-      "id": "cmvwn7dmg3cleirm6xwenx10g",
-      "slug": "christ-the-king-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "2610 Perez Street",
-        "postalCode": "78207"
-      },
-      "set": {
-        "address": "2623 Perez Street",
-        "postalCode": "78207",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "2623 perez st 78207 tx",
-      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:christ-the-king-2623-perez-street"
     },
     {
       "id": "cmvwmzwgb2i6tirm64ptglyqs",

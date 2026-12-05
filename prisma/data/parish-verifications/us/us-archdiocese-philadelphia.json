@@ -11,30 +11,10 @@
     "adapter": "src/lib/parish-verification/archphila.ts",
     "notes": "robots.txt carries only the content-signal preamble, no directives (read 2026-12-04). The finder's ArcGIS web map and each parish page are read once, by script, one request every 2 s, to check listed facts.",
     "readOn": "2026-12-05",
-    "recordCount": 127
+    "recordCount": 127,
+    "rules": 2
   },
   "rows": [
-    {
-      "id": "cmvwpgvfdcf6girm6a61fcmn6",
-      "slug": "corpus-christi-catholic-church-lansdale",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "900 Sumneytown Pike",
-        "postalCode": "19446"
-      },
-      "set": {
-        "address": "900 Sumneytown Pk.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "215-855-1311",
-        "email": "ccpco.phpetrosky@gmail.com",
-        "website": "http://www.corpuschristilansdale.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "900 pk sumneytown 19446 pa",
-      "subtitle": "Parish · Lansdale, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/corpus-christi-lansdale/",
-      "officialId": "us-archdiocese-philadelphia:corpus-christi-lansdale"
-    },
     {
       "id": "cmvwny9wj6cc8irm6tghw5m4m",
       "slug": "nativity-of-our-lord-catholic-church-warminster",
@@ -54,7 +34,8 @@
       "addressKey": "625 rd st w 18974 pa",
       "subtitle": "Parish · Warminster, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/nativity-of-our-lord-warminster/",
-      "officialId": "us-archdiocese-philadelphia:nativity-of-our-lord-warminster"
+      "officialId": "us-archdiocese-philadelphia:nativity-of-our-lord-warminster",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmts2hnt10s2cjzzfwe918sfs",
@@ -76,27 +57,6 @@
       "subtitle": "Parish · Abington, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/our-lady-help-of-christians-abington/",
       "officialId": "us-archdiocese-philadelphia:our-lady-help-of-christians-abington"
-    },
-    {
-      "id": "cmvwpmlqyd26qirm6gr39yi0t",
-      "slug": "our-lady-of-good-counsel-church-upper-southampton-township",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "2nd Street Pike",
-        "postalCode": "19009"
-      },
-      "set": {
-        "address": "611 Knowles Ave.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "215-357-1300, ext. 0",
-        "email": "tcoffice@olgc.org",
-        "website": "http://www.olgc.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "611 ave knowles 19009 pennsylvania",
-      "subtitle": "Parish · Upper Southampton Township, Pennsylvania, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/our-lady-of-good-counsel-southampton/",
-      "officialId": "us-archdiocese-philadelphia:our-lady-of-good-counsel-southampton"
     },
     {
       "id": "cmvwpx5hoe8agirm6jik01mkr",
@@ -131,10 +91,9 @@
         "address": "100 Broad St.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "215-822-9224; 215-822-9102",
-        "email": "olsh@comcast.net",
-        "website": "https://www.olsh-hilltown.com"
+        "email": "olsh@comcast.net"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "100 broad st 18927 pennsylvania",
       "subtitle": "Parish · Hilltown Township, Pennsylvania, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/our-lady-of-the-sacred-heart-hilltown/",
@@ -152,14 +111,14 @@
         "address": "231 W. Gay St.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "610-692-2990; 610-692-2991",
-        "email": "clytle@saintagnesparish.org",
-        "website": "http://saintagnesparish.org"
+        "email": "clytle@saintagnesparish.org"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "231 gay st w 19380 pa",
       "subtitle": "Parish · West Chester, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-agnes-west-chester/",
-      "officialId": "us-archdiocese-philadelphia:st-agnes-west-chester"
+      "officialId": "us-archdiocese-philadelphia:st-agnes-west-chester",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmvwonltc95gkirm6myhgj8r4",
@@ -173,10 +132,9 @@
         "address": "81 Swamp Rd.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "215-968-2262",
-        "email": "info@stapn.org",
-        "website": "http://www.standrewnewtown.com/"
+        "email": "info@stapn.org"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "81 rd swamp 18940 pa",
       "subtitle": "Parish · Newtown, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-andrew-newtown/",
@@ -221,7 +179,8 @@
       "addressKey": "2340 kimberton rd 19460 pa",
       "subtitle": "Parish · Phoenixville, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-basil-the-great-kimberton/",
-      "officialId": "us-archdiocese-philadelphia:st-basil-the-great-kimberton"
+      "officialId": "us-archdiocese-philadelphia:st-basil-the-great-kimberton",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmvwlydxn136zhsv0x7d5v4e4",
@@ -256,10 +215,9 @@
         "address": "160 Ridge Rd.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "610-459-2502",
-        "email": "stcorn1@comcast.net",
-        "website": "http://www.saintcornelius.org"
+        "email": "stcorn1@comcast.net"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "160 rd ridge 19339 pa",
       "subtitle": "Parish · Chadds Ford, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-cornelius-chadds-ford/",
@@ -277,14 +235,14 @@
         "address": "33 New Rd.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "610-459-2203",
-        "email": "parishoffice@sfdslenni.org",
-        "website": "https://sfdslenni.org/"
+        "email": "parishoffice@sfdslenni.org"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "33 new rd 19052 pa",
       "subtitle": "Parish · Aston, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-francis-de-sales-lenni/",
-      "officialId": "us-archdiocese-philadelphia:st-francis-de-sales-lenni"
+      "officialId": "us-archdiocese-philadelphia:st-francis-de-sales-lenni",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmvwm2aib1inohsv0gqeou10m",
@@ -339,35 +297,14 @@
         "address": "615 S. Providence Rd.",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "610-874-3418",
-        "email": "phoffice@sjcparish.org",
-        "website": "http://www.sjcparish.org"
+        "email": "phoffice@sjcparish.org"
       },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "verifiedFields": ["address", "diocese", "phone", "email"],
       "addressKey": "615 providence rd s 19086 pennsylvania",
       "subtitle": "Parish · Wallingford, Pennsylvania, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-john-chrysostom-wallingford/",
-      "officialId": "us-archdiocese-philadelphia:st-john-chrysostom-wallingford"
-    },
-    {
-      "id": "cmvwoz2onag3uirm6cxbohgv8",
-      "slug": "saint-john-neumann-catholic-haverford-township",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "Highland Lane",
-        "postalCode": "19041"
-      },
-      "set": {
-        "address": "380 Highland La.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-525-3100",
-        "email": "mainoffice@sjnparish.org",
-        "website": "http://www.sjnparish.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "380 highland la 19041 pennsylvania",
-      "subtitle": "Parish · Haverford Township, Pennsylvania, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-john-neumann-bryn-mawr/",
-      "officialId": "us-archdiocese-philadelphia:st-john-neumann-bryn-mawr"
+      "officialId": "us-archdiocese-philadelphia:st-john-chrysostom-wallingford",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmvwlwuw80x44hsv0capqg6gb",
@@ -421,76 +358,13 @@
       "set": {
         "address": "200 W. Sproul Rd.",
         "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-544-8777; 610-544-8778",
-        "website": "http://www.stkevin.com"
+        "phone": "610-544-8777; 610-544-8778"
       },
-      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "verifiedFields": ["address", "diocese", "phone"],
       "addressKey": "200 rd sproul w 19064 pa",
       "subtitle": "Parish · Springfield, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-kevin-springfield/",
       "officialId": "us-archdiocese-philadelphia:st-kevin-springfield"
-    },
-    {
-      "id": "cmts2i6k30sc3jzzftch46f24",
-      "slug": "saint-laurence-roman-catholic-church-upper-darby",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "8245 West Chester Pike",
-        "postalCode": "19081"
-      },
-      "set": {
-        "address": "8245 West Chester Pk.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-449-0600",
-        "website": "http://saintlaurencedelco.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "website"],
-      "addressKey": "8245 chester pk w 19081 pa",
-      "subtitle": "Parish · Upper Darby, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-laurence-upper-darby/",
-      "officialId": "us-archdiocese-philadelphia:st-laurence-upper-darby"
-    },
-    {
-      "id": "cmvwmymtb2d1eirm62b8r7d45",
-      "slug": "saint-lawrence-roman-catholic-church-riegelsville",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "345 Elmwood Lane",
-        "postalCode": "18077"
-      },
-      "set": {
-        "address": "345 Elmwood La.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-749-2684",
-        "email": "saintlawrence@verizon.net",
-        "website": "http://Saint-Lawrence-Church.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "345 elmwood la 18077 pa",
-      "subtitle": "Parish · Riegelsville, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-lawrence-riegelsville/",
-      "officialId": "us-archdiocese-philadelphia:st-lawrence-riegelsville"
-    },
-    {
-      "id": "cmvwlyijp13owhsv0vgk77r5v",
-      "slug": "saint-madeline-church-ridley-park",
-      "signals": ["name", "town", "website", "place"],
-      "expect": {
-        "address": "Penn Street",
-        "postalCode": "19078"
-      },
-      "set": {
-        "address": "400 Morton Ave.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-532-6880",
-        "email": "stmadeline@comcast.net",
-        "website": "http://www.stmadelineparish.com"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "400 ave morton 19078 pennsylvania",
-      "subtitle": "Parish · Ridley Park, Pennsylvania, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-madeline-ridley-park/",
-      "officialId": "us-archdiocese-philadelphia:st-madeline-ridley-park"
     },
     {
       "id": "cmts2hvdx0s5zjzzfjy3fwd2j",
@@ -595,28 +469,8 @@
       "addressKey": "131 ave channing 19355 pa",
       "subtitle": "Parish · Malvern, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-patrick-malvern/",
-      "officialId": "us-archdiocese-philadelphia:st-patrick-malvern"
-    },
-    {
-      "id": "cmts2gnop0rgujzzffwjasftc",
-      "slug": "saint-philip-neri-church-lafayette-hill",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "437 Ridge Pike",
-        "postalCode": "19444"
-      },
-      "set": {
-        "address": "437 Ridge Pk.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-828-5717; 610-834-1975",
-        "email": "mcpastorius@comcast.net",
-        "website": "http://www.saintphilipnerichurch.com"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "437 pk ridge 19444 pa",
-      "subtitle": "Parish · Lafayette Hill, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-philip-neri-lafayette-hill/",
-      "officialId": "us-archdiocese-philadelphia:st-philip-neri-lafayette-hill"
+      "officialId": "us-archdiocese-philadelphia:st-patrick-malvern",
+      "flags": ["number-changed"]
     },
     {
       "id": "cmvwpb6ohbsdrirm6i2lpcdw7",

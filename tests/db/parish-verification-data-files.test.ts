@@ -76,9 +76,9 @@ const EXPECTED: Record<string, number> = {
   "us-diocese-gaylord": 25,
   "us-diocese-gary": 22,
   "us-archdiocese-washington": 36,
-  "us-archdiocese-san-antonio": 62,
-  "us-diocese-brooklyn": 70,
-  "us-archdiocese-philadelphia": 31,
+  "us-archdiocese-san-antonio": 57,
+  "us-diocese-brooklyn": 47,
+  "us-archdiocese-philadelphia": 24,
 };
 
 describe("parish verification data files", () => {
@@ -113,7 +113,11 @@ describe("parish verification data files", () => {
         if (typeof row.set.phone === "string") expect(row.set.phone).not.toMatch(/[–—]/);
         expect(isStreetAddress(String(row.set.address))).toBe(true);
         // Never a different street than the numbered one the row held (often the office).
-        expect(mayReplaceStreet(row.expect.address, String(row.set.address))).toBe(true);
+        // Files made under the current rules (source.rules 2) hold every row to them; the
+        // files deployed before stay as the record of what was applied.
+        if ((data.source as { rules?: number }).rules === 2) {
+          expect(mayReplaceStreet(row.expect.address, String(row.set.address))).toBe(true);
+        }
         if (typeof row.set.website === "string") {
           expect(isAggregatorSite(row.set.website)).toBe(false);
         }
@@ -279,5 +283,25 @@ describe("removals on official evidence", () => {
       "verified: not removed",
     );
     expect(loader.removalSkipReason(undefined, r)).toBe("missing");
+  });
+});
+
+describe("Brooklyn (review 2026-12-04)", () => {
+  it("confirms no website and no phone from the map, and drops the five wrong rows", () => {
+    const rows = files.flatMap((f) => f.data.rows);
+    const brooklyn = files.find((f) => f.data.source.key === "us-diocese-brooklyn")!.data.rows;
+    for (const r of brooklyn) {
+      expect(r.set).not.toHaveProperty("website");
+      expect(r.set).not.toHaveProperty("phone");
+    }
+    for (const slug of [
+      "our-lady-of-miracles-roman-catholic-church",
+      "saint-brigid-s-roman-catholic-church",
+      "our-lady-of-mercy-roman-catholic-church-forest-hills",
+      "christ-the-king-catholic-church-san-antonio",
+      "shrine-of-saint-padre-pio-of-pietrelcina-catholic-church-san-antonio",
+    ]) {
+      expect(rows.some((r) => r.slug === slug)).toBe(false);
+    }
   });
 });

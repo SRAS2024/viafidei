@@ -26,6 +26,8 @@ import path from "node:path";
 
 import { PrismaClient } from "@prisma/client";
 
+import { normalizedParishName } from "../../src/lib/admin-worker/parish-address";
+
 import { parishAddressKeyForPayload } from "../../src/lib/admin-worker/parish-address";
 import { generateContentSubtitle } from "../../src/lib/content-shared/content-subtitle";
 import {
@@ -447,6 +449,28 @@ async function main() {
     ),
   );
 
+  // A website is confirmed only when it answers and names the parish (review 2026-12-04:
+  // dead hosts, error pages and two hijacked domains were found among official listings).
+  async function websiteChecks(url: string, name: string): Promise<boolean> {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": UA },
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return false;
+      if (isAggregatorSite(res.url)) return false;
+      const text = (await res.text()).toLowerCase();
+      const words = normalizedParishName(name)
+        .split(" ")
+        .filter((w) => w.length >= 4);
+      return words.length > 0 && words.some((w) => text.includes(w));
+    } catch {
+      return false;
+    } finally {
+      await sleep(1000);
+    }
+  }
   const sql: string[] = [];
   const dataRows: unknown[] = [];
   const skippedWeak: string[] = [];
@@ -471,6 +495,7 @@ async function main() {
       skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }
+    if (o.website && !(await websiteChecks(o.website, o.name))) o.website = null;
     const set: Record<string, unknown> = {
       address: o.street,
       ...(o.postalCode ? { postalCode: o.postalCode } : {}),
@@ -489,6 +514,11 @@ async function main() {
       skippedWeak.push(v.row.slug);
       continue;
     }
+    // A same-street number change is applied but flagged for review.
+    const numberChanged =
+      typeof ours === "string" &&
+      /^\d/.test(ours) &&
+      /^\S+/.exec(ours)?.[0] !== /^\S+/.exec(o.street)?.[0];
     const confirmed = ["address", "postalCode", "diocese", "phone", "email", "website"].filter(
       (k) => k in set,
     );
@@ -513,6 +543,7 @@ async function main() {
       subtitle,
       sourceUrl: o.sourceUrl,
       officialId: o.officialId,
+      ...(numberChanged ? { flags: ["number-changed"] } : {}),
     });
     sql.push(
       `-- ${v.row.slug} = ${o.sourceUrl} (${v.signals.join("+")})
@@ -560,6 +591,7 @@ ON CONFLICT ("key") DO NOTHING;`);
       robotsOk: true,
       adapter: SOURCE.adapter,
       notes: SOURCE_NOTES,
+      rules: 2,
       readOn: today,
       recordCount: officials.length,
     },

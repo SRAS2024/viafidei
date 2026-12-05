@@ -50,7 +50,12 @@ describe("street rules", () => {
     expect(mayReplaceStreet("805 Wayne Avenue", "824 Pershing Drive")).toBe(false);
     // A street we hold without a number is a guess, and may be replaced.
     expect(mayReplaceStreet("Bennett Road", "6320 Bennett Road")).toBe(true);
-    expect(mayReplaceStreet("2nd Street", "207 Nichols")).toBe(true);
+    // A guessed street is replaced only by the same street (one listing naming another is not enough).
+    expect(mayReplaceStreet("2nd Street", "207 Nichols")).toBe(false);
+    expect(mayReplaceStreet("Avenue S", "1950 Batchelder Street")).toBe(false);
+    // East/West and the street's type count.
+    expect(mayReplaceStreet("223 East Summit Avenue", "223 West Summit Avenue")).toBe(false);
+    expect(mayReplaceStreet("2188 West Nicholson Hill Road", "2188 W Nicholson Hill")).toBe(true);
     expect(mayReplaceStreet(null, "PO Box 186")).toBe(false);
   });
 });

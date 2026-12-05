@@ -723,3 +723,17 @@ describe("the Archdiocese of Philadelphia (ArcGIS web map + parish pages)", () =
     });
   });
 });
+
+describe("KML schools and coordinates (review 2026-12-04)", () => {
+  it("skips a schools folder and never takes NaN for a coordinate", async () => {
+    const { parseKmlPlacemarks, KML_SOURCES } = await import("@/lib/parish-verification/kml");
+    const pm = (name: string, coords: string) => `<Placemark><name>${name}</name><ExtendedData>
+      <Data name="Address"><value>1 Main Street</value></Data><Data name="City"><value>Brooklyn</value></Data>
+      <Data name="Zip"><value>11211</value></Data></ExtendedData><Point><coordinates>${coords}</coordinates></Point></Placemark>`;
+    const kml = `<kml><Document><Folder><name>Parishes</name>${pm("St. Ann", "x,y,0")}</Folder>
+      <Folder><name>Catholic Schools</name>${pm("St. Ann Elementary", "-73.9,40.7,0")}</Folder></Document></kml>`;
+    const out = parseKmlPlacemarks(kml, KML_SOURCES["us-diocese-brooklyn"]!);
+    expect(out.map((r) => r.name)).toEqual(["St. Ann"]);
+    expect(out[0]).toMatchObject({ latitude: null, longitude: null });
+  });
+});

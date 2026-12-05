@@ -69,7 +69,13 @@ const pick = (f: Map<string, string>, ...keys: string[]) => {
 export function parseKmlPlacemarks(kml: string, source: KmlSource): OfficialParishRecord[] {
   const out: OfficialParishRecord[] = [];
   const seen = new Set<string>();
+  // Placemarks in a schools folder are not parishes.
+  const schoolSpans: Array<[number, number]> = [];
+  for (const f of kml.matchAll(/<Folder>\s*<name>([\s\S]*?)<\/name>([\s\S]*?)<\/Folder>/g)) {
+    if (/school/i.test(f[1]!)) schoolSpans.push([f.index!, f.index! + f[0].length]);
+  }
   for (const m of kml.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)) {
+    if (schoolSpans.some(([a, b]) => m.index! >= a && m.index! < b)) continue;
     const p = m[1]!;
     const f = fields(p);
     const name =
@@ -100,8 +106,8 @@ export function parseKmlPlacemarks(kml: string, source: KmlSource): OfficialPari
       email: null,
       website: website && /^https?:\/\//i.test(website) ? website : null,
       diocese: EASTERN_CHURCH_NAME.test(name) ? null : source.jurisdiction,
-      latitude: point ? Number(point[2]) : null,
-      longitude: point ? Number(point[1]) : null,
+      latitude: point && Number.isFinite(Number(point[2])) ? Number(point[2]) : null,
+      longitude: point && Number.isFinite(Number(point[1])) ? Number(point[1]) : null,
     });
   }
   return out;
