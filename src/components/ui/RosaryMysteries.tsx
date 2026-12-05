@@ -85,10 +85,11 @@ export function RosaryMysteries({
           {mysterySet(todaySet).label} are prayed.
         </p>
       ) : (
-        // The longest such line holds its room until the day is known.
+        // A line of the middle length holds its room until the day is known (the seven
+        // run from 47 to 52 letters; the longest would leave most days a line short).
         <p className="vf-detail-note" aria-hidden="true">
           <span className="vf-skeleton-text">
-            Today (Wednesday) the Sorrowful Mysteries are prayed.
+            Today (Friday) the Sorrowful Mysteries are prayed.
           </span>
         </p>
       )}
