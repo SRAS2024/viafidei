@@ -150,7 +150,7 @@ function Mysteries({
 }
 
 /** The pray-along player for the page's own text (the app's one player). */
-function PrayAlongSlot({ d }: { d: ItemDetail }) {
+function PrayAlongSlot({ d, path }: { d: ItemDetail; path?: string }) {
   const p = d.prayAlong;
   if (!p) return null;
   return (
@@ -158,12 +158,13 @@ function PrayAlongSlot({ d }: { d: ItemDetail }) {
       <PrayAlongPlayer
         target={{ kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set }}
         title={d.title}
+        path={path}
       />
     </View>
   );
 }
 
-function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
+function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path?: string }) {
   const t = useT();
   const b = d.body;
   const outline = b.outline ?? [];
@@ -200,7 +201,7 @@ function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
           anchorId="guide-prayers"
         />
       ) : null}
-      {d.prayAlong ? <PrayAlongSlot d={d} /> : null}
+      {d.prayAlong ? <PrayAlongSlot d={d} path={path} /> : null}
     </View>
   );
 }
@@ -341,6 +342,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       title={title}
       titlePending={titlePending}
       testID={`screen-item-${segment}`}
+      reading
     >
       {item.status === "loading" ? (
         <Skeleton
@@ -442,16 +444,18 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
               <PrayerView prayer={(d.body as PrayerBody).prayer} testID="prayer-text" />
             </View>
           ) : d.type === "guide" ? (
-            <GuideView d={d as ItemDetail<GuideBody>} />
+            <GuideView d={d as ItemDetail<GuideBody>} path={`/${segment}/${d.slug}`} />
           ) : d.type === "parish" ? (
             <ParishDetailExtras d={d as ItemDetail<ParishBody>} />
           ) : (
             <ItemBody body={body} />
           )}
           {d.type !== "guide" && d.type !== "parish" && d.prayAlong && d.type !== "prayer" ? (
-            <PrayAlongSlot d={d} />
+            <PrayAlongSlot d={d} path={`/${segment}/${d.slug}`} />
           ) : null}
-          {d.type === "prayer" && d.prayAlong ? <PrayAlongSlot d={d} /> : null}
+          {d.type === "prayer" && d.prayAlong ? (
+            <PrayAlongSlot d={d} path={`/${segment}/${d.slug}`} />
+          ) : null}
           {body.guide ? (
             <View style={{ paddingTop: space.wide }}>
               <ListRow

@@ -1,20 +1,18 @@
 import { View } from "react-native";
 
 import { announce, spoken } from "@/a11y";
-import { Button, EmptyState, ListRow, Screen, Text } from "@/components";
+import { Button, EmptyState, GroupedList, GroupedRow, Screen, Text } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { withdrawnLine } from "@/screens/withdrawn";
 import { useAccount } from "@/store/account";
 import { useFavorites, type Favorite } from "@/store/favorites";
-import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
 
 /** A favorite whose item was withdrawn: the name, why it is gone, and Remove. */
 function WithdrawnRow({ f }: { f: Favorite }) {
   const t = useT();
-  const { colors } = useTheme();
   const remove = useFavorites((s) => s.remove);
   const line = withdrawnLine(t, f.withdrawn?.reason);
   return (
@@ -27,8 +25,6 @@ function WithdrawnRow({ f }: { f: Favorite }) {
         alignItems: "center",
         columnGap: space.tight,
         paddingHorizontal: space.gutter,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.rule,
       }}
     >
       <View
@@ -76,19 +72,23 @@ export default function FavoritesScreen() {
       testID="screen-favorites"
     >
       {!items.length ? <EmptyState text={t("favorites.empty")} testID="favorites-empty" /> : null}
-      {items.length ? <View style={{ height: space.tight }} /> : null}
-      {items.map((f) => {
-        if (f.withdrawn) return <WithdrawnRow key={`${f.type}:${f.slug}`} f={f} />;
-        const p = pathForItem(f);
-        return (
-          <ListRow
-            key={`${f.type}:${f.slug}`}
-            title={f.title}
-            detail={f.subtitle || undefined}
-            onPress={p ? () => router.push(p) : undefined}
-          />
-        );
-      })}
+      {items.length ? (
+        // One card of rows, newest first (DESIGN-1.1 §8.2).
+        <GroupedList testID="favorites-list">
+          {items.map((f) => {
+            if (f.withdrawn) return <WithdrawnRow key={`${f.type}:${f.slug}`} f={f} />;
+            const p = pathForItem(f);
+            return (
+              <GroupedRow
+                key={`${f.type}:${f.slug}`}
+                title={f.title}
+                detail={f.subtitle || undefined}
+                onPress={p ? () => router.push(p) : undefined}
+              />
+            );
+          })}
+        </GroupedList>
+      ) : null}
     </Screen>
   );
 }

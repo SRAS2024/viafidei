@@ -1,21 +1,44 @@
 import { useFocusEffect } from "expo-router";
 import {
+  use,
   useCallback,
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ComponentRef,
   type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react";
-import { FlatList, ScrollView, View, type ScrollViewProps } from "react-native";
+import {
+  AccessibilityInfo,
+  FlatList,
+  Platform,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewProps,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusScreenReaderOn, useReduceMotion, type ViewRef } from "@/a11y";
-import { AnchorContext, type Anchors } from "./anchors";
+import {
+  returnTargetOnLeave,
+  ScreenFocusContext,
+  useReduceMotion,
+  type PressNote,
+  type ScreenFocus,
+  type ViewRef,
+} from "@/a11y";
+import { useShellChrome } from "@/shell/chrome";
+import { useWindowClass } from "@/theme";
 import { layout, space } from "@/theme/tokens";
-import { Header } from "./Header";
+import { AnchorContext, type Anchors } from "./anchors";
+import { AppBar } from "./AppBar";
+import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
+import { NowPraying, useNowPrayingVisible } from "./NowPraying";
 import { Paper } from "./Paper";
 import { Text } from "./Text";
 
@@ -24,6 +47,14 @@ import { Text } from "./Text";
  * website's 736 pt column (.vf-column), centred, with the paper still reaching the edges.
  */
 export const COLUMN = { width: "100%", maxWidth: layout.column, alignSelf: "center" } as const;
+/** A screen with two panes on a wide window keeps this wider column. */
+export const WIDE_COLUMN = { width: "100%", maxWidth: layout.wide, alignSelf: "center" } as const;
+/** A page to read (a prayer, a saint): lines never run wider than 680 pt. */
+export const READING_COLUMN = {
+  width: "100%",
+  maxWidth: layout.reading,
+  alignSelf: "center",
+} as const;
 
 /**
  * A long list drawn by the screen itself (virtualized: only the rows near the screen are
@@ -37,42 +68,65 @@ export type ScreenList<T> = {
   footer?: ReactNode;
   /** Space between rows (cards); rows between hairlines need none. */
   gap?: number;
+  /**
+   * Cards side by side on a wide window (1 on phones): the rows are read row by row, left
+   * to right, as they are drawn.
+   */
+  numColumns?: number;
 };
 
+/** The heading is focused this long after a screen appears (DESIGN-1.1 §9.1-4). */
+export const HEADING_FOCUS_MS = 450;
+/** How far content must scroll before the bar takes its ground. */
+const SCROLLED_AT = 2;
+
+/** The screen's focus helpers, for a component drawn inside a Screen. */
+export function useScreenFocus(): ScreenFocus | null {
+  return use(ScreenFocusContext);
+}
+
 /**
- * Every screen: the paper ground, the header, a large serif title that is the screen's
- * heading (the screen reader lands on it whenever the screen appears), then content.
- *
- * Hubs, lists and forms centre their title and lede, as the website's page openings do
- * (.vf-page-hero); a page to read (a prayer, a saint, the Agreement) sets them to the left,
- * as the website's detail pages (.vf-detail-header).
- *
- * 1.1 contract (DESIGN-1.1 §10.2; M0 accepts every prop with 1.0 behaviour, S3 builds them):
- * `header="modal"` is drawn as "stack"; `scroll="fill"` is the non-scrolling body at full
- * width with flex 1 and no title; `titleHidden` draws no title; `headingRef` is focused in
- * place of the title; `largeTitle` is the 1.0 title; `hero`, the content, `columns` (left,
- * then right) and `footer` are drawn one after another.
+ * The same helpers for the component that draws the Screen itself (Profile, after Log out
+ * or Delete account): pass it as Screen's `handle`, then `handle.focusHeading()`.
  */
-export function Screen<T = unknown>({
-  title,
-  lede,
-  header = "tab",
-  align = "center",
-  scroll = true,
-  children,
-  titleLang,
-  titlePending = false,
-  refreshControl,
-  scrollTopKey,
-  list,
-  ledeTestID,
-  testID,
-  headingRef,
-  titleHidden = false,
-  columns,
-  hero,
-  footer,
-}: {
+export type ScreenHandle = {
+  /** Puts the screen reader on the heading after `delayMs` (450 ms). Returns a cancel. */
+  focusHeading: (delayMs?: number) => () => void;
+  /** Set by the Screen it is given to. */
+  attach: (focus: ScreenFocus | null) => void;
+};
+
+export function useScreenHandle(): ScreenHandle {
+  const [handle] = useState<ScreenHandle>(() => {
+    let attached: ScreenFocus | null = null;
+    return {
+      focusHeading: (delayMs?: number) => attached?.focusHeading(delayMs) ?? (() => undefined),
+      attach: (focus) => {
+        attached = focus;
+      },
+    };
+  });
+  return handle;
+}
+
+/**
+ * Moves the screen reader to the first of `refs` still drawn when the delay is over (the
+ * element that was pressed, else the heading).
+ */
+function focusFirstDrawn(refs: (RefObject<ViewRef | null> | null)[], delayMs: number): () => void {
+  const id = setTimeout(() => {
+    for (const r of refs) {
+      const node = r?.current;
+      if (node) {
+        AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+        return;
+      }
+    }
+  }, delayMs);
+  return () => clearTimeout(id);
+}
+
+export type ScreenProps<T = unknown> = {
   title: string;
   /** A test id for the lede (a sentence other code or tests look for). */
   ledeTestID?: string;
@@ -94,10 +148,10 @@ export function Screen<T = unknown>({
   headingRef?: RefObject<ViewRef | null>;
   /** The title is not drawn (another element is the heading: give it as headingRef). */
   titleHidden?: boolean;
-  /** The tab roots' large title. */
+  /** The tab roots' large title (Cormorant SemiBold 34, centred); default on tab roots. */
   largeTitle?: boolean;
   /** Two panes on a wide window (multiColumn), else one after the other. */
-  columns?: { left: ReactNode; right: ReactNode };
+  columns?: ColumnsSpec;
   /** Drawn first, above the title (Profile's photo). */
   hero?: ReactNode;
   /** Full width, after the columns. */
@@ -107,24 +161,110 @@ export function Screen<T = unknown>({
   refreshControl?: ScrollViewProps["refreshControl"];
   list?: ScreenList<T>;
   testID?: string;
-}) {
+  /**
+   * Back brings the screen reader to the element that was pressed (default). Off for a screen
+   * whose heading must take the focus each time (the welcome).
+   */
+  returnFocus?: boolean;
+  /** Close in a modal (default: back). */
+  onClose?: () => void;
+  /** The focus helpers for the component that draws this Screen (useScreenHandle). */
+  handle?: ScreenHandle;
+  /**
+   * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
+   * the wide column (1080) instead of the reading column (736).
+   */
+  wide?: boolean;
+  /** A page to read (an item page): the 680 pt reading column on a wide window. */
+  reading?: boolean;
+};
+
+/**
+ * Every screen: the paper ground, the app bar, a large serif title that is the screen's
+ * heading (the screen reader lands on it whenever the screen appears), then content.
+ *
+ * Hubs, lists and forms centre their title and lede, as the website's page openings do
+ * (.vf-page-hero); a page to read (a prayer, a saint, the Agreement) sets them to the left,
+ * as the website's detail pages (.vf-detail-header).
+ *
+ * 1.1 (DESIGN-1.1 §2.4, §4, §9.1-4):
+ * - the app bar is transparent at the top and takes its ground once content scrolls under
+ *   it; on a pushed screen its compact title fades in when the large title scrolls away;
+ * - `header="modal"` puts Close on the left; Android tablets' tab roots draw no bar (the rail
+ *   carries the lockup), so the title is the first thing;
+ * - `columns` are two panes when the window is wide enough and the text not too large;
+ * - after any navigation the heading is focused at 450 ms; when the screen comes back after a
+ *   press opened another page, the pressed element is focused instead (Back keeps your place);
+ * - the Now praying bar is the screen's own last row while a prayer is under way elsewhere
+ *   (Android, iOS < 26; on iOS 26 the tab bar's accessory carries it).
+ */
+export function Screen<T = unknown>({
+  title,
+  lede,
+  header = "tab",
+  align = "center",
+  scroll = true,
+  children,
+  titleLang,
+  titlePending = false,
+  refreshControl,
+  scrollTopKey,
+  list,
+  ledeTestID,
+  testID,
+  headingRef,
+  titleHidden = false,
+  largeTitle,
+  columns,
+  hero,
+  footer,
+  returnFocus = true,
+  onClose,
+  handle,
+  wide = false,
+  reading = false,
+}: ScreenProps<T>) {
   const titleRef = useRef<ViewRef>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listRef = useRef<FlatList<T>>(null);
   const contentRef = useRef<ViewRef>(null);
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const chrome = useShellChrome();
+  const { windowClass, multiColumn } = useWindowClass();
+  const nowPraying = useNowPrayingVisible();
   const focused = useRef(false);
   const focusTarget = headingRef ?? titleRef;
+
+  // Back keeps your place: the element pressed just before the screen was left.
+  const lastPress = useRef<PressNote | null>(null);
+  const returnTo = useRef<RefObject<ViewRef | null> | null>(null);
+  const screenFocus = useMemo<ScreenFocus>(
+    () => ({
+      notePress: (ref) => {
+        lastPress.current = { ref, at: Date.now() };
+      },
+      focusHeading: (delayMs = HEADING_FOCUS_MS) => focusFirstDrawn([focusTarget], delayMs),
+    }),
+    [focusTarget],
+  );
+  useEffect(() => {
+    handle?.attach(screenFocus);
+    return () => handle?.attach(null);
+  }, [handle, screenFocus]);
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      const cancel = focusScreenReaderOn(focusTarget, 450);
+      const back = returnFocus ? returnTo.current : null;
+      returnTo.current = null;
+      lastPress.current = null;
+      const cancel = focusFirstDrawn([back, focusTarget], HEADING_FOCUS_MS);
       return () => {
         focused.current = false;
         cancel();
+        returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
       };
-    }, [focusTarget]),
+    }, [focusTarget, returnFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -138,7 +278,7 @@ export function Screen<T = unknown>({
     const named = wasPending.current && !titlePending;
     wasPending.current = titlePending;
     if (!named || !focused.current) return undefined;
-    return focusScreenReaderOn(focusTarget, 250);
+    return focusFirstDrawn([focusTarget], 250);
   }, [titlePending, focusTarget]);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
@@ -166,13 +306,31 @@ export function Screen<T = unknown>({
         } catch {
           // Measuring can fail while a layout is in flight; focus still moves.
         }
-        focusScreenReaderOn(ref, 250);
+        focusFirstDrawn([ref], 250);
         return true;
       },
     };
   }, [reduceMotion]);
 
+  // The bar's ground and compact title follow the scroll (state changes only when they flip).
+  const fill = scroll === "fill";
+  const [scrolled, setScrolled] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const titleBottom = useRef(Number.POSITIVE_INFINITY);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const s = y > SCROLLED_AT;
+    const c = y > titleBottom.current;
+    setScrolled((v) => (v === s ? v : s));
+    setCompact((v) => (v === c ? v : c));
+  }, []);
+  const onTitleLayout = useCallback((e: LayoutChangeEvent) => {
+    const { y, height } = e.nativeEvent.layout;
+    titleBottom.current = y + height - space.close;
+  }, []);
+
   const centred = align === "center";
+  const large = largeTitle ?? header === "tab";
   // Centred lines are balanced, so a last line of one word does not look like a mistake
   // (Android balances; iOS pushes a lone word back to the line before).
   const balance = centred
@@ -182,13 +340,13 @@ export function Screen<T = unknown>({
         lineBreakStrategyIOS: "push-out",
       } as const)
     : null;
-  const fill = scroll === "fill";
   const heading =
     titleHidden || fill ? null : (
       <View
+        onLayout={onTitleLayout}
         style={{
           paddingHorizontal: space.gutter,
-          paddingTop: space.wide,
+          paddingTop: large ? space.close : space.wide,
           paddingBottom: space.close,
           gap: space.tight,
         }}
@@ -201,7 +359,7 @@ export function Screen<T = unknown>({
           testID="screen-title"
         >
           <Text
-            variant="pageTitle"
+            variant={large ? "largeTitle" : "pageTitle"}
             lang={titleLang}
             style={balance ? { textAlign: balance.textAlign } : undefined}
             textBreakStrategy={balance?.textBreakStrategy}
@@ -225,89 +383,125 @@ export function Screen<T = unknown>({
       </View>
     );
 
-  // Before M1 every part is drawn one after another, in reading order.
-  const body = (
+  const twoPanes = columns ? columnsShown(windowClass, multiColumn, columns.minClass) : false;
+  const column =
+    twoPanes || (wide && multiColumn) ? WIDE_COLUMN : reading ? READING_COLUMN : COLUMN;
+  const head = (
     <>
       {hero}
       {heading}
       {children}
-      {columns ? (
-        <>
-          {columns.left}
-          {columns.right}
-        </>
-      ) : null}
-      {footer}
+      {columns ? <Columns spec={columns} /> : null}
     </>
   );
 
   const gap = list?.gap ?? 0;
+  const numColumns = Math.max(1, list?.numColumns ?? 1);
   const separator = useMemo(
     () => (gap ? () => <View style={{ height: gap }} /> : undefined),
     [gap],
   );
 
+  const ios = Platform.OS === "ios";
   const scrollProps = {
-    contentContainerStyle: [{ paddingBottom: insets.bottom + space.section }, COLUMN],
+    // iOS: the system adds the floating tab bar (and the home indicator) under the content,
+    // so the last row is reachable above the glass; elsewhere the safe area is added here.
+    contentInsetAdjustmentBehavior: "automatic" as const,
+    contentContainerStyle: [{ paddingBottom: (ios ? 0 : insets.bottom) + space.section }, column],
     keyboardShouldPersistTaps: "handled" as const,
     keyboardDismissMode: "on-drag" as const,
     automaticallyAdjustKeyboardInsets: true,
     refreshControl,
+    onScroll,
+    scrollEventThrottle: 32,
   };
 
+  const appBar =
+    header !== "none" ? (
+      <AppBar
+        mode={header}
+        title={title}
+        scrolled={fill || scrolled}
+        compactTitle={header !== "tab" && compact}
+        onClose={onClose}
+      />
+    ) : null;
+  // Android tablets' tab roots have no bar (the rail carries the lockup): the safe area is
+  // then the screen's own.
+  const barless = header === "none" || (header === "tab" && chrome.brandInRail);
+  const showNowPraying = nowPraying && !chrome.tabAccessory && header !== "modal";
+
   return (
-    <AnchorContext value={anchors}>
-      <View style={{ flex: 1 }} testID={testID}>
-        <Paper />
-        {header !== "none" ? <Header mode={header === "modal" ? "stack" : header} /> : null}
-        {list ? (
-          <FlatList
-            ref={listRef}
-            {...scrollProps}
-            data={list.data}
-            keyExtractor={list.keyExtractor}
-            renderItem={({ item, index }) => list.renderItem(item, index)}
-            ListHeaderComponent={
-              <View ref={contentRef} collapsable={false}>
-                {hero}
-                {heading}
-                {children}
-                {columns ? (
+    <ScreenFocusContext value={screenFocus}>
+      <AnchorContext value={anchors}>
+        <View
+          style={{ flex: 1, paddingTop: barless && header !== "none" ? insets.top : 0 }}
+          testID={testID}
+        >
+          <Paper />
+          {appBar}
+          {list ? (
+            <FlatList
+              key={`columns-${numColumns}`}
+              ref={listRef}
+              {...scrollProps}
+              data={list.data}
+              keyExtractor={list.keyExtractor}
+              numColumns={numColumns}
+              columnWrapperStyle={
+                numColumns > 1 ? { gap: space.close, paddingHorizontal: space.gutter } : undefined
+              }
+              renderItem={({ item, index }) =>
+                numColumns > 1 ? (
+                  <View style={{ flex: 1 / numColumns, minWidth: 0 }}>
+                    {list.renderItem(item, index)}
+                  </View>
+                ) : (
+                  list.renderItem(item, index)
+                )
+              }
+              ListHeaderComponent={
+                <View ref={contentRef} collapsable={false}>
+                  {head}
+                </View>
+              }
+              ListFooterComponent={
+                list.footer || footer ? (
                   <>
-                    {columns.left}
-                    {columns.right}
+                    {list.footer}
+                    {footer}
                   </>
-                ) : null}
-              </View>
-            }
-            ListFooterComponent={
-              list.footer || footer ? (
-                <>
-                  {list.footer}
-                  {footer}
-                </>
-              ) : undefined
-            }
-            ItemSeparatorComponent={separator}
-            // The first page (30 rows) is drawn whole, as before the list was virtualized, so
-            // the screen reader finds every row of it; further pages are kept drawn many
-            // screens ahead (no clipped subviews: those would hide rows from TalkBack).
-            initialNumToRender={30}
-            maxToRenderPerBatch={20}
-            windowSize={21}
-          />
-        ) : fill ? (
-          <View style={{ flex: 1 }}>{body}</View>
-        ) : scroll ? (
-          <ScrollView ref={scrollRef} {...scrollProps}>
-            <View ref={contentRef} collapsable={false}>
-              {body}
+                ) : undefined
+              }
+              ItemSeparatorComponent={separator}
+              // The first page (30 rows) is drawn whole, as before the list was virtualized, so
+              // the screen reader finds every row of it; further pages are kept drawn many
+              // screens ahead (no clipped subviews: those would hide rows from TalkBack).
+              initialNumToRender={30}
+              maxToRenderPerBatch={20}
+              windowSize={21}
+            />
+          ) : fill ? (
+            <View style={{ flex: 1 }}>
+              {head}
+              {footer}
             </View>
-          </ScrollView>
-        ) : (
-          <View style={[{ flex: 1 }, COLUMN]}>{body}</View>
-        )}
-      </View>
-    </AnchorContext>
+          ) : scroll ? (
+            <ScrollView ref={scrollRef} {...scrollProps}>
+              <View ref={contentRef} collapsable={false}>
+                {head}
+                {footer}
+              </View>
+            </ScrollView>
+          ) : (
+            <View style={[{ flex: 1 }, column]}>
+              {head}
+              {footer}
+            </View>
+          )}
+          {showNowPraying ? <NowPraying placement="bar" /> : null}
+        </View>
+      </AnchorContext>
+    </ScreenFocusContext>
   );
 }

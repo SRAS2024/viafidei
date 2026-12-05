@@ -16,7 +16,34 @@ export type TextFieldProps = Omit<TextInputProps, "style" | "ref"> & {
    * form). It comes after the field for the screen reader, as on the website.
    */
   labelAction?: ReactNode;
+  /**
+   * 1.1 (DESIGN-1.1 §9.1-4). true (default): an error shown while typing is said by the line
+   * under the field (a polite live region) and the field's hint carries it, as in 1.0.
+   * false: after a submit the screen moves focus to the field, so nothing is announced: the
+   * field speaks the error with its name ("Password, That password is not right"), heard even
+   * with hints turned off, the hint keeps only the help text, and the line under the field is
+   * drawn only (never read twice).
+   */
+  liveError?: boolean;
 };
+
+/** Pure and tested: what the field says for its name, error and help text. */
+export function fieldA11y(
+  label: string,
+  error: string | null | undefined,
+  hint: string | undefined,
+  liveError: boolean,
+): { label: string; hint: string | undefined; errorLive: boolean; errorHidden: boolean } {
+  if (error && !liveError) {
+    return { label: `${label}, ${error}`, hint, errorLive: false, errorHidden: true };
+  }
+  return {
+    label,
+    hint: [error, hint].filter(Boolean).join(". ") || undefined,
+    errorLive: Boolean(error),
+    errorHidden: false,
+  };
+}
 
 /**
  * A labelled field (the website's .vf-label over .vf-input): the name is drawn above in Inter
@@ -29,6 +56,7 @@ export function TextField({
   hint,
   error,
   labelAction,
+  liveError = true,
   onFocus,
   onBlur,
   ...rest
@@ -36,11 +64,12 @@ export function TextField({
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
+  const a11y = fieldA11y(label, error, hint, liveError);
   const input = (
     <TextInput
       ref={ref}
-      accessibilityLabel={label}
-      accessibilityHint={[error, hint].filter(Boolean).join(". ") || undefined}
+      accessibilityLabel={a11y.label}
+      accessibilityHint={a11y.hint}
       aria-invalid={Boolean(error)}
       placeholderTextColor={colors.inkFaint}
       selectionColor={colors.accent}
@@ -116,7 +145,15 @@ export function TextField({
         </Text>
       ) : null}
       {error ? (
-        <Text variant="meta" tone="error" accessibilityLiveRegion="polite">
+        <Text
+          variant="meta"
+          tone="error"
+          testID={rest.testID ? `${rest.testID}-error` : undefined}
+          accessibilityLiveRegion={a11y.errorLive ? "polite" : "none"}
+          {...(a11y.errorHidden
+            ? { importantForAccessibility: "no" as const, accessibilityElementsHidden: true }
+            : null)}
+        >
           {error}
         </Text>
       ) : null}

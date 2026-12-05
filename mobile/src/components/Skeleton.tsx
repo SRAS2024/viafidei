@@ -70,7 +70,7 @@ export function Skeleton({
                   width: w,
                   height: lineHeightFor("chip", fontScale) + 2 * space.close,
                   minHeight: minTarget,
-                  borderRadius: radius.control,
+                  borderRadius: radius.chip,
                   borderWidth: 1,
                   borderColor: colors.skeleton,
                 }}
@@ -114,7 +114,7 @@ export function Skeleton({
               style={{
                 borderWidth: 1,
                 borderColor: colors.rule,
-                borderRadius: radius.control,
+                borderRadius: radius.card,
                 backgroundColor: colors.surfaceCard,
                 padding: space.card,
                 gap: space.hair,

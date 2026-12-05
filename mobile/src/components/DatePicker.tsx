@@ -1,23 +1,66 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { useT } from "@/i18n";
-import { addDays, civilDate, formatDate, fromCivil, inRange } from "@/screens/time";
-import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { useT, useWeekStart } from "@/i18n";
+import { addDays, civilDate, formatDate, inRange, monthOf } from "@/screens/time";
+import { space } from "@/theme/tokens";
 import { Button, IconButton } from "./Button";
-import { Focusable } from "./Focusable";
+import { MonthGrid } from "./MonthGrid";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
 
-function monthDays(year: number, month: number): (string | null)[] {
-  const first = new Date(year, month, 1, 12);
-  const lead = first.getDay();
-  const count = new Date(year, month + 1, 0, 12).getDate();
-  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
-  for (let d = 1; d <= count; d++) cells.push(civilDate(new Date(year, month, d, 12)));
-  while (cells.length % 7) cells.push(null);
-  return cells;
+/** Pure and tested: the month `n` months from `shown`, or null outside 1970–2099. */
+export function stepMonth(
+  shown: { y: number; m: number },
+  n: number,
+): { y: number; m: number } | null {
+  const d = new Date(shown.y, shown.m + n, 1, 12);
+  if (!inRange(civilDate(d)) && !inRange(addDays(civilDate(d), 27))) return null;
+  return { y: d.getFullYear(), m: d.getMonth() };
+}
+
+/**
+ * The month between its arrows ("‹ December 2026 ›"), centred; the name is a heading that
+ * says the new month when it changes.
+ */
+export function MonthHeader({
+  shown,
+  onStep,
+  testIDPrefix = "",
+}: {
+  shown: { y: number; m: number };
+  onStep: (n: number) => void;
+  testIDPrefix?: string;
+}) {
+  const t = useT();
+  const label = formatDate(civilDate(new Date(shown.y, shown.m, 1, 12)), t.locale, {
+    month: "long",
+    year: "numeric",
+  });
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
+      <IconButton
+        icon="chevronLeft"
+        label={t("calendar.previousMonth")}
+        testID={`${testIDPrefix}previous-month`}
+        onPress={() => onStep(-1)}
+      />
+      <Text
+        variant="subsection"
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={{ flex: 1, textAlign: "center", fontSize: 21, lineHeight: 27 }}
+      >
+        {label}
+      </Text>
+      <IconButton
+        icon="chevronRight"
+        label={t("calendar.nextMonth")}
+        testID={`${testIDPrefix}next-month`}
+        onPress={() => onStep(1)}
+      />
+    </View>
+  );
 }
 
 /**
@@ -36,25 +79,9 @@ export function DatePicker({
   onClose: () => void;
 }) {
   const t = useT();
-  const { colors, minTarget } = useTheme();
-  const [shown, setShown] = useState(() => {
-    const d = fromCivil(value);
-    return { y: d.getFullYear(), m: d.getMonth() };
-  });
+  const weekStart = useWeekStart();
+  const [shown, setShown] = useState(() => monthOf(value));
   const today = civilDate(new Date());
-  const cells = monthDays(shown.y, shown.m);
-  const monthLabel = formatDate(civilDate(new Date(shown.y, shown.m, 1, 12)), t.locale, {
-    month: "long",
-    year: "numeric",
-  });
-  const step = (n: number) => {
-    const d = new Date(shown.y, shown.m + n, 1, 12);
-    if (!inRange(civilDate(d)) && !inRange(addDays(civilDate(d), 27))) return;
-    setShown({ y: d.getFullYear(), m: d.getMonth() });
-  };
-  const weekdays = Array.from({ length: 7 }, (_, i) =>
-    formatDate(civilDate(new Date(2026, 10, 1 + i, 12)), t.locale, { weekday: "narrow" }),
-  );
   return (
     <Sheet
       visible={visible}
@@ -63,110 +90,22 @@ export function DatePicker({
       testID="date-picker"
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {/* The month between its arrows, centred (as the calendar's day). */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
-          <IconButton
-            icon="chevronLeft"
-            label={t("calendar.previousMonth")}
-            testID="previous-month"
-            onPress={() => step(-1)}
-          />
-          <Text
-            variant="subsection"
-            accessibilityRole="header"
-            accessibilityLiveRegion="polite"
-            style={{ flex: 1, textAlign: "center", fontSize: 21, lineHeight: 27 }}
-          >
-            {monthLabel}
-          </Text>
-          <IconButton
-            icon="chevronRight"
-            label={t("calendar.nextMonth")}
-            testID="next-month"
-            onPress={() => step(1)}
-          />
-        </View>
-        <View
-          style={{ flexDirection: "row" }}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        >
-          {weekdays.map((w, i) => (
-            <Text
-              key={i}
-              variant="label"
-              tone="faint"
-              style={{ flex: 1, textAlign: "center" }}
-              maxFontSizeMultiplier={1.5}
-            >
-              {w}
-            </Text>
-          ))}
-        </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-          {cells.map((c, i) => {
-            if (!c) return <View key={i} style={{ width: `${100 / 7}%`, minHeight: minTarget }} />;
-            const selected = c === value;
-            const isToday = c === today;
-            const label = [formatDate(c, t.locale), isToday ? t("tabs.today") : null]
-              .filter(Boolean)
-              .join(", ");
-            return (
-              <Focusable
-                key={c}
-                testID={`day-${c}`}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                accessibilityState={{ selected, disabled: !inRange(c) }}
-                disabled={!inRange(c)}
-                onPress={() => {
-                  onChange(c);
-                  onClose();
-                }}
-                style={{
-                  width: `${100 / 7}%`,
-                  minHeight: minTarget,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {({ pressed }) => (
-                  // A square mark centred in the day's column: the chosen day filled blue
-                  // (with the light edge in dark), today outlined.
-                  <View
-                    style={{
-                      minWidth: minTarget,
-                      minHeight: minTarget,
-                      paddingHorizontal: 2,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: radius.control,
-                      borderWidth: selected || isToday ? 1 : 0,
-                      borderColor: selected
-                        ? (colors.accentEdge ?? colors.accent)
-                        : colors.ruleControl,
-                      backgroundColor: selected
-                        ? colors.accent
-                        : pressed
-                          ? colors.surfacePressed
-                          : "transparent",
-                    }}
-                  >
-                    <Text
-                      variant="meta"
-                      weight={selected ? "strong" : "regular"}
-                      tone={selected ? "onAccent" : "ink"}
-                      maxFontSizeMultiplier={1.6}
-                      style={{ fontVariant: ["lining-nums", "tabular-nums"] }}
-                    >
-                      {String(fromCivil(c).getDate())}
-                    </Text>
-                  </View>
-                )}
-              </Focusable>
-            );
-          })}
-        </View>
+        <MonthHeader
+          shown={shown}
+          onStep={(n) => {
+            const next = stepMonth(shown, n);
+            if (next) setShown(next);
+          }}
+        />
+        <MonthGrid
+          month={shown}
+          value={value}
+          weekStart={weekStart}
+          onSelect={(c) => {
+            onChange(c);
+            onClose();
+          }}
+        />
         <View style={{ alignItems: "center" }}>
           <Button
             variant="quiet"

@@ -1,5 +1,6 @@
 import { Platform, Text as RNText, type TextProps, type TextStyle } from "react-native";
 
+import { startA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { fonts, type, tracking, type TypeRole } from "@/theme/tokens";
 import { useTheme } from "@/theme";
 
@@ -15,6 +16,9 @@ export type Tone = "ink" | "soft" | "faint" | "accent" | "link" | "error" | "onA
 /** Headings and reading text are serif; controls, labels and metadata are sans (the website's rule). */
 const SERIF_ROLES: ReadonlySet<TypeRole> = new Set([
   "display",
+  "largeTitle",
+  "wordmarkBar",
+  "wordmarkHero",
   "pageTitle",
   "section",
   "subsection",
@@ -37,6 +41,11 @@ const SERIF_ROLES: ReadonlySet<TypeRole> = new Set([
  */
 export const MAX_SCALE: Partial<Record<TypeRole, number>> = {
   display: 2,
+  largeTitle: 2,
+  // Chrome (the app bar's title and wordmark) grows to 1.5x at most, as the bar itself.
+  compactTitle: 1.5,
+  wordmarkBar: 1.5,
+  wordmarkHero: 2,
   pageTitle: 2,
   section: 2.2,
   subsection: 2.5,
@@ -62,6 +71,33 @@ export type AppTextProps = TextProps & {
   lang?: string;
 };
 
+/** The roles drawn in Cormorant SemiBold whatever the weight asked (the large titles). */
+const STRONG_SERIF: ReadonlySet<TypeRole> = new Set(["largeTitle"]);
+/** The roles drawn in Inter SemiBold (the app bar's compact title). */
+const STRONG_SANS: ReadonlySet<TypeRole> = new Set(["compactTitle"]);
+
+/**
+ * Pure and tested: the face for a role, a weight and the reader's Bold Text setting (iOS;
+ * DESIGN-1.1 §9.1-11): Inter Regular becomes Medium, Cormorant Medium becomes SemiBold.
+ */
+export function familyFor(
+  variant: TypeRole,
+  weight: "regular" | "medium" | "strong",
+  italic: boolean | undefined,
+  bold: boolean,
+  text?: unknown,
+): string {
+  if (SERIF_ROLES.has(variant)) {
+    if (italic) return fonts.serifItalic;
+    const strong = weight === "strong" || STRONG_SERIF.has(variant) || bold;
+    return serifFamilyFor(text, strong ? fonts.serifStrong : fonts.serif);
+  }
+  const w = STRONG_SANS.has(variant) ? "strong" : weight;
+  if (w === "strong") return fonts.sansStrong;
+  if (w === "medium" || bold) return fonts.sansMedium;
+  return fonts.sans;
+}
+
 export function Text({
   variant = "body",
   tone = "ink",
@@ -74,23 +110,25 @@ export function Text({
   ...rest
 }: AppTextProps) {
   const { colors } = useTheme();
+  startA11yFlags();
+  // One number for both settings, so a Text redraws only when one of them changes.
+  const flags = useA11yFlags((s) => (s.boldText ? 1 : 0) | (s.highContrast ? 2 : 0));
+  const bold = (flags & 1) === 1;
+  const highContrast = (flags & 2) === 2;
   const spec = type[variant];
   const serif = SERIF_ROLES.has(variant);
   const color = {
     ink: colors.ink,
     soft: colors.inkSoft,
-    faint: colors.inkFaint,
+    // Increase Contrast / High contrast text: faint words take the soft ink.
+    faint: highContrast ? colors.inkSoft : colors.inkFaint,
     // As text, the action colour is the link colour (dark mode's blue fill is too dim for words).
     accent: colors.link,
     link: colors.link,
     error: colors.errorText,
     onAccent: colors.onAccent,
   }[tone];
-  const family = serif
-    ? italic
-      ? fonts.serifItalic
-      : serifFamilyFor(children, weight === "strong" ? fonts.serifStrong : fonts.serif)
-    : { regular: fonts.sans, medium: fonts.sansMedium, strong: fonts.sansStrong }[weight];
+  const family = familyFor(variant, weight, italic, bold, children);
   const base: TextStyle = {
     fontFamily: family,
     // iOS (Fabric) matches a named face within its family by style, so the italic face is

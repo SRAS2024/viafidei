@@ -1,13 +1,21 @@
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
-import { Button, ButtonRow, EmptyState, ListRow, Notice, Screen, Text } from "@/components";
+import {
+  Button,
+  ButtonRow,
+  EmptyState,
+  GroupedList,
+  GroupedRow,
+  Notice,
+  Screen,
+  Text,
+} from "@/components";
 import { useLocale, useT } from "@/i18n";
 import { downloadItem, removeDownload, useDownloads, type Download } from "@/offline/downloads";
 import { pathForItem } from "@/routes/links";
 import type { ItemType } from "@/api/types";
 import { useNav } from "@/routes/nav";
-import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
 /** Pure and tested: a size people can picture ("1.2 MB", "350 KB"). */
@@ -26,7 +34,6 @@ export function sizeLabel(bytes: number, locale: string): string {
 /** Profile › Downloads: what is kept on this phone for offline use, its size, Update, Remove. */
 export default function DownloadsScreen() {
   const t = useT();
-  const { colors } = useTheme();
   const locale = useLocale();
   const router = useNav();
   const items = useDownloads((s) => s.items);
@@ -58,55 +65,56 @@ export default function DownloadsScreen() {
           </Text>
         </View>
       )}
-      {items.map((d) => {
-        const p = pathForItem({ type: d.type as ItemType, slug: d.slug, title: d.title });
-        const working = busy.includes(`${d.type}:${d.slug}`);
-        return (
-          <View key={`${d.type}:${d.slug}`} testID={`download-${d.slug}`}>
-            <ListRow
-              divider={false}
-              title={d.title}
-              detail={[
-                sizeLabel(d.bytes, locale),
-                d.complete ? t("downloads.withAudio") : t("downloads.audioPending"),
-              ].join(" · ")}
-              onPress={p ? () => router.push(p) : undefined}
-            />
-            <View
-              style={{
-                paddingHorizontal: space.gutter,
-                paddingTop: space.tight,
-                paddingBottom: space.close,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.rule,
-              }}
-            >
-              <ButtonRow>
-                {/* The verb is drawn; the row's title above says which page, and the
-                    screen reader hears both ("Update Hail Mary"). */}
-                <Button
-                  variant="secondary"
-                  label={t("downloads.updateShort")}
-                  spokenLabel={t("downloads.update", { title: d.title })}
-                  busy={working}
-                  onPress={() => void refresh(d)}
-                  testID={`download-update-${d.slug}`}
+      {items.length ? (
+        // One card: each page kept, its size, then Update and Remove under it.
+        <GroupedList testID="downloads-list">
+          {items.map((d) => {
+            const p = pathForItem({ type: d.type as ItemType, slug: d.slug, title: d.title });
+            const working = busy.includes(`${d.type}:${d.slug}`);
+            return (
+              <View key={`${d.type}:${d.slug}`} testID={`download-${d.slug}`}>
+                <GroupedRow
+                  title={d.title}
+                  detail={[
+                    sizeLabel(d.bytes, locale),
+                    d.complete ? t("downloads.withAudio") : t("downloads.audioPending"),
+                  ].join(" · ")}
+                  onPress={p ? () => router.push(p) : undefined}
                 />
-                <Button
-                  variant="secondary"
-                  label={t("downloads.removeShort")}
-                  spokenLabel={t("downloads.remove", { title: d.title })}
-                  testID={`download-remove-${d.slug}`}
-                  onPress={() => {
-                    removeDownload(d.type, d.slug);
-                    announce(t("downloads.removed", { title: d.title }));
+                <View
+                  style={{
+                    paddingHorizontal: space.gutter,
+                    paddingBottom: space.close,
                   }}
-                />
-              </ButtonRow>
-            </View>
-          </View>
-        );
-      })}
+                >
+                  <ButtonRow>
+                    {/* The verb is drawn; the row's title above says which page, and the
+                        screen reader hears both ("Update Hail Mary"). */}
+                    <Button
+                      variant="secondary"
+                      label={t("downloads.updateShort")}
+                      spokenLabel={t("downloads.update", { title: d.title })}
+                      busy={working}
+                      onPress={() => void refresh(d)}
+                      testID={`download-update-${d.slug}`}
+                    />
+                    <Button
+                      variant="secondary"
+                      label={t("downloads.removeShort")}
+                      spokenLabel={t("downloads.remove", { title: d.title })}
+                      testID={`download-remove-${d.slug}`}
+                      onPress={() => {
+                        removeDownload(d.type, d.slug);
+                        announce(t("downloads.removed", { title: d.title }));
+                      }}
+                    />
+                  </ButtonRow>
+                </View>
+              </View>
+            );
+          })}
+        </GroupedList>
+      ) : null}
       {items.length ? (
         <View style={{ padding: space.gutter }}>
           <Notice text={t("downloads.airplane")} />

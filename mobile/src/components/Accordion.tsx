@@ -40,8 +40,8 @@ function glide(reduceMotion: boolean) {
 
 /**
  * Disclosure (the website's <details>): a button that says "expanded" / "collapsed" and
- * shows its content in place. As the website draws it, a card (its fill, hairline edge and
- * 3 pt corners) with the title, an optional eyebrow over it ("Day 1") and a chevron that
+ * shows its content in place. As the website draws it, a card (its fill, hairline edge; the
+ * app's 12 pt corners) with the title, an optional eyebrow over it ("Day 1") and a chevron that
  * turns; `look="row"` draws a plain row between hairlines for long lists (History).
  * Opening glides; with Reduce Motion it opens at once.
  *
@@ -114,7 +114,7 @@ export function Accordion({
           ? {
               borderWidth: 1,
               borderColor: colors.rule,
-              borderRadius: radius.control,
+              borderRadius: radius.card,
               backgroundColor: colors.surfaceCard,
               overflow: "hidden",
             }

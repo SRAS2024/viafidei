@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RefreshControl, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -7,94 +7,223 @@ import type { Today } from "@/api/types";
 import {
   Button,
   ButtonRow,
+  columnsShown,
   DatePicker,
-  IconButton,
+  GroupedList,
+  GroupedRow,
   ListRow,
+  MonthGrid,
+  MonthHeader,
+  normalizeLiturgicalColor,
   Screen,
   Sheet,
+  stepMonth,
   Text,
+  WeekStrip,
 } from "@/components";
-import { useT, type MessageKey } from "@/i18n";
-import { DayState } from "@/screens/DayView";
-import { addDays, civilDate, deviceTimeZone, formatDate, inRange } from "@/screens/time";
+import { haptics } from "@/feedback/haptics";
+import { useT, useWeekStart, type MessageKey } from "@/i18n";
+import { parseWeek } from "@/reminders/readings";
+import { dayResult, DayState } from "@/screens/DayView";
+import {
+  addDays,
+  civilDate,
+  deviceTimeZone,
+  formatDate,
+  inRange,
+  monthOf,
+  startOfWeek,
+} from "@/screens/time";
 import { CHURCHES, useSettings, type Church } from "@/store/settings";
-import { space } from "@/theme/tokens";
+import { useTheme, useWindowClass } from "@/theme";
+import { space, type LiturgicalColor } from "@/theme/tokens";
 
 const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
 
-/** Calendar: any day of the liturgical year, for the Church the reader chooses. */
+/**
+ * Calendar (DESIGN-1.1 §4.3): any day of the liturgical year, for the Church the reader
+ * chooses. Phones: the Church, a week strip with each day's colour, Choose a date and Go to
+ * today, then the day. Expanded windows: the month on the left (one adjustable control for
+ * the screen reader) and the day on the right.
+ */
 export default function CalendarScreen() {
   const t = useT();
+  const { colors } = useTheme();
   const church = useSettings((s) => s.church);
   const setChurch = useSettings((s) => s.setChurch);
+  const weekStart = useWeekStart();
+  const { windowClass, multiColumn } = useWindowClass();
+  const twoPanes = columnsShown(windowClass, multiColumn, "expanded");
   const [date, setDate] = useState(() => civilDate(new Date()));
+  const [gridMonth, setGridMonth] = useState(() => monthOf(civilDate(new Date())));
   const [picking, setPicking] = useState(false);
   const [choosingChurch, setChoosingChurch] = useState(false);
-  const day = useApiResource<Today>("/today", { query: { date, tz: deviceTimeZone(), church } });
-  const go = (next: string) => {
+  const tz = deviceTimeZone();
+  const day = useApiResource<Today>("/today", { query: { date, tz, church } });
+  const today = civilDate(new Date());
+
+  // The week's colours (one cached call per week; without it the dots are simply absent).
+  const weekFirst = startOfWeek(date, weekStart);
+  // Only the phone's strip shows them (the tablet's grid has no colour dots).
+  const week = useApiResource<unknown>(
+    !twoPanes && inRange(addDays(weekFirst, 6)) ? "/readings/week" : null,
+    { query: { start: weekFirst, tz, church } },
+  );
+  const weekColors = useMemo(() => {
+    const out: Record<string, LiturgicalColor | undefined> = {};
+    const parsed = week.data ? parseWeek(week.data, church) : null;
+    if (parsed?.kind === "days") {
+      for (const d of parsed.days) {
+        const c = d.today?.day?.color;
+        if (c) out[d.date] = normalizeLiturgicalColor(c);
+      }
+    }
+    return out;
+  }, [week.data, church]);
+
+  /** Moves to a day; said once unless the control already says it (the adjustable grid). */
+  const go = (next: string, say = true) => {
     if (!inRange(next)) return;
     setDate(next);
-    announce(formatDate(next, t.locale));
+    setGridMonth(monthOf(next));
+    if (say) announce(formatDate(next, t.locale));
   };
-  return (
-    <Screen title={t("tabs.calendar")} lede={t("tabs.calendar.lede")} testID="screen-calendar">
-      <ListRow
+
+  const { shown } = dayResult(day, date, church);
+  const colorName = shown?.day?.color
+    ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
+    : null;
+
+  const [refreshing, setRefreshing] = useState(false);
+  const before = useRef<Today | null>(null);
+  // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
+  useEffect(() => {
+    if (!refreshing) return;
+    if (day.data !== before.current || day.error) setRefreshing(false);
+    const id = setTimeout(() => setRefreshing(false), 10_000);
+    return () => clearTimeout(id);
+  }, [refreshing, day.data, day.error]);
+
+  const churchRow = (
+    <GroupedList>
+      <GroupedRow
         testID="church-row"
         title={t("calendar.church")}
         value={t(churchName(church))}
         role="button"
+        chevron
         hint={t("calendar.churchHint")}
         onPress={() => setChoosingChurch(true)}
       />
-      {/* The day between its arrows, centred; then the two ways to jump, side by side. */}
-      <View style={{ padding: space.gutter, gap: space.gutter }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
-          <IconButton
-            icon="chevronLeft"
-            label={t("calendar.previousDay")}
-            testID="previous-day"
-            onPress={() => go(addDays(date, -1))}
+    </GroupedList>
+  );
+  // In the tablet's month pane (340 pt) the two buttons stand one under the other.
+  const jumps = (
+    <ButtonRow columns={twoPanes ? 1 : 2}>
+      <Button
+        variant="secondary"
+        label={t("calendar.chooseDate")}
+        testID="choose-date"
+        onPress={() => setPicking(true)}
+      />
+      {/* Always mounted, so pressing it never leaves the screen reader on nothing. */}
+      <Button
+        variant="secondary"
+        label={t("calendar.goToToday")}
+        testID="go-to-today"
+        disabled={date === today}
+        disabledHint={t("calendar.alreadyToday")}
+        onPress={() => go(today)}
+      />
+    </ButtonRow>
+  );
+  const dayView = <DayState day={day} date={date} church={church} what={t("tabs.calendar")} />;
+
+  return (
+    <Screen
+      title={t("tabs.calendar")}
+      lede={t("tabs.calendar.lede")}
+      testID="screen-calendar"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+          accessibilityLabel={t("today.refresh")}
+          onRefresh={() => {
+            haptics.light();
+            before.current = day.data;
+            setRefreshing(true);
+            day.reload();
+            week.reload();
+          }}
+        />
+      }
+      columns={
+        twoPanes
+          ? {
+              left: (
+                <View testID="calendar-month-pane">
+                  {churchRow}
+                  <View style={{ padding: space.gutter, gap: space.gutter }}>
+                    <MonthHeader
+                      shown={gridMonth}
+                      testIDPrefix="grid-"
+                      onStep={(n) => {
+                        const next = stepMonth(gridMonth, n);
+                        if (next) setGridMonth(next);
+                      }}
+                    />
+                    <MonthGrid
+                      testID="month-grid"
+                      month={gridMonth}
+                      value={date}
+                      weekStart={weekStart}
+                      adjustable
+                      colorName={colorName}
+                      onSelect={(d) => {
+                        haptics.selection();
+                        // The adjustable control says its new value itself.
+                        go(d, false);
+                      }}
+                    />
+                    {jumps}
+                  </View>
+                </View>
+              ),
+              right: dayView,
+              leftWidth: 340,
+              rightMaxWidth: 640,
+              minClass: "expanded",
+            }
+          : undefined
+      }
+    >
+      {twoPanes ? null : (
+        <>
+          {churchRow}
+          <View style={{ padding: space.gutter, gap: space.gutter }}>
+            <WeekStrip
+              start={weekFirst}
+              value={date}
+              colors={weekColors}
+              onSelect={(d) => go(d)}
+              onWeek={(dir) => go(addDays(date, dir * 7))}
+            />
+            {jumps}
+          </View>
+          <View
+            aria-hidden
+            style={{ height: 1, marginHorizontal: space.gutter, backgroundColor: colors.rule }}
           />
-          <Text
-            variant="subsection"
-            testID="calendar-date"
-            style={{ flex: 1, textAlign: "center" }}
-            textBreakStrategy="balanced"
-            lineBreakStrategyIOS="push-out"
-          >
-            {formatDate(date, t.locale)}
-          </Text>
-          <IconButton
-            icon="chevronRight"
-            label={t("calendar.nextDay")}
-            testID="next-day"
-            onPress={() => go(addDays(date, 1))}
-          />
-        </View>
-        <ButtonRow>
-          <Button
-            variant="secondary"
-            label={t("calendar.chooseDate")}
-            testID="choose-date"
-            onPress={() => setPicking(true)}
-          />
-          {/* Always mounted, so pressing it never leaves the screen reader on nothing. */}
-          <Button
-            variant="secondary"
-            label={t("calendar.goToToday")}
-            testID="go-to-today"
-            disabled={date === civilDate(new Date())}
-            disabledHint={t("calendar.alreadyToday")}
-            onPress={() => go(civilDate(new Date()))}
-          />
-        </ButtonRow>
-      </View>
-      <DayState day={day} date={date} church={church} what={t("tabs.calendar")} />
+          {dayView}
+        </>
+      )}
       <DatePicker
         key={date}
         visible={picking}
         value={date}
-        onChange={go}
+        onChange={(d) => go(d)}
         onClose={() => setPicking(false)}
       />
       <Sheet

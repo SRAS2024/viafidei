@@ -5,7 +5,7 @@ import type { BodySection, Disclosure, Fact, ItemBody as Body, PrayerText } from
 import { useT } from "@/i18n";
 import { openExternal, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { useTheme } from "@/theme";
+import { inRows, useTheme, useWindowClass } from "@/theme";
 import { space } from "@/theme/tokens";
 import { Accordion } from "./Accordion";
 import { PrayAlongPlayer } from "./PrayAlongPlayer";
@@ -21,7 +21,40 @@ import { Text } from "./Text";
 export function Facts({ facts }: { facts: Fact[] }) {
   const router = useNav();
   const { colors } = useTheme();
+  const { windowClass, multiColumn } = useWindowClass();
   if (!facts.length) return null;
+  // On an expanded window the facts (feast, patronage, dates) stand two to a row, name over
+  // value, still read row by row in their order (DESIGN-1.1 §4.6).
+  const grid = windowClass === "expanded" && multiColumn && facts.length > 1;
+  const fact = (f: Fact, i: number) => (
+    <View key={i} style={{ gap: space.hair, flex: grid ? 1 : undefined }} testID={`fact-${i}`}>
+      <View accessible accessibilityLabel={spoken(`${f.label}: ${f.value}`)} style={{ gap: 2 }}>
+        <FieldLabel tone="faint" hidden={false}>
+          {f.label}
+        </FieldLabel>
+        <Text variant="factValue" lang={f.valueLang}>
+          {f.value}
+        </Text>
+      </View>
+      {f.links?.map((l, li) => {
+        const path = l.type && l.slug ? pathForItem({ type: l.type, slug: l.slug }) : null;
+        if (!path) return null;
+        return (
+          <Focusable
+            key={li}
+            accessibilityRole="link"
+            accessibilityLabel={l.title}
+            onPress={() => router.push(path)}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
+              {l.title}
+            </Text>
+          </Focusable>
+        );
+      })}
+    </View>
+  );
   // The website's facts on a phone: one ruled block, each name (Inter 500, 14, faint) over
   // its value (Cormorant 19), a little air between facts.
   return (
@@ -35,35 +68,18 @@ export function Facts({ facts }: { facts: Fact[] }) {
       }}
       testID="facts"
     >
-      {facts.map((f, i) => (
-        <View key={i} style={{ gap: space.hair }}>
-          <View accessible accessibilityLabel={spoken(`${f.label}: ${f.value}`)} style={{ gap: 2 }}>
-            <FieldLabel tone="faint" hidden={false}>
-              {f.label}
-            </FieldLabel>
-            <Text variant="factValue" lang={f.valueLang}>
-              {f.value}
-            </Text>
-          </View>
-          {f.links?.map((l, li) => {
-            const path = l.type && l.slug ? pathForItem({ type: l.type, slug: l.slug }) : null;
-            if (!path) return null;
-            return (
-              <Focusable
-                key={li}
-                accessibilityRole="link"
-                accessibilityLabel={l.title}
-                onPress={() => router.push(path)}
-                style={{ minHeight: 44, justifyContent: "center" }}
-              >
-                <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
-                  {l.title}
-                </Text>
-              </Focusable>
-            );
-          })}
-        </View>
-      ))}
+      {grid
+        ? inRows(facts, 2).map((row, r) => (
+            <View
+              key={r}
+              testID={`facts-row-${r}`}
+              style={{ flexDirection: "row", gap: space.wide }}
+            >
+              {row.map((f, i) => fact(f, r * 2 + i))}
+              {row.length === 1 ? <View style={{ flex: 1 }} aria-hidden /> : null}
+            </View>
+          ))
+        : facts.map(fact)}
     </View>
   );
 }

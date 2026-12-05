@@ -19,6 +19,9 @@ import {
   useHours,
 } from "@/hours/availability";
 import { APP_DICTIONARIES } from "@/i18n/app";
+import { s1en } from "@/i18n/app/parts/s1/en";
+import { s2en } from "@/i18n/app/parts/s2/en";
+import { s3en } from "@/i18n/app/parts/s3/en";
 import { translate, SUPPORTED_LOCALES, type MessageKey } from "@/i18n";
 import { downloadClip } from "@/offline/clips";
 import { hourReminders } from "@/store/reminders";
@@ -120,12 +123,18 @@ describe("no store is named inside the app (App Review 2.3.10)", () => {
   });
 
   it("a phone's words are not said on an iPad: the device, not the phone", () => {
+    // 1.1 (DESIGN-1.1 §9.3): the base and every stream's part file. The one word allowed is
+    // "your other phones" in account.syncNote, which S2's part overrides as "devices".
+    const ALLOWED = new Set(["account.syncNote"]);
+    const phoneWords = (dict: Record<string, string>) =>
+      Object.entries(dict)
+        .filter(([, v]) => /\bphones?\b/i.test(v))
+        .map(([k]) => k);
     const en = APP_DICTIONARIES.en as Record<string, string>;
-    const phone = Object.entries(en)
-      .filter(([, v]) => /\bphones?\b/i.test(v))
-      .map(([k]) => k);
-    // "your other phones" (the account follows you there) is the one left.
-    expect(phone).toEqual(["account.syncNote"]);
+    expect(phoneWords(en).filter((k) => !ALLOWED.has(k))).toEqual([]);
+    for (const part of [s1en, s2en, s3en] as Record<string, string>[]) {
+      expect(phoneWords(part)).toEqual([]);
+    }
   });
 });
 

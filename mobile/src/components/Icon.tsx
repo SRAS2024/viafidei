@@ -20,7 +20,9 @@ export type IconName =
   | "stop"
   | "minus"
   | "plus"
-  | "close";
+  | "close"
+  | "external"
+  | "sliders";
 
 /**
  * Line icons in the website's style (1.5 stroke, round joins). Always decorative: the control
@@ -136,6 +138,26 @@ export function Icon({
         <>
           <Line x1="6" y1="12" x2="18" y2="12" {...p} strokeWidth={2} />
           <Line x1="12" y1="6" x2="12" y2="18" {...p} strokeWidth={2} />
+        </>
+      )}
+      {name === "external" && (
+        <>
+          <Path d="M13.5 5.5H18.5V10.5" {...p} />
+          <Line x1="18.5" y1="5.5" x2="11" y2="13" {...p} />
+          <Path
+            d="M16.5 13.5v4a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5V9.5A1.5 1.5 0 0 1 7 8h4"
+            {...p}
+          />
+        </>
+      )}
+      {name === "sliders" && (
+        <>
+          <Line x1="4" y1="8" x2="6.8" y2="8" {...p} />
+          <Line x1="11.2" y1="8" x2="20" y2="8" {...p} />
+          <Circle cx="9" cy="8" r="2.2" {...p} />
+          <Line x1="4" y1="16" x2="12.8" y2="16" {...p} />
+          <Line x1="17.2" y1="16" x2="20" y2="16" {...p} />
+          <Circle cx="15" cy="16" r="2.2" {...p} />
         </>
       )}
       {name === "close" && (

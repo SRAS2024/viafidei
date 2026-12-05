@@ -34,6 +34,15 @@ export type Palette = {
   scrim: string;
   /** A switch's track when off: the control edge colour, so it holds 3:1 against the page. */
   switchTrackOff: string;
+  /**
+   * 1.1 (DESIGN-1.1 §8.1): a soft blue behind a chosen item (the M3 indicator pill, a chosen
+   * chip, the photo's ring on focus). Blue icons and words on it keep 3:1 / 4.5:1.
+   */
+  accentSoft: string;
+  /** The app bar's and toolbars' tint over Liquid Glass (iOS 26+). */
+  glassTint: string;
+  /** The app bar once content scrolls under it, where there is no glass. */
+  barSolid: string;
 };
 
 export const light: Palette = {
@@ -64,6 +73,9 @@ export const light: Palette = {
   skeleton: "rgba(17,17,17,0.075)",
   scrim: "rgba(10,10,10,0.45)",
   switchTrackOff: "#8D8B88",
+  accentSoft: "#E6EBF5",
+  glassTint: "rgba(251,248,241,0.60)",
+  barSolid: "rgba(251,248,241,0.94)",
 };
 
 export const dark: Palette = {
@@ -94,7 +106,19 @@ export const dark: Palette = {
   skeleton: "rgba(255,255,255,0.09)",
   scrim: "rgba(0,0,0,0.75)",
   switchTrackOff: "#868582",
+  accentSoft: "rgba(169,193,242,0.16)",
+  glassTint: "rgba(46,46,46,0.60)",
+  barSolid: "rgba(46,46,46,0.94)",
 };
+
+/**
+ * A card's shadow in the light theme (iOS shadow; Android elevation 1). The dark theme has
+ * none: the lighter card colour carries the depth.
+ */
+export const shadowCard = {
+  light: { color: "#000000", opacity: 0.06, radius: 12, y: 2 },
+  dark: null,
+} as const;
 
 /** The website's calendar swatches (LiturgicalCalendarBrowser.tsx); the name is always written beside. */
 export const liturgical = {
@@ -124,6 +148,13 @@ export const fonts = {
 /** Sizes in points at the default text size (the website's px at a phone-width window). */
 export const type = {
   display: { size: 42, line: 1.16 },
+  /** 1.1: a tab's large title (Cormorant SemiBold): Prayers, Calendar, Today's celebration. */
+  largeTitle: { size: 34, line: 1.15 },
+  /** 1.1: the app bar's compact title on a pushed screen (Inter SemiBold, one line). */
+  compactTitle: { size: 17, line: 1.25 },
+  /** 1.1: the VIA FIDEI wordmark in the app bar and on the welcome (Cormorant Medium). */
+  wordmarkBar: { size: 17, line: 1.3 },
+  wordmarkHero: { size: 28, line: 1.2 },
   pageTitle: { size: 36, line: 1.16 },
   section: { size: 30, line: 1.16 },
   subsection: { size: 24, line: 1.16 },
@@ -183,9 +214,34 @@ export const space = {
  * column (.vf-column, 46rem) centred on the paper, so lines keep a readable length and the
  * page stays as symmetrical as on a phone. Phones are narrower and are not affected.
  */
-export const layout = { column: 736 } as const;
+export const layout = {
+  column: 736,
+  /** Window classes (DESIGN-1.1 §2.1): compact < 600 ≤ medium < 840 ≤ expanded. */
+  breakpoints: { medium: 600, expanded: 840 },
+  /** Text to read (a reading, a prayer, a biography) never runs wider than this. */
+  reading: 680,
+  /** A tablet's side pane (Calendar's month, Parish, Profile). */
+  pane: 360,
+  /** Android's navigation rail. */
+  rail: 96,
+  /** The welcome and pre-alert column. */
+  welcome: 480,
+  /** A two-column composition on a wide window (Today, Calendar, Profile). */
+  wide: 1080,
+} as const;
 
-export const radius = { control: 3, small: 2, round: 999 } as const;
+/**
+ * Corners in the app's idiom (DESIGN-1.1 §1 C6): cards 12, controls 10, chips a capsule,
+ * sheets 20 at the top. The website keeps its 3 px; the app's shapes follow the platform.
+ */
+export const radius = {
+  card: 12,
+  control: 10,
+  chip: 999,
+  sheet: 20,
+  small: 6,
+  round: 999,
+} as const;
 
 /** Minimum touch targets: 44 pt on iOS, 48 dp on Android (set per platform in theme). */
 export const size = {
@@ -197,9 +253,20 @@ export const size = {
   /** The header's crucifix (the website's logo file, 360 x 491, at the phone bar's proportion). */
   markWidth: 26,
   markHeight: 36,
+  /** 1.1: the app bar's crucifix (the hero lockup is the 26 x 36 above, 1.2x this). */
+  markBar: { w: 22, h: 30 },
+  /** 1.1: the app bar's row (44 pt; 48 dp on Android). */
+  appBar: 44,
+  avatar: { phone: 112, tablet: 128, badge: 32 },
+  navBar: 64,
+  indicator: { w: 56, h: 32 },
+  toolbar: 44,
+  nowPlayingBar: 56,
+  /** A large primary action (Pray along, the welcome's buttons). */
+  largeControl: 52,
 } as const;
 
 export const border = { hairline: 1, focusRing: 2, noticeBar: 3 } as const;
 
-/** Motion: short, one curve; nothing moves when Reduce Motion is on. */
-export const motion = { fast: 160, normal: 220 } as const;
+/** Motion: short, one curve; nothing moves when Reduce Motion is on (slow: the welcome's reveal). */
+export const motion = { fast: 160, normal: 220, slow: 600 } as const;
