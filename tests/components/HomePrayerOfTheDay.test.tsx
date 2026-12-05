@@ -110,3 +110,31 @@ describe("HomePrayerOfTheDay — homepage 'Prayer of the Day' section", () => {
     ).toBeInTheDocument();
   });
 });
+
+// A prayer with a one-line title and a short excerpt drew the part some 50px shorter
+// than its placeholder, and the saints and featured prayers under it jumped up.
+describe("HomePrayerOfTheDay keeps its room", () => {
+  it("leaves the placeholder, unseen and unheard, under the prayer that replaces it", async () => {
+    respondWith({
+      slug: "anima-christi",
+      title: "Anima Christi",
+      subtitle: null,
+      category: "eucharistic",
+      excerpt: "Soul of Christ, sanctify me.",
+    });
+    const { container } = render(<HomePrayerOfTheDay loadingLabel="Choosing today's prayer…" />);
+    const hold = container.querySelector(".vf-home-part-hold");
+    expect(hold).toHaveClass("vf-home-part-body");
+    const reserve = hold!.querySelector(".vf-home-part-reserve");
+    expect(reserve).toHaveAttribute("aria-hidden", "true");
+    // While loading, the placeholder is all the part holds.
+    expect(hold!.children).toHaveLength(1);
+
+    await screen.findByText("Anima Christi");
+    expect(hold!.children).toHaveLength(2);
+    expect(hold!.firstElementChild).toBe(reserve);
+    expect(hold!.lastElementChild).toContainElement(screen.getByText("Anima Christi"));
+    // Still one link, named for the prayer.
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+});
