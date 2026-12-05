@@ -54,6 +54,13 @@ search words) for up to 90 days, location and search are declared as collected (
   sign-ins and links, and agreement records 5 years after deletion.
 - The website's "Near me" now rounds to 2 decimals before calling `/api/parishes/near`; the apps
   must do the same (precondition 1).
+- The age question (branch claude/vf-app-readiness-2026-12-05, owner 2026-12-04): sign-up sends the
+  month and year of birth (and, for 13 to 17, that a parent or guardian agrees) in the body of
+  `POST /api/v1/auth/register`. The server uses them only to answer that request: they are not
+  stored with the account or the Agreement record, not logged, and a request body never reaches the
+  hosting provider's request logs. Apple: not "collected" (nothing is kept beyond answering the
+  request in real time), so no Apple row. Google: sent off the device, so declared as "Personal
+  info: Other info", ephemeral (row below).
 
 ## Apple App Store: App Privacy
 
@@ -126,6 +133,7 @@ Overview answers:
 | Personal info: Name                        | Yes                                              | No     | No        | Optional (only for an account or a support request) | App functionality, Account management                                                                   |
 | Personal info: Email address               | Yes                                              | No     | No        | Optional (as above)                                 | App functionality, Account management, Developer communications                                         |
 | Personal info: User IDs                    | Yes                                              | No     | No        | Optional (account)                                  | App functionality, Account management, Fraud prevention, security, and compliance                       |
+| Personal info: Other info                  | Yes (month and year of birth, at sign-up only)   | No     | Yes       | Optional (only for an account)                      | Account management, Fraud prevention, security, and compliance (the age check; never kept)              |
 | Messages: Other in-app messages            | Yes                                              | No     | No        | Optional                                            | App functionality (support requests)                                                                    |
 | Photos and videos: Photos                  | Only if the app lets members add a profile photo | No     | No        | Optional                                            | App functionality                                                                                       |
 | App activity: In-app search history        | Yes                                              | No     | No        | Optional                                            | App functionality                                                                                       |
@@ -135,7 +143,7 @@ Overview answers:
 
 Not collected: Precise location, Address, Phone number, Race and ethnicity, Political or religious
 beliefs (see the Apple note: not asked as a field; saved items are user-generated content), Sexual
-orientation, Other info, Payment info, Credit score, Other financial info, Health and fitness, Emails,
+orientation, Payment info, Credit score, Other financial info, Health and fitness, Emails,
 SMS or MMS, Videos, Audio files, Music, Other audio, Files and docs, Calendar events, Contacts,
 App interactions, Installed apps, Other actions, Web browsing history, Crash logs (none unless a
 crash SDK is added), Other app performance data.

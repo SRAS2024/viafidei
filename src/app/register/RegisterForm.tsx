@@ -7,6 +7,19 @@ import {
   useAgreementConsent,
   type AgreementConsentLabels,
 } from "@/components/legal/AgreementConsent";
+import {
+  ageBand,
+  ageInYears,
+  BIRTH_MONTH_FIELD,
+  BIRTH_YEAR_FIELD,
+  birthYearMonth,
+  currentYearMonth,
+  formBirthMonth,
+  formBirthYear,
+  PARENT_CONSENT_FIELD,
+  type BirthDateLabels,
+  type YearMonth,
+} from "@/lib/auth/age-gate";
 import { checkPasswordStrength, PASSWORD_MIN_LENGTH } from "@/lib/auth/schemas";
 import {
   SIGNUP_FORM_MIN_FILL_MS,
@@ -54,11 +67,19 @@ export type RegisterFormLabels = {
   leaveEmpty: string;
   /** Said where the browser runs no JavaScript, without which no account can be made. */
   needsScript: string;
+  /** The month and year of birth, and the parent's box for ages 13 to 17. */
+  birthDate: BirthDateLabels;
   /** The Via Fidei Agreement's boxes. */
   agreement: AgreementConsentLabels;
 };
 
-export type RegisterErrorField = "email" | "password" | "passwordConfirm" | "agreement";
+export type RegisterErrorField =
+  | "email"
+  | "password"
+  | "passwordConfirm"
+  | "birthDate"
+  | "parentConsent"
+  | "agreement";
 
 function isStrongPassword(value: string): boolean {
   return checkPasswordStrength(value) === null;
@@ -66,7 +87,18 @@ function isStrongPassword(value: string): boolean {
 
 type ValidationKind = "weak" | "mismatch";
 
+/** What the page itself found wrong with the month and year when the button was pressed. */
+type BirthProblem = "invalid" | "too_young";
+
 const SERVER_ERROR_ID = "register-error";
+const BIRTH_HINT_ID = "birthDate-hint";
+const BIRTH_ERROR_ID = "birthDate-error";
+const PARENT_ERROR_ID = "parentConsent-error";
+
+/** The month and year as typed, read the way the server reads them, or null. */
+function typedBirth(month: string, year: string, today: YearMonth): YearMonth | null {
+  return birthYearMonth(formBirthMonth(month), formBirthYear(year), today);
+}
 
 export function RegisterForm({
   labels,
@@ -76,6 +108,7 @@ export function RegisterForm({
   error,
   errorField,
   agreement,
+  today: todayProp,
 }: {
   labels: RegisterFormLabels;
   /** The current Agreement version and its English text's SHA-256, posted back with the boxes. */
@@ -89,6 +122,8 @@ export function RegisterForm({
   error?: string | null;
   /** The field that failure belongs to, when it belongs to one. */
   errorField?: RegisterErrorField;
+  /** The server's year and month, which its age check counts from. */
+  today?: YearMonth;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
@@ -103,6 +138,16 @@ export function RegisterForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
+  // The month and year of birth: read only here and by the server's check, never kept.
+  const today = todayProp ?? currentYearMonth();
+  const monthRef = useRef<HTMLSelectElement>(null);
+  const yearRef = useRef<HTMLInputElement>(null);
+  const parentRef = useRef<HTMLInputElement>(null);
+  const [birth, setBirth] = useState({ month: "", year: "" });
+  const [birthProblem, setBirthProblem] = useState<BirthProblem | null>(null);
+  const [parentMissing, setParentMissing] = useState(false);
+  // Set when the parent's box must take focus but is not on the page until the next render.
+  const focusParentNext = useRef(false);
   // When the form appeared, and a press being held until it has been up long enough.
   const shownAt = useRef<number | null>(null);
   const heldSubmit = useRef<number | null>(null);
@@ -130,7 +175,20 @@ export function RegisterForm({
   useEffect(() => {
     if (passwordRef.current?.value) setPassword(passwordRef.current.value);
     if (confirmRef.current?.value) setPasswordConfirm(confirmRef.current.value);
+    // The same for the month and year, whose answer decides whether the parent's box shows.
+    const month = monthRef.current?.value ?? "";
+    const year = yearRef.current?.value ?? "";
+    if (month || year) setBirth({ month, year });
   }, []);
+
+  // The parent's box appears only once the month and year say 13 to 17; a press that needs it
+  // before it is on the page focuses it as soon as it is.
+  useEffect(() => {
+    if (focusParentNext.current && parentRef.current) {
+      focusParentNext.current = false;
+      parentRef.current.focus();
+    }
+  });
 
   // The server redirects back with the failure in the URL, so the message is on
   // the page from first paint and a live region stays silent. Focusing the field
@@ -147,15 +205,18 @@ export function RegisterForm({
       consent.agreementRef.current?.scrollIntoView?.({ block: "nearest" });
       return;
     }
-    const target =
+    const field: HTMLElement | null =
       errorField === "email"
-        ? emailRef
+        ? emailRef.current
         : errorField === "password"
-          ? passwordRef
+          ? passwordRef.current
           : errorField === "passwordConfirm"
-            ? confirmRef
-            : firstNameRef;
-    const field = target.current;
+            ? confirmRef.current
+            : errorField === "birthDate"
+              ? monthRef.current
+              : errorField === "parentConsent"
+                ? parentRef.current
+                : firstNameRef.current;
     if (!field) return;
     field.focus({ preventScroll: true });
     document.getElementById(SERVER_ERROR_ID)?.scrollIntoView?.({ block: "nearest" });
@@ -171,6 +232,47 @@ export function RegisterForm({
     return null;
   })();
 
+  // 13 to 17 are asked for a parent's or guardian's agreement. When the server itself sent the
+  // reader back for that box, it stays (unless the answer now says under 13), so the page can
+  // never hide a box the server asks for.
+  const birthNow = typedBirth(birth.month, birth.year, today);
+  const band = birthNow ? ageBand(ageInYears(birthNow, today)) : null;
+  const parentAsked = errorField === "parentConsent" && band !== "too_young";
+  const askParent = band === "minor" || parentAsked;
+
+  function onBirthChange() {
+    setBirth({ month: monthRef.current?.value ?? "", year: yearRef.current?.value ?? "" });
+    if (birthProblem) setBirthProblem(null);
+  }
+
+  /** False, with the reason said and focus on the place to fix it, when the answer cannot go. */
+  function checkBirth(): boolean {
+    const month = monthRef.current?.value ?? "";
+    const year = yearRef.current?.value ?? "";
+    setBirth({ month, year });
+    const born = typedBirth(month, year, today);
+    if (!born) {
+      setBirthProblem("invalid");
+      (formBirthMonth(month) === null ? monthRef : yearRef).current?.focus();
+      return false;
+    }
+    const bandNow = ageBand(ageInYears(born, today));
+    if (bandNow === "too_young") {
+      setBirthProblem("too_young");
+      monthRef.current?.focus();
+      return false;
+    }
+    setBirthProblem(null);
+    const needsParent = bandNow === "minor" || errorField === "parentConsent";
+    if (needsParent && !parentRef.current?.checked) {
+      setParentMissing(true);
+      if (parentRef.current) parentRef.current.focus();
+      else focusParentNext.current = true;
+      return false;
+    }
+    return true;
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     setTouched(true);
     if (!isStrongPassword(password)) {
@@ -181,6 +283,10 @@ export function RegisterForm({
     if (password !== passwordConfirm) {
       event.preventDefault();
       confirmRef.current?.focus();
+      return;
+    }
+    if (!checkBirth()) {
+      event.preventDefault();
       return;
     }
     if (!consent.check()) {
@@ -218,6 +324,19 @@ export function RegisterForm({
         {error}
       </p>
     ) : null;
+
+  // The words a control is read with when something is wrong with it: the page's own
+  // finding once the button has been pressed, the server's until then.
+  const birthErrorId = birthProblem
+    ? BIRTH_ERROR_ID
+    : error && errorField === "birthDate"
+      ? SERVER_ERROR_ID
+      : null;
+  const parentErrorId = parentMissing
+    ? PARENT_ERROR_ID
+    : error && errorField === "parentConsent"
+      ? SERVER_ERROR_ID
+      : null;
 
   return (
     <form method="post" action="/api/auth/register" className="vf-form" onSubmit={handleSubmit}>
@@ -373,6 +492,99 @@ export function RegisterForm({
           </p>
         ) : null}
       </div>
+
+      {/* The month and year of birth (Agreement section 4), asked plainly with no hint of
+          the limits, used for the check and never kept. After the passwords, so that no
+          password manager takes the year for the username. The page's own finding stands
+          above the group; the server's, when it sent the reader back, until then. */}
+      {birthProblem ? (
+        <p id={BIRTH_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
+          {birthProblem === "too_young" ? labels.birthDate.tooYoung : labels.birthDate.invalid}
+        </p>
+      ) : (
+        noticeAbove("birthDate")
+      )}
+      <fieldset className="vf-birth-date">
+        <legend className="vf-label">{labels.birthDate.legend}</legend>
+        <p id={BIRTH_HINT_ID} className="vf-form-note">
+          {labels.birthDate.hint}
+        </p>
+        <div className="vf-field-pair">
+          <div>
+            <label htmlFor={BIRTH_MONTH_FIELD} className="vf-label">
+              {labels.birthDate.month}
+            </label>
+            <select
+              ref={monthRef}
+              id={BIRTH_MONTH_FIELD}
+              name={BIRTH_MONTH_FIELD}
+              required
+              className="vf-input"
+              autoComplete="bday-month"
+              defaultValue=""
+              onChange={onBirthChange}
+              aria-describedby={birthErrorId ? `${BIRTH_HINT_ID} ${birthErrorId}` : BIRTH_HINT_ID}
+              aria-invalid={birthErrorId ? true : undefined}
+            >
+              <option value="">{labels.birthDate.chooseMonth}</option>
+              {labels.birthDate.months.map((name, index) => (
+                <option key={name} value={String(index + 1)}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={BIRTH_YEAR_FIELD} className="vf-label">
+              {labels.birthDate.year}
+            </label>
+            <input
+              ref={yearRef}
+              id={BIRTH_YEAR_FIELD}
+              name={BIRTH_YEAR_FIELD}
+              type="text"
+              inputMode="numeric"
+              required
+              maxLength={4}
+              className="vf-input"
+              autoComplete="bday-year"
+              onChange={onBirthChange}
+              aria-describedby={birthErrorId ?? undefined}
+              aria-invalid={birthErrorId ? true : undefined}
+            />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Always on the page, so a screen reader says the words the moment the box appears,
+          right after the year is typed; out of sight and out of the layout while empty. */}
+      <p role="status" className={askParent ? "vf-notice" : "sr-only"}>
+        {askParent ? labels.birthDate.parentNeeded : null}
+      </p>
+      {askParent ? (
+        <>
+          {parentMissing ? (
+            <p id={PARENT_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
+              {labels.birthDate.parentMissing}
+            </p>
+          ) : (
+            noticeAbove("parentConsent")
+          )}
+          <div className="vf-consent-box">
+            <input
+              ref={parentRef}
+              id={PARENT_CONSENT_FIELD}
+              name={PARENT_CONSENT_FIELD}
+              type="checkbox"
+              value="on"
+              onChange={() => parentMissing && setParentMissing(false)}
+              aria-describedby={parentErrorId ?? undefined}
+              aria-invalid={parentErrorId ? true : undefined}
+            />
+            <label htmlFor={PARENT_CONSENT_FIELD}>{labels.birthDate.parentConsent}</label>
+          </div>
+        </>
+      ) : null}
 
       <p className="vf-form-note" data-testid="register-privacy-notice">
         {labels.privacyBefore}

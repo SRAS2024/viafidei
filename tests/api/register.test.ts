@@ -56,6 +56,7 @@ import { POST } from "@/app/api/auth/register/route";
 import { issueSignupFormToken, SIGNUP_FORM_MAX_AGE_MS } from "@/lib/auth/signup-guard";
 import { SIGNUP_FORM_MIN_FILL_MS, signupFormProof } from "@/lib/auth/signup-guard-fields";
 import type { NextRequest } from "next/server";
+import { currentYearMonth } from "@/lib/auth/age-gate";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 
 /**
@@ -72,6 +73,9 @@ function buildRequest(form: Record<string, string | undefined>): NextRequest {
     formToken,
     formProof: formToken ? signupFormProof(formToken) : undefined,
     website: "",
+    // An adult's month and year of birth, as the form's two fields send them.
+    birthMonth: "3",
+    birthYear: "1987",
     agreement: "on",
     faithConsent: "on",
     agreementVersion: AGREEMENT_VERSION,
@@ -542,5 +546,197 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
       ip: "203.0.113.5",
     });
     expect(tx).toBeDefined();
+  });
+});
+
+// The month and year of birth (owner, 2026-12-04; Agreement section 4): under 13 makes no
+// account, 13 to 17 need the parent's or guardian's box, and the answer is never stored,
+// kept for the form, or logged.
+describe("POST /api/auth/register: the month and year of birth", () => {
+  const valid = {
+    firstName: "Emma",
+    lastName: "Dawson",
+    email: "emma@example.com",
+    password: "Str0ng!Password",
+    passwordConfirm: "Str0ng!Password",
+  };
+  const NOW = currentYearMonth();
+  /** The form's two fields for someone exactly `years` old today, whatever the month. */
+  const bornYearsAgo = (years: number) =>
+    NOW.month > 1
+      ? { birthMonth: "1", birthYear: String(NOW.year - years) }
+      : { birthMonth: "12", birthYear: String(NOW.year - years - 1) };
+  const errorOf = (res: Response) =>
+    new URL(res.headers.get("location") ?? "").searchParams.get("error");
+  let logged: string[] = [];
+
+  beforeEach(() => {
+    logged = [];
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        logged.push(args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "));
+      });
+    }
+    createUserMock.mockImplementation(async (_input, opts) => {
+      const user = { id: "u_new", email: "emma@example.com", firstName: "Emma", language: "en" };
+      await opts?.onCreated?.({} as never, user);
+      return user;
+    });
+    recordAgreementAcceptanceMock
+      .mockReset()
+      .mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["no month", { birthMonth: undefined }],
+    ["no year", { birthYear: undefined }],
+    ["an empty month", { birthMonth: "" }],
+    ["a month of 13", { birthMonth: "13" }],
+    ["a month by name", { birthMonth: "March" }],
+    ["a two-digit year", { birthYear: "87" }],
+    ["a year with letters", { birthYear: "19a7" }],
+    ["a year still to come", { birthYear: String(NOW.year + 1) }],
+  ])("sends the reader back for %s, before anything is counted", async (_name, answer) => {
+    const res = await POST(buildRequest({ ...valid, ...answer }));
+    expect(res.status).toBe(303);
+    expect(errorOf(res)).toBe("birth_date_required");
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(limiterKeys()).toEqual([]);
+  });
+
+  it("turns away anyone under 13, and keeps nothing they typed, not even for the form", async () => {
+    findUserByEmailMock.mockResolvedValue({ id: "taken" });
+    // A minute-old cookie from an earlier failure is cleared too.
+    await POST(buildRequest({ ...valid }));
+    vi.mocked(cookieJar.set).mockClear();
+
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(12), parentConsent: "on" }));
+    expect(errorOf(res)).toBe("birth_date_required");
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+    const flash = cookieJar.set.mock.calls.filter((call) => call[0] === "vf_form_flash");
+    expect(flash).toHaveLength(1);
+    expect(flash[0]![1]).toBe("");
+    expect((flash[0]![2] as { maxAge: number }).maxAge).toBe(0);
+    const { readKeptFields } = await import("@/lib/auth/form-flash");
+    expect(await readKeptFields()).toEqual({});
+  });
+
+  it("counts a birthday in the current month as not yet reached", async () => {
+    const res = await POST(
+      buildRequest({
+        ...valid,
+        birthMonth: String(NOW.month),
+        birthYear: String(NOW.year - 13),
+        parentConsent: "on",
+      }),
+    );
+    expect(errorOf(res)).toBe("birth_date_required");
+  });
+
+  it("asks 13 to 17 for the parent's or guardian's box, keeping the names for the form", async () => {
+    for (const years of [13, 17]) {
+      const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(years) }));
+      expect(errorOf(res)).toBe("birth_date_required");
+      for (const parentConsent of ["", "off", "true"]) {
+        const again = await POST(buildRequest({ ...valid, ...bornYearsAgo(years), parentConsent }));
+        expect(errorOf(again)).toBe("birth_date_required");
+      }
+    }
+    expect(createUserMock).not.toHaveBeenCalled();
+    const { readKeptFields } = await import("@/lib/auth/form-flash");
+    expect(await readKeptFields()).toEqual({
+      firstName: "Emma",
+      lastName: "Dawson",
+      email: "emma@example.com",
+    });
+  });
+
+  // The page refuses each in its own words before anything is sent; a post that went around
+  // it is sent back with one code, so the address, which the hosting provider's request log
+  // keeps, never shows which way an age was refused.
+  it("sends every refusal back to the same address, which says nothing of the age", async () => {
+    const addresses = new Set<string>();
+    for (const answer of [
+      { birthYear: "87" },
+      bornYearsAgo(10),
+      bornYearsAgo(15),
+      { ...bornYearsAgo(15), parentConsent: "off" },
+    ]) {
+      const res = await POST(buildRequest({ ...valid, ...answer }));
+      addresses.add(res.headers.get("location") ?? "");
+    }
+    expect([...addresses]).toEqual(["http://localhost/register?error=birth_date_required"]);
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it("makes the account for 13 to 17 with the box ticked", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(15), parentConsent: "on" }));
+    expect(res.headers.get("location")).toContain("/profile");
+    expect(createUserMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks an adult for nothing more", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(18) }));
+    expect(res.headers.get("location")).toContain("/profile");
+    expect(createUserMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads full-width digits as the plain ones", async () => {
+    const res = await POST(buildRequest({ ...valid, birthMonth: "３", birthYear: "１９８７" }));
+    expect(res.headers.get("location")).toContain("/profile");
+  });
+
+  it("answers the age before the Agreement's boxes", async () => {
+    const res = await POST(
+      buildRequest({
+        ...valid,
+        ...bornYearsAgo(10),
+        agreement: undefined,
+        faithConsent: undefined,
+      }),
+    );
+    expect(errorOf(res)).toBe("birth_date_required");
+  });
+
+  it("still turns a machine's post back first, whatever age it gives", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(10), website: "x" }));
+    expect(errorOf(res)).toBe("retry");
+  });
+
+  it("stores nothing about the age, with the account or the Agreement record", async () => {
+    const res = await POST(buildRequest({ ...valid, birthMonth: "3", birthYear: "1987" }));
+    expect(res.headers.get("location")).toContain("/profile");
+    expect(Object.keys(createUserMock.mock.calls[0]![0]).sort()).toEqual([
+      "email",
+      "firstName",
+      "language",
+      "lastName",
+      "password",
+      "passwordConfirm",
+    ]);
+    const written = JSON.stringify([
+      createUserMock.mock.calls,
+      recordAgreementAcceptanceMock.mock.calls,
+      sendWelcomeEmailMock.mock.calls,
+      cookieJar.set.mock.calls,
+    ]);
+    expect(written).not.toMatch(/birth|parentConsent|1987/);
+  });
+
+  it("logs nothing about the age, refused or accepted", async () => {
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(12) }));
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(15) }));
+    await POST(buildRequest({ ...valid, birthYear: "87" }));
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(15), parentConsent: "on" }));
+    await POST(buildRequest({ ...valid, birthMonth: "3", birthYear: "1987" }));
+    const all = logged.join("\n");
+    expect(all).not.toMatch(/birth|parent|age_too_young|1987/i);
+    expect(all).not.toContain(String(NOW.year - 12));
+    expect(all).not.toContain(String(NOW.year - 15));
   });
 });

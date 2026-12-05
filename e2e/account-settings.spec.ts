@@ -37,6 +37,9 @@ async function signUp(context: BrowserContext) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  // An adult's month and year of birth (the age question, Agreement section 4).
+  await page.selectOption("#birthMonth", "3");
+  await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
   await page.check("#register-agreement-faith");
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));

@@ -64,6 +64,13 @@ export const REGISTER_BODY = z
     device: zDevice,
     /** Required: the Agreement screen comes before the account is made. */
     agreement: zAgreementAcceptance,
+    // The month and year of birth and, for 13 to 17, the parent's or guardian's agreement
+    // (docs/api-v1.md §7.2). Taken as they come, so that a missing or malformed answer is
+    // refused by the age check with its own reason (src/lib/auth/age-gate.ts), not as a
+    // generic validation failure. Never stored or logged.
+    birthMonth: z.unknown().optional(),
+    birthYear: z.unknown().optional(),
+    parentConsent: z.unknown().optional(),
   })
   .strict();
 

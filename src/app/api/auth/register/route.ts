@@ -9,6 +9,14 @@ import {
   getSession,
   issueEmailVerificationToken,
 } from "@/lib/auth";
+import {
+  BIRTH_MONTH_FIELD,
+  BIRTH_YEAR_FIELD,
+  checkAge,
+  formBirthMonth,
+  formBirthYear,
+  PARENT_CONSENT_FIELD,
+} from "@/lib/auth/age-gate";
 import { clearKeptFields, keepFormFields, type KeptFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
@@ -118,6 +126,10 @@ async function readRegisterPayload(req: NextRequest): Promise<
         faithConsent: FormDataEntryValue | null;
         agreementVersion: FormDataEntryValue | null;
         agreementSha256: FormDataEntryValue | null;
+        /** Read for the age check only; never kept, logged or passed on. */
+        birthMonth: FormDataEntryValue | null;
+        birthYear: FormDataEntryValue | null;
+        parentConsent: FormDataEntryValue | null;
       };
     }
   | { ok: false }
@@ -146,6 +158,9 @@ async function readRegisterPayload(req: NextRequest): Promise<
         faithConsent: form.get(FAITH_FIELD),
         agreementVersion: form.get(AGREEMENT_VERSION_FIELD),
         agreementSha256: form.get(AGREEMENT_SHA_FIELD),
+        birthMonth: form.get(BIRTH_MONTH_FIELD),
+        birthYear: form.get(BIRTH_YEAR_FIELD),
+        parentConsent: form.get(PARENT_CONSENT_FIELD),
       },
     };
   } catch {
@@ -191,6 +206,30 @@ export async function POST(req: NextRequest) {
     if (!formCheck.ok) {
       logger.warn("auth.register.refused", { requestId, reason: formCheck.reason });
       return await redirectWithError("retry");
+    }
+
+    // The month and year of birth (Agreement section 4; owner, 2026-12-04), before anything
+    // is counted or spent: under 13 makes no account, and 13 to 17 need the parent's box.
+    // The answer is read here and nowhere else: it is not stored, not kept for the form, not
+    // logged, and the refusal itself is not logged either.
+    //
+    // The page's own script refuses each of the three in its own words before anything is
+    // sent, counting from the server's year and month, which only move forward by the time
+    // the form arrives here. So only a post that went around the page lands here, and every
+    // refusal goes back with the one code: the address it is sent back to, which the hosting
+    // provider's request log keeps, never shows which way an age was refused.
+    const age = checkAge({
+      birthMonth: formBirthMonth(payload.data.birthMonth),
+      birthYear: formBirthYear(payload.data.birthYear),
+      parentConsent: payload.data.parentConsent === "on",
+    });
+    if (!age.ok) {
+      if (age.error === "age_too_young") {
+        // Nothing a child typed is kept for the form, not even for its minute.
+        typed = {};
+        await clearKeptFields("/register");
+      }
+      return await redirectWithError("birth_date_required");
     }
 
     // The Via Fidei Agreement: both boxes ticked, on the version this server has now.

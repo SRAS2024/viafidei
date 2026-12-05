@@ -32,6 +32,35 @@ const labels = {
   privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  birthDate: {
+    legend: "Month and year of birth",
+    hint: "Used only to confirm your age. It is not saved.",
+    month: "Month",
+    chooseMonth: "Choose a month",
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+    year: "Year",
+    invalid: "Choose the month, and type the year you were born in four digits.",
+    tooYoung:
+      "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
+    parentNeeded:
+      "Because you are under 18, a parent or guardian must agree too. Check the box below.",
+    parentConsent:
+      "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
+    parentMissing: "Check the box to confirm that your parent or guardian agrees.",
+  },
   agreement: {
     legend: "Via Fidei Agreement",
     keyPoints: "The points that matter most",
@@ -46,6 +75,15 @@ const labels = {
 
 const STRONG_PASSWORD = "Strong1Pass!Word";
 const ANOTHER_STRONG_PASSWORD = "D1fferent!P@ssword";
+
+/** The server's year and month the form counts from in these tests: December 2026. */
+const TODAY = { year: 2026, month: 12 };
+
+/** Answers the month and year of birth as a reader does: a month chosen, a year typed. */
+function answerBirth(month: string, year: string) {
+  fireEvent.change(screen.getByLabelText("Month"), { target: { value: month } });
+  fireEvent.change(screen.getByLabelText("Year"), { target: { value: year } });
+}
 
 describe("RegisterForm privacy notice", () => {
   it("shows the privacy notice with a link to /privacy", () => {
@@ -305,6 +343,7 @@ describe("RegisterForm bot guards", () => {
       "firstName",
       "lastName",
       "email",
+      "birthYear",
     ]);
   });
 
@@ -331,6 +370,8 @@ describe("RegisterForm bot guards", () => {
     const order = [...container.querySelectorAll("input:not([type=hidden])")].map((input) =>
       input.getAttribute("name"),
     );
+    // The year of birth comes after both passwords, so no password manager takes it for
+    // the username either.
     expect(order).toEqual([
       "firstName",
       "lastName",
@@ -338,6 +379,7 @@ describe("RegisterForm bot guards", () => {
       "email",
       "password",
       "passwordConfirm",
+      "birthYear",
       "agreement",
       "faithConsent",
     ]);
@@ -362,6 +404,7 @@ describe("RegisterForm bot guards", () => {
       fireEvent.change(screen.getByLabelText("Re-enter password"), {
         target: { value: STRONG_PASSWORD },
       });
+      answerBirth("3", "1987");
       fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
       fireEvent.click(screen.getByLabelText(labels.agreement.faith));
     }
@@ -453,6 +496,7 @@ describe("RegisterForm: the Via Fidei Agreement", () => {
     fireEvent.change(screen.getByLabelText("Re-enter password"), {
       target: { value: STRONG_PASSWORD },
     });
+    answerBirth("3", "1987");
     fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
     const form = document.querySelector("form")!;
     expect(fireEvent.submit(form)).toBe(false);
@@ -471,5 +515,221 @@ describe("RegisterForm: the Via Fidei Agreement", () => {
     );
     expect(document.activeElement).toBe(screen.getByLabelText(labels.agreement.agreement));
     expect(screen.getByRole("alert")).toHaveTextContent(labels.agreement.missing);
+  });
+});
+
+// The month and year of birth (owner, 2026-12-04; Agreement section 4): asked plainly, with
+// the parent's or guardian's box only for 13 to 17, said as it appears, and every refusal
+// tied to the control it is about.
+describe("RegisterForm: the month and year of birth", () => {
+  function fillPasswords() {
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: STRONG_PASSWORD } });
+    fireEvent.change(screen.getByLabelText("Re-enter password"), {
+      target: { value: STRONG_PASSWORD },
+    });
+  }
+  const parentBox = () => screen.queryByRole("checkbox", { name: labels.birthDate.parentConsent });
+  const form = () => document.querySelector("form")!;
+
+  it("asks in one named group, a month to choose and a year to type, with its note", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    const group = screen.getByRole("group", { name: "Month and year of birth" });
+    const month = screen.getByRole("combobox", { name: "Month" });
+    const year = screen.getByRole("textbox", { name: "Year" });
+    expect(group).toContainElement(month);
+    expect(group).toContainElement(year);
+    expect(month).toHaveAccessibleDescription(labels.birthDate.hint);
+    expect(month).toHaveAttribute("name", "birthMonth");
+    expect(month).toHaveAttribute("autocomplete", "bday-month");
+    expect(month).toBeRequired();
+    expect(month).toHaveValue("");
+    const options = [...month.querySelectorAll("option")];
+    expect(options.map((option) => option.value)).toEqual([
+      "",
+      ...Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    ]);
+    expect(options[0]).toHaveTextContent("Choose a month");
+    expect(options[1]).toHaveTextContent("January");
+    expect(options[12]).toHaveTextContent("December");
+    expect(year).toHaveAttribute("name", "birthYear");
+    expect(year).toHaveAttribute("inputmode", "numeric");
+    expect(year).toHaveAttribute("autocomplete", "bday-year");
+    expect(year).toHaveAttribute("maxlength", "4");
+    expect(year).toBeRequired();
+    expect(year).toHaveValue("");
+    // Nothing says what age is needed, and no box is asked for, until there is an answer.
+    expect(group.textContent).not.toMatch(/1[38]/);
+    expect(parentBox()).toBeNull();
+  });
+
+  it("shows the parent's box for 13 to 17 only, and says why the moment it appears", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    // On the page from the start, empty, so a screen reader says what is put in it.
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("");
+
+    answerBirth("11", "2013"); // 13 since November
+    expect(parentBox()).toBeInTheDocument();
+    expect(parentBox()).not.toBeChecked();
+    expect(parentBox()).toHaveAttribute("name", "parentConsent");
+    expect(parentBox()).toHaveAttribute("value", "on");
+    expect(status).toHaveTextContent(labels.birthDate.parentNeeded);
+    expect(status.compareDocumentPosition(parentBox()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    answerBirth("12", "2013"); // 13 only at the end of this month: still 12
+    expect(parentBox()).toBeNull();
+    expect(status).toHaveTextContent("");
+
+    answerBirth("12", "2008"); // 18 this month: still 17
+    expect(parentBox()).toBeInTheDocument();
+
+    answerBirth("11", "2008"); // 18
+    expect(parentBox()).toBeNull();
+    expect(status).toHaveTextContent("");
+
+    answerBirth("1", "201"); // a year still being typed
+    expect(parentBox()).toBeNull();
+  });
+
+  it("keeps a press without a four-digit year here, says why and goes to the year", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    fillPasswords();
+    answerBirth("3", "87");
+    expect(fireEvent.submit(form())).toBe(false);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(labels.birthDate.invalid);
+    const year = screen.getByLabelText("Year");
+    expect(year).toHaveFocus();
+    expect(year).toHaveAttribute("aria-invalid", "true");
+    expect(year).toHaveAccessibleDescription(labels.birthDate.invalid);
+    expect(screen.getByLabelText("Month")).toHaveAccessibleDescription(
+      `${labels.birthDate.hint} ${labels.birthDate.invalid}`,
+    );
+    // The page's finding stands above the group, read before it.
+    const group = screen.getByRole("group", { name: "Month and year of birth" });
+    expect(alert.compareDocumentPosition(group)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // An edit takes the finding away until the next press.
+    answerBirth("3", "1987");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(year).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("treats a month of birth still to come as no answer", () => {
+    render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={{ year: 2026, month: 6 }} />,
+    );
+    fillPasswords();
+    answerBirth("7", "2026");
+    expect(fireEvent.submit(form())).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.invalid);
+  });
+
+  it("turns away a press under 13 in plain words, with focus on the month", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    fillPasswords();
+    answerBirth("6", "2015");
+    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    expect(fireEvent.submit(form())).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.tooYoung);
+    const month = screen.getByLabelText("Month");
+    expect(month).toHaveFocus();
+    expect(month).toHaveAttribute("aria-invalid", "true");
+    expect(parentBox()).toBeNull();
+  });
+
+  it("keeps a press from 13 to 17 without the parent's box here, on the box", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    fillPasswords();
+    answerBirth("1", "2010"); // 16
+    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    expect(fireEvent.submit(form())).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.parentMissing);
+    const box = parentBox()!;
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription(labels.birthDate.parentMissing);
+    // Ticking it takes the finding away, and the next press goes on.
+    fireEvent.click(box);
+    expect(screen.queryByRole("alert")).toBeNull();
+    const later = Date.now() + 10_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    try {
+      expect(fireEvent.submit(form())).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("lets an adult's press go on with no box to tick", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    fillPasswords();
+    answerBirth("11", "2008");
+    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    const later = Date.now() + 10_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    try {
+      expect(fireEvent.submit(form())).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("ties the server's refusal to the group and puts focus on the month", () => {
+    render(
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        today={TODAY}
+        error={labels.birthDate.tooYoung}
+        errorField="birthDate"
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.tooYoung);
+    const month = screen.getByLabelText("Month");
+    expect(month).toHaveFocus();
+    expect(month).toHaveAttribute("aria-invalid", "true");
+    expect(month).toHaveAccessibleDescription(
+      `${labels.birthDate.hint} ${labels.birthDate.tooYoung}`,
+    );
+    expect(screen.getByLabelText("Year")).toHaveAccessibleDescription(labels.birthDate.tooYoung);
+    expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows the parent's box the server asked for, even before the answer is given again", () => {
+    render(
+      <RegisterForm
+        agreement={TEST_AGREEMENT}
+        labels={labels}
+        today={TODAY}
+        error={labels.birthDate.parentMissing}
+        errorField="parentConsent"
+      />,
+    );
+    const box = parentBox()!;
+    expect(box).toBeInTheDocument();
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription(labels.birthDate.parentMissing);
+    expect(screen.getByRole("status")).toHaveTextContent(labels.birthDate.parentNeeded);
+    // Unless the answer now says under 13.
+    answerBirth("6", "2015");
+    expect(parentBox()).toBeNull();
+  });
+
+  it("has no obvious accessibility violations with the parent's box shown", async () => {
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />,
+    );
+    answerBirth("5", "2011");
+    expect(parentBox()).toBeInTheDocument();
+    fillPasswords();
+    fireEvent.submit(form());
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.parentMissing);
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
   });
 });

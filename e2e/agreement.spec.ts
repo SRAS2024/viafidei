@@ -177,6 +177,9 @@ test("sign-up: both boxes are asked for, by name, before the account is made", a
   await page.fill("#email", newEmail());
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  // An adult's month and year of birth (the age question, Agreement section 4).
+  await page.selectOption("#birthMonth", "3");
+  await page.fill("#birthYear", "1987");
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
   const submit = page.locator("form[action='/api/auth/register'] button[type=submit]");
 

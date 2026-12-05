@@ -17,6 +17,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { ForgotPasswordForm } from "@/app/forgot-password/ForgotPasswordForm";
 import { RegisterForm } from "@/app/register/RegisterForm";
 import { ResetPasswordForm } from "@/app/reset-password/ResetPasswordForm";
+import { currentYearMonth } from "@/lib/auth/age-gate";
 
 const STRONG = "Strong1Pass!Word";
 
@@ -39,6 +40,32 @@ const registerLabels = {
   privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  birthDate: {
+    legend: "Month and year of birth",
+    hint: "Used only to confirm your age. It is not saved.",
+    month: "Month",
+    chooseMonth: "Choose a month",
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+    year: "Year",
+    invalid: "Choose the month, and type the year you were born in four digits.",
+    tooYoung: "Via Fidei accounts are for people 13 and older.",
+    parentNeeded: "Because you are under 18, a parent or guardian must agree too.",
+    parentConsent: "My parent or guardian has reviewed the Via Fidei Agreement.",
+    parentMissing: "Check the box to confirm that your parent or guardian agrees.",
+  },
   agreement: {
     legend: "Via Fidei Agreement",
     keyPoints: "The points that matter most",
@@ -131,9 +158,13 @@ describe("text put in a field before the page's script has run", () => {
     await fillThenHydrate(<RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} />, {
       password: STRONG,
       passwordConfirm: STRONG,
+      birthMonth: "3",
+      birthYear: "1987",
     });
     expect(document.querySelector<HTMLInputElement>("#password")!.value).toBe(STRONG);
     expect(document.querySelector<HTMLInputElement>("#passwordConfirm")!.value).toBe(STRONG);
+    expect(document.querySelector<HTMLSelectElement>("#birthMonth")!.value).toBe("3");
+    expect(document.querySelector<HTMLInputElement>("#birthYear")!.value).toBe("1987");
     // A press within moments of the form appearing is held back for a few seconds (see
     // RegisterForm.test); this one comes after that.
     const later = Date.now() + 10_000;
@@ -150,6 +181,22 @@ describe("text put in a field before the page's script has run", () => {
     vi.restoreAllMocks();
     expect(allowed).toBe(true);
     expect(screen.queryByText("Too weak")).not.toBeInTheDocument();
+  });
+
+  it("asks for the parent's box when a 13-to-17 answer was put in before the script ran", async () => {
+    const now = currentYearMonth();
+    const born =
+      now.month > 1
+        ? { birthMonth: "1", birthYear: String(now.year - 15) }
+        : { birthMonth: "12", birthYear: String(now.year - 16) };
+    await fillThenHydrate(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} />,
+      born,
+    );
+    expect(document.querySelector<HTMLInputElement>("#birthYear")!.value).toBe(born.birthYear);
+    expect(
+      screen.getByRole("checkbox", { name: registerLabels.birthDate.parentConsent }),
+    ).toBeInTheDocument();
   });
 
   it("survives on the forgot password form, and is what gets sent", async () => {
