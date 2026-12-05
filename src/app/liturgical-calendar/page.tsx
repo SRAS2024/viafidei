@@ -81,6 +81,7 @@ export default async function LiturgicalCalendarPage({
             "api.calendar.phPropersNote": t("api.calendar.phPropersNote"),
             "api.calendar.gbNationNote": t("api.calendar.gbNationNote"),
             "api.calendar.auPropersNote": t("api.calendar.auPropersNote"),
+            "api.calendar.nzPropersNote": t("api.calendar.nzPropersNote"),
           },
           nations: {
             "GB-ENG": t("calendar.region.gbEng"),

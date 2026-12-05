@@ -500,10 +500,12 @@ export const de: Dict = {
   "api.calendar.name.romanGbWls": "Römischer Kalender für Wales",
   "api.calendar.name.romanIe": "Römischer Kalender für Irland",
   "api.calendar.name.romanAu": "Römischer Kalender für Australien",
+  "api.calendar.name.romanNz": "Römischer Kalender für Neuseeland",
   "api.calendar.name.romanPh": "Römischer Kalender für die Philippinen",
   "api.calendar.phPropersNote": "Einige Eigenfeiern der Philippinen sind noch nicht enthalten.",
   "api.calendar.gbNationNote":
     "Dies ist der Kalender für England; Wales, Schottland und Nordirland haben ihren eigenen.",
+  "api.calendar.nzPropersNote": "Einige Eigenfeiern Neuseelands sind noch nicht enthalten.",
   "api.calendar.auPropersNote":
     "Einige Eigenfeiern Australiens, etwa der Australia Day und der Anzac Day, sind noch nicht enthalten.",
   // The calendars of the Churches (src/lib/content-shared/calendar).

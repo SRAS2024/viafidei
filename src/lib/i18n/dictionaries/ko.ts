@@ -476,10 +476,12 @@ export const ko: Dict = {
   "api.calendar.name.romanGbWls": "웨일스 로마 전례력",
   "api.calendar.name.romanIe": "아일랜드 로마 전례력",
   "api.calendar.name.romanAu": "오스트레일리아 로마 전례력",
+  "api.calendar.name.romanNz": "뉴질랜드 로마 전례력",
   "api.calendar.name.romanPh": "필리핀 로마 전례력",
   "api.calendar.phPropersNote": "필리핀의 일부 고유 축일은 아직 포함되지 않았습니다.",
   "api.calendar.gbNationNote":
     "이것은 잉글랜드의 전례력입니다. 웨일스, 스코틀랜드, 북아일랜드는 각자의 전례력이 있습니다.",
+  "api.calendar.nzPropersNote": "뉴질랜드 고유 경축일 일부는 아직 포함되지 않았습니다.",
   "api.calendar.auPropersNote":
     "오스트레일리아 데이와 안작 데이 등 오스트레일리아의 일부 고유 축일은 아직 포함되지 않았습니다.",
   // The calendars of the Churches (src/lib/content-shared/calendar).

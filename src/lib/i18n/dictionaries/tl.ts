@@ -498,10 +498,12 @@ export const tl: Dict = {
   "api.calendar.name.romanGbWls": "Kalendaryong Romano para sa Wales",
   "api.calendar.name.romanIe": "Kalendaryong Romano para sa Ireland",
   "api.calendar.name.romanAu": "Kalendaryong Romano para sa Australia",
+  "api.calendar.name.romanNz": "Kalendaryong Romano para sa New Zealand",
   "api.calendar.name.romanPh": "Kalendaryong Romano para sa Pilipinas",
   "api.calendar.phPropersNote": "Hindi pa kasama ang ilang sariling pagdiriwang ng Pilipinas.",
   "api.calendar.gbNationNote":
     "Ito ang kalendaryo para sa England; may sariling kalendaryo ang Wales, Scotland at Northern Ireland.",
+  "api.calendar.nzPropersNote": "Hindi pa kasama ang ilang sariling pagdiriwang ng New Zealand.",
   "api.calendar.auPropersNote":
     "Hindi pa kasama ang ilang sariling pagdiriwang ng Australia, gaya ng Australia Day at Anzac Day.",
   // The calendars of the Churches (src/lib/content-shared/calendar).

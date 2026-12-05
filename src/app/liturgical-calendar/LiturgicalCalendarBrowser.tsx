@@ -219,6 +219,7 @@ const ENGLISH: CalendarStrings = {
     "roman-gb-wls": "Roman Calendar for Wales",
     "roman-ie": "Roman Calendar for Ireland",
     "roman-au": "Roman Calendar for Australia",
+    "roman-nz": "Roman Calendar for New Zealand",
     "roman-ph": "Roman Calendar for the Philippines",
   },
   calendarNotes: {
@@ -226,6 +227,7 @@ const ENGLISH: CalendarStrings = {
       "Some proper celebrations of the Philippines are not yet included.",
     "api.calendar.gbNationNote":
       "This is the calendar for England; Wales, Scotland and Northern Ireland keep their own.",
+    "api.calendar.nzPropersNote": "Some proper celebrations of New Zealand are not yet included.",
     "api.calendar.auPropersNote":
       "Some proper celebrations of Australia, such as Australia Day and Anzac Day, are not yet included.",
   },

@@ -744,6 +744,23 @@ describe("today and readings", () => {
     expect(roman.calendarNote).toMatch(/Australia Day/);
   });
 
+  it("answers New Zealand with its own calendar, from the country or the time zone", async () => {
+    const nz = await (
+      await todayGet(req("/api/v1/today?date=2026-08-16&tz=Pacific/Auckland"))
+    ).json();
+    expect(nz.calendar).toMatchObject({
+      id: "roman-nz",
+      country: "NZ",
+      name: "Roman Calendar for New Zealand",
+      note: "Some proper celebrations of New Zealand are not yet included.",
+    });
+    expect(nz.calendar.officialCalendar.url).toContain("catholic.org.nz");
+    expect(nz.day.celebration).toMatch(/Assumption/);
+    expect(nz.day.holyDayOfObligation).toBe(false); // a Sunday
+    const xmas = await (await todayGet(req("/api/v1/today?date=2026-12-25&country=NZ"))).json();
+    expect(xmas.day.holyDayOfObligation).toBe(true);
+  });
+
   it("lists every Church with what is verified for the region", async () => {
     const res = await calendarsGet(req("/api/v1/calendars?country=UA&lang=es"));
     expect(res.status).toBe(200);

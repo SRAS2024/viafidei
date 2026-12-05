@@ -13,6 +13,7 @@ export const CALENDAR_NAME_KEYS: Readonly<Record<LiturgicalCalendarId, string>> 
   "roman-gb-wls": "api.calendar.name.romanGbWls",
   "roman-ie": "api.calendar.name.romanIe",
   "roman-au": "api.calendar.name.romanAu",
+  "roman-nz": "api.calendar.name.romanNz",
   "roman-ph": "api.calendar.name.romanPh",
 };
 
@@ -26,6 +27,7 @@ export function calendarNoteKey(id: LiturgicalCalendarId, country: string | null
   if (id === "roman-general") return "api.calendar.generalRomanNote";
   if (id === "roman-ph") return "api.calendar.phPropersNote";
   if (id === "roman-au") return "api.calendar.auPropersNote";
+  if (id === "roman-nz") return "api.calendar.nzPropersNote";
   if (id === "roman-gb-eng" && country === "GB") return "api.calendar.gbNationNote";
   return null;
 }
