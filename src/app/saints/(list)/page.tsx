@@ -115,7 +115,8 @@ export default async function SaintsPage({ searchParams }: { searchParams: Searc
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter saints by category"
+          ariaLabel={t("listFilter.saints")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={SAINT_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
             key: f.key,

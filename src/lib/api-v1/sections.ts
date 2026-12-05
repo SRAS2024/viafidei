@@ -29,7 +29,8 @@ import { resolvePayloadFilter, type PayloadFilter } from "@/lib/content-shared/p
 import {
   PRAYER_CATEGORIES,
   categorizePrayer,
-  prayerCategoryLabel,
+  prayerCategoryLabelIn,
+  prayerCategorySearchWords,
 } from "@/lib/content-shared/prayer-categories";
 import { RITE_FILTERS } from "@/lib/content-shared/rite-categories";
 import { SAINT_FILTERS, SAINT_FILTER_SUBTYPES } from "@/lib/content-shared/saint-categories";
@@ -186,14 +187,16 @@ const prayers: SectionDef = {
   path: "/prayers",
   types: ["PRAYER"],
   defaultFilter: null,
-  async filters() {
+  async filters(locale) {
     const all = await listPublished("PRAYER");
     const counts = new Map<string, number>();
     for (const p of all)
       counts.set(prayerCategoryOf(p), (counts.get(prayerCategoryOf(p)) ?? 0) + 1);
+    // Each category in the reader's language, as the website's chips name it.
+    const t = createTranslator(locale);
     return PRAYER_CATEGORIES.filter((c) => counts.has(c.value)).map((c) => ({
       key: c.value,
-      label: c.label,
+      label: prayerCategoryLabelIn(t, c.value),
       count: counts.get(c.value) ?? 0,
     }));
   },
@@ -205,9 +208,11 @@ const prayers: SectionDef = {
     const selected =
       req.filter && PRAYER_CATEGORIES.some((c) => c.value === req.filter) ? req.filter : null;
     const inCategory = selected ? all.filter((p) => prayerCategoryOf(p) === selected) : all;
+    // A search reads the category as the website's does: in the reader's words and in English.
+    const t = createTranslator(req.locale);
     const visible = req.q
       ? rankBySearch(inCategory, req.q, (p) =>
-          publishedSearchFields(p, [prayerCategoryLabel(prayerCategoryOf(p))]),
+          publishedSearchFields(p, prayerCategorySearchWords(t, prayerCategoryOf(p))),
         )
       : inCategory;
     return {
@@ -215,7 +220,7 @@ const prayers: SectionDef = {
       total: visible.length,
       items: await presentSummaries(slice(visible, req.page, req.pageSize), req.locale, (p) => {
         const category = prayerCategoryOf(p);
-        return [category !== "general" ? prayerCategoryLabel(category) : null];
+        return [category !== "general" ? prayerCategoryLabelIn(t, category) : null];
       }),
     };
   },
@@ -464,9 +469,9 @@ const history: SectionDef = {
   path: "/history",
   types: ["CHURCH_DOCUMENT"],
   defaultFilter: null,
-  async filters() {
+  async filters(locale) {
     const { historyFilters } = await import("./history");
-    return historyFilters();
+    return historyFilters(locale);
   },
   async count() {
     const { historyCount } = await import("./history");

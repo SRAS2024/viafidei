@@ -83,6 +83,24 @@ const prayers: Dict = {
   "prayers.category.sacramental": "Sacramental",
   "prayers.category.seasonal": "Seasonal",
   "prayers.category.daily": "Daily",
+  // The prayer library's fourteen categories by value (marian and angelic above), as
+  // its filter chips, its cards and the apps' chips show them. The English is the
+  // label in src/lib/content-shared/prayer-categories.ts, word for word.
+  "prayers.category.eucharistic": "Eucharistic",
+  "prayers.category.trinitarian": "Trinitarian",
+  "prayers.category.act": "Acts",
+  "prayers.category.penitential": "Penitential",
+  "prayers.category.litany": "Litany",
+  "prayers.category.liturgical": "Liturgical",
+  "prayers.category.saintly": "Saint-related",
+  "prayers.category.novena": "Novena",
+  "prayers.category.chaplet": "Chaplet",
+  "prayers.category.consecration": "Consecration",
+  "prayers.category.devotional": "Devotional",
+  "prayers.category.general": "General",
+  // The category chips' group, and its first chip: every prayer.
+  "prayers.filter.label": "Filter prayers by category",
+  "prayers.filter.all": "All",
   "prayers.save": "Save to my prayers",
   "prayers.saved": "Saved",
   "prayers.print": "Print",
@@ -287,6 +305,17 @@ const listSearch: Dict = {
   "listSearch.churchDocuments": "Search Church documents",
   "listSearch.devotions": "Search devotions",
   "listSearch.novenas": "Search novenas",
+  // Each list's filter chips, as a group: the name a screen reader gives the group, and
+  // the folded filter's button (with common.filter). The prayers' is prayers.filter.label.
+  "listFilter.liturgy": "Filter liturgy by kind",
+  "listFilter.ourLady": "Our Lady filter",
+  "listFilter.rites": "Filter rites by family",
+  "listFilter.churchDocuments": "Filter documents by category",
+  "listFilter.guides": "Filter guides by kind",
+  "listFilter.saints": "Filter saints by category",
+  "listFilter.parishes": "Filter by classification",
+  "listFilter.spiritualLife": "Filter practices by kind",
+  "listFilter.favorites": "Filter favorites by type",
 };
 
 // The Church history timeline's year box and the rows it lands on.
@@ -773,6 +802,18 @@ const common: Dict = {
   "home.today.weekdayCycle": "Weekday cycle",
   "home.today.colour": "Liturgical colour",
   "home.today.jubileeYear": "Jubilee Year",
+  // The block's three parts: their headings and links (LiturgicalToday,
+  // HomePrayerOfTheDay, HomeToday). The saints' heading is saints.today.title.
+  "home.readings.title": "Today's Scripture Readings",
+  "home.readings.read": "Read today's Mass readings",
+  "home.readings.calendar": "Open the liturgical calendar",
+  "home.prayerOfDay.title": "Prayer of the Day",
+  "home.prayerOfDay.browse": "Browse the prayer library",
+  "home.prayerOfDay.prayInFull": "Pray it in full",
+  "home.saints.none": "No saints in our catalog match today's feast yet.",
+  "home.saints.browseAll": "Browse all saints",
+  "home.saints.seeMore": "See more saints ({count})",
+  "home.saints.fullList": "See the full feast day list",
   "mass.evening": "{vigil} ({weekday} evening)",
   "mass.vigil.sunday": "Sunday Vigil",
   "mass.vigil.all-saints": "All Saints Vigil",
@@ -853,14 +894,42 @@ const common: Dict = {
   "history.eras.nav": "Eras",
   "history.theme.menu": "Filter the timeline by theme:",
   "history.theme.all": "All",
+  // The timeline's themes by key, as its theme menu and the apps' chips show them. The
+  // English is FILTER_LABELS in src/app/history/historyView.ts, word for word.
+  "history.theme.beginnings": "Beginnings",
+  "history.theme.councils": "Councils",
+  "history.theme.doctrine": "Doctrine & Magisterium",
+  "history.theme.saints": "Saints & Martyrs",
+  "history.theme.schisms": "Schisms & Reform",
+  "history.theme.marian": "Our Lady",
+  "history.theme.modern": "Modern Era",
   "history.slider.go": "Go",
   "history.slider.label": "Go to a year in Church history",
   "history.slider.input": "Go to year",
   "history.era.prefix": "Era:",
   "history.era.all": "All eras",
+  // The timeline's eras by key, as its era choices, headings, slider and spoken status
+  // name them. The English is HISTORY_ERAS in
+  // src/lib/content-shared/church-history/types.ts, word for word.
+  "history.era.apostolic": "Apostolic Age",
+  "history.era.persecution": "Persecutions & Martyrs",
+  "history.era.fathers": "Fathers & First Councils",
+  "history.era.early-medieval": "Early Middle Ages",
+  "history.era.high-medieval": "High Middle Ages",
+  "history.era.schism-renaissance": "Western Schism & Renaissance",
+  "history.era.reformation-trent": "Reformation & Trent",
+  "history.era.early-modern": "Missions & Enlightenment",
+  "history.era.revolution-19c": "Revolution to Vatican I",
+  "history.era.twentieth": "Twentieth Century",
+  "history.era.post-conciliar": "Post-Conciliar Church",
+  // The open-ended last era's years, as the eye reads them ("1965–today").
+  "history.era.toToday": "{from}–today",
   "history.showAll": "Show all events",
   "history.searchAll": "Search all events",
   "history.noEvents": "No events here.",
+  // An empty list under a theme in one era, and its way back to the whole era.
+  "history.noThemeInEra": "No {theme} events in {era}.",
+  "history.allOfEra": "All of {era}",
   "history.era.spokenRange": "from {from} to {to}",
   "history.era.spokenToToday": "from {from} to today",
   "history.status.none": "Showing no events",
@@ -1022,6 +1091,8 @@ const common: Dict = {
   "common.saveItem": "Save",
   "common.savedItem": "Saved",
   "common.languageAuto": "Automatic (device language)",
+  // The folded filter's button while nothing is chosen (FilterChips' triggerLabel).
+  "common.filter": "Filter",
 };
 
 export const en: Dict = {

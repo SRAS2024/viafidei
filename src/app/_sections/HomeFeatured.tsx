@@ -5,8 +5,9 @@ import { FeaturedCards } from "./FeaturedRail";
 import { HomeSectionHead } from "./HomeSectionHead";
 
 /**
- * A card on the homepage's featured rail. `category` is the HUMAN LABEL
- * ("Marian", "Acts"), never the stored category value — it is rendered verbatim.
+ * A card on the homepage's featured rail. `category` is the HUMAN LABEL in the
+ * reader's language ("Marian", "Mariana"), or "" for none — never the stored
+ * category value. It is rendered verbatim.
  */
 export type FeaturedPrayer = { id: string; title: string; category: string; slug: string };
 
@@ -23,10 +24,11 @@ export function HomeFeatured({
 }: {
   t: Translator;
   items?: FeaturedPrayer[];
-  /** The reader's language: the cards' titles and labels are the stored English. */
+  /** The reader's language: the cards' titles are the stored English. */
   locale?: string;
 }) {
   const prayers = items && items.length > 0 ? items : FALLBACK_PRAYERS;
+  const fallback = prayers === FALLBACK_PRAYERS;
   const english = locale && locale !== "en" ? "en" : undefined;
   return (
     <section className="vf-home-section" aria-labelledby="home-featured-title">
@@ -40,10 +42,11 @@ export function HomeFeatured({
             href={`/prayers/${p.slug}`}
             title={p.title}
             lang={english}
-            metaLang={english}
+            // The category is in the reader's language; only the fallback cards' are English.
+            metaLang={fallback ? english : undefined}
             titleAs="h3"
             // "General" names no type, as on the prayer library's own cards.
-            meta={[p.category === "General" ? null : p.category]}
+            meta={[p.category && p.category !== "General" ? p.category : null]}
             action={t("common.open")}
           />
         ))}

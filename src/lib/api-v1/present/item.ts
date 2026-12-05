@@ -34,7 +34,7 @@ import {
   type PresentedValue,
 } from "@/lib/content-shared/field-presenters";
 import { guideEyebrow } from "@/lib/content-shared/guide-categories";
-import { categorizePrayer, prayerCategoryLabel } from "@/lib/content-shared/prayer-categories";
+import { categorizePrayer, prayerCategoryLabelIn } from "@/lib/content-shared/prayer-categories";
 import {
   resolvePrayerLanguage,
   type PrayerWithVariants,
@@ -483,7 +483,7 @@ function generic(
   };
 }
 
-const prayerBody: BodyBuilder = async ({ stored, item, ctx }) => {
+const prayerBody: BodyBuilder = async ({ stored, item, t, ctx }) => {
   const payload = stored.payload;
   const variants = displayPrayerVariants(item, (p) => publishedPrayerVariants(stored.slug, p));
   const storedVariants = publishedPrayerVariants(stored.slug, payload);
@@ -514,7 +514,8 @@ const prayerBody: BodyBuilder = async ({ stored, item, ctx }) => {
       prayerType,
       isLitany: prayerType === "litany",
       category,
-      categoryLabel: category !== "general" ? prayerCategoryLabel(category) : null,
+      // In the reader's language, as the website's prayer cards name it.
+      categoryLabel: category !== "general" ? prayerCategoryLabelIn(t, category) : null,
       prayer: {
         ...prayer,
         variants: prayer.variants.map((v) => ({

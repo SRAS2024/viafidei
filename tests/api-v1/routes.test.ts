@@ -152,6 +152,7 @@ import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
 import { GET as todayGet } from "@/app/api/v1/today/route";
 import { CHURCHES } from "@/lib/api-v1/today";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 
 const req = (url: string, headers: Record<string, string> = {}) =>
   new NextRequest(new Request(`http://localhost${url}`, { headers }));
@@ -272,6 +273,40 @@ describe("catalog and sections", () => {
     expect(ourLady.count).toBe(2);
   });
 
+  it("names the prayer categories and the history themes in the reader's language", async () => {
+    const es = DICTIONARIES.es;
+    const body = await (await catalogGet(req("/api/v1/catalog?lang=es"))).json();
+    const filtersOf = (key: string) =>
+      body.sections.find((s: { key: string }) => s.key === key).filters as Array<{
+        key: string;
+        label: string;
+      }>;
+    const prayers = filtersOf("prayers");
+    expect(prayers.length).toBeGreaterThan(0);
+    for (const f of prayers) expect(f.label, f.key).toBe(es[`prayers.category.${f.key}`]);
+    expect(prayers.find((f) => f.key === "marian")?.label).not.toBe("Marian");
+    const themes = filtersOf("history");
+    expect(themes.map((f) => f.key)).toEqual(["beginnings", "councils"]);
+    for (const f of themes) expect(f.label, f.key).toBe(es[`history.theme.${f.key}`]);
+    // English without a language asked for, as before.
+    const english = await (await catalogGet(req("/api/v1/catalog"))).json();
+    const englishPrayers = english.sections.find((s: { key: string }) => s.key === "prayers");
+    expect(englishPrayers.filters.find((f: { key: string }) => f.key === "marian").label).toBe(
+      "Marian",
+    );
+  });
+
+  it("gives a prayer card's category in the reader's language", async () => {
+    const body = await (
+      await sectionGet(
+        req("/api/v1/sections/prayers/items?lang=es&filter=marian"),
+        params({ section: "prayers" }),
+      )
+    ).json();
+    expect(body.items[0].slug).toBe("hail-mary");
+    expect(body.items[0].meta).toEqual([DICTIONARIES.es["prayers.category.marian"]]);
+  });
+
   it("lists a section's items, filtered and searched, exact title first", async () => {
     const res = await sectionGet(
       req("/api/v1/sections/prayers/items?q=hail%20mary"),
@@ -368,6 +403,25 @@ describe("items", () => {
       params({ id: F.HAIL_MARY.id }),
     );
     expect((await byId.json()).slug).toBe("hail-mary");
+  });
+
+  it("names a prayer's category in the reader's language", async () => {
+    findFirst.mockResolvedValue(rowFor(F.HAIL_MARY));
+    const es = await (
+      await itemGet(
+        req("/api/v1/items/prayer/hail-mary?lang=es"),
+        params({ type: "prayer", slug: "hail-mary" }),
+      )
+    ).json();
+    expect(es.body.category).toBe("marian");
+    expect(es.body.categoryLabel).toBe(DICTIONARIES.es["prayers.category.marian"]);
+    const en = await (
+      await itemGet(
+        req("/api/v1/items/prayer/hail-mary"),
+        params({ type: "prayer", slug: "hail-mary" }),
+      )
+    ).json();
+    expect(en.body.categoryLabel).toBe("Marian");
   });
 
   it("answers a real 404 for an unknown slug and a 410 for a withdrawn item", async () => {

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useLocalToday } from "@/components/ui/useLocalToday";
 
 import { SkeletonLine } from "./SkeletonLine";
+import type { TodayWords } from "./today-words";
 
 type SaintSummary = {
   slug: string;
@@ -33,11 +34,16 @@ type DataState =
 export function HomeToday({
   loadingLabel,
   errorLabel,
+  words,
 }: {
   loadingLabel: string;
   /** What the same live region says, and the part shows, when the list cannot load. */
   errorLabel: string;
+  /** The part's heading and links in the page's language (todayWords); English without. */
+  words?: TodayWords;
 }) {
+  // A label in the page's language, or the English it stands for without the words.
+  const word = (key: string, english: string) => words?.[key] ?? english;
   const [state, setState] = useState<DataState>({ kind: "loading" });
   const today = useLocalToday();
 
@@ -82,7 +88,7 @@ export function HomeToday({
   return (
     <div className="vf-card vf-home-part">
       <h3 id="home-saints-title" className="vf-subhead">
-        Today&apos;s Feast Day Saints
+        {word("saints.today.title", "Today's Feast Day Saints")}
       </h3>
       {/* One live region: it says it is loading, and says so if the list fails. */}
       <p role="status" className={state.kind === "error" ? "font-serif text-ink-soft" : "sr-only"}>
@@ -93,9 +99,9 @@ export function HomeToday({
       ) : state.kind === "error" ? null : state.items.length === 0 ? (
         <div className="vf-home-part-body">
           <p className="font-serif text-ink-soft">
-            No saints in our catalog match today&apos;s feast yet.{" "}
+            {word("home.saints.none", "No saints in our catalog match today's feast yet.")}{" "}
             <Link href="/saints" className="vf-link">
-              Browse all saints
+              {word("home.saints.browseAll", "Browse all saints")}
             </Link>
             .
           </p>
@@ -126,8 +132,11 @@ export function HomeToday({
               className="vf-link-action"
             >
               {state.total > state.items.length
-                ? `See more saints (${state.total - state.items.length})`
-                : "See the full feast day list"}{" "}
+                ? word("home.saints.seeMore", "See more saints ({count})").replace(
+                    "{count}",
+                    String(state.total - state.items.length),
+                  )
+                : word("home.saints.fullList", "See the full feast day list")}{" "}
               <span aria-hidden="true">→</span>
             </Link>
           </div>

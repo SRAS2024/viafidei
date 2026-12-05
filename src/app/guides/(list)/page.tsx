@@ -118,7 +118,8 @@ export default async function GuidesPage({ searchParams }: { searchParams: Searc
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter guides by kind"
+          ariaLabel={t("listFilter.guides")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={GUIDE_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
             key: f.key,

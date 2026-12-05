@@ -141,6 +141,7 @@ export default async function HistoryPage({ searchParams }: Props) {
               emptyText={t("history.noEvents")}
               searchAllText={t("history.searchAll")}
               showAllText={t("history.showAll")}
+              t={t}
             />
           ) : (
             <>

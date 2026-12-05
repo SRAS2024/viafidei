@@ -5,9 +5,13 @@ import { useEffect, useState } from "react";
 
 import { usePrayerLanguageSetup } from "@/components/ui/PrayerLanguageChips";
 import { useLocalToday } from "@/components/ui/useLocalToday";
-import { prayerCategoryLabel } from "@/lib/content-shared/prayer-categories";
+import {
+  canonicalPrayerCategory,
+  prayerCategoryLabel,
+} from "@/lib/content-shared/prayer-categories";
 
 import { SkeletonLine } from "./SkeletonLine";
+import type { TodayWords } from "./today-words";
 
 type Prayer = {
   slug: string;
@@ -26,7 +30,22 @@ type State = { kind: "loading" } | { kind: "loaded"; prayer: Prayer | null } | {
  * at the visitor's midnight, is the same for everyone on the same date, and
  * keeps cycling whether or not the Admin Worker is running.
  */
-export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
+export function HomePrayerOfTheDay({
+  loadingLabel,
+  categoryLabels,
+  words,
+}: {
+  loadingLabel: string;
+  /**
+   * Each prayer category's label in the reader's language, by value
+   * (`prayerCategoryLabels`); without them, the English label.
+   */
+  categoryLabels?: Readonly<Record<string, string>>;
+  /** The part's heading and links in the page's language (todayWords); English without. */
+  words?: TodayWords;
+}) {
+  // A label in the page's language, or the English it stands for without the words.
+  const word = (key: string, english: string) => words?.[key] ?? english;
   const [state, setState] = useState<State>({ kind: "loading" });
   const today = useLocalToday();
 
@@ -53,11 +72,13 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
 
   const prayer = state.kind === "loaded" ? state.prayer : null;
   const { readerLanguage } = usePrayerLanguageSetup();
+  const category = canonicalPrayerCategory(prayer?.category);
+  const categoryLabel = categoryLabels?.[category];
 
   return (
     // The prayer's title is the part's one link, stretched over the whole part.
     <div className="vf-card vf-entry vf-home-part">
-      <h3 className="vf-subhead">Prayer of the Day</h3>
+      <h3 className="vf-subhead">{word("home.prayerOfDay.title", "Prayer of the Day")}</h3>
       <p role="status" className="sr-only">
         {state.kind === "loading" ? loadingLabel : ""}
       </p>
@@ -89,8 +110,15 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
                 {prayer.title}
               </Link>
             </p>
-            {prayer.category && prayer.category !== "general" ? (
-              <p className="vf-entry-meta">{prayerCategoryLabel(prayer.category)}</p>
+            {/* "General" names no type. The category is in the reader's language, unlike
+                the prayer around it. */}
+            {category !== "general" ? (
+              <p
+                className="vf-entry-meta"
+                lang={categoryLabel && readerLanguage !== "en" ? readerLanguage : undefined}
+              >
+                {categoryLabel ?? prayerCategoryLabel(category)}
+              </p>
             ) : null}
             {prayer.excerpt ? (
               <p
@@ -105,7 +133,7 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
           <div>
             <p className="font-serif text-ink-soft">
               <Link href="/prayers" className="vf-link">
-                Browse the prayer library
+                {word("home.prayerOfDay.browse", "Browse the prayer library")}
               </Link>
               .
             </p>
@@ -115,7 +143,7 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
       {state.kind === "error" || (state.kind === "loaded" && !prayer) ? null : (
         <div className="vf-home-part-actions">
           <p className="vf-entry-action" aria-hidden="true">
-            Pray it in full <span>→</span>
+            {word("home.prayerOfDay.prayInFull", "Pray it in full")} <span>→</span>
           </p>
         </div>
       )}

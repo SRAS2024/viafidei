@@ -19,8 +19,10 @@ import { createTranslator } from "@/lib/i18n/translator";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+// English unless a test sets another reader's language.
+const reader = vi.hoisted(() => ({ locale: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }),
+  getTranslator: async () => ({ t: createTranslator(reader.locale), locale: reader.locale }),
 }));
 vi.mock("@/lib/data/history-timeline", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data/history-timeline")>(
@@ -55,7 +57,10 @@ vi.mock("@/lib/data/history-timeline", async () => {
 import HistoryPage, { generateMetadata } from "@/app/history/page";
 import { CHURCH_HISTORY_EVENTS } from "@/lib/content-shared/church-history-events";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  reader.locale = "en";
+});
 
 const TOTAL = CHURCH_HISTORY_EVENTS.length.toLocaleString("en-US");
 
@@ -559,6 +564,102 @@ describe("/history in the reader's language", () => {
         en("history.sliderHint", { years: 5 }),
       );
     }
+  });
+
+  it("names every theme in the menu in the reader's language", async () => {
+    reader.locale = "es";
+    const { container } = await show({ theme: "councils" });
+    const menu = container.querySelector<HTMLDetailsElement>("details.vf-history-menu")!;
+    const es = DICTIONARIES.es;
+    expect(menu.querySelector("summary")).toHaveAccessibleName(
+      new RegExp(`^${es["history.theme.menu"]} ${es["history.theme.councils"]} `),
+    );
+    expect(
+      Array.from(menu.querySelectorAll("a")).map((a) => a.querySelector("span")?.textContent),
+    ).toEqual(
+      ["all", "beginnings", "councils", "doctrine", "saints", "schisms", "marian", "modern"].map(
+        (key) => es[`history.theme.${key}`],
+      ),
+    );
+  });
+
+  it("says every theme's count in the reader's language, and names the folded menu", async () => {
+    reader.locale = "es";
+    const es = DICTIONARIES.es;
+    const t = createTranslator("es");
+    const { container } = await show();
+    const menu = container.querySelector<HTMLDetailsElement>("details.vf-history-menu")!;
+    expect(menu.querySelector('summary [aria-hidden="true"]')).toHaveTextContent(
+      es["common.filter"]!,
+    );
+    const counted = new RegExp(
+      `^\\S.* [\\d.]+ (${t("history.eventCount.one", { count: "" }).trim()}|${t("history.eventCount.other", { count: "" }).trim()})$`,
+    );
+    for (const item of menu.querySelectorAll("a")) {
+      expect(item).toHaveAccessibleName(counted);
+      expect(item).not.toHaveAccessibleName(/events?\b/);
+    }
+    const fold = container.querySelector<HTMLDetailsElement>("details.vf-history-eras-fold")!;
+    expect(fold.querySelector("summary")).not.toHaveAccessibleName(/events?\b/);
+  });
+
+  it("names the eras in the reader's language, as the eye and the ear meet them", async () => {
+    reader.locale = "es";
+    const es = DICTIONARIES.es;
+    await show();
+    const h2 = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(h2.slice(0, 2)).toEqual([es["history.era.apostolic"], es["history.era.persecution"]]);
+    const nav = screen.getAllByRole("navigation", { name: es["history.eras.nav"] })[0]!;
+    expect(
+      within(nav).getByRole("link", { name: new RegExp(`^${es["history.era.fathers"]}`) }),
+    ).toHaveAttribute("href", "/history?era=fathers");
+    // The open-ended eras read "…–hoy", not "…–today".
+    expect(nav).toHaveTextContent(es["history.era.toToday"]!.replace("{from}", "1965"));
+    expect(nav).not.toHaveTextContent(/today/);
+    expect(screen.getByRole("slider")).toHaveAttribute(
+      "aria-valuetext",
+      `33, ${es["history.era.apostolic"]}`,
+    );
+  });
+
+  it("says the era of a narrowed view in the reader's language", async () => {
+    reader.locale = "es";
+    const es = DICTIONARIES.es;
+    const { container } = await show({ era: "fathers", theme: "councils" });
+    const spoken = container.querySelector(".vf-timeline-status .sr-only")!.textContent!;
+    expect(spoken.startsWith(`${es["history.era.fathers"]}, ${es["history.theme.councils"]}`)).toBe(
+      true,
+    );
+    expect(spoken).not.toContain("Fathers & First Councils");
+  });
+
+  it("names the neighboring eras in the reader's language", async () => {
+    reader.locale = "es";
+    const es = DICTIONARIES.es;
+    await show({ era: "fathers" });
+    const steps = screen.getByRole("navigation", { name: es["history.eras.label"] });
+    expect(
+      within(steps).getByRole("link", {
+        name: new RegExp(`^${es["history.eras.previous"]} ${es["history.era.persecution"]}`),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("says an empty theme in an era, and its way back, in the reader's language", async () => {
+    reader.locale = "es";
+    const t = createTranslator("es");
+    const es = DICTIONARIES.es;
+    const { container } = await show({ era: "apostolic", theme: "modern" });
+    const era = es["history.era.apostolic"]!;
+    expect(
+      screen.getByText(t("history.noThemeInEra", { theme: es["history.theme.modern"]!, era })),
+    ).toBeInTheDocument();
+    const back = within(container.querySelector<HTMLElement>(".vf-timeline-empty")!).getAllByRole(
+      "link",
+    );
+    expect(back[0]).toHaveAccessibleName(t("history.allOfEra", { era }));
+    expect(back[0]).toHaveAttribute("href", "/history?era=apostolic");
+    expect(container.querySelector(".vf-timeline-empty")).not.toHaveTextContent(/Apostolic Age/);
   });
 });
 

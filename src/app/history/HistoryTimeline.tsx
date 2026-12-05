@@ -12,10 +12,11 @@ import {
   type HistoryLinkState,
 } from "./historyUrl";
 import {
-  FILTER_LABELS,
   eraRange,
   eraRangeSpoken,
   formatCount,
+  historyEraLabel,
+  historyThemeLabel,
   type HistoryView,
 } from "./historyView";
 
@@ -90,14 +91,14 @@ export function HistoryEventList({
         >
           <div className="vf-timeline-era-head">
             <h2 id={`history-era-${group.era.key}`} className="vf-timeline-era-title">
-              {group.era.label}
+              {historyEraLabel(group.era, t)}
             </h2>
             {/* The voice's words come first, and in the line. Safari's accessibility tree
                 loses the rest of a line of text that begins with something hidden from it,
                 and that was the count. */}
             <p className="vf-timeline-era-meta">
               <span className="vf-sr-inline">{eraRangeSpoken(group.era, maxYear, t)}</span>
-              <span aria-hidden="true">{eraRange(group.era, maxYear)}</span>
+              <span aria-hidden="true">{eraRange(group.era, maxYear, t)}</span>
               <MetaSeparator />
               {eventCount(group.count, t, locale)}
             </p>
@@ -219,9 +220,9 @@ function EraLink({
         <span>{label}</span>
         {align === "end" ? <span aria-hidden="true">→</span> : null}
       </span>
-      <span className="vf-history-era-step-name">{era.label}</span>
+      <span className="vf-history-era-step-name">{historyEraLabel(era, t)}</span>
       <span className="vf-history-era-step-years" aria-hidden="true">
-        {eraRange(era, maxYear)}
+        {eraRange(era, maxYear, t)}
       </span>
       <span className="sr-only">, {eraRangeSpoken(era, maxYear, t)}</span>
     </a>
@@ -280,6 +281,7 @@ export function HistoryEmpty({
   emptyText = "No events here.",
   searchAllText = "Search all events",
   showAllText = "Show all events",
+  t,
 }: {
   view: HistoryView;
   base: HistoryLinkState;
@@ -290,14 +292,20 @@ export function HistoryEmpty({
   emptyText?: string;
   searchAllText?: string;
   showAllText?: string;
+  /** The page's translator, for the theme and era it names; English without it. */
+  t?: Translator;
 }) {
   const { q, theme, era } = view;
   const order = view.params.order;
   const narrowed = era !== null || theme !== "all";
+  const eraName = era ? historyEraLabel(era, t) : "";
+  const themeName = historyThemeLabel(theme, t);
   const message = q
     ? noneText
     : theme !== "all" && era
-      ? `No ${FILTER_LABELS[theme]} events in ${era.label}.`
+      ? t
+        ? t("history.noThemeInEra", { theme: themeName, era: eraName })
+        : `No ${themeName} events in ${eraName}.`
       : emptyText;
   return (
     <div className="vf-timeline-empty">
@@ -324,7 +332,7 @@ export function HistoryEmpty({
             data-landing="status"
             className="vf-btn vf-btn-ghost"
           >
-            All of {era.label}
+            {t ? t("history.allOfEra", { era: eraName }) : `All of ${eraName}`}
           </a>
         ) : null}
         {!q || narrowed ? (

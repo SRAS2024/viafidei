@@ -131,7 +131,8 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter documents by category"
+          ariaLabel={t("listFilter.churchDocuments")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={DOCUMENT_CATEGORIES.filter((c) => c.key === "all" || present.has(c.key)).map(
             (c) => ({
