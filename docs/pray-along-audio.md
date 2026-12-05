@@ -32,7 +32,10 @@ reader's language as the page (never from words a request supplies):
 Language: the language the page shows the prayer in; the Latin or Greek the reader
 chose on the prayer-language chips when the prayer has it; Latin wherever a reader of the
 Latin site has not chosen otherwise. One press never mixes languages except a line the
-translator has not reached yet.
+translator has not reached yet, and a line of Latin an English text quotes (Newman's O
+Antiphons), which the Latin voice says (`speech-text.ts` isLatinLine: six words or more,
+no English word, Latin's small words a fifth of them); Latin loses the older books' grave
+and circumflex ("umbrâ", "à"), which the engine would read as stress.
 
 Voice: a member's choice under Settings → Audio (female or male, `Profile.audioVoice`);
 signed-out visitors and members who never chose hear the female voice.
