@@ -57,7 +57,7 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     prayerLanguage?: string | null;
     myParishId?: string | null;
     myParishSlug?: string | null;
-  withdrawnParishId?: string | null;
+    withdrawnParishId?: string | null;
   } = {};
   let userLanguage: string | undefined;
   if (input.languageOverride !== undefined) {
