@@ -3713,6 +3713,21 @@
     gap: 1rem 0.75rem;
   }
 
+  /* The sign-up form's month and year of birth: one group, named by its legend, with its
+     note under the name and the two fields after it. No frame, like the form's other fields. */
+  .vf-birth-date {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .vf-birth-date > legend {
+    padding: 0;
+  }
+
   /* A password's Show control shares the label's line but follows the field in
      the source, so the Tab key and a screen reader meet the field first. */
   .vf-field-split {

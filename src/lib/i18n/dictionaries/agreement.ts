@@ -60,6 +60,8 @@ const en: Dict = {
   "agreement.readEnglish": "Read the English text, which governs",
   "agreement.readTranslation": "Read the translation in your language",
   "footer.link.agreement": "Agreement",
+  // Under Part 3 (Giving) in the apps' full text, folded closed (owner, 2026-12-04).
+  "agreement.websiteOnlyNote": "Applies only to gifts made on the website",
 };
 
 const es: Dict = {
@@ -111,6 +113,7 @@ const es: Dict = {
   "agreement.readEnglish": "Leer el texto en inglés, que prevalece",
   "agreement.readTranslation": "Leer la traducción en tu idioma",
   "footer.link.agreement": "Acuerdo",
+  "agreement.websiteOnlyNote": "Se aplica solo a los donativos hechos en el sitio web",
 };
 
 const fr: Dict = {
@@ -162,6 +165,7 @@ const fr: Dict = {
   "agreement.readEnglish": "Lire le texte anglais, qui fait foi",
   "agreement.readTranslation": "Lire la traduction dans votre langue",
   "footer.link.agreement": "Accord",
+  "agreement.websiteOnlyNote": "S’applique uniquement aux dons faits sur le site web",
 };
 
 const it: Dict = {
@@ -213,6 +217,7 @@ const it: Dict = {
   "agreement.readEnglish": "Leggi il testo inglese, che fa fede",
   "agreement.readTranslation": "Leggi la traduzione nella tua lingua",
   "footer.link.agreement": "Accordo",
+  "agreement.websiteOnlyNote": "Si applica solo alle offerte fatte sul sito web",
 };
 
 const de: Dict = {
@@ -265,6 +270,7 @@ const de: Dict = {
   "agreement.readEnglish": "Den maßgeblichen englischen Text lesen",
   "agreement.readTranslation": "Die Übersetzung in Ihrer Sprache lesen",
   "footer.link.agreement": "Vereinbarung",
+  "agreement.websiteOnlyNote": "Gilt nur für Spenden über die Website",
 };
 
 const pt: Dict = {
@@ -315,6 +321,7 @@ const pt: Dict = {
   "agreement.readEnglish": "Ler o texto em inglês, que prevalece",
   "agreement.readTranslation": "Ler a tradução no seu idioma",
   "footer.link.agreement": "Acordo",
+  "agreement.websiteOnlyNote": "Aplica-se apenas às doações feitas no site",
 };
 
 const pl: Dict = {
@@ -365,6 +372,7 @@ const pl: Dict = {
   "agreement.readEnglish": "Przeczytaj wiążący tekst angielski",
   "agreement.readTranslation": "Przeczytaj tłumaczenie w swoim języku",
   "footer.link.agreement": "Umowa",
+  "agreement.websiteOnlyNote": "Dotyczy tylko darowizn przekazanych na stronie internetowej",
 };
 
 const la: Dict = {
@@ -413,6 +421,7 @@ const la: Dict = {
   "agreement.readEnglish": "Lege textum Anglicum, qui valet",
   "agreement.readTranslation": "Lege versionem in lingua tua",
   "footer.link.agreement": "Pactum",
+  "agreement.websiteOnlyNote": "Ad sola dona in situ interretiali data pertinet",
 };
 
 const tl: Dict = {
@@ -464,6 +473,7 @@ const tl: Dict = {
   "agreement.readEnglish": "Basahin ang tekstong Ingles, na siyang masusunod",
   "agreement.readTranslation": "Basahin ang salin sa iyong wika",
   "footer.link.agreement": "Kasunduan",
+  "agreement.websiteOnlyNote": "Para lamang sa mga handog na ibinigay sa website",
 };
 
 const vi: Dict = {
@@ -514,6 +524,7 @@ const vi: Dict = {
   "agreement.readEnglish": "Đọc văn bản tiếng Anh, là văn bản có giá trị quyết định",
   "agreement.readTranslation": "Đọc bản dịch bằng ngôn ngữ của bạn",
   "footer.link.agreement": "Thỏa thuận",
+  "agreement.websiteOnlyNote": "Chỉ áp dụng cho các khoản dâng tặng thực hiện trên trang web",
 };
 
 const ko: Dict = {
@@ -563,6 +574,7 @@ const ko: Dict = {
   "agreement.readEnglish": "우선 적용되는 영어 원문 읽기",
   "agreement.readTranslation": "내 언어로 된 번역문 읽기",
   "footer.link.agreement": "약관",
+  "agreement.websiteOnlyNote": "웹사이트에서 한 후원에만 적용됩니다",
 };
 
 const zh: Dict = {
@@ -608,6 +620,7 @@ const zh: Dict = {
   "agreement.readEnglish": "阅读具有约束力的英文文本",
   "agreement.readTranslation": "阅读您所用语言的译本",
   "footer.link.agreement": "协议",
+  "agreement.websiteOnlyNote": "仅适用于在网站上进行的奉献",
 };
 
 export const AGREEMENT_DICTIONARIES: Record<Locale, Dict> = {

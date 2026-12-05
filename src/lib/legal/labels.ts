@@ -1,8 +1,10 @@
 import type { AgreementConsentLabels } from "@/components/legal/AgreementConsent";
 
+import { agreementKeyPoints } from "./key-points";
+
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
-/** The clickwrap's words in the reader's language. */
+/** The clickwrap's words in the reader's language (the website's: every key point). */
 export function agreementConsentLabels(
   t: T,
   opts: { newTab?: boolean } = {},
@@ -10,13 +12,7 @@ export function agreementConsentLabels(
   return {
     legend: t("agreement.title"),
     keyPoints: t("agreement.keyPoints"),
-    points: [
-      t("agreement.point.arbitration"),
-      t("agreement.point.notOfficial"),
-      t("agreement.point.gifts"),
-      t("agreement.point.notSold"),
-      t("agreement.point.illegalUse"),
-    ],
+    points: agreementKeyPoints(t, "web"),
     read: opts.newTab === false ? t("agreement.read") : t("agreement.readNewTab"),
     agreement: t("agreement.check.agreement"),
     faith: t("agreement.check.faith"),

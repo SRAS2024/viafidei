@@ -39,7 +39,7 @@ import { GET as byIdGet } from "@/app/api/v1/items/by-id/[id]/route";
 import { GET as changesGet } from "@/app/api/v1/changes/route";
 import { clearSignInFailures } from "@/lib/auth/login-guard";
 import { privateKeyPart, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
+import { AGREEMENT_VERSION, agreementTextFor, englishAgreement } from "@/lib/legal/agreement";
 import { POST as acceptPost } from "@/app/api/v1/agreement/accept/route";
 
 const PREFIX = `int-accounts-${randomBytes(3).toString("hex")}`;
@@ -52,6 +52,8 @@ const AGREEMENT = {
   sha256: englishAgreement().sha256,
   consents: { agreement: true as const, faith: true as const },
 };
+/** An adult's month and year of birth (docs/api-v1.md §7.2, Age). */
+const ADULT = { birthMonth: 3, birthYear: 1987 };
 
 /** A fresh client address per call, so the per-connection limits never meet. */
 const address = () => `198.18.${randomBytes(1)[0]! % 250}.${(randomBytes(1)[0]! % 250) + 1}`;
@@ -123,6 +125,7 @@ describe("the apps' account API (real DB)", () => {
           registrationToken: note.token,
           device,
           agreement: AGREEMENT,
+          ...ADULT,
         },
       }),
     );
@@ -141,6 +144,7 @@ describe("the apps' account API (real DB)", () => {
       registrationToken: note.token,
       device,
       agreement: AGREEMENT,
+      ...ADULT,
     };
     const res = await registerPost(call("/api/v1/auth/register", { method: "POST", body }));
     expect(res.status).toBe(201);
@@ -157,11 +161,13 @@ describe("the apps' account API (real DB)", () => {
     expect(json.agreement).toMatchObject({ required: false, acceptedOnThisPlatform: true });
     const accepted = await prisma.agreementAcceptance.findMany({ where: { userId } });
     expect(accepted).toHaveLength(1);
+    // The app named no shown language, so the record takes the member's: Spanish, which has
+    // had its own text since the translations, while the hash agreed to is the English one.
     expect(accepted[0]).toMatchObject({
       version: AGREEMENT_VERSION,
       sha256: englishAgreement().sha256,
-      shownLocale: "en",
-      shownSha256: englishAgreement().sha256,
+      shownLocale: "es",
+      shownSha256: agreementTextFor("es")!.sha256,
       locale: "es",
       method: "app-signup",
       platform: "ios",
@@ -212,6 +218,7 @@ describe("the apps' account API (real DB)", () => {
           registrationToken: note.token,
           device,
           agreement: { ...AGREEMENT, sha256: "0".repeat(64) },
+          ...ADULT,
         },
       }),
     );
@@ -220,6 +227,56 @@ describe("the apps' account API (real DB)", () => {
     expect(await prisma.user.count({ where: { email: `${PREFIX}-stale@integration.test` } })).toBe(
       0,
     );
+  });
+
+  // The age question (owner, 2026-12-04): refused before the note is spent, nothing made,
+  // and nothing about the age kept anywhere when an account is made.
+  it("makes no account under 13, and asks 13 to 17 for a parent's agreement", async () => {
+    const year = new Date().getUTCFullYear();
+    const month = new Date().getUTCMonth() + 1;
+    const bornYearsAgo = (years: number) =>
+      month > 1
+        ? { birthMonth: 1, birthYear: year - years }
+        : { birthMonth: 12, birthYear: year - years - 1 };
+    const note = issueAppRegistrationToken(Date.now() - 5_000);
+    const young = `${PREFIX}-young@integration.test`;
+    const base = {
+      email: young,
+      password: PASSWORD,
+      firstName: "Marcus",
+      lastName: "Bryan",
+      registrationToken: note.token,
+      device,
+      agreement: AGREEMENT,
+    };
+    const refused = async (extra: Record<string, unknown>, reason: string) => {
+      const res = await registerPost(
+        call("/api/v1/auth/register", { method: "POST", body: { ...base, ...extra } }),
+      );
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.reason).toBe(reason);
+    };
+    await refused({}, "birth_date_required");
+    await refused({ ...bornYearsAgo(12), parentConsent: true }, "age_too_young");
+    await refused(bornYearsAgo(15), "parent_consent_required");
+    expect(await prisma.user.count({ where: { email: young } })).toBe(0);
+
+    // The same note was never spent, so the corrected answer goes through with it.
+    const res = await registerPost(
+      call("/api/v1/auth/register", {
+        method: "POST",
+        body: { ...base, ...bornYearsAgo(15), parentConsent: true },
+      }),
+    );
+    expect(res.status).toBe(201);
+    const created = await prisma.user.findUniqueOrThrow({ where: { email: young } });
+    const accepted = await prisma.agreementAcceptance.findMany({ where: { userId: created.id } });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0]!.consents).toEqual({ agreement: true, faith: true });
+    // Nothing about the age is in the account or the Agreement record.
+    const stored = JSON.stringify([created, accepted]);
+    expect(stored).not.toMatch(/birth|parent/i);
+    expect(stored).not.toContain(String(bornYearsAgo(15).birthYear));
   });
 
   it("asks again on the first sign-in from Android, and records it", async () => {

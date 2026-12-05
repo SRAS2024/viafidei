@@ -167,6 +167,58 @@ describe("/register", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.dailyLimit"]!);
     expect(EN["auth.error.dailyLimit"]).toMatch(/tomorrow/);
   });
+
+  // The month and year of birth (Agreement section 4).
+  it("asks for the month and year again when the server could not read them", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "birth_date_required" });
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.birthDate.invalid"]!);
+    const month = screen.getByLabelText(EN["auth.birthDate.month"]!);
+    expect(month).toHaveFocus();
+    expect(month).toHaveAttribute("aria-invalid", "true");
+    // The names come back; the month and year never do, as they are never kept.
+    expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveValue("María");
+    expect(month).toHaveValue("");
+    expect(screen.getByLabelText(EN["auth.birthDate.year"]!)).toHaveValue("");
+  });
+
+  it("says plainly that accounts are for people 13 and older", async () => {
+    await showRegister({ error: "age_too_young" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
+    );
+    expect(screen.getByLabelText(EN["auth.birthDate.month"]!)).toHaveFocus();
+  });
+
+  it("brings back the parent's or guardian's box the server asked for, with focus on it", async () => {
+    await showRegister({ error: "parent_consent_required" });
+    const box = screen.getByRole("checkbox", { name: EN["auth.age.parentConsent"]! });
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.age.parentMissing"]!);
+  });
+
+  it("names the twelve months, and shows no parent's box on a fresh visit", async () => {
+    await showRegister({});
+    const month = screen.getByLabelText(EN["auth.birthDate.month"]!);
+    expect([...month.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      EN["auth.birthDate.chooseMonth"],
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ]);
+    expect(screen.queryByRole("checkbox", { name: EN["auth.age.parentConsent"]! })).toBeNull();
+  });
 });
 
 describe("/forgot-password, after a plain post of its form", () => {

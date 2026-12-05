@@ -111,6 +111,27 @@ export interface V1Context {
   bearerSent: boolean;
 }
 
+/**
+ * The header the apps name themselves with on every request (docs/api-v1.md §1.1):
+ * `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>`.
+ */
+export const APP_CLIENT_HEADER = "x-client";
+
+const APP_CLIENT = /^viafidei-(ios|android)\/[0-9A-Za-z._-]{1,40}$/;
+
+/**
+ * Which of the apps sent the request, by its X-Client header, or null for anyone else
+ * (the website, a browser, a script). An answer that differs by it must name X-Client in
+ * Vary (see VARY_APP_CLIENT), so a shared cache never hands one's answer to the other.
+ */
+export function appClientPlatform(req: Pick<NextRequest, "headers">): "ios" | "android" | null {
+  const match = APP_CLIENT.exec(req.headers.get(APP_CLIENT_HEADER)?.trim() ?? "");
+  return match ? (match[1] as "ios" | "android") : null;
+}
+
+/** The Vary of an answer that also differs by the app's X-Client header. */
+export const VARY_APP_CLIENT = "Accept-Language, Authorization, X-Client";
+
 /** The raw bearer token, or null. Cookies are never read on /api/v1. */
 export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
   const header = req.headers.get("authorization");
