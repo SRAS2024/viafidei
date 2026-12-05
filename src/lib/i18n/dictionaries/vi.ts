@@ -482,10 +482,12 @@ export const vi: Dict = {
   "api.calendar.name.romanGbWls": "Lịch Rôma cho Xứ Wales",
   "api.calendar.name.romanIe": "Lịch Rôma cho Ireland",
   "api.calendar.name.romanAu": "Lịch Rôma cho Úc",
+  "api.calendar.name.romanNz": "Lịch Rôma cho New Zealand",
   "api.calendar.name.romanPh": "Lịch Rôma cho Philippines",
   "api.calendar.phPropersNote": "Một số lễ riêng của Philippines chưa được đưa vào.",
   "api.calendar.gbNationNote":
     "Đây là lịch của Anh; Xứ Wales, Scotland và Bắc Ireland có lịch riêng.",
+  "api.calendar.nzPropersNote": "Một số lễ riêng của New Zealand chưa được đưa vào.",
   "api.calendar.auPropersNote":
     "Một số lễ riêng của Úc, như Ngày Quốc khánh Úc (Australia Day) và Ngày Anzac, chưa được đưa vào.",
   // The calendars of the Churches (src/lib/content-shared/calendar).

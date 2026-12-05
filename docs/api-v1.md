@@ -688,6 +688,7 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
 | `GB-WLS`                                          | `roman-gb-wls` | CBCEW Liturgy Office, National Calendar for Wales                            |
 | `IE`, `GB-NIR` (and `tz=Europe/Belfast`)          | `roman-ie`     | ICBC, National Proper for Ireland (2009)                                     |
 | `AU`                                              | `roman-au`     | ACBC National Liturgical Council; the calendar as Liturgy Brisbane prints it |
+| `NZ`                                              | `roman-nz`     | NZCBC National Calendars 2024-2027; bishops' statement on holy days (1998)   |
 | `PH`                                              | `roman-ph`     | CBCP complementary norms (transfers, holy days)                              |
 
 - `country` takes ISO 3166-1 alpha-2 codes and the United Kingdom's nations `GB-ENG`, `GB-WLS`,
@@ -701,7 +702,12 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
   and obligatory memorials its official source ranks (optional memorials are not modelled, as for
   the United States). Not yet complete, said in `calendar.note`: the Philippines (the Santo Niño
   on the third Sunday of January and the Immaculate Conception as Patroness are in; its other
-  proper days are not) and Australia (Australia Day and Anzac Day are not).
+  proper days are not), Australia (Australia Day and Anzac Day are not) and New Zealand (Saint
+  Peter Chanel, a feast moved to Monday when 28 April is a Sunday, and the Assumption as its
+  patronal feast are in; the rest of its proper calendar is in the NZ Ordo, not online). New
+  Zealand keeps the Epiphany on the Sunday from 2 to 8 January (Universal Norms 7), the Ascension
+  and the Body and Blood of Christ on Sundays, the Assumption on the Sunday next to a Saturday or
+  Monday, and two weekday holy days: Christmas and the Assumption.
 - `holyDayOfObligation` and `obligationLabel` are that country's (only the General Roman
   Calendar has them null). With `GB` from a time zone alone (the nation unknown),
   `holyDayOfObligation` is null and `obligationLabel` reads "Holy day of obligation in England and
@@ -712,7 +718,7 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
 - A national solemnity or feast whose readings are proper to that country's Lectionary has
   `readings.sections: []` and `readings.massNote` "The readings of this celebration are proper to
   this country's Lectionary and are not yet in Via Fidei." Never another day's readings.
-- The website's readings page names the calendar with `?calendar=ca`, `gb-eng`, `gb-wls`, `ie`,
+- The website's readings page names the calendar with `?calendar=ca`, `gb-eng`, `gb-wls`, `ie`, `nz`,
   `au`, `ph` (`general` for the General Roman Calendar).
 
 In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of

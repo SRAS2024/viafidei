@@ -461,9 +461,11 @@ export const zh: Dict = {
   "api.calendar.name.romanGbWls": "威尔士罗马礼年历",
   "api.calendar.name.romanIe": "爱尔兰罗马礼年历",
   "api.calendar.name.romanAu": "澳大利亚罗马礼年历",
+  "api.calendar.name.romanNz": "新西兰罗马礼年历",
   "api.calendar.name.romanPh": "菲律宾罗马礼年历",
   "api.calendar.phPropersNote": "菲律宾的部分专有庆节尚未包括在内。",
   "api.calendar.gbNationNote": "这是英格兰的年历；威尔士、苏格兰和北爱尔兰各有自己的年历。",
+  "api.calendar.nzPropersNote": "新西兰的部分专有庆节尚未收录。",
   "api.calendar.auPropersNote":
     "澳大利亚的部分专有庆节（如澳大利亚国庆日和澳新军团日）尚未包括在内。",
   // The calendars of the Churches (src/lib/content-shared/calendar).

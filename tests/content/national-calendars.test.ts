@@ -143,6 +143,57 @@ describe("Ireland (ICBC National Proper, 2009)", () => {
   });
 });
 
+describe("New Zealand (NZCBC National Calendars 2024-2027; holy days statement 1998)", () => {
+  const NZ = "roman-nz";
+
+  it("keeps the Epiphany, the Ascension and the Body and Blood on Sundays", () => {
+    // Universal Norms 7: the Sunday from 2 to 8 January.
+    expect(named(NZ, "2027-01-03")).toMatch(/Epiphany/);
+    expect(named(NZ, "2027-05-09")).toMatch(/Ascension/);
+    expect(named(NZ, "2027-05-16")).toMatch(/Pentecost/);
+    expect(named(NZ, "2027-05-30")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2026-05-17")).toMatch(/Ascension/);
+    expect(named(NZ, "2026-06-07")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2025-06-22")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2024-06-02")).toMatch(/Body and Blood/);
+  });
+
+  it("keeps the Assumption, its patronal feast, on the Sunday next to a Saturday or Monday", () => {
+    expect(named(NZ, "2026-08-16")).toMatch(/Assumption.*Aotearoa New Zealand/);
+    expect(named(NZ, "2026-08-15")).not.toMatch(/Assumption/);
+    expect(named(NZ, "2027-08-15")).toMatch(/Assumption/);
+    // Monday 15 August 2016 was kept on Sunday 14 August (NZCBC secretary, 2015).
+    expect(named(NZ, "2016-08-14")).toMatch(/Assumption/);
+    expect(named(NZ, "2025-08-15")).toMatch(/Assumption/);
+  });
+
+  it("has two weekday holy days of obligation", () => {
+    expect(day(NZ, "2025-08-15").isHolyDayOfObligation).toBe(true);
+    expect(day(NZ, "2026-12-25").isHolyDayOfObligation).toBe(true);
+    expect(day(NZ, "2027-01-01").isHolyDayOfObligation).toBe(false);
+    expect(day(NZ, "2027-11-01").isHolyDayOfObligation).toBe(false);
+    expect(day(NZ, "2026-12-08").isHolyDayOfObligation).toBe(false);
+  });
+
+  it("keeps Saint Peter Chanel as a feast, on the Monday when 28 April is a Sunday", () => {
+    expect(named(NZ, "2027-04-28")).toMatch(/Peter Chanel.*Patron of Oceania/);
+    expect(day(NZ, "2027-04-28").rank).toBe("FEAST");
+    expect(named(NZ, "2026-04-28")).toMatch(/Peter Chanel/);
+    // 2024: Sunday 28 April (Fifth Sunday of Easter); the National Calendar gives Monday 29.
+    expect(named(NZ, "2024-04-28")).toMatch(/Easter/);
+    expect(named(NZ, "2024-04-29")).toMatch(/Peter Chanel/);
+  });
+
+  it("moves the Annunciation out of Holy Week as the General Calendar does", () => {
+    expect(named(NZ, "2027-04-05")).toMatch(/Annunciation/);
+    expect(named(NZ, "2024-04-08")).toMatch(/Annunciation/);
+  });
+
+  it("is answered for New Zealand with its note", () => {
+    expect(calendarFromParam(undefined, "nz")).toEqual({ calendar: "roman-nz" });
+  });
+});
+
 describe("Australia (ACBC; Liturgy Brisbane 2026 and 2027)", () => {
   const AU = "roman-au";
 

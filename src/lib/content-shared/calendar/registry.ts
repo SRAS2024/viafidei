@@ -107,6 +107,11 @@ export const SOURCES = {
     title: "2027 Liturgical Calendar",
     url: "https://liturgybrisbane.net.au/resources/liturgical-calendars/2027-liturgical-calendar/",
   },
+  nzcbc: {
+    publisher: "New Zealand Catholic Bishops Conference",
+    title: "National Calendar 2027",
+    url: "https://www.catholic.org.nz/assets/FINAL-National-Calendar-2027.pdf",
+  },
   cbcpNorms: {
     publisher: "Catholic Bishops' Conference of the Philippines",
     title: "Updated Complementary Norms to the 1983 Code of Canon Law",
@@ -251,6 +256,7 @@ export const ROMAN_ENGINES = [
   "roman-gb-wls",
   "roman-ie",
   "roman-au",
+  "roman-nz",
   "roman-ph",
 ] as const;
 export type RomanEngine = (typeof ROMAN_ENGINES)[number];
@@ -277,6 +283,7 @@ const NATIONAL_ENGINES: Readonly<Record<string, { engine: RomanEngine; source: C
     "GB-NIR": { engine: "roman-ie", source: SOURCES.icbcProper },
     IE: { engine: "roman-ie", source: SOURCES.icbcProper },
     AU: { engine: "roman-au", source: SOURCES.australia },
+    NZ: { engine: "roman-nz", source: SOURCES.nzcbc },
     PH: { engine: "roman-ph", source: SOURCES.cbcpNorms },
   };
 
