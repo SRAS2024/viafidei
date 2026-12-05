@@ -5,6 +5,14 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { AgreementStanding, User } from "@/api/account";
 
 /**
+ * The account last signed out on this phone, and what of it the phone still keeps: its
+ * favorites (by `type:slug`) and its parish. They stay here, as signing out says, until an
+ * account signs in again: the same one merges them as before; a different one never
+ * receives them, and they leave the phone (they stay in their own account).
+ */
+export type PreviousAccount = { id: string; favorites: string[]; parishId: string | null };
+
+/**
  * Who is signed in on this phone, for drawing the Account screens (the tokens themselves
  * are only in the Keychain / Keystore, never here). `agreementRequired` holds the account's
  * features until the current Via Fidei Agreement is accepted in the app.
@@ -14,12 +22,15 @@ export type AccountState = {
   agreementRequired: boolean;
   /** The account whose favorites and settings this phone last merged (first sync = full merge). */
   syncedUserId: string | null;
+  previous: PreviousAccount | null;
   setUser: (
     user: AccountState["user"],
     agreement?: Pick<AgreementStanding, "required"> | null,
   ) => void;
   setAgreementRequired: (required: boolean) => void;
   setSyncedUserId: (id: string | null) => void;
+  setPrevious: (previous: PreviousAccount | null) => void;
+  /** Signed out: who was signed in goes; `previous` is kept (it is set after this). */
   clear: () => void;
 };
 
@@ -38,12 +49,28 @@ function cleanUser(u: unknown): AccountState["user"] {
   };
 }
 
+/** A kept `previous` as it was saved, or null when it is not one. */
+export function cleanPrevious(v: unknown): PreviousAccount | null {
+  if (!v || typeof v !== "object") return null;
+  const p = v as Record<string, unknown>;
+  if (typeof p.id !== "string" || !p.id) return null;
+  const favorites = Array.isArray(p.favorites)
+    ? p.favorites.filter((k): k is string => typeof k === "string" && k.length <= 260)
+    : [];
+  return {
+    id: p.id,
+    favorites: favorites.slice(0, 1000),
+    parishId: typeof p.parishId === "string" && p.parishId ? p.parishId : null,
+  };
+}
+
 export const useAccount = create<AccountState>()(
   persist(
     (set) => ({
       user: null,
       agreementRequired: false,
       syncedUserId: null,
+      previous: null,
       setUser: (user, agreement) =>
         set({
           user: cleanUser(user),
@@ -51,6 +78,7 @@ export const useAccount = create<AccountState>()(
         }),
       setAgreementRequired: (agreementRequired) => set({ agreementRequired }),
       setSyncedUserId: (syncedUserId) => set({ syncedUserId }),
+      setPrevious: (previous) => set({ previous: cleanPrevious(previous) }),
       clear: () => set({ user: null, agreementRequired: false, syncedUserId: null }),
     }),
     {
@@ -61,6 +89,7 @@ export const useAccount = create<AccountState>()(
         user: s.user,
         agreementRequired: s.agreementRequired,
         syncedUserId: s.syncedUserId,
+        previous: s.previous,
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
@@ -69,6 +98,7 @@ export const useAccount = create<AccountState>()(
           user: cleanUser(p.user),
           agreementRequired: p.agreementRequired === true,
           syncedUserId: typeof p.syncedUserId === "string" ? p.syncedUserId : null,
+          previous: cleanPrevious(p.previous),
         };
       },
     },

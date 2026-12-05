@@ -7,8 +7,11 @@
  *   reach the account when online. A merge keeps the union, except a favorite the account
  *   had at the last merge (`synced`) and no longer has: that one was removed elsewhere.
  * - Settings: the first merge on this phone takes the account's values; afterwards a change
- *   here is sent at once (and again on launch if it could not be sent). My parish is sent
- *   only when the member changed it here, never echoed (docs/api-v1.md §7.3).
+ *   here is sent at once (and again on launch if it could not be sent). My parish and the
+ *   calendar's Church are sent only when the member changed them here, never echoed
+ *   (docs/api-v1.md §7.3). An account created on this phone starts from the phone instead:
+ *   its settings are saved to the new account (adoptPhoneSettings).
+ * - A sync that finishes after its account signed out changes nothing on the phone.
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
@@ -30,8 +33,11 @@ import { isLocale, resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
 import {
+  CHURCHES,
+  DEFAULT_SETTINGS,
   PRAYER_LANGUAGES,
   useSettings,
+  type Church,
   type ParishNotice,
   type PrayerLanguage,
 } from "@/store/settings";
@@ -43,6 +49,11 @@ export function setAccountApi(a: AccountApi): void {
 
 function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
+}
+
+/** The same account is still signed in as when a sync started (its answer may be used). */
+function stillSignedIn(userId: string | null): boolean {
+  return userId !== null && useAccount.getState().user?.id === userId;
 }
 
 /**
@@ -132,16 +143,20 @@ export function syncFavorites(): Promise<void> {
     try {
       const fav = useFavorites.getState();
       const left = await flush(a, fav.pending);
+      if (!stillSignedIn(userId)) return;
       if (left.length) {
         useFavorites.setState({ pending: left });
         return;
       }
       const server = await a.favorites();
+      // Signed out meanwhile: the answer was that account's, and is not drawn here.
+      if (!stillSignedIn(userId)) return;
       const now = useFavorites.getState();
       // Changes made while this ran stay waiting for the next run.
       const madeMeanwhile = now.pending.filter((p) => !fav.pending.includes(p));
       const merged = mergeFavorites(now.items, server, now.synced, firstMerge);
       const stillLeft = await flush(a, merged.toPut);
+      if (!stillSignedIn(userId)) return;
       useFavorites
         .getState()
         .replaceAll(
@@ -156,7 +171,7 @@ export function syncFavorites(): Promise<void> {
         );
       if (firstMerge && userId) useAccount.getState().setSyncedUserId(userId);
     } catch (e) {
-      if (isAgreementHold(e)) holdForAgreement();
+      if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
     }
   })().finally(() => {
     favoritesRun = null;
@@ -170,6 +185,11 @@ export function syncFavorites(): Promise<void> {
 let settingsDirty = false;
 /** The member changed My parish here since the account last heard: only then is it sent. */
 let myParishDirty = false;
+/**
+ * The member chose the calendar's Church here since the account last heard: only then is it
+ * sent, so the phone's default never replaces a Church chosen on the website.
+ */
+let churchDirty = false;
 /** The account's "no longer listed" notice the member dismissed here, not yet sent. */
 let dismissPending: string | null = null;
 let applyingServer = false;
@@ -206,6 +226,11 @@ export function settingsFromServer(
   if (s.theme === "light" || s.theme === "dark" || s.theme === "system") out.appearance = s.theme;
   if (s.audioVoice === "female" || s.audioVoice === "male") out.voice = s.audioVoice;
   if (s.audioRate === 1 || s.audioRate === 1.25 || s.audioRate === 1.5) out.rate = s.audioRate;
+  // The Church whose calendar the member chose (on the website or another phone); none
+  // chosen yet leaves this phone's.
+  if (typeof s.church === "string" && (CHURCHES as readonly string[]).includes(s.church)) {
+    out.church = s.church as Church;
+  }
   if (s.myParish && typeof s.myParish.id === "string") {
     out.myParish = {
       id: s.myParish.id,
@@ -224,16 +249,16 @@ export function settingsFromServer(
 }
 
 /**
- * Pure and tested: the PATCH for this phone's settings. My parish goes only when the member
- * changed it here; the notice's dismissal only when there is one to send.
+ * Pure and tested: the PATCH for this phone's settings. My parish and the Church go only when
+ * the member changed them here; the notice's dismissal only when there is one to send.
  */
 export function settingsPatchFor(
   s: Pick<
     ReturnType<typeof useSettings.getState>,
     "locale" | "prayerLanguage" | "appearance" | "voice" | "rate" | "myParish"
-  >,
+  > & { church?: Church },
   deviceTags: string[],
-  opts: { parishChanged: boolean; dismissNotice: boolean },
+  opts: { parishChanged: boolean; dismissNotice: boolean; churchChanged?: boolean },
 ): SettingsPatch {
   return {
     language: resolveLocale(s.locale, deviceTags),
@@ -242,6 +267,7 @@ export function settingsPatchFor(
     audioVoice: s.voice,
     audioRate: s.rate,
     ...(opts.parishChanged ? { myParish: s.myParish ? { id: s.myParish.id } : null } : {}),
+    ...(opts.churchChanged && s.church ? { church: s.church } : {}),
     ...(opts.dismissNotice ? { myParishWithdrawn: null } : {}),
   };
 }
@@ -249,6 +275,7 @@ export function settingsPatchFor(
 function settingsPatch(): SettingsPatch {
   return settingsPatchFor(useSettings.getState(), deviceLocaleTags(), {
     parishChanged: myParishDirty,
+    churchChanged: churchDirty,
     dismissNotice: dismissPending !== null,
   });
 }
@@ -259,23 +286,26 @@ async function pushSettings(a: AccountApi): Promise<void> {
     await a.patchSettings(patch);
     settingsDirty = false;
     if ("myParish" in patch) myParishDirty = false;
+    if ("church" in patch) churchDirty = false;
     if ("myParishWithdrawn" in patch) dismissPending = null;
   } catch (e) {
     if (isAgreementHold(e)) return holdForAgreement();
     if (!(e instanceof ApiError)) return;
-    // 422: the parish is no longer published. 400 with the dismissal: a server from before
-    // the notice. Either way the account keeps the rest.
+    // 422: the parish is no longer published. 400 with the dismissal or the Church: a server
+    // from before them. Either way the account keeps the rest.
     const dropParish = e.status === 422 && "myParish" in patch;
-    const dropDismissal = e.status === 400 && "myParishWithdrawn" in patch;
-    if (!dropParish && !dropDismissal) return;
-    const { myParish, myParishWithdrawn: _dismissal, ...rest } = patch;
+    const dropOlder = e.status === 400 && ("myParishWithdrawn" in patch || "church" in patch);
+    if (!dropParish && !dropOlder) return;
+    const { myParish, myParishWithdrawn: _dismissal, church, ...rest } = patch;
     try {
       await a.patchSettings({
         ...rest,
         ...(!dropParish && "myParish" in patch ? { myParish } : {}),
+        ...(!dropOlder && church ? { church } : {}),
       });
       settingsDirty = false;
       myParishDirty = false;
+      churchDirty = false;
       dismissPending = null;
     } catch {
       // Waits for the next launch.
@@ -303,7 +333,8 @@ async function runSettingsSync(): Promise<void> {
   if (settingsDirty && !firstMerge) return pushSettings(api);
   try {
     const server = await api.settings();
-    if (!server) return;
+    // Signed out meanwhile: that account's settings are not applied here.
+    if (!server || !stillSignedIn(userId)) return;
     const local = useSettings.getState();
     const next = settingsFromServer(server, deviceLocaleTags());
     // A parish chosen here before signing in is kept when the account has none (choosing it
@@ -324,8 +355,22 @@ async function runSettingsSync(): Promise<void> {
     } else if (dismissPending) await pushSettings(api);
   } catch (e) {
     applyingServer = false;
-    if (isAgreementHold(e)) holdForAgreement();
+    if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
   }
+}
+
+/**
+ * An account just created on this phone starts from the phone: the look, the language, the
+ * prayer language, voice and speed, a parish chosen here and a Church chosen here are saved
+ * to it (it has none of its own yet), rather than its defaults replacing them on the phone.
+ * Favorites saved here go to it as before.
+ */
+export function adoptPhoneSettings(userId: string): void {
+  const s = useSettings.getState();
+  useAccount.getState().setSyncedUserId(userId);
+  settingsDirty = true;
+  myParishDirty = Boolean(s.myParish);
+  churchDirty = s.church !== DEFAULT_SETTINGS.church;
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -375,6 +420,7 @@ export function dismissParishNotice(): void {
 export function resetSettingsSync(): void {
   settingsDirty = false;
   myParishDirty = false;
+  churchDirty = false;
   dismissPending = null;
   applyingServer = false;
 }
@@ -393,8 +439,10 @@ export function startAccountSync(): () => void {
   const unsubSettings = useSettings.subscribe((s, prev) => {
     if (applyingServer || !useAccount.getState().user) return;
     const parishChanged = s.myParish?.id !== prev.myParish?.id;
+    const churchChanged = s.church !== prev.church;
     const changed =
       parishChanged ||
+      churchChanged ||
       s.locale !== prev.locale ||
       s.prayerLanguage !== prev.prayerLanguage ||
       s.appearance !== prev.appearance ||
@@ -402,6 +450,7 @@ export function startAccountSync(): () => void {
       s.rate !== prev.rate;
     if (!changed) return;
     if (parishChanged) myParishDirty = true;
+    if (churchChanged) churchDirty = true;
     settingsDirty = true;
     schedulePush();
   });

@@ -175,16 +175,24 @@ export type ServerSettings = {
   myParish?: ParishSummary | null;
   /** Absent on a server from before it (then nothing is known either way). */
   myParishWithdrawn?: ServerParishWithdrawn | null;
+  /** The Church whose calendar the member chose (a /calendars id), or null if never chosen. */
+  church?: string | null;
+  /** The country chosen for that calendar, or null for automatic (not kept by the apps). */
+  country?: string | null;
 };
 
 /**
- * The account's settings as a PATCH: `myParish` only when the member changed it here (an
- * echo would clear or re-set the account's choice), `myParishWithdrawn: null` only to
- * dismiss the "no longer listed" notice.
+ * The account's settings as a PATCH: `myParish` and `church` only when the member changed
+ * them here (an echo would clear or re-set the account's choice), `myParishWithdrawn: null`
+ * only to dismiss the "no longer listed" notice.
  */
-export type SettingsPatch = Omit<ServerSettings, "myParish" | "myParishWithdrawn"> & {
+export type SettingsPatch = Omit<
+  ServerSettings,
+  "myParish" | "myParishWithdrawn" | "church" | "country"
+> & {
   myParish?: { id: string } | null;
   myParishWithdrawn?: null;
+  church?: string;
 };
 
 export type ServerFavorite = {

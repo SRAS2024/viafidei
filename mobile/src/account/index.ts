@@ -10,18 +10,63 @@ import { ApiError } from "@/api/errors";
 import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
+import { favoriteKey, useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
-import { resetSettingsSync, setAccountApi, startAccountSync, syncNow } from "@/sync/account";
+import {
+  adoptPhoneSettings,
+  resetSettingsSync,
+  setAccountApi,
+  startAccountSync,
+  syncNow,
+} from "@/sync/account";
 
 export const locale = () => resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 
+/**
+ * Signed out (by the member, or by the server ending the session). The account's favorites
+ * and parish stay on the phone, as signing out says, and the phone remembers whose they
+ * are, so that a different account signing in here never receives them (handOver).
+ */
 function forgetAccountHere(): void {
+  const user = useAccount.getState().user;
   useAccount.getState().clear();
+  if (user) {
+    useAccount.getState().setPrevious({
+      id: user.id,
+      favorites: useFavorites.getState().items.map((f) => favoriteKey(f.type, f.slug)),
+      parishId: useSettings.getState().myParish?.id ?? null,
+    });
+  }
   useFavorites.getState().forgetAccount();
   resetSettingsSync();
+}
+
+/**
+ * Before an account is set here (signing in or creating one): if a different account was
+ * the last one signed out here, its favorites, its parish and its "no longer listed" notice
+ * leave the phone first. They are that account's (it keeps them); none of it is sent to
+ * this one. What was saved here while signed out stays, and goes to the account as before.
+ * The same account signing in again keeps everything, merged as before.
+ */
+export function handOver(userId: string): void {
+  const previous = useAccount.getState().previous;
+  if (!previous) return;
+  useAccount.getState().setPrevious(null);
+  if (previous.id === userId) return;
+  const theirs = new Set(previous.favorites);
+  const fav = useFavorites.getState();
+  useFavorites.setState({
+    items: fav.items.filter((f) => !theirs.has(favoriteKey(f.type, f.slug))),
+    pending: [],
+    synced: [],
+  });
+  const s = useSettings.getState();
+  useSettings.setState({
+    ...(previous.parishId && s.myParish?.id === previous.parishId ? { myParish: null } : {}),
+    ...(s.parishNotice?.source === "account" ? { parishNotice: null } : {}),
+  });
 }
 
 let booted = false;
@@ -58,6 +103,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   const doc = await api.agreement(locale());
   const res = await api.login(email.trim(), password, Boolean(doc));
   const required = Boolean(doc) && (res.agreement ? res.agreement.required : true);
+  handOver(res.user.id);
   useAccount.getState().setUser(res.user, { required });
   if (!required) syncNow();
   startAccountSync();
@@ -76,7 +122,11 @@ export async function signUp(input: {
 }): Promise<void> {
   const api = getAccountApi();
   const res = await api.register({ ...input, email: input.email.trim(), language: locale() });
+  handOver(res.user.id);
   useAccount.getState().setUser(res.user, null);
+  // The new account starts from this phone: its settings are saved to it, not replaced by
+  // the new account's defaults.
+  adoptPhoneSettings(res.user.id);
   syncNow();
   startAccountSync();
 }
@@ -115,6 +165,8 @@ export async function signOut(): Promise<void> {
  */
 export async function clearAccountDataHere(): Promise<void> {
   forgetAccountHere();
+  // Nothing of the deleted account is left to keep apart from the next one.
+  useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
   useSettings.setState({
     myParish: null,
