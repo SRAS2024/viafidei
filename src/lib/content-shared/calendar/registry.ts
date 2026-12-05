@@ -72,6 +72,16 @@ export const SOURCES = {
     title: "Church calendar of the UGCC for 2026 (Церковний календар УГКЦ на 2026 рік)",
     url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2026-rik-8059/",
   },
+  hajdudorogOrdo: {
+    publisher: "Metropolia of Hajdúdorog, Hungarian Greek Catholic Church",
+    title: "Liturgical ordo (Szertartási útmutató) 2026/27",
+    url: "https://hd.gorogkatolikus.hu/liturgia-utasitas",
+  },
+  bruCalendar: {
+    publisher: "Romanian Church United with Rome, Greek-Catholic (Biserica Română Unită cu Roma)",
+    title: "Liturgical calendar 2026 (Calendar liturgic 2026)",
+    url: "https://www.bru.ro/calendar-liturgic-2026/",
+  },
   mciPittsburgh: {
     publisher: "Metropolitan Cantor Institute, Byzantine Catholic Archeparchy of Pittsburgh",
     title: "Liturgical Calendar for the Year of Grace (2005-2027)",
@@ -140,6 +150,10 @@ interface PaschalRule {
  *   decision of 1-2 February 2023 (fixed feasts moved to the new style on 1 Sept 2023).
  * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): the Gregorian Pascha in
  *   every one of its calendars 2005-2027.
+ * - Hungarian Greek Catholic Church (Hungary): the Gregorian Pascha in each of its
+ *   liturgical ordos 2020/21-2026/27.
+ * - Romanian Church United with Rome (Romania): Pascha 20 April 2025 and 12 April 2026
+ *   in its own calendars (the Julian Paschalion).
  * - Syro-Malabar Church: the printed table of Easter 2026-2030 (all Gregorian).
  * - Syro-Malankara Catholic Church: the Great Lent 15 February - 5 April 2026.
  */
@@ -150,6 +164,20 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
     to: 2030,
     source: SOURCES.ugccCalendarReform,
     countries: ["UA"],
+  },
+  hungarian: {
+    paschalion: "gregorian",
+    from: 2021,
+    to: 2027,
+    source: SOURCES.hajdudorogOrdo,
+    countries: ["HU"],
+  },
+  romanian: {
+    paschalion: "julian",
+    from: 2025,
+    to: 2026,
+    source: SOURCES.bruCalendar,
+    countries: ["RO"],
   },
   ruthenian: {
     paschalion: "gregorian",
@@ -179,9 +207,9 @@ const UGCC_NEW_STYLE_FROM = Date.UTC(2023, 8, 1);
 
 interface FrameRule {
   rules: ByzantineRules;
-  /** The civil years the Church's own calendars confirm (inclusive). */
-  from: number;
-  to: number;
+  /** The first and last civil dates the Church's own calendars confirm ("2020-09-01"). */
+  from: string;
+  to: string;
   source: CalendarSource;
   countries: readonly string[] | null;
 }
@@ -197,18 +225,79 @@ interface FrameRule {
  *   with Thomas Sunday as Antipascha; every Sunday and every fast checked against the
  *   Patriarchal Liturgical Commission's calendar for 2026. The years are the decision's,
  *   as for its Pascha.
+ * - Hungarian Greek Catholic Church (Metropolia of Hajdúdorog), in Hungary, September 2020
+ *   to August 2027: new-style fixed cycle, Gregorian Pascha, the Sunday of Zacchaeus kept
+ *   beside Theophany's Sundays, the tone of the week on every Sunday but Palm Sunday and
+ *   Pascha (Pentecost and a feast of the Lord included); checked against all 365 Sundays
+ *   of its liturgical ordos 2020/21-2026/27. No Matins Gospel, no count of the Sundays
+ *   after Pentecost and no fasting seasons: the ordo does not give them so.
+ * - Romanian Church United with Rome, in Romania, 2025-2026: new-style fixed cycle,
+ *   Julian Pascha, the Sunday of Zacchaeus; Sundays named by their Gospel (not counted),
+ *   the Great Fast to Holy Saturday, a fast that would begin on a Saturday begun on the
+ *   Friday; checked against the Church's own calendars for 2025 and 2026 (bru.ro). No
+ *   tones (the calendar does not print them).
  */
 const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
+  hungarian: {
+    rules: {
+      paschalion: "gregorian",
+      fixedStyle: () => "new",
+      zacchaeus: true,
+      tones: true,
+      matinsGospels: false,
+      pentecostTone: true,
+      zacchaeusYieldsToTheophany: false,
+      fastSeasons: false,
+      toneOnLordsFeasts: true,
+      thomasSundayTone: true,
+      numberSundays: false,
+      greatFastEnd: -9,
+      saturdayFastStartsFriday: false,
+    },
+    from: "2020-09-01",
+    to: "2027-08-31",
+    source: SOURCES.hajdudorogOrdo,
+    countries: ["HU"],
+  },
+  romanian: {
+    rules: {
+      paschalion: "julian",
+      fixedStyle: () => "new",
+      zacchaeus: true,
+      tones: false,
+      matinsGospels: false,
+      pentecostTone: false,
+      zacchaeusYieldsToTheophany: true,
+      fastSeasons: true,
+      toneOnLordsFeasts: false,
+      thomasSundayTone: false,
+      numberSundays: false,
+      greatFastEnd: -1,
+      saturdayFastStartsFriday: true,
+    },
+    from: "2025-01-01",
+    to: "2026-12-31",
+    source: SOURCES.bruCalendar,
+    countries: ["RO"],
+  },
   ukrainian: {
     rules: {
       paschalion: "julian",
       fixedStyle: (date) => (date.getTime() < UGCC_NEW_STYLE_FROM ? "old" : "new"),
       zacchaeus: true,
       tones: true,
+      matinsGospels: true,
+      pentecostTone: false,
+      zacchaeusYieldsToTheophany: true,
+      fastSeasons: true,
+      toneOnLordsFeasts: false,
       thomasSundayTone: false,
+      numberSundays: true,
+      greatFastEnd: -9,
+      saturdayFastStartsFriday: false,
     },
-    from: 2023,
-    to: 2030,
+    from: "2023-01-01",
+    to: "2030-12-31",
     source: SOURCES.ugccCalendar2026,
     countries: ["UA"],
   },
@@ -218,10 +307,18 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
       fixedStyle: () => "new",
       zacchaeus: true,
       tones: true,
+      matinsGospels: true,
+      pentecostTone: false,
+      zacchaeusYieldsToTheophany: true,
+      fastSeasons: true,
+      toneOnLordsFeasts: false,
       thomasSundayTone: true,
+      numberSundays: true,
+      greatFastEnd: -9,
+      saturdayFastStartsFriday: false,
     },
-    from: 2005,
-    to: 2027,
+    from: "2005-01-01",
+    to: "2027-12-31",
     source: SOURCES.mciPittsburgh,
     countries: ["US"],
   },
@@ -232,6 +329,8 @@ const OFFICIAL_CALENDARS: Partial<
   Record<ChurchId, { source: CalendarSource; countries: readonly string[] | null }>
 > = {
   ruthenian: { source: SOURCES.mciPittsburgh, countries: ["US"] },
+  hungarian: { source: SOURCES.hajdudorogOrdo, countries: ["HU"] },
+  romanian: { source: SOURCES.bruCalendar, countries: ["RO"] },
   "syro-malabar": { source: SOURCES.syroMalabar, countries: null },
   "syro-malankara": { source: SOURCES.syroMalankara, countries: null },
 };
@@ -430,7 +529,7 @@ export interface FrameAnswer {
 export function frameOf(resolution: CalendarResolution, date: Date): FrameAnswer | null {
   if (!resolution.levels.includes("frame")) return null;
   const rule = FRAME_RULES[resolution.church as ChurchId];
-  const year = date.getUTCFullYear();
-  if (!rule || year < rule.from || year > rule.to) return null;
+  const iso = date.toISOString().slice(0, 10);
+  if (!rule || iso < rule.from || iso > rule.to) return null;
   return { day: byzantineDay(date, rule.rules), source: rule.source };
 }

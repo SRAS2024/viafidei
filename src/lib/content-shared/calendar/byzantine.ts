@@ -27,13 +27,46 @@ export interface ByzantineRules {
   fixedStyle: (date: Date) => FixedStyle;
   /** The Slavic usage that names the Sunday before the Publican and the Pharisee for Zacchaeus. */
   zacchaeus: boolean;
-  /** Whether the tone of the week and the Matins Gospel are given (checked for this usage). */
+  /** Whether the tone of the week is given on Sundays (checked for this usage). */
   tones: boolean;
+  /** Whether the Resurrection Gospel at Matins is given on Sundays (checked for this usage). */
+  matinsGospels: boolean;
+  /** Whether Pentecost is printed in the tone of its week (Tone 7: the Hungarian ordo). */
+  pentecostTone: boolean;
+  /**
+   * Whether the Sunday of Zacchaeus gives way to Theophany and the Sundays before and after
+   * it (the Metropolia of Pittsburgh), or is kept beside them (the Hungarian ordo).
+   */
+  zacchaeusYieldsToTheophany: boolean;
+  /** Whether the fasting seasons are given (the calendar names them). */
+  fastSeasons: boolean;
+  /**
+   * Whether a great feast of the Lord on a Sunday still carries the tone of the week (the
+   * Hungarian ordo prints it; the Metropolia of Pittsburgh's calendar does not).
+   */
+  toneOnLordsFeasts: boolean;
   /**
    * Whether Thomas Sunday is printed in Tone 1 (the Metropolia of Pittsburgh) or, as
    * Antipascha, with its Gospel only (the UGCC's calendar).
    */
   thomasSundayTone: boolean;
+  /**
+   * Whether the Sundays after Pentecost are named by their count ("Twenty-seventh Sunday
+   * after Pentecost"). A usage that names them by the Gospel read (the Romanian
+   * calendar's, with the jumps of the Gospel of Luke) is not counted, so none is given.
+   */
+  numberSundays: boolean;
+  /**
+   * The last day of the Great Fast, in days from Pascha: -9, the Friday before Lazarus
+   * Saturday (the forty days), or -1, Holy Saturday (the Romanian calendar's).
+   */
+  greatFastEnd: -9 | -1;
+  /**
+   * Whether the Dormition and Nativity Fasts begin on the Friday when their first day
+   * (1 August, 15 November) is a Saturday, as the Romanian calendar prints them (2025:
+   * 14 November; 2026: 31 July).
+   */
+  saturdayFastStartsFriday: boolean;
 }
 
 export type ByzantineRank = "pascha" | "great-feast" | "feast" | "sunday" | "day";
@@ -404,7 +437,7 @@ const FIXED_SUNDAYS: readonly {
   },
   {
     month: 9,
-    from: 8,
+    from: 7,
     to: 13,
     key: "before-exaltation",
     name: "Sunday before the Exaltation of the Holy Cross",
@@ -505,7 +538,7 @@ export function byzantineDay(date: Date, rules: ByzantineRules): ByzantineDay {
   const weeks = diffDays(date, pentecost) / 7;
   const beforeTriodion =
     pentecost.getTime() > thisPascha.getTime() || diffDays(date, thisPascha) < -70;
-  if (isSunday && weeks >= 2 && beforeTriodion) {
+  if (rules.numberSundays && isSunday && weeks >= 2 && beforeTriodion) {
     movable.push({
       key: `after-pentecost-${weeks}`,
       name: `${ordinalWord(weeks)} Sunday after Pentecost`,
@@ -554,7 +587,15 @@ export function byzantineDay(date: Date, rules: ByzantineRules): ByzantineDay {
     }
   }
   // Zacchaeus gives way to Theophany and to the Sundays before and after it.
-  if (isSunday && rules.zacchaeus && offset === -77 && fixedRows.length === 0) {
+  // (Beside any other feast it is kept: the Meeting of the Lord in 2014 and 2025, the
+  // Three Holy Hierarchs in 2022.)
+  const theophanyDays = new Set(["theophany", "before-theophany", "after-theophany"]);
+  if (
+    isSunday &&
+    rules.zacchaeus &&
+    offset === -77 &&
+    !(rules.zacchaeusYieldsToTheophany && fixedRows.some((r) => theophanyDays.has(r.key)))
+  ) {
     movable.push({
       key: "zacchaeus-sunday",
       name: "Sunday of Zacchaeus",
@@ -579,10 +620,18 @@ export function byzantineDay(date: Date, rules: ByzantineRules): ByzantineDay {
   // God keeps the tone but has its own Gospel at Matins.
   const lordsFeast = feast && LORDS_FEASTS.has(feast.key);
   const festalGospel = feast?.rank === "great-feast";
-  if (rules.tones && isSunday && offset !== -7 && offset !== 0 && offset !== 49 && !lordsFeast) {
+  const pentecostTone = offset === 49 && rules.pentecostTone;
+  if (
+    rules.tones &&
+    isSunday &&
+    offset !== -7 &&
+    offset !== 0 &&
+    (offset !== 49 || pentecostTone) &&
+    (!lordsFeast || rules.toneOnLordsFeasts)
+  ) {
     tone =
       offset === 7 && !rules.thomasSundayTone ? null : ((diffDays(date, latest(7)) / 7) % 8) + 1;
-    if (!festalGospel) {
+    if (rules.matinsGospels && !festalGospel && !lordsFeast && offset !== 49) {
       matinsGospel = PASCHAL_GOSPELS[offset] ?? ((diffDays(date, latest(56)) / 7) % 11) + 1;
     }
   }
@@ -593,7 +642,7 @@ export function byzantineDay(date: Date, rules: ByzantineRules): ByzantineDay {
     season,
     seasonLabel: SEASON_LABELS[season],
     commemorations: [...movable.sort(byRank), ...fixedRows.sort(byRank)],
-    fast: fastOf(date, offset, thisPascha, fixed, style, year),
+    fast: fastOf(date, offset, thisPascha, fixed, style, year, rules),
     tone,
     matinsGospel,
     fixedStyle: style,
@@ -618,8 +667,10 @@ function fastOf(
   fixed: { month: number; day: number },
   style: FixedStyle,
   year: number,
+  rules: ByzantineRules,
 ): ByzantineFast | null {
-  const key = fastKey(date, offset, thisPascha, fixed, style, year);
+  if (!rules.fastSeasons) return null;
+  const key = fastKey(date, offset, thisPascha, fixed, style, year, rules);
   return key ? { key, name: FAST_NAMES[key] } : null;
 }
 
@@ -630,9 +681,11 @@ function fastKey(
   fixed: { month: number; day: number },
   style: FixedStyle,
   year: number,
+  rules: ByzantineRules,
 ): ByzantineFast["key"] | null {
-  // The forty days: Clean Monday to the Friday before Lazarus Saturday.
-  if (offset >= -48 && offset <= -9) return "great-fast";
+  // From Clean Monday: the forty days to the Friday before Lazarus Saturday, or (in the
+  // Romanian calendar) to Holy Saturday.
+  if (offset >= -48 && offset <= rules.greatFastEnd) return "great-fast";
   // The Apostles' Fast: the Monday after All Saints to 28 June (in the fixed style); none
   // in a year when that Monday is later.
   const apostlesEnd = civilOfFixed(year, 6, 28, style);
@@ -640,9 +693,14 @@ function fastKey(
   if (date.getTime() >= apostlesStart.getTime() && date.getTime() <= apostlesEnd.getTime()) {
     return "apostles-fast";
   }
-  if (fixed.month === 8 && fixed.day >= 1 && fixed.day <= 14) return "dormition-fast";
+  if (fixed.month === 8 && fixed.day <= 14) return "dormition-fast";
   if ((fixed.month === 11 && fixed.day >= 15) || (fixed.month === 12 && fixed.day <= 24)) {
     return "nativity-fast";
+  }
+  if (rules.saturdayFastStartsFriday && date.getUTCDay() === 5) {
+    const tomorrow = fixedDateOf(addDays(date, 1), style);
+    if (tomorrow.month === 8 && tomorrow.day === 1) return "dormition-fast";
+    if (tomorrow.month === 11 && tomorrow.day === 15) return "nativity-fast";
   }
   return null;
 }
