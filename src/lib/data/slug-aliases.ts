@@ -10,6 +10,7 @@
  */
 import type { ChecklistContentType, Prisma, PrismaClient } from "@prisma/client";
 
+import { moveWithdrawnParish } from "./withdrawn-parish";
 import { prisma } from "@/lib/db";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -154,5 +155,37 @@ export async function recordMergedInto(
     where: { myParishId: input.fromId },
     data: { myParishId: input.toId, myParishSlug: kept.slug },
   });
+  // A member whose withdrawn-parish notice named the duplicate now has the parish kept.
+  await moveWithdrawnParish(db, input.fromId, input.toId, kept.slug).catch(() => undefined);
   return { favoritesMoved: moved };
+}
+
+/**
+ * The live item that took a withdrawn one's place: its slug alias (a rename or a merge), or,
+ * for a parish, the successor its ParishRemoval names (mergedIntoId) while that row is
+ * published and the removal not restored. The ONE resolver every path uses (item routes,
+ * the change feed, favorites, /i/{id}, settings). Null when nothing took its place.
+ */
+export async function followSuccessor(
+  contentType: ChecklistContentType,
+  id: string | null,
+  slug: string | null,
+  db: Db = prisma,
+): Promise<{ id: string; slug: string; contentType: ChecklistContentType } | null> {
+  if (slug) {
+    const kept = await followSlugAlias([contentType], slug, db).catch(() => null);
+    if (kept && kept.id !== id) return kept;
+  }
+  if (!id || String(contentType) !== "PARISH") return null;
+  const removal = await db.parishRemoval
+    .findUnique({ where: { contentId: id }, select: { mergedIntoId: true, restoredAt: true } })
+    .catch(() => null);
+  if (!removal?.mergedIntoId || removal.restoredAt) return null;
+  const next = await db.publishedContent
+    .findFirst({
+      where: { id: removal.mergedIntoId, contentType: "PARISH", isPublished: true },
+      select: { id: true, slug: true, contentType: true },
+    })
+    .catch(() => null);
+  return next && next.id !== id ? next : null;
 }

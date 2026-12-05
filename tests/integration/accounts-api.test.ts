@@ -603,6 +603,101 @@ describe("the apps' account API (real DB)", () => {
     await prisma.parishRemoval.delete({ where: { contentId: parish.id } });
   });
 
+  it("clears the notice on dismiss without an echoed myParish, and when a parish is chosen", async () => {
+    const parish = await seedItem("PARISH", `${PREFIX}-st-dismiss`);
+    const other = await seedItem("PARISH", `${PREFIX}-st-chosen`);
+    const read = async () =>
+      (await (await settingsGet(call("/api/v1/me/settings", { token: access }))).json()) as {
+        myParish: { id: string } | null;
+        myParishWithdrawn: { id: string } | null;
+      };
+    const withdraw = async () => {
+      await settingsPatch(
+        call("/api/v1/me/settings", {
+          method: "PATCH",
+          token: access,
+          body: { myParish: { id: parish.id } },
+        }),
+      );
+      await prisma.publishedContent.update({
+        where: { id: parish.id },
+        data: { isPublished: false },
+      });
+      expect((await read()).myParishWithdrawn?.id).toBe(parish.id);
+    };
+    await withdraw();
+    // Dismiss alone (no myParish in the PATCH): gone, and it stays gone.
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParishWithdrawn: null },
+      }),
+    );
+    expect(await read()).toMatchObject({ myParish: null, myParishWithdrawn: null });
+    // Choosing a parish clears it too.
+    await prisma.publishedContent.update({ where: { id: parish.id }, data: { isPublished: true } });
+    await withdraw();
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: other.id } },
+      }),
+    );
+    expect(await read()).toMatchObject({ myParish: { id: other.id }, myParishWithdrawn: null });
+  });
+
+  it("lets a member remove a withdrawn favorite, and follows a removal's successor in favorites", async () => {
+    const gone = await seedItem("PARISH", `${PREFIX}-st-fav-gone`);
+    const old = await seedItem("PARISH", `${PREFIX}-st-fav-old`);
+    const next = await seedItem("PARISH", `${PREFIX}-st-fav-next`);
+    for (const p of [gone, old]) {
+      await prisma.userSavedContent.create({
+        data: { userId, contentType: "PARISH", contentId: p.id, contentSlug: `${p.slug}-stale` },
+      });
+    }
+    await prisma.publishedContent.updateMany({
+      where: { id: { in: [gone.id, old.id] } },
+      data: { isPublished: false },
+    });
+    await prisma.parishRemoval.create({
+      data: {
+        contentId: old.id,
+        slug: old.slug,
+        title: old.title,
+        reason: "closed",
+        mergedIntoId: next.id,
+        evidenceUrl: "https://example.org/",
+        backup: {},
+        removedBy: "test",
+      },
+    });
+    const list = async () =>
+      (await (
+        await favoritesGet(call("/api/v1/me/favorites?type=parish", { token: access }))
+      ).json()) as {
+        items: Array<{ item: { id: string; slug: string }; withdrawn?: unknown }>;
+      };
+    const first = await list();
+    expect(first.items.find((f) => f.item.id === next.id)?.withdrawn).toBeUndefined();
+    const withdrawn = first.items.find((f) => f.item.id === gone.id)!;
+    expect(withdrawn.withdrawn).toBeDefined();
+    const del = await favoriteDelete(
+      call(`/api/v1/me/favorites/parish/${withdrawn.item.slug}`, {
+        method: "DELETE",
+        token: access,
+      }),
+      params({ type: "parish", slug: withdrawn.item.slug }),
+    );
+    expect(del.status).toBe(204);
+    expect((await list()).items.some((f) => f.item.id === gone.id)).toBe(false);
+    await prisma.parishRemoval.delete({ where: { contentId: old.id } });
+    await prisma.userSavedContent.deleteMany({
+      where: { userId, contentId: { in: [next.id, old.id] } },
+    });
+  });
+
   it("sends a withdrawn parish whose removal names a live successor there (308), not 410", async () => {
     const gone = await seedItem("PARISH", `${PREFIX}-st-old`);
     const next = await seedItem("PARISH", `${PREFIX}-st-new`);

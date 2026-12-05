@@ -22,7 +22,7 @@ import {
 } from "@/lib/content-shared/parish-confirmed";
 
 import { prisma } from "@/lib/db";
-import { followSlugAlias, liveItemForSlug } from "./slug-aliases";
+import { followSlugAlias, followSuccessor, liveItemForSlug } from "./slug-aliases";
 
 export type SavedKind =
   | "prayer"
@@ -135,12 +135,17 @@ export async function unsaveContent(
   slug: string,
 ): Promise<{ ok: true; removed: boolean }> {
   const target = await liveItemForSlug([contentType], slug).catch(() => null);
+  // A withdrawn item stays removable: its stored row, published or not, by id.
+  const stored = await prisma.publishedContent
+    .findFirst({ where: { contentType, slug }, select: { id: true } })
+    .catch(() => null);
   const result = await prisma.userSavedContent.deleteMany({
     where: {
       userId,
       contentType,
       OR: [
         { contentSlug: slug },
+        ...(stored ? [{ contentId: stored.id }] : []),
         ...(target ? [{ contentId: target.id }, { contentSlug: target.slug }] : []),
       ],
     },
@@ -221,7 +226,9 @@ export async function listSavedContent(
       byTypeSlug.get(`${save.contentType}/${save.contentSlug}`);
     if (!content) {
       // Withdrawn under its id, or an old slug: follow the alias (a merge, a rename).
-      const alias = await followSlugAlias([save.contentType], save.contentSlug).catch(() => null);
+      const alias = await followSuccessor(save.contentType, save.contentId, save.contentSlug).catch(
+        () => null,
+      );
       if (alias) {
         content =
           (await prisma.publishedContent.findUnique({ where: { id: alias.id } })) ?? undefined;
@@ -239,6 +246,14 @@ export async function listSavedContent(
             })) ?? null;
       if (!stored || stored.isPublished || !stored.publishedAt || seen.has(stored.id)) continue;
       seen.add(stored.id);
+      if (save.contentId !== stored.id || save.contentSlug !== stored.slug) {
+        await prisma.userSavedContent
+          .update({
+            where: { id: save.id },
+            data: { contentId: stored.id, contentSlug: stored.slug },
+          })
+          .catch(() => undefined);
+      }
       rows.push({
         id: save.id,
         savedAt: save.createdAt,

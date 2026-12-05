@@ -15,7 +15,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { isRate, type Rate } from "@/lib/pray-along/rate";
 import type { Voice } from "@/lib/pray-along/voice-choice";
 
-import { followSlugAlias } from "@/lib/data/slug-aliases";
+import { followSlugAlias, followSuccessor } from "@/lib/data/slug-aliases";
 
 import { notFound, V1Error, V1Moved } from "./http";
 import { buildPlaylist, type Playlist } from "./pray-along";
@@ -77,21 +77,7 @@ export async function parishSuccessor(
   id: string,
   slug: string | null,
 ): Promise<{ id: string; slug: string; contentType: ChecklistContentType } | null> {
-  if (slug) {
-    const kept = await followSlugAlias(["PARISH"], slug).catch(() => null);
-    if (kept && kept.id !== id) return kept;
-  }
-  const removal = await prisma.parishRemoval
-    .findUnique({ where: { contentId: id }, select: { mergedIntoId: true, restoredAt: true } })
-    .catch(() => null);
-  if (!removal?.mergedIntoId || removal.restoredAt) return null;
-  const next = await prisma.publishedContent
-    .findFirst({
-      where: { id: removal.mergedIntoId, contentType: "PARISH", isPublished: true },
-      select: { id: true, slug: true, contentType: true },
-    })
-    .catch(() => null);
-  return next && next.id !== id ? next : null;
+  return followSuccessor("PARISH" as ChecklistContentType, id, slug);
 }
 
 /** The published item, or the refusal (404 / 410) an app can act on. */
@@ -240,7 +226,7 @@ export async function changesSince(opts: {
     page
       .filter((row) => !row.isPublished)
       .map(async (row) => {
-        const kept = await followSlugAlias([row.contentType], row.slug).catch(() => null);
+        const kept = await followSuccessor(row.contentType, row.id, row.slug).catch(() => null);
         if (kept && kept.id !== row.id) {
           movedTo.set(row.id, { id: kept.id, type: apiTypeOf(kept.contentType), slug: kept.slug });
         }

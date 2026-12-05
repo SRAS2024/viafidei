@@ -1080,7 +1080,9 @@ it silently.
   was withdrawn and nothing took its place (`reason` as §4.4, or `null`). The app says "Your
   parish, <name>, is no longer listed" and asks them to choose again. It stays until the member
   chooses a parish (`PATCH myParish: { id }`) or dismisses it (`PATCH myParishWithdrawn: null`);
-  a `PATCH myParish: null` does not clear it. Apps send `myParish` in a PATCH only when the
+  a `PATCH myParish: null` does not clear it. Dismissing also clears a `myParish` that still
+  points at the withdrawn parish. If the parish is restored or another takes its place, it reads
+  as `myParish` again. Apps send `myParish` in a PATCH only when the
   member changed it.
 - Church, country and diocese join this object when the calendars lane ships them
   (a separate preference record); reminders stay on the device for now.

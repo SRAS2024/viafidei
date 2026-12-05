@@ -1,3 +1,4 @@
+import { setWithdrawnParishId } from "./withdrawn-parish";
 import { prisma } from "../db/client";
 import { isSupportedLocale } from "../i18n/locales";
 import { isRate } from "@/lib/pray-along/rate";
@@ -86,7 +87,10 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     data.myParishId = input.myParishId;
     data.myParishSlug = input.myParishId === null ? null : (input.myParishSlug ?? null);
   }
-  if (input.withdrawnParishId !== undefined) data.withdrawnParishId = input.withdrawnParishId;
+  if (input.withdrawnParishId !== undefined) {
+    // Raw SQL: see src/lib/data/withdrawn-parish.ts.
+    await setWithdrawnParishId(userId, input.withdrawnParishId);
+  }
   if (input.audioVoice !== undefined) {
     if (input.audioVoice === null || input.audioVoice === "") data.audioVoice = null;
     else if (isVoice(input.audioVoice)) data.audioVoice = input.audioVoice;

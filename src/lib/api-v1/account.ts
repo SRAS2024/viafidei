@@ -8,6 +8,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
 import { parishDisplayName } from "@/lib/content-shared/parish";
+import { getWithdrawnParishId } from "@/lib/data/withdrawn-parish";
 import { PRAYER_LANGUAGE_CHOICES } from "@/lib/content-shared/prayer-language-choices";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { RATES } from "@/lib/pray-along/rate";
@@ -131,8 +132,13 @@ export async function settingsFor(user: User, locale: Locale): Promise<ApiSettin
     else myParishWithdrawn = await withdrawnNotice(profile.myParishId, locale);
   }
   // Kept when an app cleared my parish without the member choosing (an echoed null).
-  if (!myParish && !myParishWithdrawn && profile?.withdrawnParishId) {
-    myParishWithdrawn = await withdrawnNotice(profile.withdrawnParishId, locale);
+  // Kept when an app cleared my parish without the member choosing (an echoed null). If that
+  // parish was restored, or another took its place, it is shown as their parish again.
+  const withdrawnId = !myParish && !myParishWithdrawn ? await getWithdrawnParishId(user.id) : null;
+  if (withdrawnId) {
+    const live = await liveParishFor(withdrawnId, null);
+    if (live) [myParish] = (await summariesFor([live], locale)) as ApiParishSummary[];
+    else myParishWithdrawn = await withdrawnNotice(withdrawnId, locale);
   }
   const theme = (THEMES as readonly string[]).includes(profile?.theme ?? "")
     ? (profile!.theme as ApiSettings["theme"])
@@ -189,9 +195,21 @@ export async function applySettings(
   // The withdrawn-parish notice: kept when my parish is cleared without the member choosing
   // one (an app echoing null), cleared when they choose a parish or dismiss it.
   let withdrawnParishId: string | null | undefined;
-  if (patch.myParishWithdrawn === null) withdrawnParishId = null;
-  if (parish) withdrawnParishId = null;
-  else if (parish === null && withdrawnParishId === undefined) {
+  if (patch.myParishWithdrawn === null) {
+    // Dismissed. A my parish that still points at the withdrawn row (no live parish, no
+    // successor) is cleared too, or the notice would come straight back.
+    withdrawnParishId = null;
+    if (parish === undefined) {
+      const profile = await getProfileForUser(user.id).catch(() => null);
+      if (
+        profile?.myParishId &&
+        !(await liveParishFor(profile.myParishId, profile.myParishSlug ?? null))
+      ) {
+        parish = null;
+      }
+    }
+  } else if (parish) withdrawnParishId = null;
+  else if (parish === null) {
     const profile = await getProfileForUser(user.id).catch(() => null);
     if (profile?.myParishId && (await withdrawnNotice(profile.myParishId, "en"))) {
       withdrawnParishId = profile.myParishId;
