@@ -61,7 +61,11 @@ const GROUPS: ReadonlyArray<{
 const groupOf = (contentType: string) =>
   GROUPS.find((group) => group.types.includes(contentType)) ?? GROUPS[0]!;
 
-export default async function FavoritesPage() {
+type Props = {
+  searchParams?: Promise<{ type?: string | string[] }>;
+};
+
+export default async function FavoritesPage(props: Props) {
   const user = await requireUser();
   if (!user) redirect("/login?next=/profile/favorites");
   await requireAgreementForPage(user.id, "/profile/favorites");
@@ -82,6 +86,8 @@ export default async function FavoritesPage() {
       savedAt: row.savedAt.toISOString(),
     };
   });
+  // The filter the address names, if any: Back from a favorite comes back to it.
+  const { type } = (await props?.searchParams) ?? {};
   // "All", then only the groups this member has saved something in.
   const filters: FavoriteFilter[] = [
     { key: "ALL", label: t("ourLady.filter.all") },
@@ -102,6 +108,7 @@ export default async function FavoritesPage() {
       <FavoritesBrowser
         items={items}
         filters={filters}
+        initialFilter={typeof type === "string" ? type : undefined}
         labels={{
           remove: t("profile.saved.remove"),
           cancel: t("common.cancel"),

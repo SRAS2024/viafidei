@@ -52,18 +52,42 @@ const DEFAULT_LABELS = {
   removeFailed: "Could not remove that favorite. Please try again.",
 };
 
+/** The address of the favorites with this filter: `?type=SAINT`, or none for "All". */
+export function favoritesFilterHref(path: string, search: string, filter: Filter): string {
+  const params = new URLSearchParams(search);
+  if (filter === "ALL") params.delete("type");
+  else params.set("type", filter);
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 export function FavoritesBrowser({
   items: initial,
   labels = DEFAULT_LABELS,
   filters = FILTERS,
+  initialFilter = "ALL",
 }: {
   items: FavoriteItem[];
   labels?: typeof DEFAULT_LABELS;
   /** "ALL" first, then one chip per group, in the reader's language. */
   filters?: FavoriteFilter[];
+  /**
+   * The filter the address names (`?type=`). The chosen filter is written back into the
+   * address, so Back from a favorite, a reload and a shared link come back to it.
+   */
+  initialFilter?: Filter;
 }) {
   const [items, setItems] = useState(initial);
-  const [filter, setFilter] = useState<Filter>("ALL");
+  const [filter, setFilter] = useState<Filter>(
+    filters.some((f) => f.key === initialFilter) ? initialFilter : "ALL",
+  );
+
+  function choose(next: Filter) {
+    setFilter(next);
+    // In place, not a new entry: Back still leaves the page, as it did before a chip.
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, "", favoritesFilterHref(pathname, search, next));
+  }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<FavoriteItem | null>(null);
   const [failed, setFailed] = useState(false);
@@ -129,7 +153,7 @@ export function FavoritesBrowser({
           ariaLabel="Filter favorites by type"
           activeKey={filter}
           resetKey="ALL"
-          onSelect={(k) => setFilter(k as Filter)}
+          onSelect={(k) => choose(k as Filter)}
           items={filters.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] ?? 0 }))}
         />
       </ListControls>

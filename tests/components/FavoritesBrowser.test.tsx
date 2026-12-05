@@ -4,7 +4,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import { FavoritesBrowser, type FavoriteItem } from "@/app/profile/favorites/FavoritesBrowser";
+import {
+  FavoritesBrowser,
+  favoritesFilterHref,
+  type FavoriteItem,
+} from "@/app/profile/favorites/FavoritesBrowser";
 
 const ITEMS: FavoriteItem[] = [
   {
@@ -176,5 +180,41 @@ describe("FavoritesBrowser", () => {
     fireEvent.click(filterOption(/^Parishes/));
     expect(screen.getByRole("link", { name: "St. Mary's Cathedral" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the favorites' filter in the address (owner's item 24)", () => {
+  it("writes the chosen filter into the address, in place, and takes it back for All", () => {
+    window.history.replaceState(null, "", "/profile/favorites");
+    const before = window.history.length;
+    render(<FavoritesBrowser items={ITEMS} />);
+    fireEvent.click(filterTrigger());
+    fireEvent.click(filterOption(/^Saints/));
+    expect(window.location.pathname + window.location.search).toBe("/profile/favorites?type=SAINT");
+    // No new entry: Back still leaves the page.
+    expect(window.history.length).toBe(before);
+    fireEvent.click(filterTrigger());
+    fireEvent.click(filterOption(/^All/));
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens on the filter the address names, so Back and a reload come back to it", () => {
+    render(<FavoritesBrowser items={ITEMS} initialFilter="SAINT" />);
+    expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+  });
+
+  it("ignores a filter the member has nothing under", () => {
+    render(<FavoritesBrowser items={ITEMS} initialFilter="NOT_A_TYPE" />);
+    expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
+  });
+
+  it("keeps whatever else the address holds", () => {
+    expect(favoritesFilterHref("/profile/favorites", "?from=app", "SAINT")).toBe(
+      "/profile/favorites?from=app&type=SAINT",
+    );
+    expect(favoritesFilterHref("/profile/favorites", "?type=SAINT", "ALL")).toBe(
+      "/profile/favorites",
+    );
   });
 });

@@ -104,7 +104,7 @@ afterEach(() => {
 
 describe("the favorites page includes saved parishes", () => {
   it("lists a saved parish with the Parish label and a link to the parish page", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage({}));
 
     const heading = screen.getByRole("heading", {
       name: "Cathedral Basilica of the Immaculate Conception",
@@ -117,7 +117,7 @@ describe("the favorites page includes saved parishes", () => {
   });
 
   it("filters down to Parishes and counts them", async () => {
-    render(await FavoritesPage());
+    render(await FavoritesPage({}));
 
     // Only the kinds this member saved get a chip; a few chips are shown open, many
     // collapse into one Filter menu.
@@ -136,7 +136,7 @@ describe("the favorites page includes saved parishes", () => {
   it("names parishes in the empty state so they don't read as un-favouritable", async () => {
     server.parishes = [];
     server.prayers = [];
-    render(await FavoritesPage());
+    render(await FavoritesPage({}));
     expect(screen.getByText(/or parish to save it here/i)).toBeInTheDocument();
   });
 });
