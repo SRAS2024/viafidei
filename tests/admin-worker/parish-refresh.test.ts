@@ -44,7 +44,6 @@ function makePrisma(
 ) {
   const store = new Map<string, { memoryValue: unknown; lastUsedAt: Date }>();
   const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
-  const removals: Array<Record<string, unknown>> = [];
   /** What another lane wrote after the batch was read (id → payload). */
   const fresh = new Map<string, unknown>();
   const prisma = {
@@ -82,9 +81,7 @@ function makePrisma(
       findFirst: vi.fn(async () => null),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
         const row = rows.find((r) => r.id === where.id);
-        if (row) return { payload: fresh.get(where.id) ?? row.payload };
-        const keeper = keepers.find((k) => k.id === where.id);
-        return keeper ? { isPublished: true, payload: {}, ...keeper } : null;
+        return row ? { payload: fresh.get(where.id) ?? row.payload } : null;
       }),
       update: vi.fn(
         async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
@@ -93,14 +90,8 @@ function makePrisma(
         },
       ),
     },
-    parishRemoval: {
-      upsert: vi.fn(async (args: { create: Record<string, unknown> }) => {
-        removals.push(args.create);
-        return {};
-      }),
-    },
   } as unknown as PrismaClient;
-  return { prisma, updates, store, fresh, removals };
+  return { prisma, updates, store, fresh };
 }
 
 const IN_WINDOW = new Date(2026, 6, 26); // 26 July 2026 (last 7 days of a 31-day month)
@@ -297,42 +288,6 @@ describe("runParishAddressMaintenance", () => {
         expect(out.duplicatesRemoved).toBe(0);
       }
       expect(updates).toEqual([]);
-    });
-
-    describe("with ADMIN_WORKER_RETIRE_UNVERIFIED_DUPLICATES=1 (needs review before it is set)", () => {
-      beforeEach(() => {
-        process.env.ADMIN_WORKER_RETIRE_UNVERIFIED_DUPLICATES = "1";
-      });
-      afterEach(() => {
-        delete process.env.ADMIN_WORKER_RETIRE_UNVERIFIED_DUPLICATES;
-      });
-
-      it("retires the earlier UNVERIFIED duplicate, backed up, and keeps the verified row", async () => {
-        const { prisma, updates, removals } = makePrisma([verifiedRow(true)], [keeper]);
-        const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
-        expect(out.duplicatesRemoved).toBe(1);
-        expect(removals).toHaveLength(1);
-        expect(removals[0]).toMatchObject({
-          contentId: "z1",
-          reason: "duplicate",
-          mergedIntoId: "z2",
-          removedBy: "parish-refresh address maintenance",
-        });
-        expect(updates).toHaveLength(1);
-        expect(updates[0]).toMatchObject({ id: "z1", data: { isPublished: false } });
-        const payload = updates[0]!.data.payload as { _meta: { dedup: { keeperId: string } } };
-        expect(payload._meta.dedup.keeperId).toBe("z2");
-        expect(updates.some((u) => u.id === "z2" && u.data.isPublished === false)).toBe(false);
-      });
-
-      it("never retires a duplicate that is itself verified", async () => {
-        const verifiedKeeper = { ...keeper, payload: { verifiedFields: ["address"] } };
-        const { prisma, updates, removals } = makePrisma([verifiedRow(true)], [verifiedKeeper]);
-        const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
-        expect(out.duplicatesRemoved).toBe(0);
-        expect(removals).toEqual([]);
-        expect(updates).toEqual([]);
-      });
     });
 
     it("has its key stamped but is never unpublished", async () => {

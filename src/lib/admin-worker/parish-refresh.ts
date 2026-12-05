@@ -163,89 +163,6 @@ export interface AddressMaintenanceResult {
   detail: string;
 }
 
-/** Retiring an unverified duplicate of a verified parish is on only when this is set. */
-function retireUnverifiedDuplicates(): boolean {
-  return process.env.ADMIN_WORKER_RETIRE_UNVERIFIED_DUPLICATES === "1";
-}
-
-/**
- * Retires `duplicateId`, an earlier, UNVERIFIED published row that duplicates a verified
- * parish under the shared rule: backed up whole into ParishRemoval (reason "duplicate"),
- * unpublished with `_meta.dedup` naming the verified row (so the dedup restore leaves it
- * down), and merged into the verified row (links, favorites and "my parish" follow,
- * recordMergedInto). Never deletes; a verified duplicate is never retired. True when retired.
- */
-export async function retireUnverifiedDuplicate(
-  prisma: PrismaClient,
-  input: {
-    duplicateId: string;
-    keptId: string;
-    keptSlug: string;
-    key: string;
-    rule: string;
-    distanceM: number | null;
-    at: number;
-  },
-): Promise<boolean> {
-  const dup = (await prisma.publishedContent
-    .findUnique({ where: { id: input.duplicateId } })
-    .catch(() => null)) as (Record<string, unknown> & { payload?: unknown }) | null;
-  if (!dup || dup.isPublished === false) return false;
-  const payload = payloadObj(dup.payload);
-  if (isVerifiedParish(String(dup.slug ?? ""), payload)) return false;
-  const backedUp = await prisma.parishRemoval
-    .upsert({
-      where: { contentId: input.duplicateId },
-      create: {
-        contentId: input.duplicateId,
-        slug: String(dup.slug ?? ""),
-        title: String(dup.title ?? ""),
-        reason: "duplicate",
-        evidenceUrl: `viafidei:duplicate-of:${input.keptSlug}`,
-        evidenceExcerpt: `${input.rule}${input.distanceM != null ? `, ${Math.round(input.distanceM)} m` : ""} from a verified parish`,
-        mergedIntoId: input.keptId,
-        backup: JSON.parse(JSON.stringify(dup)) as never,
-        removedBy: "parish-refresh address maintenance",
-      },
-      update: {},
-    })
-    .then(() => true)
-    .catch(() => false);
-  if (!backedUp) return false; // no backup, no removal
-  const dedup: ParishDedupMeta = {
-    keeperId: input.keptId,
-    keeperSlug: input.keptSlug,
-    key: input.key,
-    rule: `${input.rule}+verified-keeper`,
-    at: input.at,
-    ...(input.distanceM != null ? { distanceM: input.distanceM } : {}),
-  };
-  const next = { ...payload, _meta: { ...metaObj(payload), dedup } };
-  const updated = await prisma.publishedContent
-    .update({
-      where: { id: input.duplicateId },
-      data: {
-        isPublished: false,
-        unpublishedAt: new Date(input.at),
-        payload: next as never,
-        contentChecksum: computeContentChecksum(String(dup.title ?? ""), next),
-      },
-    })
-    .then(() => true)
-    .catch(() => false);
-  if (!updated) return false;
-  await recordMergedInto(
-    {
-      contentType: "PARISH",
-      fromId: input.duplicateId,
-      fromSlug: String(dup.slug ?? ""),
-      toId: input.keptId,
-    },
-    prisma,
-  ).catch(() => undefined);
-  return true;
-}
-
 /**
  * One throttled batch of address-key backfill + duplicate removal over the
  * published parishes. Loops the whole catalog over time (resets its cursor when
@@ -329,31 +246,6 @@ export async function runParishAddressMaintenance(
       // Nothing to do: no keeper, or a keeper that cannot take down a verified
       // parish (below), and the key is already stamped. Without the second case a
       // verified parish with an earlier duplicate was rewritten unchanged every lap.
-      // A verified parish whose earlier duplicate is NOT verified: that duplicate is the
-      // one to retire (owner item 10: the verified row is the keeper), when enabled.
-      if (keeper && retireUnverifiedDuplicates() && isVerifiedParish(row.slug, payload)) {
-        const retired = await retireUnverifiedDuplicate(prisma, {
-          duplicateId: keeper.id,
-          keptId: row.id,
-          keptSlug: row.slug,
-          key,
-          rule: keeper.rule,
-          distanceM: keeper.distanceM ?? null,
-          at: nowFn(),
-        });
-        if (retired) {
-          out.duplicatesRemoved += 1;
-          if (pairs.length < MAX_LOGGED_PAIRS) {
-            pairs.push({
-              victimId: keeper.id,
-              victimSlug: keeper.slug,
-              keeperId: row.id,
-              keeperSlug: row.slug,
-              rule: `${keeper.rule}+verified-keeper`,
-            });
-          }
-        }
-      }
       if (!needsStamp && (!keeper || isVerifiedParish(row.slug, payload))) continue;
 
       // Every write lands on the row as it is NOW: the batch was read a while
