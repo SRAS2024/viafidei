@@ -5,6 +5,7 @@ import { columnsShown } from "@/components/Columns";
 import {
   BREAKPOINTS,
   gridColumnsFor,
+  inRows,
   isPadRegular,
   multiColumnFor,
   windowClassFor,
@@ -51,5 +52,11 @@ describe("window classes", () => {
     expect(columnsShown("expanded", true, "expanded")).toBe(true);
     expect(columnsShown("expanded", false, "expanded")).toBe(false);
     expect(columnsShown("compact", false)).toBe(false);
+  });
+
+  it("a grid is read row by row: items in rows of n, the last row shorter", () => {
+    expect(inRows([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 2, 3], [4, 5, 6], [7]]);
+    expect(inRows([1, 2], 1)).toEqual([[1], [2]]);
+    expect(inRows([], 2)).toEqual([]);
   });
 });
