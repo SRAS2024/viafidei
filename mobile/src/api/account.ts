@@ -39,11 +39,20 @@ export type AgreementStanding = {
   url?: string;
 };
 
+/**
+ * A key point as the server sends it: the sentence, or `{ id, text }` once points carry
+ * their stable ids. The apps' answer already leaves out the giving point; the app also
+ * drops any point whose id names giving (never by its words or its place in the list).
+ */
+export type AgreementKeyPoint = string | { id?: string | null; text?: string | null };
+
 export type AgreementScreenWords = {
   title: string;
   lead: string;
   keyPointsHeading: string;
-  keyPoints: string[];
+  keyPoints: AgreementKeyPoint[];
+  /** The ids of `keyPoints`, in order, when the server sends them beside plain sentences. */
+  keyPointIds?: (string | null)[];
   read: string;
   agreementCheckbox: string;
   faithCheckbox: string;
@@ -67,9 +76,68 @@ export type AgreementDoc = {
   url: string;
   privacyUrl?: string;
   screen: AgreementScreenWords;
-  sections?: { id: string; number?: string; heading: string; level?: number }[];
+  sections?: AgreementPart[];
   body?: string;
 };
+
+/**
+ * One Part of the Agreement's outline (`sections` in §7.5). For the apps the server marks
+ * Part 3 (Giving) `websiteOnly`, with `websiteOnlyNote` in the reader's language: the app
+ * shows it folded closed under that note. The text itself never changes.
+ */
+export type AgreementPart = {
+  id: string;
+  number?: number | string;
+  heading: string;
+  name?: string;
+  websiteOnly?: boolean;
+  websiteOnlyNote?: string | null;
+  sections?: { id: string; number?: number | string; heading: string }[];
+};
+
+/** Stable ids of the key point about gifts (the website's dictionary calls it `gifts`). */
+const GIVING_POINT_IDS = new Set(["giving", "gifts"]);
+
+/**
+ * Pure and tested: the key points the app shows, in the server's order, without the one
+ * about giving when the server names its id. Plain sentences without ids are shown as sent.
+ */
+export function visibleKeyPoints(screen: Pick<AgreementScreenWords, "keyPoints" | "keyPointIds">) {
+  const list = Array.isArray(screen.keyPoints) ? screen.keyPoints : [];
+  const ids = Array.isArray(screen.keyPointIds) ? screen.keyPointIds : [];
+  const out: { id: string | null; text: string }[] = [];
+  list.forEach((p, i) => {
+    const text = typeof p === "string" ? p : typeof p?.text === "string" ? p.text : "";
+    const own = typeof p === "object" && p && typeof p.id === "string" ? p.id : null;
+    const id = own ?? (typeof ids[i] === "string" ? ids[i] : null);
+    if (!text.trim() || (id && GIVING_POINT_IDS.has(id.toLowerCase()))) return;
+    out.push({ id, text });
+  });
+  return out;
+}
+
+/**
+ * Pure and tested: whether a Part is shown folded closed in the apps, and the note under its
+ * heading. The server's `websiteOnly` decides; a server that does not send it yet (an older
+ * deploy) still has Part 3 folded by its stable id, `giving`, with the app's own note.
+ */
+export function websiteOnlyPart(
+  part: AgreementPart,
+  parts: AgreementPart[],
+  fallbackNote: string,
+): { folded: boolean; note: string | null } {
+  const serverSays = parts.some((p) => typeof p.websiteOnly === "boolean");
+  const folded = serverSays ? part.websiteOnly === true : part.id === "giving";
+  if (!folded) return { folded: false, note: null };
+  const note = typeof part.websiteOnlyNote === "string" ? part.websiteOnlyNote.trim() : "";
+  return { folded: true, note: note || fallbackNote };
+}
+
+/**
+ * The month and year of birth sent with a sign-up (never stored or logged, on the phone or
+ * the server), and the parent's or guardian's agreement for ages 13 to 17.
+ */
+export type BirthAnswer = { month: number; year: number; parentConsent: boolean };
 
 export type AgreementConsent = {
   version: string;
@@ -191,10 +259,16 @@ export class AccountApi {
     language: string;
     registrationToken: string;
     agreement: AgreementConsent | null;
+    birth: BirthAnswer;
   }): Promise<{ user: User }> {
-    const { agreement, ...rest } = input;
+    const { agreement, birth, ...rest } = input;
     const res = await this.client.send<{ user: User; tokens: Tokens }>("POST", "/auth/register", {
       ...rest,
+      // The age check of the shared contract: month 1-12 and a four-digit year, and for
+      // 13 to 17 the parent's or guardian's agreement. Sent, never kept on the phone.
+      birthMonth: birth.month,
+      birthYear: birth.year,
+      ...(birth.parentConsent ? { parentConsent: true } : {}),
       device: await this.device(Boolean(agreement)),
       ...(agreement ? { agreement } : {}),
     });
@@ -304,6 +378,12 @@ export function accountErrorKey(e: unknown): string {
       return "site:auth.error.dailyLimit";
     case "wrong_password":
       return "site:account.delete.wrongPassword";
+    case "birth_date_required":
+      return "account.age.invalid";
+    case "age_too_young":
+      return "account.age.under13";
+    case "parent_consent_required":
+      return "account.age.guardianNeeded";
     default:
       break;
   }

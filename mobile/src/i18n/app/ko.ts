@@ -132,7 +132,6 @@ export const ko: AppDict = {
   "profile.downloads": "오프라인용 다운로드",
   "profile.support": "지원",
   "profile.agreement": "Via Fidei 약관",
-  "profile.sources": "출처",
   "profile.shareApp": "Via Fidei 공유",
   "profile.shareAppDetail": "App Store 또는 Google Play를 여는 링크",
   "profile.shareAppTitle": "Via Fidei 다운로드",
@@ -183,9 +182,9 @@ export const ko: AppDict = {
   "account.forgot.websiteNote":
     "이메일의 링크는 Via Fidei 웹사이트를 열며, 그곳에서 새 비밀번호를 정합니다.",
   "account.age.legend": "출생 월과 연도",
-  "account.age.month": "월(1~12)",
+  "account.age.month": "월",
   "account.age.year": "연도",
-  "account.age.invalid": "태어난 월(1~12)과 연도를 입력하세요.",
+  "account.age.invalid": "태어난 월과 연도를 선택하세요.",
   "account.age.under13":
     "Via Fidei 계정은 13세 이상만 만들 수 있습니다. 계정 없이도 Via Fidei를 이용할 수 있습니다.",
   "account.age.guardian": "부모님 또는 보호자가 이 약관을 검토했으며 저와 함께 동의합니다.",
@@ -287,4 +286,16 @@ export const ko: AppDict = {
     "이 휴대전화에서는 알림이 몇 분 늦게 올 수 있습니다. 정확한 시간에 받으려면 Via Fidei에 알람 및 리마인더를 허용하세요.",
   "reminders.exact.allow": "정확한 시간 허용",
   "reminders.exact.on": "이제 알림이 정확한 시간에 옵니다.",
+  "account.age.monthOfBirth": "출생 월",
+  "account.age.yearOfBirth": "출생 연도",
+  "account.age.notChosen": "선택 안 함",
+  "account.age.pickHint": "선택할 목록을 엽니다.",
+  "account.age.decade": "{from}년부터 {to}년까지",
+  "account.age.guardianNeeded":
+    "18세 미만은 부모님 또는 보호자의 동의가 필요합니다. 계속하려면 해당 확인란을 선택하세요.",
+  "agreement.websiteOnly": "웹사이트에서 한 후원에만 적용됩니다",
+  "sources.forLede": "이 페이지가 참고한 출처와 읽은 페이지, 각 출처의 라이선스입니다.",
+  "sources.none": "이 페이지에 아직 등록된 출처가 없습니다.",
+  "sources.openLicence": "라이선스 열기",
+  "reminders.readings.unavailable": "이 교회의 매일 독서는 아직 제공되지 않습니다.",
 };

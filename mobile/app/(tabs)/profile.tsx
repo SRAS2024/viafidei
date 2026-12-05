@@ -167,8 +167,13 @@ export default function ProfileScreen() {
         }
       />
 
+      {/* Discreet, at the very bottom (the website keeps Sources in its footer). */}
       <View style={{ paddingTop: space.related }}>
-        <Soon title={t("profile.sources")} testID="soon-sources" />
+        <ListRow
+          testID="sources-row"
+          title={t("site:sources.title")}
+          onPress={() => router.push("/sources")}
+        />
       </View>
       <View style={{ padding: space.gutter }}>
         <Text variant="meta" tone="faint">

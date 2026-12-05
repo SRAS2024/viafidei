@@ -80,14 +80,20 @@ export function backoffMs(attempt: number, random: () => number): number {
   return Math.min(8000, 500 * 2 ** attempt) + Math.floor(random() * 250);
 }
 
+/**
+ * The refusal's details: §1.5's `{ error: { code, reason, … } }`, or the shorter
+ * `{ error: "reason" }` some endpoints answer (the sign-up age checks), read the same way.
+ */
 async function readErrorBody(
   res: Response,
 ): Promise<{ reason?: string; retryAfter?: number; message?: string }> {
   try {
     const body = (await res.json()) as {
-      error?: { reason?: string; retryAfter?: number; message?: string };
+      error?: string | { reason?: string; retryAfter?: number; message?: string };
     };
-    return body?.error ?? {};
+    const error = body?.error;
+    if (typeof error === "string") return error ? { reason: error.slice(0, 80) } : {};
+    return error && typeof error === "object" ? error : {};
   } catch {
     return {};
   }

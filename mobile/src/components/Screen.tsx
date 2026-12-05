@@ -23,9 +23,12 @@ export function Screen({
   titleLang,
   titlePending = false,
   refreshControl,
+  scrollTopKey,
   testID,
 }: {
   title: string;
+  /** When this changes (another page of a list), the screen scrolls back to its top. */
+  scrollTopKey?: string | number;
   /**
    * The title is a stand-in ("Loading") until the page's own arrives; when it does, the
    * screen reader is moved to the heading again so the page is named.
@@ -55,6 +58,12 @@ export function Screen({
       };
     }, []),
   );
+  const lastTopKey = useRef(scrollTopKey);
+  useEffect(() => {
+    if (lastTopKey.current === scrollTopKey) return;
+    lastTopKey.current = scrollTopKey;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollTopKey]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
     const named = wasPending.current && !titlePending;

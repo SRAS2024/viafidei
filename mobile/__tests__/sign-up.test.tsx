@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -29,7 +29,12 @@ const mockAnswers: AgreementCheck[] = [];
 const mockAgreementCheck = jest.fn(
   async (): Promise<AgreementCheck> => mockAnswers.shift() ?? { doc: null, state: "unknown" },
 );
-const mockSignUp = jest.fn(async (_input: { agreement: unknown }) => undefined);
+const mockSignUp = jest.fn(
+  async (_input: {
+    agreement: unknown;
+    birth: { month: number; year: number; parentConsent: boolean };
+  }) => undefined,
+);
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
@@ -43,7 +48,10 @@ jest.mock("@/api", () => ({
   accountErrorKey: () => "site:auth.error.generic",
 }));
 jest.mock("@/account", () => ({
-  signUp: (input: { agreement: unknown }) => mockSignUp(input),
+  signUp: (input: {
+    agreement: unknown;
+    birth: { month: number; year: number; parentConsent: boolean };
+  }) => mockSignUp(input),
   consentFor: (d: AgreementDoc) => ({ version: d.version, sha256: d.sha256 }),
   locale: () => "en",
 }));
@@ -51,15 +59,40 @@ jest.mock("@/account", () => ({
 // eslint-disable-next-line import/first
 import SignUpScreen from "../app/account/sign-up";
 
-async function fillDetails() {
+/** Chooses the month and year of birth the way a person does: open the list, pick one. */
+async function chooseBirth(month: number, year: number) {
+  await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
+  await act(async () =>
+    fireEvent.press(within(screen.getByTestId("month-sheet")).getByTestId(`month-${month}`)),
+  );
+  await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
+  await act(async () =>
+    fireEvent.press(within(screen.getByTestId("year-sheet")).getByTestId(`year-${year}`)),
+  );
+}
+
+async function fillDetails(month = 5, year = 1990) {
   const type = (id: string, v: string) => fireEvent.changeText(screen.getByTestId(id), v);
   await type("sign-up-first", "Emma");
   await type("sign-up-last", "Dawson");
   await type("sign-up-email", "emma@example.org");
   await type("sign-up-password", "Aa1!aaaaaaaa");
   await type("sign-up-password2", "Aa1!aaaaaaaa");
-  await type("sign-up-month", "5");
-  await type("sign-up-year", "1990");
+  await chooseBirth(month, year);
+}
+
+async function renderSignUp() {
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <SignUpScreen />
+    </SafeAreaProvider>,
+  );
+  await act(async () => undefined);
 }
 
 describe("sign-up when the Agreement check fails", () => {
@@ -152,5 +185,158 @@ describe("sign-up when the Agreement check fails", () => {
       "Please read the Via Fidei Agreement and accept it to create your account.",
       expect.anything(),
     );
+  });
+});
+
+describe("the age question (month and year of birth, nothing stored)", () => {
+  const thisYear = new Date().getFullYear();
+  afterEach(async () => {
+    // Let the screen reader's focus moves (timers) run before the next test.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+  });
+  beforeEach(() => {
+    mockAnswers.length = 0;
+    mockAgreementCheck.mockClear();
+    mockSignUp.mockClear();
+    jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => undefined);
+  });
+
+  it("months and years are lists a screen reader walks: named choices, decades as headings", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    expect(screen.getByTestId("sign-up-month").props.accessibilityLabel).toBe(
+      "Month of birth, Not chosen",
+    );
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
+    const months = within(screen.getByTestId("month-sheet"));
+    expect(months.getByLabelText("Month of birth").props.accessibilityRole).toBe("radiogroup");
+    expect(months.getAllByRole("radio")).toHaveLength(12);
+    await act(async () => fireEvent.press(months.getByRole("radio", { name: "May" })));
+    expect(screen.getByTestId("sign-up-month").props.accessibilityLabel).toBe(
+      "Month of birth, May",
+    );
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
+    const years = within(screen.getByTestId("year-sheet"));
+    const decade = `${thisYear - (thisYear % 10)} to ${thisYear}`;
+    expect(years.getByRole("header", { name: decade })).toBeTruthy();
+    expect(years.getByRole("header", { name: "1900 to 1909" })).toBeTruthy();
+    await act(async () => fireEvent.press(years.getByRole("radio", { name: "1990" })));
+    expect(screen.getByTestId("sign-up-year").props.accessibilityLabel).toBe("Year of birth, 1990");
+  });
+
+  it("under 13 gets no account, is told so once, and nothing about the age is saved", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require("@react-native-async-storage/async-storage");
+    const storage = (mod.default ?? mod) as { setItem: jest.Mock };
+    storage.setItem.mockClear();
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    await fillDetails(1, thisYear - 10);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(mockSignUp).not.toHaveBeenCalled();
+    expect(screen.getByTestId("sign-up-under13")).toBeTruthy();
+    expect(screen.queryByTestId("agreement-block")).toBeNull();
+    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
+      expect.stringContaining("13 and older"),
+      expect.anything(),
+    );
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("13 to 17 tick that a parent or guardian agrees, and the consent is sent", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    await fillDetails(1, thisYear - 15);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(screen.getByTestId("agreement-block")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("check-faith"));
+    // Without the guardian's box the button names the missing box and sends nothing.
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(mockSignUp).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("check-guardian"));
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(mockSignUp).toHaveBeenCalledTimes(1);
+    expect(mockSignUp.mock.calls[0]![0].birth).toEqual({
+      month: 1,
+      year: thisYear - 15,
+      parentConsent: true,
+    });
+  });
+
+  it("an adult sees no guardian box and sends no consent", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    await fillDetails(5, 1990);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(screen.queryByTestId("check-guardian")).toBeNull();
+    await fireEvent.press(screen.getByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("check-faith"));
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(mockSignUp.mock.calls[0]![0].birth).toEqual({
+      month: 5,
+      year: 1990,
+      parentConsent: false,
+    });
+  });
+
+  it("no month or year chosen: said, and nothing is sent", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    const type = (id: string, v: string) => fireEvent.changeText(screen.getByTestId(id), v);
+    await type("sign-up-first", "Emma");
+    await type("sign-up-last", "Dawson");
+    await type("sign-up-email", "emma@example.org");
+    await type("sign-up-password", "Aa1!aaaaaaaa");
+    await type("sign-up-password2", "Aa1!aaaaaaaa");
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(screen.getByTestId("sign-up-error")).toBeTruthy();
+    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
+      "Please choose the month and the year you were born.",
+      expect.anything(),
+    );
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it("the server's age answers are shown and spoken: a parent's agreement it asks for", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    mockSignUp.mockImplementationOnce(async () => {
+      throw new ApiError("invalid_request", 400, { reason: "parent_consent_required" });
+    });
+    await renderSignUp();
+    await fillDetails(5, 1990);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    await fireEvent.press(screen.getByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("check-faith"));
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(screen.getByTestId("sign-up-error")).toHaveTextContent(/parent's or guardian's/);
+    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
+      expect.stringContaining("parent's or guardian's agreement"),
+      expect.anything(),
+    );
+    // The box is offered now; ticked, the account is asked for again with the consent.
+    await fireEvent.press(screen.getByTestId("check-guardian"));
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(mockSignUp).toHaveBeenCalledTimes(2);
+    expect(mockSignUp.mock.calls[1]![0].birth.parentConsent).toBe(true);
+  });
+
+  it("the server's under-13 answer ends the sign-up the same way", async () => {
+    mockAnswers.push({ doc: DOC, state: "live" });
+    mockSignUp.mockImplementationOnce(async () => {
+      throw new ApiError("invalid_request", 400, { reason: "age_too_young" });
+    });
+    await renderSignUp();
+    await fillDetails(5, 1990);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    await fireEvent.press(screen.getByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("check-faith"));
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
+    expect(screen.getByTestId("sign-up-under13")).toBeTruthy();
   });
 });

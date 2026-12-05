@@ -135,7 +135,6 @@ export const vi: AppDict = {
   "profile.downloads": "Tải về để dùng ngoại tuyến",
   "profile.support": "Hỗ trợ",
   "profile.agreement": "Thỏa thuận Via Fidei",
-  "profile.sources": "Nguồn",
   "profile.shareApp": "Chia sẻ Via Fidei",
   "profile.shareAppDetail": "Liên kết mở App Store hoặc Google Play",
   "profile.shareAppTitle": "Tải Via Fidei",
@@ -190,9 +189,9 @@ export const vi: AppDict = {
   "account.forgot.websiteNote":
     "Liên kết trong email sẽ mở trang web Via Fidei, nơi bạn chọn mật khẩu mới.",
   "account.age.legend": "Tháng và năm sinh",
-  "account.age.month": "Tháng (1 đến 12)",
+  "account.age.month": "Tháng",
   "account.age.year": "Năm",
-  "account.age.invalid": "Vui lòng nhập tháng (1 đến 12) và năm sinh của bạn.",
+  "account.age.invalid": "Vui lòng chọn tháng và năm sinh của bạn.",
   "account.age.under13":
     "Tài khoản Via Fidei dành cho người từ 13 tuổi trở lên. Bạn vẫn có thể dùng Via Fidei mà không cần tài khoản.",
   "account.age.guardian":
@@ -296,4 +295,17 @@ export const vi: AppDict = {
     "Lời nhắc có thể đến trễ vài phút trên điện thoại này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
   "reminders.exact.allow": "Cho phép đúng giờ",
   "reminders.exact.on": "Lời nhắc sẽ đến đúng giờ.",
+  "account.age.monthOfBirth": "Tháng sinh",
+  "account.age.yearOfBirth": "Năm sinh",
+  "account.age.notChosen": "Chưa chọn",
+  "account.age.pickHint": "Mở danh sách để chọn.",
+  "account.age.decade": "từ {from} đến {to}",
+  "account.age.guardianNeeded":
+    "Người dưới 18 tuổi cần sự đồng ý của cha mẹ hoặc người giám hộ. Hãy đánh dấu ô đó để tiếp tục.",
+  "agreement.websiteOnly": "Chỉ áp dụng cho các khoản dâng tặng trên trang web",
+  "sources.forLede":
+    "Các nguồn mà trang này dựa vào, cùng các trang đã đọc và giấy phép của từng nguồn.",
+  "sources.none": "Trang này chưa có nguồn nào được liệt kê.",
+  "sources.openLicence": "Mở giấy phép",
+  "reminders.readings.unavailable": "Bài đọc hằng ngày chưa có cho Giáo hội này.",
 };

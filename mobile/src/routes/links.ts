@@ -42,6 +42,7 @@ export const TITLE_MAX = 200;
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 const ID = /^[a-z0-9_-]{1,64}$/i;
+const ITEM_ID = /^[a-z0-9]{8,64}$/i;
 const HOSTS = new Set(["etviafidei.com", "www.etviafidei.com"]);
 
 /**
@@ -103,6 +104,7 @@ export function routeForIncoming(input: string): string {
         "reminders",
         "downloads",
         "support",
+        "sources",
       ].includes(first)
     )
       return `/${first}`;
@@ -112,6 +114,9 @@ export function routeForIncoming(input: string): string {
     return "/";
   }
   if (parts.length === 2 && first === "i" && ID.test(second)) return `/i/${second}`;
+  // The website's /sources/for/<id> (one page's sources), by the item's stable id.
+  if (parts.length === 3 && first === "sources" && second === "for" && ITEM_ID.test(parts[2]!))
+    return `/sources/for/${parts[2]}`;
   if (parts.length === 2 && first === "hours" && HOUR_KEYS.has(second)) return `/hours/${second}`;
   if (
     parts.length === 2 &&

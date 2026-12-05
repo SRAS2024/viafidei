@@ -3,30 +3,39 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { consentFor, signUp } from "@/account";
 import { accountErrorKey, getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { Button, Checkbox, Notice, Screen, Text, TextField } from "@/components";
+import { BirthMonthYear, Button, Checkbox, Notice, Screen, TextField } from "@/components";
 import { useT, type MessageKey } from "@/i18n";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
 
-export const AGE_REFUSED_KEY = "vf.ageRefusedAt";
-const DAY = 24 * 60 * 60 * 1000;
+/**
+ * Where an earlier build kept the time of an under-13 answer. Nothing about the age is
+ * stored any more (owner, 2026-12-04): the old value is removed when the screen opens.
+ */
+export const LEGACY_AGE_REFUSED_KEY = "vf.ageRefusedAt";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Pure and tested: the youngest age a person born in `month`/`year` can be today (their
- * birthday is taken as the last day of that month), or null when the answer is not a date.
+ * Pure and tested: the age of a person born in `month`/`year` today, as the shared contract
+ * counts it (a birthday in the current month counts as not yet reached), or null when the
+ * answer is not a month 1-12 and a four-digit year from 1900 to this year.
  */
-export function ageFrom(month: string, year: string, now = new Date()): number | null {
+export function ageFrom(
+  month: string | number | null,
+  year: string | number | null,
+  now = new Date(),
+): number | null {
   const m = Number(month);
   const y = Number(year);
+  if (month === null || year === null || month === "" || year === "") return null;
   if (!Number.isInteger(m) || m < 1 || m > 12) return null;
   if (!Number.isInteger(y) || y < 1900 || y > now.getFullYear()) return null;
-  const age = now.getFullYear() - y - (now.getMonth() + 1 <= m ? 1 : 0);
+  const age = now.getFullYear() - y - (m >= now.getMonth() + 1 ? 1 : 0);
   return age < 0 ? null : age;
 }
 
@@ -47,34 +56,37 @@ function waitUntil(notBefore: string): Promise<void> {
     : Promise.resolve();
 }
 
+const NO_CHECKS: AgreementChecks = { agreement: false, faith: false, guardian: false };
+
 /**
- * Create an account: details, the month and year of birth (not stored), then, once the
- * live API serves it, the Via Fidei Agreement (clickwrap) before the account is made.
+ * Create an account: details, the month and year of birth (sent with the request, never
+ * stored or logged), then, once the live API serves it, the Via Fidei Agreement (clickwrap)
+ * before the account is made. Under 13: no account. 13 to 17: a parent or guardian agrees
+ * (one more box, ticked by the member). The server's own age answers are shown and spoken.
  */
 export default function SignUpScreen() {
   const t = useT();
   const router = useRouter();
   const { doc, state: agreementState, reload } = useAgreementDoc();
   const [step, setStep] = useState<"details" | "agreement">("details");
-  const [f, setF] = useState({
-    first: "",
-    last: "",
-    email: "",
-    pw: "",
-    pw2: "",
-    month: "",
-    year: "",
+  const [f, setF] = useState({ first: "", last: "", email: "", pw: "", pw2: "" });
+  const [birth, setBirth] = useState<{ month: number | null; year: number | null }>({
+    month: null,
+    year: null,
   });
   const [show, setShow] = useState(false);
-  const [checks, setChecks] = useState<AgreementChecks>({
-    agreement: false,
-    faith: false,
-    guardian: false,
-  });
+  const [checks, setChecks] = useState<AgreementChecks>(NO_CHECKS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only for this visit of the screen: nothing about the age is kept.
   const [refused, setRefused] = useState(false);
+  // The server counted 13 to 17 where this phone's date did not (a month's edge).
+  const [guardianAsked, setGuardianAsked] = useState(false);
+  const [nudge, setNudge] = useState(0);
   const token = useRef<Promise<Token | null> | null>(null);
+  const monthRef = useRef<ViewRef>(null);
+  const yearRef = useRef<ViewRef>(null);
+  const guardianRef = useRef<ViewRef>(null);
 
   const askToken = () => {
     token.current = getAccountApi()
@@ -83,32 +95,36 @@ export default function SignUpScreen() {
   };
   useEffect(() => {
     askToken();
-    void AsyncStorage.getItem(AGE_REFUSED_KEY)
-      .then((v) => setRefused(Boolean(v && Date.now() - Number(v) < DAY)))
-      .catch(() => undefined);
+    void AsyncStorage.removeItem(LEGACY_AGE_REFUSED_KEY).catch(() => undefined);
   }, []);
 
-  const age = ageFrom(f.month, f.year);
-  const minor = age !== null && age >= 13 && age < 18;
+  const age = ageFrom(birth.month, birth.year);
+  const minor = (age !== null && age >= 13 && age < 18) || guardianAsked;
 
   const fail = (msg: string) => {
     setError(msg);
     announce(msg);
   };
 
+  // The notice that replaces the form says it once (a live notice); nothing is remembered.
+  const refuse = () => setRefused(true);
+
   const checkDetails = (): boolean => {
     if (!f.first.trim() || !f.last.trim()) return (fail(t("account.error.placeholderName")), false);
     if (!EMAIL.test(f.email.trim())) return (fail(t("site:auth.forgot.invalidAddress")), false);
     if (!strongPassword(f.pw)) return (fail(t("site:auth.weakPassword")), false);
     if (f.pw !== f.pw2) return (fail(t("site:auth.mismatch")), false);
-    if (age === null) return (fail(t("account.age.invalid")), false);
-    if (age < 13) {
-      void AsyncStorage.setItem(AGE_REFUSED_KEY, String(Date.now())).catch(() => undefined);
-      setRefused(true);
-      announce(t("account.age.under13"));
+    if (age === null) {
+      fail(t("account.age.invalid"));
+      focusScreenReaderOn(birth.month ? yearRef : monthRef, 600);
       return false;
     }
-    if (minor && !doc && !checks.guardian) return (fail(t("account.checkBoxes")), false);
+    if (age < 13) return (refuse(), false);
+    if (minor && !doc && !checks.guardian) {
+      fail(t("account.age.guardianNeeded"));
+      focusScreenReaderOn(guardianRef, 600);
+      return false;
+    }
     return true;
   };
 
@@ -135,6 +151,7 @@ export default function SignUpScreen() {
   };
 
   const create = async (agreementDoc: AgreementDoc | null, attempt = 0): Promise<void> => {
+    if (birth.month === null || birth.year === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -152,6 +169,11 @@ export default function SignUpScreen() {
         lastName: f.last.trim(),
         registrationToken: tok.token,
         agreement: agreementDoc ? consentFor(agreementDoc) : null,
+        birth: {
+          month: birth.month,
+          year: birth.year,
+          parentConsent: minor && checks.guardian,
+        },
       });
       announce(t("site:auth.success.created"));
       router.back();
@@ -168,8 +190,30 @@ export default function SignUpScreen() {
       }
       if (reason === "agreement_outdated") {
         await reload();
-        setChecks({ agreement: false, faith: false, guardian: false });
+        setChecks(NO_CHECKS);
         fail(t("account.agreementChanged"));
+        return;
+      }
+      // The server's age answers (the shared contract), in the member's words.
+      if (reason === "age_too_young") {
+        askToken();
+        refuse();
+        return;
+      }
+      if (reason === "birth_date_required") {
+        askToken();
+        setStep("details");
+        fail(t("account.age.invalid"));
+        focusScreenReaderOn(monthRef, 600);
+        return;
+      }
+      if (reason === "parent_consent_required") {
+        askToken();
+        setGuardianAsked(true);
+        setChecks((c) => ({ ...c, guardian: false }));
+        fail(t("account.age.guardianNeeded"));
+        if (agreementDoc) setNudge((n) => n + 1);
+        else focusScreenReaderOn(guardianRef, 600);
         return;
       }
       // Made without the Agreement and refused: the server has it now. Show it, never resend.
@@ -177,7 +221,7 @@ export default function SignUpScreen() {
         const c = await reload();
         if (c.doc) {
           askToken();
-          setChecks({ agreement: false, faith: false, guardian: false });
+          setChecks(NO_CHECKS);
           setStep("agreement");
           fail(t("account.agreementNow"));
           return;
@@ -275,33 +319,19 @@ export default function SignUpScreen() {
             label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
             onPress={() => setShow((v) => !v)}
           />
-          <Text variant="note" weight="medium" accessibilityRole="header">
-            {t("account.age.legend")}
-          </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.close }}>
-            <View style={{ flexGrow: 1, flexBasis: 120 }}>
-              <TextField
-                testID="sign-up-month"
-                label={t("account.age.month")}
-                value={f.month}
-                onChangeText={set("month")}
-                keyboardType="number-pad"
-                maxLength={2}
-              />
-            </View>
-            <View style={{ flexGrow: 1, flexBasis: 140 }}>
-              <TextField
-                testID="sign-up-year"
-                label={t("account.age.year")}
-                value={f.year}
-                onChangeText={set("year")}
-                keyboardType="number-pad"
-                maxLength={4}
-              />
-            </View>
-          </View>
+          <BirthMonthYear
+            month={birth.month}
+            year={birth.year}
+            onMonth={(month) => setBirth((b) => ({ ...b, month }))}
+            onYear={(year) => setBirth((b) => ({ ...b, year }))}
+            monthRef={monthRef}
+            yearRef={yearRef}
+          />
           {minor && !doc ? (
-            <AgreementGuardianOnly
+            <Checkbox
+              ref={guardianRef}
+              testID="check-guardian"
+              label={t("account.age.guardian")}
               checked={checks.guardian}
               onChange={(v) => setChecks({ ...checks, guardian: v })}
             />
@@ -325,27 +355,10 @@ export default function SignUpScreen() {
           onChecks={setChecks}
           askGuardian={minor}
           busy={busy}
+          nudge={nudge}
           onSubmit={() => void create(doc)}
         />
       ) : null}
     </Screen>
-  );
-}
-
-function AgreementGuardianOnly({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  const t = useT();
-  return (
-    <Checkbox
-      testID="check-guardian"
-      label={t("account.age.guardian")}
-      checked={checked}
-      onChange={onChange}
-    />
   );
 }

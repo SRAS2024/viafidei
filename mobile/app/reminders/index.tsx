@@ -105,14 +105,20 @@ export default function RemindersScreen() {
         value={readings.enabled}
         onChange={async (on) => {
           if (on && !(await turnOn())) return;
-          setReadings({ enabled: on, ...(on ? {} : { days: [] }) });
+          setReadings({ enabled: on, ...(on ? {} : { days: [], unavailable: false }) });
           if (on) {
             announce(t("reminders.readings.on"));
-            void refreshReadingsWeek(true);
+            void refreshReadingsWeek(true).then((r) => {
+              if (r === "unavailable") announce(t("reminders.readings.unavailable"));
+            });
           } else announce(t("reminders.readings.off"));
         }}
       />
-      {readings.enabled && readings.days.length ? (
+      {readings.enabled && readings.unavailable && !readings.days.length ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
+          <Notice text={t("reminders.readings.unavailable")} testID="readings-unavailable" />
+        </View>
+      ) : readings.enabled && readings.days.length ? (
         <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
           <Text variant="meta" tone="faint" testID="readings-saved">
             {t("reminders.readings.saved", { count: readings.days.length })}

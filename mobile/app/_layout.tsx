@@ -1,4 +1,5 @@
 import {
+  usePathname,
   useRouter,
   DarkTheme,
   DefaultTheme,
@@ -15,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Notifications from "expo-notifications";
 
 import { bootAccount } from "@/account";
+import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { restoreDownloads } from "@/offline/downloads";
 import { startReminders } from "@/reminders/scheduler";
 import { routeForIncoming } from "@/routes/links";
@@ -44,14 +46,31 @@ function useSettingsHydrated(): boolean {
   return ready;
 }
 
+const AGREEMENT_ROUTE = "/account/agreement";
+
 /**
  * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
- * screen opens once per launch (reading never waits for it).
+ * screen opens once per launch, and again whenever the server holds an account write
+ * (403 agreement_required) or a favorite is saved while held. Reading never waits for it;
+ * accepting it resumes the writes that waited.
  */
 function AccountGate() {
   const router = useRouter();
+  const pathname = usePathname();
+  const where = useRef(pathname);
+  useEffect(() => {
+    where.current = pathname;
+  }, [pathname]);
   const held = useAccount((a) => Boolean(a.user) && a.agreementRequired);
   const shown = useRef(false);
+  useEffect(() => {
+    onAgreementPrompt(() => {
+      if (where.current === AGREEMENT_ROUTE) return;
+      if (!useAccount.getState().user) return;
+      router.push(AGREEMENT_ROUTE);
+    });
+    return () => onAgreementPrompt(null);
+  }, [router]);
   useEffect(() => {
     void bootAccount();
     startReminders();
@@ -82,9 +101,9 @@ function AccountGate() {
   useEffect(() => {
     if (!held || shown.current) return;
     shown.current = true;
-    const id = setTimeout(() => router.push("/account/agreement"), 600);
+    const id = setTimeout(() => promptAgreement("launch"), 600);
     return () => clearTimeout(id);
-  }, [held, router]);
+  }, [held]);
   return null;
 }
 

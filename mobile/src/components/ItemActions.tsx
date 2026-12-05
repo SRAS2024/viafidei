@@ -2,9 +2,11 @@ import { useRouter } from "expo-router";
 import { Share, View } from "react-native";
 
 import { announce } from "@/a11y";
+import { promptAgreement } from "@/account/agreementPrompt";
 import type { ItemType } from "@/api/types";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
+import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
@@ -97,6 +99,10 @@ export function ItemActions({
               ? t("item.favorited", { title: item.title })
               : t("item.unfavorited", { title: item.title }),
           );
+          // Kept on this phone at once; the account takes it once the Agreement is
+          // accepted, which is shown now (as the website's save button does).
+          const account = useAccount.getState();
+          if (on && account.user && account.agreementRequired) promptAgreement("favorite");
         }}
         style={({ pressed }) => ({
           minHeight: minTarget,

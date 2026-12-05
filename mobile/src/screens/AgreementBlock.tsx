@@ -5,7 +5,7 @@ import { AccessibilityInfo, View } from "react-native";
 import { announce } from "@/a11y";
 import { locale as accountLocale } from "@/account";
 import { getAccountApi } from "@/api";
-import type { AgreementCheck, AgreementDoc } from "@/api/account";
+import { visibleKeyPoints, type AgreementCheck, type AgreementDoc } from "@/api/account";
 import { Button, Checkbox, Text } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
@@ -17,7 +17,8 @@ export type AgreementChecks = { agreement: boolean; faith: boolean; guardian: bo
  * Agreement" (an in-app full-text screen), the boxes (unchecked to start), one button that
  * stays enabled. Pressing it with a box unchecked moves focus to the first unchecked box
  * and says "Check the boxes to continue." The words come from the server in the reader's
- * language (the English text governs).
+ * language (the English text governs). The apps never mention giving: the key point about
+ * gifts is left out (by the server for the apps, and here by its id as well).
  */
 export function AgreementBlock({
   doc,
@@ -26,6 +27,7 @@ export function AgreementBlock({
   askGuardian,
   submitLabel,
   busy,
+  nudge = 0,
   onSubmit,
 }: {
   doc: AgreementDoc;
@@ -34,6 +36,8 @@ export function AgreementBlock({
   askGuardian: boolean;
   submitLabel?: string;
   busy?: boolean;
+  /** Raised by the screen when the server refused for a box: the cursor goes to it. */
+  nudge?: number;
   onSubmit: () => void;
 }) {
   const t = useT();
@@ -42,20 +46,33 @@ export function AgreementBlock({
   const agreementRef = useRef<ComponentRef<typeof View>>(null);
   const faithRef = useRef<ComponentRef<typeof View>>(null);
   const guardianRef = useRef<ComponentRef<typeof View>>(null);
-  const press = () => {
-    const missing = (["agreement", "faith", ...(askGuardian ? ["guardian"] : [])] as const).find(
+  const firstMissing = () =>
+    (["agreement", "faith", ...(askGuardian ? ["guardian"] : [])] as const).find(
       (k) => !checks[k as keyof AgreementChecks],
     );
+  const focusBox = (missing: string) => {
+    const node = (
+      missing === "agreement" ? agreementRef : missing === "faith" ? faithRef : guardianRef
+    ).current;
+    if (node) setTimeout(() => AccessibilityInfo.sendAccessibilityEvent(node, "focus"), 350);
+  };
+  const press = () => {
+    const missing = firstMissing();
     if (missing) {
       announce(w.missing || t("account.checkBoxes"));
-      const node = (
-        missing === "agreement" ? agreementRef : missing === "faith" ? faithRef : guardianRef
-      ).current;
-      if (node) setTimeout(() => AccessibilityInfo.sendAccessibilityEvent(node, "focus"), 350);
+      focusBox(missing);
       return;
     }
     onSubmit();
   };
+  const lastNudge = useRef(nudge);
+  useEffect(() => {
+    if (nudge === lastNudge.current) return;
+    lastNudge.current = nudge;
+    const missing = firstMissing();
+    if (missing) focusBox(missing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nudge]);
   return (
     <View style={{ paddingHorizontal: space.gutter, gap: space.close }} testID="agreement-block">
       <Text variant="lede">{w.lead}</Text>
@@ -67,10 +84,10 @@ export function AgreementBlock({
       <Text variant="subsection" accessibilityRole="header">
         {w.keyPointsHeading}
       </Text>
-      <View accessibilityRole="list" style={{ gap: space.tight }}>
-        {w.keyPoints.map((p) => (
-          <Text key={p} variant="note" accessibilityLabel={p}>
-            {`•  ${p}`}
+      <View accessibilityRole="list" style={{ gap: space.tight }} testID="agreement-key-points">
+        {visibleKeyPoints(w).map((p, i) => (
+          <Text key={p.id ?? `${i}:${p.text}`} variant="note" accessibilityLabel={p.text}>
+            {`•  ${p.text}`}
           </Text>
         ))}
       </View>

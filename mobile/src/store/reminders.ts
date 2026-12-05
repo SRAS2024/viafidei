@@ -7,7 +7,13 @@ import { HOURS, type HourKey, type ReadingDay, type Reminder } from "@/reminders
 /** The reminders on this phone (never synced: they belong to this phone's clock). */
 export type RemindersState = {
   items: Reminder[];
-  readings: { enabled: boolean; days: ReadingDay[]; church: string | null };
+  readings: {
+    enabled: boolean;
+    days: ReadingDay[];
+    church: string | null;
+    /** The last download said this Church has no readings yet (nothing is scheduled). */
+    unavailable: boolean;
+  };
   /** The time zone the schedule was last made in (a change reschedules). */
   scheduledTz: string | null;
   save: (r: Reminder) => void;
@@ -80,6 +86,7 @@ function cleanReadings(persisted: unknown): RemindersState["readings"] {
     enabled: r.enabled === true,
     days,
     church: typeof r.church === "string" ? r.church : null,
+    unavailable: r.unavailable === true,
   };
 }
 
@@ -87,7 +94,7 @@ export const useReminders = create<RemindersState>()(
   persist(
     (set, get) => ({
       items: hourReminders(),
-      readings: { enabled: false, days: [], church: null },
+      readings: { enabled: false, days: [], church: null, unavailable: false },
       scheduledTz: null,
       save: (r) => {
         const rest = get().items.filter((x) => x.id !== r.id);

@@ -25,5 +25,15 @@ export { PrayerView, initialVariant, spokenLine } from "./PrayerView";
 export { ReadingsView } from "./ReadingsView";
 export { DatePicker } from "./DatePicker";
 export { Checkbox } from "./Checkbox";
+export { BirthMonthYear, birthDecades, monthNames } from "./BirthMonthYear";
 export { PrayAlongPlayer } from "./PrayAlongPlayer";
 export { TimeStepper, formatTime } from "./TimeStepper";
+export {
+  LicenceLine,
+  PageNumbers,
+  SourceEntry,
+  editionLine,
+  hostOf,
+  pageList,
+  shortUrl,
+} from "./Sources";

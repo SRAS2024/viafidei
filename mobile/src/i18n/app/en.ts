@@ -132,7 +132,6 @@ export const en = {
   "profile.downloads": "Downloads for offline",
   "profile.support": "Support",
   "profile.agreement": "The Via Fidei Agreement",
-  "profile.sources": "Sources",
   "profile.shareApp": "Share Via Fidei",
   "profile.shareAppDetail": "A link that opens the App Store or Google Play",
   "profile.shareAppTitle": "Download Via Fidei",
@@ -184,9 +183,9 @@ export const en = {
   "account.forgot.websiteNote":
     "The link in the email opens the Via Fidei website, where you choose a new password.",
   "account.age.legend": "Month and year of birth",
-  "account.age.month": "Month (1 to 12)",
+  "account.age.month": "Month",
   "account.age.year": "Year",
-  "account.age.invalid": "Please type the month (1 to 12) and the year you were born.",
+  "account.age.invalid": "Please choose the month and the year you were born.",
   "account.age.under13":
     "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
   "account.age.guardian":
@@ -294,6 +293,18 @@ export const en = {
     "Reminders may arrive a few minutes late on this phone. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
   "reminders.exact.allow": "Allow exact times",
   "reminders.exact.on": "Reminders will arrive at the exact time.",
+  "account.age.monthOfBirth": "Month of birth",
+  "account.age.yearOfBirth": "Year of birth",
+  "account.age.notChosen": "Not chosen",
+  "account.age.pickHint": "Opens a list to choose from.",
+  "account.age.decade": "{from} to {to}",
+  "account.age.guardianNeeded":
+    "People under 18 need a parent's or guardian's agreement. Please check that box to continue.",
+  "agreement.websiteOnly": "Applies only to gifts made on the website",
+  "sources.forLede": "The sources this page draws on, with the pages read and each licence.",
+  "sources.none": "No sources are listed for this page yet.",
+  "sources.openLicence": "Open the licence",
+  "reminders.readings.unavailable": "The daily readings are not available for this Church yet.",
 } as const;
 
 export type AppKey = keyof typeof en;

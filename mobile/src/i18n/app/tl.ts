@@ -134,7 +134,6 @@ export const tl: AppDict = {
   "profile.downloads": "Mga download para sa offline",
   "profile.support": "Suporta",
   "profile.agreement": "Ang Kasunduan ng Via Fidei",
-  "profile.sources": "Mga Sanggunian",
   "profile.shareApp": "Ibahagi ang Via Fidei",
   "profile.shareAppDetail": "Isang link na nagbubukas ng App Store o Google Play",
   "profile.shareAppTitle": "I-download ang Via Fidei",
@@ -189,9 +188,9 @@ export const tl: AppDict = {
   "account.forgot.websiteNote":
     "Bubuksan ng link sa email ang website ng Via Fidei, kung saan ka pipili ng bagong password.",
   "account.age.legend": "Buwan at taon ng kapanganakan",
-  "account.age.month": "Buwan (1 hanggang 12)",
+  "account.age.month": "Buwan",
   "account.age.year": "Taon",
-  "account.age.invalid": "Pakisulat ang buwan (1 hanggang 12) at taon ng iyong kapanganakan.",
+  "account.age.invalid": "Pakipili ang buwan at taon ng iyong kapanganakan.",
   "account.age.under13":
     "Ang mga account sa Via Fidei ay para sa edad 13 pataas. Magagamit mo pa rin ang Via Fidei nang walang account.",
   "account.age.guardian":
@@ -300,4 +299,18 @@ export const tl: AppDict = {
     "Maaaring dumating nang ilang minutong huli ang mga paalala sa teleponong ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
   "reminders.exact.allow": "Payagan ang eksaktong oras",
   "reminders.exact.on": "Darating ang mga paalala sa eksaktong oras.",
+  "account.age.monthOfBirth": "Buwan ng kapanganakan",
+  "account.age.yearOfBirth": "Taon ng kapanganakan",
+  "account.age.notChosen": "Hindi pa napipili",
+  "account.age.pickHint": "Nagbubukas ng listahang mapagpipilian.",
+  "account.age.decade": "{from} hanggang {to}",
+  "account.age.guardianNeeded":
+    "Kailangan ng pahintulot ng magulang o tagapag-alaga ang mga wala pang 18 taong gulang. Lagyan ng tsek ang kahong iyon para magpatuloy.",
+  "agreement.websiteOnly": "Para lamang sa mga handog na ibinigay sa website",
+  "sources.forLede":
+    "Ang mga pinagkunang ginamit ng pahinang ito, kasama ang mga pahinang binasa at ang lisensiya ng bawat isa.",
+  "sources.none": "Wala pang nakalistang pinagkunan para sa pahinang ito.",
+  "sources.openLicence": "Buksan ang lisensiya",
+  "reminders.readings.unavailable":
+    "Hindi pa available ang mga pagbasa sa araw-araw para sa Simbahang ito.",
 };

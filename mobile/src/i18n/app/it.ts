@@ -134,7 +134,6 @@ export const it: AppDict = {
   "profile.downloads": "Download offline",
   "profile.support": "Assistenza",
   "profile.agreement": "L’Accordo di Via Fidei",
-  "profile.sources": "Fonti",
   "profile.shareApp": "Condividi Via Fidei",
   "profile.shareAppDetail": "Un link che apre l’App Store o Google Play",
   "profile.shareAppTitle": "Scarica Via Fidei",
@@ -189,9 +188,9 @@ export const it: AppDict = {
   "account.forgot.websiteNote":
     "Il link nell'email apre il sito di Via Fidei, dove scegli una nuova password.",
   "account.age.legend": "Mese e anno di nascita",
-  "account.age.month": "Mese (da 1 a 12)",
+  "account.age.month": "Mese",
   "account.age.year": "Anno",
-  "account.age.invalid": "Scrivi il mese (da 1 a 12) e l'anno in cui sei nato.",
+  "account.age.invalid": "Scegli il mese e l'anno in cui sei nato.",
   "account.age.under13":
     "Gli account Via Fidei sono per persone dai 13 anni in su. Puoi usare Via Fidei anche senza account.",
   "account.age.guardian": "Un mio genitore o tutore ha letto questo Accordo e lo accetta con me.",
@@ -297,4 +296,18 @@ export const it: AppDict = {
     "Su questo telefono i promemoria potrebbero arrivare con qualche minuto di ritardo. Per riceverli all'ora esatta, consenti Sveglie e promemoria per Via Fidei.",
   "reminders.exact.allow": "Consenti orari esatti",
   "reminders.exact.on": "I promemoria arriveranno all'ora esatta.",
+  "account.age.monthOfBirth": "Mese di nascita",
+  "account.age.yearOfBirth": "Anno di nascita",
+  "account.age.notChosen": "Non scelto",
+  "account.age.pickHint": "Apre un elenco da cui scegliere.",
+  "account.age.decade": "dal {from} al {to}",
+  "account.age.guardianNeeded":
+    "Chi ha meno di 18 anni ha bisogno del consenso di un genitore o tutore. Seleziona quella casella per continuare.",
+  "agreement.websiteOnly": "Si applica solo alle offerte fatte sul sito web",
+  "sources.forLede":
+    "Le fonti su cui si basa questa pagina, con le pagine consultate e la licenza di ciascuna.",
+  "sources.none": "Non sono ancora indicate fonti per questa pagina.",
+  "sources.openLicence": "Apri la licenza",
+  "reminders.readings.unavailable":
+    "Le letture del giorno non sono ancora disponibili per questa Chiesa.",
 };

@@ -329,7 +329,87 @@ const page = (n: number, total: number, size = 30) => ({
   total,
   count: Math.ceil(total / size),
 });
+const source = (key: string, title: string, extra: Record<string, unknown> = {}) => ({
+  key,
+  title,
+  titleLang: null,
+  author: null,
+  edition: null,
+  publisher: null,
+  year: null,
+  url: `https://${key}.example.org/`,
+  licence: {
+    key: "copyright-linked",
+    label: "Copyright of its publisher; linked, not reproduced",
+    url: null,
+  },
+  credit: null,
+  note: null,
+  ...extra,
+});
+
 const FIXTURES: Record<string, (q: Q) => unknown> = {
+  "/sources": (q) =>
+    Number(q.page ?? 1) === 2
+      ? {
+          letter: null,
+          page: 2,
+          pages: 2,
+          total: 3,
+          letters: [],
+          items: [source("vatican-va", "The Holy See")],
+        }
+      : {
+          letter: null,
+          page: 1,
+          pages: 2,
+          total: 3,
+          letters: [{ letter: "A", count: 1 }],
+          items: [
+            source("aleteia", "Aleteia"),
+            source("catechism", "Catechism of the Catholic Church", {
+              edition: "Second edition",
+              publisher: "Libreria Editrice Vaticana",
+              year: "1997",
+              licence: {
+                key: "public-domain",
+                label: "Public domain",
+                url: "https://creativecommons.org/publicdomain/mark/1.0/",
+              },
+            }),
+          ],
+        },
+  "/items/by-id/cmphailmary0001/sources": () => ({
+    id: "cmphailmary0001",
+    uses: [
+      {
+        role: "facts",
+        roleLabel: "Facts and references.",
+        source: source("catechism", "Catechism of the Catholic Church", {
+          edition: "Second edition",
+        }),
+        pages: ["https://www.vatican.va/archive/ENG0015/__P9.HTM"],
+        article: null,
+      },
+      {
+        role: "adapted",
+        roleLabel: "Text adapted.",
+        source: source("wikipedia", "Wikipedia", {
+          licence: {
+            key: "cc-by-sa-4",
+            label: "CC BY-SA 4.0",
+            url: "https://creativecommons.org/licenses/by-sa/4.0/",
+          },
+        }),
+        pages: ["https://en.wikipedia.org/wiki/Hail_Mary"],
+        article: {
+          title: "Hail Mary",
+          url: "https://en.wikipedia.org/wiki/Hail_Mary",
+          historyUrl: "https://en.wikipedia.org/w/index.php?title=Hail_Mary&action=history",
+        },
+      },
+    ],
+  }),
   "/today": (q) =>
     q.church && q.church !== "roman"
       ? {
@@ -407,7 +487,7 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
     page: page(1, 1, 60),
   }),
   "/items/prayer/hail-mary": () => ({
-    id: "p1",
+    id: "cmphailmary0001",
     type: "prayer",
     slug: "hail-mary",
     title: "Hail Mary",
@@ -926,9 +1006,11 @@ describe("Profile", () => {
     expect(screen.getByTestId("reminders-row")).toBeTruthy();
     expect(screen.getByTestId("downloads-row")).toBeTruthy();
     expect(screen.getByTestId("support-row")).toBeTruthy();
-    for (const id of ["soon-agreement", "soon-sources"]) {
-      expect(screen.getByTestId(id).props.accessibilityLabel).toMatch(/Coming in a later update$/);
-    }
+    expect(screen.getByTestId("soon-agreement").props.accessibilityLabel).toMatch(
+      /Coming in a later update$/,
+    );
+    // Sources: a real row now, the last one on the screen.
+    expect(screen.getByRole("link", { name: "Sources" })).toBeTruthy();
     expect(screen.queryByText(/Give|Donat/)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: /^Share Via Fidei/ }));
     expect(spy).toHaveBeenCalledWith(
@@ -1021,5 +1103,49 @@ describe("Reminders and the Hours", () => {
     await fireEvent.press(screen.getByRole("radio", { name: "Weekly" }));
     expect(screen.getByRole("radio", { name: "Sunday" })).toBeTruthy();
     expect(screen.getByTestId("time-hour").props.accessibilityRole).toBe("adjustable");
+  });
+});
+
+describe("Sources", () => {
+  it("one alphabetical list, each source readable in one stop, page numbers at the bottom", async () => {
+    await renderRouter(APP, { initialUrl: "/sources" });
+    expect(await screen.findByRole("header", { name: "Sources" })).toBeTruthy();
+    const cat = await screen.findByRole("link", {
+      name: /^Catechism of the Catholic Church\. Second edition, Libreria Editrice Vaticana, 1997\. catechism\.example\.org$/,
+    });
+    expect(cat.props.accessibilityHint).toBe("Opens in your browser.");
+    // The licence is its own stop, a link where the licence has a page.
+    expect(screen.getByRole("link", { name: "Licence: Public domain" })).toBeTruthy();
+    expect(
+      screen.getByText("Licence: Copyright of its publisher; linked, not reproduced"),
+    ).toBeTruthy();
+    // No letter index, no "Page x of y": only the numbers, the shown one selected.
+    expect(screen.queryByText(/Page 1 of/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "A" })).toBeNull();
+    const one = screen.getByRole("button", { name: "Page 1" });
+    expect(one.props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Page 2" })));
+    expect(await screen.findByRole("link", { name: /^The Holy See/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Page 2" }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(calls.filter((c) => c.path === "/sources").map((c) => c.query.page)).toEqual([1, 2]);
+  });
+
+  it("each page ends with a small Sources link that names the page; it opens that page's sources", async () => {
+    await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
+    const link = await screen.findByRole("link", { name: "Sources for Hail Mary" });
+    expect(link).toHaveTextContent("Sources");
+    await act(async () => fireEvent.press(link));
+    expect(await screen.findByRole("header", { name: "Sources for Hail Mary" })).toBeTruthy();
+    // Each source under its own heading, with what it was used for and the pages read.
+    expect(screen.getByRole("header", { name: "Catechism of the Catholic Church" })).toBeTruthy();
+    expect(screen.getByText("Facts and references.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "vatican.va/archive/ENG0015/__P9.HTM" })).toBeTruthy();
+    // A Wikipedia text: its article and its history are one tap away (CC BY-SA 4.0).
+    expect(screen.getByRole("link", { name: "Article: Hail Mary" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Article history and authors" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Licence: CC BY-SA 4.0" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All sources" })).toBeTruthy();
   });
 });

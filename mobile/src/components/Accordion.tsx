@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
+import { spoken } from "@/a11y";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -10,26 +11,40 @@ import { Text } from "./Text";
 /**
  * Disclosure (the website's <details>): a button that says "expanded" / "collapsed" and
  * shows its content in place. No animation (nothing to reduce under Reduce Motion).
+ *
+ * `role="header"` makes the row itself a heading as well (the rotor's Headings and
+ * TalkBack's heading navigation find it, and a double tap still opens it), like a
+ * <summary> holding a heading. `note` is a short line under the title, read with it.
  */
 export function Accordion({
   title,
+  note,
   children,
   initiallyOpen = false,
+  role = "button",
+  titleVariant = "subsection",
+  lang,
   testID,
 }: {
   title: string;
+  note?: string | null;
   children: ReactNode;
   initiallyOpen?: boolean;
+  role?: "button" | "header";
+  titleVariant?: "subsection" | "section";
+  lang?: string;
   testID?: string;
 }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(initiallyOpen);
+  const big = titleVariant === "section";
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.rule }}>
       <Focusable
         testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityRole={role}
+        accessibilityLabel={note ? spoken(`${title}. ${note}`) : title}
+        accessibilityLanguage={lang}
         aria-expanded={open}
         onPress={() => setOpen((o) => !o)}
         style={({ pressed }) => ({
@@ -41,12 +56,20 @@ export function Accordion({
           backgroundColor: pressed ? colors.surfacePressed : "transparent",
         })}
       >
-        <Text
-          variant="subsection"
-          style={{ flex: 1, fontSize: 21, lineHeight: 27, paddingVertical: space.tight }}
-        >
-          {title}
-        </Text>
+        <View style={{ flex: 1, paddingVertical: space.tight }}>
+          <Text
+            variant={titleVariant}
+            lang={lang}
+            style={big ? undefined : { fontSize: 21, lineHeight: 27 }}
+          >
+            {title}
+          </Text>
+          {note ? (
+            <Text variant="meta" tone="soft" lang={lang}>
+              {note}
+            </Text>
+          ) : null}
+        </View>
         <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
           <Icon name="chevronDown" size={20} color={colors.inkFaint} />
         </View>

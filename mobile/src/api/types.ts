@@ -384,3 +384,38 @@ export type ApiErrorCode =
   | "server_error"
   | "unavailable"
   | "offline";
+
+/** §4.12: one source as the Sources list and an item's sources show it. */
+export type ApiSource = {
+  key: string;
+  title: string;
+  titleLang: string | null;
+  author: string | null;
+  edition: string | null;
+  publisher: string | null;
+  year: string | null;
+  url: string;
+  licence: { key: string; label: string; url: string | null };
+  credit: string | null;
+  note: string | null;
+};
+
+/** §4.12 `GET /sources?page=`: one alphabetical list, 50 to a page (`letter` is not used). */
+export type SourcesPage = {
+  page: number;
+  pages: number;
+  total: number;
+  items: ApiSource[];
+};
+
+/** §4.12 `GET /items/by-id/{id}/sources`: what one page draws on. */
+export type ItemSources = {
+  id: string;
+  uses: {
+    role: string;
+    roleLabel: string;
+    source: ApiSource;
+    pages: string[];
+    article: { title: string; url: string; historyUrl: string } | null;
+  }[];
+};

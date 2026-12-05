@@ -13,6 +13,12 @@ describe("incoming links", () => {
     ["/guides/how-to-pray-the-rosary", "/guides/how-to-pray-the-rosary"],
     ["https://etviafidei.com/saints/today", "/"],
     ["https://etviafidei.com/liturgical-calendar", "/calendar"],
+    ["https://etviafidei.com/sources?letter=R", "/sources"],
+    [
+      "https://etviafidei.com/sources/for/cmpjatl600013128lpc9shxip",
+      "/sources/for/cmpjatl600013128lpc9shxip",
+    ],
+    ["https://etviafidei.com/sources/for/x", "/"],
     ["https://etviafidei.com/", "/"],
   ])("%s → %s", (input, route) => {
     expect(routeForIncoming(input)).toBe(route);

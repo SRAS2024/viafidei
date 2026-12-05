@@ -3,7 +3,7 @@
  * these keep the Keychain, the account store and the sync in step.
  */
 import { getAccountApi, getSession, setOnSignedOut } from "@/api";
-import type { AgreementConsent, AgreementDoc } from "@/api/account";
+import type { AgreementConsent, AgreementDoc, BirthAnswer } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
@@ -66,6 +66,8 @@ export async function signUp(input: {
   lastName: string;
   registrationToken: string;
   agreement: AgreementConsent | null;
+  /** Sent with the request only; nothing about the age is kept on the phone. */
+  birth: BirthAnswer;
 }): Promise<void> {
   const api = getAccountApi();
   const res = await api.register({ ...input, email: input.email.trim(), language: locale() });
@@ -74,6 +76,10 @@ export async function signUp(input: {
   startAccountSync();
 }
 
+/**
+ * Records the acceptance, then resumes what the hold kept waiting: the favorites saved and
+ * the settings changed meanwhile are sent now (src/sync/account.ts).
+ */
 export async function acceptAgreement(doc: AgreementDoc): Promise<void> {
   await getAccountApi().acceptAgreement(consentFor(doc));
   useAccount.getState().setAgreementRequired(false);

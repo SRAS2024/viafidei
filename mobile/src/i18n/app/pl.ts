@@ -134,7 +134,6 @@ export const pl: AppDict = {
   "profile.downloads": "Pobrane do trybu offline",
   "profile.support": "Pomoc",
   "profile.agreement": "Umowa Via Fidei",
-  "profile.sources": "Źródła",
   "profile.shareApp": "Udostępnij Via Fidei",
   "profile.shareAppDetail": "Link, który otwiera App Store lub Google Play",
   "profile.shareAppTitle": "Pobierz Via Fidei",
@@ -188,9 +187,9 @@ export const pl: AppDict = {
   "account.forgot.websiteNote":
     "Link w e-mailu otwiera stronę Via Fidei, gdzie wybierzesz nowe hasło.",
   "account.age.legend": "Miesiąc i rok urodzenia",
-  "account.age.month": "Miesiąc (1–12)",
+  "account.age.month": "Miesiąc",
   "account.age.year": "Rok",
-  "account.age.invalid": "Wpisz miesiąc (1–12) i rok urodzenia.",
+  "account.age.invalid": "Wybierz miesiąc i rok urodzenia.",
   "account.age.under13":
     "Konta Via Fidei są dla osób od 13 lat. Możesz korzystać z Via Fidei bez konta.",
   "account.age.guardian": "Mój rodzic lub opiekun przeczytał tę Umowę i akceptuje ją razem ze mną.",
@@ -298,4 +297,18 @@ export const pl: AppDict = {
     "Na tym telefonie przypomnienia mogą przychodzić z kilkuminutowym opóźnieniem. Aby przychodziły dokładnie o czasie, zezwól aplikacji Via Fidei na Alarmy i przypomnienia.",
   "reminders.exact.allow": "Zezwól na dokładny czas",
   "reminders.exact.on": "Przypomnienia będą przychodzić dokładnie o czasie.",
+  "account.age.monthOfBirth": "Miesiąc urodzenia",
+  "account.age.yearOfBirth": "Rok urodzenia",
+  "account.age.notChosen": "Nie wybrano",
+  "account.age.pickHint": "Otwiera listę do wyboru.",
+  "account.age.decade": "od {from} do {to}",
+  "account.age.guardianNeeded":
+    "Osoby poniżej 18 lat potrzebują zgody rodzica lub opiekuna. Zaznacz to pole, aby kontynuować.",
+  "agreement.websiteOnly": "Dotyczy tylko darowizn przekazanych na stronie internetowej",
+  "sources.forLede":
+    "Źródła, na których opiera się ta strona, wraz z przeczytanymi stronami i licencją każdego z nich.",
+  "sources.none": "Dla tej strony nie podano jeszcze źródeł.",
+  "sources.openLicence": "Otwórz licencję",
+  "reminders.readings.unavailable":
+    "Czytania na dany dzień nie są jeszcze dostępne dla tego Kościoła.",
 };

@@ -294,6 +294,40 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
   );
 }
 
+/**
+ * The one small link at the very end of a page to the sources it draws on, as on the
+ * website: it says "Sources", and a screen reader hears "Sources for <title>, link", so it
+ * makes sense out of context (the rotor's Links).
+ */
+export function SourcesLink({ id, title }: { id: string; title: string }) {
+  const t = useT();
+  const router = useRouter();
+  const { colors } = useTheme();
+  if (!/^[a-z0-9]{8,64}$/i.test(id)) return null;
+  const name = title.trim().slice(0, TITLE_MAX);
+  return (
+    <Focusable
+      testID="sources-link"
+      accessibilityRole="link"
+      accessibilityLabel={t("site:sources.linkLabel", { title: name })}
+      onPress={() =>
+        router.push(
+          `/sources/for/${encodeURIComponent(id)}${name ? `?title=${encodeURIComponent(name)}` : ""}`,
+        )
+      }
+      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+    >
+      <Text
+        variant="meta"
+        tone="link"
+        style={{ textDecorationLine: "underline", color: colors.link }}
+      >
+        {t("site:sources.link")}
+      </Text>
+    </Focusable>
+  );
+}
+
 const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
 
 /**
@@ -448,6 +482,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                 </Text>
               </Focusable>
             ) : null}
+            <SourcesLink id={d.id} title={d.title} />
           </View>
         </MentionProvider>
       ) : null}

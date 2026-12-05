@@ -80,7 +80,7 @@ export default function AgreementScreen() {
           <Notice tone="offline" text={t("offline.nothingSaved")} />
         </View>
       ) : null}
-      <View style={{ padding: space.gutter }}>
+      <View style={{ padding: space.gutter, gap: space.tight }}>
         <Button
           variant="quiet"
           label={t("account.agreementNotNow")}
@@ -91,6 +91,14 @@ export default function AgreementScreen() {
               announceAfterClosing(t("account.agreementHeldSignedOut"));
             });
           }}
+        />
+        {/* Deleting the account never waits for the Agreement (Apple and Google ask that it
+            is always within reach). */}
+        <Button
+          variant="quiet"
+          label={t("site:agreement.deleteInstead")}
+          testID="agreement-delete-instead"
+          onPress={() => router.push("/account/delete")}
         />
       </View>
     </Screen>

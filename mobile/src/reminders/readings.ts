@@ -3,58 +3,164 @@
  * the saved Church's readings is downloaded at a time (small, and only then), so Today
  * opens offline on those days and each 8:00 a.m. notice can name the day. Never Saved.
  *
- * `GET /api/v1/readings/week` (agreement lane) is used when the server has it; until then
- * each day is asked of `/today` with the same query the Today screen sends.
+ * `GET /api/v1/readings/week` (docs/api-v1.md §4.14) answers
+ * `{ start, end, calendar, days: [{ date, day, readings }], complete }`. A Church whose
+ * calendar is not available answers `calendar.available: false` with `days: null`, or
+ * (the calendars lane) seven dated days with `day: null, readings: null`: then the
+ * reminder says the readings are not available for this Church, and never falls back to
+ * Roman readings. When the endpoint cannot be used (an older server, a shape it does not
+ * know, no connection) each day is asked of `/today` with the query the Today screen sends.
  */
 import { getApiClient } from "@/api";
-import type { Today } from "@/api/types";
+import type { CalendarInfo, LiturgicalDay, Readings, Today } from "@/api/types";
 import { deviceTimeZone } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { civil, readingsNeedRefresh, weekFrom, type ReadingDay } from "./model";
 
-type WeekAnswer = { days?: Today[] };
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function refreshReadingsWeek(force = false): Promise<boolean> {
+type WeekDay = { date?: unknown; day?: unknown; readings?: unknown; calendar?: unknown };
+type WeekAnswer = { calendar?: unknown; days?: unknown; start?: unknown };
+
+export type WeekParse =
+  /** The Church's week: each date with its day (null when that day could not be loaded). */
+  | { kind: "days"; days: { date: string; today: Today | null }[] }
+  /** The server says this Church's readings are not available (yet). */
+  | { kind: "unavailable" }
+  /** Not an answer this app can read: ask day by day instead. */
+  | { kind: "unknown" };
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Pure and tested: what a `/readings/week` answer says for `church`. Reads the live shape
+ * (`calendar` once, `days: [{ date, day, readings }]`), the calendars lane's (unavailable
+ * days as `day: null, readings: null`) and an earlier draft (`days` as whole /today answers).
+ */
+export function parseWeek(answer: unknown, church: string): WeekParse {
+  if (!isObject(answer)) return { kind: "unknown" };
+  const a = answer as WeekAnswer;
+  const calendar = isObject(a.calendar) ? (a.calendar as unknown as CalendarInfo) : null;
+  if (calendar) {
+    if (typeof calendar.church === "string" && calendar.church !== church) {
+      return { kind: "unknown" };
+    }
+    if (calendar.available === false) return { kind: "unavailable" };
+  }
+  if (!Array.isArray(a.days)) {
+    return calendar && a.days === null ? { kind: "unavailable" } : { kind: "unknown" };
+  }
+  const list = a.days as WeekDay[];
+  if (!list.every((d) => isObject(d) && typeof d.date === "string" && DATE.test(d.date))) {
+    return { kind: "unknown" };
+  }
+  // An earlier draft: each day a whole /today answer with its own calendar.
+  if (!calendar) {
+    if (!list.every((d) => isObject(d.calendar))) return { kind: "unknown" };
+    const own = list as unknown as Today[];
+    if (own.some((d) => d.calendar.church !== church)) return { kind: "unknown" };
+    if (own.every((d) => d.calendar.available === false)) return { kind: "unavailable" };
+    return { kind: "days", days: own.map((d) => ({ date: d.date, today: d })) };
+  }
+  // The Church's days are not verified: dated entries with nothing in them.
+  if (list.length > 0 && list.every((d) => d.day == null && d.readings == null)) {
+    return { kind: "unavailable" };
+  }
+  return {
+    kind: "days",
+    days: list.map((d) => ({
+      date: d.date as string,
+      today:
+        d.day == null && d.readings == null
+          ? null
+          : {
+              date: d.date as string,
+              calendar,
+              day: isObject(d.day) ? (d.day as unknown as LiturgicalDay) : null,
+              readings: isObject(d.readings) ? (d.readings as unknown as Readings) : null,
+            },
+    })),
+  };
+}
+
+/**
+ * What one week download did: `saved` (days kept for the reminder), `unavailable` (this
+ * Church has no readings yet), `failed` (nothing could be fetched), `skipped` (nothing to do).
+ */
+export type ReadingsRefresh = "saved" | "unavailable" | "failed" | "skipped";
+
+export async function refreshReadingsWeek(force = false): Promise<ReadingsRefresh> {
   const st = useReminders.getState();
-  if (!st.readings.enabled) return false;
+  if (!st.readings.enabled) return "skipped";
   const church = useSettings.getState().church;
   const tz = deviceTimeZone();
   const today = civil(new Date(), tz);
   if (!force && st.readings.church === church && !readingsNeedRefresh(st.readings.days, today)) {
-    return false;
+    return "skipped";
   }
   const client = getApiClient();
   const dates = weekFrom(today);
-  const days: ReadingDay[] = [];
-  let week: Today[] | null = null;
+  let week: WeekParse = { kind: "unknown" };
   try {
-    const r = await client.get<WeekAnswer>("/readings/week", {
+    const r = await client.get<unknown>("/readings/week", {
       query: { start: today, tz, church },
     });
-    const list = r.data?.days;
-    if (Array.isArray(list) && list.every((d) => d && typeof d.date === "string" && d.calendar)) {
-      week = list;
-    }
+    week = parseWeek(r.data, church);
   } catch {
-    week = null; // not on this server yet (404), or offline: ask day by day
+    week = { kind: "unknown" }; // offline, or not on this server: ask day by day
   }
+  if (!useReminders.getState().readings.enabled) return "skipped";
+  if (week.kind === "unavailable") {
+    useReminders.getState().setReadings({ days: [], church, unavailable: true });
+    return "unavailable";
+  }
+  const days: ReadingDay[] = [];
+  let unavailable = 0;
   for (const date of dates) {
-    let day: Today | null = week?.find((d) => d.date === date) ?? null;
+    const fromWeek = week.kind === "days" ? week.days.find((d) => d.date === date) : undefined;
+    let day: Today | null = fromWeek?.today ?? null;
     if (day) {
-      await client.store("/today", { query: { date, tz, church } }, day);
+      await keepForToday(date, tz, church, day);
     } else {
+      // Not in the week, or that one day could not be loaded there: ask for the day.
       try {
         day = (await client.get<Today>("/today", { query: { date, tz, church } })).data;
       } catch {
         day = null;
       }
     }
-    if (day && day.calendar?.church === church) {
+    if (day?.calendar?.available === false) unavailable++;
+    if (day && day.calendar?.church === church && day.calendar.available !== false) {
       days.push({ date, celebration: day.day?.celebration ?? null });
     }
   }
-  if (!useReminders.getState().readings.enabled) return false;
-  if (days.length) useReminders.getState().setReadings({ days, church });
-  return days.length > 0;
+  if (!useReminders.getState().readings.enabled) return "skipped";
+  if (!days.length && unavailable > 0) {
+    useReminders.getState().setReadings({ days: [], church, unavailable: true });
+    return "unavailable";
+  }
+  if (days.length) {
+    useReminders.getState().setReadings({ days, church, unavailable: false });
+    return "saved";
+  }
+  return "failed";
+}
+
+/**
+ * Keeps a week's day as Today's offline copy for that date. A copy already saved from
+ * /today keeps its saints and prayer of the day (the week carries only the day and its
+ * readings), so the week never makes Today's own copy poorer.
+ */
+async function keepForToday(date: string, tz: string, church: string, day: Today): Promise<void> {
+  const client = getApiClient();
+  const opts = { query: { date, tz, church } };
+  const saved = await client.cached<Today>("/today", opts).catch(() => null);
+  const same = saved && saved.date === date && saved.calendar?.church === church;
+  await client.store("/today", opts, {
+    ...day,
+    ...(same && saved.saints ? { saints: saved.saints } : {}),
+    ...(same && saved.prayerOfTheDay !== undefined ? { prayerOfTheDay: saved.prayerOfTheDay } : {}),
+  });
 }

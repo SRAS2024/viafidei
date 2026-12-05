@@ -1,11 +1,18 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
-import { AccountApi, accountErrorKey, type AgreementDoc } from "@/api/account";
+import {
+  AccountApi,
+  accountErrorKey,
+  visibleKeyPoints,
+  websiteOnlyPart,
+  type AgreementDoc,
+  type AgreementPart,
+} from "@/api/account";
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
-import { agreementBlocks } from "../app/account/agreement-text";
+import { agreementBlocks, agreementParts } from "../app/account/agreement-text";
 import { ageFrom, strongPassword } from "../app/account/sign-up";
 import { AgreementBlock } from "@/screens/AgreementBlock";
 import { mergeFavorites, settingsFromServer } from "@/sync/account";
@@ -100,9 +107,13 @@ describe("the Agreement step hides until the live API serves it", () => {
       language: "en",
       registrationToken: "t",
       agreement: null,
+      birth: { month: 5, year: 1990, parentConsent: false },
     });
     const reg = sent.find((s) => s.url.endsWith("/auth/register"))!;
     expect(reg.body).not.toHaveProperty("agreement");
+    // The shared age contract: month and year sent, no consent field for an adult.
+    expect(reg.body).toMatchObject({ birthMonth: 5, birthYear: 1990 });
+    expect(reg.body).not.toHaveProperty("parentConsent");
     expect(reg.body!.device).toEqual({
       name: "Emma's iPhone",
       platform: "ios",
@@ -128,8 +139,10 @@ describe("the Agreement step hides until the live API serves it", () => {
         shownLocale: "en",
         consents: { agreement: true, faith: true },
       },
+      birth: { month: 11, year: 2010, parentConsent: true },
     });
     const reg = sent.find((s) => s.url.endsWith("/auth/register"))!;
+    expect(reg.body).toMatchObject({ birthMonth: 11, birthYear: 2010, parentConsent: true });
     expect(reg.body!.agreement).toEqual({
       version: DOC.version,
       sha256: DOC.sha256,
@@ -180,6 +193,15 @@ describe("account errors in the member's words", () => {
       "site:account.delete.wrongPassword",
     ],
     [new ApiError("offline", 0), "account.offline"],
+    [
+      new ApiError("invalid_request", 400, { reason: "birth_date_required" }),
+      "account.age.invalid",
+    ],
+    [new ApiError("invalid_request", 400, { reason: "age_too_young" }), "account.age.under13"],
+    [
+      new ApiError("invalid_request", 400, { reason: "parent_consent_required" }),
+      "account.age.guardianNeeded",
+    ],
     [new Error("x"), "site:auth.error.generic"],
   ])("%s", (e, key) => expect(accountErrorKey(e)).toBe(key));
 });
@@ -250,6 +272,13 @@ describe("sign-up checks", () => {
     expect(ageFrom("10", "2013", now)).toBe(13);
     expect(ageFrom("13", "2000", now)).toBeNull();
     expect(ageFrom("5", "2030", now)).toBeNull();
+    // The shared contract: currentYear - birthYear - (birthMonth >= currentMonth ? 1 : 0).
+    expect(ageFrom(11, 2008, now)).toBe(17);
+    expect(ageFrom(10, 2008, now)).toBe(18);
+    expect(ageFrom(12, 2026, now)).toBeNull();
+    expect(ageFrom(1, 2026, now)).toBe(0);
+    expect(ageFrom(null, 1990, now)).toBeNull();
+    expect(ageFrom(5, 1899, now)).toBeNull();
   });
   it("the website's password rule", () => {
     expect(strongPassword("short")).toBe(false);
@@ -309,5 +338,139 @@ describe("the clickwrap", () => {
     expect(onSubmit).toHaveBeenCalled();
     await act(() => new Promise((r) => setTimeout(r, 400))); // the focus move runs
     said.mockRestore();
+  });
+});
+
+describe("the apps' Agreement never mentions giving", () => {
+  it("drops the key point whose id names giving, never by its words or place", () => {
+    expect(
+      visibleKeyPoints({
+        keyPoints: [
+          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
+          { id: "gifts", text: "Gifts go to Averentium LLC." },
+          { id: "notSold", text: "Your information is not sold." },
+        ],
+      }).map((p) => p.text),
+    ).toEqual(["Disputes are settled by individual arbitration.", "Your information is not sold."]);
+    expect(
+      visibleKeyPoints({
+        keyPoints: ["One.", "About gifts.", "Three."],
+        keyPointIds: ["arbitration", "giving", "notSold"],
+      }).map((p) => p.text),
+    ).toEqual(["One.", "Three."]);
+    // Plain sentences without ids are shown as the server sent them (it already filtered).
+    expect(visibleKeyPoints({ keyPoints: ["A.", "B."] }).map((p) => p.text)).toEqual(["A.", "B."]);
+    expect(visibleKeyPoints({ keyPoints: ["", { text: null }] as never })).toEqual([]);
+  });
+
+  it("the clickwrap lists only the points that are shown", async () => {
+    const doc = {
+      ...DOC,
+      screen: {
+        ...DOC.screen,
+        keyPoints: [
+          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
+          { id: "giving", text: "Gifts go to Averentium LLC." },
+        ],
+      },
+    };
+    await render(
+      <AgreementBlock
+        doc={doc}
+        checks={{ agreement: false, faith: false, guardian: false }}
+        onChecks={() => undefined}
+        askGuardian={false}
+        onSubmit={() => undefined}
+      />,
+    );
+    expect(screen.getByLabelText("Disputes are settled by individual arbitration.")).toBeTruthy();
+    expect(screen.queryByText(/Gifts/)).toBeNull();
+  });
+
+  const PARTS: AgreementPart[] = [
+    { id: "terms-of-use", number: 1, heading: "Part 1. Terms of Use" },
+    { id: "privacy-policy", number: 2, heading: "Part 2. Privacy Policy" },
+    { id: "giving", number: 3, heading: "Part 3. Giving" },
+  ];
+
+  it("Part 3 is folded under the server's note; an older server's answer still folds it by id", () => {
+    const fromServer = PARTS.map((p) => ({
+      ...p,
+      websiteOnly: p.id === "giving",
+      ...(p.id === "giving" ? { websiteOnlyNote: "Solo para donativos en el sitio web" } : {}),
+    }));
+    expect(websiteOnlyPart(fromServer[2]!, fromServer, "fallback")).toEqual({
+      folded: true,
+      note: "Solo para donativos en el sitio web",
+    });
+    expect(websiteOnlyPart(fromServer[0]!, fromServer, "fallback").folded).toBe(false);
+    expect(websiteOnlyPart(PARTS[2]!, PARTS, "Applies only to gifts made on the website")).toEqual({
+      folded: true,
+      note: "Applies only to gifts made on the website",
+    });
+    expect(websiteOnlyPart(PARTS[1]!, PARTS, "x").folded).toBe(false);
+    // The server decides when it says anything: a Part it does not mark stays open.
+    const none = PARTS.map((p) => ({ ...p, websiteOnly: false }));
+    expect(websiteOnlyPart(none[2]!, none, "x").folded).toBe(false);
+  });
+
+  it("the text is cut at its Parts, matched by heading, else by place", () => {
+    const blocks = agreementBlocks(
+      "# Via Fidei Agreement\n\nIntro.\n\n# Part 1. Terms of Use\n\n## 1. About\nText.\n\n# Parte 2. Privacidad\n\nP2.\n\n# Part 3. Giving\n\n## 46. What a gift is\nG.",
+    );
+    const { preamble, parts } = agreementParts(blocks, PARTS);
+    expect(preamble).toEqual([{ kind: "p", text: "Intro." }]);
+    expect(parts.map((p) => [p.heading, p.part?.id])).toEqual([
+      ["Part 1. Terms of Use", "terms-of-use"],
+      ["Parte 2. Privacidad", "privacy-policy"],
+      ["Part 3. Giving", "giving"],
+    ]);
+    expect(parts[2]!.blocks).toEqual([
+      { kind: "h2", text: "46. What a gift is" },
+      { kind: "p", text: "G." },
+    ]);
+  });
+
+  it("tables read row by row with their column names; rules are dropped", () => {
+    expect(
+      agreementBlocks(
+        "Before.\n\n| Name | How long |\n| ---- | -------- |\n| vf_session | 14 days |\n| vf_locale | 1 year |\n\n---\n\nAfter.",
+      ),
+    ).toEqual([
+      { kind: "p", text: "Before." },
+      {
+        kind: "row",
+        text: "Name: vf_session. How long: 14 days",
+        cells: [
+          { head: "Name", text: "vf_session" },
+          { head: "How long", text: "14 days" },
+        ],
+      },
+      {
+        kind: "row",
+        text: "Name: vf_locale. How long: 1 year",
+        cells: [
+          { head: "Name", text: "vf_locale" },
+          { head: "How long", text: "1 year" },
+        ],
+      },
+      { kind: "p", text: "After." },
+    ]);
+  });
+});
+
+describe("refusals the server words as a plain reason", () => {
+  it('reads { error: "age_too_young" } the same as { error: { reason } }', async () => {
+    const client = new ApiClient({
+      baseUrl: () => "https://etviafidei.com/api/v1",
+      locale: () => "en",
+      fetch: async () => new Response(JSON.stringify({ error: "age_too_young" }), { status: 400 }),
+      cache: null,
+      sleep: async () => undefined,
+    });
+    await expect(client.send("POST", "/auth/register", {})).rejects.toMatchObject({
+      status: 400,
+      reason: "age_too_young",
+    });
   });
 });

@@ -135,7 +135,6 @@ export const de: AppDict = {
   "profile.downloads": "Downloads für offline",
   "profile.support": "Hilfe",
   "profile.agreement": "Die Via-Fidei-Vereinbarung",
-  "profile.sources": "Quellen",
   "profile.shareApp": "Via Fidei teilen",
   "profile.shareAppDetail": "Ein Link, der den App Store oder Google Play öffnet",
   "profile.shareAppTitle": "Via Fidei herunterladen",
@@ -191,9 +190,9 @@ export const de: AppDict = {
   "account.forgot.websiteNote":
     "Der Link in der E-Mail öffnet die Via-Fidei-Website, auf der Sie ein neues Passwort wählen.",
   "account.age.legend": "Geburtsmonat und -jahr",
-  "account.age.month": "Monat (1 bis 12)",
+  "account.age.month": "Monat",
   "account.age.year": "Jahr",
-  "account.age.invalid": "Bitte geben Sie Monat (1 bis 12) und Jahr Ihrer Geburt ein.",
+  "account.age.invalid": "Bitte wählen Sie Monat und Jahr Ihrer Geburt.",
   "account.age.under13":
     "Via-Fidei-Konten sind für Personen ab 13 Jahren. Sie können Via Fidei auch ohne Konto nutzen.",
   "account.age.guardian":
@@ -302,4 +301,17 @@ export const de: AppDict = {
     "Erinnerungen können auf diesem Telefon einige Minuten zu spät kommen. Damit sie genau pünktlich kommen, erlauben Sie Via Fidei „Wecker und Erinnerungen“.",
   "reminders.exact.allow": "Genaue Zeiten erlauben",
   "reminders.exact.on": "Erinnerungen kommen jetzt genau pünktlich.",
+  "account.age.monthOfBirth": "Geburtsmonat",
+  "account.age.yearOfBirth": "Geburtsjahr",
+  "account.age.notChosen": "Nicht gewählt",
+  "account.age.pickHint": "Öffnet eine Liste zur Auswahl.",
+  "account.age.decade": "{from} bis {to}",
+  "account.age.guardianNeeded":
+    "Personen unter 18 Jahren brauchen die Zustimmung eines Elternteils oder Vormunds. Kreuzen Sie dieses Kästchen an, um fortzufahren.",
+  "agreement.websiteOnly": "Gilt nur für Spenden auf der Website",
+  "sources.forLede":
+    "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
+  "sources.none": "Für diese Seite sind noch keine Quellen angegeben.",
+  "sources.openLicence": "Lizenz öffnen",
+  "reminders.readings.unavailable": "Die Tageslesungen sind für diese Kirche noch nicht verfügbar.",
 };

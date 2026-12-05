@@ -12,6 +12,7 @@
  */
 import { AppState } from "react-native";
 
+import { promptAgreement } from "@/account/agreementPrompt";
 import { AccountApi, type ServerFavorite, type ServerSettings } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import type { ItemType } from "@/api/types";
@@ -28,6 +29,16 @@ export function setAccountApi(a: AccountApi): void {
 
 function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
+}
+
+/**
+ * The server held a write until the current Agreement is accepted: the account's syncing
+ * pauses (what was waiting stays waiting) and the Agreement is shown; accepting it resumes.
+ */
+function holdForAgreement(): void {
+  const was = useAccount.getState().agreementRequired;
+  useAccount.getState().setAgreementRequired(true);
+  if (!was) promptAgreement("held-write");
 }
 
 /** Pure and tested: the favorites after merging the account's list with this phone's. */
@@ -77,6 +88,11 @@ async function flush(a: AccountApi, ops: FavoriteOp[]): Promise<FavoriteOp[]> {
       if (op.op === "put") await a.putFavorite(op.type, op.slug);
       else await a.deleteFavorite(op.type, op.slug);
     } catch (e) {
+      // Held for the Agreement: everything waits, and the Agreement is shown.
+      if (isAgreementHold(e)) {
+        holdForAgreement();
+        break;
+      }
       // A favorite of an item that no longer exists is dropped; anything else waits.
       if (!(e instanceof ApiError && (e.status === 404 || e.status === 400))) break;
     }
@@ -122,7 +138,7 @@ export function syncFavorites(): Promise<void> {
         );
       if (firstMerge && userId) useAccount.getState().setSyncedUserId(userId);
     } catch (e) {
-      if (isAgreementHold(e)) useAccount.getState().setAgreementRequired(true);
+      if (isAgreementHold(e)) holdForAgreement();
     }
   })().finally(() => {
     favoritesRun = null;
@@ -184,7 +200,7 @@ async function pushSettings(a: AccountApi): Promise<void> {
     await a.patchSettings(settingsPatch());
     settingsDirty = false;
   } catch (e) {
-    if (isAgreementHold(e)) useAccount.getState().setAgreementRequired(true);
+    if (isAgreementHold(e)) holdForAgreement();
     else if (e instanceof ApiError && e.status === 422) {
       // The parish is no longer published: the account keeps the rest.
       try {
@@ -216,7 +232,7 @@ export async function syncSettings(): Promise<void> {
     if (firstMerge && !server.myParish && local.myParish) await pushSettings(api);
   } catch (e) {
     applyingServer = false;
-    if (isAgreementHold(e)) useAccount.getState().setAgreementRequired(true);
+    if (isAgreementHold(e)) holdForAgreement();
   }
 }
 

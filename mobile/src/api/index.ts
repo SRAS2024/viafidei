@@ -19,7 +19,14 @@ export { accountErrorKey, type AgreementDoc, type AgreementStanding, type User }
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
-function clientHeaders(): Record<string, string> {
+/**
+ * Who is asking, on every request. `X-Client` names the app and its build; `X-VF-App: 1`
+ * is the website's own marker for "opened from the apps" (src/middleware.ts
+ * APP_CONTEXT_HEADER), so answers made for the apps (the Agreement without the giving key
+ * point, Part 3 folded) come back. The apps never send cookies, so neither marker can
+ * leak into a browser session.
+ */
+export function clientHeaders(): Record<string, string> {
   const os = Platform.OS === "android" ? "android" : "ios";
   const build =
     (Platform.OS === "ios"
@@ -28,6 +35,7 @@ function clientHeaders(): Record<string, string> {
   return {
     "User-Agent": `ViaFidei/${APP_VERSION} (${os}; ${String(Platform.Version)})`,
     "X-Client": `viafidei-${os}/${build}`,
+    "X-VF-App": "1",
   };
 }
 
