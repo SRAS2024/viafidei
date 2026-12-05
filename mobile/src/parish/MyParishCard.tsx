@@ -3,6 +3,7 @@ import {
   ActionSheetIOS,
   findNodeHandle,
   Platform,
+  useWindowDimensions,
   View,
   type AccessibilityActionEvent,
 } from "react-native";
@@ -47,6 +48,10 @@ type Choice = "page" | "directions" | "change" | "website";
  * Parish page, Directions, Change parish and Open website in browser. Expanded (no website
  * shown, and on tablets): the address and the same choices as buttons. The four choices are
  * also custom actions on the heading, for VoiceOver's rotor and TalkBack's actions.
+ *
+ * The name is never cut short with large text (it is the screen's heading); otherwise the
+ * compact card gives it two lines. With large text the compact card is the eyebrow and the
+ * name alone: kind · place moves into the ⋯ menu (and is said with the name).
  */
 export function MyParishCard({
   parish,
@@ -73,11 +78,14 @@ export function MyParishCard({
   const { colors, minTarget } = useTheme();
   const [sheet, setSheet] = useState(false);
   const moreRef = useRef<ComponentRef<typeof View>>(null);
+  const big = useWindowDimensions().fontScale > 1.3;
   const maps = mapsLink(body?.directions);
   const detail = [parish.designationLabel, parish.place, parish.country]
     .filter(Boolean)
     .join(" · ");
   const address = body?.addressLines?.length ? body.addressLines : null;
+  // Large text, compact card: the detail line is in the menu (and in the name's value).
+  const detailInMenu = !expanded && big && Boolean(detail);
 
   const choices: { key: Choice; label: string }[] = [
     { key: "page", label: t("parish.page") },
@@ -98,6 +106,7 @@ export function MyParishCard({
       ActionSheetIOS.showActionSheetWithOptions(
         {
           title: parish.title,
+          ...(detailInMenu ? { message: detail } : {}),
           options: labels,
           cancelButtonIndex: labels.length - 1,
           ...(anchor ? { anchor } : {}),
@@ -134,17 +143,18 @@ export function MyParishCard({
             accessible
             accessibilityRole="header"
             accessibilityLabel={parish.title}
+            accessibilityValue={detailInMenu ? { text: spoken(detail) } : undefined}
             accessibilityActions={choices.map((c) => ({ name: c.key, label: c.label }))}
             onAccessibilityAction={(e: AccessibilityActionEvent) =>
               run(e.nativeEvent.actionName as Choice)
             }
             testID={`${testID}-title`}
           >
-            <Text variant="cardTitle" numberOfLines={expanded ? undefined : 1}>
+            <Text variant="cardTitle" numberOfLines={expanded || big ? undefined : 2}>
               {parish.title}
             </Text>
           </View>
-          {detail ? (
+          {detail && !detailInMenu ? (
             <Text variant="meta" tone="faint" accessibilityLabel={spoken(detail)}>
               {detail}
             </Text>
@@ -225,6 +235,13 @@ export function MyParishCard({
         onClose={() => setSheet(false)}
         testID="parish-menu"
       >
+        {detailInMenu ? (
+          <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+            <Text variant="meta" tone="faint" accessibilityLabel={spoken(detail)}>
+              {detail}
+            </Text>
+          </View>
+        ) : null}
         {choices.map((c) => (
           <ListRow
             key={c.key}

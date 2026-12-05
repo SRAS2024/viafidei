@@ -229,7 +229,7 @@ describe("1.1: version, purpose strings and the profile photo's permissions", ()
       string
     >;
   const LOCATION_SENTENCE =
-    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.";
+    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
 
   it("is 1.1.0, iOS build 3, Android versionCode 3", () => {
     const config = load(undefined);

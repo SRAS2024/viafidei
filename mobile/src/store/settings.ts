@@ -5,8 +5,15 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import type { ParishSummary } from "@/api/types";
 import { isLocale, type Locale } from "@/i18n/locales";
 
-/** Light is the default look (the website's ivory); Dark; or follow the phone. */
+/**
+ * The look: Light (the website's ivory), Dark, or the device's own ("system"). A fresh 1.1
+ * install follows the device (DESIGN-1.1 §3.2: a reader who keeps the device dark is never
+ * met by a bright screen at first open); an upgrade from 1.0 keeps the look it had (1.0's
+ * default was Light).
+ */
 export type Appearance = "light" | "dark" | "system";
+/** 1.0's default look, kept for anyone upgrading who never chose one. */
+export const V1_DEFAULT_APPEARANCE: Appearance = "light";
 /** The first-open steps that ask the system for a permission (DESIGN-1.1 §3.2). */
 export type OnboardingAnswer = "location" | "notifications";
 export type Voice = "female" | "male";
@@ -128,7 +135,7 @@ export const V1_STORE_KEYS = [
 ] as const;
 
 export const DEFAULT_SETTINGS = {
-  appearance: "light" as Appearance,
+  appearance: "system" as Appearance,
   locale: null as Locale | null,
   apiBaseOverride: null as string | null,
   prayerLanguage: null as PrayerLanguage | null,
@@ -183,10 +190,13 @@ export function migrateSettings(persisted: unknown, version: number): typeof DEF
     string,
     unknown
   >;
+  // A stored look stays; none stored is 1.0's Light for an upgrade, the device's for 1.1.
   const appearance =
     p.appearance === "dark" || p.appearance === "system" || p.appearance === "light"
       ? p.appearance
-      : DEFAULT_SETTINGS.appearance;
+      : version < SETTINGS_VERSION
+        ? V1_DEFAULT_APPEARANCE
+        : DEFAULT_SETTINGS.appearance;
   return {
     appearance,
     locale: isLocale(p.locale) ? p.locale : null,

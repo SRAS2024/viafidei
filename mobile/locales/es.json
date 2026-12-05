@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Cuando tocas Parroquias cerca de mí, Via Fidei envía tu ubicación aproximada (alrededor de 1 km) para encontrar parroquias cercanas. No se vincula a tu cuenta.",
+    "NSLocationWhenInUseUsageDescription": "Cuando tocas Parroquias cerca de mí, Via Fidei envía tu ubicación aproximada (alrededor de 1\u00a0km) para encontrar parroquias cercanas. No se vincula a tu cuenta.",
     "NSMotionUsageDescription": "Via Fidei no usa datos de movimiento ni de actividad física y nunca los pide.",
     "NSPhotoLibraryUsageDescription": "Via Fidei abre tu fototeca solo cuando eliges una foto de perfil."
   }

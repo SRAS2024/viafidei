@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from "react-native";
 
 import { spoken, useA11yFlag } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
-import { useTheme } from "@/theme";
+import { useTheme, valueUnderTitle } from "@/theme";
 import { radius, size, space, type TypeRole } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
 import { Focusable, pressedLook } from "./Focusable";
@@ -138,7 +138,9 @@ export function GroupedRow({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
-  const stacked = useWindowDimensions().fontScale > 1.3;
+  // The value under the name with large text or when it is long: the name is never starved
+  // into letter fragments ("Język modli / twy") by a value that keeps its own width.
+  const stacked = valueUnderTitle(useWindowDimensions().fontScale, value);
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
   const content = (
     <>
@@ -147,7 +149,7 @@ export function GroupedRow({
           <Icon name={icon} size={22} color={destructive ? colors.errorText : colors.inkFaint} />
         </View>
       ) : null}
-      <View style={{ flex: 1, paddingVertical: space.close, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: "40%", paddingVertical: space.close, gap: 2 }}>
         <Text
           variant={titleVariant}
           lang={lang}
@@ -177,6 +179,7 @@ export function GroupedRow({
           style={{
             marginLeft: space.close,
             flexShrink: 1,
+            maxWidth: "55%",
             textAlign: "right",
             fontVariant: ["lining-nums", "tabular-nums"],
           }}

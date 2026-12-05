@@ -23,12 +23,13 @@ function draw(
   scheme: Scheme,
   colors: Parameters<typeof cathedralColor>[2],
   inGroup: boolean,
+  hero: boolean,
 ): ReactElement {
-  const opacity = cathedralOpacity(e, scheme, inGroup);
+  const opacity = cathedralOpacity(e, scheme, inGroup, hero);
   if (e.el === "g") {
     return (
       <G key={key} opacity={opacity}>
-        {(e.children ?? []).map((c, i) => draw(c, i, scheme, colors, true))}
+        {(e.children ?? []).map((c, i) => draw(c, i, scheme, colors, true, hero))}
       </G>
     );
   }
@@ -53,7 +54,14 @@ function draw(
  * signed-out Profile): ink lines on the paper (ivory in dark), the finials' and the door's
  * crosses in the accent blue. Decorative: hidden from VoiceOver and TalkBack.
  */
-export function Cathedral({ width }: { width: number }): ReactElement {
+export function Cathedral({
+  width,
+  hero = false,
+}: {
+  width: number;
+  /** The welcome's large drawing: its ink a little stronger (light theme). */
+  hero?: boolean;
+}): ReactElement {
   const { colors, scheme } = useTheme();
   const height = Math.round(width * CATHEDRAL_ASPECT);
   return (
@@ -71,7 +79,7 @@ export function Cathedral({ width }: { width: number }): ReactElement {
         preserveAspectRatio="xMidYMid meet"
         accessible={false}
       >
-        {CATHEDRAL.map((e, i) => draw(e, i, scheme, colors, false))}
+        {CATHEDRAL.map((e, i) => draw(e, i, scheme, colors, false, hero))}
       </Svg>
     </View>
   );

@@ -27,7 +27,7 @@ export const ANDROID_VERSION_CODE = 3;
  * location step says the same sentence; locales/*.json carry it in the 12 languages.
  */
 export const LOCATION_PURPOSE =
-  "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.";
+  "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
 /**
  * The photo library purpose string. The profile photo is chosen with the system picker (PHPicker),
  * which needs no permission and never shows it; it is there for review completeness.

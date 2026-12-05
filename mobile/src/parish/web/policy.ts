@@ -43,15 +43,38 @@ export function siteScope(websiteUrl: string): Scope | null {
   return { root: domain ?? host, exact: false, pathPrefix: "" };
 }
 
+function hostMatches(s: Scope, hostname: string): boolean {
+  return s.exact
+    ? hostname === s.root || hostname === `www.${s.root}`
+    : hostname === s.root || hostname.endsWith(`.${s.root}`);
+}
+
 /** Pure: `u` is inside one of `scopes`. */
 export function inScope(scopes: readonly Scope[], u: Pick<ParsedUrl, "hostname" | "pathname">) {
   return scopes.some((s) => {
-    const host = s.exact
-      ? u.hostname === s.root || u.hostname === `www.${s.root}`
-      : u.hostname === s.root || u.hostname.endsWith(`.${s.root}`);
+    const host = hostMatches(s, u.hostname);
     if (!host || !s.pathPrefix) return host;
     return u.pathname === s.pathPrefix || u.pathname.startsWith(`${s.pathPrefix}/`);
   });
+}
+
+/**
+ * Pure: the host belongs to one of `scopes`, whatever the path (a message from a frame
+ * carries only its origin on Android; a sites.google.com site is then that host).
+ */
+export function hostInScope(scopes: readonly Scope[], hostname: string): boolean {
+  return scopes.some((s) => hostMatches(s, hostname));
+}
+
+/**
+ * Pure: an address the page guard may ask the app to open outside (a form that leaves the
+ * site, a download link): the web, or Mail, Phone, Messages, FaceTime and Maps. Never a
+ * script or file address, and never another app's own link.
+ */
+export function openableOutside(url: string): boolean {
+  const u = parseUrl(url);
+  if (!u || REFUSED_SCHEMES.has(u.protocol)) return false;
+  return u.protocol === "https:" || u.protocol === "http:" || SYSTEM_SCHEMES.has(u.protocol);
 }
 
 /** A load as the web view reports it (`isTopFrame` and `hasGesture` on Android: the patch). */
@@ -164,12 +187,17 @@ export function intentFallback(url: string): string | null {
   return null;
 }
 
-/** Pure: what happens to one load (DESIGN-1.1 §6.4, exact). */
+/**
+ * Pure: what happens to one load (DESIGN-1.1 §6.4). A frame inside the page is judged by the
+ * platform's own signal only: the page guard's tap record (a second after any tap on the
+ * page) says nothing about what a frame loads, so a giving or download widget that starts
+ * loading just after a tap never opens anything by itself.
+ */
 export function decide(req: LoadRequest, scopes: readonly Scope[], ctx: DecideContext): Decision {
   const u = parseUrl(req.url);
   if (!u) return "block";
   const top = req.isTopFrame ?? true;
-  const mine = userInitiated(req, ctx);
+  const mine = top ? userInitiated(req, ctx) : platformInitiated(req);
   const out = (href: string): Decision => (mine ? { outside: href } : "block");
   if (REFUSED_SCHEMES.has(u.protocol)) return "block";
   switch (u.protocol) {
@@ -194,18 +222,20 @@ export function decide(req: LoadRequest, scopes: readonly Scope[], ctx: DecideCo
       // hands another app's link over only when the system says it can be opened).
       return out(u.href);
   }
+  if (!top) {
+    // A giving frame is never shown and never opens anything (the guard removes it too).
+    if (isGiving(u)) return "block";
+    if (isFileDownload(u, ctx.platform)) return out(u.href);
+    // A frame inside the page (a livestream, a map, a calendar) loads in place; a link tapped
+    // inside it that leaves the parish's site opens outside.
+    if (mine && !inScope(scopes, u)) return { outside: u.href };
+    return "allow";
+  }
   if (isGiving(u)) return out(u.href);
   if (isFileDownload(u, ctx.platform)) return out(u.href);
-  if (top) {
-    if (inScope(scopes, u)) return "allow";
-    if (!ctx.loadedOnce && !mine) return { widen: u.href };
-    return out(u.href);
-  }
-  // A frame inside the page (a livestream, a map, a calendar) loads in place; a link tapped
-  // inside it that leaves the parish's site opens outside. Only the platform's own signal
-  // counts here: a tap in the page says nothing about a frame's own loads.
-  if (platformInitiated(req) && !inScope(scopes, u)) return { outside: u.href };
-  return "allow";
+  if (inScope(scopes, u)) return "allow";
+  if (!ctx.loadedOnce && !mine) return { widen: u.href };
+  return out(u.href);
 }
 
 /** At most this many start redirects widen the scope; a further one shows "can't show". */

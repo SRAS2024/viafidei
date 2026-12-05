@@ -1,14 +1,19 @@
 import { DEFAULT_SETTINGS, migrateSettings, SETTINGS_VERSION } from "@/store/settings";
 import { makeTheme, resolveScheme } from "@/theme";
 
-it("opens in the ivory light look by default", () => {
-  expect(DEFAULT_SETTINGS.appearance).toBe("light");
+it("a fresh install follows the device's look (DESIGN-1.1 §3.2); an upgrade from 1.0 keeps its own", () => {
+  expect(DEFAULT_SETTINGS.appearance).toBe("system");
   expect(migrateSettings(undefined, SETTINGS_VERSION)).toEqual(DEFAULT_SETTINGS);
+  // 1.0 stored no look for someone who never chose one: Light, 1.0's default, stays.
+  expect(migrateSettings({}, 2).appearance).toBe("light");
+  expect(migrateSettings(undefined, 1).appearance).toBe("light");
+  expect(migrateSettings({ appearance: "dark" }, 2).appearance).toBe("dark");
+  expect(migrateSettings({ appearance: "light" }, SETTINGS_VERSION).appearance).toBe("light");
 });
 
 it("keeps valid stored choices and drops anything else", () => {
   // A store from 1.0 (versions 1 and 2) is an upgrade: its first-open flow counts as done.
-  const upgraded = { ...DEFAULT_SETTINGS, onboardingDone: true };
+  const upgraded = { ...DEFAULT_SETTINGS, onboardingDone: true, appearance: "light" };
   expect(migrateSettings({ appearance: "system", locale: "la", apiBaseOverride: null }, 1)).toEqual(
     { ...upgraded, appearance: "system", locale: "la" },
   );

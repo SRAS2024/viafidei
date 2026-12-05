@@ -826,7 +826,11 @@ describe("Prayers hub and lists", () => {
       }),
     ).toBeTruthy();
     const list = scrollerIn("screen-section-novenas");
-    expect(StyleSheet.flatten(list.props.contentContainerStyle as never).maxWidth).toBe(1080);
+    // The wide column (1080), centred in the 1180 pt window.
+    expect(StyleSheet.flatten(list.props.contentContainerStyle as never)).toMatchObject({
+      width: 1080,
+      marginLeft: 50,
+    });
   });
 
   it("a list has a labelled search, filter chips that say selected, and Show more", async () => {
@@ -1061,7 +1065,10 @@ describe("Item pages", () => {
     expect(await screen.findByRole("header", { name: "Saint Catherine Labouré" })).toBeTruthy();
     // The page's own scroller (the tab's first page, the hub, is mounted under it).
     const scroller = scrollerIn("screen-item-saints");
-    expect(StyleSheet.flatten(scroller.props.contentContainerStyle as never).maxWidth).toBe(680);
+    expect(StyleSheet.flatten(scroller.props.contentContainerStyle as never)).toMatchObject({
+      width: 680,
+      marginLeft: 250,
+    });
     const row = screen.getByTestId("facts-row-0");
     expect(StyleSheet.flatten(row.props.style).flexDirection).toBe("row");
     const [first, second] = within(row).getAllByLabelText(/: /);

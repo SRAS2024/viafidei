@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Dimensions } from "react-native";
 
 import { WeekStrip, weekDayLabel, weekLabel, weekRange } from "@/components";
+import { stripOffsetFor } from "@/components/WeekStrip";
 import { translate, weekStartFor, type MessageKey } from "@/i18n";
 import { civilDate, startOfWeek, weekDates } from "@/screens/time";
 
@@ -149,5 +150,20 @@ describe("the strip", () => {
     expect(scroller[0]!.props.horizontal).toBe(true);
     expect(screen.queryByText("S", { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole("radio", { name: "Sunday, February 7, Green" })).toBeTruthy();
+  });
+});
+
+describe("the chosen day in the scrolling strip (large text)", () => {
+  it("is brought into view, centred where it can be, never past either end", () => {
+    // Seven 56 pt days with 4 pt between them: 416 pt of strip.
+    expect(stripOffsetFor(6, 300, 56, 4)).toBe(116); // Saturday: the strip's far end
+    expect(stripOffsetFor(3, 300, 56, 4)).toBe(58); // Wednesday: centred
+    expect(stripOffsetFor(0, 300, 56, 4)).toBe(0);
+    expect(stripOffsetFor(6, 500, 56, 4)).toBe(0); // the whole week fits
+    expect(stripOffsetFor(-1, 300, 56, 4)).toBe(0);
+    // The chosen day is whole on screen.
+    const x = stripOffsetFor(6, 300, 56, 4);
+    expect(6 * 60 - x).toBeGreaterThanOrEqual(0);
+    expect(6 * 60 + 56 - x).toBeLessThanOrEqual(300);
   });
 });

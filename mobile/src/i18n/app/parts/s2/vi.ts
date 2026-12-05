@@ -38,8 +38,8 @@ export const s2vi: S2Dict = {
   "parish.web.hostLine": "Website của {name} · {host}",
   "parish.web.loaded": "Đã tải trang: {title}",
   "parish.web.loadedNoTitle": "Đã tải website",
-  "parish.web.back": "Quay lại",
-  "parish.web.forward": "Tiến tới",
+  "parish.web.back": "Trang trước",
+  "parish.web.forward": "Trang sau",
   "parish.web.reload": "Tải lại",
   "parish.web.stop": "Dừng tải",
   "parish.web.openBrowser": "Mở trong trình duyệt",
@@ -53,4 +53,5 @@ export const s2vi: S2Dict = {
   "parish.web.downloading": "Đang mở tệp trong trình duyệt…",
   "parish.web.lackPermission": "Tệp sẽ mở trong trình duyệt.",
   "parish.web.toolbar": "Điều khiển website",
+  "parish.mapCredit": "Dữ liệu bản đồ © những người đóng góp OpenStreetMap",
 };

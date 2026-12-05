@@ -38,8 +38,8 @@ export const s2ko: S2Dict = {
   "parish.web.hostLine": "{name} 웹사이트 · {host}",
   "parish.web.loaded": "페이지를 불러왔습니다: {title}",
   "parish.web.loadedNoTitle": "웹사이트를 불러왔습니다",
-  "parish.web.back": "뒤로",
-  "parish.web.forward": "앞으로",
+  "parish.web.back": "이전 페이지",
+  "parish.web.forward": "다음 페이지",
   "parish.web.reload": "새로고침",
   "parish.web.stop": "불러오기 중지",
   "parish.web.openBrowser": "브라우저에서 열기",
@@ -52,4 +52,5 @@ export const s2ko: S2Dict = {
   "parish.web.downloading": "브라우저에서 파일을 여는 중…",
   "parish.web.lackPermission": "파일은 브라우저에서 열립니다.",
   "parish.web.toolbar": "웹사이트 조작",
+  "parish.mapCredit": "지도 데이터 © OpenStreetMap 기여자",
 };

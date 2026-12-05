@@ -91,8 +91,9 @@ Audio Data, Gameplay Content, Browsing History, Purchases, Product Interaction, 
 Crash Data, Performance Data, Environment Scanning, Hands, Head, Other Data Types.
 
 - Browsing History: the Parish tab (1.1) shows the chosen parish's own website, locked to that site,
-  in a web view that shares no cookies with the app or other sites (`sharedCookiesEnabled` and
-  third-party cookies off). Via Fidei receives nothing from it: no page addresses, nothing typed there.
+  in a web view where the parish site's cookies stay with that site and Via Fidei does not read them
+  (`sharedCookiesEnabled` and third-party cookies off). Via Fidei receives nothing from it: no page
+  addresses, nothing typed there.
   What the parish's site itself collects is the parish's, under its own policy. Every other site,
   every giving page, downloads, email and phone links open outside the app.
 - The camera is never used: no camera module, and `CAMERA`, `RECORD_AUDIO` and every `READ_MEDIA_*`

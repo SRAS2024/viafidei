@@ -22,12 +22,22 @@ import { useAccount, type AccountState } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useWindowClass } from "@/theme/layout";
-import { space } from "@/theme/tokens";
+import { layout, space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
 const SITE = "https://etviafidei.com";
 /** Buttons and the welcome block keep a comfortable width on a tablet. */
 const BUTTON_MAX = 400;
+/**
+ * DESIGN-1.1 §4.5, §5.1: two columns on an expanded window only, the left one 360 (the photo,
+ * Your faith), the right one up to 560 (Settings, Account management): a medium window keeps
+ * the phone's single column, where every name has room.
+ */
+const PROFILE_PANES = {
+  minClass: "expanded",
+  leftWidth: layout.pane,
+  rightMaxWidth: 560,
+} as const;
 
 type Member = NonNullable<AccountState["user"]>;
 
@@ -303,6 +313,7 @@ function SignedIn({ user }: { user: Member }) {
       headingRef={nameRef}
       testID="screen-profile"
       columns={{
+        ...PROFILE_PANES,
         left: (
           <>
             {hero}
@@ -401,6 +412,7 @@ function SignedOut() {
       largeTitle
       testID="screen-profile"
       columns={{
+        ...PROFILE_PANES,
         left: (
           <>
             {welcome}

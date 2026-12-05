@@ -42,8 +42,8 @@ export const s2en = {
   "parish.web.hostLine": "Website of {name} · {host}",
   "parish.web.loaded": "{title} loaded",
   "parish.web.loadedNoTitle": "Website loaded",
-  "parish.web.back": "Back",
-  "parish.web.forward": "Forward",
+  "parish.web.back": "Previous page",
+  "parish.web.forward": "Next page",
   "parish.web.reload": "Reload",
   "parish.web.stop": "Stop loading",
   "parish.web.openBrowser": "Open in browser",
@@ -56,6 +56,7 @@ export const s2en = {
   "parish.web.downloading": "Opening the file in your browser…",
   "parish.web.lackPermission": "The file opens in your browser.",
   "parish.web.toolbar": "Website controls",
+  "parish.mapCredit": "Map data © OpenStreetMap contributors",
 } as const;
 
 export type S2Key = keyof typeof s2en;

@@ -38,8 +38,8 @@ export const s2fr: S2Dict = {
   "parish.web.hostLine": "Site web de {name} · {host}",
   "parish.web.loaded": "Page chargée : {title}",
   "parish.web.loadedNoTitle": "Site web chargé",
-  "parish.web.back": "Précédent",
-  "parish.web.forward": "Suivant",
+  "parish.web.back": "Page précédente",
+  "parish.web.forward": "Page suivante",
   "parish.web.reload": "Recharger",
   "parish.web.stop": "Arrêter le chargement",
   "parish.web.openBrowser": "Ouvrir dans le navigateur",
@@ -53,4 +53,5 @@ export const s2fr: S2Dict = {
   "parish.web.downloading": "Ouverture du fichier dans votre navigateur…",
   "parish.web.lackPermission": "Le fichier s’ouvre dans votre navigateur.",
   "parish.web.toolbar": "Commandes du site web",
+  "parish.mapCredit": "Données cartographiques © contributeurs d’OpenStreetMap",
 };

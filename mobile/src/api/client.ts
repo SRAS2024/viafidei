@@ -9,7 +9,8 @@ import type { ResponseCache } from "./cache";
  * - Retries: network failures and 500/502/504 back off exponentially (with jitter);
  *   429 and 503 wait for Retry-After (§1.6) when it is short, else fall back to the cache.
  *   Other 4xx are never retried unchanged.
- * - Signed-in calls carry `Authorization: Bearer`, refresh once on 401, and are never cached.
+ * - Signed-in calls carry `Authorization: Bearer`, refresh once on a 401 about the token
+ *   (never on `wrong_password`), and are never cached.
  */
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -105,6 +106,15 @@ async function readErrorBody(
   } catch {
     return {};
   }
+}
+
+/**
+ * Pure and tested: a 401 that says the token is missing or no longer valid (refreshing helps).
+ * A 401 about something else (a wrong current password, `wrong_password`) is the answer
+ * itself: sending the same request again would only count the mistake twice.
+ */
+export function tokenRefusal(reason: string | undefined): boolean {
+  return !reason || /token/i.test(reason);
 }
 
 export class ApiClient {
@@ -241,7 +251,13 @@ export class ApiClient {
       const info = await readErrorBody(res);
       const code = codeForStatus(res.status);
 
-      if (res.status === 401 && opts.auth && !refreshed && this.opts.refreshTokens) {
+      if (
+        res.status === 401 &&
+        opts.auth &&
+        !refreshed &&
+        this.opts.refreshTokens &&
+        tokenRefusal(info.reason)
+      ) {
         refreshed = true;
         if (await this.opts.refreshTokens()) {
           attempt--; // the refresh is not a failed attempt
@@ -315,16 +331,23 @@ export class ApiClient {
       } catch {
         throw new ApiError("offline", 0);
       }
-      if (res.status === 401 && opts.auth && !refreshed && this.opts.refreshTokens) {
-        refreshed = true;
-        if (await this.opts.refreshTokens()) continue;
-      }
       if (res.ok) {
         if (res.status === 204) return null;
         const text = await res.text();
         return text ? (JSON.parse(text) as T) : null;
       }
       const info = await readErrorBody(res);
+      // Only a token problem is refreshed and sent again (a wrong password is not: §7.4).
+      if (
+        res.status === 401 &&
+        opts.auth &&
+        !refreshed &&
+        this.opts.refreshTokens &&
+        tokenRefusal(info.reason)
+      ) {
+        refreshed = true;
+        if (await this.opts.refreshTokens()) continue;
+      }
       throw new ApiError(codeForStatus(res.status), res.status, {
         reason: info.reason,
         triesLeft: info.triesLeft,

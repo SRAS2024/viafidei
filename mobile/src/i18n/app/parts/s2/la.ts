@@ -38,8 +38,8 @@ export const s2la: S2Dict = {
   "parish.web.hostLine": "Situs: {name} · {host}",
   "parish.web.loaded": "Pagina onerata: {title}",
   "parish.web.loadedNoTitle": "Situs oneratus",
-  "parish.web.back": "Retro",
-  "parish.web.forward": "Porro",
+  "parish.web.back": "Pagina prior",
+  "parish.web.forward": "Pagina sequens",
   "parish.web.reload": "Iterum onera",
   "parish.web.stop": "Onerare desine",
   "parish.web.openBrowser": "In navigatro aperi",
@@ -52,4 +52,5 @@ export const s2la: S2Dict = {
   "parish.web.downloading": "Fasciculus in navigatro aperitur…",
   "parish.web.lackPermission": "Fasciculus in navigatro aperitur.",
   "parish.web.toolbar": "Moderamina situs",
+  "parish.mapCredit": "Data tabulae geographicae © collaboratores OpenStreetMap",
 };

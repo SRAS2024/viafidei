@@ -35,6 +35,13 @@ export function ParishDetailExtras({ d }: { d: ItemDetail<ParishBody> }): ReactE
   const setMyParish = useSettings((s) => s.setMyParish);
   const pinned = myParish?.id === d.id || myParish?.slug === d.slug;
   const maps = mapsLink(b.directions);
+  // The map credit in the reader's language (OpenStreetMap accepts a translated credit);
+  // any other source's own words as the API sends them.
+  const credit = b.attribution
+    ? /openstreetmap/i.test(`${b.attribution.text} ${b.attribution.url}`)
+      ? t("parish.mapCredit")
+      : b.attribution.text
+    : null;
   const makeMine = () => {
     const mine = myParishFrom(d);
     setMyParish(mine);
@@ -93,16 +100,16 @@ export function ParishDetailExtras({ d }: { d: ItemDetail<ParishBody> }): ReactE
           {t("parish.pinned")}
         </Text>
       ) : null}
-      {b.attribution ? (
+      {b.attribution && credit ? (
         <Focusable
           accessibilityRole="link"
-          accessibilityLabel={b.attribution.text}
+          accessibilityLabel={credit}
           accessibilityHint={t("common.opensBrowser")}
           onPress={() => openExternal(b.attribution!.url)}
           style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
         >
           <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
-            {b.attribution.text}
+            {credit}
           </Text>
         </Focusable>
       ) : null}

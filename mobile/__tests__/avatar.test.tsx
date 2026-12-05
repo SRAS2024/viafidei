@@ -195,6 +195,29 @@ describe("the avatar", () => {
     ]);
   });
 
+  it("a stored photo that fails to load: the initials, but Remove photo stays (the account keeps it)", async () => {
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/expired" }} size={112} />);
+    await act(async () => screen.getByTestId("avatar-image").props.onError());
+    expect(screen.queryByTestId("avatar-image")).toBeNull();
+    expect(
+      screen.getByTestId("avatar-initials", { includeHiddenElements: true }),
+    ).toHaveTextContent("ED");
+    const button = screen.getByRole("button", { name: "Profile photo" });
+    expect(button.props.accessibilityValue).toEqual({ text: "set" });
+    expect(button.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual([
+      "choose",
+      "remove",
+    ]);
+    await fireEvent.press(button);
+    expect(sheet.mock.calls[0]![0]).toMatchObject({
+      options: ["Choose from library", "Remove photo", "Cancel"],
+    });
+    sheet.mockRestore();
+  });
+
   it("a press opens the system's menu: Choose from library, Remove photo, Cancel", async () => {
     const sheet = jest
       .spyOn(ActionSheetIOS, "showActionSheetWithOptions")

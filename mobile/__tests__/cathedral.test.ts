@@ -124,6 +124,19 @@ describe("in Via Fidei's colours (DESIGN-1.1 §3.4)", () => {
     }
   });
 
+  it("the welcome's large drawing: ink at min(0.65, o x 1.5) in light; dark and the crosses unchanged", () => {
+    for (const e of lines) {
+      expect(cathedralOpacity(e, "light", false, true)).toBeCloseTo(Math.min(0.65, e.o * 1.5), 10);
+      expect(cathedralOpacity(e, "dark", false, true)).toBeCloseTo(Math.min(0.5, e.o * 1.1), 10);
+      expect(cathedralOpacity(e, "light", false, true)).toBeGreaterThanOrEqual(
+        cathedralOpacity(e, "light"),
+      );
+    }
+    for (const e of crosses) {
+      expect(cathedralOpacity(e, "light", false, true)).toBe(cathedralOpacity(e, "light"));
+    }
+  });
+
   it("crosses: the accent blue at min(0.85, o x 2.0); in dark, the link blue at min(0.85, o x 1.9)", () => {
     for (const e of crosses) {
       expect(cathedralOpacity(e, "light")).toBeCloseTo(Math.min(0.85, e.o * 2), 10);

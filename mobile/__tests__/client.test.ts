@@ -1,4 +1,4 @@
-import { ApiClient, buildQuery, parseRetryAfter, type FetchLike } from "@/api/client";
+import { ApiClient, buildQuery, parseRetryAfter, tokenRefusal, type FetchLike } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
 import { ApiError } from "@/api/errors";
 
@@ -172,6 +172,61 @@ describe("signed-in calls", () => {
     await client.get("/me", { auth: true });
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(headerOf(calls[1], "Authorization")).toBe("Bearer new");
+  });
+
+  it.each([
+    ["POST", "/me/password", { currentPassword: "typo", newPassword: "N3w-passphrase" }],
+    ["DELETE", "/me", { currentPassword: "typo" }],
+  ] as const)(
+    "a wrong password (401 wrong_password) on %s %s is sent once: no refresh, no second try",
+    async (method, path, body) => {
+      const refresh = jest.fn(async () => true);
+      const { client, calls } = setup(
+        [
+          response(401, { error: { code: "unauthorized", reason: "wrong_password" } }),
+          response(204),
+        ],
+        { getAccessToken: async () => "t", refreshTokens: refresh },
+      );
+      await expect(client.send(method, path, body, { auth: true })).rejects.toMatchObject({
+        code: "unauthorized",
+        reason: "wrong_password",
+      });
+      expect(calls).toHaveLength(1);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("send(): an expired token (401 invalid_token, or no reason) is refreshed and sent once more", async () => {
+    let token = "old";
+    const refresh = jest.fn(async () => {
+      token = "new";
+      return true;
+    });
+    const { client, calls } = setup(
+      [
+        response(401, { error: { code: "unauthorized", reason: "invalid_token" } }),
+        response(204),
+        response(401),
+        response(204),
+      ],
+      { getAccessToken: async () => token, refreshTokens: refresh },
+    );
+    await client.send(
+      "POST",
+      "/me/password",
+      { currentPassword: "x", newPassword: "y" },
+      {
+        auth: true,
+      },
+    );
+    expect(headerOf(calls[1], "Authorization")).toBe("Bearer new");
+    await client.send("DELETE", "/me/photo", undefined, { auth: true });
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(calls).toHaveLength(4);
+    expect(tokenRefusal("wrong_password")).toBe(false);
+    expect(tokenRefusal("missing_token")).toBe(true);
+    expect(tokenRefusal(undefined)).toBe(true);
   });
 
   it("give up after one refresh", async () => {

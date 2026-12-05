@@ -134,6 +134,9 @@ export function Avatar({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const supported = member.photoUrl !== undefined;
+  // The account keeps a photo: it can be removed even when its picture does not load here.
+  const stored = Boolean(member.photoUrl);
+  // What is drawn: the photo, unless its address failed to load (the initials instead).
   const photo = member.photoUrl && member.photoUrl !== failedUrl ? member.photoUrl : null;
   const initials = initialsOf(member.firstName, member.lastName);
   const badge = Math.round(size * (32 / 112));
@@ -193,7 +196,7 @@ export function Avatar({
     if (actions.busy) return;
     actions.clearError();
     if (Platform.OS === "ios") {
-      const options = photo
+      const options = stored
         ? [t("profile.photo.choose"), t("profile.photo.remove"), t("site:common.cancel")]
         : [t("profile.photo.choose"), t("site:common.cancel")];
       const anchor = ref.current ? findNodeHandle(ref.current) : null;
@@ -201,12 +204,12 @@ export function Avatar({
         {
           options,
           cancelButtonIndex: options.length - 1,
-          destructiveButtonIndex: photo ? 1 : undefined,
+          destructiveButtonIndex: stored ? 1 : undefined,
           ...(anchor ? { anchor } : {}),
         },
         (index) => {
           if (index === 0) choose();
-          else if (photo && index === 1) actions.remove();
+          else if (stored && index === 1) actions.remove();
         },
       );
       return;
@@ -216,11 +219,11 @@ export function Avatar({
 
   const a11yActions = [
     { name: "choose", label: t("profile.photo.choose") },
-    ...(photo ? [{ name: "remove", label: t("profile.photo.remove") }] : []),
+    ...(stored ? [{ name: "remove", label: t("profile.photo.remove") }] : []),
   ];
   const onAction = (e: AccessibilityActionEvent) => {
     if (e.nativeEvent.actionName === "choose") choose();
-    else if (e.nativeEvent.actionName === "remove" && photo) actions.remove();
+    else if (e.nativeEvent.actionName === "remove" && stored) actions.remove();
   };
 
   return (
@@ -230,7 +233,7 @@ export function Avatar({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={t("profile.photo")}
-        accessibilityValue={{ text: photo ? t("profile.photo.set") : t("profile.photo.none") }}
+        accessibilityValue={{ text: stored ? t("profile.photo.set") : t("profile.photo.none") }}
         accessibilityHint={t("profile.photo.hint")}
         accessibilityState={{ busy: actions.busy }}
         accessibilityActions={a11yActions}
@@ -299,7 +302,7 @@ export function Avatar({
             setTimeout(choose, 300);
           }}
         />
-        {photo ? (
+        {stored ? (
           <ListRow
             title={t("profile.photo.remove")}
             role="button"

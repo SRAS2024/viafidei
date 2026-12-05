@@ -22,7 +22,6 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewProps,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   returnTargetOnLeave,
@@ -32,8 +31,10 @@ import {
   type ScreenFocus,
   type ViewRef,
 } from "@/a11y";
+import { useNav } from "@/routes/nav";
 import { useShellChrome } from "@/shell/chrome";
-import { useWindowClass } from "@/theme";
+import { useTheme, useWindowClass } from "@/theme";
+import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, type Anchors } from "./anchors";
 import { AppBar } from "./AppBar";
@@ -55,6 +56,21 @@ export const READING_COLUMN = {
   maxWidth: layout.reading,
   alignSelf: "center",
 } as const;
+
+/**
+ * Pure and tested: where the page's column stands in a window whose left and right edges are
+ * covered (the iPad sidebar, a landscape cut-out): centred in what is left, never wider than
+ * `maxWidth`, never under the cover.
+ */
+export function columnFrame(
+  windowWidth: number,
+  insets: { left: number; right: number },
+  maxWidth: number,
+): { width: number; marginLeft: number } {
+  const available = Math.max(0, windowWidth - insets.left - insets.right);
+  const width = Math.min(maxWidth, available);
+  return { width, marginLeft: insets.left + Math.round((available - width) / 2) };
+}
 
 /**
  * A long list drawn by the screen itself (virtualized: only the rows near the screen are
@@ -166,7 +182,7 @@ export type ScreenProps<T = unknown> = {
    * whose heading must take the focus each time (the welcome).
    */
   returnFocus?: boolean;
-  /** Close in a modal (default: back). */
+  /** Close in a modal (default: back); also VoiceOver's escape (two-finger Z). */
   onClose?: () => void;
   /** The focus helpers for the component that draws this Screen (useScreenHandle). */
   handle?: ScreenHandle;
@@ -196,7 +212,11 @@ export type ScreenProps<T = unknown> = {
  * - after any navigation the heading is focused at 450 ms; when the screen comes back after a
  *   press opened another page, the pressed element is focused instead (Back keeps your place);
  * - the Now praying bar is the screen's own last row while a prayer is under way elsewhere
- *   (Android, iOS < 26; on iOS 26 the tab bar's accessory carries it).
+ *   (Android, iOS < 26; on iOS 26 the tab bar's accessory carries it);
+ * - the content keeps clear of what covers the window's sides (the iPad sidebar in
+ *   landscape), as the bar does, and its column is centred in what is left;
+ * - a pushed screen or a modal goes back with VoiceOver's escape (two-finger Z), as its Back
+ *   or Close does (the system's own header, which would answer it, is hidden).
  */
 export function Screen<T = unknown>({
   title,
@@ -228,10 +248,12 @@ export function Screen<T = unknown>({
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listRef = useRef<FlatList<T>>(null);
   const contentRef = useRef<ViewRef>(null);
-  const insets = useSafeAreaInsets();
+  const insets = useSafeInsets();
+  const router = useNav();
+  const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const chrome = useShellChrome();
-  const { windowClass, multiColumn } = useWindowClass();
+  const { windowClass, multiColumn, windowWidth } = useWindowClass();
   const nowPraying = useNowPrayingVisible();
   const focused = useRef(false);
   const focusTarget = headingRef ?? titleRef;
@@ -384,8 +406,11 @@ export function Screen<T = unknown>({
     );
 
   const twoPanes = columns ? columnsShown(windowClass, multiColumn, columns.minClass) : false;
-  const column =
-    twoPanes || (wide && multiColumn) ? WIDE_COLUMN : reading ? READING_COLUMN : COLUMN;
+  const column = columnFrame(
+    windowWidth,
+    insets,
+    twoPanes || (wide && multiColumn) ? layout.wide : reading ? layout.reading : layout.column,
+  );
   const head = (
     <>
       {hero}
@@ -430,6 +455,9 @@ export function Screen<T = unknown>({
   // then the screen's own.
   const barless = header === "none" || (header === "tab" && chrome.brandInRail);
   const showNowPraying = nowPraying && !chrome.tabAccessory && header !== "modal";
+  // VoiceOver's escape does what the bar's Close (a modal) or Back (a pushed screen) does.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const escape = header === "modal" ? (onClose ?? goBack) : header === "stack" ? goBack : undefined;
 
   return (
     <ScreenFocusContext value={screenFocus}>
@@ -437,6 +465,7 @@ export function Screen<T = unknown>({
         <View
           style={{ flex: 1, paddingTop: barless && header !== "none" ? insets.top : 0 }}
           testID={testID}
+          onAccessibilityEscape={escape}
         >
           <Paper />
           {appBar}
@@ -482,7 +511,7 @@ export function Screen<T = unknown>({
               windowSize={21}
             />
           ) : fill ? (
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}>
               {head}
               {footer}
             </View>
@@ -500,6 +529,28 @@ export function Screen<T = unknown>({
             </View>
           )}
           {showNowPraying ? <NowPraying placement="bar" /> : null}
+          {barless && header === "tab" ? (
+            // Android tablets' tab roots (no bar): once content scrolls under the status bar,
+            // a strip of the bar's scrolled look (paper at 0.94 and its hairline) gives the cut
+            // an edge, as the bar's own ground does elsewhere.
+            <View
+              pointerEvents="none"
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              testID="status-strip"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: insets.top,
+                opacity: scrolled ? 1 : 0,
+                backgroundColor: colors.barSolid,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.rule,
+              }}
+            />
+          ) : null}
         </View>
       </AnchorContext>
     </ScreenFocusContext>

@@ -16,7 +16,10 @@
  *    script's own `form.submit()` or `window.open` without a tap opens nothing.
  *
  * The app never trusts these messages: a page that fakes them can at most open a link in
- * the browser, never load another site inside the app (ParishWebView.onGuardMessage).
+ * the browser, never load another site inside the app (ParishWebView.onGuardMessage). Every
+ * message carries this web view's nonce (a fresh one each time it is drawn), which a frame of
+ * another site inside the page never sees, and the app also refuses a message whose frame is
+ * not the parish's own site.
  * Built from the same lists as policy.ts and giving.ts; __tests__/parish-guard.test.ts runs
  * it on a document and checks that it decides as they do.
  */
@@ -48,8 +51,11 @@ const DOWNLOADS = [
 /** A message the guard posts (anything else is ignored). */
 export type GuardMessage = { kind: "gesture" } | { kind: "open"; url: string; outside: boolean };
 
-/** Pure: a posted message read defensively (the page cannot command the app). */
-export function readGuardMessage(data: unknown): GuardMessage | null {
+/**
+ * Pure: a posted message read defensively (the page cannot command the app). With a `nonce`,
+ * only a message that carries it counts (the guard's own, not a frame's).
+ */
+export function readGuardMessage(data: unknown, nonce = ""): GuardMessage | null {
   if (typeof data !== "string" || data.length > 9000) return null;
   let m: unknown;
   try {
@@ -59,6 +65,7 @@ export function readGuardMessage(data: unknown): GuardMessage | null {
   }
   if (!m || typeof m !== "object") return null;
   const o = m as Record<string, unknown>;
+  if (nonce && o.n !== nonce) return null;
   if (o.gesture === 1) return { kind: "gesture" };
   if (typeof o.open === "string" && o.open.length <= 8192) {
     return { kind: "open", url: o.open, outside: o.outside === true };
@@ -73,9 +80,24 @@ function literal(value: unknown): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
-/** The guard for these scopes on this platform (a script string for the web view). */
-export function buildGuardJs(scopes: readonly Scope[], platform: "ios" | "android"): string {
+/** A fresh nonce for one web view (only its own guard knows it; frames never see it). */
+export function guardNonce(random: () => number = Math.random): string {
+  let n = "";
+  while (n.length < 24) n += Math.floor(random() * 0x100000000).toString(36);
+  return n.slice(0, 24);
+}
+
+/**
+ * The guard for these scopes on this platform (a script string for the web view). With a
+ * `nonce`, every message carries it (`n`).
+ */
+export function buildGuardJs(
+  scopes: readonly Scope[],
+  platform: "ios" | "android",
+  nonce = "",
+): string {
   const config = {
+    nonce,
     scopes,
     givingHosts: GIVING_HOSTS,
     givingSubdomains: GIVING_SUBDOMAINS,
@@ -90,6 +112,7 @@ export function buildGuardJs(scopes: readonly Scope[], platform: "ios" | "androi
   var givingRe = new RegExp(cfg.givingWord);
   var downloadRe = new RegExp("\\\\.(" + cfg.downloads.join("|") + ")$", "i");
   function post(msg) {
+    if (cfg.nonce) { msg.n = cfg.nonce; }
     try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch (e) {}
   }
   var lastGesture = 0;

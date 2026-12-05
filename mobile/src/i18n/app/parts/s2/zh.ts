@@ -36,8 +36,8 @@ export const s2zh: S2Dict = {
   "parish.web.hostLine": "{name}的网站 · {host}",
   "parish.web.loaded": "页面已加载：{title}",
   "parish.web.loadedNoTitle": "网站已加载",
-  "parish.web.back": "后退",
-  "parish.web.forward": "前进",
+  "parish.web.back": "上一页",
+  "parish.web.forward": "下一页",
   "parish.web.reload": "重新载入",
   "parish.web.stop": "停止载入",
   "parish.web.openBrowser": "在浏览器中打开",
@@ -50,4 +50,5 @@ export const s2zh: S2Dict = {
   "parish.web.downloading": "正在浏览器中打开文件…",
   "parish.web.lackPermission": "文件会在浏览器中打开。",
   "parish.web.toolbar": "网站控制",
+  "parish.mapCredit": "地图数据 © OpenStreetMap 贡献者",
 };

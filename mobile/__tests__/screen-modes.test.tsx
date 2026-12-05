@@ -12,6 +12,8 @@ import type { ViewRef } from "@/a11y";
 import { targetKey, usePlayer } from "@/audio";
 import { registerOnScreen, useNowPrayingStore } from "@/audio/nowPraying";
 import { Screen, Text } from "@/components";
+import { columnFrame } from "@/components/Screen";
+import { availableWidth, windowClassFor } from "@/theme/layout";
 import { type } from "@/theme/tokens";
 
 const mockChrome = { brandInRail: false, searchInRail: false, tabAccessory: false };
@@ -105,7 +107,17 @@ describe("columns", () => {
     await show(twoPanes);
     expect(flat(screen.getByTestId("columns").props.style).flexDirection).toBe("row");
     expect(order(["left", "right", "foot"])).toEqual(["left", "right", "foot"]);
-    expect(flat(scrollers()[0].props.contentContainerStyle).maxWidth).toBe(1080);
+    // The wide column (1080) on a window wider than it, centred; the whole width below it.
+    expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject({
+      width: 1032,
+      marginLeft: 0,
+    });
+    windowOf(1366);
+    await show(twoPanes);
+    expect(flat(scrollers().at(-1)!.props.contentContainerStyle)).toMatchObject({
+      width: 1080,
+      marginLeft: 143,
+    });
   });
 
   it("one after the other on a phone, and on a tablet with text over 1.6x", async () => {
@@ -233,5 +245,93 @@ describe("Android tablets with the rail", () => {
     expect(flat(screen.getByTestId("root").props.style).paddingTop).toBe(47);
     await show(<Screen header="stack" title="Hail Mary" />);
     expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+  });
+
+  it("once content scrolls under the status bar, a strip with the bar's scrolled look gives it an edge", async () => {
+    Object.assign(mockChrome, { brandInRail: true, searchInRail: true });
+    await show(<Screen title="Today" testID="root" />);
+    const strip = () =>
+      flat(screen.getByTestId("status-strip", { includeHiddenElements: true }).props.style);
+    expect(strip()).toMatchObject({ height: 47, opacity: 0, borderBottomWidth: 1 });
+    await act(async () =>
+      scrollers()[0]!.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 120 } } }),
+    );
+    expect(strip().opacity).toBe(1);
+    // Phones and pushed screens have the bar's own ground instead.
+    Object.assign(mockChrome, { brandInRail: false, searchInRail: false });
+    await show(<Screen title="Today" />);
+    expect(screen.queryByTestId("status-strip", { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe("VoiceOver's escape (two-finger Z)", () => {
+  it("a modal closes with it, as its Close does; a pushed screen goes back; a tab root has none", async () => {
+    const close = jest.fn();
+    await show(<Screen header="modal" title="Log in" testID="modal" onClose={close} />);
+    const onEscape = screen.getByTestId("modal").props.onAccessibilityEscape as () => void;
+    expect(onEscape).toEqual(expect.any(Function));
+    onEscape();
+    expect(close).toHaveBeenCalledTimes(1);
+    await show(<Screen header="modal" title="Name" testID="modal-default" />);
+    expect(screen.getByTestId("modal-default").props.onAccessibilityEscape).toEqual(
+      expect.any(Function),
+    );
+    await show(<Screen header="stack" title="Hail Mary" testID="pushed" />);
+    expect(screen.getByTestId("pushed").props.onAccessibilityEscape).toEqual(expect.any(Function));
+    await show(<Screen title="Prayers" testID="root" />);
+    expect(screen.getByTestId("root").props.onAccessibilityEscape).toBeUndefined();
+  });
+});
+
+describe("the iPad sidebar (a covered leading edge)", () => {
+  const SIDEBAR = {
+    frame: { x: 0, y: 0, width: 1180, height: 820 },
+    insets: { top: 24, left: 280, right: 0, bottom: 20 },
+  };
+  const iPad = async (el: React.ReactElement) => {
+    const window = { width: 1180, height: 820, scale: 2, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
+    await render(<SafeAreaProvider initialMetrics={SIDEBAR}>{el}</SafeAreaProvider>);
+  };
+
+  it("the column is centred in what the sidebar leaves (never under it), and the window is still expanded", async () => {
+    await iPad(
+      <Screen
+        title="Profile"
+        columns={{ left: <Text>Photo</Text>, right: <Text>Settings</Text>, minClass: "expanded" }}
+      />,
+    );
+    const content = flat(scrollers()[0].props.contentContainerStyle);
+    // 1180 - 280 = 900 pt left for the page: the wide column (1080) takes all of it.
+    expect(content).toMatchObject({ width: 900, marginLeft: 280 });
+    expect(screen.getByTestId("columns")).toBeTruthy();
+  });
+
+  it("a reading page keeps its 680 pt column, centred right of the sidebar", async () => {
+    await iPad(<Screen header="stack" title="Hail Mary" reading />);
+    const content = flat(scrollers()[0].props.contentContainerStyle);
+    expect(content).toMatchObject({ width: 680, marginLeft: 280 + 110 });
+  });
+
+  it('scroll="fill" (the parish website) keeps clear of the sidebar too', async () => {
+    const heading = createRef<ViewRef>();
+    await iPad(
+      <Screen title="Parish" scroll="fill" headingRef={heading} testID="fill">
+        <View testID="site" />
+      </Screen>,
+    );
+    const body = screen.getByTestId("site").parent as unknown as { props: { style: unknown } };
+    expect(flat(body.props.style)).toMatchObject({ paddingLeft: 280, paddingRight: 0 });
+  });
+
+  it("the window class is the width the content has", () => {
+    expect(availableWidth(1180, { left: 280, right: 0 })).toBe(900);
+    expect(windowClassFor(availableWidth(1180, { left: 280, right: 0 }))).toBe("expanded");
+    expect(windowClassFor(availableWidth(820, { left: 280, right: 0 }))).toBe("compact");
+    expect(columnFrame(390, { left: 0, right: 0 }, 736)).toEqual({ width: 390, marginLeft: 0 });
+    expect(columnFrame(1180, { left: 280, right: 0 }, 736)).toEqual({
+      width: 736,
+      marginLeft: 280 + 82,
+    });
   });
 });

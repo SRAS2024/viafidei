@@ -11,7 +11,7 @@
 export const s1en = {
   "onboarding.location.title": "Find parishes near you",
   "onboarding.location.body":
-    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
+    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.",
   "onboarding.notifications.title": "Daily readings and reminders",
   "onboarding.notifications.body":
     "Via Fidei can remind you of the day's readings and the prayers you choose, at the times you set. Nothing else is sent.",

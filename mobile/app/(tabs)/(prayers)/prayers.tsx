@@ -18,6 +18,7 @@ import { useT, type MessageKey } from "@/i18n";
 import { HUB_GROUPS } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
 import { gridColumnsFor, inRows, useTheme, useWindowClass } from "@/theme";
+import { LONG_WORD, longestWord } from "@/theme/layout";
 import { radius, space } from "@/theme/tokens";
 
 /** The guides the website names first (owner item 16). */
@@ -59,7 +60,13 @@ function SearchFieldButton() {
         size={Math.round(20 * Math.min(fontScale, 1.6))}
         color={colors.inkFaint}
       />
-      <Text variant="input" tone="faint" style={{ flex: 1 }} numberOfLines={2}>
+      {/* With large text the words wrap whole (never cut short); the button grows. */}
+      <Text
+        variant="input"
+        tone="faint"
+        style={{ flex: 1 }}
+        numberOfLines={fontScale > 1.3 ? undefined : 2}
+      >
         {t("hub.searchField")}
       </Text>
     </Focusable>
@@ -80,7 +87,11 @@ export default function PrayersHub() {
   const catalog = useApiResource<Catalog>("/catalog");
   const counts = new Map(catalog.data?.sections.map((s) => [s.key, s.count]) ?? []);
   const perRow = gridColumnsFor(windowClass, multiColumn);
-  const featuredStacked = fontScale > 1.3;
+  // Side by side, unless the text is large or a title has a word too long for half a phone
+  // ("Barmherzigkeitsrosenkranz"): then each card takes the whole width, no word broken.
+  const featuredStacked =
+    fontScale > 1.3 ||
+    (windowClass === "compact" && FEATURED.some((f) => longestWord(t(f.title)) > LONG_WORD));
 
   const groups: { key: string; title: MessageKey; rows: ReactNode }[] = [
     ...HUB_GROUPS.map((g) => ({

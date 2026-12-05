@@ -7,7 +7,14 @@
  */
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Alert, Linking, Share, type AlertButton } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  Dimensions,
+  Linking,
+  Share,
+  type AlertButton,
+} from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -860,8 +867,9 @@ describe("Parish tab", () => {
     const names = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.props.accessibilityLabel);
-    expect(names).toEqual(["Back", "Forward", "Stop loading", "Open in browser"]);
-    expect(within(toolbar).getByRole("button", { name: "Back" })).toBeDisabled();
+    // Not "Back": the bar's Back leaves the screen; these move within the parish's site.
+    expect(names).toEqual(["Previous page", "Next page", "Stop loading", "Open in browser"]);
+    expect(within(toolbar).getByRole("button", { name: "Previous page" })).toBeDisabled();
     expect(
       within(toolbar).getByRole("button", { name: "Open in browser" }).props.accessibilityHint,
     ).toBe("Opens holynamecathedral.org outside Via Fidei.");
@@ -932,17 +940,211 @@ describe("Parish tab", () => {
     open.mockRestore();
   });
 
-  it("B → D: a first page that fails shows Open website (in the browser) and Try again", async () => {
+  it("B → D: a first page that fails is tried once more; failing again shows Open website and Try again", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
-    await act(async () => webview().props.onError({ nativeEvent: {} }));
+    const preventDefault = jest.fn();
+    const fail = {
+      url: "https://www.holynamecathedral.org/",
+      code: -1004,
+      domain: "NSURLErrorDomain",
+    };
+    await act(async () => webview().props.onError({ preventDefault, nativeEvent: fail }));
+    // Never the library's own English error page.
+    expect(preventDefault).toHaveBeenCalled();
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    expect(webview()).toBeTruthy();
+    // A load replaced by another (-999) is no failure at all.
+    await act(async () =>
+      webview().props.onError({ nativeEvent: { ...fail, code: -999 }, preventDefault }),
+    );
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    await act(async () => webview().props.onError({ nativeEvent: fail, preventDefault }));
     expect(
       await screen.findByText("This parish's website can't be shown in the app."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open website" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("parish-webview")).toBeTruthy();
+  });
+
+  it("B: Android reports a failed first page's end before its error: no 'loaded', and it is tried again", async () => {
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    const url = "https://www.holynamecathedral.org/";
+    await act(async () => {
+      webview().props.onLoadEnd({ nativeEvent: { url, title: "Webpage not available" } });
+      webview().props.onError({
+        nativeEvent: { url, code: -2, description: "net::ERR_NAME_NOT_RESOLVED" },
+      });
+      jest.advanceTimersByTime(500);
+    });
+    expect(said.mock.calls.map(([text]) => text)).not.toContain("Webpage not available loaded");
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    // Still the first page: a second failure is "can't show".
+    await act(async () =>
+      webview().props.onError({ nativeEvent: { url, code: -2, description: "again" } }),
+    );
+    expect(await screen.findByText(/can't be shown in the app/)).toBeTruthy();
+    said.mockRestore();
+  });
+
+  it("B: once the first page is on screen, a refused load, an error or a 5xx keeps the site; nothing widens", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    // On screen (half loaded), not yet ended.
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.6 } }));
+    const decide = (url: string) =>
+      webview().props.onShouldStartLoadWithRequest({
+        url,
+        isTopFrame: true,
+        navigationType: "other",
+      }) as boolean;
+    // An ad's redirect nobody tapped: refused, and the site it went to is not taken in.
+    expect(decide("https://ads.example/track")).toBe(false);
+    expect(decide("https://ads.example/track")).toBe(false);
+    expect(decide("about:blank")).toBe(false);
+    await act(async () =>
+      webview().props.onError({ nativeEvent: { url: "https://x/", code: -1009 } }),
+    );
+    await act(async () =>
+      webview().props.onHttpError({ nativeEvent: { url: "https://x/", statusCode: 503 } }),
+    );
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    expect(webview()).toBeTruthy();
+  });
+
+  it("B: only the guard's own messages from the parish's site are heard (not a frame's)", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    const guard = webview().props.injectedJavaScriptBeforeContentLoaded as string;
+    const nonce = /"nonce":"([a-z0-9]+)"/.exec(guard)?.[1];
+    expect(nonce).toHaveLength(24);
+    const message = (url: string, data: Record<string, unknown>) =>
+      act(async () =>
+        webview().props.onMessage({ nativeEvent: { url, data: JSON.stringify(data) } }),
+      );
+    // An ad frame fakes a tap and an "open outside": nothing opens (Android sends its origin).
+    await message("https://ads.example", { gesture: 1, n: nonce });
+    await message("https://ads.example", {
+      open: "https://evil.example/",
+      outside: true,
+      n: nonce,
+    });
+    // The parish's own page without the nonce (a frame of the site cannot know it either).
+    await message("https://www.holynamecathedral.org/", { gesture: 1 });
+    await message("https://www.holynamecathedral.org/", {
+      open: "https://evil.example/",
+      outside: true,
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(open).not.toHaveBeenCalled();
+    // The guard's own: a tap, then a form that leaves the site opens outside.
+    await message("https://www.holynamecathedral.org/mass", { gesture: 1, n: nonce });
+    await message("https://www.holynamecathedral.org/mass", {
+      open: "https://diocese.example/form?x=1",
+      outside: true,
+      n: nonce,
+    });
+    await waitFor(() => expect(open).toHaveBeenCalledWith("https://diocese.example/form?x=1"));
+    open.mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(1100);
+    });
+    // Never a script address, even from the guard right after a tap.
+    await message("https://www.holynamecathedral.org/mass", { gesture: 1, n: nonce });
+    await message("https://www.holynamecathedral.org/mass", {
+      open: "javascript:alert(1)",
+      outside: true,
+      n: nonce,
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("B: a file the page starts by itself opens nothing; one from a tapped link (or its redirect) opens outside", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    await act(async () =>
+      webview().props.onLoadEnd({
+        nativeEvent: { url: "https://www.holynamecathedral.org/", title: "Holy Name" },
+      }),
+    );
+    const load = (url: string, navigationType = "other") =>
+      webview().props.onShouldStartLoadWithRequest({ url, isTopFrame: true, navigationType });
+    const file = (downloadUrl: string) =>
+      act(async () => webview().props.onFileDownload({ nativeEvent: { downloadUrl } }));
+    // A tapped page, which the server redirects and answers with a file.
+    expect(load("https://www.holynamecathedral.org/bulletin?week=2", "click")).toBe(true);
+    expect(load("https://files.holynamecathedral.org/b/week-2")).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    await file("https://files.holynamecathedral.org/b/week-2");
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith("https://files.holynamecathedral.org/b/week-2"),
+    );
+    open.mockClear();
+    // That page ended; later the page sends itself to a file nobody asked for.
+    await act(async () => {
+      webview().props.onLoadEnd({
+        nativeEvent: { url: "https://www.holynamecathedral.org/events", title: "Events" },
+      });
+      jest.advanceTimersByTime(3000);
+    });
+    expect(load("https://www.holynamecathedral.org/events.ics")).toBe(false);
+    await file("https://www.holynamecathedral.org/calendar/feed?format=ics");
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("B: Android's Back steps back through the site while it has a page to go back to", async () => {
+    const { BackHandler, Platform } = jest.requireActual(
+      "react-native",
+    ) as typeof import("react-native");
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    const added = jest.spyOn(BackHandler, "addEventListener");
+    try {
+      await keep("holy-name-cathedral", "Holy Name Cathedral");
+      await renderRouter(APP, { initialUrl: "/parish" });
+      await screen.findByTestId("parish-webview");
+      // Nothing to go back to yet: the site adds no Back of its own.
+      const before = added.mock.calls.length;
+      await act(async () => undefined);
+      expect(added.mock.calls.length).toBe(before);
+      await act(async () =>
+        webview().props.onNavigationStateChange({
+          url: "https://www.holynamecathedral.org/mass",
+          canGoBack: true,
+          canGoForward: false,
+          loading: false,
+        }),
+      );
+      expect(added.mock.calls.length).toBe(before + 1);
+      expect(added.mock.calls.at(-1)![0]).toBe("hardwareBackPress");
+      const handler = added.mock.calls.at(-1)![1] as () => boolean;
+      expect(handler()).toBe(true);
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      added.mockRestore();
+    }
   });
 
   it("B: a first page on screen but still loading at 20 s keeps its place; one not shown is D", async () => {
@@ -966,6 +1168,40 @@ describe("Parish tab", () => {
     expect(
       await screen.findByText("This parish's website can't be shown in the app."),
     ).toBeTruthy();
+  });
+
+  it("B at the largest text: the page scrolls; the name is never cut; the site keeps 320 pt or more", async () => {
+    // The tests' window is 750 x 1334 at 2x text (React Native's own test device).
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    // The web view sits inside the screen's scroller (the page scrolls around it).
+    type Node = { type?: unknown; props?: { testID?: string }; children?: unknown[] };
+    const within_ = (n: Node, id: string): boolean =>
+      n.props?.testID === id ||
+      (n.children ?? []).some((c) => typeof c === "object" && c !== null && within_(c as Node, id));
+    const scroller = (n: Node): Node | null => {
+      if (n.type === "RCTScrollView") return n;
+      for (const c of n.children ?? []) {
+        const hit = typeof c === "object" && c ? scroller(c as Node) : null;
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const page = scroller(screen.getByTestId("screen-parish") as unknown as Node);
+    expect(page && within_(page, "parish-webview-box")).toBe(true);
+    const box = screen.getByTestId("parish-webview-box");
+    const height = (box.props.style as { height?: number }).height ?? 0;
+    expect(height).toBeGreaterThanOrEqual(320);
+    // Compact card: the eyebrow and the whole name (no line limit); kind · place is said with
+    // the name and shown in the ⋯ menu instead.
+    const heading = screen.getByRole("header", { name: "Holy Name Cathedral" });
+    expect(within(heading).getByText("Holy Name Cathedral").props.numberOfLines).toBeUndefined();
+    expect(heading.props.accessibilityValue?.text).toMatch(/Chicago/);
+    // Card, host line, toolbar, site: the same order as ever.
+    const order = treeText();
+    expect(order.indexOf("my-parish-title")).toBeLessThan(order.indexOf("parish-host-line"));
+    expect(order.indexOf("parish-toolbar")).toBeLessThan(order.indexOf("parish-webview"));
   });
 
   it("C: no website listed: the card, the sentence and Change parish", async () => {
@@ -1129,6 +1365,34 @@ describe("Profile", () => {
     mockAccountApi.deleteAccount.mockReset();
     mockAccountApi.deleteAccount.mockResolvedValue(undefined);
   });
+
+  it.each([
+    ["signed out", false],
+    ["signed in", true],
+  ])(
+    "%s: one column on a medium window (an iPad in portrait); two on an expanded one, the photo's 360 pt wide",
+    async (_name, signedIn) => {
+      const window = (width: number) => {
+        const w = { width, height: 1180, scale: 2, fontScale: 1 };
+        Dimensions.set({ window: w, screen: w });
+      };
+      const restore = Dimensions.get("window");
+      try {
+        if (signedIn) await signIn();
+        window(820);
+        await renderRouter(APP, { initialUrl: "/profile" });
+        await screen.findByTestId("screen-profile");
+        expect(screen.queryByTestId("columns")).toBeNull();
+        await act(async () => window(1180));
+        const columns = await screen.findByTestId("columns");
+        expect(columns).toBeTruthy();
+        expect(screen.getByTestId("column-left").props.style).toMatchObject({ width: 360 });
+        expect(screen.getByTestId("column-right").props.style).toMatchObject({ maxWidth: 560 });
+      } finally {
+        Dimensions.set({ window: restore, screen: restore });
+      }
+    },
+  );
 
   it("signed out: the 'Profile' heading, the cathedral (hidden), Create account and Log in, then what works without an account", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);

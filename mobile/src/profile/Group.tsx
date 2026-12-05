@@ -5,7 +5,7 @@ import { spoken } from "@/a11y";
 import { Eyebrow, Focusable, Icon, Text } from "@/components";
 import { useT } from "@/i18n";
 import { Glyph } from "@/parish/glyphs";
-import { useTheme } from "@/theme";
+import { useTheme, valueUnderTitle } from "@/theme";
 import { size, space } from "@/theme/tokens";
 
 /**
@@ -107,11 +107,13 @@ export function GroupRow({
 }) {
   const t = useT();
   const { colors } = useTheme();
-  const stacked = useWindowDimensions().fontScale > 1.3;
+  // The value under the name with large text or when it is long: the name is never starved
+  // into letter fragments ("Język modli / twy") by a value that keeps its own width.
+  const stacked = valueUnderTitle(useWindowDimensions().fontScale, value);
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
   const content = (
     <>
-      <View style={{ flex: 1, gap: 2, paddingVertical: space.close }}>
+      <View style={{ flex: 1, minWidth: "40%", gap: 2, paddingVertical: space.close }}>
         <Text variant="rowTitle" tone={destructive ? "error" : "ink"}>
           {title}
         </Text>
@@ -133,6 +135,7 @@ export function GroupRow({
           style={{
             marginLeft: space.close,
             flexShrink: 1,
+            maxWidth: "55%",
             textAlign: "right",
             fontVariant: ["lining-nums", "tabular-nums"],
           }}

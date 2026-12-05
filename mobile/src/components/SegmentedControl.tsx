@@ -1,14 +1,15 @@
 import { useWindowDimensions, View } from "react-native";
 
 import { haptics } from "@/feedback/haptics";
-import { useTheme } from "@/theme";
+import { stackLabels, useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
 /**
  * One choice among a few (Light / Dark / Same as phone): a radio group, "Dark, 2 of 3,
- * selected". The segments share the width equally; with large text they stack.
+ * selected". The segments share the width equally; with large text, or a label too long to
+ * sit whole in its share ("Jak w urządzeniu"), they stack.
  */
 export function SegmentedControl<K extends string>({
   label,
@@ -24,8 +25,11 @@ export function SegmentedControl<K extends string>({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
-  // With large text the choices stack (full width each) so no word is ever broken.
-  const stacked = useWindowDimensions().fontScale > 1.3;
+  // With large text or long words the choices stack (full width each): no word is broken.
+  const stacked = stackLabels(
+    useWindowDimensions().fontScale,
+    options.map((o) => o.label),
+  );
   return (
     <View
       testID={testID}
@@ -80,6 +84,7 @@ export function SegmentedControl<K extends string>({
               variant="chip"
               weight="medium"
               tone={selected ? "onAccent" : "ink"}
+              android_hyphenationFrequency="normal"
               style={{ textAlign: "center" }}
             >
               {o.label}

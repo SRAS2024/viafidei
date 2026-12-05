@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken, type ViewRef } from "@/a11y";
@@ -38,6 +38,7 @@ import { useNav } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, radius, space, type TypeRole } from "@/theme/tokens";
+import { rankLabel, seasonLabel } from "./liturgyWords";
 import { formatDate } from "./time";
 
 /** Which Mass a readings choice is (the website's ?mass=vigil|day). */
@@ -122,16 +123,32 @@ export function DayNotices({
 }
 
 /**
- * The day's colour, season and rank on one centred line: "● Violet · Advent · Weekday". The
- * colour is always named (never colour alone); for the screen reader the colour is one stop
- * ("Liturgical colour: Violet") and the season and rank another.
+ * The day's colour, season and rank on one centred line: "● Violet · Advent · Weekday", in
+ * the reader's language. The colour is always named (never colour alone); for the screen
+ * reader the colour is one stop ("Liturgical colour: Violet") and the season and rank another.
+ *
+ * With large text the line wraps without a separator at the start of a line: the "·" after
+ * the colour fades out when the season moves to the next line, and inside "Advent · Weekday"
+ * the space before the "·" does not break, so a break comes only after it.
  */
 function ColorLine({ day }: { day: LiturgicalDay }) {
   const t = useT();
   const { colors, scheme } = useTheme();
   const key = normalizeLiturgicalColor(day.color);
   const name = t(`liturgical.${key}` as const);
-  const rest = [day.seasonLabel, day.rankLabel].filter(Boolean).join(" · ");
+  const parts = [seasonLabel(t, day), rankLabel(t, day)].filter((p): p is string => Boolean(p));
+  const rest = parts.join("\u00a0· ");
+  // Words the app said in the reader's language carry no language of their own; the API's
+  // own English keeps its tag.
+  const own = parts.join() === [day.seasonLabel, day.rankLabel].filter(Boolean).join();
+  // The season and rank wrapped under the colour: the colour's own "·" would end its line.
+  const top = useRef<{ colour?: number; rest?: number }>({});
+  const [wrapped, setWrapped] = useState(false);
+  const measured = (which: "colour" | "rest", y: number) => {
+    top.current[which] = y;
+    const { colour, rest: restY } = top.current;
+    if (colour != null && restY != null) setWrapped(restY > colour + 1);
+  };
   return (
     <View
       style={{
@@ -148,6 +165,7 @@ function ColorLine({ day }: { day: LiturgicalDay }) {
         accessibilityRole="text"
         accessibilityLabel={t("liturgical.spoken", { color: name })}
         testID="day-colour"
+        onLayout={(e) => measured("colour", e.nativeEvent.layout.y)}
         style={{ flexDirection: "row", alignItems: "center", gap: space.tight - 2 }}
       >
         <View
@@ -164,16 +182,30 @@ function ColorLine({ day }: { day: LiturgicalDay }) {
         <Text variant="meta" weight="medium">
           {name}
         </Text>
+        {rest ? (
+          <Text
+            variant="meta"
+            tone="faint"
+            aria-hidden
+            testID="day-colour-sep"
+            // Faded, not removed: the line keeps its width, so it never flips back and forth.
+            style={{ opacity: wrapped ? 0 : 1 }}
+          >
+            ·
+          </Text>
+        ) : null}
       </View>
       {rest ? (
         <Text
           variant="meta"
           tone="faint"
-          lang={day.lang}
-          accessibilityLabel={spoken(rest)}
+          lang={own ? day.lang : undefined}
+          accessibilityLabel={spoken(parts.join(" · "))}
+          onLayout={(e) => measured("rest", e.nativeEvent.layout.y)}
           style={{ textAlign: "center" }}
+          testID="day-season-rank"
         >
-          {`· ${rest}`}
+          {rest}
         </Text>
       ) : null}
     </View>

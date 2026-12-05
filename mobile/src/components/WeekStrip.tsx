@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { PanResponder, ScrollView, useWindowDimensions, View } from "react-native";
 
+import { useReduceMotion } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
 import { civilDate, formatDate, fromCivil, inRange, weekDates } from "@/screens/time";
@@ -51,6 +52,21 @@ export function weekRange(locale: string, start: string): string {
   return `${first} – ${last}`;
 }
 
+/** With large text each day is this wide and the strip scrolls. */
+export const BIG_CELL = 56;
+
+/**
+ * Pure and tested: where the scrolling strip (large text) stands so the chosen day is whole
+ * and centred where it can be: the day's index, the strip's visible width, the cell's width
+ * and the gap between cells.
+ */
+export function stripOffsetFor(index: number, viewWidth: number, cell: number, gap: number) {
+  if (index < 0 || viewWidth <= 0) return 0;
+  const content = 7 * cell + 6 * gap;
+  const centred = index * (cell + gap) + cell / 2 - viewWidth / 2;
+  return Math.max(0, Math.min(Math.round(centred), Math.max(0, content - viewWidth)));
+}
+
 /**
  * A week of days (DESIGN-1.1 §4.3): seven equal cells, each the weekday's letter, the day's
  * number and a dot in the day's liturgical colour (a ring for white); today ringed in blue,
@@ -59,7 +75,8 @@ export function weekRange(locale: string, start: string): string {
  * For the screen reader the strip is a radio group, "Week of November 29", and each day a
  * radio, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
  * has the buttons). With large text the cells grow to 56 pt and the strip scrolls; the
- * letters are then only in the names.
+ * letters are then only in the names, and the strip keeps the chosen day in view (centred
+ * where it can be), so a reader who sees the strip sees which day is chosen.
  */
 export function WeekStrip({
   start,
@@ -84,8 +101,21 @@ export function WeekStrip({
   const { colors, minTarget, scheme } = useTheme();
   const { fontScale } = useWindowDimensions();
   const big = fontScale > 1.3;
+  const reduceMotion = useReduceMotion();
   const today = civilDate(new Date());
   const days = weekDates(start);
+  // Large text: the scrolling strip brings the chosen day into view after it is drawn and
+  // whenever the day or the week changes.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [viewWidth, setViewWidth] = useState(0);
+  const chosenIndex = days.indexOf(value);
+  const firstScroll = useRef(true);
+  useEffect(() => {
+    if (!big || viewWidth <= 0) return;
+    const x = stripOffsetFor(chosenIndex, viewWidth, BIG_CELL, space.hair);
+    scroller.current?.scrollTo({ x, animated: !reduceMotion && !firstScroll.current });
+    firstScroll.current = false;
+  }, [big, viewWidth, chosenIndex, start, reduceMotion]);
   // A clear horizontal swipe is taken from the day under the finger (captured), so it moves
   // the week instead of choosing a day; taps and vertical scrolls are left alone.
   const swipe = useMemo(() => {
@@ -100,7 +130,7 @@ export function WeekStrip({
       },
     });
   }, [onWeek]);
-  const cellWidth = big ? 56 : undefined;
+  const cellWidth = big ? BIG_CELL : undefined;
   const cells = days.map((d) => {
     const selected = d === value;
     const isToday = d === today;
@@ -208,7 +238,13 @@ export function WeekStrip({
         {...(big ? null : swipe.panHandlers)}
       >
         {big ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView
+            ref={scroller}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            onLayout={(e) => setViewWidth(e.nativeEvent.layout.width)}
+            testID={`${testID}-scroller`}
+          >
             <View style={{ flexDirection: "row", gap: space.hair }}>{cells}</View>
           </ScrollView>
         ) : (

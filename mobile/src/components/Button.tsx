@@ -1,7 +1,7 @@
-import { Children, createContext, use, type ReactNode } from "react";
+import { Children, createContext, isValidElement, use, type ReactNode } from "react";
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
-import { useTheme } from "@/theme";
+import { stackLabels, useTheme } from "@/theme";
 import { radius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
@@ -122,6 +122,8 @@ export function Button({
         variant={quiet ? "action" : "button"}
         weight="medium"
         uppercase={!quiet}
+        // A word that must break breaks with a hyphen (Android), never at a bare letter.
+        android_hyphenationFrequency="normal"
         style={{ textAlign: "center", color: ink, flexShrink: 1 }}
       >
         {label}
@@ -148,7 +150,16 @@ export function ButtonRow({
 }) {
   const { fontScale } = useWindowDimensions();
   const items = Children.toArray(children).filter(Boolean);
-  const perRow = fontScale > 1.3 ? 1 : columns;
+  // The drawn words of each button (a Button's label, the Favorite toggle's `drawn`).
+  const labels = items.flatMap((c) => {
+    if (!isValidElement(c)) return [];
+    const p = c.props as { label?: unknown; drawn?: unknown };
+    const text = typeof p.drawn === "string" ? p.drawn : p.label;
+    return typeof text === "string" ? [text] : [];
+  });
+  // Large text, or a label too long for half the width ("Ustaw przypomnienie"): one per row,
+  // so no word is ever broken in the middle.
+  const perRow = stackLabels(fontScale, labels) ? 1 : columns;
   const rows: ReactNode[][] = [];
   for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
   return (

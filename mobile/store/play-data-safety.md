@@ -66,9 +66,10 @@ browsing history; Crash logs; Other app performance data.
   and every `READ_MEDIA_*` permission are blocked (Play's Photo and Video Permissions policy: a
   one-time choice goes through the system picker).
 - Web browsing history: the Parish tab shows the chosen parish's own website, locked to that site, in a
-  web view that shares no cookies with the app or other sites. Via Fidei receives nothing from it; what
-  the parish's site collects is under the parish's own policy. Other sites, giving pages, downloads,
-  email and phone links open outside the app.
+  web view where the parish site's cookies stay with that site and Via Fidei does not read them
+  (third-party cookies off). Via Fidei receives nothing from it; what the parish's site collects is
+  under the parish's own policy. Other sites, giving pages, downloads, email and phone links open
+  outside the app.
 - Payment info and Purchase history: the app takes no payments of any kind (Agreement 47(b)).
 - Crash logs: no crash-reporting SDK. Android vitals are Google's own collection.
 - Advertising ID: not used. The release manifest has no `AD_ID` permission

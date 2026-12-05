@@ -84,7 +84,7 @@ export function Welcome() {
         transform: [{ translateY: art!.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
       }}
     >
-      <Cathedral width={drawing} />
+      <Cathedral width={drawing} hero />
     </Animated.View>
   );
   const buttons = (

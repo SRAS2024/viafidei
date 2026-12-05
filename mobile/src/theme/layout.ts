@@ -1,4 +1,6 @@
+import { use } from "react";
 import { Platform, useWindowDimensions } from "react-native";
+import { SafeAreaInsetsContext, type EdgeInsets } from "react-native-safe-area-context";
 
 import { layout } from "./tokens";
 
@@ -23,16 +25,38 @@ export function multiColumnFor(width: number, fontScale: number): boolean {
   return windowClassFor(width) !== "compact" && fontScale <= MULTI_COLUMN_MAX_FONT_SCALE;
 }
 
+const NO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** The window's safe-area insets (none outside a SafeAreaProvider: a test, a bare render). */
+export function useSafeInsets(): EdgeInsets {
+  return use(SafeAreaInsetsContext) ?? NO_INSETS;
+}
+
+/** Pure and tested: the width left for content once the covered sides are taken away. */
+export function availableWidth(width: number, insets: { left: number; right: number }): number {
+  return Math.max(0, width - insets.left - insets.right);
+}
+
+/**
+ * The window class of the width content actually has: on an iPad in landscape the sidebar
+ * covers the leading edge (its width is the left inset), so 1180 pt with a 280 pt sidebar is
+ * 900 pt wide for the page (still expanded).
+ */
 export function useWindowClass(): {
   windowClass: WindowClass;
   fontScale: number;
   multiColumn: boolean;
+  /** The whole window's width (the insets included). */
+  windowWidth: number;
 } {
   const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeInsets();
+  const content = availableWidth(width, insets);
   return {
-    windowClass: windowClassFor(width),
+    windowClass: windowClassFor(content),
     fontScale,
-    multiColumn: multiColumnFor(width, fontScale),
+    multiColumn: multiColumnFor(content, fontScale),
+    windowWidth: width,
   };
 }
 
@@ -74,4 +98,33 @@ export function inRows<T>(items: readonly T[], n: number): T[][] {
   const size = Math.max(1, Math.floor(n));
   for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
   return rows;
+}
+
+/**
+ * A word longer than this cannot sit whole in half a phone's width ("Barmherzigkeitsrosenkranz",
+ * "przypomnienie" in capitals): two-up rows of such words stack instead of breaking them.
+ */
+export const LONG_WORD = 16;
+
+/** Pure and tested: the length of a text's longest word (in characters). */
+export function longestWord(text: string): number {
+  return Math.max(0, ...text.split(/[\s\u00a0/-]+/u).map((w) => [...w].length));
+}
+
+/**
+ * Two-up rows (buttons, segments) stack from this text size: at Android's 1.3 a half-width
+ * button already breaks a long word in the middle.
+ */
+export const STACK_FONT_SCALE = 1.3;
+/** A label longer than this (in characters) does not fit half a phone's width whole. */
+export const LONG_LABEL = 14;
+
+/** Pure and tested: buttons or segments with these labels stand one under another. */
+export function stackLabels(fontScale: number, labels: readonly string[]): boolean {
+  return fontScale >= STACK_FONT_SCALE || labels.some((l) => [...l].length > LONG_LABEL);
+}
+
+/** Pure and tested: a row's value goes under its name (large text, or a long value). */
+export function valueUnderTitle(fontScale: number, value: string | undefined): boolean {
+  return fontScale >= STACK_FONT_SCALE || [...(value ?? "")].length > 18;
 }

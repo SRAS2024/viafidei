@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Platform, useWindowDimensions, View } from "react-native";
+import Constants from "expo-constants";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { BackHandler, Platform, useWindowDimensions, View } from "react-native";
 import WebView from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -16,9 +18,11 @@ import { space } from "@/theme/tokens";
 import { Glyph, type GlyphName } from "./glyphs";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_TIMEOUT_MS, FIRST_PAGE_SHOWN_PROGRESS } from "./web/config";
-import { buildGuardJs, readGuardMessage } from "./web/guard";
+import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
 import {
   decide,
+  hostInScope,
+  openableOutside,
   userInitiated,
   widenScopes,
   type DecideContext,
@@ -32,7 +36,13 @@ type WebRef = ComponentRef<typeof WebView>;
 
 /** A download the person started may answer later than a tap's second (a slow server). */
 const DOWNLOAD_AFTER_TAP_MS = 30_000;
+/** A page's announcement waits this long (Android reports a failed load's end before its error). */
+const LOADED_SAY_DELAY_MS = 300;
 const TOOLBAR = 44;
+/** The host line and the toolbar are chrome: their words grow to 1.5x at most (as the AppBar). */
+const CHROME_TEXT_MAX = 1.5;
+/** "ViaFidei/1.1.0" in the web view's user agent: this build's own version. */
+export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}`;
 /**
  * No data detectors (iOS). Always an array, the native prop's own type: only the iOS wrapper
  * turns a string into one, and on Android the string reached the native props parser, which
@@ -40,14 +50,45 @@ const TOOLBAR = 44;
  */
 const NO_DATA_DETECTORS: ["none"] = ["none"];
 
-/** Pure and tested: "Website of {name}" and the host, so the host never truncates. */
+/**
+ * Pure and tested: "Website of {name}", the separator and the host, so the name may be cut
+ * short while the separator and the host never are. The separator's spaces do not break.
+ */
 export function hostLineParts(template: string, name: string, host: string) {
   const at = template.indexOf("{host}");
-  if (at === -1) return { lead: template.replace("{name}", name), host: "" };
+  if (at === -1) return { lead: template.replace("{name}", name), sep: "", host: "" };
+  const before = template.slice(0, at).replace("{name}", name);
+  const sep = /[\s·:|–—-]+$/u.exec(before)?.[0] ?? "";
   return {
-    lead: template.slice(0, at).replace("{name}", name),
+    lead: before.slice(0, before.length - sep.length),
+    sep: sep.replace(/\s/g, " "),
     host: `${host}${template.slice(at + "{host}".length).replace("{name}", name)}`,
   };
+}
+
+/** The least height the site keeps while the page around it scrolls. */
+export const MIN_WEB_HEIGHT = 320;
+
+/**
+ * Pure and tested: the site's own height on a page that scrolls (large text): 60% of the room
+ * between the system bars and the tab bar, never under MIN_WEB_HEIGHT.
+ */
+export function parishWebHeight(windowHeight: number, insets: number, tabBar: number): number {
+  return Math.max(MIN_WEB_HEIGHT, Math.round(0.6 * (windowHeight - insets - tabBar)));
+}
+
+/** Pure: an address without its fragment (a download's address has none). */
+function withoutHash(url: string): string {
+  const at = url.indexOf("#");
+  return at === -1 ? url : url.slice(0, at);
+}
+
+/** Pure: a web view error that is no failure (a load replaced by another, iOS's -999). */
+function cancelled(e: { code?: unknown; domain?: unknown }): boolean {
+  return (
+    (e.code === -999 && e.domain !== "WebKitErrorDomain") ||
+    (e.domain === "WebKitErrorDomain" && (e.code === 101 || e.code === 102))
+  );
 }
 
 function ToolButton({
@@ -112,7 +153,8 @@ function ToolButton({
  * Order on every size: the host line ("Website of {name} · {host}", read by everyone, the
  * site's name and address always visible), the toolbar (Back, Forward, Reload, Open in
  * browser), then the site. The web view carries no label of its own, so VoiceOver and
- * TalkBack enter the site's own headings and links.
+ * TalkBack enter the site's own headings and links. Android's Back steps back through the
+ * site while it has pages to go back to.
  */
 export function ParishWebView({
   parishName,
@@ -120,6 +162,7 @@ export function ParishWebView({
   scope,
   onCantShow,
   html,
+  webHeight,
 }: {
   parishName: string;
   /** The site's https address. */
@@ -129,6 +172,11 @@ export function ParishWebView({
   onCantShow: () => void;
   /** Development only (the lock-down fixture): a page given as HTML, at `startUrl`. */
   html?: string;
+  /**
+   * The site's own height when the page around it scrolls (large text): the site keeps a
+   * usable height whatever the card and the host line take. Otherwise it fills the space.
+   */
+  webHeight?: number;
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -142,13 +190,20 @@ export function ParishWebView({
   /** The first page is on screen, though a part of it may still be loading. */
   const shown = useRef(false);
   const lastGestureAt = useRef(0);
-  const lastUserLoadAt = useRef(0);
+  /** The load a person started (a tapped link) and the redirects it went through. */
+  const tapped = useRef<{ urls: string[]; at: number } | null>(null);
   const upgraded = useRef(new Set<string>());
   const announced = useRef<string | null>(null);
+  const sayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The last load that ended (Android reports a failed load's end first, then its error). */
+  const ended = useRef<{ url: string; at: number; loadedBefore: boolean } | null>(null);
   const stopped = useRef<{ url: string; at: number } | null>(null);
   const failed = useRef(false);
+  /** The first page failed once and was tried again (a second failure is "can't show"). */
+  const retried = useRef(false);
+  const [nonce] = useState(() => guardNonce());
   const [remountKey, setRemountKey] = useState(0);
-  const [guard, setGuard] = useState(() => buildGuardJs([scope], platform));
+  const [guard, setGuard] = useState(() => buildGuardJs([scope], platform, nonce));
   const [page, setPage] = useState({
     url: startUrl,
     canGoBack: false,
@@ -157,26 +212,66 @@ export function ParishWebView({
   });
   const [progress, setProgress] = useState(0);
 
-  const cantShow = () => {
+  /**
+   * The first page is settled once it has loaded or is on screen: from then on nothing
+   * replaces the site with "can't show", and no load widens the site it keeps to.
+   */
+  const settled = () => loadedOnce.current || shown.current;
+
+  /** State D. `why` names the rule, in the device's log, for a site that will not show. */
+  const cantShow = (why: string) => {
     if (failed.current) return;
     failed.current = true;
+    console.warn(`[parish-web] can't show ${startUrl}: ${why}`);
     onCantShow();
+  };
+
+  /** The first page failed: tried once more from the start, then "can't show". */
+  const firstLoadFailed = (why: string) => {
+    if (failed.current || settled()) return;
+    if (retried.current) {
+      cantShow(why);
+      return;
+    }
+    retried.current = true;
+    console.warn(`[parish-web] trying ${startUrl} again: ${why}`);
+    setRemountKey((k) => k + 1);
   };
 
   // A first page that has not shown in 20 s is "can't show" (state D); one on screen stays.
   useEffect(() => {
     shown.current = false;
     const id = setTimeout(() => {
-      if (!loadedOnce.current && !shown.current) cantShow();
+      if (!settled()) cantShow("nothing shown in 20 s");
     }, FIRST_LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remountKey]);
+  useEffect(
+    () => () => {
+      if (sayTimer.current) clearTimeout(sayTimer.current);
+    },
+    [],
+  );
+
+  // Android's Back steps back through the site while the Parish tab is shown and the site
+  // has a page to go back to; with none, Back does what it does everywhere else.
+  const canGoBack = page.canGoBack;
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android" || !canGoBack) return undefined;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        web.current?.goBack();
+        return true;
+      });
+      return () => sub.remove();
+    }, [canGoBack]),
+  );
 
   const ctx = (): DecideContext => ({
     now: Date.now(),
     lastGestureAt: lastGestureAt.current,
-    loadedOnce: loadedOnce.current,
+    loadedOnce: settled(),
     platform,
   });
 
@@ -187,26 +282,37 @@ export function ParishWebView({
   const widen = (url: string): boolean => {
     const next = widenScopes(scopes.current, url);
     if (!next) {
-      cantShow();
+      cantShow(`a start redirect to ${parseUrl(url)?.hostname ?? "?"} stays outside`);
       return false;
     }
     scopes.current = next;
-    const js = buildGuardJs(next, platform);
+    const js = buildGuardJs(next, platform, nonce);
     setGuard(js);
     web.current?.injectJavaScript(js);
     return true;
+  };
+
+  /** A page the person started, and every redirect of it until it ends (downloads follow it). */
+  const noteLoad = (req: LoadRequest) => {
+    if (req.isTopFrame === false) return;
+    const now = Date.now();
+    if (userInitiated(req, ctx())) {
+      tapped.current = { urls: [withoutHash(req.url)], at: now };
+    } else if (tapped.current && now - tapped.current.at <= DOWNLOAD_AFTER_TAP_MS) {
+      tapped.current.urls.push(withoutHash(req.url));
+    }
   };
 
   /** Carries out a decision; true lets the load go on in place. */
   const apply = (d: Decision, req: LoadRequest): boolean => {
     const top = req.isTopFrame ?? true;
     if (d === "allow") {
-      if (top && userInitiated(req, ctx())) lastUserLoadAt.current = Date.now();
+      noteLoad(req);
       return true;
     }
     if (d === "block") {
       // The first page's own chain refused: nothing would show.
-      if (top && !loadedOnce.current) cantShow();
+      if (top && !settled()) cantShow(`its first page was refused (${req.url.slice(0, 80)})`);
       return false;
     }
     if ("outside" in d) {
@@ -215,7 +321,7 @@ export function ParishWebView({
     }
     if ("upgrade" in d) {
       if (upgraded.current.has(d.upgrade)) {
-        if (!loadedOnce.current) cantShow();
+        if (!settled()) cantShow("its https address sends it back to http");
         return false;
       }
       upgraded.current.add(d.upgrade);
@@ -260,8 +366,8 @@ export function ParishWebView({
       return;
     }
     if (page.canGoBack) web.current?.goBack();
-    else if (loadedOnce.current) setRemountKey((k) => k + 1);
-    else cantShow();
+    else if (settled()) setRemountKey((k) => k + 1);
+    else cantShow(`its first page went to ${u.hostname}`);
     if (typeof d === "object" && "outside" in d) openOutside(d.outside);
   };
 
@@ -275,23 +381,37 @@ export function ParishWebView({
     postCheck(e.url);
   };
 
-  /** A file (iOS onFileDownload, Android's patched download event): only ever outside. */
+  /**
+   * A file (iOS onFileDownload, Android's patched download event): only ever outside, and
+   * only when a person started it: the tapped load (or a redirect of it) turned into a file,
+   * or a tap just before. A file the page starts by itself opens nothing.
+   */
   const openDownload = (url: string | undefined) => {
     if (!url) return;
-    const recent = Date.now() - lastUserLoadAt.current <= DOWNLOAD_AFTER_TAP_MS;
-    if (recent || userInitiated({ url }, ctx())) openOutside(url);
+    const chain = tapped.current;
+    const fromTap =
+      chain !== null &&
+      Date.now() - chain.at <= DOWNLOAD_AFTER_TAP_MS &&
+      chain.urls.includes(withoutHash(url));
+    if (fromTap || userInitiated({ url }, ctx())) openOutside(url);
   };
 
-  /** The page guard's messages: never trusted (at most a link opens in the browser). */
+  /**
+   * The page guard's messages: never trusted (at most a link opens in the browser). Only the
+   * guard's own (it carries this web view's nonce), sent from the parish's own site (a frame
+   * of another site, an ad or a widget, is never heard: not even its taps).
+   */
   const onMessage = (e: WebViewMessageEvent) => {
-    const m = readGuardMessage(e.nativeEvent.data);
+    const from = parseUrl(e.nativeEvent.url);
+    if (!from || !hostInScope(scopes.current, from.hostname)) return;
+    const m = readGuardMessage(e.nativeEvent.data, nonce);
     if (!m) return;
     if (m.kind === "gesture") {
       lastGestureAt.current = Date.now();
       return;
     }
     if (m.outside) {
-      if (userInitiated({ url: m.url }, ctx())) openOutside(m.url);
+      if (openableOutside(m.url) && userInitiated({ url: m.url }, ctx())) openOutside(m.url);
       return;
     }
     const load: LoadRequest = { url: m.url, isTopFrame: true, navigationType: "other" };
@@ -302,18 +422,48 @@ export function ParishWebView({
     // "block", and a page's own wish to widen the site: nothing.
   };
 
-  const onLoadEnd = (e: { nativeEvent: { url?: string; title?: string; loading?: boolean } }) => {
+  const onLoadEnd = (e: {
+    nativeEvent: { url?: string; title?: string; loading?: boolean; code?: unknown };
+  }) => {
     if (failed.current) return;
+    // The error's own end (onError has dealt with it): no page ended here.
+    if (typeof e.nativeEvent.code === "number") return;
     const url = e.nativeEvent.url ?? "";
+    ended.current = { url, at: Date.now(), loadedBefore: loadedOnce.current };
     loadedOnce.current = true;
+    tapped.current = null;
     if (announced.current === url) return;
-    announced.current = url;
     const title = (e.nativeEvent.title ?? "").trim();
-    announce(
-      title && !/^https?:/i.test(title)
-        ? t("parish.web.loaded", { title })
-        : t("parish.web.loadedNoTitle"),
-    );
+    if (sayTimer.current) clearTimeout(sayTimer.current);
+    sayTimer.current = setTimeout(() => {
+      sayTimer.current = null;
+      if (failed.current || announced.current === url) return;
+      announced.current = url;
+      announce(
+        title && !/^https?:/i.test(title)
+          ? t("parish.web.loaded", { title })
+          : t("parish.web.loadedNoTitle"),
+      );
+    }, LOADED_SAY_DELAY_MS);
+  };
+
+  const onError = (e: {
+    preventDefault?: () => void;
+    nativeEvent: { url?: string; code?: unknown; domain?: unknown; description?: unknown };
+  }) => {
+    // Never the library's own (English) error page: the site stays, or state D shows.
+    e.preventDefault?.();
+    const n = e.nativeEvent;
+    // Android reports the failed load's end before its error: that end was no page.
+    const end = ended.current;
+    if (end && end.url === (n.url ?? "") && Date.now() - end.at < 1500) {
+      loadedOnce.current = end.loadedBefore;
+      ended.current = null;
+      if (sayTimer.current) clearTimeout(sayTimer.current);
+      sayTimer.current = null;
+    }
+    if (cancelled(n)) return;
+    firstLoadFailed(`error ${String(n.domain ?? "")} ${String(n.code ?? "")}`.trim());
   };
 
   const host = displayHost(parseUrl(page.url)?.hostname ?? parseUrl(startUrl)?.hostname ?? "");
@@ -322,9 +472,10 @@ export function ParishWebView({
   const spokenLine = spoken(t("parish.web.hostLine", { name: parishName, host }));
   const big = fontScale > 1.3;
   const wide = windowClass !== "compact";
+  const fixed = webHeight != null;
 
   return (
-    <View style={{ flex: 1 }} testID="parish-web">
+    <View style={fixed ? undefined : { flex: 1 }} testID="parish-web">
       <View
         accessible
         accessibilityLabel={spokenLine}
@@ -336,15 +487,22 @@ export function ParishWebView({
           paddingBottom: space.tight,
         }}
       >
+        {/* Large text: the name on one line, the host on the next (never cut short). */}
         <Text
           variant="meta"
           tone="soft"
-          numberOfLines={big ? undefined : 1}
+          numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_TEXT_MAX}
           style={{ flexShrink: 1 }}
         >
-          {parts.lead}
+          {big ? `${parts.lead}${parts.sep.trimEnd()}` : parts.lead}
         </Text>
-        <Text variant="meta" tone="soft" weight="medium">
+        {big ? null : (
+          <Text variant="meta" tone="soft" maxFontSizeMultiplier={CHROME_TEXT_MAX}>
+            {parts.sep}
+          </Text>
+        )}
+        <Text variant="meta" tone="soft" weight="medium" maxFontSizeMultiplier={CHROME_TEXT_MAX}>
           {parts.host}
         </Text>
       </View>
@@ -404,7 +562,7 @@ export function ParishWebView({
           onPress={() => openOutside(page.url)}
         />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={fixed ? { height: webHeight } : { flex: 1 }} testID="parish-webview-box">
         <WebView
           ref={web}
           key={remountKey}
@@ -436,9 +594,11 @@ export function ParishWebView({
           sharedCookiesEnabled={false}
           thirdPartyCookiesEnabled={false}
           textZoom={Math.round(100 * Math.min(fontScale, 2))}
+          // Android: inside a page that scrolls, the site keeps its own scrolling.
+          nestedScrollEnabled={fixed}
           pullToRefreshEnabled
-          applicationNameForUserAgent="ViaFidei/1.1"
-          contentInsetAdjustmentBehavior="automatic"
+          applicationNameForUserAgent={USER_AGENT_NAME}
+          contentInsetAdjustmentBehavior={fixed ? "never" : "automatic"}
           onLoadStart={(e) => postCheck(e.nativeEvent.url)}
           onNavigationStateChange={onNavigation}
           onLoadProgress={(e) => {
@@ -447,11 +607,11 @@ export function ParishWebView({
             if (p >= FIRST_PAGE_SHOWN_PROGRESS) shown.current = true;
           }}
           onLoadEnd={onLoadEnd}
-          onError={() => {
-            if (!loadedOnce.current) cantShow();
-          }}
+          onError={onError}
           onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500 && !loadedOnce.current) cantShow();
+            if (e.nativeEvent.statusCode >= 500) {
+              firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`);
+            }
           }}
           onContentProcessDidTerminate={() => web.current?.reload()}
           onRenderProcessGone={() => setRemountKey((k) => k + 1)}

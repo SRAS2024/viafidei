@@ -312,7 +312,7 @@ describe("first open, on the app", () => {
     // The privacy label's words; one button, Continue (no skip, no close).
     expect(
       screen.getByText(
-        "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
+        "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("You can change this later in Settings.")).toBeTruthy();

@@ -141,7 +141,12 @@ export type Scheme = "light" | "dark";
  * (its light link blue in dark), each a little stronger than on the Journal's charcoal so the
  * finest strokes still draw on a phone and over the paper's grain.
  */
-export function cathedralOpacity(e: CathedralElement, scheme: Scheme, inGroup = false): number {
+export function cathedralOpacity(
+  e: CathedralElement,
+  scheme: Scheme,
+  inGroup = false,
+  hero = false,
+): number {
   const light = scheme === "light";
   if (e.el === "g") return light ? 0.35 : 0.31; // the bell (source 0.28)
   if (inGroup) return e.o; // the bell's own strokes keep their source opacity
@@ -151,6 +156,9 @@ export function cathedralOpacity(e: CathedralElement, scheme: Scheme, inGroup = 
     return light ? 0.125 : 0.11;
   }
   if (e.role === "cross") return Math.min(0.85, e.o * (light ? 2.0 : 1.9));
+  // The welcome's hero (about 340 pt): ink on ivory reads stronger, so the drawing does not
+  // wash out on the paper's grain. Its smaller copy (Profile, 220 pt) keeps the table's.
+  if (hero && light) return Math.min(0.65, e.o * 1.5);
   return Math.min(light ? 0.55 : 0.5, e.o * (light ? 1.25 : 1.1));
 }
 

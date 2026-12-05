@@ -4,6 +4,7 @@ import { View } from "react-native";
 import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
+import { massLabel, readingLabel } from "@/screens/liturgyWords";
 import { space } from "@/theme/tokens";
 import { useCardFrame } from "./Card";
 import { ChipGroup } from "./Chip";
@@ -55,6 +56,8 @@ function Section({
   const note = chosen ? chosen.note : section.note;
   const misses = !body && section.kind !== "ACCLAMATION";
   const frame = useCardFrame();
+  // "Erste Lesung" in the reader's language (the table's own heading where it has one).
+  const heading = readingLabel(t, section);
   // 1.1: each reading on its own card (DESIGN-1.1 §4.1), the text never cut short.
   return (
     <View
@@ -62,7 +65,7 @@ function Section({
       testID={`reading-${section.kind}`}
     >
       <Text variant="subsection" accessibilityRole="header">
-        {section.label}
+        {heading}
       </Text>
       {reference ? (
         <Text
@@ -76,7 +79,7 @@ function Section({
       ) : null}
       {alts.length > 1 ? (
         <ChipGroup
-          label={t("readings.choose", { label: section.label })}
+          label={t("readings.choose", { label: heading })}
           options={alts.map((a, i) => ({ key: String(i), label: a.reference ?? a.citation ?? "" }))}
           value={String(index)}
           onChange={(k) => setIndex(Number(k))}
@@ -132,7 +135,10 @@ export function ReadingsView({
   const t = useT();
   const masses = readings.masses ?? [];
   const active = masses.find((m) => m.isActive);
-  const options = masses.map((m) => ({ key: m.variant ?? "day", label: m.label }));
+  const options = masses.map((m) => ({
+    key: m.variant ?? "day",
+    label: massLabel(t, m, readings.date),
+  }));
   const choose = (k: string) => onChooseMass?.(k === "day" ? null : k);
   return (
     <View style={{ paddingHorizontal: space.gutter, gap: space.close }} testID="readings">

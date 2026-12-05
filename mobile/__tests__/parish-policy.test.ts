@@ -5,9 +5,11 @@
  */
 import {
   decide,
+  hostInScope,
   inScope,
   intentFallback,
   isFileDownload,
+  openableOutside,
   siteScope,
   startUrl,
   userInitiated,
@@ -16,8 +18,13 @@ import {
   type Scope,
 } from "@/parish/web/policy";
 import { displayHost, parseUrl, punycode } from "@/parish/web/url";
-import { createOpener } from "@/parish/openOutside";
-import { hostLineParts } from "@/parish/ParishWebView";
+import {
+  createOpener,
+  createSpokenWait,
+  SPOKEN_CAP_MS,
+  SPOKEN_WAIT_ANDROID_MS,
+} from "@/parish/openOutside";
+import { hostLineParts, MIN_WEB_HEIGHT, parishWebHeight } from "@/parish/ParishWebView";
 import { parishWebState } from "@/parish/state";
 
 const HOLY: Scope = { root: "holyname.org", exact: false, pathPrefix: "" };
@@ -303,6 +310,44 @@ describe("deciding each load", () => {
       expect(decide(frame("https://js.stripe.com/v3/elements"), [HOLY], ctx())).toBe("block");
       expect(decide(frame("http://holyname.org/widget"), [HOLY], ctx())).toBe("block");
     });
+
+    it.each([
+      ["a giving widget", frame("https://secure.givelify.com/widget")],
+      ["the parish's own giving page in a frame", frame("https://holyname.org/online-giving")],
+      ["PayPal's donate frame", frame("https://www.paypal.com/donate/buttons")],
+      ["a download in a frame", frame("https://holyname.org/forms/registration.docx")],
+      ["a calendar file in a frame", frame("https://calendar.example/feed.ics")],
+      ["another app's link from a frame", frame("zoommtg://zoom.us/join")],
+      ["mail from a frame", frame("mailto:office@holyname.org")],
+    ])(
+      "%s that starts loading just after a tap on the page opens nothing (only the platform's signal counts)",
+      (_name, req) => {
+        expect(decide(req, [HOLY], ctx({ lastGestureAt: 9_900 }))).toBe("block");
+        expect(decide(req, [HOLY], ctx({ lastGestureAt: 9_900, platform: "android" }))).toBe(
+          "block",
+        );
+      },
+    );
+
+    it("a giving frame is refused even when tapped; a download tapped in a frame opens outside", () => {
+      expect(
+        decide(
+          frame("https://secure.givelify.com/donate/x", { navigationType: "click" }),
+          [HOLY],
+          ctx(),
+        ),
+      ).toBe("block");
+      expect(
+        decide(
+          frame("https://holyname.org/forms/registration.docx", { hasGesture: true }),
+          [HOLY],
+          {
+            ...ctx(),
+            platform: "android",
+          },
+        ),
+      ).toEqual({ outside: "https://holyname.org/forms/registration.docx" });
+    });
   });
 
   describe("an Android intent: link", () => {
@@ -377,25 +422,61 @@ describe("start redirects (before the first page loaded, nobody tapped)", () => 
   });
 });
 
+describe("whose messages the app hears", () => {
+  const GOOGLE: Scope = { root: "sites.google.com", exact: true, pathPrefix: "/view/holyname" };
+  const WIX: Scope = { root: "holyname.wixsite.com", exact: true, pathPrefix: "" };
+  it.each([
+    ["the parish's site", [HOLY], "holyname.org", true],
+    ["a subdomain of it", [HOLY], "www.holyname.org", true],
+    ["a YouTube frame", [HOLY], "www.youtube.com", false],
+    ["an ad frame", [HOLY], "ads.example", false],
+    ["a look-alike", [HOLY], "holyname.org.evil.example", false],
+    [
+      "a sites.google.com site (its host: a frame sends no path)",
+      [GOOGLE],
+      "sites.google.com",
+      true,
+    ],
+    ["a site builder's exact host", [WIX], "holyname.wixsite.com", true],
+    ["another site on the same builder", [WIX], "other.wixsite.com", false],
+  ])("%s → %s", (_name, scopes, host, expected) => {
+    expect(hostInScope(scopes as Scope[], host as string)).toBe(expected);
+  });
+
+  it.each([
+    ["https://holyname.org/give", true],
+    ["http://holyname.org/", true],
+    ["mailto:office@holyname.org", true],
+    ["tel:+15555550100", true],
+    ["javascript:alert(1)", false],
+    ["file:///etc/hosts", false],
+    ["zoommtg://zoom.us/join", false],
+    ["intent://x/#Intent;end", false],
+    ["not a url", false],
+  ])("the guard may ask to open %s outside: %s", (url, expected) => {
+    expect(openableOutside(url)).toBe(expected);
+  });
+});
+
 describe("opening outside the app", () => {
   const make = (screenReader = false) => {
     let now = 10_000;
     const opened: string[] = [];
     const said: string[] = [];
-    const later: { fn: () => void; ms: number }[] = [];
+    const waits: { text: string; fn: () => void }[] = [];
     const opener = createOpener({
       now: () => now,
       screenReaderOn: async () => screenReader,
       say: (text) => said.push(text),
       open: (url) => opened.push(url),
       canOpen: async (url) => url.startsWith("zoommtg:"),
-      later: (fn, ms) => later.push({ fn, ms }),
+      afterSpoken: (text, fn) => waits.push({ text, fn }),
     });
     return {
       opener,
       opened,
       said,
-      later,
+      waits,
       tick: (ms: number) => {
         now += ms;
       },
@@ -411,15 +492,77 @@ describe("opening outside the app", () => {
     expect(o.said).toEqual([]);
   });
 
-  it("with a screen reader, 'Opens in your browser' is said first and the browser opens 400 ms later", async () => {
+  it("with a screen reader, 'Opens in your browser' is said first and the browser opens once it has been said", async () => {
     const o = make(true);
     o.opener("https://diocese.example/", "Opens in your browser.");
     await settle();
     expect(o.said).toEqual(["Opens in your browser."]);
     expect(o.opened).toEqual([]);
-    expect(o.later[0]!.ms).toBe(400);
-    o.later[0]!.fn();
+    expect(o.waits.map((w) => w.text)).toEqual(["Opens in your browser."]);
+    o.waits[0]!.fn();
     expect(o.opened).toEqual(["https://diocese.example/"]);
+  });
+
+  describe("the wait after 'Opens in your browser'", () => {
+    const make = (os: string) => {
+      const listeners: ((a: string) => void)[] = [];
+      const timers: { fn: () => void; ms: number; cancelled: boolean }[] = [];
+      let stopped = 0;
+      const wait = createSpokenWait({
+        os,
+        onFinished: (l) => {
+          listeners.push(l);
+          return () => {
+            stopped += 1;
+          };
+        },
+        later: (fn, ms) => {
+          const timer = { fn, ms, cancelled: false };
+          timers.push(timer);
+          return () => {
+            timer.cancelled = true;
+          };
+        },
+      });
+      return { wait, listeners, timers, stopped: () => stopped };
+    };
+
+    it("iOS: the browser opens when VoiceOver has finished saying it (not another announcement)", () => {
+      const w = make("ios");
+      const fn = jest.fn();
+      w.wait("Opens in your browser.", fn);
+      expect(w.timers[0]!.ms).toBe(SPOKEN_CAP_MS);
+      w.listeners[0]!("Hail Mary loaded");
+      expect(fn).not.toHaveBeenCalled();
+      w.listeners[0]!("Opens in your browser.");
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(w.timers[0]!.cancelled).toBe(true);
+      expect(w.stopped()).toBe(1);
+      w.timers[0]!.fn();
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it("iOS: at most 1.5 s when the end is never reported", () => {
+      const w = make("ios");
+      const fn = jest.fn();
+      w.wait("Opens in your browser.", fn);
+      w.timers[0]!.fn();
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(w.stopped()).toBe(1);
+      w.listeners[0]!("Opens in your browser.");
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it("Android: about the phrase's length (TalkBack reports no end)", () => {
+      const w = make("android");
+      const fn = jest.fn();
+      w.wait("Opens in your browser.", fn);
+      expect(w.listeners).toHaveLength(0);
+      expect(w.timers[0]!.ms).toBe(SPOKEN_WAIT_ANDROID_MS);
+      expect(SPOKEN_WAIT_ANDROID_MS).toBeGreaterThanOrEqual(1200);
+      w.timers[0]!.fn();
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("at most one open a second; mail and phone at once; another app's link only when it can open", async () => {
@@ -444,14 +587,30 @@ describe("opening outside the app", () => {
 });
 
 describe("the host line and the parish's state", () => {
-  it("the name may be cut short, the host never", () => {
+  it("the name may be cut short; the separator (with spaces that do not break) and the host never", () => {
     expect(
       hostLineParts("Website of {name} · {host}", "Holy Name Cathedral", "holyname.org"),
-    ).toEqual({ lead: "Website of Holy Name Cathedral · ", host: "holyname.org" });
-    expect(hostLineParts("{name}的网站 · {host}", "圣名堂", "holyname.org")).toEqual({
-      lead: "圣名堂的网站 · ",
+    ).toEqual({
+      lead: "Website of Holy Name Cathedral",
+      sep: " · ",
       host: "holyname.org",
     });
+    expect(hostLineParts("{name}的网站 · {host}", "圣名堂", "holyname.org")).toEqual({
+      lead: "圣名堂的网站",
+      sep: " · ",
+      host: "holyname.org",
+    });
+    expect(hostLineParts("Witryna: {name} · {host}", "Katedra", "katedra.pl").lead).toBe(
+      "Witryna: Katedra",
+    );
+  });
+
+  it("the site keeps at least 320 pt (60% of the room) while the page around it scrolls", () => {
+    // iPhone 17 Pro at the largest text: 874 tall, 62 + 34 of system bars, a 50 pt tab bar.
+    expect(parishWebHeight(874, 96, 50)).toBe(437);
+    // A small phone: never under 320.
+    expect(parishWebHeight(568, 40, 50)).toBe(320);
+    expect(MIN_WEB_HEIGHT).toBe(320);
   });
 
   const state = (website: unknown, over: Record<string, unknown> = {}) =>

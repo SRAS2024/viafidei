@@ -8,7 +8,7 @@
  * React Native preset's setup cannot run under the jsdom test environment.
  */
 import { isGiving } from "@/parish/web/giving";
-import { buildGuardJs, readGuardMessage } from "@/parish/web/guard";
+import { buildGuardJs, guardNonce, readGuardMessage } from "@/parish/web/guard";
 import { inScope, type Scope } from "@/parish/web/policy";
 import { parseUrl } from "@/parish/web/url";
 
@@ -213,5 +213,29 @@ describe("messages from the page", () => {
     expect(readGuardMessage('{"navigate":"https://x.org/"}')).toBeNull();
     expect(readGuardMessage({ open: "https://x.org/" })).toBeNull();
     expect(readGuardMessage(`{"open":"${"a".repeat(9000)}"}`)).toBeNull();
+  });
+
+  it("carry this web view's nonce; a message without it (a frame of another site) is not heard", () => {
+    const nonce = guardNonce(() => 0.5);
+    expect(nonce).toHaveLength(24);
+    expect(guardNonce()).not.toBe(guardNonce());
+    const page = new JSDOM("<!doctype html><html><body><a id='a' href='/x'>x</a></body></html>", {
+      url: "https://holyname.org/",
+      runScripts: "outside-only",
+    }).window;
+    page.ReactNativeWebView = { postMessage: jest.fn() };
+    page.eval(buildGuardJs([HOLY], "ios", nonce));
+    page.document
+      .getElementById("a")!
+      .dispatchEvent(new page.MouseEvent("pointerdown", { bubbles: true }));
+    const sent = page.ReactNativeWebView.postMessage.mock.calls.map(([m]) => m as string);
+    expect(sent.map((m) => JSON.parse(m))).toEqual([{ gesture: 1, n: nonce }]);
+    expect(readGuardMessage(sent[0], nonce)).toEqual({ kind: "gesture" });
+    // A frame cannot know the nonce: its faked tap and its "open outside" are ignored.
+    expect(readGuardMessage('{"gesture":1}', nonce)).toBeNull();
+    expect(readGuardMessage('{"gesture":1,"n":"guess"}', nonce)).toBeNull();
+    expect(
+      readGuardMessage('{"open":"https://anywhere.example/","outside":true}', nonce),
+    ).toBeNull();
   });
 });

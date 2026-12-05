@@ -120,12 +120,7 @@ describe("buttons", () => {
       <SafeAreaProvider initialMetrics={METRICS}>
         <ButtonRow testID="row">
           <Button variant="secondary" label="Share" onPress={jest.fn()} testID="b1" />
-          <Button
-            variant="secondary"
-            label="Download for offline"
-            onPress={jest.fn()}
-            testID="b2"
-          />
+          <Button variant="secondary" label="Download" onPress={jest.fn()} testID="b2" />
           <Button variant="secondary" label="Favorite" onPress={jest.fn()} testID="b3" />
         </ButtonRow>
       </SafeAreaProvider>,
@@ -139,6 +134,25 @@ describe("buttons", () => {
       expect(s.alignSelf).toBe("stretch");
       expect(s.flexGrow).toBe(1);
     }
+  });
+
+  it.each([
+    ["a label too long for half the width (Polish)", 1, "Ustaw przypomnienie"],
+    ["Android's 1.3 text size", 1.3, "Ulubione"],
+  ])("%s: the buttons stack, so no word breaks in the middle", async (_name, scale, label) => {
+    textSize(scale);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ButtonRow testID="row">
+          <Button variant="secondary" label="Udostępnij" onPress={jest.fn()} />
+          <Button variant="secondary" label={label} onPress={jest.fn()} testID="long" />
+        </ButtonRow>
+      </SafeAreaProvider>,
+    );
+    const row = screen.getByTestId("row");
+    expect((row.children as unknown[]).length).toBe(2);
+    // A word that must break gets a hyphen on Android.
+    expect(screen.getByText(label).props.android_hyphenationFrequency).toBe("normal");
   });
 
   it("with large text the buttons stack, one to a line", async () => {
@@ -371,8 +385,13 @@ describe("wide screens (iPad, tablets)", () => {
     frame: { x: 0, y: 0, width: 1032, height: 1376 },
     insets: { top: 24, left: 0, right: 0, bottom: 20 },
   };
-  const column = { width: "100%", maxWidth: 736, alignSelf: "center" };
+  // 1032 pt wide: the 736 pt column, centred.
+  const column = { width: 736, marginLeft: 148 };
   const scrollers = () => screen.container.queryAll((n) => n.type === "RCTScrollView");
+  beforeEach(() => {
+    const window = { width: 1032, height: 1376, scale: 2, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
+  });
 
   it("a page keeps the website's 736 pt column, centred, so its lines stay readable", async () => {
     await render(
@@ -412,6 +431,10 @@ describe("wide screens (iPad, tablets)", () => {
         </Sheet>
       </SafeAreaProvider>,
     );
-    expect(styleOf(screen.getByTestId("sheet"))).toMatchObject(column);
+    expect(styleOf(screen.getByTestId("sheet"))).toMatchObject({
+      width: "100%",
+      maxWidth: 736,
+      alignSelf: "center",
+    });
   });
 });

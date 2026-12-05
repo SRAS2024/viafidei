@@ -38,8 +38,8 @@ export const s2tl: S2Dict = {
   "parish.web.hostLine": "Website ng {name} · {host}",
   "parish.web.loaded": "Na-load ang pahina: {title}",
   "parish.web.loadedNoTitle": "Na-load ang website",
-  "parish.web.back": "Bumalik",
-  "parish.web.forward": "Sumulong",
+  "parish.web.back": "Nakaraang pahina",
+  "parish.web.forward": "Susunod na pahina",
   "parish.web.reload": "I-reload",
   "parish.web.stop": "Itigil ang pag-load",
   "parish.web.openBrowser": "Buksan sa browser",
@@ -52,4 +52,5 @@ export const s2tl: S2Dict = {
   "parish.web.downloading": "Binubuksan ang file sa iyong browser…",
   "parish.web.lackPermission": "Bubukas ang file sa iyong browser.",
   "parish.web.toolbar": "Mga kontrol ng website",
+  "parish.mapCredit": "Datos ng mapa © mga kontribyutor ng OpenStreetMap",
 };
