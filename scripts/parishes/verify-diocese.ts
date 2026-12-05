@@ -35,6 +35,7 @@ import {
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
 import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
+import { KML_SOURCES, kmlUrl, parseKmlPlacemarks } from "../../src/lib/parish-verification/kml";
 import {
   ADW_SOURCE,
   PF_ITEMS_SOURCES,
@@ -105,6 +106,10 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-church map page is read once, by script, to check listed facts.",
   "us-archdiocese-washington":
     "robots.txt disallows only two upload folders (read 2026-11-29). The public parish directory page is read once, by script, to check listed facts.",
+  "us-archdiocese-san-antonio":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+  "us-diocese-brooklyn":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -125,6 +130,7 @@ const psl = PSL_SOURCES[sourceKey];
 const gmw = GMW_SOURCES[sourceKey];
 const leaf = LEAFLET_SOURCES[sourceKey];
 const adw = sourceKey === ADW_SOURCE.key ? ADW_SOURCE : null;
+const kml = KML_SOURCES[sourceKey];
 if (
   !dpi &&
   !wpsl &&
@@ -135,34 +141,37 @@ if (
   !gmw &&
   !leaf &&
   !adw &&
+  !kml &&
   sourceKey !== DOSAFL_SOURCE.key
 )
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = adw
-  ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-  : leaf
-    ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-    : gmw
-      ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-      : psl
-        ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-        : gmp
-          ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-          : jl
-            ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-            : pf
-              ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-              : wpsl
-                ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-                : dpi
-                  ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-                  : {
-                      ...DOSAFL_SOURCE,
-                      stateCode: "FL",
-                      adapter: "src/lib/parish-verification/dosafl.ts",
-                      box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-                    };
+const SOURCE = kml
+  ? { ...kml, kind: "diocese", adapter: "src/lib/parish-verification/kml.ts" }
+  : adw
+    ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+    : leaf
+      ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+      : gmw
+        ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+        : psl
+          ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+          : gmp
+            ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+            : jl
+              ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+              : pf
+                ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+                : wpsl
+                  ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+                  : dpi
+                    ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
+                    : {
+                        ...DOSAFL_SOURCE,
+                        stateCode: "FL",
+                        adapter: "src/lib/parish-verification/dosafl.ts",
+                        box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+                      };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -174,6 +183,11 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (kml) {
+    const records = parseKmlPlacemarks(await get(kmlUrl(kml)), kml);
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (adw) {
     const records = parseAdwListing(await get(adw.listUrl));
     console.log(`${records.length} records`);

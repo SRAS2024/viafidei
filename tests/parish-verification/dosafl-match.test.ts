@@ -622,3 +622,43 @@ describe("the Archdiocese of Washington directory", () => {
     expect(streetKey("1315 36th Street Northwest")).toBe(streetKey("1315 36th St., NW"));
   });
 });
+
+describe("Google My Maps KML (Archdiocese of San Antonio, Diocese of Brooklyn)", () => {
+  it("reads each placemark's ExtendedData, preferring the Name field over the layer label", async () => {
+    const { parseKmlPlacemarks, KML_SOURCES } = await import("@/lib/parish-verification/kml");
+    const kml = `<kml><Document><Placemark>
+      <name>Central Urban Deanery (CUD)</name>
+      <ExtendedData>
+        <Data name="Name"><value>St. Mary</value></Data>
+        <Data name="Street"><value><![CDATA[202 North St. Mary's Street]]></value></Data>
+        <Data name="City"><value>San Antonio</value></Data>
+        <Data name="State"><value>TX</value></Data>
+        <Data name="Zipcode"><value>78205</value></Data>
+      </ExtendedData></Placemark>
+      <Placemark><name>Divine Mercy Parish</name><ExtendedData>
+        <Data name="Address"><value>206 Skillman Avenue</value></Data>
+        <Data name="City"><value>Brooklyn</value></Data>
+        <Data name="Zip"><value>11211.0</value></Data>
+        <Data name="Phone"><value>(347) 521-0068</value></Data>
+        <Data name="Website"><value>http://divinemercybrooklyn.org/</value></Data>
+      </ExtendedData><Point><coordinates>-73.94,40.71,0</coordinates></Point></Placemark></Document></kml>`;
+    const [mary, mercy] = parseKmlPlacemarks(kml, KML_SOURCES["us-diocese-brooklyn"]!);
+    expect(mary).toMatchObject({
+      name: "St. Mary",
+      street: "202 North St. Mary's Street",
+      city: "San Antonio",
+      stateCode: "TX",
+      postalCode: "78205",
+      latitude: null,
+    });
+    expect(mercy).toMatchObject({
+      name: "Divine Mercy Parish",
+      postalCode: "11211",
+      phone: "(347) 521-0068",
+      website: "http://divinemercybrooklyn.org/",
+      latitude: 40.71,
+      longitude: -73.94,
+      diocese: "Diocese of Brooklyn",
+    });
+  });
+});

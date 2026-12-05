@@ -1,0 +1,1485 @@
+{
+  "source": {
+    "key": "us-diocese-brooklyn",
+    "countryCode": "US",
+    "jurisdiction": "Diocese of Brooklyn",
+    "kind": "diocese",
+    "listUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+    "termsUrl": "https://www.dioceseofbrooklyn.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/kml.ts",
+    "notes": "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+    "readOn": "2026-12-05",
+    "recordCount": 184
+  },
+  "rows": [
+    {
+      "id": "cmts1kyi80gnajzzfntmy9fiw",
+      "slug": "all-saints-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "115 Throop Avenue",
+        "postalCode": "11206"
+      },
+      "set": {
+        "address": "115 Throop Avenue",
+        "postalCode": "11206",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 288-1951",
+        "website": "http://allsaints-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "115 ave throop 11206 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:all-saints-parish-115-throop-avenue"
+    },
+    {
+      "id": "cmts1hzce0g8jjzzf3748weqb",
+      "slug": "blessed-sacrament-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Euclid Avenue",
+        "postalCode": "11208"
+      },
+      "set": {
+        "address": "198 Euclid Avenue",
+        "postalCode": "11208",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 277-3231",
+        "website": "http://blessedsacrament-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "198 ave euclid 11208 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:blessed-sacrament-parish-198-euclid-avenue"
+    },
+    {
+      "id": "cmts1h2hp0g4ljzzfsll4irpa",
+      "slug": "good-shepherd-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Avenue S",
+        "postalCode": "11229"
+      },
+      "set": {
+        "address": "1950 Batchelder Street",
+        "postalCode": "11229",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 375-0899",
+        "website": "http://goodshepherdrcc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1950 batchelder st 11229 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:good-shepherd-parish-1950-batchelder-street"
+    },
+    {
+      "id": "cmts1hyrv0g8gjzzf58hchkln",
+      "slug": "church-of-the-guardian-angel-brooklyn",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "2978 Ocean Parkway",
+        "postalCode": "11235"
+      },
+      "set": {
+        "address": "2978 Ocean Pkwy.",
+        "postalCode": "11235",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(917) 742-1912",
+        "website": "http://guardianangel-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2978 ocean pkwy 11235 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:guardian-angel-parish-2978-ocean-pkwy-"
+    },
+    {
+      "id": "cmts1iy8m0gdajzzfswd238yq",
+      "slug": "holy-family-roman-catholic-church-11236",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "9719 Flatlands Avenue",
+        "postalCode": "11236"
+      },
+      "set": {
+        "address": "9719 Flatlands Avenue",
+        "postalCode": "11236",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 257-8016",
+        "website": "http://holyfamilycanarsie-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "9719 ave flatlands 11236 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:holy-family-parish-9719-flatlands-avenue"
+    },
+    {
+      "id": "cmts1i8ui0g9vjzzfnzcjteas",
+      "slug": "holy-family-st-thomas-aquinas-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "241 9th Street",
+        "postalCode": "11215"
+      },
+      "set": {
+        "address": "249 9th Street",
+        "postalCode": "11215",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 876-9471",
+        "website": "http://www.stthomasaquinaschurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "249 9th st 11215 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:holy-family-st-thomas-aquinas-parish-249-9th-street"
+    },
+    {
+      "id": "cmts1i7ok0g9pjzzfdyj1ml1v",
+      "slug": "holy-name-of-jesus-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Prospect Avenue",
+        "postalCode": "11215"
+      },
+      "set": {
+        "address": "245 Prospect Park West",
+        "postalCode": "11215",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 768-7629",
+        "website": "http://www.holynamebrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "245 park prospect w 11215 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:holy-name-of-jesus-parish-245-prospect-park-west"
+    },
+    {
+      "id": "cmvwnuvzf5yrsirm6nrvy411f",
+      "slug": "immaculate-heart-of-mary-new-york",
+      "signals": ["name", "phone"],
+      "expect": {
+        "address": "2819 Fort Hamilton Parkway",
+        "postalCode": "11218"
+      },
+      "set": {
+        "address": "2805 Ft. Hamilton Pkwy.",
+        "postalCode": "11218",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 871-1310",
+        "website": "http://www.ihmbrooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2805 ft hamilton pkwy 11218 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:immaculate-heart-of-mary-parish-2805-ft-hamilton-pkwy-"
+    },
+    {
+      "id": "cmts1id150gagjzzfd3u5z04b",
+      "slug": "our-lady-of-angels-roman-catholic-church",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "7312 4th Avenue",
+        "postalCode": "11209"
+      },
+      "set": {
+        "address": "7320 4th Avenue",
+        "postalCode": "11209",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 748-6553",
+        "website": "http://www.ourladyofangelsparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "4th 7320 ave 11209 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-angels-parish-7320-4th-avenue"
+    },
+    {
+      "id": "cmts1i9gx0g9yjzzfnusspxmb",
+      "slug": "our-lady-of-czestochowa-st-casimir",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "183 25th Street",
+        "postalCode": "11232"
+      },
+      "set": {
+        "address": "183 25th Street",
+        "postalCode": "11232",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 768-5724",
+        "website": "http://olcbrooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "183 25th st 11232 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-czestochowa-st-casimir-parish-183-25th-street"
+    },
+    {
+      "id": "cmts1ihyk0gb4jzzfjhxul3dq",
+      "slug": "our-lady-of-grace-roman-catholic-church-brooklyn",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "430 Avenue W",
+        "postalCode": "11223"
+      },
+      "set": {
+        "address": "430 Avenue W",
+        "postalCode": "11223",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 357-0404",
+        "website": "http://ourladyofgrace-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "430 ave w 11223 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-grace-parish-430-avenue-w"
+    },
+    {
+      "id": "cmts1imjv0gbpjzzflx7003en",
+      "slug": "our-lady-of-guadalupe-roman-catholic-church",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "73rd Street",
+        "postalCode": "11228"
+      },
+      "set": {
+        "address": "7201 15th Avenue",
+        "postalCode": "11228",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 331-4003",
+        "website": "http://www.olguadalupe-brooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "15th 7201 ave 11228 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-guadalupe-parish-7201-15th-avenue"
+    },
+    {
+      "id": "cmts1iyrr0gddjzzfr0fk6qkt",
+      "slug": "our-lady-of-miracles-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "East 86th Street",
+        "postalCode": "11236"
+      },
+      "set": {
+        "address": "744 East 87 Street",
+        "postalCode": "11236",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 649-1006",
+        "website": "http://ourladyofmiracles-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "744 87 e st 11236 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-miracles-parish-744-east-87-street"
+    },
+    {
+      "id": "cmts1hy540g8djzzffeyslqyo",
+      "slug": "our-lady-of-peace",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "522 Carroll Street",
+        "postalCode": "11215"
+      },
+      "set": {
+        "address": "522 Carroll Street",
+        "postalCode": "11215",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 624-5122",
+        "website": "http://ourladyofpeace-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "522 carroll st 11215 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-peace-parish-522-carroll-street"
+    },
+    {
+      "id": "cmts1shon0j83jzzfuf09v4ou",
+      "slug": "our-lady-of-perpetual-help-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "59th Street",
+        "postalCode": "11220"
+      },
+      "set": {
+        "address": "526 59th Street",
+        "postalCode": "11220",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 439-4795",
+        "website": "http://www.olphbkny.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "526 59th st 11220 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-perpetual-help-parish-526-59th-street"
+    },
+    {
+      "id": "cmts1idml0gajjzzftfkxw4gn",
+      "slug": "our-lady-of-solace-roman-catholic-church-brooklyn",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "2890 West 17th Street",
+        "postalCode": "11224"
+      },
+      "set": {
+        "address": "2866 West 17th Street",
+        "postalCode": "11224",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 266-1612",
+        "website": "http://olsbrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "17th 2866 st w 11224 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-solace-shrine-parish-2866-west-17th-street"
+    },
+    {
+      "id": "cmts1j6oy0gejjzzfhfcfyh9b",
+      "slug": "queen-of-all-saints-church-brooklyn",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "300 Vanderbilt Avenue",
+        "postalCode": "11205"
+      },
+      "set": {
+        "address": "300 Vanderbilt Avenue",
+        "postalCode": "11205",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 638-7625",
+        "website": "http://qasrcc.org/web/index.php"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "300 ave vanderbilt 11205 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:queen-of-all-saints-parish-300-vanderbilt-avenue"
+    },
+    {
+      "id": "cmts1s0n90j5pjzzfiedtuswp",
+      "slug": "resurrection-roman-catholic-church-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2331 Gerritsen Avenue",
+        "postalCode": "11229"
+      },
+      "set": {
+        "address": "2331 Gerritsen Avenue",
+        "postalCode": "11229",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 891-0888"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "2331 ave gerritsen 11229 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:resurrection-parish-2331-gerritsen-avenue"
+    },
+    {
+      "id": "cmts1ipud0gc4jzzfhkt3wuzw",
+      "slug": "saint-agatha-church-brooklyn",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "702 48th Street",
+        "postalCode": "11220"
+      },
+      "set": {
+        "address": "702 48th Street",
+        "postalCode": "11220",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 436-1080",
+        "website": "http://stagatha-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "48th 702 st 11220 new york",
+      "subtitle": "Parish · Brooklyn, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-agatha-parish-702-48th-street"
+    },
+    {
+      "id": "cmts1icge0gadjzzfc0uqex2n",
+      "slug": "saint-anselm-roman-catholic-church",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "356 82nd Street",
+        "postalCode": "11209"
+      },
+      "set": {
+        "address": "356 82nd Street",
+        "postalCode": "11209",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 745-0077",
+        "website": "http://stanselmbayridge.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "356 82nd st 11209 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-anselm-parish-356-82nd-street"
+    },
+    {
+      "id": "cmts1l3hj0gnyjzzfpbxk2zqq",
+      "slug": "saint-anthony-saint-alphonsus",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "864 Manhattan Avenue",
+        "postalCode": "11222"
+      },
+      "set": {
+        "address": "862 Manhattan Avenue",
+        "postalCode": "11222",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 383-3339",
+        "website": "http://stanthony-stalphonsus-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "862 ave manhattan 11222 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-anthony-st-alphonsus-parish-862-manhattan-avenue"
+    },
+    {
+      "id": "cmts1izbu0gdgjzzfywmilkct",
+      "slug": "saint-barbara-s-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "138 Bleecker Street",
+        "postalCode": "11221"
+      },
+      "set": {
+        "address": "138 Bleecker Street",
+        "postalCode": "11221",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 452-3660"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "138 bleecker st 11221 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-barbara-parish-138-bleecker-street"
+    },
+    {
+      "id": "cmts1iupp0gcsjzzf0lqb2is5",
+      "slug": "the-roman-catholic-church-of-saint-brendan-brooklyn",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "1517 East 12th Street",
+        "postalCode": "11230"
+      },
+      "set": {
+        "address": "1525 East 12th Street",
+        "postalCode": "11230",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 339-2828",
+        "website": "http://www.stbrendanbklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "12th 1525 e st 11230 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-brendan-parish-1525-east-12th-street"
+    },
+    {
+      "id": "cmts1ja9a0gf1jzzfgur8o2cx",
+      "slug": "saint-brigid-s-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Linden Street",
+        "postalCode": "11237"
+      },
+      "set": {
+        "address": "438 Grove Street",
+        "postalCode": "11237",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 821-6401",
+        "website": "http://stbrigid-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "438 grove st 11237 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-brigid-parish-438-grove-street"
+    },
+    {
+      "id": "cmts1j2hl0gdyjzzfx5c8cipa",
+      "slug": "saint-catherine-of-genoa-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Albany Avenue",
+        "postalCode": "11203"
+      },
+      "set": {
+        "address": "520 Linden Blvd.",
+        "postalCode": "11203",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 282-7162",
+        "website": "http://www.stcatherinegenoabrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "520 blvd linden 11203 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-catherine-of-genoa-parish-520-linden-blvd-"
+    },
+    {
+      "id": "cmts1hxk20g8ajzzfwkp48g0q",
+      "slug": "saint-charles-borromeo-church",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "Aitken Place",
+        "postalCode": "11201"
+      },
+      "set": {
+        "address": "21 Sidney Place",
+        "postalCode": "11201",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 625-0735",
+        "website": "http://www.stcharlesbklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "21 pl sidney 11201 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-charles-borromeo-parish-21-sidney-place"
+    },
+    {
+      "id": "cmts1ixn50gd7jzzfh8r13uuj",
+      "slug": "saint-columba-roman-catholic-church-brooklyn",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "2245 Kimball Street",
+        "postalCode": "11234"
+      },
+      "set": {
+        "address": "2245 Kimball Street",
+        "postalCode": "11234",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 253-8840",
+        "website": "http://www.saintcolumbabrooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "2245 kimball st 11234 new york",
+      "subtitle": "Parish · Brooklyn, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-columba-parish-2245-kimball-street"
+    },
+    {
+      "id": "cmts1il6p0gbjjzzf2yh9t5go",
+      "slug": "saint-finbar-catholic-church-brooklyn",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "130 Bay 20th Street",
+        "postalCode": "11214"
+      },
+      "set": {
+        "address": "138 Bay 20th Street",
+        "postalCode": "11214",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 236-3312",
+        "website": "http://www.stfinbarbrooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "138 20th bay st 11214 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-finbar-parish-138-bay-20th-street"
+    },
+    {
+      "id": "cmts1iok90gbyjzzflygcz5cl",
+      "slug": "saint-frances-de-chantal-roman-catholic-church",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "13th Avenue",
+        "postalCode": "11219"
+      },
+      "set": {
+        "address": "1273 58th Street",
+        "postalCode": "11219",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 436-6407",
+        "website": "http://www.francesdechantal.org/index.php"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1273 58th st 11219 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-frances-de-chantal-parish-1273-58th-street"
+    },
+    {
+      "id": "cmts1scwx0j7fjzzfzdsljiz6",
+      "slug": "st-francis-xavier",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "225 6th Avenue",
+        "postalCode": "11215"
+      },
+      "set": {
+        "address": "225 6th Avenue",
+        "postalCode": "11215",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 857-2903",
+        "website": "http://www.stfxbrooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "225 6th ave 11215 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-francis-xavier-parish-225-6th-avenue"
+    },
+    {
+      "id": "cmts1j0z70gdpjzzfzqyerqao",
+      "slug": "saint-jude-s-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "1677 Canarsie Road",
+        "postalCode": "11236"
+      },
+      "set": {
+        "address": "1677 Canarsie Road",
+        "postalCode": "11236",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(347) 452-9310",
+        "website": "http://www.shrinechurchofsaintjude.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1677 canarsie rd 11236 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-jude-parish-1677-canarsie-road"
+    },
+    {
+      "id": "cmts1hs5y0g7hjzzfdowsja4i",
+      "slug": "saint-margaret-mary-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Exeter Street",
+        "postalCode": "11235"
+      },
+      "set": {
+        "address": "215 Exeter Street",
+        "postalCode": "11235",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 891-3100"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone"],
+      "addressKey": "215 exeter st 11235 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-margaret-mary-parish-215-exeter-street"
+    },
+    {
+      "id": "cmts1hwbs0g84jzzf0ymtgynf",
+      "slug": "st-mary-star-of-the-sea-roman-catholic-church-new-york",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "471 Court Street",
+        "postalCode": "11231"
+      },
+      "set": {
+        "address": "467 Court Street",
+        "postalCode": "11231",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 625-2270",
+        "website": "http://stmarystarbrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "467 ct st 11231 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-mary-star-of-the-sea-parish-467-court-street"
+    },
+    {
+      "id": "cmts1iqjh0gc7jzzfcquhl2gz",
+      "slug": "saint-michael-catholic-church-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "352 42nd Street",
+        "postalCode": "11232"
+      },
+      "set": {
+        "address": "352 42nd Street",
+        "postalCode": "11232",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 768-6065",
+        "website": "http://stmichaelsparish2.homestead.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "352 42nd st 11232 new york",
+      "subtitle": "Parish · Brooklyn, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-michael-parish-352-42nd-street"
+    },
+    {
+      "id": "cmts1ie800gamjzzfxn61hk07",
+      "slug": "saint-patrick-s-roman-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "9511 4th Avenue",
+        "postalCode": "11209"
+      },
+      "set": {
+        "address": "9511 4th Avenue",
+        "postalCode": "11209",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 238-2600",
+        "website": "http://www.stpatrickbayridge.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "4th 9511 ave 11209 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-patrick-parish-9511-4th-avenue"
+    },
+    {
+      "id": "cmts1ivae0gcvjzzfvo88w7ga",
+      "slug": "saint-rose-of-lima-roman-catholic-church",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "269 Parkville Avenue",
+        "postalCode": "11230"
+      },
+      "set": {
+        "address": "269 Parkville Avenue",
+        "postalCode": "11230",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 434-8040",
+        "website": "http://www.stroseoflimabrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "269 ave parkville 11230 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-rose-of-lima-parish-269-parkville-avenue"
+    },
+    {
+      "id": "cmts1irsv0gcdjzzflb029mor",
+      "slug": "saint-saviour-s-catholic-church-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "601 8th Avenue",
+        "postalCode": "11215"
+      },
+      "set": {
+        "address": "611 8th Avenue",
+        "postalCode": "11215",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 768-4055",
+        "website": "http://www.saintsaviourchurch.org/web/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "611 8th ave 11215 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-saviour-parish-611-8th-avenue"
+    },
+    {
+      "id": "cmts1j1gz0gdsjzzfpvs4gkej",
+      "slug": "roman-catholic-church-of-saint-therese-of-lisieux",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Avenue D",
+        "postalCode": "11203"
+      },
+      "set": {
+        "address": "1281 Troy Avenue",
+        "postalCode": "11203",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 451-1671",
+        "website": "http://www.stthereseoflisieuxchurch.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1281 ave troy 11203 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-therese-of-lisieux-parish-1281-troy-avenue"
+    },
+    {
+      "id": "cmts1iwjj0gd1jzzfleu1tm5v",
+      "slug": "saint-thomas-aquinas-roman-catholic-church-brooklyn",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1550 Hendrickson Street",
+        "postalCode": "11234"
+      },
+      "set": {
+        "address": "1550 Hendrickson Street",
+        "postalCode": "11234",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 253-4404",
+        "website": "http://stthomasaquinasbrooklyn.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "1550 hendrickson st 11234 ny",
+      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-thomas-aquinas-parish-1550-hendrickson-street"
+    },
+    {
+      "id": "cmts1se400j7ljzzfrc6tjudg",
+      "slug": "roman-catholic-church-of-the-transfiguration",
+      "signals": ["name", "phone", "place"],
+      "expect": {
+        "address": "263 Marcy Avenue",
+        "postalCode": "11211"
+      },
+      "set": {
+        "address": "263 Marcy Avenue",
+        "postalCode": "11211",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 388-8773",
+        "website": "http://transfiguration-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "263 ave marcy 11211 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:transfiguration-parish-263-marcy-avenue"
+    },
+    {
+      "id": "cmts1sfwl0j7ujzzfpi8egrl5",
+      "slug": "visitation-of-the-blessed-virgin-mary-roman-catholic-church",
+      "signals": ["name", "website", "phone", "place"],
+      "expect": {
+        "address": "98 Richards Street",
+        "postalCode": "11231"
+      },
+      "set": {
+        "address": "98 Richards Street",
+        "postalCode": "11231",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 624-1572",
+        "website": "http://visitationbvm-brooklyn.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "98 richards st 11231 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:visitation-of-the-blessed-virgin-mary-parish-98-richards-street"
+    },
+    {
+      "id": "cmts1l8cj0gomjzzf6cca7e1e",
+      "slug": "blessed-virgin-mary-help-of-christians-church-woodside",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "70-31 48th Avenue",
+        "postalCode": "11377"
+      },
+      "set": {
+        "address": "70-31 48th Avenue",
+        "postalCode": "11377",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 672-4784",
+        "website": "http://www.stmarysofwinfield.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "31 48th 70 ave 11377 new york",
+      "subtitle": "Parish · Woodside, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:blessed-virgin-mary-help-of-christians-parish-70-31-48th-avenue"
+    },
+    {
+      "id": "cmts1lar90goyjzzfibhxtlw8",
+      "slug": "corpus-christi-roman-catholic-church-woodside",
+      "signals": ["name", "town"],
+      "expect": {
+        "address": "31-30 61st Street",
+        "postalCode": "11377"
+      },
+      "set": {
+        "address": "31-30 61 Street",
+        "postalCode": "11377",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 278-8114",
+        "website": "http://www.ccwoodsideny.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "30 31 61 st 11377 ny",
+      "subtitle": "Parish · Woodside, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:corpus-christi-parish-31-30-61-street"
+    },
+    {
+      "id": "cmts1l6jy0godjzzfp7cbnd2w",
+      "slug": "holy-cross-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "61-21 56th Road",
+        "postalCode": "11378"
+      },
+      "set": {
+        "address": "61-21 56th Road",
+        "postalCode": "11378",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 894-1387",
+        "website": "http://holycross-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "21 56th 61 rd 11378 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:holy-cross-parish-61-21-56th-road"
+    },
+    {
+      "id": "cmts1rsig0j4qjzzfkpn85hv5",
+      "slug": "holy-trinity-roman-catholic-church-new-york-11357",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "14-51 143rd Street",
+        "postalCode": "11357"
+      },
+      "set": {
+        "address": "14-51 143 Street",
+        "postalCode": "11357",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 746-7730",
+        "website": "http://www.holytrinityrcparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "14 143 51 st 11357 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:holy-trinity-parish-14-51-143-street"
+    },
+    {
+      "id": "cmts1i1so0g8vjzzfhglinutl",
+      "slug": "immaculate-conception-church-jamaica",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "86-45 Edgerton Boulevard",
+        "postalCode": "11432"
+      },
+      "set": {
+        "address": "86-45 Edgerton Blvd.",
+        "postalCode": "11432",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 291-3080",
+        "website": "http://www.iccjamaica.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "45 86 blvd edgerton 11432 ny",
+      "subtitle": "Parish · Jamaica, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:immaculate-conception-parish-86-45-edgerton-blvd-"
+    },
+    {
+      "id": "cmts1qrjg0j00jzzfi133pw1a",
+      "slug": "church-of-the-most-precious-blood-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "36th Street",
+        "postalCode": "11106"
+      },
+      "set": {
+        "address": "32-23 36 Street",
+        "postalCode": "11106",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 721-9850",
+        "website": "http://mostpreciousblood-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "23 32 36 st 11106 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:most-precious-blood-parish-32-23-36-street"
+    },
+    {
+      "id": "cmts1qwxl0j1hjzzf90gzgw0g",
+      "slug": "our-lady-of-fatima-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "25-14 80th Street",
+        "postalCode": "11370"
+      },
+      "set": {
+        "address": "25-02 80 Street",
+        "postalCode": "11370",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 899-2801",
+        "website": "http://www.olfatimaparish.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "02 25 80 st 11370 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-fatima-parish-25-02-80-street"
+    },
+    {
+      "id": "cmts1ih5j0gb1jzzfao1lubu9",
+      "slug": "our-lady-of-mercy-roman-catholic-church-forest-hills",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "70-01 Kessel Street",
+        "postalCode": "11375"
+      },
+      "set": {
+        "address": "70-01 Kessel Street",
+        "postalCode": "11374",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 261-6285",
+        "website": "http://ourladyofmercy-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "01 70 kessel st 11374 ny",
+      "subtitle": "Parish · Forest Hills, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-mercy-parish-70-01-kessel-street"
+    },
+    {
+      "id": "cmts1sf9l0j7rjzzfckoe5cvx",
+      "slug": "our-lady-of-the-miraculous-medal-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "62-81 60th Place",
+        "postalCode": "11385"
+      },
+      "set": {
+        "address": "62-81 60 Place",
+        "postalCode": "11385",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 456-3275",
+        "website": "http://olmmparish.webstarts.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "60 62 81 pl 11385 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-of-the-miraculous-medal-parish-62-81-60-place"
+    },
+    {
+      "id": "cmts1jc370gfajzzfcn0uiprg",
+      "slug": "our-lady-queen-of-martyrs-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "110-06 Queens Boulevard",
+        "postalCode": "11375"
+      },
+      "set": {
+        "address": "110-06 Queens Blvd.",
+        "postalCode": "11375",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 263-0907",
+        "website": "http://ourladyqueenofmartyrs.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "06 110 blvd queens 11375 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:our-lady-queen-of-martyrs-parish-110-06-queens-blvd-"
+    },
+    {
+      "id": "cmts1hfs70g66jzzf1l6zsrfv",
+      "slug": "queen-of-angels-roman-catholic-church-new-york",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "44-04 Skillman Avenue",
+        "postalCode": null
+      },
+      "set": {
+        "address": "44-04 Skillman Avenue",
+        "postalCode": "11104",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 937-5174",
+        "website": "http://www.queenofangelsnyc.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "04 44 ave skillman 11104",
+      "subtitle": "Parish · New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:queen-of-angels-parish-44-04-skillman-avenue"
+    },
+    {
+      "id": "cmts1ifye0gavjzzfud1ijria",
+      "slug": "queen-of-peace-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "77th Road",
+        "postalCode": "11367"
+      },
+      "set": {
+        "address": "141-36 77 Avenue",
+        "postalCode": "11367",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 380-3966",
+        "website": "http://www.queenofpeacechurch.org/welcome.html"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "141 36 77 ave 11367 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:queen-of-peace-parish-141-36-77-avenue"
+    },
+    {
+      "id": "cmts1heqa0g62jzzfmdo15rbm",
+      "slug": "saint-adalbert-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "52-29 83rd Street",
+        "postalCode": "11373"
+      },
+      "set": {
+        "address": "52-29 83rd Street",
+        "postalCode": "11373",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 565-8227",
+        "website": "http://stadalbert-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "29 52 83rd st 11373 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-adalbert-parish-52-29-83rd-street"
+    },
+    {
+      "id": "cmts1ia2o0ga1jzzffmo98rid",
+      "slug": "saint-anastasia-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "45-05 245th Street",
+        "postalCode": "11362"
+      },
+      "set": {
+        "address": "45-14 245th Street",
+        "postalCode": "11362",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 255-5191",
+        "website": "http://www.stanastasia.info/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "14 245th 45 st 11362 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-anastasia-parish-45-14-245th-street"
+    },
+    {
+      "id": "cmts1roze0j4fjzzfs7wril9p",
+      "slug": "saint-andrew-avellino-roman-catholic-church-flushing",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "35-60 158th Street",
+        "postalCode": "11358"
+      },
+      "set": {
+        "address": "35-60 158th Street",
+        "postalCode": "11358",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 445-7012",
+        "website": "http://sanandresavelino.org/home"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "158th 35 60 st 11358 ny",
+      "subtitle": "Parish · Flushing, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-andrew-avellino-parish-35-60-158th-street"
+    },
+    {
+      "id": "cmts1rk6y0j3xjzzfliomrbra",
+      "slug": "saint-clare-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "137-35 Brookville Boulevard",
+        "postalCode": "11422"
+      },
+      "set": {
+        "address": "137-35 Brookville Blvd.",
+        "postalCode": "11422",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 527-6153",
+        "website": "http://stclare-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "137 35 blvd brookville 11422 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-clare-parish-137-35-brookville-blvd-"
+    },
+    {
+      "id": "cmts1ri170j3pjzzfrz7snoui",
+      "slug": "saint-elizabeth-s-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "94-20 85th Street",
+        "postalCode": "11416"
+      },
+      "set": {
+        "address": "94-20 85 Street",
+        "postalCode": "11416",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 296-4900",
+        "website": "http://stelizabeth-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "20 85 94 st 11416 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-elizabeth-parish-94-20-85-street"
+    },
+    {
+      "id": "cmts1rv6u0j53jzzftpsc5k2i",
+      "slug": "saint-gabriel-s-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "26-02 98th Street",
+        "postalCode": "11369"
+      },
+      "set": {
+        "address": "26-26 98 Street",
+        "postalCode": "11369",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 639-0474",
+        "website": "http://stgabriel-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "26 26 98 st 11369 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-gabriel-parish-26-26-98-street"
+    },
+    {
+      "id": "cmts1jcov0gfdjzzfmrb4k3uv",
+      "slug": "saint-joan-of-arc-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "83rd Street",
+        "postalCode": "11372"
+      },
+      "set": {
+        "address": "82-00 35 Avenue",
+        "postalCode": "11372",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 478-5593",
+        "website": "http://www.sjany.org/home.html"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "00 35 82 ave 11372 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-joan-of-arc-parish-82-00-35-avenue"
+    },
+    {
+      "id": "cmts1rocf0j4cjzzf1735ovz1",
+      "slug": "saint-josaphat-roman-catholic-church-bayside",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "34-32 210th Street",
+        "postalCode": "11361"
+      },
+      "set": {
+        "address": "34-32 210 Street",
+        "postalCode": "11361",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 229-1663",
+        "website": "http://stjosaphat-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "210 32 34 st 11361 ny",
+      "subtitle": "Parish · Bayside, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-josaphat-parish-34-32-210-street"
+    },
+    {
+      "id": "cmts1lbd80gp1jzzfeprfxk2o",
+      "slug": "saint-joseph-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "30th Avenue",
+        "postalCode": "11103"
+      },
+      "set": {
+        "address": "43-19 30 Avenue",
+        "postalCode": "11103",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 545-7338",
+        "website": "http://www.stjosephlic.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "19 30 43 ave 11103 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-joseph-parish-43-19-30-avenue"
+    },
+    {
+      "id": "cmts1hgql0g6ajzzfzzq3kju8",
+      "slug": "saint-mary-s-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "10-08 49th Avenue",
+        "postalCode": "11101"
+      },
+      "set": {
+        "address": "10-08 49th Avenue",
+        "postalCode": "11101",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 786-0705",
+        "website": "http://stmaryrcchurchlic.blogspot.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "08 10 49th ave 11101 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-mary-parish-10-08-49th-avenue"
+    },
+    {
+      "id": "cmts1gv5y0g3pjzzfk5s9reyk",
+      "slug": "saint-matthias-roman-catholic-church-ridgewood",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "58-15 Catalpa Avenue",
+        "postalCode": "11385"
+      },
+      "set": {
+        "address": "58-15 Catalpa Avenue",
+        "postalCode": "11385",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 821-6447",
+        "website": "http://www.saintmatthiaschurch.net/saintmatthiaschurch/HOME.html"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "15 58 ave catalpa 11385 ny",
+      "subtitle": "Parish · Ridgewood, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-matthias-parish-58-15-catalpa-avenue"
+    },
+    {
+      "id": "cmts1iao80ga4jzzfmjas9j3z",
+      "slug": "saint-nicholas-of-tolentine-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "150-75 Goethals Avenue",
+        "postalCode": "11432"
+      },
+      "set": {
+        "address": "150-75 Goethals Avenue",
+        "postalCode": "11432",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 591-6536",
+        "website": "http://stnicholas-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "150 75 ave goethals 11432 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-nicholas-of-tolentine-parish-150-75-goethals-avenue"
+    },
+    {
+      "id": "cmts1qv8i0j16jzzfkr759zdl",
+      "slug": "saint-patrick-s-roman-catholic-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "40th Avenue",
+        "postalCode": "11101"
+      },
+      "set": {
+        "address": "39-38 29th Street",
+        "postalCode": "11101",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 937-1239",
+        "website": "http://stpatlic.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "29th 38 39 st 11101 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-patrick-parish-39-38-29th-street"
+    },
+    {
+      "id": "cmts1la580govjzzfb8ofoun6",
+      "slug": "saint-paul-the-apostle-roman-catholic-church-corona",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "98-16 55th Avenue",
+        "postalCode": "11368"
+      },
+      "set": {
+        "address": "98-16 55th Avenue",
+        "postalCode": "11368",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 271-1100",
+        "website": "http://www.stpaulcorona.com/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "16 55th 98 ave 11368 ny",
+      "subtitle": "Parish · Corona, NY, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-paul-the-apostle-parish-98-16-55th-avenue"
+    },
+    {
+      "id": "cmts1gxs00g41jzzf5g3x3l69",
+      "slug": "saint-pius-x-church-new-york",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "249th Street",
+        "postalCode": "11422"
+      },
+      "set": {
+        "address": "148-10 249th Street",
+        "postalCode": "11422",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 525-9099",
+        "website": "http://stpiusx-queens.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "10 148 249th st 11422 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-pius-x-parish-148-10-249th-street"
+    },
+    {
+      "id": "cmts1ieri0gapjzzfwkodn4xh",
+      "slug": "saint-robert-bellarmine-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "56th Avenue",
+        "postalCode": "11364"
+      },
+      "set": {
+        "address": "56-15 213th Street",
+        "postalCode": "11364",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 225-3181",
+        "website": "http://www.stroberts.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "15 213th 56 st 11364 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-robert-bellarmine-parish-56-15-213th-street"
+    },
+    {
+      "id": "cmts1l8y40gopjzzfw8h2r36n",
+      "slug": "saint-sebastian-s-roman-catholic-church",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "39-66 58th Street",
+        "postalCode": "11377"
+      },
+      "set": {
+        "address": "39-66 58 Street",
+        "postalCode": "11377",
+        "diocese": "Diocese of Brooklyn",
+        "phone": "(718) 899-3341",
+        "website": "http://saintsebastianwoodside.org/"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese", "phone", "website"],
+      "addressKey": "39 58 66 st 11377 new york",
+      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
+      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
+      "officialId": "us-diocese-brooklyn:st-sebastian-parish-39-66-58-street"
+    }
+  ]
+}

@@ -1,0 +1,1196 @@
+{
+  "source": {
+    "key": "us-archdiocese-san-antonio",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of San Antonio",
+    "kind": "diocese",
+    "listUrl": "https://www.archsa.org/parishes/",
+    "termsUrl": "https://www.archsa.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/kml.ts",
+    "notes": "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+    "readOn": "2026-12-05",
+    "recordCount": 177
+  },
+  "rows": [
+    {
+      "id": "cmvwmsax71neuirm6cu47li40",
+      "slug": "holy-redeemer-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1819 Nevada Street",
+        "postalCode": "78203"
+      },
+      "set": {
+        "address": "1819 Nevada Street",
+        "postalCode": "78203",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1819 nevada st 78203 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:holy-redeemer-1819-nevada-street"
+    },
+    {
+      "id": "cmvwn72453b9lirm67vg2zz6d",
+      "slug": "immaculate-heart-of-mary-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "617 South Santa Rosa Street",
+        "postalCode": "78204"
+      },
+      "set": {
+        "address": "617 South Santa Rosa Boulevard",
+        "postalCode": "78204",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "617 blvd rosa s santa 78204 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:immaculate-heart-of-mary-617-south-santa-rosa-boulevard"
+    },
+    {
+      "id": "cmvwpolrvda9yirm6punbaxo9",
+      "slug": "san-fernando-cathedral-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "115 West Main Plaza",
+        "postalCode": "78205"
+      },
+      "set": {
+        "address": "115 West Main Plaza",
+        "postalCode": "78205",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "115 main plaza w 78205 tx",
+      "subtitle": "Cathedral · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:san-fernando-cathedral-115-west-main-plaza"
+    },
+    {
+      "id": "cmvwoqd6q9gnoirm63ihwyy96",
+      "slug": "san-francesco-di-paola-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "205 Piazza Italia",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "205 Piazza Italia",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "205 italia piazza 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:san-francesco-di-paola-205-piazza-italia"
+    },
+    {
+      "id": "cmvwming50khqirm6chzpwhzn",
+      "slug": "saint-mary-s-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "202 North Saint Mary's Street",
+        "postalCode": "78205"
+      },
+      "set": {
+        "address": "202 North St. Mary's Street",
+        "postalCode": "78205",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "202 mary n s st st 78205 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-mary-202-north-st-mary-s-street"
+    },
+    {
+      "id": "cmvwn7dut3cmkirm6jc1oagnn",
+      "slug": "holy-spirit-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "758 West Ramsey Road",
+        "postalCode": "78216"
+      },
+      "set": {
+        "address": "758 West Ramsey",
+        "postalCode": "78216",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "758 ramsey w 78216 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:church-of-the-holy-spirit-758-west-ramsey"
+    },
+    {
+      "id": "cmvwoo26797c5irm6dy4u23ol",
+      "slug": "shrine-of-saint-padre-pio-of-pietrelcina-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3843 Bulverde Parkway",
+        "postalCode": "78259"
+      },
+      "set": {
+        "address": "3843 Bulverde Pkwy",
+        "postalCode": "78258",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3843 bulverde pkwy 78258 tx",
+      "subtitle": "Shrine · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:shrine-of-st-padre-pio-of-pietrelcina-3843-bulverde-pkwy"
+    },
+    {
+      "id": "cmvwnseby5oz7irm6y842j1kq",
+      "slug": "saint-helena-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "14714 Edgemont Drive",
+        "postalCode": "78247"
+      },
+      "set": {
+        "address": "14714 Edgemont",
+        "postalCode": "78247",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "14714 edgemont 78247 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-helena-parish-14714-edgemont"
+    },
+    {
+      "id": "cmvwn6k4r397oirm6smprmiym",
+      "slug": "saint-mark-the-evangelist-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1602 Thousand Oaks Drive",
+        "postalCode": "78232"
+      },
+      "set": {
+        "address": "1602 Thousand Oaks Drive",
+        "postalCode": "78232",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1602 dr oaks thousand 78232 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-mark-the-evangelist-1602-thousand-oaks-drive"
+    },
+    {
+      "id": "cmvwn7em93cpmirm666p1ryu3",
+      "slug": "prince-of-peace-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7893 North Grissom Road",
+        "postalCode": "78251"
+      },
+      "set": {
+        "address": "7893 North Grissom Road",
+        "postalCode": "78251",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7893 grissom n rd 78251 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:prince-of-peace-7893-north-grissom-road"
+    },
+    {
+      "id": "cmvworm2c9lsiirm68qyg0aye",
+      "slug": "saint-anthony-mary-claret-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "6150 Roft Road",
+        "postalCode": "78253"
+      },
+      "set": {
+        "address": "6150 Roft Road",
+        "postalCode": "78253",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6150 rd roft 78253 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-anthony-mary-claret-6150-roft-road"
+    },
+    {
+      "id": "cmvwowixpa5usirm6xty2277b",
+      "slug": "saint-brigid-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "6907 Kitchener Road",
+        "postalCode": "78240"
+      },
+      "set": {
+        "address": "6907 Kitchener Road",
+        "postalCode": "78240",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6907 kitchener rd 78240 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-brigid-6907-kitchener-road"
+    },
+    {
+      "id": "cmvwn7g0j3cvgirm6hwk0cxpm",
+      "slug": "saint-dominic-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5919 Ingram Road",
+        "postalCode": "78228"
+      },
+      "set": {
+        "address": "5919 Ingram Road",
+        "postalCode": "78228",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5919 ingram rd 78228 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-dominic-5919-ingram-road"
+    },
+    {
+      "id": "cmvwns2xt5npsirm6myd69uq9",
+      "slug": "saint-elizabeth-ann-seton-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "8500 Cross Mountain Trail",
+        "postalCode": "78255"
+      },
+      "set": {
+        "address": "8500 Cross Mountain Trail",
+        "postalCode": "78255",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "8500 cross mountain trail 78255 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-elizabeth-ann-seton-8500-cross-mountain-trail"
+    },
+    {
+      "id": "cmvwp4i35b1sqirm662uqg1to",
+      "slug": "saint-francis-of-assisi-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4201 De Zavala Road",
+        "postalCode": "78249"
+      },
+      "set": {
+        "address": "4201 De Zavala Road",
+        "postalCode": "78249",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4201 de rd zavala 78249 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-francis-of-assisi-4201-de-zavala-road"
+    },
+    {
+      "id": "cmvwplvpbczcdirm6hkinxclu",
+      "slug": "saint-gregory-the-great-catholic-church-san-antonio",
+      "signals": ["name", "town"],
+      "expect": {
+        "address": "700 Dewhurst Road",
+        "postalCode": "78213"
+      },
+      "set": {
+        "address": "700 Dewhurst",
+        "postalCode": "78213",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "700 dewhurst 78213 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-gregory-the-great-700-dewhurst"
+    },
+    {
+      "id": "cmvwpphxuddxairm6dqvkfz01",
+      "slug": "saint-luke-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4603 Manitou Drive",
+        "postalCode": "78228"
+      },
+      "set": {
+        "address": "4603 Manitou",
+        "postalCode": "78228",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4603 manitou 78228 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-luke-4603-manitou"
+    },
+    {
+      "id": "cmvwpxkofe9xqirm6tkqa06if",
+      "slug": "saint-matthew-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10703 Wurzbach Road",
+        "postalCode": "78230"
+      },
+      "set": {
+        "address": "10703 Wurzbach Road",
+        "postalCode": "78230",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "10703 rd wurzbach 78230 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-matthew-10703-wurzbach-road"
+    },
+    {
+      "id": "cmvwp7n0nbehkirm6nlvah73b",
+      "slug": "saint-rose-of-lima-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "9883 Marbach Road",
+        "postalCode": "78245"
+      },
+      "set": {
+        "address": "9883 Marbach Road",
+        "postalCode": "78245",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "9883 marbach rd 78245 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-rose-of-lima-9883-marbach-road"
+    },
+    {
+      "id": "cmvwoh2868f0girm6ueyk7r49",
+      "slug": "blessed-sacrament-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "600 Oblate Drive",
+        "postalCode": "78216"
+      },
+      "set": {
+        "address": "600 Oblate Drive",
+        "postalCode": "78216",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "600 dr oblate 78216 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:blessed-sacrament-600-oblate-drive"
+    },
+    {
+      "id": "cmvwn7ebm3cogirm621ak5bz8",
+      "slug": "our-lady-of-grace-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "223 East Summit Avenue",
+        "postalCode": "78212"
+      },
+      "set": {
+        "address": "223 Summit Avenue",
+        "postalCode": "78212",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "223 ave summit 78212 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:our-lady-of-grace-223-summit-avenue"
+    },
+    {
+      "id": "cmvwn7fkw3ctoirm6b9r23izu",
+      "slug": "saint-anthony-of-padua-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "102 Lorenz Road",
+        "postalCode": "78209"
+      },
+      "set": {
+        "address": "102 Lorenz Road",
+        "postalCode": "78209",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "102 lorenz rd 78209 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-anthony-de-padua-102-lorenz-road"
+    },
+    {
+      "id": "cmvwn7h1y3cz6irm6ce0n899p",
+      "slug": "saint-john-neumann-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "6680 Crestway Road",
+        "postalCode": "78239"
+      },
+      "set": {
+        "address": "6680 Crestway Drive",
+        "postalCode": "78239",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "6680 crestway dr 78239 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-john-neumann-6680-crestway-drive"
+    },
+    {
+      "id": "cmvwn7h1x3cz5irm6zbpje1u2",
+      "slug": "saint-john-the-evangelist-catholic-church-san-antonio",
+      "signals": ["name", "town"],
+      "expect": {
+        "address": "4603 Saint John's Way",
+        "postalCode": "78212"
+      },
+      "set": {
+        "address": "4603 St. John's Way",
+        "postalCode": "78212",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4603 john s st way 78212 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-john-the-evangelist-4603-st-john-s-way"
+    },
+    {
+      "id": "cmvwn7kpk3dd3irm6o3umseup",
+      "slug": "saint-patrick-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1114 Willow Street",
+        "postalCode": "78208"
+      },
+      "set": {
+        "address": "1114 Willow",
+        "postalCode": "78208",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1114 willow 78208 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-patrick-1114-willow"
+    },
+    {
+      "id": "cmvwn7lmd3dgwirm63bz3o87u",
+      "slug": "saint-peter-prince-of-the-apostles-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "111 Barilla Place",
+        "postalCode": "78209"
+      },
+      "set": {
+        "address": "111 Barilla Place",
+        "postalCode": "78209",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "111 barilla pl 78209 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-peter-prince-of-the-apostles-111-barilla-place"
+    },
+    {
+      "id": "cmvwpqwn7djq9irm614ixe189",
+      "slug": "saint-thomas-more-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4411 Moana Drive",
+        "postalCode": "78218"
+      },
+      "set": {
+        "address": "4411 Moana Drive",
+        "postalCode": "78218",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4411 dr moana 78218 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-thomas-more-4411-moana-drive"
+    },
+    {
+      "id": "cmvwn7dmg3cleirm6xwenx10g",
+      "slug": "christ-the-king-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "2610 Perez Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "2623 Perez Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "2623 perez st 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:christ-the-king-2623-perez-street"
+    },
+    {
+      "id": "cmvwmzwgb2i6tirm64ptglyqs",
+      "slug": "holy-family-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "152 Florencia Avenue",
+        "postalCode": "78228"
+      },
+      "set": {
+        "address": "152 Florencia",
+        "postalCode": "78228",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "152 florencia 78228 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:holy-family-152-florencia"
+    },
+    {
+      "id": "cmvwn7e803cnuirm6zr1ycwm0",
+      "slug": "holy-rosary-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "159 Camino Santa Maria",
+        "postalCode": "78228"
+      },
+      "set": {
+        "address": "159 Camino Santa Maria",
+        "postalCode": "78228",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "159 camino maria santa 78228 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:holy-rosary-159-camino-santa-maria"
+    },
+    {
+      "id": "cmvwpv2rxe039irm6uzjukdpq",
+      "slug": "saint-agnes-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "804 Ruiz Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "804 Ruiz Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "804 ruiz st 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-agnes-parish-804-ruiz-street"
+    },
+    {
+      "id": "cmvwn7fko3ctmirm6o1hs9ohk",
+      "slug": "saint-ann-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "210 Saint Ann Street",
+        "postalCode": "78201"
+      },
+      "set": {
+        "address": "210 St. Ann Street",
+        "postalCode": "78201",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "210 ann st st 78201 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-ann-210-st-ann-street"
+    },
+    {
+      "id": "cmvwmzwk72i76irm6is03n8h1",
+      "slug": "saint-mary-magdalen-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1710 Clower Street",
+        "postalCode": "78201"
+      },
+      "set": {
+        "address": "1710 Clower Street",
+        "postalCode": "78201",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1710 clower st 78201 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-mary-magdalen-1710-clower-street"
+    },
+    {
+      "id": "cmvwnbkcq3tbpirm67sxuooq6",
+      "slug": "saint-paul-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "350 Sutton Drive",
+        "postalCode": "78228"
+      },
+      "set": {
+        "address": "350 Sutton Drive",
+        "postalCode": "78228",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "350 dr sutton 78228 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-paul-parish-350-sutton-drive"
+    },
+    {
+      "id": "cmvwn7dwp3cmtirm6ntjvd78y",
+      "slug": "holy-name-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3814 Nash Boulevard",
+        "postalCode": "78223"
+      },
+      "set": {
+        "address": "3814 Nash Blvd.",
+        "postalCode": "78223",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3814 blvd nash 78223 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:holy-name-3814-nash-blvd-"
+    },
+    {
+      "id": "cmvwlwq9e0wm5hsv0pwqttihj",
+      "slug": "mission-san-francisco-de-la-espada-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "10040 Espada Road",
+        "postalCode": "78214"
+      },
+      "set": {
+        "address": "10040 Espada Road",
+        "postalCode": "78214",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "10040 espada rd 78214 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:mission-san-francisco-de-la-espada-mission-10040-espada-road"
+    },
+    {
+      "id": "cmvwmx62u2766irm69dtw0y2g",
+      "slug": "mission-san-juan-capistrano-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "9101 Graf Road",
+        "postalCode": "78214"
+      },
+      "set": {
+        "address": "9101 Graf Road",
+        "postalCode": "78214",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "9101 graf rd 78214 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:mission-san-juan-capistrano-9101-graf-road"
+    },
+    {
+      "id": "cmvwpkhokcttbirm6nuj2jpwk",
+      "slug": "senyor-santo-nino-de-cebu-catholic-church-san-antonio",
+      "signals": ["name", "town"],
+      "expect": {
+        "address": "5655 Rigsby Avenue",
+        "postalCode": "78222"
+      },
+      "set": {
+        "address": "5655 Rigsby Avenue",
+        "postalCode": "78222",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5655 ave rigsby 78222 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:senyor-santo-nino-de-cebu-5655-rigsby-avenue"
+    },
+    {
+      "id": "cmvwmzhht2gh4irm6uhz1kvwm",
+      "slug": "saint-benedict-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "4535 Lord Road",
+        "postalCode": "78220"
+      },
+      "set": {
+        "address": "4535 Lord Road",
+        "postalCode": "78220",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4535 lord rd 78220 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-benedict-4535-lord-road"
+    },
+    {
+      "id": "cmvwoly4r8yneirm68a2ah2bw",
+      "slug": "saint-cecilia-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "125 West Whittier Street",
+        "postalCode": "78210"
+      },
+      "set": {
+        "address": "125 West Whittier Street",
+        "postalCode": "78210",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "125 st w whittier 78210 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-cecilia-125-west-whittier-street"
+    },
+    {
+      "id": "cmvwmsh8k1o58irm6j0n25hyt",
+      "slug": "saint-gerard-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1523 Iowa Street",
+        "postalCode": "78203"
+      },
+      "set": {
+        "address": "1523 Iowa Street",
+        "postalCode": "78203",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1523 iowa st 78203 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-gerard-1523-iowa-street"
+    },
+    {
+      "id": "cmvwmx4rr272dirm63aw7q276",
+      "slug": "saint-jerome-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7955 Real Road",
+        "postalCode": "78263"
+      },
+      "set": {
+        "address": "7955 Real Road",
+        "postalCode": "78263",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7955 rd real 78263 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-jerome-7955-real-road"
+    },
+    {
+      "id": "cmvwpphwtddx6irm6y21vky8i",
+      "slug": "saint-margaret-mary-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1314 Fair Avenue",
+        "postalCode": "78223"
+      },
+      "set": {
+        "address": "1314 Fair Avenue",
+        "postalCode": "78223",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1314 ave fair 78223 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-margaret-mary-1314-fair-avenue"
+    },
+    {
+      "id": "cmvwn7lmx3dgxirm6zwdylk68",
+      "slug": "saint-philip-of-jesus-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "142 East Lambert Street",
+        "postalCode": "78204"
+      },
+      "set": {
+        "address": "142 East Lambert",
+        "postalCode": "78204",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "142 e lambert 78204 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-philip-of-jesus-142-east-lambert"
+    },
+    {
+      "id": "cmvwpkvjncvcwirm6xl3pc2j8",
+      "slug": "divine-providence-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "5667 Old Pearsall Road",
+        "postalCode": "78242"
+      },
+      "set": {
+        "address": "5667 Old Pearsall Road",
+        "postalCode": "78242",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "5667 old pearsall rd 78242 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:divine-providence-5667-old-pearsall-road"
+    },
+    {
+      "id": "cmvwmsoi41oyrirm6ip7apgq0",
+      "slug": "our-lady-of-the-angels-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1214 Stonewall Street",
+        "postalCode": "78211"
+      },
+      "set": {
+        "address": "1214 Stonewall",
+        "postalCode": "78211",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1214 stonewall 78211 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:our-lady-of-the-angels-1214-stonewall"
+    },
+    {
+      "id": "cmvwmur2y1xfbirm62xuhn4a0",
+      "slug": "saint-bonaventure-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1918 Palo Alto Road",
+        "postalCode": "78211"
+      },
+      "set": {
+        "address": "1918 Palo Alto Road",
+        "postalCode": "78211",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1918 alto palo rd 78211 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-bonaventure-1918-palo-alto-road"
+    },
+    {
+      "id": "cmvwn7fzp3cvdirm6uene7t39",
+      "slug": "saint-clare-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7701 Somerset Road",
+        "postalCode": "78211"
+      },
+      "set": {
+        "address": "7701 Somerset Road",
+        "postalCode": "78211",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7701 rd somerset 78211 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-clare-7701-somerset-road"
+    },
+    {
+      "id": "cmvwpv5y9e0etirm6rzrxd7j6",
+      "slug": "saint-henry-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1619 South Flores Street",
+        "postalCode": "78204"
+      },
+      "set": {
+        "address": "1619 South Flores",
+        "postalCode": "78204",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1619 flores s 78204 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-henry-1619-south-flores"
+    },
+    {
+      "id": "cmvwpkj2cctz2irm6v4hbc9eg",
+      "slug": "saint-james-the-apostle-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "907 West Theo Avenue",
+        "postalCode": "78225"
+      },
+      "set": {
+        "address": "907 West Theo Avenue",
+        "postalCode": "78225",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "907 ave theo w 78225 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-james-the-apostle-907-west-theo-avenue"
+    },
+    {
+      "id": "cmvwnyay46cgnirm6lnqrjd8w",
+      "slug": "saint-leo-the-great-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "South Flores Street",
+        "postalCode": "78214"
+      },
+      "set": {
+        "address": "4415 S. Flores",
+        "postalCode": "78214",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "4415 flores s 78214 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-leo-the-great-4415-s-flores"
+    },
+    {
+      "id": "cmvwn0emf2k8tirm6avbcmmq9",
+      "slug": "saint-leonard-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "8510 South Zarzamora Street",
+        "postalCode": "78224"
+      },
+      "set": {
+        "address": "8510 S. Zarzamora",
+        "postalCode": "78224",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "8510 s zarzamora 78224 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-leonard-8510-s-zarzamora"
+    },
+    {
+      "id": "cmvwn7e983co4irm6pi34cmcz",
+      "slug": "immaculate-conception-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "314 Merida Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "314 Merida Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "314 merida st 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:immaculate-conception-314-merida-street"
+    },
+    {
+      "id": "cmvwpkhprctteirm6632fyeb6",
+      "slug": "our-lady-of-good-counsel-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1204 Castroville Road",
+        "postalCode": "78237"
+      },
+      "set": {
+        "address": "1204 Castroville Road",
+        "postalCode": "78237",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1204 castroville rd 78237 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:our-lady-of-good-counsel-1204-castroville-road"
+    },
+    {
+      "id": "cmvwn7eo43cptirm61qjbbh8r",
+      "slug": "resurrection-of-the-lord-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "7990 West Military Drive",
+        "postalCode": "78227"
+      },
+      "set": {
+        "address": "7990 West Military Drive",
+        "postalCode": "78227",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "7990 dr military w 78227 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:resurrection-of-the-lord-7990-west-military-drive"
+    },
+    {
+      "id": "cmvwn7f6b3crxirm63okctoal",
+      "slug": "san-juan-de-los-lagos-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "3231 El Paso Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "3231 El Paso Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "3231 el paso st 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:san-juan-de-los-lagos-3231-el-paso-street"
+    },
+    {
+      "id": "cmvwpkj4octz8irm68agh3vml",
+      "slug": "san-martin-de-porres-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1730 Dahlgreen Avenue",
+        "postalCode": "78237"
+      },
+      "set": {
+        "address": "1730 Dahlgreen Avenue",
+        "postalCode": "78237",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1730 ave dahlgreen 78237 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:san-martin-de-porres-1730-dahlgreen-avenue"
+    },
+    {
+      "id": "cmvwn7fjk3cthirm6z19tcdfz",
+      "slug": "saint-alphonsus-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1202 South Zarzamora Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "1202 South Zarzamora Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1202 s st zarzamora 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-alphonsus-1202-south-zarzamora-street"
+    },
+    {
+      "id": "cmvwn7g1w3cvkirm6injwxixi",
+      "slug": "saint-gabriel-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "747 Southwest 39th Street",
+        "postalCode": "78237"
+      },
+      "set": {
+        "address": "747 SW 39th Street",
+        "postalCode": "78237",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "39th 747 st sw 78237 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-gabriel-747-sw-39th-street"
+    },
+    {
+      "id": "cmvwpkhokcttairm6qwagfqgm",
+      "slug": "saint-john-berchmans-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1147 Cupples Road",
+        "postalCode": "78226"
+      },
+      "set": {
+        "address": "1147 Cupples Road",
+        "postalCode": "78226",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1147 cupples rd 78226 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-john-berchmans-1147-cupples-road"
+    },
+    {
+      "id": "cmvwpkj1zctz0irm6m7dggnl1",
+      "slug": "saint-jude-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "130 South San Augustine Avenue",
+        "postalCode": "78237"
+      },
+      "set": {
+        "address": "130 South San Augustine",
+        "postalCode": "78237",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "130 augustine s san 78237 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-jude-130-south-san-augustine"
+    },
+    {
+      "id": "cmvwn00zy2iq5irm6ezr26ghb",
+      "slug": "saint-timothy-catholic-church-san-antonio",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1515 Saltillo Street",
+        "postalCode": "78207"
+      },
+      "set": {
+        "address": "1515 Saltillo Street",
+        "postalCode": "78207",
+        "diocese": "Archdiocese of San Antonio"
+      },
+      "verifiedFields": ["address", "postalCode", "diocese"],
+      "addressKey": "1515 saltillo st 78207 tx",
+      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
+      "sourceUrl": "https://www.archsa.org/parishes/",
+      "officialId": "us-archdiocese-san-antonio:st-timothy-1515-saltillo-street"
+    }
+  ]
+}
