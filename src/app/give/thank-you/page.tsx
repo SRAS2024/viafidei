@@ -55,9 +55,10 @@ export default async function GiveThankYouPage({
         {gift?.status === "succeeded" || gift?.status === "processing" ? (
           <p className="vf-fineprint">{t("give.notDeductible")}</p>
         ) : null}
-        <Link href="/give" className="vf-link-action">
+        {/* Loaded afresh, for a new form with its own security policy (@/lib/give/paths). */}
+        <a href="/give" className="vf-link-action" data-full-load="">
           {t("give.thanks.again")}
-        </Link>
+        </a>
         <Link href="/" className="vf-link-action">
           {t("give.thanks.home")}
         </Link>

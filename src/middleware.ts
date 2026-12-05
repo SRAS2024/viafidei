@@ -4,6 +4,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { appConfig } from "@/lib/config";
 import { memberOriginRefusal } from "@/lib/security/member-origin";
 import { DOWNLOAD_PATH, storeLinkFor } from "@/lib/download";
+import { GIVE_PATHS, isGivePath } from "@/lib/give/paths";
 
 /**
  * Server-issued device-credential cookie. Long opaque random string,
@@ -171,13 +172,11 @@ function generateCspNonce(): string {
  * The Give page and its thank-you page take payments through Stripe.js, so they alone
  * may load Stripe's script, frame Stripe's card fields, wallet buttons and 3-D Secure
  * screens, and talk to Stripe's API (https://docs.stripe.com/security/guide). Every
- * other page, the admin pages among them, keeps the site's own policy unchanged.
+ * other page, the admin pages among them, keeps the site's own policy unchanged. A
+ * document keeps the policy it was loaded with, so the Give page is always loaded
+ * afresh, never reached by a move inside the site (@/lib/give/paths).
  */
-export const GIVE_PATHS: ReadonlySet<string> = new Set(["/give", "/give/thank-you"]);
-
-export function isGivePath(pathname: string): boolean {
-  return GIVE_PATHS.has(pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
-}
+export { GIVE_PATHS, isGivePath };
 
 const STRIPE_SCRIPT_SRC = ["https://js.stripe.com", "https://*.js.stripe.com"];
 const STRIPE_FRAME_SRC = [

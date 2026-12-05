@@ -6,7 +6,7 @@ import { getTranslator } from "@/lib/i18n/server";
 /**
  * The foot of every public page: a few small links (Give, Support, Sources, Agreement
  * and Privacy, see @/lib/footer-links), then the copyright line. A page the apps opened
- * leaves out Give.
+ * leaves out Give, and Give is a plain link that loads its page afresh (@/lib/give/paths).
  * The links are a list inside a named navigation landmark, so VoiceOver says how many
  * there are and the landmarks rotor finds them; each is at least 44 pixels tall. On a
  * phone they share one line (.vf-footer-links in globals.css; e2e/footer.spec.ts).
@@ -24,9 +24,16 @@ export async function Footer() {
             <ul className="vf-footer-links">
               {links.map((link) => (
                 <li key={link.key}>
-                  <Link href={link.href} className="vf-footer-link">
-                    {t(link.labelKey)}
-                  </Link>
+                  {link.fullLoad ? (
+                    // Loaded afresh (Give: its own security policy lets Stripe.js in).
+                    <a href={link.href} className="vf-footer-link" data-full-load="">
+                      {t(link.labelKey)}
+                    </a>
+                  ) : (
+                    <Link href={link.href} className="vf-footer-link">
+                      {t(link.labelKey)}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

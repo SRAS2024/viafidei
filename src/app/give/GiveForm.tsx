@@ -24,6 +24,7 @@ import {
   isCardPaymentMethod,
 } from "@/lib/give/elements-options";
 import { formatUsd, isGiftAmount, parseAmountToCents, quoteGift } from "@/lib/give/fee";
+import { documentLoadedAtGivePage, reloadGivePageOnce } from "@/lib/give/paths";
 
 /**
  * The Give form. Stripe.js draws the wallet buttons and the card fields in its own
@@ -116,21 +117,45 @@ const INERT = (Number.parseInt(reactVersion, 10) >= 19 ? { inert: true } : { ine
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HOLD_UNTIL_MS = GIVE_FORM_MIN_FILL_MS + 300;
 
-function loadStripeJs(): Promise<NonNullable<Window["Stripe"]>> {
+type StripeConstructor = NonNullable<Window["Stripe"]>;
+
+/** The one load of Stripe.js in flight, shared by every mount (React mounts twice in dev). */
+let stripeJsLoad: Promise<StripeConstructor> | null = null;
+
+/**
+ * Stripe.js, loaded once. Once it is in, window.Stripe answers. A load that failed is
+ * forgotten, and the script tag it left is taken away (it never fires again), so the next
+ * visit to the page tries afresh: it used to wait on that dead tag for good, and the card
+ * form never came.
+ */
+export function loadStripeJs(): Promise<StripeConstructor> {
   if (window.Stripe) return Promise.resolve(window.Stripe);
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${STRIPE_JS_URL}"]`);
-    const script = existing ?? document.createElement("script");
+  if (stripeJsLoad) return stripeJsLoad;
+  const load = new Promise<StripeConstructor>((resolve, reject) => {
+    for (const dead of document.querySelectorAll(`script[src="${STRIPE_JS_URL}"]`)) dead.remove();
+    const script = document.createElement("script");
     script.addEventListener("load", () =>
       window.Stripe ? resolve(window.Stripe) : reject(new Error("no_stripe")),
     );
     script.addEventListener("error", () => reject(new Error("stripe_load_failed")));
-    if (!existing) {
-      script.src = STRIPE_JS_URL;
-      script.async = true;
-      document.head.appendChild(script);
-    }
+    script.src = STRIPE_JS_URL;
+    script.async = true;
+    document.head.appendChild(script);
   });
+  stripeJsLoad = load;
+  const settled = () => {
+    if (stripeJsLoad === load) stripeJsLoad = null;
+  };
+  load.then(settled, settled);
+  return load;
+}
+
+function destroyQuietly(element: StripeElement | null) {
+  try {
+    element?.destroy();
+  } catch {
+    // Already gone.
+  }
 }
 
 function fill(template: string, values: Record<string, string>): string {
@@ -185,9 +210,13 @@ export function GiveForm({
     publishableKey ? null : { key: "unavailable" },
   );
   const [stripeReady, setStripeReady] = useState(false);
+  /** Stripe.js or its card form could not be had: no gift can be made on this page. */
+  const [stripeFailed, setStripeFailed] = useState(false);
   const [walletsShown, setWalletsShown] = useState(false);
 
   const shownAt = useRef<number>(0);
+  /** The page is loading itself afresh: nothing more is started (React mounts twice in dev). */
+  const reloading = useRef(false);
   const stripeRef = useRef<StripeJs | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
   const radarRef = useRef<string | null>(null);
@@ -355,74 +384,135 @@ export function GiveForm({
     return send(made.paymentMethod.id);
   }, [fail, send]);
 
-  // Stripe.js and its two elements, once.
+  // Stripe.js and its two elements, once. Only what stops every gift is said on the page:
+  // Stripe.js refused or unreachable, or no card form. The wallet buttons are extra: if
+  // they cannot be drawn, their group stays hidden and the card form takes the gift. (Any
+  // throw anywhere in this chain used to say "Something went wrong".)
   useEffect(() => {
-    if (!publishableKey) return;
+    if (!publishableKey || reloading.current) return;
+    // Reached by a move from another page of the site, this document still has that page's
+    // security policy, which refuses Stripe.js: load the page afresh (@/lib/give/paths).
+    if (documentLoadedAtGivePage() === false && reloadGivePageOnce()) {
+      reloading.current = true;
+      return;
+    }
     let cancelled = false;
     const mounted: StripeElement[] = [];
-    loadStripeJs()
-      .then((StripeCtor) => {
+    const cannotGive = () => {
+      if (cancelled) return;
+      setStripeFailed(true);
+      fail("unavailable");
+    };
+    // Stripe calls back after an element is gone; nothing then reaches the page.
+    const whileMounted =
+      <E,>(handler: (event: E) => void) =>
+      (event: E) => {
+        if (!cancelled) handler(event);
+      };
+
+    loadStripeJs().then(
+      (StripeCtor) => {
         if (cancelled || !walletRef.current || !cardRef.current) return;
-        const stripe = StripeCtor(publishableKey, { locale: stripeLocale });
+        let stripe: StripeJs;
+        let elements: StripeElements;
+        try {
+          stripe = StripeCtor(publishableKey, { locale: stripeLocale });
+          // Cards only, Link nowhere: see src/lib/give/elements-options.ts.
+          elements = stripe.elements(
+            giveElementsOptions({
+              amountCents: live.current.quote.totalCents,
+              locale: stripeLocale,
+              theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+            }),
+          );
+        } catch {
+          cannotGive();
+          return;
+        }
         stripeRef.current = stripe;
-        // Cards only, Link nowhere: see src/lib/give/elements-options.ts.
-        const elements = stripe.elements(
-          giveElementsOptions({
-            amountCents: live.current.quote.totalCents,
-            locale: stripeLocale,
-            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-          }),
-        );
         elementsRef.current = elements;
 
-        const wallets = elements.create("expressCheckout", giveExpressCheckoutOptions());
-        wallets.on("ready", ((event: {
-          availablePaymentMethods?: Record<string, boolean> | null;
-        }) => {
-          // Only the two wallets this page offers name the group (both are cards).
-          const available = event.availablePaymentMethods;
-          setWalletsShown(Boolean(available?.applePay || available?.googlePay));
-        }) as never);
-        wallets.on("click", ((event: { resolve: (options?: Record<string, unknown>) => void }) => {
-          const stop = precheck();
-          if (stop) {
-            fail(stop.key, stop.field);
-            return;
-          }
-          setProblem(null);
-          event.resolve();
-        }) as never);
-        wallets.on("confirm", ((event: {
-          paymentFailed: (options?: { reason?: string }) => void;
-        }) => {
-          setBusy(true);
-          void payWithElements()
-            .then((ok) => {
-              if (!ok) event.paymentFailed({ reason: "fail" });
-            })
-            .finally(() => setBusy(false));
-        }) as never);
-        wallets.mount(walletRef.current);
-        mounted.push(wallets);
+        mountWallets(elements, walletRef.current);
 
-        const card = elements.create("payment", givePaymentElementOptions());
-        card.on("ready", (() => setStripeReady(true)) as never);
-        card.mount(cardRef.current);
-        mounted.push(card);
+        let card: StripeElement | null = null;
+        try {
+          card = elements.create("payment", givePaymentElementOptions());
+          card.on("ready", whileMounted(() => setStripeReady(true)) as never);
+          // Stripe could not draw the card form (its frame failed to load).
+          card.on(
+            "loaderror",
+            whileMounted(() => {
+              destroyQuietly(card);
+              cannotGive();
+            }) as never,
+          );
+          card.mount(cardRef.current);
+          mounted.push(card);
+        } catch {
+          destroyQuietly(card);
+          cannotGive();
+          return;
+        }
 
-        void stripe
-          .createRadarSession?.()
+        void Promise.resolve()
+          .then(() => stripe.createRadarSession?.())
           .then((result) => {
             if (result?.radarSession?.id) radarRef.current = result.radarSession.id;
           })
           .catch(() => undefined);
-      })
-      .catch(() => {
-        if (!cancelled) fail("unavailable");
-      });
+      },
+      () => cannotGive(),
+    );
+
+    /** Apple Pay and Google Pay, when the device has them; nothing at all when it cannot. */
+    function mountWallets(elements: StripeElements, target: HTMLElement) {
+      let wallets: StripeElement | null = null;
+      try {
+        wallets = elements.create("expressCheckout", giveExpressCheckoutOptions());
+        wallets.on(
+          "ready",
+          whileMounted((event: { availablePaymentMethods?: Record<string, boolean> | null }) => {
+            // Only the two wallets this page offers name the group (both are cards).
+            const available = event?.availablePaymentMethods;
+            setWalletsShown(Boolean(available?.applePay || available?.googlePay));
+          }) as never,
+        );
+        wallets.on("loaderror", whileMounted(() => setWalletsShown(false)) as never);
+        wallets.on(
+          "click",
+          whileMounted((event: { resolve: (options?: Record<string, unknown>) => void }) => {
+            const stop = precheck();
+            if (stop) {
+              fail(stop.key, stop.field);
+              return;
+            }
+            setProblem(null);
+            event.resolve();
+          }) as never,
+        );
+        wallets.on(
+          "confirm",
+          whileMounted((event: { paymentFailed: (options?: { reason?: string }) => void }) => {
+            setBusy(true);
+            void payWithElements()
+              .then((ok) => {
+                if (!ok) event.paymentFailed({ reason: "fail" });
+              })
+              .finally(() => setBusy(false));
+          }) as never,
+        );
+        wallets.mount(target);
+        mounted.push(wallets);
+      } catch {
+        // No wallet buttons: the group stays hidden, and the card form below takes the gift.
+        destroyQuietly(wallets);
+        setWalletsShown(false);
+      }
+    }
+
     return () => {
       cancelled = true;
-      for (const element of mounted) element.destroy();
+      for (const element of mounted) destroyQuietly(element);
     };
     // Mounted once per page; the handlers read current values through `live`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -630,12 +720,8 @@ export function GiveForm({
             it, so the Give button under it stays where it is: it used to drop some 230px,
             then another 70-100 in two more steps, as the form arrived. Given up if Stripe
             cannot load, when there is no form to hold room for. */}
-        <div
-          className={
-            publishableKey && problem?.key !== "unavailable" ? "vf-give-card-mount" : undefined
-          }
-        >
-          {publishableKey && !stripeReady ? (
+        <div className={publishableKey && !stripeFailed ? "vf-give-card-mount" : undefined}>
+          {publishableKey && !stripeReady && !stripeFailed ? (
             <p className="vf-form-note vf-give-card-loading">{labels.loading}</p>
           ) : null}
           <div ref={cardRef} />

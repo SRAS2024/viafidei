@@ -9,10 +9,16 @@ export type FooterLink = {
   /** Dictionary key of the link's words. */
   labelKey: string;
   href: string | null;
+  /**
+   * The page must be loaded afresh, never reached by a move inside the site: the Give page
+   * needs its own security policy to load Stripe.js, and a move keeps the policy of the
+   * page the browser loaded (@/lib/give/paths). The footer draws a plain <a> for it.
+   */
+  fullLoad?: boolean;
 };
 
 export const FOOTER_LINKS: readonly FooterLink[] = [
-  { key: "give", labelKey: "footer.link.give", href: "/give" },
+  { key: "give", labelKey: "footer.link.give", href: "/give", fullLoad: true },
   { key: "support", labelKey: "footer.link.support", href: "/support" },
   { key: "sources", labelKey: "footer.link.sources", href: "/sources" },
   { key: "agreement", labelKey: "footer.link.agreement", href: "/agreement" },
