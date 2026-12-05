@@ -89,7 +89,41 @@ export default defineRailway(() => {
     },
   });
 
+  // The parish website check (docs/operations/parish-website-check.md): a cron job, not a
+  // server. Railway starts it on the schedule; it checks a bounded batch of parish websites
+  // (at most 10 minutes and 1,200 requests a run, 30,000 a day), writes the results and
+  // exits, so it costs nothing between runs and never shares a process with the web app.
+  // A run still going when the next is due makes Railway skip that one.
+  // Pause: set PARISH_WEBSITE_CHECK to "off" here and apply (or, until the next apply, in
+  // the dashboard); the next run then records "paused" for the admin console and exits.
+  const parishCheck = service("parish-website-check", {
+    source: github("SRAS2024/viafidei", { branch: "main" }),
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "Dockerfile.parish-check",
+    },
+    deploy: {
+      startCommand: "node --max-old-space-size=192 dist/parish-website-check.mjs",
+      // Every 30 minutes (UTC): 48 runs a day.
+      cronSchedule: "*/30 * * * *",
+      // A cron job that exits is finished, not failed: never restarted.
+      restartPolicyType: "NEVER",
+      // Half a vCPU and 384 MB: a measured run peaks well below both.
+      limitOverride: { containers: { cpu: 0.5, memoryBytes: 384 * 1024 * 1024 } },
+    },
+    env: {
+      // The web service's own database URL (a reference; no value is written here).
+      DATABASE_URL: web.env.DATABASE_URL,
+      PARISH_WEBSITE_CHECK: "on",
+      PARISH_WEBSITE_CHECK_LIMIT: "300",
+      PARISH_WEBSITE_CHECK_CONCURRENCY: "8",
+      PARISH_WEBSITE_CHECK_BUDGET_MS: "600000",
+      PARISH_WEBSITE_CHECK_RUN_REQUESTS: "1200",
+      PARISH_WEBSITE_CHECK_DAILY_REQUESTS: "30000",
+    },
+  });
+
   return project("feisty-success", {
-    resources: [web, worker],
+    resources: [web, worker, parishCheck],
   });
 });

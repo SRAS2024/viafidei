@@ -1,6 +1,6 @@
 # Railway configuration
 
-`railway.ts` says how Railway builds and starts Via Fidei's two services
+`railway.ts` says how Railway builds and starts Via Fidei's three services
 (project feisty-success, environment production):
 
 - `viafidei`, the web app: built from `Dockerfile`, started with
@@ -10,6 +10,12 @@
 - `joyful-upliftment`, the parked Admin Worker: built from `Dockerfile.worker`,
   started with `sh scripts/worker-service-parked.sh`, slept by Railway while
   idle, restarted on failure up to 5 times.
+- `parish-website-check`, the parish website check: a cron job, not a server.
+  It is built from `Dockerfile.parish-check` and runs every 30 minutes (UTC).
+  Each run checks a bounded batch of parish websites, writes the results and
+  exits. It is never restarted. Limits: 0.5 vCPU and 384 MB. It reads the web
+  service's `DATABASE_URL` by reference. To pause it, set `PARISH_WEBSITE_CHECK`
+  to `"off"`. See `docs/operations/parish-website-check.md`.
 
 It replaced `railway.json` and `railway.worker.json` (Config as Code), which
 Railway stops reading on 2026-12-01.
@@ -42,4 +48,6 @@ still deploys both services, with whatever settings were last applied.
   Railway; no value is ever written here.
 
 `tests/admin-worker/railway-worker-service-parked.test.ts` checks the parked
-worker's settings, the partial and both services' GitHub source.
+worker's settings, the partial and both services' GitHub source;
+`tests/admin-worker/railway-parish-check-service.test.ts` checks the cron
+service's schedule, limits, image and variables.

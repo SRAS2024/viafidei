@@ -1221,6 +1221,17 @@ shows the site inside the app, locked to that site, and opens an http-only one i
 browser. Detail answers only (`/parishes/{slug}`, `/items/parish/{slug}`, offline); list,
 near-me and search rows never carry it.
 
+A website is confirmed either by an official directory or by a scheduled check that keeps
+reading the parish websites on file. It confirms one when a page of that site shows the
+parish's own address (house number, street and town or postal code) and at least one more
+sign agrees (its phone number, its name in the headings, its diocese, a map pin, or an email
+at the site's domain). So `website` turns
+from `null` to a value over time, for thousands of parishes; each such change moves the
+parish's `updatedAt`, so it arrives through the change feed like any other edit. A
+confirmed website is never withdrawn by the worker on its own (a later check that fails
+is put to the owner), so the apps need not expect one to disappear unannounced. See
+docs/operations/parish-website-check.md.
+
 ---
 
 ## 7. Accounts, sessions, favorites, settings (part 2)

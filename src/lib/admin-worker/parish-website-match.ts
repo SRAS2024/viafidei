@@ -1,0 +1,844 @@
+/**
+ * Parish websites confirmed by the parish's own address and independent signals (owner,
+ * 2026-12-05: the software "should always be trying to match a website to each given
+ * parish by verification of address and if not it will just show that parish's about
+ * card"; "very efficient and smart"; "it can use railway resources").
+ *
+ * The apps and the site show a parish's website only when "website" is in the payload's
+ * `verifiedFields` (parish-confirmed.ts). Official directories confirmed ~700; most of the
+ * ~28,600 websites on file came from OpenStreetMap and stay hidden. This module walks the
+ * catalog in bounded batches. It runs on Railway as the cron service
+ * `parish-website-check` (scripts/parishes/website-check-cron.ts), never on the Mac's
+ * worker. For each parish with a website and a numbered street on file, it reads that site
+ * (safe-fetch.ts) and confirms the website when a page shows the parish's address and at
+ * least one more signal agrees (website-check.ts). Nothing is ever removed:
+ *
+ *   - confirmed → "website" joins `verifiedFields` (the row is snapshotted into
+ *     PublishedContentVersion first, its version and updatedAt move so the apps' change
+ *     feed carries it) and the evidence goes to the internal ParishFieldVerification table
+ *     (field "website", method "address-match", source kind "parish_site"): the URL, the
+ *     page, what matched, every signal, an excerpt, the date. Sources and dates never
+ *     enter the payload.
+ *   - re-checked every 90 days, first with a conditional request for the confirming page
+ *     (a 304 costs one request). A re-check that fails twice for a passing reason (the site
+ *     down) or once for a lasting one (the address gone) marks the check "stale" (listed on
+ *     the Diagnostics page, and logged as a review item); the website stays shown until
+ *     the owner decides (his rule: no fix may reduce content without his own yes).
+ *   - not confirmed → the check is recorded ("unconfirmable", with its outcome) and tried
+ *     again later: sooner for a site that was down (7 days, doubling to 120), later for a
+ *     site that does not show the address (120 days), at once when the website or the
+ *     address on file changes. Nothing is re-checked before it is due.
+ *
+ * Writes: a confirmation is one short transaction (it changes the listing); every other
+ * check is written in batches of 25 (one statement each).
+ *
+ * A website an official directory confirmed (another method) is never re-checked or
+ * touched here. A parish's other confirmed details are untouched.
+ *
+ * Switches (the cron service's variables): PARISH_WEBSITE_CHECK=off pauses it;
+ * PARISH_WEBSITE_CHECK_LIMIT (parishes a run), _CONCURRENCY (sites at once),
+ * _BUDGET_MS (a run's wall clock), _RUN_REQUESTS (requests a run) and _DAILY_REQUESTS
+ * (requests a UTC day) bound it.
+ */
+import { randomUUID } from "node:crypto";
+
+import type { PrismaClient } from "@prisma/client";
+
+import { confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
+import { SafeFetcher } from "@/lib/parish-verification/safe-fetch";
+import {
+  checkParishWebsite,
+  notReadCheck,
+  type HtmlFetcher,
+  type PreviousConfirmation,
+  type WebsiteCheck,
+  type WebsiteOutcome,
+  type WebsiteSignals,
+} from "@/lib/parish-verification/website-check";
+
+import { writeAdminWorkerLog } from "./logs";
+import {
+  DAY_KEY,
+  SUMMARY_KEY,
+  WEBSITE_MATCH_METHOD,
+  readMemoryValue,
+  websiteMatchEnabled,
+} from "./parish-website-match-summary";
+
+export { WEBSITE_MATCH_METHOD, websiteMatchEnabled };
+
+const CURSOR_KEY = "parish-website-match";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LOCK_TIMEOUT_MS = 3000;
+const STATEMENT_TIMEOUT_MS = 10_000;
+const WRITE_BATCH = 25;
+
+/** Re-check cadence for a confirmed website, and for one marked stale. */
+export const RECHECK_CONFIRMED_MS = 90 * DAY_MS;
+export const RECHECK_STALE_MS = 30 * DAY_MS;
+
+/** When an unconfirmed check is tried again, by outcome. */
+const RETRY_AFTER_MS: Record<WebsiteOutcome, number> = {
+  confirmed: RECHECK_CONFIRMED_MS,
+  "single-signal": 120 * DAY_MS,
+  "no-address-match": 120 * DAY_MS,
+  "address-differs": 120 * DAY_MS,
+  "name-missing": 120 * DAY_MS,
+  "directory-page": 180 * DAY_MS,
+  "generic-page": 180 * DAY_MS,
+  parked: 180 * DAY_MS,
+  placeholder: 120 * DAY_MS,
+  "bot-challenge": 14 * DAY_MS,
+  "communion-doubt": 365 * DAY_MS,
+  "needs-browser": 180 * DAY_MS,
+  "no-street-on-file": 180 * DAY_MS,
+  "denied-host": 365 * DAY_MS,
+  "robots-disallowed": 90 * DAY_MS,
+  unreachable: 7 * DAY_MS,
+  "http-error": 7 * DAY_MS,
+  "not-html": 180 * DAY_MS,
+  "giving-redirect": 365 * DAY_MS,
+  "blocked-address": 365 * DAY_MS,
+  "bad-url": 365 * DAY_MS,
+};
+
+/** Outcomes that say the site is down for now, not that its address is gone. */
+const PASSING: ReadonlySet<WebsiteOutcome> = new Set([
+  "unreachable",
+  "http-error",
+  "robots-disallowed",
+  "bot-challenge",
+]);
+
+export interface CheckValue {
+  /** The website value the check was made for. */
+  url: string;
+  /** The address on file then (a change makes the parish due again). */
+  address: string | null;
+  outcome: WebsiteOutcome;
+  finalUrl: string | null;
+  page: string | null;
+  locality: "postal" | "town" | null;
+  exactNumber: boolean | null;
+  nameFound: boolean;
+  /** Every signal found (the evidence of a confirmation). */
+  signals: WebsiteSignals | null;
+  supporting: number;
+  negatives: string[];
+  /** The confirming page's validators, for the next conditional re-check. */
+  validators: { page: string; etag: string | null; lastModified: string | null } | null;
+  /** Failed checks in a row (for the retry backoff and the stale rule). */
+  failures: number;
+  firstConfirmedAt: string | null;
+  lastConfirmedAt: string | null;
+  detail: string;
+}
+
+export interface PriorCheck {
+  verdict: string;
+  method: string;
+  checkedAt: Date;
+  value: Partial<CheckValue> | null;
+}
+
+/** When a parish's website is next due, from its last check. */
+export function nextCheckAt(prior: PriorCheck): number {
+  const at = prior.checkedAt.getTime();
+  if (prior.verdict === "confirmed") {
+    // A confirmed site that was just down is looked at again in a week.
+    return at + ((prior.value?.failures ?? 0) > 0 ? 7 * DAY_MS : RECHECK_CONFIRMED_MS);
+  }
+  if (prior.verdict === "stale") return at + RECHECK_STALE_MS;
+  const outcome = (prior.value?.outcome ?? "no-address-match") as WebsiteOutcome;
+  const base = RETRY_AFTER_MS[outcome] ?? 120 * DAY_MS;
+  if (PASSING.has(outcome)) {
+    const failures = Math.max(1, prior.value?.failures ?? 1);
+    return at + Math.min(120 * DAY_MS, base * 2 ** (failures - 1));
+  }
+  return at + base;
+}
+
+/** Whether a parish should be checked now. */
+export function websiteMatchDue(args: {
+  website: string | null;
+  address: string | null;
+  verifiedFields: ReadonlySet<string>;
+  prior: PriorCheck | null;
+  now: number;
+}): boolean {
+  const { website, prior } = args;
+  if (!website || !website.trim()) return false;
+  if (!prior) {
+    // Confirmed without a check of ours (the code-listed parishes, an official row lost):
+    // an official confirmation is never re-checked here.
+    return !args.verifiedFields.has("website");
+  }
+  if (prior.method !== WEBSITE_MATCH_METHOD) return false;
+  if ((prior.value?.url ?? null) !== website) return true; // a new website
+  if (prior.verdict === "confirmed" && !args.verifiedFields.has("website")) return true; // heal
+  if (prior.verdict !== "confirmed" && prior.verdict !== "stale") {
+    if ((prior.value?.address ?? null) !== (args.address ?? null)) return true; // a new address
+  }
+  return nextCheckAt(prior) <= args.now;
+}
+
+function envNumber(name: string, fallback: number): number {
+  const n = Number((process.env[name] ?? "").trim());
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+export interface CandidateRow {
+  id: string;
+  slug: string;
+  title: string;
+  website: string | null;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  phone: string | null;
+  diocese: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  verifiedFields: unknown;
+  verdict: string | null;
+  method: string | null;
+  checkedAt: Date | null;
+  value: Partial<CheckValue> | null;
+}
+
+function priorOf(row: CandidateRow): PriorCheck | null {
+  return row.verdict && row.method && row.checkedAt
+    ? {
+        verdict: row.verdict,
+        method: row.method,
+        checkedAt: new Date(row.checkedAt),
+        value: row.value,
+      }
+    : null;
+}
+
+/** The earlier confirmation of the same website, for a conditional re-check. */
+function previousOf(row: CandidateRow): PreviousConfirmation | null {
+  const prior = priorOf(row);
+  const v = prior?.value;
+  if (prior?.verdict !== "confirmed" || v?.url !== row.website || !v?.validators?.page) {
+    return null;
+  }
+  return {
+    page: v.validators.page,
+    etag: v.validators.etag ?? null,
+    lastModified: v.validators.lastModified ?? null,
+    signals: v.signals ?? null,
+  };
+}
+
+function hostKey(url: string | null): string {
+  try {
+    return new URL(url ?? "").hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+const readMemory = readMemoryValue;
+
+async function writeMemory(prisma: PrismaClient, key: string, value: Record<string, unknown>) {
+  await prisma.adminWorkerMemory
+    .upsert({
+      where: { memoryType_memoryKey: { memoryType: "GENERIC", memoryKey: key } },
+      update: { memoryValue: value as never, lastUsedAt: new Date() },
+      create: {
+        memoryType: "GENERIC",
+        memoryKey: key,
+        memoryValue: value as never,
+        lastUsedAt: new Date(),
+      },
+    })
+    .catch(() => undefined);
+}
+
+/** How many published parishes hold a website on each host shared by two or more. */
+let sharedHostsCache: { at: number; hosts: Map<string, number>; withWebsite: number } | null = null;
+
+async function sharedHosts(prisma: PrismaClient, now: number) {
+  if (sharedHostsCache && now - sharedHostsCache.at < 6 * 60 * 60 * 1000) return sharedHostsCache;
+  const rows = await prisma.$queryRawUnsafe<Array<{ host: string | null; n: number }>>(
+    `SELECT lower(regexp_replace(substring("payload"->>'website' from '^[A-Za-z]+://([^/:?#]+)'), '^www\\.', '')) AS host,
+            count(*)::int AS n
+       FROM "PublishedContent"
+      WHERE "contentType" = 'PARISH' AND "isPublished" AND coalesce("payload"->>'website', '') <> ''
+      GROUP BY 1`,
+  );
+  const hosts = new Map<string, number>();
+  let withWebsite = 0;
+  for (const r of rows) {
+    withWebsite += r.n;
+    if (r.host && r.n > 1) hosts.set(r.host, r.n);
+  }
+  sharedHostsCache = { at: now, hosts, withWebsite };
+  return sharedHostsCache;
+}
+
+/** Test seam: forget the shared-host counts. */
+export function resetSharedHostCache(): void {
+  sharedHostsCache = null;
+}
+
+async function loadBatch(prisma: PrismaClient, cursorId: string | null, take: number) {
+  return prisma.$queryRawUnsafe<CandidateRow[]>(
+    `SELECT c."id", c."slug", c."title",
+            c."payload"->>'website' AS "website", c."payload"->>'address' AS "address",
+            c."payload"->>'city' AS "city", c."payload"->>'postalCode' AS "postalCode",
+            c."payload"->>'phone' AS "phone", c."payload"->>'diocese' AS "diocese",
+            c."latitude", c."longitude",
+            c."payload"->'verifiedFields' AS "verifiedFields",
+            v."verdict", v."method", v."checkedAt", v."value"
+       FROM "PublishedContent" c
+       LEFT JOIN "ParishFieldVerification" v ON v."contentId" = c."id" AND v."field" = 'website'
+      WHERE c."contentType" = 'PARISH' AND c."isPublished"
+        AND c."id" > $1
+        AND coalesce(c."payload"->>'website', '') <> ''
+      ORDER BY c."id"
+      LIMIT $2`,
+    cursorId ?? "",
+    take,
+  );
+}
+
+export type RecordResult = "confirmed" | "kept" | "stale" | "unconfirmed" | "changed" | "official";
+
+/** One check's verdict and stored value, decided before anything is written. */
+export interface PlannedCheck {
+  row: CandidateRow;
+  check: WebsiteCheck;
+  verdict: "confirmed" | "stale" | "unconfirmable";
+  value: CheckValue;
+  /** True when the listing itself must change ("website" joins verifiedFields). */
+  confirmsListing: boolean;
+  /** True when a confirmation stopped holding (a review item is logged). */
+  becameStale: boolean;
+  result: RecordResult;
+}
+
+/** Decide how one check is stored. Pure. */
+export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): PlannedCheck | null {
+  const prior = priorOf(row);
+  if (prior && prior.method !== WEBSITE_MATCH_METHOD) return null; // official
+  const wasConfirmed = prior?.verdict === "confirmed" || prior?.verdict === "stale";
+  const confirmed = check.outcome === "confirmed";
+  const sameSite = (prior?.value?.url ?? null) === row.website;
+
+  let verdict: PlannedCheck["verdict"];
+  let failures: number;
+  if (confirmed) {
+    verdict = "confirmed";
+    failures = 0;
+  } else if (wasConfirmed) {
+    failures = sameSite ? (prior!.value?.failures ?? 0) + 1 : 1;
+    // A site that is down keeps its confirmation for a second try; an address gone from it
+    // (or a site down twice) makes the check stale. A website someone changed by hand on a
+    // confirmed listing that does not confirm is stale at once. The website stays shown
+    // either way: the owner decides (the Diagnostics page lists stale checks).
+    verdict =
+      sameSite && PASSING.has(check.outcome) && failures < 2 && prior!.verdict === "confirmed"
+        ? "confirmed"
+        : "stale";
+  } else {
+    verdict = "unconfirmable";
+    failures = PASSING.has(check.outcome) ? (sameSite ? (prior?.value?.failures ?? 0) + 1 : 1) : 0;
+  }
+  const iso = now.toISOString();
+  // A 304 or a site down once keeps the last confirmation's evidence.
+  const keepEvidence = check.unchanged || (!confirmed && verdict === "confirmed");
+  const pv = prior?.value;
+  const value: CheckValue = {
+    url: row.website ?? "",
+    address: row.address,
+    outcome: check.outcome,
+    finalUrl: check.finalUrl,
+    page: check.page ?? (keepEvidence ? (pv?.page ?? null) : null),
+    locality: check.locality ?? (keepEvidence ? (pv?.locality ?? null) : null),
+    exactNumber: check.exactNumber ?? (keepEvidence ? (pv?.exactNumber ?? null) : null),
+    nameFound: check.nameFound || (keepEvidence && Boolean(pv?.nameFound)),
+    signals: keepEvidence && !check.signals.address ? (pv?.signals ?? null) : check.signals,
+    supporting: keepEvidence && !check.signals.address ? (pv?.supporting ?? 0) : check.supporting,
+    negatives: check.negatives,
+    validators: check.validators ?? (keepEvidence ? (pv?.validators ?? null) : null),
+    failures,
+    firstConfirmedAt: confirmed ? (pv?.firstConfirmedAt ?? iso) : (pv?.firstConfirmedAt ?? null),
+    lastConfirmedAt: confirmed ? iso : (pv?.lastConfirmedAt ?? null),
+    detail: check.detail.slice(0, 300),
+  };
+  const shown = confirmedParishFields(row.verifiedFields);
+  return {
+    row,
+    check,
+    verdict,
+    value,
+    confirmsListing: confirmed && !shown.has("website"),
+    becameStale: verdict === "stale" && prior?.verdict === "confirmed",
+    result: confirmed
+      ? "confirmed"
+      : verdict === "stale"
+        ? "stale"
+        : verdict === "confirmed"
+          ? "kept"
+          : "unconfirmed",
+  };
+}
+
+/** A parameter written as UTC wall time (the columns are timestamp without zone). */
+const UTC = (n: number) => `($${n}::timestamptz AT TIME ZONE 'UTC')`;
+
+/**
+ * A confirmation that changes the listing: snapshot, "website" into verifiedFields,
+ * version and updatedAt moved, and the evidence row, in one bounded transaction. A row
+ * another writer holds is skipped (checked again next time), never waited on. Every time
+ * stamp is the worker's clock stored as UTC, as Prisma stores them (the database's
+ * CURRENT_TIMESTAMP would be in its session's zone).
+ */
+async function writeConfirmation(
+  prisma: PrismaClient,
+  plan: PlannedCheck,
+  now: Date,
+): Promise<RecordResult> {
+  const { row, check } = plan;
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT_MS}ms'`);
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`);
+      const [live] = await tx.$queryRawUnsafe<
+        Array<{
+          id: string;
+          slug: string;
+          title: string;
+          subtitle: string | null;
+          isPublished: boolean;
+          payload: Record<string, unknown> | null;
+          version: number;
+          contentChecksum: string | null;
+        }>
+      >(
+        `SELECT "id", "slug", "title", "subtitle", "isPublished", "payload", "version", "contentChecksum"
+           FROM "PublishedContent" WHERE "id" = $1 FOR UPDATE`,
+        row.id,
+      );
+      const payload = live?.payload && typeof live.payload === "object" ? live.payload : null;
+      if (!live || !live.isPublished || !payload || payload.website !== row.website) {
+        return "changed" as const;
+      }
+      const [existing] = await tx.$queryRawUnsafe<Array<{ method: string }>>(
+        `SELECT "method" FROM "ParishFieldVerification" WHERE "contentId" = $1 AND "field" = 'website' FOR UPDATE`,
+        row.id,
+      );
+      if (existing && existing.method !== WEBSITE_MATCH_METHOD) return "official" as const;
+      const shown = confirmedParishFields(payload);
+      if (!shown.has("website")) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO "PublishedContentVersion"
+             ("id", "publishedContentId", "contentType", "slug", "version", "title", "subtitle",
+              "payload", "contentChecksum", "changeSummary", "reason", "changeKind", "qualityScore",
+              "evidenceCount", "createdAt")
+           VALUES ($1, $2, 'PARISH', $3, $4, $5, $6, $7::jsonb, $8, $9, 'parish-website-match',
+                   'replace', 1, $11, ${UTC(10)})`,
+          `pcv_${randomUUID()}`,
+          live.id,
+          live.slug,
+          live.version,
+          live.title,
+          live.subtitle,
+          JSON.stringify(payload),
+          live.contentChecksum,
+          `verify: website by its address and ${check.supporting} more signal(s) on ${hostKey(check.page)}`,
+          now.toISOString(),
+          1 + check.supporting,
+        );
+        await tx.$executeRawUnsafe(
+          `UPDATE "PublishedContent"
+              SET "payload" = jsonb_set("payload", '{verifiedFields}', $2::jsonb, true),
+                  "contentChecksum" = NULL,
+                  "version" = "version" + 1,
+                  "updatedAt" = ${UTC(3)}
+            WHERE "id" = $1`,
+          live.id,
+          JSON.stringify([...shown, "website"]),
+          now.toISOString(),
+        );
+      }
+      await upsertChecks(tx as unknown as PrismaClient, [plan], now);
+      return "confirmed" as const;
+    },
+    { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
+  );
+}
+
+/**
+ * Many checks in one statement (jsonb_to_recordset). Only this module's own rows are ever
+ * updated (method address-match); an official check is left as it is.
+ */
+async function upsertChecks(
+  prisma: PrismaClient,
+  plans: readonly PlannedCheck[],
+  now: Date,
+): Promise<void> {
+  if (plans.length === 0) return;
+  const rows = plans.map((p) => ({
+    id: `pfv_${randomUUID()}`,
+    contentId: p.row.id,
+    value: p.value,
+    verdict: p.verdict,
+    sourceUrl: (p.check.page ?? p.check.finalUrl ?? p.row.website ?? "").slice(0, 2000),
+    excerpt: p.check.excerpt ? p.check.excerpt.slice(0, 400) : null,
+  }));
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO "ParishFieldVerification"
+       ("id", "contentId", "field", "value", "verdict", "sourceKind", "sourceUrl", "officialId",
+        "checkedAt", "evidenceExcerpt", "method", "createdAt", "updatedAt")
+     SELECT x."id", x."contentId", 'website', x."value", x."verdict", 'parish_site', x."sourceUrl",
+            NULL, ${UTC(2)}, x."excerpt", $3, ${UTC(2)}, ${UTC(2)}
+       FROM jsonb_to_recordset($1::jsonb)
+         AS x("id" text, "contentId" text, "value" jsonb, "verdict" text, "sourceUrl" text, "excerpt" text)
+     ON CONFLICT ("contentId", "field") DO UPDATE
+       SET "value" = EXCLUDED."value", "verdict" = EXCLUDED."verdict",
+           "sourceUrl" = EXCLUDED."sourceUrl", "checkedAt" = EXCLUDED."checkedAt",
+           "evidenceExcerpt" = coalesce(EXCLUDED."evidenceExcerpt", "ParishFieldVerification"."evidenceExcerpt"),
+           "updatedAt" = EXCLUDED."updatedAt"
+     WHERE "ParishFieldVerification"."method" = $3`,
+    JSON.stringify(rows),
+    now.toISOString(),
+    WEBSITE_MATCH_METHOD,
+  );
+}
+
+/** Store one check now (the batched path is in runParishWebsiteMatch). */
+export async function recordWebsiteCheck(
+  prisma: PrismaClient,
+  row: CandidateRow,
+  check: WebsiteCheck,
+  now: Date,
+  opts: { passId?: string } = {},
+): Promise<RecordResult> {
+  const plan = planCheck(row, check, now);
+  if (!plan) return "official";
+  if (plan.confirmsListing) return writeConfirmation(prisma, plan, now);
+  await upsertChecks(prisma, [plan], now);
+  if (plan.becameStale) await afterStale(prisma, plan, opts.passId);
+  return plan.result;
+}
+
+/** A confirmation that no longer holds: the owner decides (the website stays shown). */
+async function afterStale(prisma: PrismaClient, plan: PlannedCheck, passId?: string) {
+  const { row, check } = plan;
+  await openStaleReview(prisma, row, check).catch(() => undefined);
+  await writeAdminWorkerLog(prisma, {
+    passId: passId ?? null,
+    category: "VALIDATION",
+    severity: "WARN",
+    eventName: "parish_website_match_stale",
+    message: `PARISH/${row.slug}: its confirmed website no longer confirms (${check.outcome})`,
+    contentType: "PARISH",
+    relatedEntityId: row.id,
+    safeMetadata: { website: row.website, outcome: check.outcome },
+  }).catch(() => undefined);
+}
+
+async function openStaleReview(prisma: PrismaClient, row: CandidateRow, check: WebsiteCheck) {
+  const existing = await prisma.humanReviewQueue.findFirst({
+    where: {
+      status: "PENDING",
+      proposedAction: "PARISH_WEBSITE_NO_LONGER_CONFIRMED",
+      contentTitle: row.slug,
+    },
+    select: { id: true },
+  });
+  if (existing) return;
+  await prisma.humanReviewQueue.create({
+    data: {
+      contentType: "PARISH",
+      contentTitle: row.slug,
+      proposedAction: "PARISH_WEBSITE_NO_LONGER_CONFIRMED",
+      reason: `"${row.title}": its website (${row.website}) was confirmed because it showed the parish's address; the latest check did not (${check.detail}). The website is still shown.`,
+      confidence: 0.5,
+      sourceEvidence: {
+        website: row.website,
+        outcome: check.outcome,
+        finalUrl: check.finalUrl,
+      } as never,
+      blockingGate: "parish-website-match",
+      neededAction:
+        "Look at the parish's website. Keep it shown, or say to hide it. Nothing is hidden without your yes.",
+      nextAutomatedAction: "The site is checked again in 30 days; nothing is closed automatically.",
+      status: "PENDING",
+    },
+  });
+}
+
+export interface ParishWebsiteMatchResult {
+  ran: boolean;
+  scanned: number;
+  checked: number;
+  confirmed: number;
+  unchanged: number;
+  stale: number;
+  unconfirmed: number;
+  skipped: number;
+  errors: number;
+  requests: number;
+  outcomes: Partial<Record<WebsiteOutcome, number>>;
+  wrapped: boolean;
+  /** Why the run stopped early, if it did (time, the run's or the day's request budget). */
+  stoppedBy: string | null;
+  detail: string;
+}
+
+function utcDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/**
+ * Check up to `limit` due parishes, `concurrency` sites at a time (never two parishes on
+ * one host at once), within `budgetMs`, `maxRequests` and the day's request budget.
+ * Self-cursoring; a cut run repeats no finished work. Records the run (with its CPU time
+ * and peak memory) for the admin console, even when it fails.
+ */
+export async function runParishWebsiteMatch(
+  prisma: PrismaClient,
+  opts: {
+    limit?: number;
+    concurrency?: number;
+    budgetMs?: number;
+    maxRequests?: number;
+    dailyRequests?: number;
+    passId?: string;
+    now?: () => number;
+    fetcher?: HtmlFetcher & { requests?: number; close?: () => Promise<void> };
+    /** Read and judge only: write nothing (a measuring run). */
+    dryRun?: boolean;
+    /** A dry run only: start after this id instead of the stored cursor. */
+    startAfter?: string;
+    /** Called with every check (a measuring run's report). */
+    onCheck?: (row: CandidateRow, check: WebsiteCheck) => void;
+  } = {},
+): Promise<ParishWebsiteMatchResult> {
+  const out: ParishWebsiteMatchResult = {
+    ran: false,
+    scanned: 0,
+    checked: 0,
+    confirmed: 0,
+    unchanged: 0,
+    stale: 0,
+    unconfirmed: 0,
+    skipped: 0,
+    errors: 0,
+    requests: 0,
+    outcomes: {},
+    wrapped: false,
+    stoppedBy: null,
+    detail: "",
+  };
+  if (!websiteMatchEnabled()) {
+    out.detail = "parish website check paused (PARISH_WEBSITE_CHECK=off)";
+    // Say so on the admin console (the switch lives on the cron service, not the web).
+    const previous = await readMemory(prisma, SUMMARY_KEY);
+    await writeMemory(prisma, SUMMARY_KEY, {
+      ...(previous ?? {}),
+      paused: true,
+      pausedSeenAt: new Date((opts.now ?? Date.now)()).toISOString(),
+    });
+    return out;
+  }
+  const nowFn = opts.now ?? Date.now;
+  const started = nowFn();
+  const cpuStart = process.cpuUsage();
+  const limit = opts.limit ?? envNumber("PARISH_WEBSITE_CHECK_LIMIT", 300);
+  const concurrency = Math.min(
+    8,
+    opts.concurrency ?? envNumber("PARISH_WEBSITE_CHECK_CONCURRENCY", 4),
+  );
+  const deadline =
+    started + (opts.budgetMs ?? envNumber("PARISH_WEBSITE_CHECK_BUDGET_MS", 600_000));
+  const runRequests = opts.maxRequests ?? envNumber("PARISH_WEBSITE_CHECK_RUN_REQUESTS", 1200);
+  const dailyRequests =
+    opts.dailyRequests ?? envNumber("PARISH_WEBSITE_CHECK_DAILY_REQUESTS", 30_000);
+  const dry = Boolean(opts.dryRun);
+
+  const today = utcDay(started);
+  const dayRecord = dry ? null : await readMemory(prisma, DAY_KEY);
+  const usedToday = dayRecord?.day === today ? Number(dayRecord.requests ?? 0) : 0;
+  if (usedToday >= dailyRequests) {
+    out.stoppedBy = "daily request budget";
+    out.detail = `parish website check: today's ${dailyRequests} requests are spent`;
+    return out;
+  }
+  const requestCap = Math.min(runRequests, dailyRequests - usedToday);
+
+  const fetcher = opts.fetcher ?? new SafeFetcher();
+  let lastError: string | null = null;
+  let next: string | null = null;
+  try {
+    const shared = await sharedHosts(prisma, started);
+    const cursorId =
+      dry && opts.startAfter
+        ? opts.startAfter
+        : ((await readMemory(prisma, CURSOR_KEY))?.cursorId as string | undefined) || null;
+    const window = Math.max(limit * 3, 200);
+    const batch = await loadBatch(prisma, cursorId, window);
+    out.ran = true;
+    out.scanned = batch.length;
+
+    const allDue = batch.filter((row) =>
+      websiteMatchDue({
+        website: row.website,
+        address: row.address,
+        verifiedFields: confirmedParishFields(row.verifiedFields),
+        prior: priorOf(row),
+        now: started,
+      }),
+    );
+    const due = allDue.slice(0, limit);
+    const dueIds = new Set(allDue.map((r) => r.id));
+    const done = new Set<string>();
+
+    // One queue per host, so two parishes on one site are never read at once.
+    const byHost = new Map<string, CandidateRow[]>();
+    for (const row of due) {
+      const host = hostKey(row.website);
+      byHost.set(host, [...(byHost.get(host) ?? []), row]);
+    }
+    const queues = [...byHost.values()];
+    const pending: PlannedCheck[] = [];
+    const flush = async () => {
+      const plans = pending.splice(0, pending.length);
+      if (dry || plans.length === 0) return;
+      try {
+        await upsertChecks(prisma, plans, new Date(nowFn()));
+      } catch (err) {
+        out.errors += plans.length;
+        lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+        return;
+      }
+      for (const p of plans) if (p.becameStale) await afterStale(prisma, p, opts.passId);
+    };
+    const stop = (): string | null => {
+      if (nowFn() > deadline) return "time budget";
+      if ((fetcher.requests ?? 0) >= requestCap) {
+        return requestCap < runRequests ? "daily request budget" : "run request budget";
+      }
+      return null;
+    };
+    const worker = async () => {
+      for (let q = queues.shift(); q; q = queues.shift()) {
+        // A site that answered with a bot check is not asked again this run: its other
+        // parishes are recorded as not read (tried again in two weeks), costing no request.
+        let refused: string | null = null;
+        for (const row of q) {
+          const why = stop();
+          if (why) {
+            out.stoppedBy ??= why;
+            return;
+          }
+          try {
+            const check = refused
+              ? notReadCheck("bot-challenge", refused)
+              : await checkParishWebsite(
+                  {
+                    name: row.title,
+                    website: row.website ?? "",
+                    address: row.address,
+                    city: row.city,
+                    postalCode: row.postalCode,
+                    phone: row.phone,
+                    diocese: row.diocese,
+                    latitude: row.latitude,
+                    longitude: row.longitude,
+                  },
+                  fetcher,
+                  { sharedHost: shared.hosts.has(hostKey(row.website)), previous: previousOf(row) },
+                );
+            if (check.outcome === "bot-challenge" && !refused) {
+              refused = "not read: the site answered an earlier page with a bot check this run";
+            }
+            out.checked += 1;
+            out.outcomes[check.outcome] = (out.outcomes[check.outcome] ?? 0) + 1;
+            opts.onCheck?.(row, check);
+            if (check.unchanged) out.unchanged += 1;
+            const plan = planCheck(row, check, new Date(nowFn()));
+            if (!plan) out.skipped += 1;
+            else if (plan.confirmsListing) {
+              const result = dry
+                ? "confirmed"
+                : await writeConfirmation(prisma, plan, new Date(nowFn()));
+              if (result === "confirmed") out.confirmed += 1;
+              else out.skipped += 1;
+            } else {
+              if (plan.result === "confirmed") out.confirmed += 1;
+              else if (plan.result === "stale") out.stale += 1;
+              else out.unconfirmed += 1;
+              pending.push(plan);
+              if (pending.length >= WRITE_BATCH) await flush();
+            }
+          } catch (err) {
+            out.errors += 1; // fail-open per parish (a held lock, a dropped connection)
+            lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+          }
+          done.add(row.id);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
+    await flush();
+
+    // The cursor moves past every row up to the first due one not yet checked.
+    next = cursorId;
+    let cut = false;
+    for (const row of batch) {
+      if (dueIds.has(row.id) && !done.has(row.id)) {
+        cut = true;
+        break;
+      }
+      next = row.id;
+    }
+    out.wrapped = !cut && batch.length < window;
+    if (!dry) await writeMemory(prisma, CURSOR_KEY, { cursorId: out.wrapped ? null : next });
+    out.detail =
+      `parish websites: ${out.checked} checked, ${out.confirmed} confirmed` +
+      ` (${out.unchanged} unchanged), ${out.stale} stale, ${out.unconfirmed} not confirmed,` +
+      ` ${out.errors} errors (${fetcher.requests ?? 0} requests)` +
+      (out.stoppedBy ? `; stopped by the ${out.stoppedBy}` : "") +
+      (out.wrapped ? " — catalog sweep complete" : "");
+  } catch (err) {
+    out.errors += 1;
+    lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+    out.detail = `parish website check failed: ${lastError}`;
+  } finally {
+    out.requests = fetcher.requests ?? 0;
+    if (!opts.fetcher) await fetcher.close?.();
+    if (!dry) {
+      const cpu = process.cpuUsage(cpuStart);
+      await writeMemory(prisma, DAY_KEY, { day: today, requests: usedToday + out.requests });
+      const previous = await readMemory(prisma, SUMMARY_KEY);
+      await writeMemory(prisma, SUMMARY_KEY, {
+        paused: false,
+        at: new Date(nowFn()).toISOString(),
+        durationMs: nowFn() - started,
+        cpuMs: Math.round((cpu.user + cpu.system) / 1000),
+        peakRssMb: Math.round(process.resourceUsage().maxRSS / 1024),
+        checked: out.checked,
+        confirmed: out.confirmed,
+        unchanged: out.unchanged,
+        stale: out.stale,
+        unconfirmed: out.unconfirmed,
+        errors: out.errors,
+        lastError,
+        stoppedBy: out.stoppedBy,
+        requests: out.requests,
+        requestsToday: usedToday + out.requests,
+        outcomes: out.outcomes,
+        withWebsite: sharedHostsCache?.withWebsite ?? previous?.withWebsite ?? null,
+        sweeps: Number(previous?.sweeps ?? 0) + (out.wrapped ? 1 : 0),
+        cursorId: out.wrapped ? null : next,
+      });
+    }
+  }
+  return out;
+}

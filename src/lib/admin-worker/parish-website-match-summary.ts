@@ -1,0 +1,108 @@
+/**
+ * What the admin console shows about the parish website check (parish-website-match.ts,
+ * run by the Railway cron service parish-website-check): indexed reads of what it stored,
+ * and nothing else, so the web server never loads its fetcher.
+ */
+import type { PrismaClient } from "@prisma/client";
+
+/** ParishFieldVerification.method of the lane's checks. */
+export const WEBSITE_MATCH_METHOD = "address-match";
+/** AdminWorkerMemory key of the lane's last run. */
+export const SUMMARY_KEY = "parish-website-match:last-run";
+
+/** AdminWorkerMemory key of the requests spent today (the daily budget). */
+export const DAY_KEY = "parish-website-match:day";
+
+/** False when the check is paused (PARISH_WEBSITE_CHECK=off on the cron service). */
+export function websiteMatchEnabled(): boolean {
+  const v = (process.env.PARISH_WEBSITE_CHECK ?? "").trim().toLowerCase();
+  return !["off", "0", "false", "no", "stop", "stopped", "paused"].includes(v);
+}
+
+export async function readMemoryValue(
+  prisma: PrismaClient,
+  key: string,
+): Promise<Record<string, unknown> | null> {
+  const row = await prisma.adminWorkerMemory
+    .findUnique({
+      where: { memoryType_memoryKey: { memoryType: "GENERIC", memoryKey: key } },
+      select: { memoryValue: true },
+    })
+    .catch(() => null);
+  const v = row?.memoryValue;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+export interface ParishWebsiteMatchSummary {
+  /** Published parishes holding a website (as of the last run). */
+  withWebsite: number | null;
+  /** Websites confirmed by an official directory (other methods). */
+  officialConfirmed: number;
+  /** This lane's checks, by verdict ("confirmed", "stale", "unconfirmable"). */
+  byVerdict: Record<string, number>;
+  /** Not-yet-confirmed checks by outcome. */
+  byOutcome: Record<string, number>;
+  checkedLast24h: number;
+  confirmedLast7d: number;
+  lastRun: Record<string, unknown> | null;
+  stale: Array<{ slug: string; title: string; website: string; checkedAt: Date; outcome: string }>;
+  recent: Array<{ slug: string; title: string; website: string; checkedAt: Date; page: string }>;
+}
+
+/** What the admin console shows: indexed reads of what the lane stored. */
+export async function readParishWebsiteMatchSummary(
+  prisma: PrismaClient,
+): Promise<ParishWebsiteMatchSummary> {
+  const [verdicts, outcomes, recentCounts, official, stale, recent, lastRun] = await Promise.all([
+    prisma.$queryRawUnsafe<Array<{ verdict: string; n: number }>>(
+      `SELECT "verdict", count(*)::int AS n FROM "ParishFieldVerification"
+        WHERE "field" = 'website' AND "method" = $1 GROUP BY 1`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    prisma.$queryRawUnsafe<Array<{ outcome: string | null; n: number }>>(
+      `SELECT "value"->>'outcome' AS outcome, count(*)::int AS n FROM "ParishFieldVerification"
+        WHERE "field" = 'website' AND "method" = $1 AND "verdict" = 'unconfirmable' GROUP BY 1`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    prisma.$queryRawUnsafe<Array<{ day: number; week: number }>>(
+      `SELECT count(*) FILTER (WHERE "checkedAt" > (now() AT TIME ZONE 'UTC') - interval '1 day')::int AS day,
+              count(*) FILTER (WHERE "verdict" = 'confirmed'
+                AND ("value"->>'firstConfirmedAt')::timestamptz > now() - interval '7 days')::int AS week
+         FROM "ParishFieldVerification" WHERE "field" = 'website' AND "method" = $1`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    prisma.$queryRawUnsafe<Array<{ n: number }>>(
+      `SELECT count(*)::int AS n FROM "ParishFieldVerification"
+        WHERE "field" = 'website' AND "method" <> $1 AND "verdict" = 'confirmed'`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    prisma.$queryRawUnsafe<ParishWebsiteMatchSummary["stale"]>(
+      `SELECT c."slug", c."title", coalesce(c."payload"->>'website', '') AS website, v."checkedAt" AS "checkedAt",
+              coalesce(v."value"->>'outcome', '') AS outcome
+         FROM "ParishFieldVerification" v JOIN "PublishedContent" c ON c."id" = v."contentId"
+        WHERE v."field" = 'website' AND v."method" = $1 AND v."verdict" = 'stale'
+        ORDER BY v."checkedAt" DESC LIMIT 15`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    prisma.$queryRawUnsafe<ParishWebsiteMatchSummary["recent"]>(
+      `SELECT c."slug", c."title", coalesce(c."payload"->>'website', '') AS website, v."checkedAt" AS "checkedAt",
+              coalesce(v."value"->>'page', v."sourceUrl") AS page
+         FROM "ParishFieldVerification" v JOIN "PublishedContent" c ON c."id" = v."contentId"
+        WHERE v."field" = 'website' AND v."method" = $1 AND v."verdict" = 'confirmed'
+        ORDER BY v."checkedAt" DESC LIMIT 10`,
+      WEBSITE_MATCH_METHOD,
+    ),
+    readMemoryValue(prisma, SUMMARY_KEY),
+  ]);
+  return {
+    withWebsite: typeof lastRun?.withWebsite === "number" ? lastRun.withWebsite : null,
+    officialConfirmed: official[0]?.n ?? 0,
+    byVerdict: Object.fromEntries(verdicts.map((v) => [v.verdict, v.n])),
+    byOutcome: Object.fromEntries(outcomes.map((o) => [o.outcome ?? "unknown", o.n])),
+    checkedLast24h: recentCounts[0]?.day ?? 0,
+    confirmedLast7d: recentCounts[0]?.week ?? 0,
+    lastRun,
+    stale,
+    recent,
+  };
+}

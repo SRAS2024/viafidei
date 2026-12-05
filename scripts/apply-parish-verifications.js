@@ -33,8 +33,10 @@
 //   For each row, in its own transaction, it:
 //     1. locks the live row and applies NOTHING unless it is still the same parish in the
 //        same state the file was made from: same id and slug, published, the street and
-//        postal code exactly as read then (`expect`), and no "verifiedFields" yet (so it
-//        never overwrites a confirmation, and a second run changes nothing); and a row that
+//        postal code exactly as read then (`expect`), and no official "verifiedFields" yet
+//        (so it never overwrites a confirmation, and a second run changes nothing; a website
+//        the worker confirmed by the parish's own address is kept beside the file's
+//        fields, and its internal check gives way to the official one); and a row that
 //        gives another house number on the street we hold (flagged "number-changed", or so
 //        by comparison) only with `secondSource`: a second official or government source
 //        (a county or city parcel record, the parish's own site; never an aggregator, never
@@ -162,6 +164,27 @@ function numberChangeReason(row) {
 }
 
 /**
+ * True when an official source has confirmed a field of this listing. Every confirmed field
+ * counts but "website", which the Admin Worker may confirm on its own when the parish's
+ * site shows the parish's address (src/lib/admin-worker/parish-website-match.ts;
+ * `officiallyConfirmedFields` in parish-confirmed.ts keeps the same rule, and a test holds
+ * them equal). A "verifiedFields" that is present but not a list counts, as the
+ * migrations' `payload ? 'verifiedFields'` guard did.
+ */
+function officiallyVerified(payload) {
+  if (!Object.prototype.hasOwnProperty.call(payload, "verifiedFields")) return false;
+  const list = payload.verifiedFields;
+  if (!Array.isArray(list)) return true;
+  return list.some((field) => field !== "website");
+}
+
+/** The listing's confirmed fields kept beside a file's: today only a worker-confirmed website. */
+function keptConfirmedFields(payload, fields) {
+  const list = Array.isArray(payload.verifiedFields) ? payload.verifiedFields : [];
+  return [...new Set([...fields, ...list.filter((f) => typeof f === "string")])];
+}
+
+/**
  * Why the live row may not take this file's values, or null when it may.
  * `live` is { contentType, slug, isPublished, payload }.
  */
@@ -171,8 +194,7 @@ function skipReason(live, row) {
   if (live.slug !== row.slug) return "slug changed";
   if (!live.isPublished) return "unpublished";
   const payload = live.payload && typeof live.payload === "object" ? live.payload : {};
-  // Present at all (even null) counts, as the migrations' `payload ? 'verifiedFields'` guard.
-  if (Object.prototype.hasOwnProperty.call(payload, "verifiedFields")) return "already verified";
+  if (officiallyVerified(payload)) return "already verified";
   if (
     !same(payload.address, row.expect.address) ||
     !same(payload.postalCode, row.expect.postalCode)
@@ -228,7 +250,10 @@ async function applyRow(prisma, source, row, { dryRun }) {
               "updatedAt" = CURRENT_TIMESTAMP
         WHERE "id" = $1`,
         row.id,
-        JSON.stringify({ ...row.set, verifiedFields: row.verifiedFields }),
+        JSON.stringify({
+          ...row.set,
+          verifiedFields: keptConfirmedFields(live.payload || {}, row.verifiedFields),
+        }),
         row.addressKey,
         row.subtitle,
       );
@@ -239,7 +264,12 @@ async function applyRow(prisma, source, row, { dryRun }) {
             "checkedAt", "evidenceExcerpt", "method", "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4::jsonb, 'confirmed', $5, $6, $7, $8::timestamp, $9, 'scrape',
                  CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-         ON CONFLICT ("contentId", "field") DO NOTHING`,
+         ON CONFLICT ("contentId", "field") DO UPDATE
+           SET "value" = EXCLUDED."value", "verdict" = 'confirmed', "sourceKind" = EXCLUDED."sourceKind",
+               "sourceUrl" = EXCLUDED."sourceUrl", "officialId" = EXCLUDED."officialId",
+               "checkedAt" = EXCLUDED."checkedAt", "evidenceExcerpt" = EXCLUDED."evidenceExcerpt",
+               "method" = 'scrape', "updatedAt" = CURRENT_TIMESTAMP
+         WHERE "ParishFieldVerification"."method" = 'address-match'`,
           idFor("pfv_", `${row.id}:${field}`),
           row.id,
           field,
@@ -460,9 +490,10 @@ function removalSkipReason(live, r) {
   if (live.slug !== r.slug || live.title !== r.title) return "slug or title changed";
   if (!live.isPublished) return "already removed or unpublished";
   const payload = live.payload && typeof live.payload === "object" ? live.payload : {};
-  // A listing confirmed against an official source is never removed by a data file.
-  if (Object.prototype.hasOwnProperty.call(payload, "verifiedFields"))
-    return "verified: not removed";
+  // A listing confirmed against an official source is never removed by a data file (a
+  // website the worker confirmed by its address does not count: an official list of
+  // communities not in communion outranks a page showing an address).
+  if (officiallyVerified(payload)) return "verified: not removed";
   // Only the listing still at the address the official list gives (`expect`).
   if (!atOfficialAddress(payload, r.expect)) return "not at the official list's address";
   return null;
@@ -643,6 +674,8 @@ module.exports = {
   removalSkipReason,
   removalLoggedReason,
   atOfficialAddress,
+  officiallyVerified,
+  keptConfirmedFields,
 };
 
 if (require.main === module) {

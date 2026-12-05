@@ -15,7 +15,11 @@
  * the stored payload reaches signed-in readers' JSON (/api/saved/parishes).
  */
 
-import { VERIFIED_FIELDS_KEY, confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
+import {
+  VERIFIED_FIELDS_KEY,
+  confirmedParishFields,
+  officiallyConfirmedFields,
+} from "@/lib/content-shared/parish-confirmed";
 
 /**
  * The payload keys a set of confirmed fields locks. A confirmed street locks the town
@@ -97,14 +101,15 @@ export function verifiedParish(slug: string | null | undefined): VerifiedParish 
 
 /**
  * True when a lane must never unpublish this parish on its own judgment: it is listed
- * here, or its stored payload records any field confirmed against an official source
- * (`verifiedFields`, written only by the verification writer and migrations).
+ * here, or its stored payload records a field confirmed against an official source
+ * (`verifiedFields`, written only by the verification writer and migrations). A website
+ * the worker confirmed by the parish's own address (and nothing else) does not count.
  */
 export function isVerifiedParish(
   slug: string | null | undefined,
   payload?: Record<string, unknown> | null,
 ): boolean {
-  return verifiedParish(slug) !== null || confirmedParishFields(payload ?? null).size > 0;
+  return verifiedParish(slug) !== null || officiallyConfirmedFields(payload ?? null).size > 0;
 }
 
 /** The payload keys no lane may change on this parish. */

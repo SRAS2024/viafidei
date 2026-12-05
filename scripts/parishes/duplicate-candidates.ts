@@ -89,7 +89,7 @@ async function main() {
           FROM "PublishedContent" v
           JOIN "PublishedContent" o
             ON o."contentType" = 'PARISH' AND o."isPublished" AND o."id" <> v."id"
-           AND NOT (o."payload" ? 'verifiedFields')
+           AND NOT coalesce(o."payload"->'verifiedFields' ?| array['address','postalCode','location','phone','email','diocese','massTimes','confessionTimes'], false)
            AND o."latitude" BETWEEN v."latitude" - 0.003 AND v."latitude" + 0.003
            AND o."longitude" BETWEEN v."longitude" - 0.004 AND v."longitude" + 0.004
          WHERE v."contentType" = 'PARISH' AND v."isPublished"
@@ -115,7 +115,7 @@ async function main() {
           JOIN "PublishedContent" o
             ON o."contentType" = 'PARISH' AND o."isPublished" AND o."id" > v."id"
            AND o."addressKey" = v."addressKey"
-           AND NOT (o."payload" ? 'verifiedFields')
+           AND NOT coalesce(o."payload"->'verifiedFields' ?| array['address','postalCode','location','phone','email','diocese','massTimes','confessionTimes'], false)
          WHERE v."contentType" = 'PARISH' AND v."isPublished" AND coalesce(v."addressKey", '') <> ''
          ORDER BY v."slug", o."slug"`);
       },

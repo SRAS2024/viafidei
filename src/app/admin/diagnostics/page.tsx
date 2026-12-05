@@ -13,6 +13,8 @@ import { readExecutionStatus } from "@/lib/admin-worker/execution-host";
 import { readSelfMaintenanceSummary } from "@/lib/admin-worker/operational-summary";
 import { listRecentPasses } from "@/lib/admin-worker/passes";
 import { getAdminWorkerState } from "@/lib/admin-worker/state";
+import { readParishWebsiteMatchSummary } from "@/lib/admin-worker/parish-website-match-summary";
+import { ParishWebsiteMatchSection } from "@/app/admin/_sections/ParishWebsiteMatchSection";
 import { SelfMaintenanceSection } from "@/app/admin/_sections/SelfMaintenanceSection";
 import { prisma } from "@/lib/db/client";
 
@@ -22,16 +24,25 @@ export default async function DiagnosticsPage() {
   const admin = await requireAdmin();
   if (!admin) redirect("/admin/login");
 
-  const [results, adminWorkerRatings, state, recentPasses, execution, selfMaintenance] =
-    await Promise.all([
-      runAllDiagnostics(),
-      runAdminWorkerDiagnostics(prisma),
-      getAdminWorkerState(prisma),
-      listRecentPasses(prisma, { limit: 15 }),
-      readExecutionStatus(prisma),
-      // Two indexed reads of what the sweep already persisted — never a re-sense.
-      readSelfMaintenanceSummary(prisma),
-    ]);
+  const [
+    results,
+    adminWorkerRatings,
+    state,
+    recentPasses,
+    execution,
+    selfMaintenance,
+    parishWebsites,
+  ] = await Promise.all([
+    runAllDiagnostics(),
+    runAdminWorkerDiagnostics(prisma),
+    getAdminWorkerState(prisma),
+    listRecentPasses(prisma, { limit: 15 }),
+    readExecutionStatus(prisma),
+    // Two indexed reads of what the sweep already persisted — never a re-sense.
+    readSelfMaintenanceSummary(prisma),
+    // The website address-match lane's own records (indexed reads; null if unreadable).
+    readParishWebsiteMatchSummary(prisma).catch(() => null),
+  ]);
   const counts = { pass: 0, warn: 0, fail: 0 };
   for (const r of results) counts[r.status]++;
   const awSummary = summarizeRatings(adminWorkerRatings);
@@ -133,6 +144,8 @@ export default async function DiagnosticsPage() {
       </section>
 
       <SelfMaintenanceSection summary={selfMaintenance} />
+
+      {parishWebsites && <ParishWebsiteMatchSection summary={parishWebsites} />}
 
       <section>
         <h2 className="font-display text-2xl text-ink">Admin Worker pass breakdown</h2>
