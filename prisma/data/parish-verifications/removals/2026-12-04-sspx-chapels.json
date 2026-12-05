@@ -1,0 +1,109 @@
+{
+  "note": "Listings that the Society of Saint Pius X's own US chapel list (https://sspx.org/en/list-of-sspx-chapels, read 2026-12-04) names as its chapels, at the same street address and town. The SSPX is not in full communion with Rome (the directory's own rule). Withdrawn under the owner's standing yes of 2026-11-28, each backed up in ParishRemoval. Held for the owner: our-lady-of-perpetual-help-church-los-gatos (the address is the SSPX's St. Aloysius Gonzaga Retreat House; the names differ).",
+  "removals": [
+    {
+      "id": "cmvwmhlyr0gapirm60kmd1rzn",
+      "slug": "carmel-of-the-holy-trinity-convent-spokane-valley",
+      "title": "Carmel of the Holy Trinity Convent",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Carmel of the Holy Trinity, 4027 S. Wilbur Road, Spokane, WA 99206 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwmppvh1d2nirm6vaofatc1",
+      "slug": "immaculate-heart-of-mary-chapel-akron",
+      "title": "Immaculate Heart of Mary Chapel",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Immaculate Heart of Mary Chapel, 2935 Chenoweth Road, Akron, OH 44312 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwphyjicjkhirm6siif8l6h",
+      "slug": "our-lady-of-fatima-traditional-catholic-church-montrose",
+      "title": "Our Lady of Fatima Traditional Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Our Lady of Fatima Chapel, 5217 Futura Avenue, Richmond, VA 23231 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwlqgrs0ae8hsv02x2oz2ky",
+      "slug": "our-lady-of-good-success-dickinson",
+      "title": "Our Lady of Good Success",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Our Lady of Good Success Church, 1460 5th Ave E, Dickinson, ND 58601 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwpq7m4dgusirm61newuacz",
+      "slug": "our-lady-of-lourdes-chapel-bethlehem",
+      "title": "Our Lady of Lourdes Chapel",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Our Lady of Lourdes, 25 Chapel Road, Bethlehem, WV 26003 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwpv7ebe0jhirm6erhndaji",
+      "slug": "saint-anthony-mary-claret-chapel-miramar-beach",
+      "title": "Saint Anthony Mary Claret Chapel",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Anthony Mary Claret Chapel, 686 Scenic Gulf Drive, Miramar Beach, FL 32550 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwpy26bebuyirm6kvbdsnb1",
+      "slug": "st-anthony-of-padua-catholic-church-mount-holly",
+      "title": "St. Anthony of Padua Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Anthony of Padua Church, 108 Horseshoe Bend Beach Road, Mount Holly, NC 28120 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwpaf1ebpbyirm6br3g4vjw",
+      "slug": "saint-mary-s-assumption-catholic-church-saint-louis",
+      "title": "Saint Mary's Assumption Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Mary's Assumption Church & Priory, 1126 Dolman Street, Saint Louis, MO 63104 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwonihp952pirm63c7nderi",
+      "slug": "saint-michael-s-catholic-church-roswell",
+      "title": "Saint Michael's Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Michael's Church, 715 Hardscrabble Road, Roswell, GA 30075 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwphprscim6irm6br57jydi",
+      "slug": "st-thomas-veneta",
+      "title": "St Thomas",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Thomas Becket Church, 25269 E Bolton Road, Veneta, OR 97487 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwpob3ud92xirm6ibi35o6k",
+      "slug": "saint-thomas-more-catholic-church-sanford",
+      "title": "Saint Thomas More Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Thomas More Church, 550 Riverview Avenue, Sanford, FL 32771 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwnc70e3vxdirm6bdcrajk8",
+      "slug": "saint-vincent-de-paul-roman-catholic-church-kansas-city",
+      "title": "Saint Vincent de Paul Roman Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: Saint Vincent de Paul Church, 3106 Flora Avenue, Kansas City, MO 64109 (read 2026-12-04)."
+    },
+    {
+      "id": "cmvwmmkor109iirm6btekbcmn",
+      "slug": "immaculata-roman-catholic-church-saint-marys",
+      "title": "Immaculata Roman Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://sspx.org/en/list-of-sspx-chapels",
+      "evidenceExcerpt": "Listed by the Society of Saint Pius X as its chapel: The Immaculata is north of the Priory:, 701 North 2nd Street, Saint Marys, KS 66536 (read 2026-12-04)."
+    }
+  ]
+}

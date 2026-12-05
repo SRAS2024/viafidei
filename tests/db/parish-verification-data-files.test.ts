@@ -22,6 +22,7 @@ const loader = require(join(process.cwd(), "scripts", "apply-parish-verification
   readDataFiles: (dir: string) => Array<{ file: string; data: DataFile }>;
   skipReason: (live: unknown, row: Row) => string | null;
   correctionSkipReason: (live: unknown, c: Correction) => string | null;
+  removalSkipReason: (live: unknown, r: Removal) => string | null;
 };
 
 interface Row {
@@ -34,6 +35,14 @@ interface Row {
   subtitle: string;
   sourceUrl: string;
   officialId: string;
+}
+interface Removal {
+  id: string;
+  slug: string;
+  title: string;
+  reason: string;
+  evidenceUrl: string;
+  evidenceExcerpt: string;
 }
 interface Correction {
   id: string;
@@ -231,5 +240,44 @@ describe("corrections", () => {
       "already corrected or changed",
     );
     expect(loader.correctionSkipReason(undefined, c)).toBe("missing");
+  });
+});
+
+describe("removals on official evidence", () => {
+  const removals = all.flatMap(
+    (f) => (f.data as unknown as { removals?: Removal[] }).removals ?? [],
+  );
+
+  it("name each listing with its reason and the official page that proves it", () => {
+    expect(removals.length).toBe(13);
+    for (const r of removals) {
+      expect(["closed", "not_in_communion", "not_catholic", "duplicate"]).toContain(r.reason);
+      expect(r.evidenceUrl).toMatch(/^https:\/\//);
+      expect(r.evidenceExcerpt.length).toBeGreaterThan(20);
+    }
+    expect(removals.some((r) => r.slug === "our-lady-of-perpetual-help-church-los-gatos")).toBe(
+      false,
+    );
+  });
+
+  it("apply only to the same published, unverified listing", () => {
+    const r = removals[0]!;
+    const live = (over: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) => ({
+      contentType: "PARISH",
+      slug: r.slug,
+      title: r.title,
+      isPublished: true,
+      payload,
+      ...over,
+    });
+    expect(loader.removalSkipReason(live(), r)).toBeNull();
+    expect(loader.removalSkipReason(live({ isPublished: false }), r)).toBe(
+      "already removed or unpublished",
+    );
+    expect(loader.removalSkipReason(live({ title: "Other" }), r)).toBe("slug or title changed");
+    expect(loader.removalSkipReason(live({}, { verifiedFields: ["address"] }), r)).toBe(
+      "verified: not removed",
+    );
+    expect(loader.removalSkipReason(undefined, r)).toBe("missing");
   });
 });

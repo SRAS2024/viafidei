@@ -259,6 +259,76 @@ async function applyCorrection(prisma, c, { dryRun }) {
   );
 }
 
+/** Why a removal may not apply to the live row, or null when it may. */
+function removalSkipReason(live, r) {
+  if (!live) return "missing";
+  if (live.contentType !== "PARISH") return "not a parish";
+  if (live.slug !== r.slug || live.title !== r.title) return "slug or title changed";
+  if (!live.isPublished) return "already removed or unpublished";
+  const payload = live.payload && typeof live.payload === "object" ? live.payload : {};
+  // A listing confirmed against an official source is never removed by a data file.
+  if (Object.prototype.hasOwnProperty.call(payload, "verifiedFields"))
+    return "verified: not removed";
+  return null;
+}
+
+/**
+ * A removal on official evidence (as migration 0161): back the row up whole, with its
+ * checklist item, into ParishRemoval with the evidence; reject the checklist item so no
+ * import brings it back; unpublish (never delete). Only while the row is the same
+ * published, unverified listing the file names.
+ */
+async function applyRemoval(prisma, file, r, { dryRun }) {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT_MS}ms'`);
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`);
+      const [live] = await tx.$queryRawUnsafe(
+        `SELECT "id", "contentType"::text AS "contentType", "slug", "title", "isPublished", "payload"
+           FROM "PublishedContent" WHERE "id" = $1 ${dryRun ? "" : "FOR UPDATE"}`,
+        r.id,
+      );
+      const reason = removalSkipReason(live, r);
+      if (reason) return { applied: false, reason };
+      if (dryRun) return { applied: false, reason: "dry run: would remove" };
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "ParishRemoval"
+           ("id", "contentId", "slug", "title", "reason", "evidenceUrl", "evidenceExcerpt", "backup",
+            "removedBy", "removedAt")
+         SELECT $1, content."id", content."slug", content."title", $2, $3, $4,
+                jsonb_build_object(
+                  'publishedContent', to_jsonb(content.*),
+                  'checklistItem', (SELECT to_jsonb(item.*) FROM "ChecklistItem" AS item
+                                    WHERE item."id" = content."checklistItemId")),
+                $5, CURRENT_TIMESTAMP
+           FROM "PublishedContent" AS content WHERE content."id" = $6
+         ON CONFLICT ("contentId") DO NOTHING`,
+        idFor("prm_", r.id),
+        r.reason,
+        r.evidenceUrl,
+        r.evidenceExcerpt,
+        `deploy loader: ${file}`,
+        r.id,
+      );
+      await tx.$executeRawUnsafe(
+        `UPDATE "ChecklistItem" SET "approvalStatus" = 'REJECTED'::"ChecklistApprovalStatus",
+                "rejectedAt" = CURRENT_TIMESTAMP, "rejectedReason" = $2, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = (SELECT "checklistItemId" FROM "PublishedContent" WHERE "id" = $1)
+            AND "approvalStatus" <> 'REJECTED'::"ChecklistApprovalStatus"`,
+        r.id,
+        `Withdrawn (${r.reason}): ${r.evidenceExcerpt}`.slice(0, 500),
+      );
+      await tx.$executeRawUnsafe(
+        `UPDATE "PublishedContent" SET "isPublished" = false, "unpublishedAt" = CURRENT_TIMESTAMP,
+                "updatedAt" = CURRENT_TIMESTAMP WHERE "id" = $1`,
+        r.id,
+      );
+      return { applied: true, reason: "removed" };
+    },
+    { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
+  );
+}
+
 /** Applies every data file; returns per-file counts. */
 async function applyParishVerifications(
   prisma,
@@ -267,6 +337,26 @@ async function applyParishVerifications(
   const results = [];
   for (const { file, data } of readDataFiles(dir)) {
     const counts = {};
+    if (Array.isArray(data.removals)) {
+      for (const r of data.removals) {
+        let outcome;
+        try {
+          outcome = await applyRemoval(prisma, path.basename(file), r, { dryRun });
+        } catch (err) {
+          const message = String(err && err.message);
+          outcome = {
+            applied: false,
+            reason: /lock timeout|55P03/i.test(message)
+              ? "locked by another session: skipped"
+              : `error: ${message.replace(/\s+/g, " ").slice(-80)}`,
+          };
+        }
+        counts[outcome.reason] = (counts[outcome.reason] || 0) + 1;
+      }
+      log(`[parish-verifications] ${path.basename(file)}: ${JSON.stringify(counts)}`);
+      results.push({ file, counts });
+      continue;
+    }
     if (Array.isArray(data.corrections)) {
       for (const c of data.corrections) {
         let outcome;
@@ -324,7 +414,13 @@ async function applyParishVerifications(
   return results;
 }
 
-module.exports = { applyParishVerifications, readDataFiles, skipReason, correctionSkipReason };
+module.exports = {
+  applyParishVerifications,
+  readDataFiles,
+  skipReason,
+  correctionSkipReason,
+  removalSkipReason,
+};
 
 if (require.main === module) {
   const dryRun =
