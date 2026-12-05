@@ -9,6 +9,7 @@ import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
 import { navColors } from "@/shell/colors";
 import { useTheme } from "@/theme";
+import { useWindowClass } from "@/theme/layout";
 import { motion } from "@/theme/tokens";
 import { StepGlyph, type GlyphName } from "./glyphs";
 import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
@@ -26,7 +27,9 @@ const REVEAL = [{ delay: 0, duration: motion.normal }] as const;
  * which opens the system's alert; whatever the answer, the next step follows. No skip and no
  * close: a refusal is final and never asked again here.
  *
- * VoiceOver and TalkBack land on the heading; then the words, the note and Continue.
+ * VoiceOver and TalkBack land on the heading; then the words, the note and Continue. On a
+ * phone Continue sits at the bottom, under the thumb; on a tablet it stays with the words, the
+ * whole step one group in the middle of the screen.
  */
 export function PermissionStep({
   step,
@@ -46,6 +49,7 @@ export function PermissionStep({
   const theme = useTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
+  const wide = useWindowClass().windowClass !== "compact";
   const heading = useRef<ViewRef>(null);
   const [asking, setAsking] = useState(false);
   const [shown] = useReveal(REVEAL);
@@ -82,10 +86,14 @@ export function PermissionStep({
             flex: 1,
             width: "100%",
             maxWidth: ONBOARDING_COLUMN,
+            justifyContent: "center",
+            gap: wide ? 16 : 0,
             opacity: shown,
           }}
         >
-          <View style={{ flex: 1, justifyContent: "center", gap: 20, paddingVertical: 24 }}>
+          <View
+            style={{ flex: wide ? 0 : 1, justifyContent: "center", gap: 20, paddingVertical: 24 }}
+          >
             <StepGlyph
               name={glyph}
               color={colors.accentEdge ?? colors.accent}
