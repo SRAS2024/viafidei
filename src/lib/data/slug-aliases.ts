@@ -66,7 +66,24 @@ export async function liveItemForSlug(
   });
   if (live) return { ...live, viaAlias: false };
   const target = await followSlugAlias(contentTypes, slug, db);
-  return target ? { ...target, viaAlias: true } : null;
+  if (target) return { ...target, viaAlias: true };
+  // A withdrawn parish whose removal names a live successor: there (the website's detail
+  // gate and favorites follow the same resolver as the API).
+  if (!contentTypes.some((t) => String(t) === "PARISH")) return null;
+  const withdrawn = await db.publishedContent
+    .findFirst({
+      where: { contentType: "PARISH" as ChecklistContentType, slug, isPublished: false },
+      select: { id: true },
+    })
+    .catch(() => null);
+  if (!withdrawn) return null;
+  const next = await followSuccessor("PARISH" as ChecklistContentType, withdrawn.id, null, db);
+  if (!next) return null;
+  const successor = await db.publishedContent.findFirst({
+    where: { id: next.id, isPublished: true },
+    select: LIVE_SELECT,
+  });
+  return successor ? { ...successor, viaAlias: true } : null;
 }
 
 /**
@@ -155,4 +172,34 @@ export async function recordMergedInto(
     data: { myParishId: input.toId, myParishSlug: kept.slug },
   });
   return { favoritesMoved: moved };
+}
+
+/**
+ * The live item that took a withdrawn one's place: its slug alias (a rename or a merge), or,
+ * for a parish, the successor its ParishRemoval names (mergedIntoId) while that row is
+ * published and the removal not restored. The ONE resolver every path uses (item routes,
+ * the change feed, favorites, /i/{id}, settings). Null when nothing took its place.
+ */
+export async function followSuccessor(
+  contentType: ChecklistContentType,
+  id: string | null,
+  slug: string | null,
+  db: Db = prisma,
+): Promise<{ id: string; slug: string; contentType: ChecklistContentType } | null> {
+  if (slug) {
+    const kept = await followSlugAlias([contentType], slug, db).catch(() => null);
+    if (kept && kept.id !== id) return kept;
+  }
+  if (!id || String(contentType) !== "PARISH") return null;
+  const removal = await db.parishRemoval
+    .findUnique({ where: { contentId: id }, select: { mergedIntoId: true, restoredAt: true } })
+    .catch(() => null);
+  if (!removal?.mergedIntoId || removal.restoredAt) return null;
+  const next = await db.publishedContent
+    .findFirst({
+      where: { id: removal.mergedIntoId, contentType: "PARISH", isPublished: true },
+      select: { id: true, slug: true, contentType: true },
+    })
+    .catch(() => null);
+  return next && next.id !== id ? next : null;
 }
