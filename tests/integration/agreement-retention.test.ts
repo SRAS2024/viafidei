@@ -103,4 +103,32 @@ describe("Agreement records and the retention sweep", () => {
       /kept until 5 years/,
     );
   });
+  it("gives the records of an account deleted outside the app their 5-year clock", async () => {
+    const now = new Date();
+    // A member whose account row is gone, deleted by a script, never got accountDeletedAt.
+    const orphan = await record(`${PREFIX}-gone`, null);
+    // A member who still exists keeps an open record.
+    const user = await prisma.user.create({
+      data: {
+        email: `${PREFIX}-kept@example.com`,
+        passwordHash: "x",
+        firstName: "Kept",
+        lastName: "Member",
+      },
+    });
+    const kept = await record(user.id, null);
+    try {
+      const report = await runRetentionSweep(now);
+      expect(report.orphanedAgreementRecordsMarked).toBeGreaterThanOrEqual(1);
+      const rows = await prisma.agreementAcceptance.findMany({
+        where: { id: { in: [orphan.id, kept.id] } },
+        select: { id: true, accountDeletedAt: true },
+      });
+      expect(rows.find((r) => r.id === orphan.id)?.accountDeletedAt).not.toBeNull();
+      expect(rows.find((r) => r.id === kept.id)?.accountDeletedAt).toBeNull();
+    } finally {
+      await markAgreementRecordsAccountDeleted(user.id, prisma, now);
+      await prisma.user.delete({ where: { id: user.id } });
+    }
+  });
 });

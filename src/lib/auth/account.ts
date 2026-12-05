@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "../db/client";
 import { logger } from "../observability";
 import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
@@ -57,6 +59,44 @@ export async function changePassword(input: {
   return { ok: true };
 }
 
+/**
+ * The part of deleting an account that runs inside one transaction, shared by the
+ * member's own deletion (deleteAccount) and an admin's (DELETE /api/admin/users/:id), so
+ * both keep the Agreement's promise (sections 37-38): the audit log keeps that something
+ * happened but not who (name, address and connection details removed); the User row goes
+ * with everything that cascades from it; the account's Agreement records and arbitration
+ * opt-outs are marked deleted, by id alone, so the retention sweep purges them 5 years
+ * later; and a profile photo nobody else uses is removed.
+ */
+export async function eraseAccountRecords(
+  tx: Prisma.TransactionClient,
+  user: { id: string; email: string; avatarMediaId: string | null },
+): Promise<void> {
+  // The audit log keeps that something happened, never who it was.
+  await tx.adminAuditLog.updateMany({
+    where: {
+      OR: [
+        { actorUserId: user.id },
+        { actorUsername: user.email },
+        { entityType: { in: ["User", "Profile"] }, entityId: user.id },
+      ],
+    },
+    data: { actorUsername: null, ipAddress: null, userAgent: null },
+  });
+  await tx.user.delete({ where: { id: user.id } });
+  // Agreement records stay, by account id alone, for 5 years from now (section 37).
+  await markAgreementRecordsAccountDeleted(user.id, tx);
+  await markOptOutsAccountDeleted(user.id, tx);
+  const avatarId = user.avatarMediaId;
+  if (avatarId) {
+    const stillUsed = await tx.profile.count({ where: { avatarMediaId: avatarId } });
+    const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: avatarId } });
+    if (stillUsed === 0 && linked === 0) {
+      await tx.mediaAsset.deleteMany({ where: { id: avatarId, attribution: "User upload" } });
+    }
+  }
+}
+
 export type DeleteAccountOutcome =
   | { ok: true; support: Awaited<ReturnType<typeof eraseSupportConversations>> }
   | { ok: false; reason: "wrong_password" | "not_found" };
@@ -92,28 +132,7 @@ export async function deleteAccount(input: {
   const avatarId = user.profile?.avatarMediaId ?? null;
 
   await prisma.$transaction(async (tx) => {
-    // The audit log keeps that something happened, never who it was.
-    await tx.adminAuditLog.updateMany({
-      where: {
-        OR: [
-          { actorUserId: user.id },
-          { actorUsername: user.email },
-          { entityType: { in: ["User", "Profile"] }, entityId: user.id },
-        ],
-      },
-      data: { actorUsername: null, ipAddress: null, userAgent: null },
-    });
-    await tx.user.delete({ where: { id: user.id } });
-    // Agreement records stay, by account id alone, for 5 years from now (section 37).
-    await markAgreementRecordsAccountDeleted(user.id, tx);
-    await markOptOutsAccountDeleted(user.id, tx);
-    if (avatarId) {
-      const stillUsed = await tx.profile.count({ where: { avatarMediaId: avatarId } });
-      const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: avatarId } });
-      if (stillUsed === 0 && linked === 0) {
-        await tx.mediaAsset.deleteMany({ where: { id: avatarId, attribution: "User upload" } });
-      }
-    }
+    await eraseAccountRecords(tx, { id: user.id, email: user.email, avatarMediaId: avatarId });
     await tx.adminAuditLog.create({
       data: { action: "member.account.deleted", entityType: "User", entityId: user.id },
     });

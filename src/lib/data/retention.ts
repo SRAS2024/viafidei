@@ -53,7 +53,28 @@ export async function pruneOldGiftRecords(now: Date = new Date()): Promise<numbe
   return gifts.count;
 }
 
+/**
+ * Agreement records and arbitration opt-outs of an account deleted some other way (a
+ * script, a database console) never got accountDeletedAt, so the 5-year purge would never
+ * reach them. Mark those whose account no longer exists. Setting accountDeletedAt is the
+ * one change the tables' guards allow (migrations 0187, 0188).
+ */
+export async function markOrphanedLegalRecords(
+  now: Date = new Date(),
+): Promise<{ agreementRecords: number; optOuts: number }> {
+  const agreementRecords = await prisma.$executeRaw`
+    UPDATE "AgreementAcceptance" a SET "accountDeletedAt" = ${now}
+    WHERE a."accountDeletedAt" IS NULL
+      AND NOT EXISTS (SELECT 1 FROM "User" u WHERE u."id" = a."userId")`;
+  const optOuts = await prisma.$executeRaw`
+    UPDATE "LegalOptOut" o SET "accountDeletedAt" = ${now}
+    WHERE o."accountDeletedAt" IS NULL AND o."userId" IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM "User" u WHERE u."id" = o."userId")`;
+  return { agreementRecords, optOuts };
+}
+
 export async function runRetentionSweep(now: Date = new Date()) {
+  const orphaned = await markOrphanedLegalRecords(now);
   const buildJobCutoff = new Date(now.getTime() - 30 * DAY_MS);
   const [
     expiredPasswordResetTokens,
@@ -103,6 +124,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
   ]);
 
   return {
+    orphanedAgreementRecordsMarked: orphaned.agreementRecords,
+    orphanedOptOutsMarked: orphaned.optOuts,
     expiredPasswordResetTokens: expiredPasswordResetTokens.count,
     expiredEmailVerificationTokens: expiredEmailVerificationTokens.count,
     expiredSessions: expiredSessions.count,

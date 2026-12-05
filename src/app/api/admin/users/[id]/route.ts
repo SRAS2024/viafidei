@@ -10,6 +10,7 @@ import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
 import { eraseSupportConversations } from "@/lib/support/outbox";
+import { eraseAccountRecords } from "@/lib/auth/account";
 
 const deleteSchema = z.object({
   // The admin re-types their password in the confirmation dialog. This
@@ -26,9 +27,9 @@ const deleteSchema = z.object({
  * Permanently removes a user account and every row that cascades from
  * it (Profile, Session, JournalEntry, Goal, Milestone, every
  * UserSaved*, PasswordResetToken, EmailVerificationToken). The Prisma
- * schema declares `onDelete: Cascade` on each child relation so the
- * single `prisma.user.delete` triggers the cascade in a single
- * transaction at the database level — no risk of leaving orphan rows.
+ * schema declares `onDelete: Cascade` on each child relation, and the
+ * delete runs through `eraseAccountRecords` in one transaction, exactly as a
+ * member's own deletion does.
  *
  * Guardrails:
  *   - Caller must already be a signed-in admin (`requireAdmin`).
@@ -39,9 +40,9 @@ const deleteSchema = z.object({
  *     endpoint — admin credentials live in env vars, not the User
  *     table, so any ADMIN-role row is a defensive safety check we
  *     refuse to honor here.
- *   - Writes an `admin.user_account.deleted` row to AdminAuditLog with
- *     the previousValue (email + name) so the action is traceable
- *     even after the User row is gone.
+ *   - Writes an `admin.user_account.deleted` row to AdminAuditLog with the
+ *     acting admin and the account id only: the Agreement promises that what
+ *     remains of a deleted account carries no name or email address.
  */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -78,9 +79,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     select: {
       id: true,
       email: true,
-      firstName: true,
-      lastName: true,
       role: true,
+      profile: { select: { avatarMediaId: true } },
     },
   });
   if (!target) return jsonError("not_found");
@@ -97,12 +97,18 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   try {
-    // Cascading deletes wipe Profile, Session, JournalEntry, Goal,
-    // GoalChecklistItem (via Goal), Milestone, UserSavedPrayer,
-    // UserSavedSaint, UserSavedApparition, UserSavedParish,
-    // UserSavedDevotion, PasswordResetToken, EmailVerificationToken.
-    // See `onDelete: Cascade` declarations in prisma/schema.prisma.
-    await prisma.user.delete({ where: { id: target.id } });
+    // The same erase as a member's own deletion (src/lib/auth/account.ts): cascading
+    // deletes wipe Profile, Session, JournalEntry, Goal, Milestone, every UserSaved*,
+    // PasswordResetToken and EmailVerificationToken (`onDelete: Cascade`); the audit
+    // log loses the member's name, address and connection details; the Agreement
+    // records and opt-outs are marked deleted for the 5-year clock (section 37).
+    await prisma.$transaction(async (tx) => {
+      await eraseAccountRecords(tx, {
+        id: target.id,
+        email: target.email,
+        avatarMediaId: target.profile?.avatarMediaId ?? null,
+      });
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       // Concurrent delete — already gone. Treat as success so the
@@ -139,11 +145,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     ipAddress: ip,
     userAgent: req.headers.get("user-agent"),
     requestId,
-    previousValue: {
-      email: target.email,
-      firstName: target.firstName,
-      lastName: target.lastName,
-    },
+    // By id alone: what remains of a deleted account carries no name or email address
+    // (Agreement section 38).
   });
   logger.info("admin.user_account.deleted", {
     actor: admin.username,

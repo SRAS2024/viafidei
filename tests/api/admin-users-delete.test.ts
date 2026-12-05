@@ -45,6 +45,10 @@ vi.mock("@/lib/support/outbox", () => ({
   eraseSupportConversations: (...args: unknown[]) => eraseSupportMock(...args),
 }));
 
+const eraseAccountRecordsMock = vi.fn();
+vi.mock("@/lib/auth/account", () => ({
+  eraseAccountRecords: (...args: unknown[]) => eraseAccountRecordsMock(...args),
+}));
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
@@ -56,6 +60,8 @@ beforeEach(() => {
   verifyAdminCredentialsMock.mockReset();
   rateLimitMock.mockReset();
   writeAuditMock.mockReset();
+  eraseAccountRecordsMock.mockReset();
+  eraseAccountRecordsMock.mockResolvedValue(undefined);
   eraseSupportMock.mockReset();
   eraseSupportMock.mockResolvedValue({ outcome: "erased", erased: 0 });
   rateLimitMock.mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 });
@@ -132,46 +138,44 @@ describe("DELETE /api/admin/users/[id]", () => {
     expect(res.status).toBe(403);
     const body = (await res.json()) as { message: string };
     expect(body.message).toBe("cannot_delete_admin");
-    const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
-    expect(userMock.delete).not.toHaveBeenCalled();
+    expect(eraseAccountRecordsMock).not.toHaveBeenCalled();
     expect(eraseSupportMock).not.toHaveBeenCalled();
   });
 
-  it("deletes the user and writes an audit log entry on success", async () => {
+  it("erases the account like a member's own deletion and audits it by id alone", async () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id: "u1",
       email: "u@example.com",
-      firstName: "Maria",
-      lastName: "Goretti",
       role: "USER",
+      profile: { avatarMediaId: "m1" },
     });
-    const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
-    userMock.delete.mockResolvedValue({});
 
     const res = await callDelete("u1", { password: "right" });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; deleted: boolean; id: string };
     expect(body).toEqual({ ok: true, deleted: true, id: "u1" });
 
-    expect(userMock.delete).toHaveBeenCalledWith({ where: { id: "u1" } });
+    // One transaction, through the shared erase: audit scrub, delete, Agreement marks.
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    expect(eraseAccountRecordsMock).toHaveBeenCalledWith(expect.anything(), {
+      id: "u1",
+      email: "u@example.com",
+      avatarMediaId: "m1",
+    });
     // Their support conversations at Averentium's desk are erased, after the delete.
     expect(eraseSupportMock).toHaveBeenCalledWith("u1");
-    expect(userMock.delete.mock.invocationCallOrder[0]!).toBeLessThan(
+    expect(eraseAccountRecordsMock.mock.invocationCallOrder[0]!).toBeLessThan(
       eraseSupportMock.mock.invocationCallOrder[0]!,
     );
     expect(writeAuditMock).toHaveBeenCalledTimes(1);
-    const auditArg = writeAuditMock.mock.calls[0][0] as {
-      action: string;
-      entityType: string;
-      entityId: string;
-      previousValue: { email: string; firstName: string; lastName: string };
-    };
+    const auditArg = writeAuditMock.mock.calls[0][0] as Record<string, unknown>;
     expect(auditArg.action).toBe("admin.user_account.deleted");
     expect(auditArg.entityType).toBe("User");
     expect(auditArg.entityId).toBe("u1");
-    expect(auditArg.previousValue.email).toBe("u@example.com");
-    expect(auditArg.previousValue.firstName).toBe("Maria");
-    expect(auditArg.previousValue.lastName).toBe("Goretti");
+    expect(auditArg.actorUsername).toBe("admin");
+    // What remains of a deleted account carries no name or email address (section 38).
+    expect(auditArg.previousValue).toBeUndefined();
+    expect(JSON.stringify(auditArg)).not.toContain("u@example.com");
   });
 
   it("still deletes when the support erase has to wait for the desk", async () => {
@@ -198,8 +202,7 @@ describe("DELETE /api/admin/users/[id]", () => {
       lastName: "Assisi",
       role: "USER",
     });
-    const userMock = prismaMock.user as unknown as { delete: ReturnType<typeof vi.fn> };
-    userMock.delete.mockRejectedValue(new Error("db down"));
+    eraseAccountRecordsMock.mockRejectedValue(new Error("db down"));
     const res = await callDelete("u3", { password: "right" });
     expect(res.status).toBe(500);
     expect(eraseSupportMock).not.toHaveBeenCalled();
