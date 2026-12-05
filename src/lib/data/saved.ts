@@ -176,6 +176,8 @@ export interface SavedRow {
   payload: Prisma.JsonValue;
   publishedAt: Date | null;
   content: PublishedContent;
+  /** Set only with `includeWithdrawn`: the item is no longer published and nothing took its place. */
+  withdrawn?: boolean;
 }
 
 /**
@@ -186,6 +188,7 @@ export interface SavedRow {
 export async function listSavedContent(
   userId: string,
   contentTypes?: readonly ChecklistContentType[],
+  opts: { includeWithdrawn?: boolean } = {},
 ): Promise<SavedRow[]> {
   const saves = await prisma.userSavedContent.findMany({
     where: { userId, ...(contentTypes ? { contentType: { in: [...contentTypes] } } : {}) },
@@ -224,7 +227,32 @@ export async function listSavedContent(
           (await prisma.publishedContent.findUnique({ where: { id: alias.id } })) ?? undefined;
       }
     }
-    if (!content || !content.isPublished) continue;
+    if (!content || !content.isPublished) {
+      // The apps list a withdrawn favorite with its reason instead of dropping it silently;
+      // the website's lists leave it out, as before.
+      if (!opts.includeWithdrawn) continue;
+      const stored =
+        (save.contentId
+          ? await prisma.publishedContent.findUnique({ where: { id: save.contentId } })
+          : await prisma.publishedContent.findFirst({
+              where: { contentType: save.contentType, slug: save.contentSlug },
+            })) ?? null;
+      if (!stored || stored.isPublished || !stored.publishedAt || seen.has(stored.id)) continue;
+      seen.add(stored.id);
+      rows.push({
+        id: save.id,
+        savedAt: save.createdAt,
+        contentType: stored.contentType,
+        contentId: stored.id,
+        slug: stored.slug,
+        title: stored.contentType === "PARISH" ? parishDisplayName(stored.title) : stored.title,
+        payload: stored.payload,
+        publishedAt: stored.publishedAt,
+        content: stored,
+        withdrawn: true,
+      });
+      continue;
+    }
     // One favorite per item, even when an older copy keyed by slug is still about.
     if (seen.has(content.id)) continue;
     seen.add(content.id);

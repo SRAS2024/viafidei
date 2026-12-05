@@ -527,6 +527,119 @@ describe("the apps' account API (real DB)", () => {
     await prisma.parishRemoval.delete({ where: { contentId: parish.id } });
   });
 
+  it("keeps the withdrawn-parish notice through an echoed null, until chosen or dismissed", async () => {
+    const parish = await seedItem("PARISH", `${PREFIX}-st-gone`);
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: parish.id } },
+      }),
+    );
+    await prisma.parishRemoval.create({
+      data: {
+        contentId: parish.id,
+        slug: parish.slug,
+        title: parish.title,
+        reason: "closed",
+        evidenceUrl: "https://example.org/",
+        backup: {},
+        removedBy: "test",
+      },
+    });
+    await prisma.publishedContent.update({
+      where: { id: parish.id },
+      data: { isPublished: false },
+    });
+    const read = async () =>
+      (await (await settingsGet(call("/api/v1/me/settings", { token: access }))).json()) as {
+        myParish: { id: string } | null;
+        myParishWithdrawn: {
+          id: string;
+          reason: string | null;
+          nameOriginal: string | null;
+        } | null;
+      };
+    // An app's later settings change echoes myParish: null: the notice stays.
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { theme: "dark", myParish: null },
+      }),
+    );
+    expect((await read()).myParishWithdrawn).toMatchObject({ id: parish.id, reason: "closed" });
+    // Dismissed: gone.
+    const dismiss = await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParishWithdrawn: null },
+      }),
+    );
+    expect(dismiss.status).toBe(200);
+    expect((await read()).myParishWithdrawn).toBeNull();
+    // A favorite of it is listed, marked, not dropped.
+    await prisma.userSavedContent.create({
+      data: { userId, contentType: "PARISH", contentId: parish.id, contentSlug: parish.slug },
+    });
+    const favs = (await (
+      await favoritesGet(call("/api/v1/me/favorites?type=parish", { token: access }))
+    ).json()) as {
+      items: Array<{ item: { id: string }; withdrawn?: { reason: string | null } }>;
+    };
+    expect(favs.items.find((f) => f.item.id === parish.id)?.withdrawn).toEqual({
+      reason: "closed",
+    });
+    // An unknown reason never reaches an app.
+    await prisma.parishRemoval.update({
+      where: { contentId: parish.id },
+      data: { reason: "internal note" },
+    });
+    const gone = await byIdGet(call(`/api/v1/items/by-id/${parish.id}`), params({ id: parish.id }));
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error.reason).toBeUndefined();
+    await prisma.userSavedContent.deleteMany({ where: { userId, contentId: parish.id } });
+    await prisma.parishRemoval.delete({ where: { contentId: parish.id } });
+  });
+
+  it("sends a withdrawn parish whose removal names a live successor there (308), not 410", async () => {
+    const gone = await seedItem("PARISH", `${PREFIX}-st-old`);
+    const next = await seedItem("PARISH", `${PREFIX}-st-new`);
+    await settingsPatch(
+      call("/api/v1/me/settings", {
+        method: "PATCH",
+        token: access,
+        body: { myParish: { id: gone.id } },
+      }),
+    );
+    await prisma.parishRemoval.create({
+      data: {
+        contentId: gone.id,
+        slug: gone.slug,
+        title: gone.title,
+        reason: "closed",
+        mergedIntoId: next.id,
+        evidenceUrl: "https://example.org/",
+        backup: {},
+        removedBy: "test",
+      },
+    });
+    await prisma.publishedContent.update({ where: { id: gone.id }, data: { isPublished: false } });
+    const byId = await byIdGet(call(`/api/v1/items/by-id/${gone.id}`), params({ id: gone.id }));
+    expect(byId.status).toBe(308);
+    expect((await byId.json()).moved.id).toBe(next.id);
+    const settings = (await (
+      await settingsGet(call("/api/v1/me/settings", { token: access }))
+    ).json()) as {
+      myParish: { id: string } | null;
+      myParishWithdrawn: unknown;
+    };
+    expect(settings.myParish?.id).toBe(next.id);
+    expect(settings.myParishWithdrawn).toBeNull();
+    await prisma.parishRemoval.delete({ where: { contentId: gone.id } });
+  });
+
   it("keeps a member's parish and old links through a chain of merges (A→B, then B→C)", async () => {
     const a = await seedItem("PARISH", `${PREFIX}-st-anne-a`);
     const b = await seedItem("PARISH", `${PREFIX}-st-anne-b`);

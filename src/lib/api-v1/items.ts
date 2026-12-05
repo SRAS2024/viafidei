@@ -45,16 +45,53 @@ async function loadRow(where: Prisma.PublishedContentWhereInput): Promise<Row | 
   return prisma.publishedContent.findFirst({ where, select: ROW_SELECT });
 }
 
+/** The reasons a parish withdrawal may give an app (ParishRemoval.reason); others stay internal. */
+export const PARISH_WITHDRAWAL_REASONS = [
+  "closed",
+  "not_in_communion",
+  "not_catholic",
+  "duplicate",
+] as const;
+
 /**
- * Why a parish was withdrawn, when it was on official evidence (ParishRemoval): "closed",
- * "not_in_communion", "not_catholic" or "duplicate". A code only — the evidence and its
- * source stay internal. An app tells a member whose parish it was, rather than dropping it.
+ * Why a parish was withdrawn, when it was on official evidence (ParishRemoval): one of
+ * PARISH_WITHDRAWAL_REASONS. A code only — the evidence and its source stay internal; an
+ * unknown or restored removal gives no reason.
  */
 export async function parishWithdrawalReason(contentId: string): Promise<{ reason?: string }> {
   const removal = await prisma.parishRemoval
     .findUnique({ where: { contentId }, select: { reason: true, restoredAt: true } })
     .catch(() => null);
-  return removal && !removal.restoredAt ? { reason: removal.reason } : {};
+  if (!removal || removal.restoredAt) return {};
+  return (PARISH_WITHDRAWAL_REASONS as readonly string[]).includes(removal.reason)
+    ? { reason: removal.reason }
+    : {};
+}
+
+/**
+ * The live parish that took a withdrawn one's place: its slug alias (a merge), or the
+ * successor its ParishRemoval names (mergedIntoId) when that row is published. Null when
+ * none — then the parish is simply withdrawn (410), never "moved".
+ */
+export async function parishSuccessor(
+  id: string,
+  slug: string | null,
+): Promise<{ id: string; slug: string; contentType: ChecklistContentType } | null> {
+  if (slug) {
+    const kept = await followSlugAlias(["PARISH"], slug).catch(() => null);
+    if (kept && kept.id !== id) return kept;
+  }
+  const removal = await prisma.parishRemoval
+    .findUnique({ where: { contentId: id }, select: { mergedIntoId: true, restoredAt: true } })
+    .catch(() => null);
+  if (!removal?.mergedIntoId || removal.restoredAt) return null;
+  const next = await prisma.publishedContent
+    .findFirst({
+      where: { id: removal.mergedIntoId, contentType: "PARISH", isPublished: true },
+      select: { id: true, slug: true, contentType: true },
+    })
+    .catch(() => null);
+  return next && next.id !== id ? next : null;
 }
 
 /** The published item, or the refusal (404 / 410) an app can act on. */
@@ -80,7 +117,9 @@ export async function itemByTypeAndSlug(type: ApiType, slug: string) {
   const row = await loadRow({ contentType, slug });
   if (!row || !row.isPublished) {
     // An old slug of a live item (renamed, or a duplicate merged into it): 308 there.
-    const moved = await followSlugAlias([contentType], slug).catch(() => null);
+    const moved =
+      (await followSlugAlias([contentType], slug).catch(() => null)) ??
+      (row && String(contentType) === "PARISH" ? await parishSuccessor(row.id, null) : null);
     if (moved) {
       throw new V1Moved(slug, {
         id: moved.id,
@@ -96,7 +135,10 @@ export async function itemById(id: string) {
   const row = await loadRow({ id });
   if (row && !row.isPublished) {
     // A duplicate merged into another item: 308 to the row kept, as /i/{id} does.
-    const kept = await followSlugAlias([row.contentType], row.slug).catch(() => null);
+    const kept =
+      String(row.contentType) === "PARISH"
+        ? await parishSuccessor(row.id, row.slug)
+        : await followSlugAlias([row.contentType], row.slug).catch(() => null);
     if (kept && kept.id !== row.id) {
       throw new V1Moved(
         row.id,
