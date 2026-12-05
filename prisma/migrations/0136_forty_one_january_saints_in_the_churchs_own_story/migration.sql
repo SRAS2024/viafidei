@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Basil of Ancyra, a priest and martyr of the church of Ancyra in Galatia, was a vigorous defender of the Catholic faith. He opposed the Arians in the time of the emperor Constantius, and when Julian the Apostate came to power he went from place to place urging Christians not to take part in pagan sacrifices. He was seized after praying aloud as pagans made an offering, and the governor had him tortured. The Roman Martyrology records that he died after grievous torments under Julian, whose reign the Catholic Encyclopedia dates to 361-63.'::text,
+        'biography', 'Basil of Ancyra, a priest and martyr of the church of Ancyra in Galatia, was a vigorous defender of the Catholic faith. He opposed the Arians in the time of the emperor Constantius, and when Julian the Apostate came to power he went from place to place urging Christians not to take part in pagan sacrifices. He was seized after praying aloud as pagans made an offering, and the governor had him tortured. The 1916 Roman Martyrology records that he died after grievous torments under Julian, whose reign the Catholic Encyclopedia dates to 361-63.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Concordius of Spoleto was a priest and martyr of the city of Spoleto in Umbria. The Roman Martyrology says he suffered under the emperor Antoninus: he was struck with clubs, tortured, and kept in prison for a long time, where an angel came to him. In the end he was put to death by the sword. The 1916 Roman Martyrology commemorates him on 1 January.'::text,
+        'biography', 'Concordius of Spoleto was a priest and martyr of the city of Spoleto in Umbria. The 1916 Roman Martyrology says he suffered under the emperor Antoninus: he was struck with clubs, tortured, and kept in prison for a long time, where an angel came to him. In the end he was put to death by the sword. The 1916 Roman Martyrology commemorates him on 1 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

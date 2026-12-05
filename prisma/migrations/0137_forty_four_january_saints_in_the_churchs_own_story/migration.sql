@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Caesaria of Arles, an abbess of the sixth century in Provence, was the sister of Saint Caesarius of Arles. As a young woman she entered a monastery at Marseille, where she lived enclosed, giving herself to prayer, penance, work and contemplation. According to the Roman Martyrology, about the year 529 her brother composed a Rule for consecrated virgins, written for her and the sisters in her care at Arles. The French bishops'' conference places her death in 540, though other writers date it earlier. Her feast is kept on 12 January as a local celebration.'::text,
+        'biography', 'Caesaria of Arles, an abbess of the sixth century in Provence, was the sister of Saint Caesarius of Arles. As a young woman she entered a monastery at Marseille, where she lived enclosed, giving herself to prayer, penance, work and contemplation. According to the Roman Martyrology, her brother wrote a Rule for consecrated virgins for her and the sisters in her care at Arles. The Martyrology dates her death to about 529, while the French bishops'' conference gives 540. Her feast is kept on 12 January as a local celebration.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Martin of León, a priest and canon regular of Saint Augustine, was born in León in Spain before the year 1150. He was educated at the monastery of Saint Marcellus there and travelled to Rome and Constantinople. Back in Spain he took the habit at Saint Marcellus, and when the bishops turned that house into a secular chapter he joined the collegiate church of Saint Isidore in the same city. He died there on 12 January 1203, a date kept in the church''s necrology. He left commentaries on several New Testament letters and on the Apocalypse, and many sermons. The canons of Saint Isidore built him a chapel and kept his feast each year.'::text,
+        'biography', 'Martin of León, a priest and canon regular of Saint Augustine, was born in León in Spain before the year 1150. He was educated at the monastery of Saint Marcellus there and travelled to Rome and Constantinople. Back in Spain he took the habit at Saint Marcellus, and when the bishops turned that house into a secular chapter he joined the collegiate church of Saint Isidore in the same city. He died there on 12 January 1203, a date kept in the church''s necrology. He left commentaries on several New Testament letters and on the Apocalypse, and many sermons. The canons of Saint Isidore dedicated a chapel to him and kept his feast each year.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Tigrius and Eutropius, a priest and a lector of the church of Constantinople, were two martyrs who suffered under the Emperor Arcadius. The Roman Martyrology names them together, spelling the first name Tygrius, and remembers them on 12 January.'::text,
+        'biography', 'Tigrius and Eutropius, a priest and a lector of the church of Constantinople, were two martyrs who suffered under the Emperor Arcadius. The 1916 Roman Martyrology names them together, spelling the first name Tygrius, and remembers them on 12 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -841,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Enogat, a bishop of Aleth in Brittany, began as a monk and became abbot of Saint-Méen. In 628 he became the fourth bishop of Aleth, succeeding Saint Malo; Aleth is now Saint-Servan, near Saint-Malo. He died in 631. His feast is kept on 13 January, and the church of Saint-Énogat de la Rance at Dinard bears his name, as does a district of that town.'::text,
+        'biography', 'Enogat, a bishop of Aleth in Brittany, began as a monk and became abbot of Saint-Méen. In 628 he became bishop of Aleth as the fourth successor of Saint Malo; Aleth is now Saint-Servan, near Saint-Malo. He died in 631. His feast is kept on 13 January, and the church of Saint-Énogat de la Rance at Dinard bears his name.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

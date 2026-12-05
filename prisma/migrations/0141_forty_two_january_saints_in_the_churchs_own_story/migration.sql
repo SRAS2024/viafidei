@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Prisca, a virgin and martyr of Rome, is honoured by the Roman Church from very early times. The Roman Martyrology records that she suffered many torments under the emperor Claudius and was crowned with martyrdom, and it keeps her on 18 January. The Catholic Encyclopedia says the exact dates of her life are unknown and that her tomb was venerated in the Catacomb of Priscilla on the Via Salaria, as seventh-century pilgrim guides attest. The ancient title church of Santa Prisca on the Aventine bears her name. The Encyclopedia treats the later stories that make her a young girl beheaded on the Via Ostiensis, or identify her with Paul''s friend Priscilla, as unhistorical.'::text,
+        'biography', 'Prisca was a virgin and martyr of the Roman Church. The 1916 Roman Martyrology records that she suffered many torments under the emperor Claudius and was crowned with martyrdom, and it keeps her on 18 January. The Catholic Encyclopedia says the exact dates of her life are unknown and that her tomb was venerated in the Catacomb of Priscilla on the Via Salaria, as seventh-century pilgrim guides attest. The ancient title church of Santa Prisca on the Aventine bears her name. The Encyclopedia treats the later stories that make her a martyr beheaded on the Via Ostiensis, or identify her with Paul''s friend Priscilla, as unhistorical.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Volusianus, a bishop of Tours, held the see from 491 to 498, succeeding Saint Perpetuus. He came from a wealthy senatorial family and was related to his predecessor. In his day the Visigoths were overrunning the region, and they suspected him of sympathy for Clovis and the Franks. The Catholic Encyclopedia records that they removed him from his see and sent him to Toulouse, adding that he was perhaps a martyr. The Roman Martyrology says he died in exile and gave up his soul to God, and keeps his memory on 18 January. Gregory of Tours, who held the same see about a century later, is the chief source on him.'::text,
+        'biography', 'Volusianus, a bishop of Tours, held the see from 491 to 498, succeeding Saint Perpetuus. He came from a wealthy senatorial family and was related to his predecessor. In his day the Visigoths were overrunning the region, and they suspected him of sympathy for Clovis and the Franks. The Catholic Encyclopedia records that they removed him from his see and sent him to Toulouse, adding that he was perhaps a martyr. The 1916 Roman Martyrology says he died in exile and gave up his soul to God, and keeps his memory on 18 January. Gregory of Tours, who held the same see about a century later, is the chief source on him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Andrea Grego da Peschiera, a Dominican priest and preacher, was born around 1400 at Peschiera on Lake Garda. He joined the Order in a reformed priory of the Lombard Congregation and spent forty-five years on foot as a travelling preacher in the Valtellina, among the poor, earning the title Apostle of the Valtellina. He helped establish Dominican houses, including the one at Morbegno, where he died on 18 January 1485. His long-standing cult was confirmed on 23 September 1820 by Pope Pius VII, and he is remembered as Blessed, with a feast on 19 January in the Dominican calendar.'::text,
+        'biography', 'Andrea Grego da Peschiera, a Dominican priest and preacher, was born around 1400 at Peschiera on Lake Garda. He joined the Order in a reformed priory of the Lombard Congregation and spent forty-five years on foot as a travelling preacher in the Valtellina, among the poor, earning the title Apostle of the Valtellina. He helped establish Dominican houses, including the one at Morbegno, where he died on 18 January 1485. His long-standing cult was confirmed on 23 September 1820 by Pope Pius VII, and he is remembered as Blessed.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bassian, a bishop of Lodi in northern Italy, is honoured there as the patron of the city. The Catholic Encyclopedia says only that he was certainly bishop in the year 378, and it names him as the saint who watches over Lodi. The Roman Martyrology calls him a bishop and confessor who, in company with Saint Ambrose, courageously opposed the heretics of his time, and it keeps his feast on 19 January.'::text,
+        'biography', 'Bassian, a bishop of Lodi in northern Italy, is honoured there as the patron of the city. The Catholic Encyclopedia says only that he was certainly bishop in the year 378, and it names him as the saint who watches over Lodi. The 1916 Roman Martyrology calls him a bishop and confessor who, in company with Saint Ambrose, courageously opposed the heretics of his time, and it keeps his feast on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Germanicus, a young Christian of Smyrna, is honoured as a martyr of the second century. The letter of the Church of Smyrna on the martyrdom of Polycarp says he strengthened the more timid Christians by his own endurance and fought the wild beasts heroically. When the proconsul urged him to take pity on his youth, he refused, drew the beast toward himself, and so hastened his death. The Roman Martyrology records his birthday into heaven at Smyrna, under Marcus Antoninus and Lucius Aurelius, and keeps his memory on 19 January.'::text,
+        'biography', 'Germanicus, a young Christian of Smyrna, is honoured as a martyr of the second century. The letter of the Church of Smyrna on the martyrdom of Polycarp says he strengthened the more timid Christians by his own endurance and fought the wild beasts heroically. When the proconsul urged him to take pity on his youth, he refused, drew the beast toward himself, and so hastened his death. The 1916 Roman Martyrology records his birthday into heaven at Smyrna, under Marcus Antoninus and Lucius Aurelius, and keeps his memory on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lomer, also spelled Laumer, a monk and abbot of Corbion in the diocese of Chartres, in France. The Catholic Encyclopedia gives his death as about the year 590. After his death his body was carried to Blois by monks who fled the Norman invasions, and they founded the Abbey of St. Laumer in that city, which became his resting place and the home of his memory.'::text,
+        'biography', 'Lomer, also spelled Laumer, was a monk and abbot of Corbion in the diocese of Chartres, in France. The Catholic Encyclopedia gives his death as about the year 590. After his death his body was carried to Blois by monks who fled the Norman invasions, and they founded the Abbey of St. Laumer in that city.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -271,7 +271,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marcelo Spínola y Maestre, a bishop who served as bishop of Coria, then of Málaga, and finally archbishop of Seville in Spain. He also founded the Handmaids of the Divine Heart, a congregation devoted to educating young people, and was known for his care for the poor and for the humble formation of the people, living simply and austerely. His episcopal motto was ''I can do all things in him'', from Philippians 4:13. Pope John Paul II beatified him on 29 March 1987 with four other Spanish servants of God, and set his feast for 19 January.'::text,
+        'biography', 'Marcelo Spínola y Maestre served as bishop of Coria, then of Málaga, and finally as archbishop of Seville in Spain. He also founded the Handmaids of the Divine Heart, a congregation devoted to educating young people, and was known for his care for the poor and for the humble formation of the people, living simply and austerely. His episcopal motto was ''I can do all things in him'', from Philippians 4:13. Pope John Paul II beatified him on 29 March 1987 with four other Spanish servants of God, and set his feast for 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marius, Martha, Audifax and Abachum were a family of martyrs of Rome. The Roman Martyrology says they were noble Persians who came to the city out of devotion during the reign of the emperor Claudius. For their faith they were beaten with rods, racked, burned and had their hands cut off. Martha was put to death at a place called Nympha, while the three men were beheaded and their bodies burned. The 1916 Roman Martyrology commemorates them on 19 January.'::text,
+        'biography', 'Marius, Martha, Audifax and Abachum were a family of martyrs of Rome. The 1916 Roman Martyrology says they were noble Persians who came to the city out of devotion during the reign of the emperor Claudius. For their faith they were beaten with rods, racked, burned and had their hands cut off. Martha was put to death at a place called Nympha, while the three men were beheaded and their bodies burned. The 1916 Roman Martyrology commemorates them on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -309,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pontian, a martyr of Spoleto in Italy. The Roman Martyrology says he suffered in the time of the emperor Antoninus, under the judge Fabian. He was scourged, made to walk barefoot on burning coals, then stretched on the rack and torn with iron hooks. In prison an angel comforted him. He was later exposed to lions, had molten lead poured over him, and was finally put to death by the sword. The Roman Martyrology commemorates him on 19 January.'::text,
+        'biography', 'Pontian was a martyr of Spoleto in Italy. The 1916 Roman Martyrology says he suffered in the time of the emperor Antoninus, under the judge Fabian. He was scourged, made to walk barefoot on burning coals, then stretched on the rack and torn with iron hooks. In prison an angel comforted him. He was later exposed to lions, had molten lead poured over him, and was finally put to death by the sword. The 1916 Roman Martyrology commemorates him on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -442,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Alban Roe, a Benedictine monk, priest and martyr, was hanged at Tyburn in London for his priesthood on 21 January 1642, according to the Catholic Encyclopedia. The Church counts him among the Forty Martyrs of England and Wales. In his canonization homily Pope Paul VI recalled his words before death, asking God to forgive his many offences as he forgave his persecutors, and calling his suffering small beside the crueller death Christ bore for him. Pope Paul VI canonized the forty martyrs on 25 October 1970.'::text,
+        'biography', 'Alban Roe, a Benedictine monk, priest and martyr, was hanged at Tyburn in London on 21 January 1642, according to the Catholic Encyclopedia. The Church counts him among the Forty Martyrs of England and Wales. In his canonization homily Pope Paul VI recalled his words before death, asking God to forgive his many offences as he forgave his persecutors, and calling his suffering small beside the crueller death Christ bore for him. Pope Paul VI canonized the forty martyrs on 25 October 1970.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Augurius, a deacon and martyr of Tarragona in Spain, served under Bishop Fructuosus alongside a second deacon, Eulogius. During a third-century persecution the three were jailed and brought before the judge Aemilianus. Fructuosus confessed that he was a Christian and a bishop, and all three were sentenced to be burned alive. The Catholic Encyclopedia dates their deaths to 21 January 259; they died praying, with arms stretched out. Augustine spoke of them in a sermon, and the poet Prudentius honoured them in a hymn. The Roman Martyrology keeps their memory on 21 January.'::text,
+        'biography', 'Augurius, a deacon and martyr of Tarragona in Spain, served under Bishop Fructuosus alongside a second deacon, Eulogius. During a third-century persecution the three were jailed and brought before the judge Aemilianus. Fructuosus confessed that he was a Christian and a bishop, and all three were sentenced to be burned alive. The Catholic Encyclopedia dates their deaths to 21 January 259; they died praying, with arms stretched out. Augustine spoke of them in a sermon, and the poet Prudentius honoured them in a hymn. The 1916 Roman Martyrology keeps their memory on 21 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Epiphanius, a bishop of Pavia, appears in the Catholic Encyclopedia''s list of that city''s bishops, with his time in office dated to 466, between Crispinus and Maximus. The same article calls him a providential blessing to Italy in the age of Ricimer, Odoacer and Theodoric. The Roman Martyrology names him on 21 January as a bishop and confessor of Pavia.'::text,
+        'biography', 'Epiphanius, a bishop of Pavia, appears in the Catholic Encyclopedia''s list of that city''s bishops, with his time in office dated to 466, between Crispinus and Maximus. The same article calls him a providential blessing to Italy in the age of Ricimer, Odoacer and Theodoric. The 1916 Roman Martyrology names him on 21 January as a bishop and confessor of Pavia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John Yi Yun-il, a farmer and lay catechist of Korea, taught the faith to his neighbours with great zeal and was honoured with martyrdom during the nineteenth-century persecutions of the Korean Church. He belonged to the second group of Korean martyrs, who were beatified on 6 October 1968 under Pope Paul VI. On 6 May 1984, in Seoul, Pope John Paul II canonized him with Andrew Kim Taegon, Paul Chong Hasang and 101 companions. John Paul II recalled that Korea''s first Christian community was founded entirely by lay people.'::text,
+        'biography', 'John Yi Yun-il, a farmer and lay catechist of Korea, taught the faith to his neighbours with great zeal and was honoured with martyrdom during the nineteenth-century persecutions of the Korean Church. He belonged to the second group of Korean martyrs, who were beatified on 6 October 1968. On 6 May 1984, in Seoul, Pope John Paul II canonized him with Andrew Kim Taegon, Paul Chong Hasang and 101 companions. John Paul II recalled that Korea''s first Christian community was founded entirely by lay people.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Meinrad, a monk of Reichenau and later a hermit, belonged to the family of the Counts of Hohenzollern. He was educated at the abbey school on Reichenau under his relatives, the abbots Hatto and Erlebald, and there became a monk and was ordained. After some years at Reichenau and its priory at Bollingen he chose solitude and built a hermitage on Mount Etzel, bringing a statue of Our Lady given by Abbess Hildegarde of Zurich. Robbers who wanted the offerings left by pilgrims killed him in 861. His relics were moved from Reichenau to Einsiedeln in 1039. The Roman Martyrology names him on 21 January.'::text,
+        'biography', 'Meinrad, a monk of Reichenau and later a hermit, belonged to the family of the Counts of Hohenzollern. He was educated at the abbey school on Reichenau under his relatives, the abbots Hatto and Erlebald, and there became a monk and was ordained. After some years at Reichenau and its priory at Bollingen he chose solitude and built a hermitage on Mount Etzel, bringing a statue of Our Lady given by Abbess Hildegarde of Zurich. Robbers who wanted the offerings left by pilgrims killed him in 861. His relics were moved from Reichenau to Einsiedeln in 1039. The 1916 Roman Martyrology names him on 21 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -537,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gaudentius, the first bishop of Novara, governed a church that had until then belonged to the diocese of Vercelli. According to the Catholic Encyclopedia he was consecrated by Simplicianus, Bishop of Milan, who held that see from 397 to 400, and Saints Julius and Julian helped him convert the region. He built an ancient basilica, later replaced by a church dedicated to him. A bishop named Leo, around the year 700, wrote his biography. The Roman Martyrology names him on 22 January as a bishop and confessor of Novara.'::text,
+        'biography', 'Gaudentius, the first bishop of Novara, governed a church that had until then belonged to the diocese of Vercelli. According to the Catholic Encyclopedia he was consecrated by Simplicianus, Bishop of Milan, who held that see from 397 to 400, and Saints Julius and Julian helped him convert the region. He built an ancient basilica, later replaced by a church dedicated to him. A bishop named Leo, around the year 700, wrote his biography. The 1916 Roman Martyrology names him on 22 January as a bishop and confessor of Novara.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -556,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'László Batthyány-Strattmann, a Hungarian nobleman, physician and father of a large family, was born on 28 October 1870 at Dunakiliti. After first studying agriculture he took his medical degree in 1900 and worked as a general practitioner, later as a surgeon and eye specialist. On 10 November 1898 he married Countess Maria Teresa Coreth, and they had thirteen children. He opened a private hospital at Kittsee in 1902 and later an eye hospital at Körmend, where he treated the poor free, often asking only an Our Father in return. He died in Vienna on 22 January 1931. Pope John Paul II beatified him on 23 March 2003.'::text,
+        'biography', 'László Batthyány-Strattmann, a Hungarian nobleman, physician and father of a large family, was born on 28 October 1870 at Dunakiliti. After first studying agriculture he took his medical degree in 1900 and worked as a general practitioner, later as a surgeon and eye specialist. On 10 November 1898 he married Countess Maria Teresa Coreth, and they had thirteen children. He opened a private hospital at Kittsee in 1902 and later an eye hospital at Körmend, where he treated the poor free, often asking only an Our Father in return. He died in Vienna on 22 January 1931. He was beatified on 23 March 2003.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Agathangelus, a martyr of the early Church, is named in the Roman Martyrology at Ancyra in Galatia, where on 23 January he suffered under the governor Lucius, on the same day as Bishop Clement of that city. The Catholic Encyclopedia describes Ancyra as an early Christian city with several martyrs, among whom Clement is best known, and warns that the written accounts of these martyrs have little standing as history. For that reason nothing more about the life of Agathangelus can be reliably told.'::text,
+        'biography', 'Agathangelus, a martyr of the early Church, is named in the 1916 Roman Martyrology at Ancyra in Galatia, where on 23 January he suffered under the governor Lucius, on the same day as Bishop Clement of that city. The Catholic Encyclopedia describes Ancyra as an early Christian city with several martyrs, among whom Clement is best known, and warns that the Acts of Clement and of Theodotus cannot be ranked highly as history.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Clement, a bishop of Ancyra in Galatia, is counted among the martyrs of that early Christian city. The Roman Martyrology says he suffered torments many times and completed his martyrdom under Emperor Diocletian, and it keeps his memory on 23 January; the same entry names Agathangelus as suffering that day under the governor Lucius. The Catholic Encyclopedia notes that a medieval church at Ancyra preserves his memory, but cautions that the Acts of Clement cannot claim high rank as historical documents, so few reliable details of his life are known.'::text,
+        'biography', 'Clement, a bishop of Ancyra in Galatia, is counted among the martyrs of that early Christian city. The 1916 Roman Martyrology says he suffered torments many times and completed his martyrdom under Emperor Diocletian, and it keeps his memory on 23 January; the same entry names Agathangelus as suffering that day under the governor Lucius. The Catholic Encyclopedia notes that a medieval church at Ancyra preserves his memory, but cautions that the Acts of Clement cannot claim high rank as historical documents, so few reliable details of his life are known.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Emerentiana, a virgin and martyr of Rome, was still a catechumen when she died. According to the legend of Saint Agnes, she was Agnes''s foster-sister. The Catholic Encyclopedia relates that some days after Agnes was buried, Emerentiana went to pray at her grave and was suddenly attacked by pagans and killed with stones. She was buried in the great cemetery not far from the cemetery of Agnes. The Roman Martyrology names her on 23 January, and the Church keeps her feast on that day.'::text,
+        'biography', 'Emerentiana, a virgin and martyr of Rome, was still a catechumen when she died. According to the legend of Saint Agnes, she was Agnes''s foster-sister. The Catholic Encyclopedia relates that some days after Agnes was buried, Emerentiana went to pray at her grave and was suddenly attacked by pagans and killed with stones. She was buried in the great cemetery not far from the cemetery of Agnes. The 1916 Roman Martyrology names her on 23 January, and the Church keeps her feast on that day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ildephonsus, a bishop and archbishop of Toledo in Spain, came from a distinguished family and was nephew of Eugenius, his predecessor in the see. Despite his father''s opposition he became a monk at Agli near Toledo, where he later served as abbot, and he founded and endowed a convent of nuns. King Reccesvinth called him to the see of Toledo in late 657, and he governed it a little over nine years until his death on 23 January 667. He wrote a defence of the perpetual virginity of Mary, treatises on baptism and a supplement on famous men. The Roman Martyrology honours him on 23 January.'::text,
+        'biography', 'Ildephonsus, a bishop and archbishop of Toledo in Spain, came from a distinguished family and was nephew of Eugenius, his predecessor in the see. Despite his father''s opposition he became a monk at Agli near Toledo, where he later served as abbot, and he founded and endowed a convent of nuns. King Reccesvinth called him to the see of Toledo in late 657, and he governed it a little over nine years until his death on 23 January 667. He wrote a defence of the perpetual virginity of Mary, treatises on baptism and a supplement on famous men. The 1916 Roman Martyrology honours him on 23 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem and a martyr, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.'::text,
+        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem and a martyr, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The 1916 Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felician, a bishop and martyr of Foligno in Umbria, was according to the Roman Martyrology consecrated to that city''s see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January.'::text,
+        'biography', 'Felician, a bishop and martyr of Foligno in Umbria, was according to the 1916 Roman Martyrology consecrated to that city''s see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -803,7 +803,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was treasurer of the local Confraternity of Charity for sick poor people, and from childhood Marie served the poor as a member of the Dominican Third Order. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.'::text,
+        'biography', 'Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was treasurer of the local Confraternity of Charity for sick poor people, and from childhood Marie was moved to serve the poor, which she did in the Dominican Third Order of Dourdan. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

@@ -1,6 +1,6 @@
 -- @idempotent-recoverable
 --
--- 25 saints filed by the role the Church's sources give them.
+-- 26 saints filed by the role the Church's sources give them.
 --
 -- WHY: the content review of the original biographies (0124, 0127, 0129-0137, 0139, 0141,
 -- 0143, 0145, 0147) found saints whose filed role (the saintType behind the site's filters
@@ -36,6 +36,7 @@
 --   saint-conval: Missionary -> Saint; a holy man of the Glasgow region; no source makes him a missionary.
 --   saint-filippo-smaldone: Religious -> Religious founder; a diocesan priest and the founder of the Salesian Sisters of the Sacred Hearts (causesanti.va).
 --   saint-aemilianus: Martyr -> Confessor; the 1916 Roman Martyrology numbers him among the confessors of the Vandal persecution (6 December).
+--   saint-gamelbert-of-michaelsbuch: Religious founder -> Religious; a priest of Bavaria; the abbey of Metten traces its origin to his bequest, and his heir Utto set up the monastery.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
 -- changes only while it still has the old type; afterwards the guard no longer matches.
@@ -290,3 +291,13 @@ SET "payload" = content."payload" || jsonb_build_object('saintType', 'confessor'
 WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."slug" = 'saint-aemilianus'
   AND content."payload"->>'saintType' = 'martyr';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'religious'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Religious founder(?=,| ·|$)', '\1Religious'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-gamelbert-of-michaelsbuch'
+  AND content."payload"->>'saintType' = 'founder';

@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she could not read or write and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.'::text,
+        'biography', 'Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she received no schooling and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dacius, also written Datius, a bishop of Milan in the sixth century, held that see from about 530 to 552. The Catholic Encyclopedia notes that he lived almost all that time in exile at Constantinople because of the Gothic War, which had left his own city unsafe. The Roman Martyrology lists him on 14 January as bishop and confessor at Milan and adds that Pope Saint Gregory the Great mentioned him.'::text,
+        'biography', 'Dacius, also written Datius, a bishop of Milan in the sixth century, held that see from about 530 to 552. The Catholic Encyclopedia notes that he lived almost all that time in exile at Constantinople because of the Gothic War. The 1916 Roman Martyrology lists him on 14 January as bishop and confessor at Milan and adds that Pope Saint Gregory the Great mentioned him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felix of Nola, a priest and confessor of Nola near Naples in the third century, gave away most of his inheritance to the poor after his father died and was ordained by Bishop Maximus. In the Decian persecution of 250 he was scourged, chained and imprisoned; an angel freed him, and he hid for six months in a dry well. When the people later wanted him as bishop he asked them to choose a priest senior to him, and he lived simply on rented land, giving the surplus to the poor. He died at an advanced age on 14 January. The Roman Martyrology calls him renowned for miracles, and five churches honoured him outside Nola.'::text,
+        'biography', 'Felix of Nola, a priest and confessor of Nola near Naples in the third century, gave away most of his inheritance to the poor after his father died and was ordained by Bishop Maximus. In the Decian persecution of 250 he was scourged, chained and imprisoned; an angel freed him, and he hid for six months in a dry well. When the people later wanted him as bishop he asked them to choose a priest senior to him, and he lived simply on rented land, giving the surplus to the poor. He died at an advanced age on 14 January. The 1916 Roman Martyrology calls him renowned for miracles, and five churches honoured him outside Nola.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Macrina the Elder, a confessor of the faith from Neocaesarea in Pontus, knew Saint Gregory Thaumaturgus, the first bishop of her town, in her childhood. During the persecution of Diocletian she and her husband fled and suffered many hardships, and so she is honoured as a confessor. She kept alive the teaching of Gregory and shaped the early formation of her grandchildren, among them Basil the Great and Gregory of Nyssa. The Catholic Encyclopedia reckons that she died in the early 330s. The 1916 Roman Martyrology names her on 14 January at Neocaesarea.'::text,
+        'biography', 'Macrina the Elder, a confessor of the faith from Neocaesarea in Pontus, knew Saint Gregory Thaumaturgus, the first bishop of her town, in her childhood. During the persecution of Diocletian she and her husband fled and suffered many hardships, and so she is honoured as a confessor. She shaped the early religious formation of her grandchildren, among them Basil the Great. The Catholic Encyclopedia reckons that she died in the early 330s. The 1916 Roman Martyrology names her on 14 January at Neocaesarea.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Francis Ferdinand de Capillas, a Dominican priest, missionary and martyr in China, is honoured as the first martyr of that country. When the Manchu Tartars invaded the region of Fujian and showed hostility to the Christian faith, they imprisoned and tortured him. He was beheaded on 15 January 1648 while saying the Sorrowful Mysteries of the Rosary with others. The Holy See recognises him as Protomartyr of China. He is counted among the Martyrs of China, Augustine Zhao Rong and companions, whom Pope John Paul II canonized on 1 October 2000.'::text,
+        'biography', 'Francis Ferdinand de Capillas, a Dominican priest, missionary and martyr in China, is honoured as the first martyr of that country. When the Manchu Tartars invaded the region of Fujian and showed hostility to the Christian faith, they imprisoned and tortured him. He was beheaded on 15 January 1648 while saying the Sorrowful Mysteries of the Rosary with others. The Holy See recognises him as a Protomartyr of China. He is counted among the Martyrs of China, Augustine Zhao Rong and companions, whom Pope John Paul II canonized on 1 October 2000.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -442,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Joseph Vaz, a priest of the Oratory and missionary born in Goa, travelled to Sri Lanka, then called Ceylon, out of zeal for its people. Under religious persecution he disguised himself as a beggar and celebrated the sacraments in secret, often at night, strengthening the persecuted Catholic community. During a smallpox epidemic at Kandy the king allowed him greater freedom, and from there he reached other parts of the island, serving people of every background and caring especially for the sick. He died worn out and revered for his holiness. Pope Francis canonized him at Colombo on 14 January 2015. His feast is 16 January.'::text,
+        'biography', 'Joseph Vaz, a priest of the Oratory and missionary born in Goa, travelled to Sri Lanka, then called Ceylon, out of zeal for its people. Under religious persecution he disguised himself as a beggar and celebrated the sacraments in secret, often at night, strengthening the persecuted Catholic community. During a smallpox epidemic at Kandy the king allowed him greater freedom, and from there he reached other parts of the island, serving people of every background and caring especially for the sick. He died worn out and revered for his holiness. Pope Francis canonized him at Colombo on 14 January 2015.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Louis-Antoine Ormières, a French priest and founder of the Sisters of the Guardian Angel, was born on 14 July 1809 at Quillan in the diocese of Carcassonne and ordained on 21 December 1833. On 3 December 1839 he began that institute. He died at Gijón in Spain on 16 January 1890. He was beatified on 22 April 2017 at Oviedo, Spain, under Pope Francis. His liturgical memorial is 16 January.'::text,
+        'biography', 'Louis-Antoine Ormières, a French priest and founder of the Sisters of the Guardian Angel, was born on 14 July 1809 at Quillan in the diocese of Carcassonne and ordained on 21 December 1833. On 3 December 1839 he began that institute. He died at Gijón in Spain on 16 January 1890. He was beatified on 22 April 2017 under Pope Francis. His liturgical memorial is 16 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Titian of Oderzo, a bishop of the ancient see of Opitergium in the Veneto, lived in the seventh century. According to tradition he was born at Eraclea and was sent as a boy to Oderzo, where Bishop Floriano trained him. He became a deacon, then a priest and archdeacon, and when Floriano resigned to preach among unbelievers, the clergy and people chose Titian to succeed him. Tradition gives him some twenty-five years in office, resisting Arianism and the schism of the Three Chapters, and places his death at Oderzo on 16 January, about 632. His body was carried to Ceneda, and he is principal patron of the diocese of Vittorio Veneto. The Roman Martyrology lists him on 16 January.'::text,
+        'biography', 'Titian of Oderzo, a bishop of the ancient see of Opitergium in the Veneto, lived in the seventh century. According to tradition he was born at Eraclea and was sent as a boy to Oderzo, where Bishop Floriano trained him. He became a deacon, then a priest and archdeacon, and when Floriano resigned to preach among unbelievers, the clergy and people chose Titian to succeed him. Tradition gives him some twenty-five years in office, resisting Arianism and the schism of the Three Chapters, and places his death at Oderzo on 16 January, about 632. His body was carried to Ceneda, and he is principal patron of the diocese of Vittorio Veneto. The 1916 Roman Martyrology lists him on 16 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -537,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gamelbert of Michaelsbuch, a priest of Bavaria, is venerated as a blessed. According to the abbey of Metten, the origins of that monastery lie in his bequest. His heir, the blessed Utto, probably set up the house as a family monastery, and monks from the island of Reichenau later settled there, with Utto as first abbot. The abbey dates its foundation to the year 766, and in 788 Charlemagne granted it royal protection and immunity. His feast is kept on 17 January.'::text,
+        'biography', 'Gamelbert of Michaelsbuch, a priest of Bavaria, is venerated as a blessed. According to the abbey of Metten, the origins of that monastery lie in his bequest. His heir, the blessed Utto, probably set up the house as a family monastery, and monks from the island of Reichenau later settled there, with Utto as first abbot. The abbey dates its foundation to the year 766, and in 788 Charlemagne granted it royal protection and immunity.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Deicolus, also called Desle, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The Roman Martyrology names him on that day as an abbot and disciple of Columbanus.'::text,
+        'biography', 'Deicolus, also called Desle, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The 1916 Roman Martyrology names him on that day as an abbot and disciple of Columbanus.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -657,7 +657,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/001.html"]'::jsonb
+        ) || '["https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/001.html","https://www.chiesacattolica.it/santo-del-giorno/?data-liturgia=20220118"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

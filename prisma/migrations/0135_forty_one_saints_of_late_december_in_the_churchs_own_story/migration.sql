@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dominic of Silos, a Spanish monk and abbot, was born in Navarre, where as a boy he tended his father''s sheep. He entered the monastery of San Millán de la Cogolla and became its prior. After a quarrel with the king of Navarre over the monastery''s property he was driven out, and he went with some brothers to Castile. There the king of Castile made him abbot of Saint Sebastian''s at Silos, which he found in a poor state. He restored it in spirit and in buildings, and Silos became a centre of worship and learning that kept the Mozarabic liturgy alive. He died on 20 December 1073. The Roman Martyrology keeps his memory on that day.'::text,
+        'biography', 'Dominic of Silos, a Spanish monk and abbot, was born in Navarre, where as a boy he tended his father''s sheep. He entered the monastery of San Millán de la Cogolla and became its prior. After a quarrel with the king of Navarre over the monastery''s property he was driven out, and he went with some brothers to Castile. There the king of Castile made him abbot of Saint Sebastian''s at Silos, which he found in a poor state. He restored it in spirit and in buildings, and Silos became a centre of worship and learning that kept the Mozarabic liturgy alive. He died on 20 December 1073. The 1916 Roman Martyrology keeps his memory on that day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Philogonius, a bishop of Antioch, had practised as a lawyer before the church there chose him as its shepherd. According to Theodoret he succeeded Vitalis, completed the rebuilding of the Church of Antioch after the persecutions, and had already shown zeal for religion under the emperor Licinius. Alexander of Alexandria wrote to him about the teaching of Arius, and Arius himself named him as an opponent. He was dead by the time of the Council of Nicaea, when Eustathius followed him. The Roman Martyrology keeps his memory on 20 December, and John Chrysostom preached a panegyric in his honour.'::text,
+        'biography', 'Philogonius, a bishop of Antioch, had practised as a lawyer before the church there chose him as its shepherd. According to Theodoret he succeeded Vitalis, completed the rebuilding of the Church of Antioch after the persecutions, and had already shown zeal for religion under the emperor Licinius. Alexander of Alexandria wrote to him about the teaching of Arius, and Arius himself named him as an opponent. He was dead by the time of the Council of Nicaea, when Eustathius followed him. The 1916 Roman Martyrology keeps his memory on 20 December, and John Chrysostom preached a panegyric in his honour.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter Friedhofen, a religious brother and founder, came from the Rhineland and was orphaned young. He worked as a chimney sweep before giving himself to God and to the care of the sick. In 1850 he founded the Congregation of the Brothers of Mercy of Mary Help of Christians, to serve God through the poor, the sick and the elderly. According to the Roman Martyrology he based his community at Koblenz and bore mockery and harassment with gentleness. Pope John Paul II beatified him on 23 June 1985 in Saint Peter''s Basilica; his memorial is 21 December.'::text,
+        'biography', 'Peter Friedhofen, a religious brother and founder, came from the Rhineland and was orphaned young. He worked as a chimney sweep before giving himself to God and to the care of the sick. In 1850 he founded the Congregation of the Brothers of Mercy of Mary Help of Christians, to serve God through the poor, the sick and the elderly. The Roman Martyrology remembers him at Koblenz and says he bore mockery and harassment with gentleness. Pope John Paul II beatified him on 23 June 1985 in Saint Peter''s Basilica; his memorial is 21 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dagobert II, a king of the Franks in Austrasia, was sent into exile as a boy to a monastery in Ireland, and he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679 his servant Grimoald killed him, and the Church honours him as a martyr; the diocese of Saint-Dié venerates him in a special way.'::text,
+        'biography', 'Dagobert II, a king of the Franks in Austrasia, spent his exile in Ireland, where he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679 his servant Grimoald killed him, and the Church honours him as a martyr; the diocese of Saint-Dié venerates him in a special way.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Thorlak Thorhallsson, a bishop of Skálholt in Iceland and earlier an abbot, was born in 1133 at Fljótshlíð. Ordained deacon at fifteen and priest at eighteen, he studied in England and France, became a canon regular of Saint Augustine, and returned to Iceland in 1161. When a farmer gave him land he established a monastery of canons regular and ruled it as abbot. Made bishop of Skálholt in 1178, he worked to reform clerical life against strong opposition. He died on 23 December 1193. The Assembly of Iceland recognised him about 1198, and Pope John Paul II named him patron saint of Iceland.'::text,
+        'biography', 'Thorlak Thorhallsson, a bishop of Skálholt in Iceland and earlier an abbot, was born in 1133 at Fljótshlíð. Ordained deacon at fifteen and priest at eighteen, he studied in England and France, became a canon regular of Saint Augustine, and returned to Iceland in 1161. When a farmer gave him land he established a monastery of canons regular and ruled it as abbot. Made bishop of Skálholt in 1178, he worked to reform clerical life against strong opposition. He died on 23 December 1193. The Assembly of Iceland recognised him as a saint five years after his death, and Pope John Paul II named him patron saint of Iceland.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -271,7 +271,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Adela, also called Adula, an abbess of Pfalzel near Trier, was a widow and the grandmother of Saint Gregory of Utrecht, whose father Alberic was her son. The Diocese of Trier names her among its saints and counts her as a daughter of Irmina of Oeren, who established the women''s convent at Pfalzel with family property. The Catholic Encyclopedia warns that the similarity of names and a forged will have often led people to confuse her with Adela, daughter of King Dagobert II; that identification is mistaken.'::text,
+        'biography', 'Adela, also called Adula, an abbess of Pfalzel near Trier, was a widow and the grandmother of Saint Gregory of Utrecht, whose father Alberic was her son. The Diocese of Trier names her among its saints and counts her as a daughter of Irmina of Oeren and as the founder of the women''s convent at Pfalzel, which she endowed with family property. The Catholic Encyclopedia warns that the similarity of names and a forged will have often led people to confuse her with Adela, daughter of King Dagobert II; that identification is mistaken.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -309,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gregory, a priest and martyr of Spoleto, suffered under the emperors Diocletian and Maximian, according to the Roman Martyrology. He was first beaten with heavy cudgels, then stretched on a gridiron and imprisoned. Afterwards his knees were struck with iron combs used for carding wool and his sides were burned with torches, and finally he was beheaded. The Martyrology commemorates him on 24 December, and the Catholic Encyclopedia lists Gregory the priest among the martyrs recorded at Spoleto.'::text,
+        'biography', 'Gregory, a priest and martyr of Spoleto, suffered under the emperors Diocletian and Maximian, according to the 1916 Roman Martyrology. He was first beaten with heavy cudgels, then stretched on a gridiron and imprisoned. Afterwards his knees were struck with iron combs used for carding wool and his sides were burned with torches, and finally he was beheaded. The Martyrology commemorates him on 24 December, and the Catholic Encyclopedia lists Gregory the priest among the martyrs recorded at Spoleto.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Eugenia, a virgin and martyr of Rome, is commemorated in the Roman Martyrology on 25 December, at the cemetery of Apronian. The Catholic Encyclopedia places that cemetery on the Via Latina together with a church of Saint Eugenia, which pilgrim itineraries record. According to the Martyrology she lived in the time of the emperor Gallienus, worked many miracles, and brought troops of consecrated virgins to Christ. After long struggles before Nicetius, prefect of the city, she was put to the sword.'::text,
+        'biography', 'Eugenia, a virgin and martyr of Rome, is commemorated in the 1916 Roman Martyrology on 25 December, at the cemetery of Apronian. The Catholic Encyclopedia places that cemetery on the Via Latina together with a church of Saint Eugenia, which pilgrim itineraries record. According to the Martyrology she lived in the time of the emperor Gallienus, worked many miracles, and brought troops of consecrated virgins to Christ. After long struggles before Nicetius, prefect of the city, she was put to the sword.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Zosimus, a pope and bishop of Rome, led the Church from 417 to 418. The Catholic Encyclopedia reports that the Liber Pontificalis calls him a Greek, and that he was consecrated on 18 March 417 after the death of Innocent I. He gave Patroclus, bishop of Arles, wide authority over the churches of Gaul. In the Pelagian controversy he first accepted statements of faith from Pelagius and Coelestius, but after pressure from the African bishops and action by Emperor Honorius he condemned the teaching in his circular letter, the Tractoria. He also quarrelled with the Africans over appeals to Rome. He died on 27 December 418 and was buried at San Lorenzo in Agro Verano. The Roman Martyrology names him as pope and confessor on 26 December.'::text,
+        'biography', 'Zosimus, a pope and bishop of Rome, led the Church from 417 to 418. The Catholic Encyclopedia reports that the Liber Pontificalis calls him a Greek, and that he was consecrated on 18 March 417 after the death of Innocent I. He gave Patroclus, bishop of Arles, wide authority over the churches of Gaul. In the Pelagian controversy he first accepted statements of faith from Pelagius and Coelestius, but after pressure from the African bishops and action by Emperor Honorius he condemned the teaching in his circular letter, the Tractoria. He also quarrelled with the Africans over appeals to Rome. He died on 27 December 418 and was buried at San Lorenzo in Agro Verano. The 1916 Roman Martyrology names him as pope and confessor on 26 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Fabiola, a Roman noblewoman of the patrician Fabian family and a generous benefactor of the poor and sick, died in 399 or 400. Her first husband''s dissolute life led her to divorce him, and she remarried while he lived, against the Church''s rule. After her second husband died she did public penance at the Lateran basilica on the day before Easter, and the pope restored her to communion. She then founded a hospital in Rome, nursing the sick herself, and with Pammachius set up a hospice for pilgrims at Porto. She later visited Bethlehem, where she studied Scripture under Saint Jerome, who wrote a eulogy of her. The Catholic Encyclopedia gives 27 December as the day of her death.'::text,
+        'biography', 'Fabiola, a Roman noblewoman of the patrician Fabian family and a generous benefactor of the poor and sick, died in 399 or 400. Her first husband''s dissolute life led her to divorce him, and she remarried while he lived, against the Church''s rule. After her second husband died she did public penance at the Lateran basilica on the day before Easter, and the pope restored her to communion. She then founded a hospital in Rome, nursing the sick herself. She later went to Bethlehem, where she studied Scripture under Saint Jerome, and after returning to Rome she set up a hospice for pilgrims at Porto with Pammachius. Jerome wrote a eulogy of her. The Catholic Encyclopedia gives 27 December as the day of her death.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -442,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Francesco Spoto, a priest, superior general and martyr of the Missionary Servants of the Poor, was born on 8 July 1924 in Raffadali, Sicily. He entered the congregation''s seminary in Palermo in 1936, made his first profession on 1 November 1940, and was ordained priest on 22 July 1951. Elected superior general in 1959, he resigned in September 1964 so that he could stay with his brothers in the Congo. During the civil conflict there he was attacked and died on 27 December 1964, after receiving the anointing of the sick. He was buried near the hut where he had hidden. He was beatified in Palermo Cathedral on 21 April 2007, under Pope Benedict XVI.'::text,
+        'biography', 'Francesco Spoto, a priest, superior general and martyr of the Missionary Servants of the Poor, was born on 8 July 1924 in Raffadali, Sicily. He entered the congregation''s seminary in Palermo in 1936, made his first profession on 1 November 1940, and was ordained priest on 22 July 1951. Elected superior general in 1959, he resigned in September 1964 so that he could stay with his brothers in the Congo. During the civil conflict there he was attacked and died on 27 December 1964, after receiving the anointing of the sick. He was buried near the hut where he had hidden. He was beatified at Palermo on 21 April 2007 under Pope Benedict XVI.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left everything to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. According to ancient tradition he worked at Ephesus and died there at great age under Trajan. The Roman Martyrology keeps his feast on 27 December and credits him with the fourth Gospel and the Apocalypse.'::text,
+        'biography', 'John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left everything to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. The 1916 Roman Martyrology keeps his feast on 27 December at Ephesus, credits him with the fourth Gospel and the Apocalypse, and says he lived until the time of Trajan and died in old age.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hryhoriy Khomyshyn, a bishop and martyr of the Ukrainian Greek Catholic Church, was born on 25 March 1867 at Hadynkivtsi in the Ternopil region. Ordained priest on 18 November 1893, he studied in Vienna and in 1902 became rector of the seminary in Lviv. He was consecrated bishop of Stanislaviv, now Ivano-Frankivsk, in Lviv on 6 May 1904. Soviet authorities arrested him in 1939 and again in April 1945, and took him to Kyiv. He died on 28 December 1945 in Lukianivska prison, after harsh treatment during interrogations. Pope John Paul II beatified him on 27 June 2001 at Lviv, in the group of martyrs headed by Mykola Charnetsky.'::text,
+        'biography', 'Hryhoriy Khomyshyn, a bishop and martyr of the Ukrainian Greek Catholic Church, was born on 25 March 1867 at Hadynkivtsi in the Ternopil region. Ordained priest on 18 November 1893, he studied in Vienna and in 1902 became rector of the seminary in Lviv. He was consecrated bishop of Stanislaviv, now Ivano-Frankivsk, in Lviv on 6 May 1904. Soviet authorities arrested him in 1939 and again in April 1945, and took him to Kyiv. He died on 28 December 1945 in Lukianivska prison, after harsh treatment during interrogations. Pope John Paul II beatified him on 27 June 2001, during his pastoral visit to Ukraine, in the group of martyrs headed by Mykola Charnetsky.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -556,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Trophimus, the first bishop of Arles in Gaul, is commemorated on 29 December. The Roman Martyrology identifies him with the Trophimus whom Paul mentions in a letter to Timothy, and says Paul consecrated him bishop and sent him to preach at Arles. It adds that Pope Zosimus called him the source from which all of Gaul received the faith. The Catholic Encyclopedia notes that Gregory of Tours dates his episcopate to about 250, a date it considers much too late. In 450 the bishops of the province of Arles wrote to Pope Leo that Peter had sent him. His cathedral was placed under his patronage in 1152, and his relics were later moved from the Alyscamps to the cathedral.'::text,
+        'biography', 'Trophimus, the first bishop of Arles in Gaul, is commemorated on 29 December. The 1916 Roman Martyrology identifies him with the Trophimus whom Paul mentions in a letter to Timothy, and says Paul consecrated him bishop and sent him to preach at Arles. It adds that Pope Zosimus called him the source from which all of Gaul received the faith. The Catholic Encyclopedia notes that Gregory of Tours dates his episcopate to about 250, a date it considers much too late. In 450 the bishops of the province of Arles wrote to Pope Leo that Peter had sent him. His cathedral was placed under his patronage in 1152, and his relics were later moved from the Alyscamps to the cathedral.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felix I, a pope and bishop of Rome, took up the leadership of the Roman Church early in 269, after Pope Dionysius. He governed until 274. Later tradition, including the Liber Pontificalis, calls him a martyr, but the Catholic Encyclopedia judges that claim unsupported by early evidence and probably the result of confusion with another person of the same name. A fourth-century Roman calendar places his burial in the catacomb of Saint Callistus, which the encyclopedia treats as more reliable than the later account naming the Via Aurelia. Little else is certainly known of his life.'::text,
+        'biography', 'Felix I, a pope and bishop of Rome, took up the leadership of the Roman Church early in 269, after Pope Dionysius. He governed until 274. Later tradition, including the Liber Pontificalis, calls him a martyr, but the Catholic Encyclopedia judges that claim unsupported by early evidence and probably the result of confusion with another person of the same name. A fourth-century Roman calendar places his burial in the catacomb of Saint Callistus, which the encyclopedia treats as more reliable than the later account naming the Via Aurelia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -638,7 +638,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/content/john-paul-ii/en/homilies/1998/documents/hf_jp-ii_hom_19980524.html","http://www.causesanti.va/it/celebrazioni/beatificazioni/1998/05/24.html","https://www.causesanti.va/it/venerabili/gaetana-del-santissimo-sacramento-al-secolo-maria-carlotta-fonta.html"]'::jsonb
+        ) || '["https://www.vatican.va/content/john-paul-ii/en/homilies/1998/documents/hf_jp-ii_hom_19980524.html","http://www.causesanti.va/it/celebrazioni/beatificazioni/1998/05/24.html","https://www.causesanti.va/it/venerabili/gaetana-del-santissimo-sacramento-al-secolo-maria-carlotta-fonta.html","https://www.causesanti.va/it/santi-e-beati/giovanni-maria-boccardo.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Columba, a virgin and martyr of Sens, is said to have died toward the end of the third century, probably under the emperor Aurelian. The Roman Martyrology records that she survived fire and was then beheaded in the persecution, and tradition places her death beside a fountain near Sens. Her body lay unburied until Aubertus, a man whose sight had been restored after he prayed to her, laid it in the earth. A chapel was later built over her relics, and an abbey grew beside it and became a place of pilgrimage in her honour. Her feast is on 31 December.'::text,
+        'biography', 'Columba, a virgin and martyr of Sens, is said to have died toward the end of the third century, probably under the emperor Aurelian. The 1916 Roman Martyrology records that she survived fire and was then beheaded in the persecution, and tradition places her death beside a fountain near Sens. Her body lay unburied until Aubertus, a man whose sight had been restored after he prayed to her, laid it in the earth. A chapel was later built over her relics, and an abbey grew beside it and became a place of pilgrimage in her honour. Her feast is on 31 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -765,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Savinian and Potentian, bishops and martyrs, are honoured as the first bishops of the church of Sens in Gaul. The 1916 Roman Martyrology says the Roman pontiff sent them to preach there, and that their confession of faith and martyrdom honour the metropolitan church of Sens. Their cult is attested early: Wandelbert of Prüm named them in 848 as the first patrons of Sens, and Usuard''s martyrology, around 875, calls them martyrs. Later legends add companions and an apostolate at Orléans, Chartres and Troyes, but the Catholic Encyclopedia notes that Gregory of Tours is silent about them. Their feast is on 31 December.'::text,
+        'biography', 'Savinian and Potentian, bishops and martyrs, are honoured as the first bishops of the church of Sens in Gaul. The 1916 Roman Martyrology says the Roman pontiff sent them to preach there, and that their confession of faith and martyrdom honour the metropolitan church of Sens. Wandelbert of Prüm named them in 848 as the first patrons of Sens, and Usuard''s martyrology, around 875, calls them martyrs. Later legends add companions and an apostolate at Orléans, Chartres and Troyes, but the Catholic Encyclopedia notes that Gregory of Tours is silent about them. Their feast is on 31 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sylvester I, a pope and bishop of Rome, led the Roman Church for about twenty-one years, from 314 to his death on 31 December 335, in the reign of the emperor Constantine. He sent legates to the Council of Nicaea in 325 and took part in the dealings over Arianism. He supported the building of Constantine''s Roman churches, among them the Lateran basilica and Saint Peter''s. The Roman Martyrology says he baptized Constantine, but the Catholic Encyclopedia regards the stories of his dealings with the emperor as legend. He was buried in a church he built over a cemetery on the Via Salaria. His feast is on 31 December.'::text,
+        'biography', 'Sylvester I, a pope and bishop of Rome, led the Roman Church for about twenty-one years, from 314 to his death on 31 December 335, in the reign of the emperor Constantine. He sent legates to the Council of Nicaea in 325 and took part in the dealings over Arianism. He supported the building of Constantine''s Roman churches, among them the Lateran basilica and Saint Peter''s. The 1916 Roman Martyrology says he baptized Constantine, but the Catholic Encyclopedia regards the stories of his dealings with the emperor as legend. He was buried in a church he built over a cemetery on the Via Salaria. His feast is on 31 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Avitus, a bishop of Vienne in Gaul, belonged to a leading Gallo-Roman family and succeeded his father Hesychius in the see around 490. He won the trust of the Arian Burgundian king Gundobad and converted Gundobad''s son Sigismund, who made him a counsellor. He opposed Arianism, Semipelagianism and the Acacian schism, upheld the authority of the Apostolic See, and was prominent at the synod of Epaon in 517. He wrote letters, homilies and biblical poems, including a letter to Clovis on his baptism. He died around 518 to 519. The Roman Martyrology names him on 5 February as a blessed bishop and confessor at Vienne.'::text,
+        'biography', 'Avitus, a bishop of Vienne in Gaul, belonged to a leading Gallo-Roman family and succeeded his father Hesychius in the see around 490. He won the trust of the Arian Burgundian king Gundobad and converted Gundobad''s son Sigismund, who made him a counsellor. He opposed Arianism, Semipelagianism and the Acacian schism, upheld the authority of the Apostolic See, and was prominent at the synod of Epaon in 517. He wrote letters, homilies and biblical poems, including a letter to Clovis on his baptism. He died around 518 to 519. The 1916 Roman Martyrology names him on 5 February as a blessed bishop and confessor at Vienne.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Philip of Jesus, a Franciscan friar and martyr, was born in Mexico. He joined the Discalced Franciscans of the Province of St Didacus, left the order in 1589 and was readmitted at Manila in 1590 after a period of trade in the Philippines. Sailing in July 1596, his ship was driven by a storm onto the Japanese coast, and the party was imprisoned. He was crucified near Nagasaki and pierced with lances in early February 1597. Pope Urban VIII beatified him in 1627, and Pope Pius IX canonized him with his companions on 8 June 1862. The Roman Martyrology names the twenty-six martyrs of Japan on 5 February.'::text,
+        'biography', 'Philip of Jesus, a Franciscan friar and martyr, was born in Mexico. He joined the Discalced Franciscans of the Province of St Didacus, left the order in 1589 and was readmitted at Manila in 1590 after a period of trade in the Philippines. Sailing in July 1596, his ship was driven by a storm onto the Japanese coast, and the party was imprisoned. He was crucified near Nagasaki and pierced with lances in early February 1597. Pope Urban VIII beatified him in 1627, and Pope Pius IX canonized him with his companions on 8 June 1862. The 1916 Roman Martyrology names the twenty-six martyrs of Japan on 5 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Amandus, a monk, missionary and bishop of Maastricht, was born near Nantes at the end of the sixth century into a noble family. He became a monk near Tours, then lived as a hermit at Bourges under Bishop Austregisilus. After a pilgrimage to Rome he was consecrated a missionary bishop, preached at Ghent and across Flanders, and founded monasteries at Ghent and Mount Blandin. Around 649 he became bishop of Maastricht, and later obtained release from that see to return to mission work, including among the Basques. He died at about ninety in his monastery of Elnon. The Roman Martyrology names him with Vedastus under 6 February.'::text,
+        'biography', 'Amandus, a monk, missionary and bishop of Maastricht, was born near Nantes at the end of the sixth century into a noble family. He became a monk near Tours, then lived as a hermit at Bourges under Bishop Austregisilus. After a pilgrimage to Rome he was consecrated a missionary bishop, preached at Ghent and across Flanders, and founded monasteries at Ghent and Mount Blandin. Around 649 he became bishop of Maastricht, and later obtained release from that see to return to mission work, including among the Basques. He died at about ninety in his monastery of Elnon. The 1916 Roman Martyrology names him with Vedastus under 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Antony Deynan, a Japanese layman and martyr of Nagasaki, was one of the twenty-six Christians crucified on Nishizaka hill on 5 February 1597 because of their faith. He is named in Catholic accounts as Anthony of Nagasaki and is reported to have been thirteen years old. From his cross he spoke words of hope to his family in the crowd. The group of three Japanese Jesuits, six Franciscan friars and seventeen Japanese laymen was beatified by Pope Urban VIII on 14 September 1627 and canonized by Pope Pius IX on 8 June 1862. They are remembered together on 6 February.'::text,
+        'biography', 'Antony Deynan, a Japanese layman and martyr of Nagasaki, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597 because of their faith. He is named in Catholic accounts as Anthony of Nagasaki and is reported to have been thirteen years old. From his cross he spoke words of hope to his family in the crowd. The group of three Japanese Jesuits, six Franciscan friars and seventeen Japanese laymen was beatified by Pope Urban VIII on 14 September 1627 and canonized by Pope Pius IX on 8 June 1862. They are remembered together on 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hildegund of Meer, a countess who as a widow became a Premonstratensian nun and the first prioress of the convent of Meer near Neuss, was married to Lothair, count of Are and Meer. After his death in 1165 she joined the Premonstratensians and the convent of Meer was founded under her. Her son Herman became abbot of Cappenberg. She built a church of St. Lawrence at Meer to atone for her son Theodoric''s sacrilege during the sack of Rome. She died at Meer on 6 February 1183. Local tradition called her Blessed, but the New Catholic Encyclopedia states that her cult was never approved.'::text,
+        'biography', 'Hildegund of Meer, a countess who as a widow became a Premonstratensian nun and the first prioress of the convent of Meer near Neuss, was married to Lothair, count of Are and Meer. After his death in 1165 she joined the Premonstratensians and the convent of Meer was founded under her. Her son Herman became abbot of Cappenberg. She built a church of St. Lawrence at Meer to atone for her son Theodoric''s sacrilege during the sack of Rome. She died at Meer on 6 February 1183. The Acta Sanctorum calls her Blessed, but the New Catholic Encyclopedia states that her cult was never approved.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'James Kisai, a Japanese Jesuit lay brother, catechist and martyr, served the Jesuits at Osaka as a temporal coadjutor. He was admitted to the Society of Jesus while in prison, shortly before his death, together with John Goto. He was crucified at Nagasaki on 5 February 1597 with Paul Miki and their twenty-four other companions. Pope Urban VIII beatified the group on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
+        'biography', 'James Kisai, a Japanese Jesuit lay brother, catechist and martyr, served the Jesuits at Osaka as a temporal coadjutor. He was admitted to the Society of Jesus while in prison, shortly before his death, together with John Goto. He was crucified at Nagasaki on 5 February 1597 with Paul Miki and their twenty-four other companions. Pope Urban VIII beatified the group on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'The Twenty-six Martyrs of Japan were religious and lay Christians put to death for the Catholic faith at Nagasaki on 5 February 1597. Among them was the Jesuit Paul Miki, a Japanese preacher of the Gospel, who forgave his executioners as he died; the Jesuits Giovanni Soan de Goto and Giacomo Kisai were crucified the same day. The Roman Martyrology records that the twenty-six were crucified, pierced with lances, and died praising God. Pope Pius IX canonized them in 1862. Their feast is kept on 6 February.'::text,
+        'biography', 'The Twenty-six Martyrs of Japan were religious and lay Christians put to death for the Catholic faith at Nagasaki on 5 February 1597. Among them was the Jesuit Paul Miki, a Japanese preacher of the Gospel, who forgave his executioners as he died; the Jesuits Giovanni Soan de Goto and Giacomo Kisai were crucified the same day. The 1916 Roman Martyrology records that the twenty-six were crucified, pierced with lances, and died praising God. Pope Pius IX canonized them in 1862. Their feast is kept on 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Vedast, a bishop of Arras, was a priest ordained by Saint Remigius of Reims, who sent him to instruct King Clovis before his baptism. According to the Catholic Encyclopedia, Remigius consecrated him the first bishop of Arras in 499 and about ten years later placed the diocese of Cambrai in his care. He built a small chapel in honour of Saint Peter, on the site where a Benedictine abbey bearing his name was begun in 667. He died at Arras in 540 and was buried in his cathedral. The Roman Martyrology names him on 6 February with Saint Amand, both bishops famed for miracles in life and after death.'::text,
+        'biography', 'Vedast, a bishop of Arras, was a priest ordained by Saint Remigius of Reims, who sent him to instruct King Clovis before his baptism. According to the Catholic Encyclopedia, Remigius consecrated him the first bishop of Arras in 499 and about ten years later placed the diocese of Cambrai in his care. He built a small chapel in honour of Saint Peter, on the site where a Benedictine abbey bearing his name was begun in 667. He died at Arras in 540 and was buried in his cathedral. The 1916 Roman Martyrology names him on 6 February with Saint Amand, both bishops famed for miracles in life and after death.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Eugénie Smet, in religion Marie de la Providence, founded the Auxiliatrices des âmes du Purgatoire, a congregation devoted to praying and working for the souls in purgatory. From a family of strong Christian tradition, she helped the poor at Loos, supported the Holy Childhood mission, and helped convicts at Toulon and sick soldiers at Lille. On 1 and 2 November 1853 she began to plan a prayer association and a religious congregation, and in 1856 the community was established at La Barouillère in Paris under the Rules of Saint Ignatius. The Curé of Ars approved the work. Her congregation sent sisters to China. Pope Pius XII beatified her in 1957.'::text,
+        'biography', 'Eugénie Smet, in religion Marie de la Providence, founded the Auxiliatrices des âmes du Purgatoire, a congregation devoted to praying and working for the souls in purgatory. From a family of strong Christian tradition, she helped the poor at Loos, supported the Holy Childhood mission, and helped convicts at Toulon and sick soldiers at Lille. On 1 and 2 November 1853 she began to plan a prayer association and a religious congregation, and in 1856 the community settled at La Barouillère and later took the Rules of Saint Ignatius. The Curé of Ars approved the work. Her congregation sent sisters to China. Pope Pius XII beatified her in 1957.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Most Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation working in secret under Russian rule, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.'::text,
+        'biography', 'Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation working in secret under Russian rule, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -556,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Richard, an English pilgrim whom tradition calls a king of the West Saxons, set out for Rome with two of his sons and died at Lucca in Tuscany. He was buried in the church of Saint Frediano there, and his tomb drew many pilgrims in the Middle Ages. The Catholic Encyclopedia names him as father of the brothers Willibald, bishop of Eichstätt, and Winnibald; Walburga was their sister, and some of his relics were taken to Eichstätt. The Roman Martyrology marks his death at Lucca on 7 February.'::text,
+        'biography', 'Richard, an English pilgrim whom tradition calls a king of the West Saxons, set out for Rome with two of his sons and died at Lucca in Tuscany. He was buried in the church of Saint Frediano there, and his tomb drew many pilgrims in the Middle Ages. The Catholic Encyclopedia names him as father of the brothers Willibald, bishop of Eichstätt, and Winnibald; Walburga was their sister, and some of his relics were taken to Eichstätt. The 1916 Roman Martyrology marks his death at Lucca on 7 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Cointha, a martyr of Alexandria, suffered in the reign of the emperor Decius. The Roman Martyrology records that pagan persecutors seized her and brought her before their idols, demanding that she worship them. She refused with horror. They then bound her feet with chains and hauled her through the streets of the city, tearing her body savagely. The Church commemorates her on 8 February. The Martyrology gives no further details about her family or her earlier life.'::text,
+        'biography', 'Cointha, a martyr of Alexandria, suffered in the reign of the emperor Decius. The 1916 Roman Martyrology records that pagan persecutors seized her and brought her before their idols, demanding that she worship them. She refused with horror. They then bound her feet with chains and hauled her through the streets of the city, tearing her body savagely. The martyrology commemorates her on 8 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -632,7 +632,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Jacoba of Settesoli, a Roman noblewoman and widow, was a lay friend and benefactor of Francis of Assisi. Born near Rome around 1190, she had two sons and administered her late husband''s estates. She welcomed Francis and his brothers and supported the friars'' first residence in Rome. Francis called her "Brother Jacoba". When he was dying she came to Assisi with a burial shroud and almond cookies and cared for him until his death. According to tradition she belonged to the Brothers and Sisters of Penance. She was buried near his tomb, and Franciscans honour her memory on 8 February.'::text,
+        'biography', 'Jacoba of Settesoli, a Roman noblewoman and widow, was a lay friend and benefactor of Francis of Assisi. Born near Rome around 1190, she had two sons and administered her late husband''s estates. She welcomed Francis and his brothers and supported the friars'' first residence in Rome. She is known as "Brother Jacoba" from one of Thomas of Celano''s accounts. When he was dying she came to Assisi with a burial shroud and almond cookies and cared for him until his death. According to tradition she belonged to the Brothers and Sisters of Penance. She was buried near his tomb, and Franciscans honour her memory on 8 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -670,7 +670,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ælfflæd, an abbess of Whitby in Northumbria, was born in 653 and died on 8 February 714. Her father, King Oswy, vowed to dedicate her to virginity if he defeated Penda of Mercia, and she was raised at Whitby, the double monastery of Saint Hilda. After Hilda''s death in 680 she ruled the house with her mother, Eanfled. She was a friend of Cuthbert, Wilfrid and John of Beverley. In 684, at her brother King Ecgfrith''s request, she met Cuthbert on Coquet Island to persuade him to accept the bishopric of Hexham. She was buried at Whitby.'::text,
+        'biography', 'Ælfflæd, also called Elfleda, an abbess of Whitby in Northumbria, was born in 653 and died on 8 February 714. Her father, King Oswy, vowed to dedicate her to virginity if he defeated Penda of Mercia, and she was raised at Whitby, the double monastery of Saint Hilda. After Hilda''s death in 680 she ruled the house with her mother, Eanfled. She was a friend of Cuthbert, Wilfrid and John of Beverley. In 684, at her brother King Ecgfrith''s request, she met Cuthbert on Coquet Island to persuade him to accept the bishopric of Hexham. She was buried at Whitby.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Paulus, a bishop of Verdun in France, was earlier abbot of the Benedictine monastery of Tholey in the diocese of Trier. The Catholic Encyclopedia lists him as bishop of Verdun from 630 to 648. In 634 the deacon Adalgisus, the founder of Tholey, gave that abbey to the church of Verdun out of regard for Bishop Paul. The Roman Martyrology records him on 8 February as a bishop renowned for miracles at Verdun.'::text,
+        'biography', 'Paulus, a bishop of Verdun in France, was earlier abbot of the Benedictine monastery of Tholey in the diocese of Trier. The Catholic Encyclopedia lists him as bishop of Verdun from 630 to 648. In 634 the deacon Adalgisus, the founder of Tholey, gave that abbey to the church of Verdun out of regard for Bishop Paul. The 1916 Roman Martyrology records him on 8 February as a bishop renowned for miracles at Verdun.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

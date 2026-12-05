@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Urbicius, known in Aragon as San Úrbez, a monk and hermit of the Sierra de Guara, lived about a century after the Muslim invasion of the Iberian Peninsula. The diocese of Huesca describes him as a shepherd and monk, and lists the monastery of San Úrbez de Nocito among the hermit-founded monasteries of its early history. He is still honoured in the area, and churches in the neighbouring diocese of Jaca bear his name.'::text,
+        'biography', 'Urbicius, known in Aragon as San Úrbez, a monk and hermit of the Sierra de Guara, lived about a century after the Muslim invasion of the Iberian Peninsula. The diocese of Huesca describes him as a shepherd and monk, and lists the monastery of San Úrbez de Nocito among the hermit-founded monasteries of its early history.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valerian, a bishop of Abbenza in Africa honoured as a martyr, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The Roman Martyrology remembers him on 15 December.'::text,
+        'biography', 'Valerian, a bishop of Abbenza in Africa honoured as a martyr, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The 1916 Roman Martyrology remembers him on 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Clemente Marchisio, a priest of Piedmont, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Riva presso Chieri, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for thirty-eight years. John Paul II''s homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter''s Square on 30 September 1984; his feast is 16 December.'::text,
+        'biography', 'Clemente Marchisio, a priest of Piedmont, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Rivalba, near Turin, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for twenty-eight years. John Paul II''s homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter''s Square on 30 September 1984; his feast is 16 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Begga, a widow and abbess of Andenne, was a daughter of Pepin of Landen and sister of St. Gertrude of Nivelles. She married Anseghisel, and their son Pepin of Herstal became the ancestor of the Carolingian line. She is remembered as abbess at Andenne, in what is now Belgium. The Catholic Encyclopedia gives 698 as the year of her death. The Roman Martyrology names her on 17 December as a widow of Andenne, at the Seven Churches, and as the sister of Gertrude.'::text,
+        'biography', 'Begga, a widow and abbess of Andenne, was a daughter of Pepin of Landen and sister of St. Gertrude of Nivelles. She married Anseghisel, and their son Pepin of Herstal became the ancestor of the Carolingian line. She is remembered as abbess at Andenne, in what is now Belgium. The Catholic Encyclopedia gives 698 as the year of her death. The 1916 Roman Martyrology names her on 17 December as a widow of Andenne, at the Seven Churches, and as the sister of Gertrude.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -537,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sturm, a monk and disciple of St. Boniface, founded the abbey of Fulda in Germany and was its first abbot. Boniface chose him to look for a site in the forest of Buchonia, and on 12 March 744 he took possession of the land and raised the cross there. The monastery was dedicated to the Holy Redeemer and followed a rule modelled on Monte Cassino, which Sturm visited in 748 to study. He died in 779. The Roman Martyrology, on 17 December, calls him abbot and apostle of Saxony and records that Pope Innocent II ranked him among the saints at the Second Lateran Council.'::text,
+        'biography', 'Sturm, a monk and disciple of St. Boniface, founded the abbey of Fulda in Germany and was its first abbot. Boniface chose him to look for a site in the forest of Buchonia, and on 12 March 744 he took possession of the land and raised the cross there. The monastery was dedicated to the Holy Redeemer and followed a rule modelled on Monte Cassino, which Sturm visited in 748 to study. He died in 779. The 1916 Roman Martyrology, on 17 December, calls him abbot and apostle of Saxony and records that Pope Innocent II ranked him among the saints at the Second Lateran Council.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -556,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Wivina, a Benedictine nun and abbess, left her family around 1126 and with the guidance of the monks of Affligem began a community in 1129 at Grand-Bigard, near Brussels. Godfrey I, Duke of Brabant, confirmed the foundation by charter in 1133, and she was its first abbess. She died on 17 December 1170 and was buried in the choir of the little church there. When the monastery was suppressed in 1796 her relics were taken to Brussels and later placed in Notre-Dame du Sablon. The Roman Martyrology names her on 17 December, attesting her sanctity by frequent miracles.'::text,
+        'biography', 'Wivina, a Benedictine nun and abbess, left her family around 1126 and with the guidance of the monks of Affligem began a community in 1129 at Grand-Bigard, near Brussels. Godfrey I, Duke of Brabant, confirmed the foundation by charter in 1133, and she was its first abbess. She died on 17 December 1170 and was buried in the choir of the little church there. When the monastery was suppressed in 1796 her relics were taken to Brussels and later placed in Notre-Dame du Sablon. The 1916 Roman Martyrology names her on 17 December, attesting her sanctity by frequent miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Frumentius, a bishop of Axum and apostle of Ethiopia, was a Greek of Tyre who as a boy was taken captive to the court of the king of Axum. Freed after the king''s death, he helped to govern during the young prince''s minority and encouraged Christians there. He then went to Alexandria, where St. Athanasius judged him the right man and consecrated him bishop. Returning, he made Axum his see, baptized the king, built churches and spread the faith; the people called him Abuna and Abba Salama.'::text,
+        'biography', 'Frumentius, a bishop of Axum and apostle of Ethiopia, was a Greek of Tyre who as a boy was taken captive to the court of the king of Axum. Freed by the king shortly before he died, he helped to govern during the young prince''s minority and encouraged Christians there. He then went to Alexandria, where St. Athanasius judged him the right man and consecrated him bishop. Returning, he made Axum his see, baptized the king, built churches and spread the faith; the people called him Abuna and Abba Salama.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dabheog, also called Davog, an abbot and the traditional founder of the monastery of Lough Derg in County Donegal, is remembered as one of the disciples of St. Patrick. The pilgrimage sanctuary of Lough Derg records that the original monastery on Saints Island in the lake claimed him as its founder abbot. The site''s history places the beginnings of the holy island in the fifth century. The pilgrimage later centred on nearby Station Island. Little more is firmly known of him, and his story rests on local tradition.'::text,
+        'biography', 'Dabheog, also called Davog, an abbot and the traditional founder of the monastery of Lough Derg in County Donegal, is remembered as one of the disciples of St. Patrick. The pilgrimage sanctuary of Lough Derg records that the original monastery on Saints Island in the lake claimed him as its founder abbot. The site''s history places the beginnings of the holy island in the fifth century. The pilgrimage later centred on nearby Station Island.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gatianus, the first bishop of Tours, probably came from Rome. According to the Catholic Encyclopedia he reached Gaul around the year 250 and spent some fifty years preaching in the region of Tours against strong pagan opposition. By the time he died, on 20 December 301 at Tours, the church there stood on firm ground. The old tale that he was one of the seventy-two disciples of Christ is rejected as untenable, since it first appears long after his time. The Roman Martyrology, on 18 December, names him Gratian, says Pope Fabian consecrated him, and notes that he was renowned for miracles and died in peace.'::text,
+        'biography', 'Gatianus, the first bishop of Tours, probably came from Rome. According to the Catholic Encyclopedia he reached Gaul around the year 250 and spent some fifty years preaching in the region of Tours against strong pagan opposition. By the time he died, on 20 December 301 at Tours, the church there stood on firm ground. The old tale that he was one of the seventy-two disciples of Christ is rejected as untenable, since it first appears long after his time. The 1916 Roman Martyrology, on 18 December, names him Gratian, says Pope Fabian consecrated him, and notes that he was renowned for miracles and died in peace.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the Roman Martyrology calls disciples. Saint Polycarp, writing to the Church at Philippi, names them together with Ignatius as models of patient endurance. The Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. The Church keeps their memory on 18 December.'::text,
+        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the 1916 Roman Martyrology counts among the disciples. Saint Polycarp mentions them in his letter to the Church at Philippi. The 1916 Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. The Church keeps their memory on 18 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -765,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Boniface of Tarsus was a martyr who, the Roman Martyrology says, suffered at Tarsus in Cilicia under the emperors Diocletian and Maximian. It adds that his body was afterwards brought to Rome and buried on the Latin Way. The Catholic Encyclopedia names him among the martyrs put to death at Tarsus but gives no further details.'::text,
+        'biography', 'Boniface of Tarsus was a martyr who, the 1916 Roman Martyrology says, suffered at Tarsus in Cilicia under the emperors Diocletian and Maximian. It adds that his body was afterwards brought to Rome and buried on the Latin Way. The Catholic Encyclopedia names him among the martyrs put to death at Tarsus but gives no further details.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -822,7 +822,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Urban V, born Guillaume de Grimoard in 1310 at Grisac in Languedoc, was a Benedictine monk and a bishop of Rome as pope. He was professed at the abbey of Saint Victor in Marseilles, taught canon law at Montpellier, served as abbot of Saint-Germain at Auxerre and later of Saint Victor. He was elected pope in 1362 while on a mission in Naples, and took the name Urban. In October 1367 he brought the papacy back to Rome and worked to reform the clergy. He died at Avignon in 1370. The Roman Martyrology, which lists him on 19 December, notes that Pope Pius IX approved the long-standing veneration paid to him in 1870.'::text,
+        'biography', 'Urban V, born Guillaume de Grimoard in 1310 at Grisac in Languedoc, was a Benedictine monk and a bishop of Rome as pope. He was professed at the abbey of Saint Victor in Marseilles, taught canon law at Montpellier, served as abbot of Saint-Germain at Auxerre and later of Saint Victor. He was elected pope in 1362 while on a mission in Naples, and took the name Urban. In October 1367 he brought the papacy back to Rome and worked to reform the clergy. He died at Avignon in 1370. The 1916 Roman Martyrology, which lists him on 19 December, notes that Pope Pius IX approved the long-standing veneration paid to him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

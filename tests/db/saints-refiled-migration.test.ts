@@ -58,6 +58,7 @@ const REFILED: ReadonlyArray<readonly [string, string, string]> = [
   ["saint-conval", "missionary", "other"],
   ["saint-filippo-smaldone", "religious", "founder"],
   ["saint-aemilianus", "martyr", "confessor"],
+  ["saint-gamelbert-of-michaelsbuch", "founder", "religious"],
 ] as const;
 
 describe("migration 0148_saints_filed_by_the_role_their_sources_give", () => {

@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Francesco Saverio Maria Bianchi, a religious of the Clerics Regular of Saint Paul, known as the Barnabites, was born at Arpino to respected parents. His parents and practical difficulties opposed his wish to leave worldly life, but he persevered and entered the Barnabites. Pope Pius XII described him as marked by obedience, mortification, voluntary penances and long prayer before the tabernacle. People of every rank sought his counsel and entrusted their consciences to him, and he was honored as a man of counsel. Pope Pius XII canonized him in Saint Peter''s Basilica on 21 October 1951, together with Antonio Maria Gianelli and Ignatius of Laconi. His feast is 31 January.'::text,
+        'biography', 'Francesco Saverio Maria Bianchi, a religious of the Clerics Regular of Saint Paul, was born at Arpino to respected parents. His parents and practical difficulties opposed his wish to leave worldly life, but he persevered and entered the Clerics Regular of Saint Paul. Pope Pius XII described him as marked by obedience, mortification, voluntary penances and long prayer before the tabernacle. People of every rank sought his counsel and entrusted their consciences to him, and he was honored as a man of counsel. Pope Pius XII canonized him in Saint Peter''s Basilica on 21 October 1951, together with Antonio Maria Gianelli and Ignatius of Laconi. His feast is 31 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Geminianus, a bishop who governed the church of Modena, was renowned for the miracles attributed to him. The Roman Martyrology commemorates him on 31 January, naming him a bishop of Modena made illustrious by his miracles. The Catholic Encyclopedia lists him as Saint Geminianus II among the bishops of Modena, numbered third by the historian Cappelletti, and records the tradition that he persuaded Attila to spare the city in the year 452.'::text,
+        'biography', 'Geminianus, a bishop who governed the church of Modena, was renowned for the miracles attributed to him. The 1916 Roman Martyrology commemorates him on 31 January, naming him a bishop of Modena made illustrious by his miracles. The Catholic Encyclopedia names more than one Saint Geminianus among the bishops of Modena: an early bishop and protector of the city who sheltered Athanasius and died in 349, and a later Geminianus II (third by Cappelletti''s count), who is said to have persuaded Attila to spare Modena in 452.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Julius, a priest of Greek origin, brought the Gospel to the area of the island of San Giulio together with his brother Julian, a deacon, according to the Benedictine community that lives on the island. The community credits him with the original foundation of the island''s basilica. The Roman Martyrology lists on 31 January a priest and confessor named Julius in the province of Milan during the reign of the emperor Theodosius. A marble slab from his cenotaph on the island dates to about the late sixth or early seventh century.'::text,
+        'biography', 'Julius, a priest of Greek origin, brought the Gospel to the area of the island of San Giulio together with his brother Julian, a deacon, according to the Benedictine community that lives on the island. The community credits him with the original foundation of the island''s basilica. The 1916 Roman Martyrology lists on 31 January a priest and confessor named Julius in the province of Milan during the reign of the emperor Theodosius. A marble slab from his cenotaph on the island dates to about the late sixth or early seventh century.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ludovica Albertoni, a Roman widow and Franciscan tertiary, was born in Rome to Stefano Albertoni and Lucrezia Tebaldi, both of noble families. In 1494 she married Giacomo Della Cetera, and they had three daughters. After his death in 1506 she faced difficulties over inheritance. Around 1507 she became a tertiary, devoted to the church and convent of San Francesco a Ripa in Trastevere, and was known for her charity to the poor of Rome, including during the sack of the city in 1527. She died of fever on 31 January 1533 and was buried in a chapel at San Francesco a Ripa. The process for her beatification concluded favorably on 28 January 1671 under Pope Clement X. The Roman Martyrology lists her as blessed on 31 January.'::text,
+        'biography', 'Ludovica Albertoni, a Roman widow and Franciscan tertiary, was born in Rome to Stefano Albertoni and Lucrezia Tebaldi, both of noble families. In 1494 she married Giacomo Della Cetera, and they had three daughters. After his death in 1506 she faced difficulties over inheritance. Around 1507 she became a tertiary, devoted to the church and convent of San Francesco a Ripa in Trastevere, and was known for her charity to the poor of Rome, including during the sack of the city in 1527. She died of fever on 31 January 1533 and was buried in a chapel at San Francesco a Ripa. The process for her beatification concluded favorably on 28 January 1671 under Pope Clement X. The 1916 Roman Martyrology lists her as blessed on 31 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -138,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marcella, a Roman widow and ascetic of noble family, lost her husband after less than seven months of marriage. She refused the proposal of the wealthy and elderly consul Cerealis, saying that she wanted lasting chastity rather than an inheritance. Saint Jerome writes that she gave her wealth to the poor, lived plainly, and was among the first noblewomen of Rome to embrace monastic life. She studied Scripture constantly and questioned Jerome closely, and she opposed Origenist teaching in Rome. When soldiers sacked the city, they beat her in search of gold. She died a few days later in the arms of her companion Principia. The Roman Martyrology commemorates her on 31 January.'::text,
+        'biography', 'Marcella, a Roman widow and ascetic of noble family, lost her husband after less than seven months of marriage. She refused the proposal of the wealthy and elderly consul Cerealis, saying that she wanted lasting chastity rather than an inheritance. Saint Jerome writes that she gave her wealth to the poor, lived plainly, and was among the first noblewomen of Rome to embrace monastic life. She studied Scripture constantly and questioned Jerome closely, and she opposed Origenist teaching in Rome. When soldiers sacked the city, they beat her in search of gold. She died a few days later in the arms of her companion Principia. The 1916 Roman Martyrology commemorates her on 31 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -176,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aloisius Variara, a Salesian priest from the diocese of Asti in Italy and the founder of the Daughters of the Sacred Hearts of Jesus and Mary, went to Colombia and devoted his energy and gifts to people with leprosy. He is described as the first Salesian priest ordained in Colombia. He gathered a group of consecrated women, among them lepers and daughters of lepers, whom other religious communities had not welcomed. That group grew into his congregation, which now has houses in several countries. He was beatified on 14 April 2002 under Pope John Paul II, in a ceremony for six Servants of God.'::text,
+        'biography', 'Luigi (Aloisius) Variara, a Salesian priest from the diocese of Asti in Italy and the founder of the Daughters of the Sacred Hearts of Jesus and Mary, went to Colombia and devoted his energy and gifts to people with leprosy. He is described as the first Salesian priest ordained in Colombia. He gathered a group of consecrated women, among them lepers and daughters of lepers, whom other religious communities had not welcomed. That group grew into his congregation, which now has houses in several countries. He was beatified on 14 April 2002 under Pope John Paul II, in a ceremony for six Servants of God.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ansgar, a Benedictine monk of Corbie, missionary to the North and later archbishop of Hamburg-Bremen, was born in Picardy on 8 September 801. He went to Denmark with the newly baptised King Harold, founded a school at Schleswig and built churches there and in Jutland. He also preached in Sweden, where the royal counsellor Herigar built the first church. He was made bishop of the new see of Hamburg and became its first archbishop when it was united with Bremen, and Pope Gregory IV named him legate of the northern nations. He died at Bremen on 3 February 865. The Roman Martyrology keeps his memory on 3 February as the bishop who brought the Swedes and Danes to Christ.'::text,
+        'biography', 'Ansgar, a Benedictine monk of Corbie, missionary to the North and later archbishop of Hamburg-Bremen, was born in Picardy on 8 September 801. He went to Denmark with the newly baptised King Harold, founded a school at Schleswig and built churches there and in Jutland. He also preached in Sweden, where the royal counsellor Herigar built the first church. He was made bishop of the new see of Hamburg and became its first archbishop when it was united with Bremen, and Pope Gregory IV named him legate of the northern nations. He died at Bremen on 3 February 865. The 1916 Roman Martyrology keeps his memory on 3 February as the bishop who brought the Swedes and Danes to Christ.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -537,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Maria Helena Stollenwerk, a religious sister and co-founder of the Missionary Servants of the Holy Spirit, was born on 28 November 1852 at Rollesbroich in the Archdiocese of Cologne, Germany. Together with Arnold Janssen she founded the congregation. She longed to be sent on mission herself and could not be, but before her death she saw the first missionary sisters leave for Argentina and Togo. After leaving her post as superior she devoted herself to perpetual adoration. She died on 3 February 1900. Pope John Paul II beatified her on 7 May 1995 in Saint Peter''s Square. Her liturgical memorial is 3 February.'::text,
+        'biography', 'Maria Helena Stollenwerk, a religious sister and co-founder of the Missionary Servants of the Holy Spirit, was born on 28 November 1852 at Rollesbroich in the Archdiocese of Cologne, Germany. Together with Arnold Janssen she founded the congregation. Before her death she saw the first missionary sisters leave for Argentina and Togo. After leaving her post as superior she devoted herself to perpetual adoration. She died on 3 February 1900. Pope John Paul II beatified her on 7 May 1995 in Saint Peter''s Square. Her liturgical memorial is 3 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lupicinus, a bishop of Lyon, is listed among the saintly bishops of that see for the years 491 to 494, with Rusticus following him in the office. The Roman Martyrology names him at Lyon on 3 February, among the bishops commemorated there.'::text,
+        'biography', 'Lupicinus, a bishop of Lyon, is listed among the saintly bishops of that see for the years 491 to 494, with Rusticus following him in the office. The 1916 Roman Martyrology names him at Lyon on 3 February, among the bishops commemorated there.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gilbert, a priest of Sempringham in Lincolnshire and founder of the Gilbertine Order, was born there between 1083 and 1089. Bishop Alexander of Lincoln ordained him deacon and priest, though he had not wished it. He built a dwelling and cloister for nuns beside the church of St Andrew, and in 1131 the Gilbertine Order began at Sempringham with Gilbert as its first master. He died at Sempringham in 1189. Pope Innocent III canonized him, at the request of Hubert Walter, archbishop of Canterbury, about twelve years after his death. The Roman Martyrology commemorates him on 4 February.'::text,
+        'biography', 'Gilbert, a priest of Sempringham in Lincolnshire and founder of the Gilbertine Order, was born there between 1083 and 1089. Bishop Alexander of Lincoln ordained him deacon and priest, though he had not wished it. He built a dwelling and cloister for nuns beside the church of St Andrew, and in 1131 the Gilbertine Order began at Sempringham with Gilbert as its first master. He died at Sempringham in 1189. Pope Innocent III canonized him, at the request of Hubert Walter, archbishop of Canterbury, about twelve years after his death. The 1916 Roman Martyrology commemorates him on 4 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Isidore of Pelusium, a monk and priest of Egypt, was born at Alexandria in the later fourth century. He left his family and goods, withdrew to a mountain near Pelusium and entered the monastery of Lychnos, where he was known for strict observance and austerity. He is remembered above all for his letters, 2,182 of which survive in five books, dealing with doctrine, Scripture, church and monastic discipline and daily morals; one defends the veneration of relics. He died no later than 449 or 450. The Roman Martyrology commemorates him at Pelusium on 4 February as a monk renowned for merit and learning.'::text,
+        'biography', 'Isidore of Pelusium, a monk and priest of Egypt, was born at Alexandria in the later fourth century. He left his family and goods, withdrew to a mountain near Pelusium and entered the monastery of Lychnos, where he was known for strict observance and austerity. He is remembered above all for his letters, 2,182 of which survive in five books, dealing with doctrine, Scripture, church and monastic discipline and daily morals; one defends the veneration of relics. He died no later than 449 or 450. The 1916 Roman Martyrology commemorates him at Pelusium on 4 February as a monk renowned for merit and learning.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,13 +708,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John de Brito, a Portuguese Jesuit priest, missionary and martyr, was born in Lisbon on 1 March 1647 and raised at the royal court. He entered the novitiate in Lisbon on 17 December 1662, was ordained in February 1673 and sailed for Goa. He worked in the Madurai mission in southern India, living as an ascetic so as to reach people of every caste, and was twice imprisoned. He was beheaded at Oriyur on 4 February 1693, dying as a martyr. He was canonized on 22 June 1947 under Pope Pius XII.'::text,
+        'biography', 'John de Brito, a Portuguese Jesuit priest, missionary and martyr, was born in Lisbon on 1 March 1647 and raised at the royal court. He entered the novitiate in Lisbon on 17 December 1662, was ordained in February 1673 and sailed for Goa. He worked in the Madurai mission in southern India, living as an ascetic so as to reach people of every caste, and was twice imprisoned. He was beheaded at Oriyur on 4 February 1693, dying as a martyr. He was canonized in 1947 under Pope Pius XII.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.jesuits.global/saint-blessed/saint-john-de-brito/","https://www.newadvent.org/cathen/08461a.htm","https://www.vatican.va/content/john-paul-ii/en/homilies/1986/documents/hf_jp-ii_hom_19860205_s-giovanni-de-britto.html","https://www.vatican.va/roman_curia/congregations/csaints/documents/rc_con_csaints_doc_20110110_prolusione-amato_it.html"]'::jsonb
+        ) || '["https://www.jesuits.global/saint-blessed/saint-john-de-brito/","https://www.newadvent.org/cathen/08461a.htm","https://www.vatican.va/content/john-paul-ii/en/homilies/1986/documents/hf_jp-ii_hom_19860205_s-giovanni-de-britto.html","https://www.vatican.va/roman_curia/congregations/csaints/documents/rc_con_csaints_doc_20110110_prolusione-amato_it.html","https://www.vatican.va/content/pius-xii/it/speeches/1947/documents/hf_p-xii_spe_19470623_canonizzazione-beati.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

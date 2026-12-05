@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bretannio, a bishop of Tomis in Scythia, lived under the Arian emperor Valens. The Roman Martyrology names him on 25 January as a bishop who stood out in the Church for his holiness and for his zeal for the Catholic faith, and who opposed the emperor with courage.'::text,
+        'biography', 'Bretannio, a bishop of Tomis in Scythia, lived under the Arian emperor Valens. The 1916 Roman Martyrology names him on 25 January as a bishop who stood out in the Church for his holiness and for his zeal for the Catholic faith, and who opposed the emperor with courage.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Poppo of Stavelot, a monk and abbot, was born in 977 into a noble Flemish family. According to the Catholic Encyclopedia, a flame over his head and a shining lance turned him from a planned marriage to the monastic life, and he entered Saint-Thierry at Reims in 1005. He became prior of Saint-Vaast at Arras, and in 1020 Emperor Henry II made him abbot of the royal abbeys of Stavelot and Malmedy; in 1023 he also received Saint-Maximin at Trier. He spread the Cluniac reform to many monasteries. He died at Marchiennes on 25 January 1048 and was buried at Stavelot. The Roman Martyrology records him as an abbot renowned for miracles.'::text,
+        'biography', 'Poppo of Stavelot, a monk and abbot, was born in 977 into a noble Flemish family. According to the Catholic Encyclopedia, a flame over his head and a shining lance turned him from a planned marriage to the monastic life, and he entered Saint-Thierry at Reims in 1005. He became prior of Saint-Vaast at Arras, and in 1020 Emperor Henry II made him abbot of the royal abbeys of Stavelot and Malmedy; in 1023 he also received Saint-Maximin at Trier. He spread the Cluniac reform to many monasteries. He died at Marchiennes on 25 January 1048 and was buried at Stavelot. The 1916 Roman Martyrology records him as an abbot renowned for miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Paula of Rome, a widow and disciple of Saint Jerome, was born in Rome in 347 into one of the city''s first families. Widowed in 379, she became a model of Christian widowhood through the circle of Saint Marcella. She met Jerome in 382, left Rome with her daughter Eustochium in 385, visited the Holy Land and Egypt, and settled in Bethlehem, where a monastery for men and one for women were founded. Her generosity left her short of money. She died at Bethlehem in 404. The Roman Martyrology records her on 26 January and says Jerome wrote her life.'::text,
+        'biography', 'Paula of Rome, a widow and disciple of Saint Jerome, was born in Rome in 347 into one of the city''s first families. Widowed in 379, she became a model of Christian widowhood through the circle of Saint Marcella. She met Jerome in 382, left Rome with her daughter Eustochium in 385, visited the Holy Land and Egypt, and settled in Bethlehem, where a monastery for men and one for women were founded. Her generosity left her short of money. She died at Bethlehem in 404. The 1916 Roman Martyrology records her on 26 January and says Jerome wrote her life.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Julian, according to tradition the first bishop of Le Mans, is commemorated on 27 January. The Roman Martyrology says he was sent to that city by Saint Peter to preach the Gospel. The Acts of the church of Le Mans count him among the seventy-two disciples of Christ. The Catholic Encyclopedia observes that Monsignor Duchesne found impossible chronology in those Acts, and held that the earliest bishop of Le Mans whose time can be dated with certainty is Victurius.'::text,
+        'biography', 'Julian, according to tradition the first bishop of Le Mans, is commemorated on 27 January. The 1916 Roman Martyrology says he was sent to that city by Saint Peter to preach the Gospel. The Acts of the church of Le Mans count him among the seventy-two disciples of Christ. The Catholic Encyclopedia observes that Monsignor Duchesne found impossible chronology in those Acts, and held that the earliest bishop of Le Mans whose time can be dated with certainty is Victurius.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -271,7 +271,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Julian, a martyr of Sora, is commemorated in the Roman Martyrology on 27 January. The Martyrology says he was arrested during the persecution under Antoninus and beheaded, because a pagan temple fell to the ground while he was being tortured. In this way he won the crown of martyrdom.'::text,
+        'biography', 'Julian, a martyr of Sora, is commemorated in the 1916 Roman Martyrology on 27 January. The Martyrology says he was arrested during the persecution under Antoninus and beheaded, because a pagan temple fell to the ground while he was being tortured. In this way he won the crown of martyrdom.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Vitalian, a pope and bishop of Rome from 657 to 672, was a native of Segni, according to the Liber Pontificalis as cited by the Catholic Encyclopedia. He was elected after the death of Pope Eugene I and consecrated on 30 July 657. He restored relations with Constantinople, supported the Roman practices adopted at the Synod of Whitby, and sent Theodore of Tarsus, consecrated on 26 March 668, to be Archbishop of Canterbury. He died on 27 January 672 and was buried at St Peter''s. The Roman Martyrology lists him among the saints on 27 January.'::text,
+        'biography', 'Vitalian, a pope and bishop of Rome from 657 to 672, was a native of Segni, according to the Liber Pontificalis as cited by the Catholic Encyclopedia. He was elected after the death of Pope Eugene I and consecrated on 30 July 657. He restored relations with Constantinople, supported the Roman practices adopted at the Synod of Whitby, and sent Theodore of Tarsus, consecrated on 26 March 668, to be Archbishop of Canterbury. He died on 27 January 672 and was buried at St Peter''s. The 1916 Roman Martyrology lists him among the saints on 27 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Agathe Lin Zhao, a catechist and martyr of China, was one of three catechists known as the Martyrs of Maokou in Guizhou province, with Jerome Lu Tingmei and Laurence Wang Bing. On the order of the mandarin of Maokou each was told to renounce the Christian religion. All three refused and were condemned to be beheaded, and they were put to death on 28 January 1858. Pope John Paul II canonized her on 1 October 2000, among Augustine Zhao Rong and his companions, martyrs in China.'::text,
+        'biography', 'Agatha Lin Zao, a catechist and martyr of China, was one of three catechists known as the Martyrs of Maokou in Guizhou province, with Jerome Lu Tingmei and Laurence Wang Bing. On the order of the mandarin of Maokou each was told to renounce the Christian religion. All three refused and were condemned to be beheaded, and they were put to death on 28 January 1858. Pope John Paul II canonized her on 1 October 2000, among Augustine Zhao Rong and his companions, martyrs in China.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Julian of Cuenca, a bishop and the second bishop of the Diocese of Cuenca in Spain, is its patron. A deed of July 1197 shows him as archdeacon of Calatrava. He is attested as bishop in early 1198 and was ordained at Toledo, and in 1201 he gave the cathedral chapter its first statute. The diocese remembers him as a peacemaker and administrator who supported rural parishes. By tradition he was born at Burgos and supported the poor by weaving baskets. The cathedral obituary records his death on 20 January 1208. His cult has continued since 1471, and Rome formally canonized him in 1595. The Roman Martyrology commemorates him on 28 January.'::text,
+        'biography', 'Julian of Cuenca, a bishop and the second bishop of the Diocese of Cuenca in Spain, is its patron. A deed of July 1197 shows him as archdeacon of Calatrava. He is attested as bishop in early 1198 and was ordained at Toledo, and in 1201 he gave the cathedral chapter its first statute. The diocese remembers him as a peacemaker and administrator who supported rural parishes. By tradition he was born at Burgos and supported the poor by weaving baskets. The cathedral obituary records his death on 20 January 1208. His cult has continued since 1471, and Rome formally canonized him in 1595. The 1916 Roman Martyrology commemorates him on 28 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -442,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aquilinus of Milan was a priest and martyr of the Church of Milan. The Roman Martyrology records that Arians pierced his throat with a sword and that he was crowned with martyrdom there. His body rests in a chapel bearing his name in the church of San Lorenzo in Milan. Authorities are unsure when he lived: the New Catholic Encyclopedia notes that the Breviary lessons, the martyrologies and Bollandist criticism link his death to the conflict with Arianism. His feast is 29 January.'::text,
+        'biography', 'Aquilinus of Milan was a priest and martyr of the Church of Milan. The 1916 Roman Martyrology records that Arians pierced his throat with a sword and that he was crowned with martyrdom there. His body rests in a chapel bearing his name in the church of San Lorenzo in Milan. Authorities are unsure when he lived: the New Catholic Encyclopedia notes that the Breviary lessons, the martyrologies and Bollandist criticism link his death to the conflict with Arianism. His feast is 29 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bronisław Markiewicz, a priest and founder of religious congregations, was born at Pruchnik, Poland, on 13 July 1842 and was ordained on 15 September 1867. He served as a curate and parish priest, taught pastoral theology at the seminary of Przemyśl, and joined the Salesians in Italy, professing vows before Saint John Bosco on 25 March 1887. Moved by Saint John Bosco''s example, he gathered poor and orphaned youth at Miejsce Piastowe and later at Pawlikowice, and founded two congregations. He died on 29 January 1912. He was beatified in Warsaw on 19 June 2005, under Pope Benedict XVI.'::text,
+        'biography', 'Bronisław Markiewicz, a priest and founder of religious congregations, was born at Pruchnik, Poland, on 13 July 1842 and was ordained on 15 September 1867. He served as a curate and parish priest, taught pastoral theology at the seminary of Przemyśl, and joined the Salesians in Italy, professing vows before Saint John Bosco on 25 March 1887. Moved by Saint John Bosco''s example, he gathered poor and orphaned youth at Miejsce Piastowe and later at Pawlikowice, and founded two congregations. He died on 29 January 1912. He was beatified on 19 June 2005, under Pope Benedict XVI.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Constantius of Perugia, a bishop of Perugia, is venerated as the principal patron of its diocese, which tradition says he effectively founded. The Roman Martyrology records him as a bishop and martyr at Perugia who died with companions for the faith. The diocese''s account of the passions places his martyrdom around the year 150, under Emperor Antoninus Pius, and says he was beheaded near Foligno. His body was brought back to Perugia and now lies in a Roman sarcophagus under the high altar of the church dedicated to him. His feast is 29 January; the city officially recognised his cult in 1310.'::text,
+        'biography', 'Constantius of Perugia, a bishop of Perugia, is venerated as the principal patron of its diocese, which tradition says he effectively founded. The 1916 Roman Martyrology records him as a bishop and martyr at Perugia who died with companions for the faith. The diocese''s account of the passions places his martyrdom around the year 150, under Emperor Antoninus Pius, and says he was beheaded near Foligno. His body was brought back to Perugia and now lies in a Roman sarcophagus under the high altar of the church dedicated to him. His feast is 29 January; the city officially recognised his cult in 1310.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dallán Forgaill, a poet and martyr of Ireland, was born in Connacht and was a relative of Saint Aidan of Ferns. The Catholic Encyclopedia describes him as the chief poet of his time. Tradition credits him with the Amra of Columcille, a eulogy of Saint Columba, which scholars date variously from about 575 to about 800 in its present form. He also wrote an Amra for Conall of Inishkeel, with whom he was buried in one grave. He is said to have been killed by pirates in 598 at Inishkeel, County Donegal. His feast is 29 January.'::text,
+        'biography', 'Dallán Forgaill, a poet and martyr of Ireland, was born in Connacht and was a relative of Saint Aidan of Ferns. The Catholic Encyclopedia describes him as the chief poet of his time. Tradition credits him with the Amra of Columcille, a eulogy of Saint Columba, which scholars date variously from about 575 to about 800 in its present form. He also wrote an Amra for Conall of Inishkeel, with whom he was buried in one grave. He is said to have been killed by pirates in 598 at Iniscol. His feast is 29 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aldegund, an abbess of Maubeuge, belonged to a family related to the Merovingian kings; her parents, Walbert and Bertilia, are themselves venerated as saints. Pressed to marry, she chose virginity and left home, and Amandus, bishop of Maastricht, gave her the veil. On the banks of the Sambre she built a small nunnery at Malbode, which grew into the famous Benedictine abbey of Maubeuge. The Catholic Encyclopedia dates her about 639 to 684 and gives 30 January as her feast, which the Roman Martyrology also assigns to her at Maubeuge in Hainaut.'::text,
+        'biography', 'Aldegund, an abbess of Maubeuge, belonged to a family related to the Merovingian kings; her parents, Walbert and Bertilia, are themselves venerated as saints. Pressed to marry, she chose virginity and left home, and Amandus, bishop of Maastricht, gave her the veil. On the banks of the Sambre she built a small nunnery at Malbode, which grew into the famous Benedictine abbey of Maubeuge. The Catholic Encyclopedia dates her about 639 to 684 and gives 30 January as her feast, which the 1916 Roman Martyrology also assigns to her at Maubeuge in Hainaut.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Armentarius, a bishop of Pavia, is commemorated on 30 January. The Roman Martyrology records him under that day as a bishop and confessor.'::text,
+        'biography', 'Armentarius, a bishop of Pavia, is commemorated on 30 January. The 1916 Roman Martyrology records him under that day as a bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Matthias, a bishop of Jerusalem in the second century, endured many trials under the Emperor Hadrian and nevertheless died in peace. The Roman Martyrology commemorates him on 30 January.'::text,
+        'biography', 'Matthias, a bishop of Jerusalem in the second century, endured many trials under the Emperor Hadrian and nevertheless died in peace. The 1916 Roman Martyrology commemorates him on 30 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
