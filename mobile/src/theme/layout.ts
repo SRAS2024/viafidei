@@ -67,3 +67,11 @@ export function gridColumnsFor(windowClass: WindowClass, multiColumn: boolean): 
   if (!multiColumn) return 1;
   return windowClass === "expanded" ? 3 : windowClass === "medium" ? 2 : 1;
 }
+
+/** Pure and tested: items in rows of `n` (a grid read row by row, left to right). */
+export function inRows<T>(items: readonly T[], n: number): T[][] {
+  const rows: T[][] = [];
+  const size = Math.max(1, Math.floor(n));
+  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+  return rows;
+}

@@ -3,6 +3,7 @@ import { Share } from "react-native";
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
 import type { ItemType } from "@/api/types";
+import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
 import { useNav } from "@/routes/nav";
@@ -74,8 +75,14 @@ export function ItemActions({
               return;
             }
             void downloadItem({ type: item.type, slug: item.slug, title: item.title }).then(
-              () => announce(t("downloads.done", { title: item.title })),
-              () => announce(t("downloads.failed", { title: item.title })),
+              () => {
+                haptics.success();
+                announce(t("downloads.done", { title: item.title }));
+              },
+              () => {
+                haptics.error();
+                announce(t("downloads.failed", { title: item.title }));
+              },
             );
           }}
         />
@@ -93,6 +100,8 @@ export function ItemActions({
             title: item.title,
             subtitle: item.subtitle,
           });
+          // Saved: the success feeling (DESIGN-1.1 §9.6); removed: none.
+          if (on) haptics.success();
           announce(
             on
               ? t("item.favorited", { title: item.title })

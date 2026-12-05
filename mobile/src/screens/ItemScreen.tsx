@@ -342,6 +342,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       title={title}
       titlePending={titlePending}
       testID={`screen-item-${segment}`}
+      reading
     >
       {item.status === "loading" ? (
         <Skeleton

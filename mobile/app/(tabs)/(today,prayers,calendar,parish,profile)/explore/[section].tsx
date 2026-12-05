@@ -28,7 +28,7 @@ import { HUB_GROUPS } from "@/routes/hub";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useListState } from "@/store/lists";
-import { useTheme } from "@/theme";
+import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 
 const SECTIONS = new Set(HUB_GROUPS.flatMap((g) => g.sections.map((s) => s.key)));
@@ -39,6 +39,8 @@ const CARD_SECTIONS = new Set<SectionKey>([
   "spiritual-life",
   "our-lady",
 ]);
+/** On a tablet these lists are a grid of cards too (DESIGN-1.1 §4.2); rows on a phone. */
+const GRID_SECTIONS = new Set<SectionKey>(["saints"]);
 
 const SEARCH_LABEL: Partial<Record<SectionKey, string>> = {
   prayers: "prayers",
@@ -275,7 +277,11 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
   const filters = meta?.filters ?? [];
   const labelKey = SEARCH_LABEL[section];
   const searchLabel = labelKey ? t(`site:listSearch.${labelKey}`) : t("search.label");
-  const cards = CARD_SECTIONS.has(section);
+  const { windowClass, multiColumn } = useWindowClass();
+  const gridColumns = gridColumnsFor(windowClass, multiColumn);
+  // Card sections are a 2- or 3-column grid on a tablet; row sections stay one column.
+  const cards = CARD_SECTIONS.has(section) || (gridColumns > 1 && GRID_SECTIONS.has(section));
+  const numColumns = cards ? gridColumns : 1;
   const openItem = (item: ItemSummary) => {
     const p = pathForItem(item);
     if (p) router.push(p);
@@ -287,19 +293,22 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
       header="stack"
       title={title}
       testID={`screen-section-${section}`}
+      wide={numColumns > 1}
       list={{
         data: list.items,
         keyExtractor: (item) => `${item.type}:${item.id}`,
         gap: cards ? space.close : 0,
+        numColumns,
         renderItem: (item) =>
           cards ? (
-            <View style={{ paddingHorizontal: space.gutter }}>
+            <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
               <Card
                 title={item.title}
                 subtitle={item.subtitle || undefined}
                 meta={item.meta}
                 excerpt={item.excerpt}
                 onPress={() => openItem(item)}
+                fill={numColumns > 1}
               />
             </View>
           ) : (

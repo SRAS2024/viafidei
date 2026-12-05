@@ -49,6 +49,12 @@ import { Text } from "./Text";
 export const COLUMN = { width: "100%", maxWidth: layout.column, alignSelf: "center" } as const;
 /** A screen with two panes on a wide window keeps this wider column. */
 export const WIDE_COLUMN = { width: "100%", maxWidth: layout.wide, alignSelf: "center" } as const;
+/** A page to read (a prayer, a saint): lines never run wider than 680 pt. */
+export const READING_COLUMN = {
+  width: "100%",
+  maxWidth: layout.reading,
+  alignSelf: "center",
+} as const;
 
 /**
  * A long list drawn by the screen itself (virtualized: only the rows near the screen are
@@ -164,6 +170,13 @@ export type ScreenProps<T = unknown> = {
   onClose?: () => void;
   /** The focus helpers for the component that draws this Screen (useScreenHandle). */
   handle?: ScreenHandle;
+  /**
+   * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
+   * the wide column (1080) instead of the reading column (736).
+   */
+  wide?: boolean;
+  /** A page to read (an item page): the 680 pt reading column on a wide window. */
+  reading?: boolean;
 };
 
 /**
@@ -208,6 +221,8 @@ export function Screen<T = unknown>({
   returnFocus = true,
   onClose,
   handle,
+  wide = false,
+  reading = false,
 }: ScreenProps<T>) {
   const titleRef = useRef<ViewRef>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -369,7 +384,8 @@ export function Screen<T = unknown>({
     );
 
   const twoPanes = columns ? columnsShown(windowClass, multiColumn, columns.minClass) : false;
-  const column = twoPanes ? WIDE_COLUMN : COLUMN;
+  const column =
+    twoPanes || (wide && multiColumn) ? WIDE_COLUMN : reading ? READING_COLUMN : COLUMN;
   const head = (
     <>
       {hero}

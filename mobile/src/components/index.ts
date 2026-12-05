@@ -18,6 +18,7 @@ export { Paper } from "./Paper";
 export {
   COLUMN,
   HEADING_FOCUS_MS,
+  READING_COLUMN,
   Screen,
   useScreenFocus,
   useScreenHandle,

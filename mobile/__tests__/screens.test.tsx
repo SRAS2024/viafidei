@@ -591,7 +591,37 @@ jest.mock("@/api/index", () => {
 
 const APP = path.join(__dirname, "..", "app");
 
+type HostNode = {
+  type?: unknown;
+  props: { contentContainerStyle?: unknown };
+  children?: unknown[];
+};
+/** The first scroller inside the screen with this test id (screens under it are mounted too). */
+function scrollerIn(testID: string): HostNode {
+  const find = (n: HostNode): HostNode | null => {
+    if (n.type === "RCTScrollView") return n;
+    for (const c of n.children ?? []) {
+      const hit = typeof c === "object" && c ? find(c as HostNode) : null;
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const hit = find(screen.getByTestId(testID) as unknown as HostNode);
+  if (!hit) throw new Error(`no scroller in ${testID}`);
+  return hit;
+}
+
+/** React Native's test window (750 x 1334 at text size 2), as each test starts. */
+const DEFAULT_WINDOW = { width: 750, height: 1334, scale: 2, fontScale: 2 };
+
+/** A window for one test (reset before the next); set before anything is drawn. */
+function windowOf(width: number, fontScale = 1) {
+  const window = { width, height: 1000, scale: 2, fontScale };
+  Dimensions.set({ window, screen: window });
+}
+
 beforeEach(async () => {
+  Dimensions.set({ window: DEFAULT_WINDOW, screen: DEFAULT_WINDOW });
   calls.length = 0;
   mockNet.offline = false;
   mockNet.saved.clear();
@@ -685,20 +715,14 @@ describe("Today", () => {
   });
 
   it("on an expanded window the readings are the left column and the saints the right", async () => {
-    const window = { width: 1180, height: 820, scale: 2, fontScale: 1 };
-    Dimensions.set({ window, screen: window });
-    try {
-      await renderRouter(APP, { initialUrl: "/" });
-      await screen.findByTestId("day-readings");
-      const left = screen.getByTestId("column-left");
-      const right = screen.getByTestId("column-right");
-      expect(within(left).getByTestId("day-readings")).toBeTruthy();
-      expect(within(right).getByTestId("day-saints")).toBeTruthy();
-      expect(within(right).getByTestId("day-prayer")).toBeTruthy();
-    } finally {
-      const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
-      Dimensions.set({ window: phone, screen: phone });
-    }
+    windowOf(1180);
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByTestId("day-readings");
+    const left = screen.getByTestId("column-left");
+    const right = screen.getByTestId("column-right");
+    expect(within(left).getByTestId("day-readings")).toBeTruthy();
+    expect(within(right).getByTestId("day-saints")).toBeTruthy();
+    expect(within(right).getByTestId("day-prayer")).toBeTruthy();
   });
 
   it("after a Church change offline, Today never shows the Roman day under it", async () => {
@@ -754,6 +778,55 @@ describe("Prayers hub and lists", () => {
       screen.getByRole("link", { name: /^How to pray the Divine Mercy Chaplet/ }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Prayers, 1,028" })).toBeTruthy();
+  });
+
+  it("the hub opens with a search field that is a button, then the featured guides side by side", async () => {
+    windowOf(390);
+    await renderRouter(APP, { initialUrl: "/prayers" });
+    const search = await screen.findByTestId("hub-search");
+    expect(search.props.accessibilityRole).toBe("button");
+    expect(search.props.accessibilityLabel).toBe("Search");
+    expect(search.props.accessibilityHint).toBe("Opens search.");
+    expect(within(search).getByText("Search prayers, saints and more")).toBeTruthy();
+    const featured = screen.getByTestId("hub-featured");
+    expect(StyleSheet.flatten(featured.props.style).flexDirection).toBe("row");
+    // The groups are cards of rows under their own heading.
+    expect(screen.getByRole("header", { name: "Saints" })).toBeTruthy();
+    expect(
+      within(screen.getByTestId("hub-group-site:nav.prayers-card")).getAllByRole("link"),
+    ).toHaveLength(4);
+  });
+
+  it.each([
+    [700, 1, 2],
+    [1180, 1, 3],
+    [1180, 1.7, 1],
+  ])(
+    "a %i pt window at text %f shows the groups %i to a row, read row by row",
+    async (width, fontScale, perRow) => {
+      windowOf(width, fontScale);
+      await renderRouter(APP, { initialUrl: "/prayers" });
+      const first = await screen.findByTestId("hub-row-0");
+      const groups = first.children.filter(
+        (c) => typeof c === "object" && within(c).queryAllByRole("link").length > 0,
+      );
+      expect(groups).toHaveLength(perRow);
+      // Row by row: the first row holds the first groups of the website's menu, in order.
+      expect(within(first).getByTestId("hub-prayers")).toBeTruthy();
+      if (perRow > 1) expect(within(first).getByTestId("hub-saints")).toBeTruthy();
+    },
+  );
+
+  it("on a tablet a card section is a grid of cards (3 to a row when expanded)", async () => {
+    windowOf(1180);
+    await renderRouter(APP, { initialUrl: "/explore/novenas" });
+    expect(
+      await screen.findByRole("link", {
+        name: "Divine Mercy Novena. Nine days before Divine Mercy Sunday.",
+      }),
+    ).toBeTruthy();
+    const list = scrollerIn("screen-section-novenas");
+    expect(StyleSheet.flatten(list.props.contentContainerStyle as never).maxWidth).toBe(1080);
   });
 
   it("a list has a labelled search, filter chips that say selected, and Show more", async () => {
@@ -979,6 +1052,27 @@ describe("Item pages", () => {
     expect(screen.queryByText(/patron of the elderly · Feast/)).toBeNull();
   });
 
+  it("on a tablet a page keeps the 680 pt reading column; facts stand two to a row, in order", async () => {
+    windowOf(1180);
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    expect(await screen.findByRole("header", { name: "Saint Catherine Labouré" })).toBeTruthy();
+    // The page's own scroller (the tab's first page, the hub, is mounted under it).
+    const scroller = scrollerIn("screen-item-saints");
+    expect(StyleSheet.flatten(scroller.props.contentContainerStyle as never).maxWidth).toBe(680);
+    const row = screen.getByTestId("facts-row-0");
+    expect(StyleSheet.flatten(row.props.style).flexDirection).toBe("row");
+    const [first, second] = within(row).getAllByLabelText(/: /);
+    expect(first!.props.accessibilityLabel).toBe("Patron of: the elderly");
+    expect(second!.props.accessibilityLabel).toBe("Feast day: November 28");
+  });
+
+  it("on a phone the facts stay one ruled block", async () => {
+    windowOf(390);
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    expect(await screen.findByLabelText("Patron of: the elderly")).toBeTruthy();
+    expect(screen.queryByTestId("facts-row-0")).toBeNull();
+  });
+
   it("a sacrament: matter and form as pairs, effects as a list", async () => {
     await renderRouter(APP, { initialUrl: "/sacraments/baptism" });
     expect(await screen.findByRole("header", { name: "Matter and form" })).toBeTruthy();
@@ -1100,37 +1194,31 @@ describe("Calendar", () => {
   });
 
   it("an expanded window: the month is one adjustable control, the day beside it", async () => {
-    const window = { width: 1180, height: 820, scale: 2, fontScale: 1 };
-    Dimensions.set({ window, screen: window });
-    try {
-      await renderRouter(APP, { initialUrl: "/calendar" });
-      const grid = await screen.findByTestId("month-grid");
-      expect(grid.props.accessibilityRole).toBe("adjustable");
-      expect(grid.props.accessibilityLabel).toBe("Date");
-      await waitFor(() =>
-        expect(screen.getByTestId("month-grid").props.accessibilityValue.text).toMatch(
-          /, \d{4}, Green$/,
-        ),
-      );
-      expect(screen.queryByTestId("week-strip")).toBeNull();
-      // The day cells are hidden from the screen reader: the grid is one stop.
-      expect(screen.queryByTestId(`day-${today}`)).toBeNull();
-      expect(screen.getByTestId(`day-${today}`, { includeHiddenElements: true })).toBeTruthy();
-      await act(async () =>
-        screen
-          .getByTestId("month-grid")
-          .props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }),
-      );
-      await waitFor(() =>
-        expect(calls.some((c) => c.path === "/today" && c.query.date === addDays(today, 1))).toBe(
-          true,
-        ),
-      );
-      expect(within(screen.getByTestId("column-right")).getByTestId("day-state")).toBeTruthy();
-    } finally {
-      const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
-      Dimensions.set({ window: phone, screen: phone });
-    }
+    windowOf(1180);
+    await renderRouter(APP, { initialUrl: "/calendar" });
+    const grid = await screen.findByTestId("month-grid");
+    expect(grid.props.accessibilityRole).toBe("adjustable");
+    expect(grid.props.accessibilityLabel).toBe("Date");
+    await waitFor(() =>
+      expect(screen.getByTestId("month-grid").props.accessibilityValue.text).toMatch(
+        /, \d{4}, Green$/,
+      ),
+    );
+    expect(screen.queryByTestId("week-strip")).toBeNull();
+    // The day cells are hidden from the screen reader: the grid is one stop.
+    expect(screen.queryByTestId(`day-${today}`)).toBeNull();
+    expect(screen.getByTestId(`day-${today}`, { includeHiddenElements: true })).toBeTruthy();
+    await act(async () =>
+      screen
+        .getByTestId("month-grid")
+        .props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }),
+    );
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/today" && c.query.date === addDays(today, 1))).toBe(
+        true,
+      ),
+    );
+    expect(within(screen.getByTestId("column-right")).getByTestId("day-state")).toBeTruthy();
   });
 });
 

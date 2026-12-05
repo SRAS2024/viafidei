@@ -41,6 +41,7 @@ export function Card({
   hint,
   lang,
   trailing,
+  fill,
   testID,
 }: {
   title: string;
@@ -52,6 +53,8 @@ export function Card({
   lang?: string;
   /** Drawn under the words inside the card, its own stop (Today's Pray along). */
   trailing?: ReactNode;
+  /** Grows to the height of its row (cards side by side in a grid keep one height). */
+  fill?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -88,7 +91,7 @@ export function Card({
       ) : null}
     </>
   );
-  const frame = { padding: space.card, ...frameLook };
+  const frame = { padding: space.card, ...frameLook, ...(fill ? { flexGrow: 1 } : null) };
   if (trailing) {
     // The words are one stop (a link when the card opens a page), the trailing control another.
     return (
