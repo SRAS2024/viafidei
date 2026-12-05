@@ -587,6 +587,57 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     );
   });
 
+  it("shows a Byzantine Church's frame where its own calendar is checked, and says what is not", () => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ukrainian"
+        initialCountry="UA"
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-28");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Ukrainian");
+    expect(screen.getByText("Fasting season")).toBeInTheDocument();
+    expect(screen.getAllByText("Saint Philip's Fast (the Nativity Fast)")[0]).toHaveAttribute(
+      "lang",
+      "en",
+    );
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /saints of each day and the readings are not yet in Via Fidei/,
+    );
+    expect(
+      screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
+    ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
+    expect(dayStatus()).toHaveTextContent(/Fasting season: Saint Philip's Fast/);
+    for (const roman of [/Liturgical colour/, /Sunday cycle/, /Rank/]) {
+      expect(screen.queryByText(roman)).not.toBeInTheDocument();
+    }
+
+    pick("2026-04-12");
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toMatch(/^Pascha: The Resurrection/);
+    expect(items[0]).toMatch(/Great feast/);
+    expect(screen.queryByText("Tone of the week")).not.toBeInTheDocument();
+  });
+
+  it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ruthenian"
+        initialCountry="US"
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-29");
+    expect(screen.getByText("Twenty-seventh Sunday after Pentecost")).toBeInTheDocument();
+    expect(screen.getByText("Tone of the week")).toBeInTheDocument();
+    expect(dayStatus()).toHaveTextContent(/Tone of the week: 2\. Resurrection Gospel at Matins: 5/);
+    // The Church's calendar is named once, as the frame's source.
+    expect(screen.getAllByRole("link", { name: /Metropolitan Cantor Institute/ })).toHaveLength(1);
+  });
+
   it("keeps old camelCase choices and writes the Church to the address", () => {
     render(
       <LiturgicalCalendarBrowser

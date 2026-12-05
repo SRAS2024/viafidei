@@ -9,15 +9,20 @@
  * - "day": the whole liturgical day (celebration, season, rank, colour, cycles).
  *   Only the Latin Church has it today, from the engine in liturgical-calendar.ts.
  * - "readings": the day's Mass readings (Latin: the Lectionary tables).
+ * - "frame": for a Byzantine Church, the frame of each day (byzantine.ts): the movable
+ *   cycle, the great feasts of the fixed cycle, the fasting seasons and, where the
+ *   Church's calendar gives them, the Sunday tone and Matins Gospel. Not the saints of
+ *   each day, nor the readings.
  * - "paschal": the date of Pascha (Easter) by the Church's own Paschalion, for the
  *   years its official source confirms.
  *
  * Pure data, no imports beyond the calendar folder.
  */
+import { byzantineDay, type ByzantineDay, type ByzantineRules } from "./byzantine";
 import { type ChurchChoice, type ChurchId } from "./churches";
 import { paschaFor, type Paschalion } from "./paschalion";
 
-export type CalendarLevel = "day" | "readings" | "paschal";
+export type CalendarLevel = "day" | "readings" | "frame" | "paschal";
 
 export interface CalendarSource {
   publisher: string;
@@ -62,9 +67,14 @@ export const SOURCES = {
       "Historical decision: the UGCC in Ukraine switches to a new calendar (6 February 2023; the Paschalia are kept)",
     url: "https://ugcc.ua/en/data/historical-decision-the-ugcc-in-ukraine-switches-to-a-new-calendar-232/",
   },
+  ugccCalendar2026: {
+    publisher: "Patriarchal Liturgical Commission, Ukrainian Greek Catholic Church",
+    title: "Church calendar of the UGCC for 2026 (Церковний календар УГКЦ на 2026 рік)",
+    url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2026-rik-8059/",
+  },
   mciPittsburgh: {
     publisher: "Metropolitan Cantor Institute, Byzantine Catholic Archeparchy of Pittsburgh",
-    title: "Liturgical Calendar for the Year of Grace 2026",
+    title: "Liturgical Calendar for the Year of Grace (2005-2027)",
     url: "https://mci.archpitt.org/LiturgicalCalendar.html",
   },
   syroMalabar: {
@@ -123,7 +133,8 @@ interface PaschalRule {
  * Pascha dates confirmed by a Church's own official source:
  * - Ukrainian Greek Catholic Church in Ukraine: Julian Paschalion kept by the Synod's
  *   decision of 1-2 February 2023 (fixed feasts moved to the new style on 1 Sept 2023).
- * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): Pascha 5 April 2026.
+ * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): the Gregorian Pascha in
+ *   every one of its calendars 2005-2027.
  * - Syro-Malabar Church: the printed table of Easter 2026-2030 (all Gregorian).
  * - Syro-Malankara Catholic Church: the Great Lent 15 February - 5 April 2026.
  */
@@ -137,8 +148,8 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
   },
   ruthenian: {
     paschalion: "gregorian",
-    from: 2026,
-    to: 2026,
+    from: 2005,
+    to: 2027,
     source: SOURCES.mciPittsburgh,
     countries: ["US"],
   },
@@ -155,6 +166,59 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
     to: 2026,
     source: SOURCES.syroMalankara,
     countries: null,
+  },
+};
+
+/** 1 September 2023, when the UGCC in Ukraine moved its fixed cycle to the new style. */
+const UGCC_NEW_STYLE_FROM = Date.UTC(2023, 8, 1);
+
+interface FrameRule {
+  rules: ByzantineRules;
+  /** The civil years the Church's own calendars confirm (inclusive). */
+  from: number;
+  to: number;
+  source: CalendarSource;
+  countries: readonly string[] | null;
+}
+
+/**
+ * Byzantine Churches whose day frame is checked against their own calendar:
+ * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): new-style fixed cycle,
+ *   Gregorian Pascha, the Sunday of Zacchaeus, tones and Matins Gospels, checked day by
+ *   day against every year 2005-2027 (tests/content/byzantine-frame.test.ts).
+ * - Ukrainian Greek Catholic Church in Ukraine: the fixed cycle in the new style from
+ *   1 September 2023 (the old style before), the Julian Paschalion kept (the Synod's
+ *   decision announced 6 February 2023), the Sunday of Zacchaeus, tones and Matins Gospels
+ *   with Thomas Sunday as Antipascha; every Sunday and every fast checked against the
+ *   Patriarchal Liturgical Commission's calendar for 2026. The years are the decision's,
+ *   as for its Pascha.
+ */
+const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
+  ukrainian: {
+    rules: {
+      paschalion: "julian",
+      fixedStyle: (date) => (date.getTime() < UGCC_NEW_STYLE_FROM ? "old" : "new"),
+      zacchaeus: true,
+      tones: true,
+      thomasSundayTone: false,
+    },
+    from: 2023,
+    to: 2030,
+    source: SOURCES.ugccCalendar2026,
+    countries: ["UA"],
+  },
+  ruthenian: {
+    rules: {
+      paschalion: "gregorian",
+      fixedStyle: () => "new",
+      zacchaeus: true,
+      tones: true,
+      thomasSundayTone: true,
+    },
+    from: 2005,
+    to: 2027,
+    source: SOURCES.mciPittsburgh,
+    countries: ["US"],
   },
 };
 
@@ -301,11 +365,16 @@ export function resolveCalendarSpec(
 
   const rule = PASCHAL_RULES[church];
   const paschal = rule && appliesTo(rule.countries, cc, unknownRegion);
+  const frameRule = FRAME_RULES[church];
+  const frame = frameRule && appliesTo(frameRule.countries, cc, unknownRegion);
   const official = OFFICIAL_CALENDARS[church];
+  const levels: CalendarLevel[] = [];
+  if (frame) levels.push("frame");
+  if (paschal) levels.push("paschal");
   return {
     ...base,
     engine: null,
-    levels: paschal ? ["paschal"] : [],
+    levels,
     reason: "not-yet",
     officialCalendar:
       official && appliesTo(official.countries, cc, unknownRegion) ? official.source : null,
@@ -340,4 +409,21 @@ export function paschaOf(resolution: CalendarResolution, year: number): PaschalA
     paschalion: rule.paschalion,
     source: rule.source,
   };
+}
+
+export interface FrameAnswer {
+  day: ByzantineDay;
+  source: CalendarSource;
+}
+
+/**
+ * The Byzantine frame of a civil date for a resolved calendar, or null when the Church
+ * has no frame level there or its own calendars do not confirm that year.
+ */
+export function frameOf(resolution: CalendarResolution, date: Date): FrameAnswer | null {
+  if (!resolution.levels.includes("frame")) return null;
+  const rule = FRAME_RULES[resolution.church as ChurchId];
+  const year = date.getUTCFullYear();
+  if (!rule || year < rule.from || year > rule.to) return null;
+  return { day: byzantineDay(date, rule.rules), source: rule.source };
 }

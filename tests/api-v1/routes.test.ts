@@ -569,10 +569,34 @@ describe("today and readings", () => {
     const ua = await (
       await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA"))
     ).json();
-    expect(ua.calendar).toMatchObject({ available: false, levels: ["paschal"], reason: "not-yet" });
+    expect(ua.calendar).toMatchObject({
+      available: false,
+      levels: ["frame", "paschal"],
+      reason: "not-yet",
+    });
+    expect(ua.calendar.message).toMatch(/saints of each day and the readings are not yet/);
     expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
     expect(ua.pascha.source.url).toContain("ugcc.ua");
     expect(ua.day).toBeNull();
+    // The Byzantine frame of 28 November 2026 in Ukraine: the Nativity Fast, nothing more.
+    expect(ua.frame).toMatchObject({
+      date: "2026-11-28",
+      pascha: "2026-04-12",
+      season: "after-pentecost",
+      fast: { key: "nativity-fast" },
+      saintsIncluded: false,
+      readingsIncluded: false,
+      lang: "en",
+    });
+    expect(ua.frame.source.url).toContain("ugcc.ua");
+    const pascha = await (
+      await todayGet(req("/api/v1/today?date=2026-04-12&church=ukrainian&country=UA"))
+    ).json();
+    expect(pascha.frame.commemorations[0]).toMatchObject({ key: "pascha", rank: "pascha" });
+    const elsewhere = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=melkite&country=US"))
+    ).json();
+    expect(elsewhere.frame).toBeNull();
     const byz = await (
       await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))
     ).json();
@@ -584,6 +608,12 @@ describe("today and readings", () => {
     expect(ruth.calendar.officialCalendar.url).toBe(
       "https://mci.archpitt.org/LiturgicalCalendar.html",
     );
+    // Sunday 29 November 2026: the 27th after Pentecost, Tone 2, Gospel 5 (MCI 2026).
+    const sunday = await (
+      await todayGet(req("/api/v1/today?date=2026-11-29&church=ruthenian&country=US"))
+    ).json();
+    expect(sunday.frame).toMatchObject({ tone: 2, matinsGospel: 5 });
+    expect(sunday.frame.commemorations[0].key).toBe("after-pentecost-27");
   });
 
   it("takes the country from the phone's time zone when none is named", async () => {
@@ -721,7 +751,7 @@ describe("today and readings", () => {
     const all = body.traditions.flatMap((g: { churches: { church: string }[] }) => g.churches);
     expect(all).toHaveLength(25);
     const ugcc = all.find((c: { church: string }) => c.church === "ukrainian");
-    expect(ugcc).toMatchObject({ levels: ["paschal"], reason: "not-yet" });
+    expect(ugcc).toMatchObject({ levels: ["frame", "paschal"], reason: "not-yet" });
     const byz = all.find((c: { church: string }) => c.church === "byzantine");
     expect(byz.chooseFrom[0]).toBe("ukrainian");
     expect(body.traditions[0]).toMatchObject({ tradition: "latin", name: "Iglesia latina" });

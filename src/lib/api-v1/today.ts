@@ -29,6 +29,7 @@ import { createTranslator } from "@/lib/i18n/translator";
 import { CHURCH_IDS } from "@/lib/content-shared/calendar/churches";
 import { CALENDAR_NAME_KEYS, calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import {
+  frameOf,
   paschaOf,
   resolveCalendarSpec,
   type CalendarLevel,
@@ -95,7 +96,7 @@ export interface ResolvedCalendar {
   name: string | null;
   note: string | null;
   message: string | null;
-  /** What has been verified for this Church and region ("day", "readings", "paschal"). */
+  /** What has been verified for this Church and region ("day", "readings", "frame", "paschal"). */
   levels: CalendarLevel[];
   /** Why the day is not answered: "choose-church", "orthodox-easter-region", "not-yet". */
   reason: UnavailableReason | null;
@@ -145,7 +146,10 @@ export function resolveCalendar(
       id: null,
       name: null,
       note: null,
-      message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
+      // A Byzantine Church with its frame: says what is shown and what is not yet.
+      message: spec.levels.includes("frame")
+        ? t("api.calendar.frameOnly")
+        : t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
   return {
@@ -166,6 +170,44 @@ export function paschaFor(calendar: ResolvedCalendar, date: Date) {
     unknownRegion: calendar.regionSource === "unknown",
   });
   return paschaOf(spec, date.getUTCFullYear());
+}
+
+/**
+ * The Byzantine frame of a date (movable cycle, great feasts, fasting season, Sunday
+ * tone and Matins Gospel), where the Church's own calendars confirm it; else null.
+ * The saints of each day and the readings are not part of it.
+ */
+export function frameFor(calendar: ResolvedCalendar, date: Date) {
+  const spec = resolveCalendarSpec(calendar.church, calendar.country, {
+    unknownRegion: calendar.regionSource === "unknown",
+  });
+  const answer = frameOf(spec, date);
+  if (!answer) return null;
+  const { day, source } = answer;
+  return {
+    date: day.date,
+    pascha: day.pascha,
+    season: day.season,
+    seasonLabel: day.seasonLabel,
+    commemorations: day.commemorations.map((c) => ({
+      key: c.key,
+      name: c.name,
+      rank: c.rank,
+      cycle: c.cycle,
+    })),
+    fast: day.fast,
+    tone: day.tone,
+    matinsGospel: day.matinsGospel,
+    // "old": the fixed cycle is kept by the Julian calendar, 13 days after the civil date.
+    fixedStyle: day.fixedStyle,
+    fixedDate: day.fixedDate,
+    // Not part of the frame: said so, never filled from another Church.
+    saintsIncluded: false,
+    readingsIncluded: false,
+    source,
+    // The names are the Church's English calendar's; they are marked so.
+    lang: "en",
+  };
 }
 
 /** Today's civil date in an IANA time zone ("2026-11-28"). */
@@ -341,6 +383,7 @@ export async function todayFeed(
     calendar,
     pascha: paschaFor(calendar, date),
     day,
+    frame: frameFor(calendar, date),
     readings,
     saints: saintRows,
     prayerOfTheDay: prayerRows[0] ?? null,
@@ -386,6 +429,7 @@ export async function readingsWeek(
     dates.map(async (iso) => ({
       date: iso,
       day: id ? presentDay(civilDate(iso), id, { hawaii, englandOnly }) : null,
+      frame: frameFor(calendar, civilDate(iso)),
       readings: withReadings
         ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii, englandOnly }).catch(
             () => null,

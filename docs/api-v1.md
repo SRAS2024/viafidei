@@ -645,8 +645,26 @@ Readings are English (Douay-Rheims text where it is verified, the citation alone
 
 #### Calendars (calendars lane, December 2026)
 
+**Byzantine day frame (`frame`).** `/today` and each day of `/readings/week` carry `frame`: null, or,
+for a Byzantine Church where `levels` has `"frame"`, the frame of that date checked against the
+Church's own calendar. It is the frame only: `saintsIncluded` and `readingsIncluded` are false, and
+`calendar.message` says so. Shape: `{date, pascha` (the Pascha whose cycle the date is in)`, season`
+(`"triodion"`, `"great-fast"`, `"holy-week"`, `"bright-week"`, `"pentecostarion"`, `"after-pentecost"`)`,
+seasonLabel, commemorations: [{key, name, rank` (`"pascha"`, `"great-feast"`, `"feast"`, `"sunday"`,
+`"day"`)`, cycle` (`"movable"` or `"fixed"`)`}], fast` (`{key, name}` or null; keys `"great-fast"`,
+`"apostles-fast"`, `"dormition-fast"`, `"nativity-fast"`)`, tone, matinsGospel` (Sundays, 1-8 and
+1-11, or null)`, fixedStyle` (`"new"`, or `"old"` = the fixed cycle kept by the Julian calendar)`,
+fixedDate` (`{month, day}` in that style)`, source, lang: "en"}`. Names are English.
+
+| Church           | Region | Years     | Rules                                                                                                              | Checked against                                                                                                                     |
+| ---------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Ruthenian        | US     | 2005-2027 | new style, Gregorian Pascha, Zacchaeus, tones (Thomas Sunday Tone 1)                                               | Metropolitan Cantor Institute, Archeparchy of Pittsburgh: every year's calendar 2005-2027 (1,124 Sundays)                           |
+| Ukrainian (UGCC) | UA     | 2023-2030 | new style from 1 Sep 2023 (old before), Julian Pascha, Zacchaeus, tones (Thomas Sunday as Antipascha, Gospel only) | Patriarchal Liturgical Commission's calendar for 2026 (52 Sundays, four fasts); the Synod's decision of February 2023 for the years |
+
+Every other Church and region: `frame` is null.
+
 Every calendar answer (`/today`, `/readings`, `/readings/week`) now also carries, in `calendar`:
-`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"paschal"`),
+`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"frame"`, `"paschal"`),
 `reason` (`"choose-church"` for the Byzantine family, `"orthodox-easter-region"` where the Catholic
 Church keeps Easter on the Orthodox date, `"not-yet"`), `officialCalendar` (`{publisher, title, url}`
 of the Church's own calendar, or null) and `regionSource` (`"chosen"` = `?country`, `"timeZone"` =
