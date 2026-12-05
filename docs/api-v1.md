@@ -1144,7 +1144,7 @@ first sign-in there, and again when a new material version is published.
 
 ```jsonc
 {
-  "version": "2026-12-01", "effectiveDate": "2026-12-01",
+  "version": "2026-12-04", "effectiveDate": "2026-12-04",
   "sha256": "…64 hex…",            // of the governing English text: what an acceptance names
   "locale": "en", "requestedLocale": "es", "translated": false,
   "shownSha256": "…",              // of the text shown (English until a reviewed translation)

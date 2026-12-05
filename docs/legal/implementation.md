@@ -8,7 +8,7 @@
 >   after it). `LegalOptOut` is not built yet (arbitration opt-outs arrive by email to the desk;
 >   the desk keeps them until a structured hand-off is added). No age screen yet (section 4 is a rule
 >   members agree to; see open items).
-> - Code: `src/lib/legal/agreement.ts` (version `2026-12-01`, effective `2026-12-01`; text from
+> - Code: `src/lib/legal/agreement.ts` (version `2026-12-04`, effective `2026-12-04`; text from
 >   `src/lib/legal/agreement-text.generated.ts`, generated from the Markdown by
 >   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts`,
 >   `markdown.ts` (parts/sections with anchors `terms-of-use`, `privacy-policy`, `giving`,

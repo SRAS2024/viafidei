@@ -15,9 +15,9 @@ import crypto from "node:crypto";
 import { AGREEMENT_SOURCES } from "./agreement-text.generated";
 import { parseAgreement, type AgreementDocument } from "./markdown";
 
-export const AGREEMENT_VERSION = "2026-12-01";
+export const AGREEMENT_VERSION = "2026-12-04";
 /** The day this version takes effect (ISO). */
-export const AGREEMENT_EFFECTIVE_DATE = "2026-12-01";
+export const AGREEMENT_EFFECTIVE_DATE = "2026-12-04";
 /** True when this version changes rights, duties or data use (re-acceptance; §6). */
 export const AGREEMENT_MATERIAL = true;
 /** What changed since the last version, shown before re-acceptance; null for the first. */
