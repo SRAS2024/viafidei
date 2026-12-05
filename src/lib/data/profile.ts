@@ -1,3 +1,4 @@
+import { setWithdrawnParishId } from "./withdrawn-parish";
 import { prisma } from "../db/client";
 import { isSupportedLocale } from "../i18n/locales";
 import { isRate } from "@/lib/pray-along/rate";
@@ -28,6 +29,7 @@ export type UpdateProfileInput = {
   /** The member's parish (apps): its id and current slug, both null to clear it. */
   myParishId?: string | null;
   myParishSlug?: string | null;
+  withdrawnParishId?: string | null;
 };
 
 /** The appearance choices a profile keeps (the apps add "system", the phone's own). */
@@ -56,6 +58,7 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     prayerLanguage?: string | null;
     myParishId?: string | null;
     myParishSlug?: string | null;
+    withdrawnParishId?: string | null;
   } = {};
   let userLanguage: string | undefined;
   if (input.languageOverride !== undefined) {
@@ -83,6 +86,10 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
   if (input.myParishId !== undefined) {
     data.myParishId = input.myParishId;
     data.myParishSlug = input.myParishId === null ? null : (input.myParishSlug ?? null);
+  }
+  if (input.withdrawnParishId !== undefined) {
+    // Raw SQL: see src/lib/data/withdrawn-parish.ts.
+    await setWithdrawnParishId(userId, input.withdrawnParishId);
   }
   if (input.audioVoice !== undefined) {
     if (input.audioVoice === null || input.audioVoice === "") data.audioVoice = null;

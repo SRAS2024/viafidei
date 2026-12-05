@@ -96,19 +96,19 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                                                        |
-| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                              |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                          |
-| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer` |
-| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                              |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                           |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                               |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies                             |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                            |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                   |
-| 500    | `server_error`    | unexpected; retry with backoff                                                                              |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                              |
+| Status | `code`            | When                                                                                                                    |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                          |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                      |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`             |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                          |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                       |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                           |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4) |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                                        |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                               |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                                          |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                          |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
@@ -458,7 +458,12 @@ as /history shows it. History is not machine-translated: every row says `"lang":
 
 The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
 slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
-item that was published and withdrawn. Query: `lang`, `weekday` (0 = Sunday … 6; the
+item that was published and withdrawn. A parish withdrawn on official evidence also carries
+`error.reason`: `closed`, `not_in_communion` (e.g. a chapel of the Society of Saint Pius X),
+`not_catholic` or `duplicate`; it is absent when no reason is recorded, and an app shows a
+generic "no longer listed" for any value it does not know. A withdrawn parish whose place
+another parish took answers 308 to that parish (as a merged duplicate, §1.3), never 410.
+Query: `lang`, `weekday` (0 = Sunday … 6; the
 reader's weekday, which picks today's Rosary mysteries; default the server's UTC weekday).
 
 ### 4.5 `GET /api/v1/search`
@@ -1067,11 +1072,11 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                                        | 204; the account and everything that is the member's erased at once (§7.4)                                             | 401 `wrong_password`; 429                                                                                                                                                                                  |
 | `GET /me/sessions` 🔒                   | —                                                                                                                            | `{ sessions: [{ id, device, platform: "ios"\|"android"\|"web", createdAt, lastUsedAt, current }] }`, most recent first |                                                                                                                                                                                                            |
 | `DELETE /me/sessions/{id}` 🔒           | —                                                                                                                            | 204 (an app or a browser of this member's)                                                                             | 404                                                                                                                                                                                                        |
-| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                               | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                        |
+| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                               | `{ items: [{ favoriteId, savedAt, item: Summary, withdrawn? }], page }`, newest first                                  | 400                                                                                                                                                                                                        |
 | `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                            | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                   |
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                            | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                        |
 | `GET /me/settings` 🔒                   | —                                                                                                                            | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                            |
-| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`                                                                   | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                        |
+| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                     | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                        |
 | `GET /pray-along` with 🔒               | as §4.11                                                                                                                     | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                            |
 
 `user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt }`.
@@ -1095,6 +1100,11 @@ Favorites cover every type of §2.1. Each is kept by the item's `id`, so a renam
 loses it (the list answers with the current slug), and a favorite of a duplicate merged into
 another item moves to the item kept.
 
+A favorite whose item was withdrawn, with nothing taking its place, stays in the list with
+`withdrawn: { reason }` (`reason` as §4.4 for a parish, else `null`) and the item's last
+summary. An app shows it as "no longer listed" and lets the member remove it; it does not drop
+it silently.
+
 ### 7.3 Settings
 
 ```json
@@ -1104,7 +1114,8 @@ another item moves to the item kept.
   "theme": "system",
   "audioVoice": "female",
   "audioRate": 1.25,
-  "myParish": { "…": "a parish Summary (§6.1)" }
+  "myParish": { "…": "a parish Summary (§6.1)" },
+  "myParishWithdrawn": null
 }
 ```
 
@@ -1116,7 +1127,16 @@ another item moves to the item kept.
   apps' "Same as phone").
 - `audioVoice`: `female` | `male`; `audioRate`: `1` | `1.25` | `1.5`.
 - `myParish`: the member's parish, kept by id (and its slug at the time), shown as a parish
-  summary, or `null`. A parish no longer published reads as `null`.
+  summary, or `null`. A parish no longer published reads as `null`; one whose place another
+  parish took reads as that parish.
+- `myParishWithdrawn`: `null`, or `{ id, name, nameOriginal, reason }` when the member's parish
+  was withdrawn and nothing took its place (`reason` as §4.4, or `null`). The app says "Your
+  parish, <name>, is no longer listed" and asks them to choose again. It stays until the member
+  chooses a parish (`PATCH myParish: { id }`) or dismisses it (`PATCH myParishWithdrawn: null`);
+  a `PATCH myParish: null` does not clear it. Dismissing also clears a `myParish` that still
+  points at the withdrawn parish. If the parish is restored or another takes its place, it reads
+  as `myParish` again. Apps send `myParish` in a PATCH only when the
+  member changed it.
 - Church, country and diocese join this object when the calendars lane ships them
   (a separate preference record); reminders stay on the device for now.
 
