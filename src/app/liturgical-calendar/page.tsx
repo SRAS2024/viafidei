@@ -1,3 +1,4 @@
+import { CALENDAR_NAME_KEYS } from "@/lib/content-shared/calendar/names";
 import { PageHero } from "@/components/ui";
 import {
   CHURCH_GROUPS,
@@ -64,6 +65,19 @@ export default async function LiturgicalCalendarPage({
           pascha: t("calendar.pascha"),
           paschaSource: t("calendar.paschaSource"),
           officialCalendar: t("calendar.officialCalendar"),
+          calendarNames: Object.fromEntries(
+            Object.entries(CALENDAR_NAME_KEYS).map(([id, key]) => [id, t(key)]),
+          ),
+          calendarNotes: {
+            "api.calendar.phPropersNote": t("api.calendar.phPropersNote"),
+            "api.calendar.gbNationNote": t("api.calendar.gbNationNote"),
+          },
+          nations: {
+            "GB-ENG": t("calendar.region.gbEng"),
+            "GB-WLS": t("calendar.region.gbWls"),
+            "GB-SCT": t("calendar.region.gbSct"),
+            "GB-NIR": t("calendar.region.gbNir"),
+          },
           movedOn: t("calendar.moved.on"),
           movedToday: t("calendar.moved.today"),
           feastEpiphany: t("calendar.feast.epiphany"),

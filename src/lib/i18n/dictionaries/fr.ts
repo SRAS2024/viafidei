@@ -517,6 +517,15 @@ export const fr: Dict = {
     "Ceci est le calendrier romain général. Votre pays peut célébrer l’Épiphanie, l’Ascension, la Fête-Dieu et d’autres solennités un autre jour, souvent le dimanche le plus proche, et ses célébrations propres n’y figurent pas encore : suivez le calendrier de votre diocèse.",
   "api.calendar.name.romanUs": "Calendrier romain pour les États-Unis",
   "api.calendar.name.romanGeneral": "Calendrier romain général",
+  "api.calendar.name.romanCa": "Calendrier romain pour le Canada",
+  "api.calendar.name.romanGbEng": "Calendrier romain pour l’Angleterre",
+  "api.calendar.name.romanGbWls": "Calendrier romain pour le pays de Galles",
+  "api.calendar.name.romanIe": "Calendrier romain pour l’Irlande",
+  "api.calendar.name.romanAu": "Calendrier romain pour l’Australie",
+  "api.calendar.name.romanPh": "Calendrier romain pour les Philippines",
+  "api.calendar.phPropersNote": "Les célébrations propres aux Philippines n’y figurent pas encore.",
+  "api.calendar.gbNationNote":
+    "Ceci est le calendrier de l’Angleterre. Le pays de Galles, l’Écosse et l’Irlande du Nord ont le leur : choisissez le vôtre sous Pays.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantin désigne une famille d'Églises. Choisissez votre Église catholique byzantine pour voir son calendrier.",
@@ -529,6 +538,10 @@ export const fr: Dict = {
   "calendar.pascha": "Pâques {year}",
   "calendar.paschaSource": "Date confirmée par",
   "calendar.officialCalendar": "Le calendrier propre de cette Église",
+  "calendar.region.gbEng": "Royaume-Uni : Angleterre",
+  "calendar.region.gbWls": "Royaume-Uni : pays de Galles",
+  "calendar.region.gbSct": "Royaume-Uni : Écosse",
+  "calendar.region.gbNir": "Royaume-Uni : Irlande du Nord",
   "calendar.moved.on": "Beaucoup de pays célèbrent {feast} le {date}.",
   "calendar.moved.today": "Beaucoup de pays célèbrent {feast} aujourd’hui.",
   "calendar.feast.epiphany": "l’Épiphanie du Seigneur",

@@ -477,6 +477,15 @@ export const vi: Dict = {
     "Đây là Lịch Rôma chung. Quốc gia của bạn có thể cử hành lễ Hiển Linh, lễ Thăng Thiên, lễ Mình Máu Thánh Chúa và các lễ trọng khác vào một ngày khác, thường là Chúa Nhật gần nhất, và các lễ riêng của quốc gia chưa được đưa vào: hãy theo lịch của giáo phận bạn.",
   "api.calendar.name.romanUs": "Lịch Rôma cho Hoa Kỳ",
   "api.calendar.name.romanGeneral": "Lịch Rôma chung",
+  "api.calendar.name.romanCa": "Lịch Rôma cho Canada",
+  "api.calendar.name.romanGbEng": "Lịch Rôma cho Anh",
+  "api.calendar.name.romanGbWls": "Lịch Rôma cho Xứ Wales",
+  "api.calendar.name.romanIe": "Lịch Rôma cho Ireland",
+  "api.calendar.name.romanAu": "Lịch Rôma cho Úc",
+  "api.calendar.name.romanPh": "Lịch Rôma cho Philippines",
+  "api.calendar.phPropersNote": "Các lễ riêng của Philippines chưa được đưa vào.",
+  "api.calendar.gbNationNote":
+    "Đây là lịch của Anh. Xứ Wales, Scotland và Bắc Ireland có lịch riêng: hãy chọn lịch của bạn ở mục Quốc gia.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantine là một gia đình các Giáo hội. Hãy chọn Giáo hội Công giáo Byzantine của bạn để xem lịch của Giáo hội ấy.",
@@ -489,6 +498,10 @@ export const vi: Dict = {
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",
   "calendar.officialCalendar": "Lịch riêng của Giáo hội này",
+  "calendar.region.gbEng": "Vương quốc Anh: Anh",
+  "calendar.region.gbWls": "Vương quốc Anh: Xứ Wales",
+  "calendar.region.gbSct": "Vương quốc Anh: Scotland",
+  "calendar.region.gbNir": "Vương quốc Anh: Bắc Ireland",
   "calendar.moved.on": "Nhiều quốc gia cử hành {feast} vào {date}.",
   "calendar.moved.today": "Nhiều quốc gia cử hành {feast} hôm nay.",
   "calendar.feast.epiphany": "lễ Chúa Hiển Linh",

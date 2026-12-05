@@ -493,6 +493,15 @@ export const tl: Dict = {
     "Ito ang Pangkalahatang Kalendaryong Romano. Maaaring ipagdiwang ng inyong bansa ang Epipanya, ang Pag-akyat sa Langit, ang Corpus Christi at iba pang dakilang kapistahan sa ibang araw, kadalasan sa pinakamalapit na Linggo, at hindi pa kasama ang mga sariling pagdiriwang nito: sundin ang kalendaryo ng inyong diyosesis.",
   "api.calendar.name.romanUs": "Kalendaryong Romano para sa Estados Unidos",
   "api.calendar.name.romanGeneral": "Pangkalahatang Kalendaryong Romano",
+  "api.calendar.name.romanCa": "Kalendaryong Romano para sa Canada",
+  "api.calendar.name.romanGbEng": "Kalendaryong Romano para sa England",
+  "api.calendar.name.romanGbWls": "Kalendaryong Romano para sa Wales",
+  "api.calendar.name.romanIe": "Kalendaryong Romano para sa Ireland",
+  "api.calendar.name.romanAu": "Kalendaryong Romano para sa Australia",
+  "api.calendar.name.romanPh": "Kalendaryong Romano para sa Pilipinas",
+  "api.calendar.phPropersNote": "Hindi pa kasama ang mga sariling pagdiriwang ng Pilipinas.",
+  "api.calendar.gbNationNote":
+    "Ito ang kalendaryo para sa England. May sariling kalendaryo ang Wales, Scotland at Northern Ireland: piliin ang sa inyo sa Bansa.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Ang Bisantino ay isang pamilya ng mga Simbahan. Piliin ang iyong Simbahang Katolikong Bisantino upang makita ang kalendaryo nito.",
@@ -505,6 +514,10 @@ export const tl: Dict = {
   "calendar.pascha": "Pasko ng Pagkabuhay {year}",
   "calendar.paschaSource": "Petsang pinagtibay ng",
   "calendar.officialCalendar": "Sariling kalendaryo ng Simbahang ito",
+  "calendar.region.gbEng": "United Kingdom: England",
+  "calendar.region.gbWls": "United Kingdom: Wales",
+  "calendar.region.gbSct": "United Kingdom: Scotland",
+  "calendar.region.gbNir": "United Kingdom: Northern Ireland",
   "calendar.moved.on": "Maraming bansa ang nagdiriwang ng {feast} sa {date}.",
   "calendar.moved.today": "Maraming bansa ang nagdiriwang ng {feast} ngayong araw.",
   "calendar.feast.epiphany": "Epipanya ng Panginoon",

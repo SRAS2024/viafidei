@@ -30,16 +30,19 @@ import {
   type ReadingSection,
 } from "@/lib/content-shared/daily-readings";
 import {
-  eveningMassIsDefault,
   ascensionNote,
+  calendarForParam,
   civilDate,
+  eveningMassIsDefault,
   eveningMass,
   massHref,
   massOptions,
+  NATIONAL_READINGS_NOTE,
   parseCivilDate,
   resolveLiturgicalDay,
   usccbReadingsUrl,
   type EveningMass,
+  type LiturgicalCalendarId,
   type LiturgicalCalendarOptions,
 } from "@/lib/content-shared/liturgical-calendar";
 import {
@@ -133,15 +136,18 @@ export function parseDateParam(raw: string | undefined): Date {
 
 /**
  * The calendar a page asks for: ?calendar=general is the General Roman Calendar (the
- * Latin Church outside the United States, said so on the page), and ?ascension=thursday
- * the United States provinces that keep the Ascension on Thursday. Nothing else (no
- * cookie) changes the calendar, so a cached answer is always the address's.
+ * Latin Church where Via Fidei has no national calendar, said so on the page),
+ * ?calendar=ca, gb-eng, gb-wls, ie, au or ph a national one (CALENDAR_PARAMS), and
+ * ?ascension=thursday the United States provinces that keep the Ascension on Thursday.
+ * Nothing else (no cookie) changes the calendar, so a cached answer is always the
+ * address's.
  */
 export function calendarFromParam(
   ascension: string | undefined,
   calendar?: string | undefined,
 ): LiturgicalCalendarOptions | undefined {
-  if (calendar === "general") return { calendar: "roman-general" };
+  const named = calendarForParam(calendar);
+  if (named && named !== "roman-us") return { calendar: named };
   return ascension === "thursday" ? { ascensionOnThursday: true } : undefined;
 }
 
@@ -282,9 +288,14 @@ function resolveVigil(
  * readings, and never another day's.
  */
 /** Whether the United States keeps the same day (the same Lectionary key) as the General Roman Calendar. */
-function sameDayInUs(date: Date, generalDay: { lectionaryKey: string }, isVigil: boolean): boolean {
-  const general = isVigil ? resolveLiturgicalDay(date, { calendar: "roman-general" }) : generalDay;
-  return resolveLiturgicalDay(date).lectionaryKey === general.lectionaryKey;
+function sameDayInUs(
+  date: Date,
+  shownDay: { lectionaryKey: string },
+  isVigil: boolean,
+  calendar: LiturgicalCalendarId,
+): boolean {
+  const shown = isVigil ? resolveLiturgicalDay(date, { calendar }) : shownDay;
+  return resolveLiturgicalDay(date).lectionaryKey === shown.lectionaryKey;
 }
 
 export function buildReadingsView(
@@ -300,9 +311,14 @@ export function buildReadingsView(
   const iso = isoDate(date);
   const today = resolveLiturgicalDay(date, opts.calendar);
   // Every address this view hands on keeps the calendar it was asked for.
-  const general = opts.calendar?.calendar === "roman-general";
+  const calendarId = opts.calendar?.calendar ?? "roman-us";
+  // Another calendar than the United States': its own day, without the US notes.
+  const general = calendarId !== "roman-us";
   const hrefFor = (option: Parameters<typeof massHref>[1]) =>
-    massHref(date.toISOString().slice(0, 10), general ? { ...option, general: true } : option);
+    massHref(
+      date.toISOString().slice(0, 10),
+      general ? { ...option, calendar: calendarId } : option,
+    );
   const evening = eveningMass(date, opts.calendar);
   const isVigil = opts.mass === "vigil" && evening !== null;
 
@@ -316,6 +332,9 @@ export function buildReadingsView(
   const dayResolved = requested ?? principal;
 
   const vigil = isVigil ? resolveVigil(evening, opts.variant) : null;
+  // A national celebration whose readings are its country's own: none, said so.
+  const nationalReadings =
+    (isVigil ? evening.next : today).sanctoral?.readings === "national" && !vigil?.resolved;
   const resolved = vigil ? vigil.resolved : dayResolved;
   const dayFraming = isVigil
     ? buildReadingFraming(new Date(`${evening.next.date}T00:00:00Z`), opts.calendar)
@@ -435,14 +454,16 @@ export function buildReadingsView(
       : holySaturday
         ? `${longDate(date)}, after nightfall`
         : longDate(date),
-    massNote: holySaturday
-      ? "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter."
-      : (ascensionNote(date, opts.calendar) ??
-        (isVigil
-          ? general
-            ? null
-            : sixthSundayNote(framing)
-          : massNoteFor(framing, date, general))),
+    massNote: nationalReadings
+      ? NATIONAL_READINGS_NOTE
+      : holySaturday
+        ? "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter."
+        : (ascensionNote(date, opts.calendar) ??
+          (isVigil
+            ? general
+              ? null
+              : sixthSundayNote(framing)
+            : massNoteFor(framing, date, general))),
     lectionaryNumber: resolved?.number ?? null,
     lectionaryLabel: resolved?.label ?? null,
     sections,
@@ -459,7 +480,8 @@ export function buildReadingsView(
       opts.row?.sourceUrl ??
       // USCCB's page is the United States' day: for the General Roman Calendar it is
       // named only when the two calendars keep the same day.
-      (general && !sameDayInUs(isVigil ? civilDate(evening.next.date) : date, today, isVigil)
+      (general &&
+      !sameDayInUs(isVigil ? civilDate(evening.next.date) : date, today, isVigil, calendarId)
         ? ""
         : isVigil
           ? usccbReadingsUrl(new Date(`${evening.next.date}T00:00:00Z`))
@@ -515,7 +537,9 @@ function sixthSundayNote(framing: ReadingFraming): string | null {
 function sameCitations(day: ResolvedReadings | null, evening: EveningMass): boolean {
   if (!day) return false;
   const { resolved } = resolveVigil(evening, null);
-  if (!resolved) return true;
+  // A national solemnity's evening Mass is its own, though its readings are its country's
+  // (not in Via Fidei): still offered, saying so.
+  if (!resolved) return evening.next.sanctoral?.readings !== "national";
   const list = (r: ResolvedReadings) => r.sections.map((s) => `${s.kind}:${s.citation}`).join("|");
   return list(day) === list(resolved);
 }

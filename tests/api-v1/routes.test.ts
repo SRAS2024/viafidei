@@ -492,8 +492,8 @@ describe("today and readings", () => {
   });
 
   it("says when the General Roman Calendar stands in for a country's own", async () => {
-    const body = await (await todayGet(req("/api/v1/today?date=2026-11-28&country=ph"))).json();
-    expect(body.calendar).toMatchObject({ id: "roman-general", country: "PH" });
+    const body = await (await todayGet(req("/api/v1/today?date=2026-11-28&country=ng"))).json();
+    expect(body.calendar).toMatchObject({ id: "roman-general", country: "NG" });
     expect(body.calendar.note).toContain("General Roman Calendar");
   });
 
@@ -533,15 +533,15 @@ describe("today and readings", () => {
   });
 
   it("takes the country from the phone's time zone when none is named", async () => {
-    const ph = await (await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila"))).json();
+    const ph = await (await todayGet(req("/api/v1/today?date=2026-11-28&tz=Africa/Lagos"))).json();
     expect(ph.calendar).toMatchObject({
       id: "roman-general",
-      country: "PH",
+      country: "NG",
       regionSource: "timeZone",
     });
     expect(ph.day.holyDayOfObligation).toBeNull();
     const chosen = await (
-      await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila&country=US"))
+      await todayGet(req("/api/v1/today?date=2026-11-28&tz=Africa/Lagos&country=US"))
     ).json();
     expect(chosen.calendar).toMatchObject({ id: "roman-us", regionSource: "chosen" });
   });
@@ -601,8 +601,30 @@ describe("today and readings", () => {
     expect(la.day.obligationLabel).toMatch(/except in the Diocese of Honolulu/);
   });
 
+  it("answers a country's own calendar where Via Fidei has it, with its source", async () => {
+    const ca = await (await todayGet(req("/api/v1/today?date=2027-01-01&country=CA"))).json();
+    expect(ca.calendar).toMatchObject({
+      id: "roman-ca",
+      name: "Roman Calendar for Canada",
+      note: null,
+      officialCalendar: { publisher: "Canadian Conference of Catholic Bishops" },
+    });
+    expect(ca.day.holyDayOfObligation).toBe(true);
+    // A time zone says only "GB": England's calendar, saying the other nations differ.
+    const gb = await (await todayGet(req("/api/v1/today?date=2027-04-23&tz=Europe/London"))).json();
+    expect(gb.calendar).toMatchObject({ id: "roman-gb-eng", country: "GB" });
+    expect(gb.calendar.note).toMatch(/Wales, Scotland and Northern Ireland/);
+    expect(gb.day.celebration).toBe("Saint George, Martyr, Patron of England");
+    const nir = await (await todayGet(req("/api/v1/today?date=2027-03-17&country=GB-NIR"))).json();
+    expect(nir.calendar).toMatchObject({ id: "roman-ie", country: "GB-NIR" });
+    expect(nir.day.holyDayOfObligation).toBe(true);
+    const sct = await (await todayGet(req("/api/v1/today?date=2027-03-17&country=gb-sct"))).json();
+    expect(sct.calendar).toMatchObject({ id: "roman-general", country: "GB-SCT" });
+    expect((await todayGet(req("/api/v1/today?date=2027-03-17&country=GB-XYZ"))).status).toBe(400);
+  });
+
   it("gives General Roman readings no US holy day and no USCCB link for another day", async () => {
-    const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=PH"));
+    const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=NG"));
     const body = await res.json();
     expect(body.readings.framing.isHolyDayOfObligation).toBeNull();
   });

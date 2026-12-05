@@ -644,6 +644,15 @@ const common: Dict = {
     "This is the General Roman Calendar. Your country may keep the Epiphany, the Ascension, Corpus Christi and other solemnities on another day, often the nearest Sunday, and its own proper celebrations are not yet included: follow your diocese's calendar.",
   "api.calendar.name.romanUs": "Roman Calendar for the United States",
   "api.calendar.name.romanGeneral": "General Roman Calendar",
+  "api.calendar.name.romanCa": "Roman Calendar for Canada",
+  "api.calendar.name.romanGbEng": "Roman Calendar for England",
+  "api.calendar.name.romanGbWls": "Roman Calendar for Wales",
+  "api.calendar.name.romanIe": "Roman Calendar for Ireland",
+  "api.calendar.name.romanAu": "Roman Calendar for Australia",
+  "api.calendar.name.romanPh": "Roman Calendar for the Philippines",
+  "api.calendar.phPropersNote": "The proper celebrations of the Philippines are not yet included.",
+  "api.calendar.gbNationNote":
+    "This is the calendar for England. Wales, Scotland and Northern Ireland keep their own: choose yours under Country.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
@@ -656,6 +665,10 @@ const common: Dict = {
   "calendar.pascha": "Pascha (Easter) {year}",
   "calendar.paschaSource": "Date confirmed by",
   "calendar.officialCalendar": "This Church's own calendar",
+  "calendar.region.gbEng": "United Kingdom: England",
+  "calendar.region.gbWls": "United Kingdom: Wales",
+  "calendar.region.gbSct": "United Kingdom: Scotland",
+  "calendar.region.gbNir": "United Kingdom: Northern Ireland",
   "calendar.moved.on": "Many countries keep {feast} on {date} instead.",
   "calendar.moved.today": "Many countries keep {feast} today instead.",
   "calendar.feast.epiphany": "the Epiphany of the Lord",

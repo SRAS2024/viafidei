@@ -495,6 +495,15 @@ export const de: Dict = {
     "Dies ist der Allgemeine Römische Kalender. In Ihrem Land können Erscheinung des Herrn, Christi Himmelfahrt, Fronleichnam und andere Hochfeste an einem anderen Tag gefeiert werden, oft am nächsten Sonntag, und die Eigenfeiern des Landes sind noch nicht enthalten: Maßgeblich ist der Kalender Ihres Bistums.",
   "api.calendar.name.romanUs": "Römischer Kalender für die Vereinigten Staaten",
   "api.calendar.name.romanGeneral": "Allgemeiner Römischer Kalender",
+  "api.calendar.name.romanCa": "Römischer Kalender für Kanada",
+  "api.calendar.name.romanGbEng": "Römischer Kalender für England",
+  "api.calendar.name.romanGbWls": "Römischer Kalender für Wales",
+  "api.calendar.name.romanIe": "Römischer Kalender für Irland",
+  "api.calendar.name.romanAu": "Römischer Kalender für Australien",
+  "api.calendar.name.romanPh": "Römischer Kalender für die Philippinen",
+  "api.calendar.phPropersNote": "Die Eigenfeiern der Philippinen sind noch nicht enthalten.",
+  "api.calendar.gbNationNote":
+    "Dies ist der Kalender für England. Wales, Schottland und Nordirland haben ihren eigenen: Wählen Sie Ihren unter Land.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantinisch bezeichnet eine Familie von Kirchen. Wählen Sie Ihre byzantinisch-katholische Kirche, um ihren Kalender zu sehen.",
@@ -507,6 +516,10 @@ export const de: Dict = {
   "calendar.pascha": "Ostern {year}",
   "calendar.paschaSource": "Datum bestätigt durch",
   "calendar.officialCalendar": "Der eigene Kalender dieser Kirche",
+  "calendar.region.gbEng": "Vereinigtes Königreich: England",
+  "calendar.region.gbWls": "Vereinigtes Königreich: Wales",
+  "calendar.region.gbSct": "Vereinigtes Königreich: Schottland",
+  "calendar.region.gbNir": "Vereinigtes Königreich: Nordirland",
   "calendar.moved.on": "Viele Länder feiern {feast} stattdessen am {date}.",
   "calendar.moved.today": "Viele Länder feiern {feast} stattdessen heute.",
   "calendar.feast.epiphany": "die Erscheinung des Herrn",

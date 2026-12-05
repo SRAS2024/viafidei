@@ -33,9 +33,11 @@ export async function loadReadingsView(
     const own = buildReadingsView(date, { calendar: opts.calendar });
     if (own.eveningHref && own.eveningByDefault) mass = "vigil";
   }
-  // Stored rows are the United States' readings: the General Roman Calendar never uses them.
+  // Stored rows are the United States' readings: no other calendar uses them.
   const rowDate =
-    opts.calendar?.calendar === "roman-general" ? null : storedRowDate(date, mass, opts.calendar);
+    (opts.calendar?.calendar ?? "roman-us") !== "roman-us"
+      ? null
+      : storedRowDate(date, mass, opts.calendar);
   const row = rowDate
     ? ((await prisma.dailyReading
         .findUnique({

@@ -456,6 +456,15 @@ export const zh: Dict = {
     "这是罗马通用年历。贵国可能将主显节、耶稣升天节、基督圣体圣血节及其他节日改在另一天庆祝，通常是最近的主日；本国的专有庆节尚未包括在内，请以本教区的年历为准。",
   "api.calendar.name.romanUs": "美国罗马礼年历",
   "api.calendar.name.romanGeneral": "罗马通用年历",
+  "api.calendar.name.romanCa": "加拿大罗马礼年历",
+  "api.calendar.name.romanGbEng": "英格兰罗马礼年历",
+  "api.calendar.name.romanGbWls": "威尔士罗马礼年历",
+  "api.calendar.name.romanIe": "爱尔兰罗马礼年历",
+  "api.calendar.name.romanAu": "澳大利亚罗马礼年历",
+  "api.calendar.name.romanPh": "菲律宾罗马礼年历",
+  "api.calendar.phPropersNote": "菲律宾的专有庆节尚未包括在内。",
+  "api.calendar.gbNationNote":
+    "这是英格兰的年历。威尔士、苏格兰和北爱尔兰各有自己的年历：请在“国家”中选择。",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch": "拜占庭是一个教会大家庭。请选择您的拜占庭天主教会以查看其年历。",
   "api.calendar.orthodoxEasterRegion":
@@ -467,6 +476,10 @@ export const zh: Dict = {
   "calendar.pascha": "{year}年复活节",
   "calendar.paschaSource": "日期确认来源",
   "calendar.officialCalendar": "该教会自己的年历",
+  "calendar.region.gbEng": "英国：英格兰",
+  "calendar.region.gbWls": "英国：威尔士",
+  "calendar.region.gbSct": "英国：苏格兰",
+  "calendar.region.gbNir": "英国：北爱尔兰",
   "calendar.moved.on": "许多国家改在{date}庆祝{feast}。",
   "calendar.moved.today": "许多国家在今天庆祝{feast}。",
   "calendar.feast.epiphany": "主显节",

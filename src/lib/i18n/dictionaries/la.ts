@@ -489,6 +489,16 @@ export const la: Dict = {
     "Hoc est Calendarium Romanum Generale. In natione tua Epiphania, Ascensio, sollemnitas Corporis et Sanguinis Christi aliaeque sollemnitates alio die, saepe proxima dominica, celebrari possunt, et celebrationes propriae nondum includuntur: calendarium dioecesis tuae sequere.",
   "api.calendar.name.romanUs": "Calendarium Romanum pro Civitatibus Foederatis Americae",
   "api.calendar.name.romanGeneral": "Calendarium Romanum Generale",
+  "api.calendar.name.romanCa": "Calendarium Romanum pro Canada",
+  "api.calendar.name.romanGbEng": "Calendarium Romanum pro Anglia",
+  "api.calendar.name.romanGbWls": "Calendarium Romanum pro Cambria",
+  "api.calendar.name.romanIe": "Calendarium Romanum pro Hibernia",
+  "api.calendar.name.romanAu": "Calendarium Romanum pro Australia",
+  "api.calendar.name.romanPh": "Calendarium Romanum pro Insulis Philippinis",
+  "api.calendar.phPropersNote":
+    "Celebrationes propriae Insularum Philippinarum nondum includuntur.",
+  "api.calendar.gbNationNote":
+    "Hoc est calendarium pro Anglia. Cambria, Scotia et Hibernia Septentrionalis propria habent: tuum sub Natione elige.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantina familia est Ecclesiarum. Elige Ecclesiam tuam catholicam Byzantinam ut eius calendarium videas.",
@@ -501,6 +511,10 @@ export const la: Dict = {
   "calendar.pascha": "Pascha {year}",
   "calendar.paschaSource": "Diem confirmat",
   "calendar.officialCalendar": "Calendarium proprium huius Ecclesiae",
+  "calendar.region.gbEng": "Regnum Unitum: Anglia",
+  "calendar.region.gbWls": "Regnum Unitum: Cambria",
+  "calendar.region.gbSct": "Regnum Unitum: Scotia",
+  "calendar.region.gbNir": "Regnum Unitum: Hibernia Septentrionalis",
   "calendar.moved.on": "Multae nationes {feast} alio die celebrant: {date}.",
   "calendar.moved.today": "Multae nationes {feast} hodie celebrant.",
   "calendar.feast.epiphany": "Epiphaniam Domini",

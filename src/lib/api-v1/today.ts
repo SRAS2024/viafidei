@@ -27,6 +27,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
 import { CHURCH_IDS } from "@/lib/content-shared/calendar/churches";
+import { CALENDAR_NAME_KEYS, calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import {
   paschaOf,
   resolveCalendarSpec,
@@ -58,7 +59,10 @@ export type Church = (typeof CHURCHES)[number];
 /** An ISO 3166-1 alpha-2 country the calendar knows; anything else is a 400, never the US. */
 export const countryParam = z
   .string()
-  .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
+  .regex(
+    /^[A-Za-z]{2}(-[A-Za-z]{3})?$/,
+    "An ISO 3166-1 alpha-2 country code (or GB-ENG, GB-WLS, GB-SCT, GB-NIR).",
+  )
   .transform((c) => c.toUpperCase())
   .refine((c) => isCountryCode(c), "Not a country the calendar knows.");
 
@@ -144,22 +148,14 @@ export function resolveCalendar(
       message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
-  if (spec.engine === "roman-us") {
-    return {
-      ...base,
-      available: true,
-      id: "roman-us",
-      name: t("api.calendar.name.romanUs"),
-      note: null,
-      message: null,
-    };
-  }
   return {
     ...base,
     available: true,
-    id: "roman-general",
-    name: t("api.calendar.name.romanGeneral"),
-    note: t("api.calendar.generalRomanNote"),
+    id: spec.engine,
+    name: t(CALENDAR_NAME_KEYS[spec.engine]),
+    note: calendarNoteKey(spec.engine, spec.country)
+      ? t(calendarNoteKey(spec.engine, spec.country)!)
+      : null,
     message: null,
   };
 }
@@ -226,10 +222,12 @@ export function presentDay(
     weekdayCycle: day.weekdayCycle,
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
-    // Holy days are each country's to set: only the United States' are verified.
-    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation && !honolulu : null,
+    // Holy days are each country's to set: the General Roman Calendar answers for no
+    // country, so it has none; the United States' and the national calendars' are verified.
+    holyDayOfObligation:
+      calendar !== "roman-general" ? day.isHolyDayOfObligation && !honolulu : null,
     obligationLabel:
-      calendar === "roman-us" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
+      calendar !== "roman-general" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
     // The engine's labels are English; they are marked so.
     lang: "en",
   };
@@ -243,6 +241,8 @@ export function presentReadings(
 ) {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
   const us = calendar === "roman-us";
+  // Holy days: the General Roman Calendar answers for no country (see presentDay).
+  const verified = calendar !== "roman-general";
   // The framing is the day the Mass belongs to (a vigil's is the next day's): in Hawaii
   // its January 1, August 15 or November 1 is not a holy day of obligation.
   const honolulu =
@@ -261,7 +261,7 @@ export function presentReadings(
       ? {
           ...view.framing,
           sourceUrl: sourceUrl ? view.framing.sourceUrl : null,
-          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation && !honolulu : null,
+          isHolyDayOfObligation: verified ? view.framing.isHolyDayOfObligation && !honolulu : null,
         }
       : view.framing,
     href: undefined,

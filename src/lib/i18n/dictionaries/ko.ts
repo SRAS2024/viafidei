@@ -469,6 +469,15 @@ export const ko: Dict = {
     "이것은 로마 보편 전례력입니다. 여러분의 나라에서는 주님 공현 대축일, 주님 승천 대축일, 그리스도의 성체 성혈 대축일과 다른 대축일을 다른 날, 흔히 가장 가까운 주일에 지낼 수 있으며, 그 나라의 고유 축일은 아직 포함되지 않았습니다. 소속 교구의 전례력을 따르십시오.",
   "api.calendar.name.romanUs": "미국 로마 전례력",
   "api.calendar.name.romanGeneral": "로마 보편 전례력",
+  "api.calendar.name.romanCa": "캐나다 로마 전례력",
+  "api.calendar.name.romanGbEng": "잉글랜드 로마 전례력",
+  "api.calendar.name.romanGbWls": "웨일스 로마 전례력",
+  "api.calendar.name.romanIe": "아일랜드 로마 전례력",
+  "api.calendar.name.romanAu": "오스트레일리아 로마 전례력",
+  "api.calendar.name.romanPh": "필리핀 로마 전례력",
+  "api.calendar.phPropersNote": "필리핀의 고유 축일은 아직 포함되지 않았습니다.",
+  "api.calendar.gbNationNote":
+    "이것은 잉글랜드의 전례력입니다. 웨일스, 스코틀랜드, 북아일랜드는 각자의 전례력이 있으니 국가에서 선택하십시오.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "비잔틴은 여러 교회로 이루어진 한 가족입니다. 달력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
@@ -481,6 +490,10 @@ export const ko: Dict = {
   "calendar.pascha": "{year}년 부활절",
   "calendar.paschaSource": "날짜 확인 출처",
   "calendar.officialCalendar": "이 교회의 고유 달력",
+  "calendar.region.gbEng": "영국: 잉글랜드",
+  "calendar.region.gbWls": "영국: 웨일스",
+  "calendar.region.gbSct": "영국: 스코틀랜드",
+  "calendar.region.gbNir": "영국: 북아일랜드",
   "calendar.moved.on": "많은 나라에서는 {feast}을 {date}에 지냅니다.",
   "calendar.moved.today": "많은 나라에서는 오늘 {feast}을 지냅니다.",
   "calendar.feast.epiphany": "주님 공현 대축일",

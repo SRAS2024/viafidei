@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
 import { WeekdayCycle } from "@/components/ui/WeekdayCycle";
-import { parseCivilDate } from "@/lib/content-shared/liturgical-calendar";
+import { CALENDAR_NAME_KEYS, calendarNoteKey } from "@/lib/content-shared/calendar/names";
+import { calendarForParam, parseCivilDate } from "@/lib/content-shared/liturgical-calendar";
 import { getTranslator } from "@/lib/i18n/server";
 
 import { loadReadingsView } from "./load-readings";
@@ -70,6 +71,9 @@ export default async function DailyReadingsPage({
     calendar: calendarFromParam(ascension, calendar),
   });
   const { framing } = view;
+  // The calendar the address names (?calendar=), said on the page when it is not the
+  // United States', the site's default.
+  const shownCalendar = calendarForParam(calendar);
   const catholicResources = view.attribution.find((a) => a.source === "catholic-resources");
 
   return (
@@ -110,8 +114,16 @@ export default async function DailyReadingsPage({
             </>
           ) : null}
         </p>
-        {calendar === "general" ? (
-          <p className="vf-fineprint">{t("api.calendar.generalRomanNote")}</p>
+        {shownCalendar && shownCalendar !== "roman-us" ? (
+          <p className="vf-fineprint">
+            {shownCalendar === "roman-general"
+              ? t("api.calendar.generalRomanNote")
+              : `${t(CALENDAR_NAME_KEYS[shownCalendar])}.${
+                  calendarNoteKey(shownCalendar, null)
+                    ? ` ${t(calendarNoteKey(shownCalendar, null)!)}`
+                    : ""
+                }`}
+          </p>
         ) : null}
         <div className="vf-detail-actions">
           <ShareButton title={`${view.title} — ${view.dateLine}`} />

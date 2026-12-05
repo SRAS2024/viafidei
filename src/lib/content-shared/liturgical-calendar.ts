@@ -174,6 +174,30 @@ export interface LiturgicalCalendarOptions {
   ascensionOnThursday?: boolean;
 }
 
+/**
+ * How an address names a calendar (?calendar=): none for the United States', the site's
+ * default; "general" for the General Roman Calendar; the country otherwise.
+ */
+export const CALENDAR_PARAMS: Readonly<Record<LiturgicalCalendarId, string | null>> = {
+  "roman-us": null,
+  "roman-general": "general",
+  "roman-ca": "ca",
+  "roman-gb-eng": "gb-eng",
+  "roman-gb-wls": "gb-wls",
+  "roman-ie": "ie",
+  "roman-au": "au",
+  "roman-ph": "ph",
+};
+
+/** The calendar an address's ?calendar= names, or null for none it knows. */
+export function calendarForParam(value: string | null | undefined): LiturgicalCalendarId | null {
+  if (!value) return null;
+  const found = (Object.keys(CALENDAR_PARAMS) as LiturgicalCalendarId[]).find(
+    (id) => CALENDAR_PARAMS[id] === value,
+  );
+  return found ?? null;
+}
+
 /** Default calendar for the whole site (the readings source is the USCCB). */
 export const DEFAULT_LITURGICAL_CALENDAR: LiturgicalCalendarId = "roman-us";
 
@@ -1531,7 +1555,6 @@ function placeSanctoral(ctx: YearContext): void {
 // Holy days of obligation
 // ─────────────────────────────────────────────────────────────────────────────
 
-
 /** US holy days whose obligation is abrogated when they fall on a Saturday or Monday. */
 const US_ABROGABLE_HOLY_DAYS = new Set(["mary-mother-of-god", "assumption", "all-saints"]);
 const US_FIXED_HOLY_DAYS = new Set(["immaculate-conception", "nativity", "ascension"]);
@@ -2024,12 +2047,13 @@ export function massHref(
     ascensionOnThursday?: boolean;
     variant?: string | null;
     day?: boolean;
-    /** The General Roman Calendar (?calendar=general) rather than the United States'. */
-    general?: boolean;
+    /** A calendar other than the United States' (?calendar=, see CALENDAR_PARAMS). */
+    calendar?: LiturgicalCalendarId;
   },
 ): string {
   const parts = [`date=${isoDate}`];
-  if (option.general) parts.push("calendar=general");
+  const calendar = option.calendar ? CALENDAR_PARAMS[option.calendar] : null;
+  if (calendar) parts.push(`calendar=${calendar}`);
   if (option.evening) parts.push("mass=vigil");
   else if (option.day) parts.push("mass=day");
   if (option.ascensionOnThursday) parts.push("ascension=thursday");

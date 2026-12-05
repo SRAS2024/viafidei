@@ -493,6 +493,15 @@ export const pt: Dict = {
     "Este é o Calendário Romano Geral. O seu país pode celebrar a Epifania, a Ascensão, o Corpus Christi e outras solenidades em outro dia, muitas vezes no domingo mais próximo, e as suas celebrações próprias ainda não estão incluídas: siga o calendário da sua diocese.",
   "api.calendar.name.romanUs": "Calendário romano para os Estados Unidos",
   "api.calendar.name.romanGeneral": "Calendário Romano Geral",
+  "api.calendar.name.romanCa": "Calendário romano para o Canadá",
+  "api.calendar.name.romanGbEng": "Calendário romano para a Inglaterra",
+  "api.calendar.name.romanGbWls": "Calendário romano para o País de Gales",
+  "api.calendar.name.romanIe": "Calendário romano para a Irlanda",
+  "api.calendar.name.romanAu": "Calendário romano para a Austrália",
+  "api.calendar.name.romanPh": "Calendário romano para as Filipinas",
+  "api.calendar.phPropersNote": "As celebrações próprias das Filipinas ainda não estão incluídas.",
+  "api.calendar.gbNationNote":
+    "Este é o calendário da Inglaterra. O País de Gales, a Escócia e a Irlanda do Norte têm o seu: escolha o seu em País.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Bizantino designa uma família de Igrejas. Escolha a sua Igreja católica bizantina para ver o seu calendário.",
@@ -505,6 +514,10 @@ export const pt: Dict = {
   "calendar.pascha": "Páscoa {year}",
   "calendar.paschaSource": "Data confirmada por",
   "calendar.officialCalendar": "O calendário próprio desta Igreja",
+  "calendar.region.gbEng": "Reino Unido: Inglaterra",
+  "calendar.region.gbWls": "Reino Unido: País de Gales",
+  "calendar.region.gbSct": "Reino Unido: Escócia",
+  "calendar.region.gbNir": "Reino Unido: Irlanda do Norte",
   "calendar.moved.on": "Muitos países celebram {feast} em {date}.",
   "calendar.moved.today": "Muitos países celebram hoje {feast}.",
   "calendar.feast.epiphany": "a Epifania do Senhor",

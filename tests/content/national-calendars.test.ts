@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { buildReadingsView, calendarFromParam } from "@/app/liturgy/readings/readings-view";
 import { resolveDayReadings } from "@/lib/content-shared/lectionary";
 import {
   eveningMass,
+  NATIONAL_READINGS_NOTE,
   resolveLiturgicalDay,
   type LiturgicalCalendarId,
 } from "@/lib/content-shared/liturgical-calendar";
@@ -183,5 +185,37 @@ describe("the Philippines (CBCP complementary norms)", () => {
     expect(day(PH, "2027-12-08").isHolyDayOfObligation).toBe(true);
     expect(day(PH, "2026-12-25").isHolyDayOfObligation).toBe(true);
     expect(day(PH, "2026-08-15").isHolyDayOfObligation).toBe(false);
+  });
+});
+
+describe("readings in a national calendar", () => {
+  it("shows no other day's readings for a national celebration, and says why", () => {
+    const view = buildReadingsView(D("2027-04-23"), {
+      calendar: calendarFromParam(undefined, "gb-eng"),
+    });
+    expect(view.title).toMatch(/Saint George/);
+    expect(view.sections).toEqual([]);
+    expect(view.massNote).toBe(NATIONAL_READINGS_NOTE);
+    // Stored US readings and USCCB's page belong to another day.
+    expect(view.sourceUrl).toBe("");
+  });
+
+  it("keeps the calendar in every address it hands on", () => {
+    const view = buildReadingsView(D("2027-03-16"), {
+      calendar: calendarFromParam(undefined, "ie"),
+    });
+    expect(view.eveningHref).toContain("calendar=ie");
+    expect(view.masses.every((m) => m.href.includes("calendar=ie"))).toBe(true);
+    // A memorial keeps the weekday's readings.
+    const kevin = buildReadingsView(D("2027-06-03"), {
+      calendar: calendarFromParam(undefined, "ie"),
+    });
+    expect(kevin.title).toMatch(/Kevin/);
+    expect(kevin.sections.length).toBeGreaterThan(0);
+  });
+
+  it("knows no calendar it does not compute", () => {
+    expect(calendarFromParam(undefined, "xx")).toBeUndefined();
+    expect(calendarFromParam(undefined, "us")).toBeUndefined();
   });
 });

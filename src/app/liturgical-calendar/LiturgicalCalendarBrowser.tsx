@@ -14,6 +14,7 @@ import {
   liturgicalColorLabel,
   liturgicalObligationLabel,
   liturgicalRankLabel,
+  CALENDAR_PARAMS,
   movedSolemnity,
   parseCivilDate,
   resolveLiturgicalDay,
@@ -22,11 +23,13 @@ import { isChurchChoice, normalizeChurch } from "@/lib/content-shared/calendar/c
 import {
   countryFromTimeZone,
   deviceTimeZone,
+  GB_NATIONS,
   isHawaiiTimeZone,
   isCountryCode,
   KNOWN_COUNTRIES,
   regionFor,
 } from "@/lib/content-shared/calendar/region";
+import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 
@@ -105,16 +108,38 @@ function persistCountryCookie(country: string | null) {
 }
 
 /** Country names in the page's language, A to Z. */
-function countryOptions(locale: string): { value: string; label: string }[] {
+/** A country's name in the page's language ("United Kingdom" for a time zone's "GB"). */
+function regionName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale, "en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * Country names in the page's language, A to Z. The United Kingdom is listed as its four
+ * nations, which keep different calendars (GB_NATIONS; names from `nations`).
+ */
+function countryOptions(
+  locale: string,
+  nations: Record<(typeof GB_NATIONS)[number], string>,
+): { value: string; label: string }[] {
   let names: Intl.DisplayNames | null = null;
   try {
     names = new Intl.DisplayNames([locale, "en"], { type: "region" });
   } catch {
     names = null;
   }
-  return KNOWN_COUNTRIES.map((value) => ({ value, label: names?.of(value) ?? value })).sort(
-    (a, b) => a.label.localeCompare(b.label, locale),
-  );
+  const nationCodes: readonly string[] = GB_NATIONS;
+  return KNOWN_COUNTRIES.filter((value) => value !== "GB")
+    .map((value) => ({
+      value,
+      label: nationCodes.includes(value)
+        ? nations[value as (typeof GB_NATIONS)[number]]
+        : (names?.of(value) ?? value),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
 }
 
 export interface CalendarStrings {
@@ -135,6 +160,12 @@ export interface CalendarStrings {
   pascha: string;
   paschaSource: string;
   officialCalendar: string;
+  /** Each computed Latin calendar's name ("Roman Calendar for Canada"). */
+  calendarNames: Record<string, string>;
+  /** The note a calendar's answer carries (see calendarNoteKey), by its dictionary key. */
+  calendarNotes: Record<string, string>;
+  /** The United Kingdom's nations in the Country menu. */
+  nations: Record<(typeof GB_NATIONS)[number], string>;
   /** "Many countries keep {feast} on {date} instead." */
   movedOn: string;
   /** "Many countries keep {feast} today instead." */
@@ -161,6 +192,28 @@ const ENGLISH: CalendarStrings = {
   pascha: "Pascha (Easter) {year}",
   paschaSource: "Date confirmed by",
   officialCalendar: "This Church's own calendar",
+  calendarNames: {
+    "roman-us": "Roman Calendar for the United States",
+    "roman-general": "General Roman Calendar",
+    "roman-ca": "Roman Calendar for Canada",
+    "roman-gb-eng": "Roman Calendar for England",
+    "roman-gb-wls": "Roman Calendar for Wales",
+    "roman-ie": "Roman Calendar for Ireland",
+    "roman-au": "Roman Calendar for Australia",
+    "roman-ph": "Roman Calendar for the Philippines",
+  },
+  calendarNotes: {
+    "api.calendar.phPropersNote":
+      "The proper celebrations of the Philippines are not yet included.",
+    "api.calendar.gbNationNote":
+      "This is the calendar for England. Wales, Scotland and Northern Ireland keep their own: choose yours under Country.",
+  },
+  nations: {
+    "GB-ENG": "United Kingdom: England",
+    "GB-WLS": "United Kingdom: Wales",
+    "GB-SCT": "United Kingdom: Scotland",
+    "GB-NIR": "United Kingdom: Northern Ireland",
+  },
   movedOn: "Many countries keep {feast} on {date} instead.",
   movedToday: "Many countries keep {feast} today instead.",
   feastEpiphany: "the Epiphany of the Lord",
@@ -250,7 +303,10 @@ export function LiturgicalCalendarBrowser({
   }, []);
   // Read on the device, after mounting (the panel waits for the device's date anyway).
   const zoneCountry = useMemo(() => countryFromTimeZone(deviceTimeZone()), []);
-  const countries = useMemo(() => countryOptions(locale), [locale]);
+  const countries = useMemo(
+    () => countryOptions(locale, strings.nations),
+    [locale, strings.nations],
+  );
 
   const iso = picked ?? today;
   if (!iso) return <CalendarPanelSkeleton loadingLabel={loadingLabel} />;
@@ -264,11 +320,21 @@ export function LiturgicalCalendarBrowser({
   // never the United States'.
   const unknownRegion = region.source === "unknown";
   const latin = resolveCalendarSpec("roman", region.country, { unknownRegion });
-  const general = latin.engine === "roman-general";
-  const day = resolveLiturgicalDay(date, general ? { calendar: "roman-general" } : undefined);
+  // The Latin calendar that answers: the United States', a national one, or the General.
+  const engine = latin.engine ?? "roman-general";
+  const general = engine === "roman-general";
+  const national = engine !== "roman-us" && !general;
+  const calendarOpts = engine === "roman-us" ? undefined : { calendar: engine };
+  const day = resolveLiturgicalDay(date, calendarOpts);
+  // A national calendar is named with its source; England's, reached from the time zone
+  // alone, says that Wales, Scotland and Northern Ireland keep their own.
+  const noteKey = calendarNoteKey(engine, latin.country);
+  const calendarLine = national
+    ? `${strings.calendarNames[engine] ?? engine}.${noteKey && strings.calendarNotes[noteKey] ? ` ${strings.calendarNotes[noteKey]}` : ""}`
+    : null;
   const dateLine = longDate(date);
   const zoneName = zoneCountry
-    ? (countries.find((c) => c.value === zoneCountry)?.label ?? zoneCountry)
+    ? (countries.find((c) => c.value === zoneCountry)?.label ?? regionName(zoneCountry, locale))
     : null;
   const churchLabel =
     churches.flatMap((g) => g.options).find((o) => o.value === church)?.label ?? church;
@@ -279,7 +345,7 @@ export function LiturgicalCalendarBrowser({
   const obligation = general
     ? null
     : liturgicalObligationLabel(day, { hawaii: isHawaiiTimeZone(deviceTimeZone()) });
-  const ascension = general ? null : ascensionNote(date);
+  const ascension = ascensionNote(date, calendarOpts);
   // The General Roman Calendar's weekday Epiphany, Ascension or Corpus Christi, which many
   // countries keep on a Sunday: said on both days.
   const moved = general ? movedSentence(date, locale, strings) : null;
@@ -291,7 +357,7 @@ export function LiturgicalCalendarBrowser({
   // is announced like any other change (a region mounted with its words is not).
   const summary = other
     ? `${dateLine}: ${churchLabel}. ${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`
-    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general ? ` ${strings.generalRomanNote}` : ""}`;
+    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general ? ` ${strings.generalRomanNote}` : ""}${calendarLine ? ` ${calendarLine}` : ""}`;
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -449,12 +515,26 @@ export function LiturgicalCalendarBrowser({
             {general ? (
               <p className="vf-fineprint vf-calendar-note">{strings.generalRomanNote}</p>
             ) : null}
+            {calendarLine ? (
+              <p className="vf-fineprint vf-calendar-note">
+                {calendarLine}
+                {latin.officialCalendar ? (
+                  <>
+                    {" "}
+                    <a href={latin.officialCalendar.url} className="vf-link" lang="en">
+                      {latin.officialCalendar.title}
+                    </a>{" "}
+                    <span lang="en">({latin.officialCalendar.publisher})</span>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
 
             {/* The day's Mass readings, computed on the server from the Lectionary tables as
             its readings page computes them, with the official source on that page. */}
             <CalendarReadings
-              key={general ? "general" : "us"}
-              general={general}
+              key={engine}
+              calendarParam={CALENDAR_PARAMS[engine]}
               date={iso}
               dateLine={dateLine}
               preferEvening={prefersEveningMass(iso, visit)}

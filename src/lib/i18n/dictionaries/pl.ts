@@ -500,6 +500,15 @@ export const pl: Dict = {
     "To jest ogólny kalendarz rzymski. W Twoim kraju Objawienie Pańskie, Wniebowstąpienie Pańskie, Boże Ciało i inne uroczystości mogą być obchodzone innego dnia, często w najbliższą niedzielę, a obchody własne kraju nie są jeszcze uwzględnione: kieruj się kalendarzem swojej diecezji.",
   "api.calendar.name.romanUs": "Kalendarz rzymski dla Stanów Zjednoczonych",
   "api.calendar.name.romanGeneral": "Ogólny kalendarz rzymski",
+  "api.calendar.name.romanCa": "Kalendarz rzymski dla Kanady",
+  "api.calendar.name.romanGbEng": "Kalendarz rzymski dla Anglii",
+  "api.calendar.name.romanGbWls": "Kalendarz rzymski dla Walii",
+  "api.calendar.name.romanIe": "Kalendarz rzymski dla Irlandii",
+  "api.calendar.name.romanAu": "Kalendarz rzymski dla Australii",
+  "api.calendar.name.romanPh": "Kalendarz rzymski dla Filipin",
+  "api.calendar.phPropersNote": "Obchody własne Filipin nie są jeszcze uwzględnione.",
+  "api.calendar.gbNationNote":
+    "To jest kalendarz dla Anglii. Walia, Szkocja i Irlandia Północna mają własne: wybierz swój w polu Kraj.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Bizantyjski to rodzina Kościołów. Wybierz swój Kościół katolicki obrządku bizantyjskiego, aby zobaczyć jego kalendarz.",
@@ -512,6 +521,10 @@ export const pl: Dict = {
   "calendar.pascha": "Wielkanoc (Pascha) {year}",
   "calendar.paschaSource": "Datę potwierdza",
   "calendar.officialCalendar": "Własny kalendarz tego Kościoła",
+  "calendar.region.gbEng": "Wielka Brytania: Anglia",
+  "calendar.region.gbWls": "Wielka Brytania: Walia",
+  "calendar.region.gbSct": "Wielka Brytania: Szkocja",
+  "calendar.region.gbNir": "Wielka Brytania: Irlandia Północna",
   "calendar.moved.on": "Wiele krajów obchodzi {feast} w innym dniu: {date}.",
   "calendar.moved.today": "Wiele krajów obchodzi {feast} dzisiaj.",
   "calendar.feast.epiphany": "Objawienie Pańskie",
