@@ -52,6 +52,13 @@ export default defineConfig({
       HOSTNAME: "127.0.0.1",
       SESSION_SECRET:
         process.env.SESSION_SECRET ?? "e2e-only-session-secret-must-be-32-chars-minimum",
+      // A production server refuses to read its configuration without the admin sign-in
+      // (src/lib/env.ts), and everything that reads it then fails: in CI, which has no
+      // .env, every sign-up's verification email threw, the page said "could not be sent"
+      // (?sent=0), and each sign-up test waited out its 30 s (the job ran past 40 min).
+      // Stand-ins for this server only: not real credentials, and never set on Railway.
+      ADMIN_USERNAME: process.env.ADMIN_USERNAME ?? "e2e-admin-stand-in",
+      ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "e2e-only-admin-password-not-real",
       // Stand-in keys so /give mounts its (stubbed) Stripe.js: e2e/give.spec.ts replaces
       // https://js.stripe.com/v3/ and answers /api/give/* itself, so neither key ever
       // reaches Stripe. Not real keys, and never set on Railway.
