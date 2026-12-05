@@ -2453,7 +2453,17 @@
   ],
   "ordinary-10-sunday": [
     {
-      "cycle": null,
+      "cycle": "A",
+      "masses": [
+        {
+          "number": "88",
+          "variant": null
+        }
+      ],
+      "source": "labels"
+    },
+    {
+      "cycle": "B",
       "masses": [
         {
           "number": "89",
@@ -2461,6 +2471,16 @@
         }
       ],
       "source": "dates"
+    },
+    {
+      "cycle": "C",
+      "masses": [
+        {
+          "number": "90",
+          "variant": null
+        }
+      ],
+      "source": "labels"
     }
   ],
   "ordinary-10-thursday": [
@@ -2555,6 +2575,16 @@
         }
       ],
       "source": "dates"
+    },
+    {
+      "cycle": "C",
+      "masses": [
+        {
+          "number": "93",
+          "variant": null
+        }
+      ],
+      "source": "labels"
     }
   ],
   "ordinary-11-thursday": [
@@ -2753,6 +2783,16 @@
         }
       ],
       "source": "dates"
+    },
+    {
+      "cycle": "C",
+      "masses": [
+        {
+          "number": "99",
+          "variant": null
+        }
+      ],
+      "source": "labels"
     }
   ],
   "ordinary-13-thursday": [
@@ -4927,6 +4967,16 @@
         }
       ],
       "source": "dates"
+    },
+    {
+      "cycle": "C",
+      "masses": [
+        {
+          "number": "156",
+          "variant": null
+        }
+      ],
+      "source": "labels"
     }
   ],
   "ordinary-32-thursday": [
@@ -5501,6 +5551,16 @@
       "source": "dates"
     },
     {
+      "cycle": "B",
+      "masses": [
+        {
+          "number": "80",
+          "variant": null
+        }
+      ],
+      "source": "labels"
+    },
+    {
       "cycle": "C",
       "masses": [
         {
@@ -5585,7 +5645,27 @@
   ],
   "ordinary-8-sunday": [
     {
-      "cycle": null,
+      "cycle": "A",
+      "masses": [
+        {
+          "number": "82",
+          "variant": null
+        }
+      ],
+      "source": "labels"
+    },
+    {
+      "cycle": "B",
+      "masses": [
+        {
+          "number": "83",
+          "variant": null
+        }
+      ],
+      "source": "labels"
+    },
+    {
+      "cycle": "C",
       "masses": [
         {
           "number": "84",
