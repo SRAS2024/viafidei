@@ -99,6 +99,23 @@ describe("/api/pray-along", () => {
     expect(builders.scriptForPrayer).toHaveBeenCalledWith("hail-mary", "la", "es");
   });
 
+  it("names each clip's part of the prayer, so a change of language goes on at the same part", async () => {
+    store.buildManifest.mockResolvedValueOnce({
+      lang: "en",
+      voice: "female",
+      total: 2,
+      ready: 2,
+      missing: 0,
+      items: [
+        { type: "clip", key: "c".repeat(40), ready: true, version: "a", part: 0 },
+        { type: "pause", ms: 1100 },
+        { type: "clip", key: "d".repeat(40), ready: true, version: "b", part: 1 },
+      ],
+    });
+    const body = await (await ask("kind=prayer&slug=hail-mary")).json();
+    expect(body.items.map((i: { part?: number }) => i.part)).toEqual([0, undefined, 1]);
+  });
+
   it("names a made clip's version in its URL, so only a clip made again gets a new one", async () => {
     /** Two clips, each with its version, or null while it is not made. */
     const playlist = (c: string | null, d: string | null) => ({

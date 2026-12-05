@@ -6,6 +6,7 @@ import { usePrayerLanguage } from "@/components/ui/PrayerLanguageChips";
 import { formatRate, type Rate } from "@/lib/pray-along/rate";
 
 import {
+  followPrayAlongLanguage,
   getPlayerState,
   pausePrayAlong,
   registerPrayAlongButton,
@@ -37,6 +38,11 @@ export interface PrayAlongLabels {
   /** A line of the prayer can never be said, so nothing of it is played. */
   missing: string;
   error: string;
+  /**
+   * Said after "error" or "unavailable" when the prayer's place is kept: the megaphone,
+   * now named "Resume…", goes on from where it stopped.
+   */
+  retry: string;
   /** The speed button's name, also said when it changes: "Speed {rate}". */
   speed: string;
   /** The reader's locale, for the speed's decimal mark ("1,25x" in French). */
@@ -58,9 +64,18 @@ const ENGLISH: PrayAlongLabels = {
   unavailable: "The audio for this prayer is not ready yet. Please try again in a little while.",
   missing: "This prayer cannot be prayed aloud, because part of its audio could not be made.",
   error: "The audio could not be played.",
+  retry: "Press Resume to go on from where it stopped.",
   speed: "Speed {rate}",
   locale: "en",
 };
+
+/**
+ * How long "Preparing…" waits before it is shown on screen: a playlist that comes at once
+ * shows nothing, so the row does not flicker. It is said at once all the same.
+ */
+export const NOTE_DELAY_MS = 900;
+/** How long "Finished." and "Stopped." stay on screen. */
+export const NOTE_LINGER_MS = 4_000;
 
 const LabelsContext = createContext<PrayAlongLabels>(ENGLISH);
 
@@ -120,16 +135,23 @@ const ACTIVE = new Set(["loading", "playing", "paused", "waiting"]);
 /**
  * The pray-along button: a small megaphone that prays `target` aloud (the Sign of the
  * Cross, the prayer, the Sign of the Cross) in the reader's language, or in Latin or
- * Greek when they chose it on the chips.
+ * Greek when they chose it on the chips. Changing the chips while it prays goes on in
+ * the language chosen, at the part it was saying (player.ts).
  *
  * For VoiceOver: a real button whose name says what it will do ("Pray along: Hail
  * Mary", then "Pause praying along: Hail Mary", "Resume…"); while a prayer is under
  * way, a Stop button beside it and, right of Stop, the speed ("Speed 1x", then 1.25x,
  * 1.5x and 1x again, remembered in this browser and in a member's account); every
- * change said in a status region ("Paused.", "Speed 1.25x", "Finished."). It never
- * takes `disabled`, which would drop focus to the top of the page; when Stop and the
- * speed disappear, focus returns to the megaphone. Keyboard: all are ordinary buttons.
- * Nothing plays until it is pressed.
+ * change said in a status region ("Paused.", "Speed 1.25x", "Finished."). A prayer that
+ * stopped on a failure says why and that the megaphone, named "Resume…", goes on from
+ * where it stopped. It never takes `disabled`, which would drop focus to the top of the
+ * page; when Stop and the speed disappear, focus returns to the megaphone. Keyboard:
+ * all are ordinary buttons. Nothing plays until it is pressed.
+ *
+ * For sighted readers the same words are shown beside the buttons (hidden from screen
+ * readers, which hear them in the status region): "Preparing the audio…" once a
+ * playlist takes a moment, "Paused.", the reason a prayer stopped, and "Finished." for a
+ * few seconds; while it prays, the level meter and the pause glyph show it.
  */
 export function PrayAlongButton({
   target,
@@ -145,19 +167,55 @@ export function PrayAlongButton({
   const { language } = usePrayerLanguage();
   const [player, setPlayer] = useState<PlayerState>(() => getPlayerState());
   const [rate, setRate] = useState<Rate>(() => getRate());
-  // What the speed button last said, and in which state, so the next change of state
-  // ("Finished.") is said in its place.
-  const [rateNote, setRateNote] = useState<{ text: string; status: PlayerStatus } | null>(null);
+  // What the speed button last said: it holds the status region until the next change
+  // of state, which is then said in its place (and never the old speed again).
+  const [rateNote, setRateNote] = useState<string | null>(null);
+  // The state whose words are shown on screen beside the buttons, or null: set by the
+  // effect below, which decides when each state's words appear and go.
+  const [note, setNote] = useState<PlayerStatus | null>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   const stopRef = useRef<HTMLButtonElement>(null);
   const id = targetIdOf(target);
   const mine = player.targetId === id;
   const status = mine ? player.status : "idle";
   const active = ACTIVE.has(status);
+  // A prayer that stopped on a failure, whose place is kept: the megaphone goes on there.
+  const resumable = mine && player.resumable === true;
 
   useEffect(() => subscribePlayer(setPlayer), []);
   useEffect(() => subscribeRate(setRate), []);
   useEffect(() => registerPrayAlongButton(id), [id]);
+
+  // The prayer language changed on the page (not the first value, which is the page's
+  // own as it opens): a prayer of this button under way goes on in it.
+  const languageSeen = useRef(false);
+  useEffect(() => {
+    if (!languageSeen.current) {
+      languageSeen.current = true;
+      return;
+    }
+    followPrayAlongLanguage(id, language);
+  }, [id, language]);
+
+  // A change of state takes the status region back from the speed.
+  useEffect(() => setRateNote(null), [status]);
+
+  // On screen: "Preparing…" only once it takes a moment, "Finished." and "Stopped." for
+  // a few seconds, a failure until the next press, nothing while it prays.
+  useEffect(() => {
+    setNote(null);
+    if (status === "idle" || status === "playing") return;
+    if (status === "loading" || status === "waiting") {
+      const show = window.setTimeout(() => setNote(status), NOTE_DELAY_MS);
+      return () => window.clearTimeout(show);
+    }
+    setNote(status);
+    if (status === "finished" || status === "stopped") {
+      const hide = window.setTimeout(() => setNote(null), NOTE_LINGER_MS);
+      return () => window.clearTimeout(hide);
+    }
+    return undefined;
+  }, [status]);
 
   // Stop vanishes when the prayer ends: focus that was on it comes back to the megaphone.
   const wasActive = useRef(active);
@@ -176,23 +234,28 @@ export function PrayAlongButton({
 
   let label = named(labels.play);
   if (status === "playing" || status === "waiting") label = named(labels.pause);
-  else if (status === "paused") label = named(labels.resume);
+  else if (status === "paused" || resumable) label = named(labels.resume);
   else if (status === "loading") label = named(labels.preparing);
 
-  const message = !mine
-    ? ""
-    : ({
-        idle: "",
-        loading: labels.loading,
-        playing: labels.playing,
-        paused: labels.paused,
-        waiting: labels.waiting,
-        finished: labels.finished,
-        stopped: labels.stopped,
-        unavailable: labels.unavailable,
-        missing: labels.missing,
-        error: labels.error,
-      }[status] ?? "");
+  const said = (value: PlayerStatus): string => {
+    const words = {
+      idle: "",
+      loading: labels.loading,
+      playing: labels.playing,
+      paused: labels.paused,
+      waiting: labels.waiting,
+      finished: labels.finished,
+      stopped: labels.stopped,
+      unavailable: labels.unavailable,
+      missing: labels.missing,
+      error: labels.error,
+    }[value];
+    return resumable && (value === "error" || value === "unavailable")
+      ? `${words} ${labels.retry}`
+      : words;
+  };
+  const message = mine ? said(status) : "";
+  const shown = mine && note !== null && note === status ? said(note) : "";
 
   function onMain() {
     if (status === "playing" || status === "waiting") pausePrayAlong();
@@ -202,7 +265,7 @@ export function PrayAlongButton({
   }
 
   function onRate() {
-    setRateNote({ text: speedOf(cycleRate()), status });
+    setRateNote(speedOf(cycleRate()));
   }
 
   function onStop() {
@@ -212,48 +275,58 @@ export function PrayAlongButton({
   }
 
   return (
-    <span className={`vf-pray-along ${className}`.trim()} data-status={status}>
-      <button
-        ref={mainRef}
-        type="button"
-        onClick={onMain}
-        aria-label={label}
-        className="vf-btn vf-btn-sm vf-btn-ghost vf-pray-along-button"
-      >
-        {status === "playing" || status === "waiting" ? <PauseGlyph /> : <MegaphoneGlyph />}
-      </button>
-      {status === "playing" ? (
-        // A small level meter for sighted readers; still for those who asked for less motion.
-        <span className="vf-pray-along-level" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      ) : null}
-      {active ? (
+    <>
+      <span className={`vf-pray-along ${className}`.trim()} data-status={status}>
         <button
-          ref={stopRef}
+          ref={mainRef}
           type="button"
-          onClick={onStop}
-          aria-label={named(labels.stop)}
+          onClick={onMain}
+          aria-label={label}
           className="vf-btn vf-btn-sm vf-btn-ghost vf-pray-along-button"
         >
-          <StopGlyph />
+          {status === "playing" || status === "waiting" ? <PauseGlyph /> : <MegaphoneGlyph />}
         </button>
-      ) : null}
-      {active ? (
-        <button
-          type="button"
-          onClick={onRate}
-          aria-label={speedOf(rate)}
-          className="vf-btn vf-btn-sm vf-btn-ghost vf-pray-along-rate"
-        >
-          {formatRate(rate, labels.locale)}
-        </button>
-      ) : null}
-      <span role="status" className="sr-only">
-        {rateNote && rateNote.status === status ? rateNote.text : message}
+        {status === "playing" ? (
+          // A small level meter for sighted readers; still for those who asked for less motion.
+          <span className="vf-pray-along-level" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : null}
+        {active ? (
+          <button
+            ref={stopRef}
+            type="button"
+            onClick={onStop}
+            aria-label={named(labels.stop)}
+            className="vf-btn vf-btn-sm vf-btn-ghost vf-pray-along-button"
+          >
+            <StopGlyph />
+          </button>
+        ) : null}
+        {active ? (
+          <button
+            type="button"
+            onClick={onRate}
+            aria-label={speedOf(rate)}
+            className="vf-btn vf-btn-sm vf-btn-ghost vf-pray-along-rate"
+          >
+            {formatRate(rate, labels.locale)}
+          </button>
+        ) : null}
+        <span role="status" className="sr-only">
+          {rateNote ?? message}
+        </span>
       </span>
-    </span>
+      {shown ? (
+        // The status region's words, for the eye (a screen reader hears them there): a
+        // line of their own under the row of buttons the megaphone stands in, so the
+        // buttons beside it (Share, Favorite) stay where they are.
+        <span className="vf-pray-along-note" aria-hidden="true">
+          {shown}
+        </span>
+      ) : null}
+    </>
   );
 }

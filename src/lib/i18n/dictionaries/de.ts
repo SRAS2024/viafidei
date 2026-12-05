@@ -477,6 +477,7 @@ export const de: Dict = {
   "prayAlong.status.missing":
     "Dieses Gebet kann nicht laut gebetet werden, weil ein Teil des Audios nicht vorbereitet werden konnte.",
   "prayAlong.status.error": "Das Audio konnte nicht abgespielt werden.",
+  "prayAlong.status.retry": "Mit „Gebet fortsetzen“ geht es dort weiter, wo es aufgehört hat.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "Die Stimme, die mit Ihnen betet.",
   "profile.settings.audio.voice": "Stimme",

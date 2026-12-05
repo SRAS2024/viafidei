@@ -135,6 +135,31 @@ it failed, when a listener asks for it (above); reset it by hand only to retry i
 Once made again, a clip's
 new audio reaches every listener from their next press, since each playlist names its version.
 
+## How the player behaves (`src/components/pray-along/player.ts`)
+
+- **One prayer at a time.** Every button shares one player, so starting a prayer stops
+  the one praying on the page; a prayer started in another tab of the site pauses this
+  tab's (a `BroadcastChannel`), whose button then offers to resume where it was.
+- **The audio follows the page's language.** Changing the Latin / Greek chips while a
+  prayer is under way asks for the playlist in that language and goes on in it at the
+  start of the part it was saying: each clip names its part of the prayer (`script.ts`
+  marks one at each saying of a prayer the page prays, each Rosary announcement and
+  bead, each quoted line of a guide), and the parts are the same, in the same order, in
+  every language. Where two languages' parts do not line up, it starts from the
+  beginning. A prayer with no words of its own in the language chosen (no Latin) goes on
+  untouched; paused, it stays paused and Resume says the part in the new language; a
+  press still waiting for its playlist asks again in the new language. Choosing another
+  item (a Rosary set, another day) stops the prayer, as leaving the page does.
+- **Failures keep the place.** A clip that will not load is waited for and tried again
+  (three tries in a row); a clip still not made after two minutes of waiting, or two
+  minutes without an answer from the network, ends the prayer with the reason
+  ("The audio could not be played." for the network or a file, "not ready yet" for the
+  engine), and its place is kept: the megaphone is named "Resume praying along: …", the
+  status adds "Press Resume to go on from where it stopped.", and the next press goes on
+  from the line that failed (or, in another language, from the start of its part). The
+  place is forgotten when the button leaves the page. A line that can never be said
+  keeps no place: the prayer cannot be prayed in full.
+
 ## Accessibility
 
 A real button named for what it will do ("Pray along: Hail Mary", then "Pause praying
@@ -144,7 +169,16 @@ said in a polite status region ("Preparing the audio…", "Paused.", "Speed 1.25
 "Finished.", and at once, for a prayer with a line that can never be said, why it cannot
 be prayed aloud), focus returned to the megaphone when Stop and the speed go, never
 `disabled`, keyboard operable, lock-screen and headphone controls through the Media Session API, and a small
-level meter that moves only for readers who have not asked for reduced motion. A prayer
+level meter that moves only for readers who have not asked for reduced motion. A speed
+said in the status region holds it only until the next change of state, which is said in
+its place. The same words are shown beside the buttons for sighted readers (hidden from
+screen readers, which hear them once in the status region): "Preparing the audio…" or
+"The next part is being prepared…" once it has taken a moment (never a flash for a
+playlist that comes at once), "Paused.", the reason a prayer stopped until the next
+press, "Finished." and "Stopped." for a few seconds; while it prays, the meter and the
+pause glyph show it. A long message wraps under the buttons, and in a novena day's head
+or the Rosary's head the buttons and their message go under the title rather than
+squeeze it, so nothing scrolls sideways at 320px or 200% text. A prayer
 whose button leaves the page (the reader navigates away or folds its day) stops. A pause
 the device makes itself (a phone call, Siri, headphones taken out) is a pause like the
 reader's own: "Paused." is said, the button offers to resume, and the lock screen's Play

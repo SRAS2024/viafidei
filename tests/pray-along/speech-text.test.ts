@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   INTENTION_PAUSE_MS,
+  isLatinLine,
   joinLines,
   normalizeForSpeech,
   prayersNamedIn,
@@ -326,6 +327,23 @@ describe("rule 3: placeholders", () => {
     );
     expect(normalizeForSpeech("My dear patron, St. ——, obtain for me", "en")).toBe(
       "My dear patron, obtain for me",
+    );
+    // A name's place with a long dash was read as the letter "N" (Prayer to Our Lady,
+    // Queen of Prophets): it goes as "N." and "N—" go, and so does its "to".
+    expect(
+      normalizeForSpeech("bringing, out of all generations, N——, to call thee blessed.", "en"),
+    ).toBe("bringing, out of all generations, to call thee blessed.");
+    expect(
+      normalizeForSpeech(
+        "for whom we beseech thee, and especially to N——, “Thy light has come.”",
+        "en",
+      ),
+    ).toBe("for whom we beseech thee, and especially, “Thy light has come.”");
+    expect(normalizeForSpeech("and especially to N., “Thy light has come.”", "en")).toBe(
+      "and especially, “Thy light has come.”",
+    );
+    expect(normalizeForSpeech("thy servant N__, whom Thou hast chosen", "en")).toBe(
+      "thy servant, whom Thou hast chosen",
     );
     expect(normalizeForSpeech("come to his (her) aid, that he (or she) may live", "en")).toBe(
       "come to his aid, that he may live",
@@ -997,5 +1015,61 @@ describe("a weekday over the prayer for that day", () => {
         en("Sunday.\nO great High-Priest, have mercy on us.\n\nMonday\nKing of virgins, hear us."),
       ),
     ).toEqual(["O great High-Priest, have mercy on us.", "King of virgins, hear us."]);
+  });
+});
+
+describe("Latin in an English prayer", () => {
+  const SAPIENTIA =
+    "O Sapientia, quæ ex ore Altissimi prodiisti, attingens à fine usque ad finem, fortiter suaviterque disponens omnia: Veni ad docendum nos viam prudentiæ.";
+  const ORIENS =
+    "O Oriens, Splendor lucis æternæ, et sol justitiæ: Veni et illumina sedentes in tenebris et umbrâ mortis.";
+
+  it("knows a line of Latin from English, a name, a title or a short phrase", () => {
+    expect(isLatinLine(SAPIENTIA)).toBe(true);
+    expect(isLatinLine(ORIENS)).toBe(true);
+    expect(
+      isLatinLine("I adore Thee, O my Saviour, present here as God and man, in soul and body."),
+    ).toBe(false);
+    expect(isLatinLine("Kyrie, eleison. Christe, eleison.")).toBe(false);
+    expect(isLatinLine("Saint Peter, Saint Paul, Saint Andrew, Saint James, Saint John.")).toBe(
+      false,
+    );
+    expect(isLatinLine("Ne peream in infirmitate meâ, that I perish not in my infirmity.")).toBe(
+      false,
+    );
+    // Another language's line is not taken for Latin.
+    expect(isLatinLine("Je vous salue, Marie, pleine de grâce; le Seigneur est avec vous.")).toBe(
+      false,
+    );
+    expect(isLatinLine("Dios te salve, María, llena eres de gracia, el Señor es contigo.")).toBe(
+      false,
+    );
+  });
+
+  it("says the Latin lines of an English prayer in Latin, and the English in English", () => {
+    const steps = spokenSteps(
+      `I praise, and bless, and give myself wholly to Him.\n\nSunday\n\n${SAPIENTIA}\n\nThursday\n\n${ORIENS}`,
+      { lang: "en", prayers: PRAYERS },
+    );
+    const says = steps.filter((s): s is Extract<SpokenStep, { kind: "say" }> => s.kind === "say");
+    expect(says.map((s) => s.lang)).toEqual(["en", "la", "la"]);
+    expect(says[0]!.text).toBe("I praise, and bless, and give myself wholly to Him.");
+    // Said as Latin is written for its voice: ligatures opened, and the older books'
+    // grave and circumflex (spelling, not stress) taken off.
+    expect(says[1]!.text).toBe(
+      "O Sapientia, quae ex ore Altissimi prodiisti, attingens a fine usque ad finem, fortiter suaviterque disponens omnia: Veni ad docendum nos viam prudentiae.",
+    );
+    expect(says[2]!.text).toBe(
+      "O Oriens, Splendor lucis aeternae, et sol justitiae: Veni et illumina sedentes in tenebris et umbra mortis.",
+    );
+  });
+
+  it("keeps the acute, the stress liturgical books print, in Latin", () => {
+    expect(normalizeForSpeech("Dómine, exáudi oratiónem meam.", "la")).toBe(
+      "Dómine, exáudi oratiónem meam.",
+    );
+    expect(normalizeForSpeech("in umbrâ mortis, verò, à fine", "la")).toBe(
+      "in umbra mortis, vero, a fine",
+    );
   });
 });

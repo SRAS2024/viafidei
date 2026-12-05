@@ -461,6 +461,7 @@ export const vi: Dict = {
   "prayAlong.status.missing":
     "Không thể đọc lời kinh này thành tiếng, vì không chuẩn bị được một phần âm thanh của lời kinh.",
   "prayAlong.status.error": "Không thể phát âm thanh.",
+  "prayAlong.status.retry": "Nhấn “Tiếp tục lời kinh” để nghe tiếp từ chỗ đã dừng.",
   "profile.settings.section.audio": "Âm thanh",
   "profile.settings.section.audio.body": "Giọng đọc cầu nguyện cùng bạn.",
   "profile.settings.audio.voice": "Giọng đọc",

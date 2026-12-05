@@ -1,8 +1,9 @@
 /**
  * The one pray-along player on a page.
  *
- * Every button shares it, so starting one prayer stops any other. It plays the
- * playlist the server builds (/api/pray-along) through a single <audio> element:
+ * Every button shares it, so starting one prayer stops any other, and a prayer started
+ * in another tab of the site pauses this one: only one prayer is ever heard. It plays
+ * the playlist the server builds (/api/pray-along) through a single <audio> element:
  * the clips in order, and each pause as a short silent clip rather than a timer, so a
  * phone keeps praying with its screen locked (a backgrounded page's timers stop; its
  * audio does not). A clip the voice engine is still making is waited for, with
@@ -10,6 +11,16 @@
  * counted as time waited. A line that can never be said (the playlist marks it
  * `missing`, see store.ts buildManifest) means the prayer cannot be prayed in full, so
  * nothing more plays and the reader is told at once, never after a silent wait.
+ *
+ * The audio follows the page: when the reader changes the prayer's language (the Latin /
+ * Greek chips) while it is being prayed, the player asks for the playlist in that
+ * language and goes on in it at the start of the part it was saying (each clip names its
+ * part of the prayer, script.ts), or from the beginning when the two languages' parts do
+ * not line up. A prayer whose button leaves the page stops.
+ *
+ * A prayer that cannot go on (a clip that will not load, a network that drops, a clip
+ * still not made after two minutes) keeps its place: the next press of its button goes
+ * on from the line that failed, not from the beginning.
  *
  * Nothing plays until a person presses a button (no autoplay). The lock screen and
  * headphone controls drive it through the Media Session API. Everything plays at the
@@ -48,10 +59,15 @@ export interface PlayerState {
   status: PlayerStatus;
   /** The button whose prayer this is (`targetIdOf`), or null when nothing was started. */
   targetId: string | null;
+  /**
+   * Set (only) when the prayer stopped on a failure ("error", "unavailable") and its
+   * place is kept: the next press of its button goes on from there.
+   */
+  resumable?: true;
 }
 
 type ManifestItem =
-  | { type: "clip"; url: string; ready: boolean; missing?: boolean }
+  | { type: "clip"; url: string; ready: boolean; missing?: boolean; part?: number }
   | { type: "pause"; ms: number };
 
 interface Manifest {
@@ -65,6 +81,8 @@ interface Manifest {
 interface Session {
   token: number;
   target: PrayAlongTarget;
+  targetId: string;
+  /** The prayer language the playlist was asked in (the chips' choice, or null). */
   chosen: string | null;
   title: string;
   items: ManifestItem[];
@@ -75,11 +93,31 @@ interface Session {
    */
   waitingSince: number | null;
   lastPoll: number;
+  /** The last ask for the playlist while waiting got no answer (the network, not the engine). */
+  pollFailed: boolean;
   pausedWhile: "playing" | "waiting" | null;
   /** When the reader paused (ms), or null while not paused. */
   pausedAt: number | null;
   /** A clip has played: a later wait is for "the next part", the first is "preparing". */
   started: boolean;
+  /** Counts changes of language, so the answer for an earlier one is dropped. */
+  switches: number;
+  /** A change of language is asking for its playlist: a wait asks for none meanwhile. */
+  switching: boolean;
+  /** The language changed while paused: Resume starts the new language's part. */
+  restartOnResume: boolean;
+}
+
+/** Where a prayer that could not go on stopped, so a press of its button goes on there. */
+interface Place {
+  targetId: string;
+  chosen: string | null;
+  index: number;
+  /** The playlist it stopped in, to tell whether a new one is the same (scriptSignature). */
+  signature: string;
+  /** Its part of the prayer, and how many parts the prayer had in that language. */
+  part: number | null;
+  parts: number;
 }
 
 /** How long to wait for a clip the engine has not made before saying it is not ready. */
@@ -113,6 +151,10 @@ let playing: "clip" | "pause" | "wait" | null = null;
  */
 let errorsInARow = 0;
 const MAX_ERRORS_IN_A_ROW = 3;
+/** A press whose playlist is on its way, and the language it is now wanted in. */
+let wanted: { targetId: string; chosen: string | null } | null = null;
+/** The place of the prayer that last stopped on a failure (see Place). */
+let kept: Place | null = null;
 
 function setState(next: PlayerState): void {
   state = next;
@@ -154,6 +196,47 @@ function element(): HTMLAudioElement {
   return audio;
 }
 
+/* -------------------------------------------------------------------------- */
+/* One prayer at a time, across the site's tabs                               */
+/* -------------------------------------------------------------------------- */
+
+/** This tab, among the site's tabs. */
+const TAB = Math.random().toString(36).slice(2);
+let channel: BroadcastChannel | null = null;
+
+/**
+ * The channel the site's tabs tell each other on: a tab that starts praying says so, and
+ * any other tab praying pauses (its button then offers to resume, where it was).
+ */
+function tabs(): BroadcastChannel | null {
+  if (channel || typeof BroadcastChannel === "undefined") return channel;
+  try {
+    channel = new BroadcastChannel("vf-pray-along");
+    channel.onmessage = (event: MessageEvent) => {
+      const said = event.data as { type?: unknown; tab?: unknown } | null;
+      if (said?.type !== "praying" || said.tab === TAB) return;
+      if (state.status === "playing" || state.status === "waiting") pausePrayAlong();
+      else if (state.status === "loading") stopPrayAlong();
+    };
+  } catch {
+    channel = null;
+  }
+  return channel;
+}
+
+/** Tells the site's other tabs that this one is praying, so they fall silent. */
+function silenceOtherTabs(): void {
+  try {
+    tabs()?.postMessage({ type: "praying", tab: TAB });
+  } catch {
+    // A tab that cannot say so still prays.
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* The playlist                                                               */
+/* -------------------------------------------------------------------------- */
+
 function params(target: PrayAlongTarget, chosen: string | null): string {
   const p = new URLSearchParams({ kind: target.kind });
   if (target.slug) p.set("slug", target.slug);
@@ -179,6 +262,58 @@ async function fetchManifest(
   } catch {
     return "error";
   }
+}
+
+/** The part of the prayer at `index`: the next clip's, or the last clip's at the end. */
+function partAt(items: readonly ManifestItem[], index: number): number | null {
+  let last: number | null = null;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    if (item.type !== "clip" || typeof item.part !== "number") continue;
+    if (i >= index) return item.part;
+    last = item.part;
+  }
+  return last;
+}
+
+/** How many parts a playlist's prayer has (0 when its clips name none). */
+function partCount(items: readonly ManifestItem[]): number {
+  let max = -1;
+  for (const item of items) {
+    if (item.type === "clip" && typeof item.part === "number") max = Math.max(max, item.part);
+  }
+  return max + 1;
+}
+
+/** Where `part` starts in a playlist with `parts` parts; the beginning when they differ. */
+function startOfPart(items: readonly ManifestItem[], part: number | null, parts: number): number {
+  if (part === null || parts === 0 || partCount(items) !== parts) return 0;
+  const at = items.findIndex((item) => item.type === "clip" && item.part === part);
+  return at < 0 ? 0 : at;
+}
+
+/** The words and pauses a playlist says, without readiness or versions. */
+function scriptSignature(items: readonly ManifestItem[]): string {
+  return items
+    .map((item) => (item.type === "clip" ? item.url.split("?")[0] : `~${item.ms}`))
+    .join("|");
+}
+
+function placeOf(s: Session): Place {
+  return {
+    targetId: s.targetId,
+    chosen: s.chosen,
+    index: Math.max(0, s.index),
+    signature: scriptSignature(s.items),
+    part: partAt(s.items, Math.max(0, s.index)),
+    parts: partCount(s.items),
+  };
+}
+
+/** Where a press goes on from a kept place, in the playlist it now has. */
+function resumeAt(place: Place, items: readonly ManifestItem[]): number {
+  if (scriptSignature(items) === place.signature) return Math.min(place.index, items.length - 1);
+  return startOfPart(items, place.part, place.parts);
 }
 
 function setMediaSession(title: string | null): void {
@@ -269,28 +404,36 @@ function advance(): void {
   if (!item.ready) {
     if (s.waitingSince == null) s.waitingSince = Date.now();
     const waiting = s.started ? "waiting" : "loading";
-    if (state.status !== waiting) setState({ status: waiting, targetId: state.targetId });
+    if (state.status !== waiting) setState({ status: waiting, targetId: s.targetId });
     void poll(s);
     play(silenceUrl(1100), "wait");
     return;
   }
   s.waitingSince = null;
   s.started = true;
-  if (state.status !== "playing") setState({ status: "playing", targetId: state.targetId });
+  if (state.status !== "playing") setState({ status: "playing", targetId: s.targetId });
   play(item.url, "clip");
   prefetchAhead(s);
 }
 
 /** Asks for the playlist again while a clip is being made; gives up after a while. */
 async function poll(s: Session): Promise<void> {
-  if (Date.now() - s.lastPoll < POLL_MS) return;
+  if (s.switching || Date.now() - s.lastPoll < POLL_MS) return;
   s.lastPoll = Date.now();
   if (s.waitingSince != null && Date.now() - s.waitingSince > MAX_WAIT_MS) {
-    finish("unavailable");
+    // Two minutes without an answer is the network; with answers, the engine.
+    finish(s.pollFailed ? "error" : "unavailable");
     return;
   }
-  const next = await fetchManifest(s.target, s.chosen);
-  if (session !== s || typeof next === "string") return;
+  const asked = s.chosen;
+  const next = await fetchManifest(s.target, asked);
+  // An answer in a language the reader has since left is not this prayer's any more.
+  if (session !== s || s.chosen !== asked) return;
+  if (typeof next === "string") {
+    s.pollFailed = next === "error";
+    return;
+  }
+  s.pollFailed = false;
   // Same script, fresher readiness: keep our place.
   if (next.items.length !== s.items.length) return;
   s.items = next.items;
@@ -357,24 +500,54 @@ function onError(): void {
   }
 }
 
-function finish(status: "finished" | "stopped" | "unavailable" | "missing" | "error"): void {
+/**
+ * Ends the prayer. A failure ("error", "unavailable") of a prayer that had begun keeps
+ * its place, so the next press of its button goes on from the line it stopped at:
+ * `keep` names that place when there is no session to take it from (a press that was
+ * to go on from one).
+ */
+function finish(
+  status: "finished" | "stopped" | "unavailable" | "missing" | "error",
+  keep?: Place | null,
+): void {
   const el = audio;
+  const s = session;
+  const failed = status === "error" || status === "unavailable";
+  // A prayer that had not begun has no place to keep: the next press simply starts it.
+  kept = !failed ? null : keep !== undefined ? keep : s && s.started ? placeOf(s) : null;
   session = null;
   playing = null;
+  wanted = null;
   if (el) {
     el.pause();
     el.removeAttribute("src");
     el.load();
   }
   setMediaSession(null);
-  setState({ status, targetId: state.targetId });
+  const targetId = s?.targetId ?? state.targetId;
+  setState({
+    status,
+    targetId,
+    ...(kept && kept.targetId === targetId ? { resumable: true as const } : {}),
+  });
 }
 
-/** Starts praying `target` (stopping whatever else was playing). Call from a press. */
+/* -------------------------------------------------------------------------- */
+/* What the buttons call                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Starts praying `target` (stopping whatever else was playing). Call from a press. A
+ * prayer that stopped on a failure goes on from where it stopped.
+ */
 export async function startPrayAlong(
   target: PrayAlongTarget,
   opts: { chosen: string | null; title: string },
 ): Promise<void> {
+  const targetId = targetIdOf(target);
+  // A kept place is this prayer's only, and is used once.
+  const place = kept && kept.targetId === targetId ? kept : null;
+  kept = null;
   if (session) finish("stopped");
   errorsInARow = 0;
   const token = ++tokens;
@@ -385,12 +558,24 @@ export async function startPrayAlong(
   el.src = silenceUrl(300);
   applyRate(el);
   void el.play().catch(() => undefined);
-  setState({ status: "loading", targetId: targetIdOf(target) });
+  setState({ status: "loading", targetId });
+  silenceOtherTabs();
   const changesAtRequest = rateChanges();
-  const manifest = await fetchManifest(target, opts.chosen);
+  const want = { targetId, chosen: opts.chosen };
+  wanted = want;
+  let chosen = want.chosen;
+  let manifest = await fetchManifest(target, chosen);
+  // The reader changed the prayer's language while its playlist was on its way: the
+  // playlist is asked for again, in the language the page now shows.
+  while (token === tokens && want.chosen !== chosen) {
+    chosen = want.chosen;
+    manifest = await fetchManifest(target, chosen);
+  }
   if (token !== tokens) return;
+  wanted = null;
   if (typeof manifest === "string") {
-    finish(manifest);
+    // A press that was to go on from a kept place keeps it for the next press.
+    finish(manifest, place);
     return;
   }
   // A member's saved speed follows them to this browser.
@@ -404,28 +589,91 @@ export async function startPrayAlong(
     finish("missing");
     return;
   }
-  session = {
+  const from = place ? resumeAt(place, manifest.items) : 0;
+  const s: Session = {
     token,
     target,
-    chosen: opts.chosen,
+    targetId,
+    chosen,
     title: manifest.title || opts.title,
     items: manifest.items,
-    index: 0,
+    index: from,
     waitingSince: null,
     lastPoll: Date.now(),
+    pollFailed: false,
     pausedWhile: null,
     pausedAt: null,
-    started: false,
+    started: from > 0,
+    switches: 0,
+    switching: false,
+    restartOnResume: false,
   };
-  setMediaSession(session.title);
+  session = s;
+  setMediaSession(s.title);
   setPlaybackState("playing");
   // The short silence may still be playing: its end advances to the first item.
   // Or it already ended, or would not load (its error came before there was a session).
   if (el.ended || el.paused || el.error) advance();
   else {
     playing = "pause";
-    session.index = -1;
+    s.index = from - 1;
   }
+}
+
+/**
+ * The reader changed the prayer language (the Latin / Greek chips) on the page whose
+ * button is `targetId`. A prayer of that button under way goes on in the new language
+ * at the start of the part it was saying; a press still waiting for its playlist asks
+ * for it in the new language. Anything else is left alone: the next press asks in it.
+ */
+export function followPrayAlongLanguage(targetId: string, chosen: string | null): void {
+  if (wanted && wanted.targetId === targetId) {
+    wanted.chosen = chosen;
+    return;
+  }
+  const s = session;
+  if (s && s.targetId === targetId && s.chosen !== chosen) void switchLanguage(s, chosen);
+}
+
+async function switchLanguage(s: Session, chosen: string | null): Promise<void> {
+  const switchNo = ++s.switches;
+  s.chosen = chosen;
+  // The prayer goes on in the old words while the new ones are asked for (a wait asks
+  // for no playlist meanwhile, and one it asked for before is dropped: see poll).
+  s.switching = true;
+  const next = await fetchManifest(s.target, chosen);
+  if (session !== s || s.switches !== switchNo) return;
+  s.switching = false;
+  // Where it has got to by now, in the old words.
+  const part = partAt(s.items, Math.max(0, s.index));
+  const parts = partCount(s.items);
+  const before = scriptSignature(s.items);
+  if (typeof next === "string") {
+    // Not had in the new language: stop, keeping the place, so a press goes on there.
+    finish("error", { ...placeOf(s), chosen, signature: before, part, parts });
+    return;
+  }
+  // The prayer has no words of its own in that language (no Latin, say): nothing to change.
+  if (scriptSignature(next.items) === before) {
+    s.items = next.items;
+    return;
+  }
+  if (missingFrom(next.items, 0)) {
+    finish("missing");
+    return;
+  }
+  s.items = next.items;
+  s.index = startOfPart(next.items, part, parts);
+  s.waitingSince = null;
+  s.lastPoll = Date.now();
+  s.pollFailed = false;
+  errorsInARow = 0;
+  if (state.status === "paused") {
+    // Paused: it stays paused, and Resume says the part in the new language.
+    s.restartOnResume = true;
+    return;
+  }
+  advance();
 }
 
 export function pausePrayAlong(): void {
@@ -434,7 +682,7 @@ export function pausePrayAlong(): void {
   s.pausedWhile = state.status === "waiting" ? "waiting" : "playing";
   s.pausedAt = Date.now();
   // Said first, so the element's own "pause" event finds the prayer paused already.
-  setState({ status: "paused", targetId: state.targetId });
+  setState({ status: "paused", targetId: s.targetId });
   element().pause();
   setPlaybackState("paused");
 }
@@ -450,8 +698,16 @@ export function resumePrayAlong(): void {
     s.waitingSince += Math.max(0, Date.now() - s.pausedAt);
   }
   s.pausedAt = null;
-  setState({ status: back, targetId: state.targetId });
   setPlaybackState("playing");
+  silenceOtherTabs();
+  if (s.restartOnResume) {
+    // The language changed while paused: the part starts again in the new language.
+    s.restartOnResume = false;
+    setState({ status: back, targetId: s.targetId });
+    advance();
+    return;
+  }
+  setState({ status: back, targetId: s.targetId });
   void element()
     .play()
     .catch((e: unknown) => {
@@ -469,7 +725,7 @@ export function stopPrayAlong(): void {
 /**
  * The buttons on the page, by target. A prayer whose button has gone (the reader left
  * the page, or folded its novena day away) stops, rather than praying on with nothing
- * on the page to pause or stop it.
+ * on the page to pause or stop it; a place kept for it is forgotten.
  */
 const mounted = new Map<string, number>();
 
@@ -481,11 +737,14 @@ export function registerPrayAlongButton(targetId: string): () => void {
     else mounted.delete(targetId);
     // After a moment, so a button that is only re-rendered is not taken for gone.
     setTimeout(() => {
-      if (
-        !mounted.has(targetId) &&
-        state.targetId === targetId &&
-        (session || state.status === "loading")
-      ) {
+      if (mounted.has(targetId)) return;
+      if (kept?.targetId === targetId) {
+        kept = null;
+        if (state.targetId === targetId && state.resumable) {
+          setState({ status: state.status, targetId });
+        }
+      }
+      if (state.targetId === targetId && (session || state.status === "loading")) {
         stopPrayAlong();
       }
     }, 400);

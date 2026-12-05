@@ -230,3 +230,31 @@ describe("a line the listener's voice can never say", () => {
     expect(db.prisma.prayerAudioClip.findMany).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the parts of a prayer in its playlist", () => {
+  it("carries each line's part, a stand-in's too, so a player can go on at the same part", async () => {
+    const parted: PrayAlongScript = {
+      lang: "la",
+      items: [
+        { kind: "say", text: AVE, lang: "la", part: 0 },
+        { kind: "pause", ms: 700 },
+        { kind: "say", text: AMEN, lang: "la", part: 0 },
+        { kind: "say", text: NOMINE, lang: "la", part: 1 },
+        { kind: "say", text: AMEN, lang: "la", part: 1 },
+      ],
+    };
+    rows.set(female(AVE), "done").set(female(AMEN), "failed").set(female(NOMINE), "done");
+    rows.set(male(AMEN), "done");
+    const m = await buildManifest(parted, "female");
+    expect(m.items.map((i) => (i.type === "clip" ? i.part : "pause"))).toEqual([
+      0,
+      "pause",
+      0,
+      1,
+      1,
+    ]);
+    // The same line said in two parts is the same clip each time, in its own part.
+    const amens = m.items.filter((i) => i.type === "clip" && i.key === male(AMEN));
+    expect(amens.map((i) => (i.type === "clip" ? i.part : null))).toEqual([0, 1]);
+  });
+});

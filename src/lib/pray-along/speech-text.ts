@@ -364,6 +364,10 @@ function prepareWords(text: string, lang: AudioLang): string {
     .replace(/[℣℟]\.?/g, " ")
     .replace(MARK, withoutMark)
     .replace(COMMA_MARK, withoutCommaMark)
+    // A name's place written with a long dash ("especially to N——,") is the "N—" the name
+    // rules below read: the blank rule next would take its dashes and leave a lone "N",
+    // which the voice said as the letter.
+    .replace(/(^|[\s(])N\s?(?:[—–]{2,}|_{2,})/g, "$1N—")
     // The blank for a name: "My dear patron, St. ——, …", "Pope ________".
     .replace(/(?:\s*\b(?:Sts?|SS|Saint)\.?)?\s*(?:[—–]{2,}|_{2,})/g, " ")
     .replace(/\s*\.\s+\.\s+\.(?:\s+\.)*/g, "…")
@@ -384,6 +388,8 @@ function prepareWords(text: string, lang: AudioLang): string {
       `$1 ${INTENTION}`,
     )
     .replace(/\s+(?:of|for)\s+N(?:\.|[—–]+)(?=[\s,;.:]|$)/g, "")
+    // "and especially to N.,": the name's place goes with its "to", not leaving "to,".
+    .replace(/\s+to\s+N(?:\.|[—–]+)(?=\s*,)/g, "")
     .replace(/(\p{L})\s+N\.(?:\s?N\.)?(?=\s+\p{Lu})/gu, "$1.")
     .replace(/(^|\s)N\.(?:\s?N\.)?(?=[\s,.;:]|$)/g, "$1")
     .replace(/(^|\s)N[—–]+/g, "$1")
@@ -421,6 +427,11 @@ function prepareWords(text: string, lang: AudioLang): string {
     s = s.replace(/\bSta\.\s+(?=\p{Lu})/gu, "Santa ").replace(/\bSto\.\s+(?=\p{Lu})/gu, "Santo ");
   } else if (lang === "la") {
     s = s.replace(/æ/g, "ae").replace(/Æ/g, "Ae").replace(/œ/g, "oe").replace(/Œ/g, "Oe");
+    // Older books' grave and circumflex are spelling, not stress: the preposition "à",
+    // the adverb's "verò", the ablative's "umbrâ", "meâ". The voice engine reads every
+    // printed accent as the stressed vowel ("umbrâ" as umBRA), so only the acute, which
+    // liturgical books print on the stressed vowel ("Dómine"), is kept.
+    s = s.normalize("NFD").replace(/[\u0300\u0302]/g, "").normalize("NFC");
   } else if (lang === "el") {
     s = toMonotonicGreek(s);
   }
@@ -1686,6 +1697,49 @@ const NEVER_A_HEADING = new Set([
   "fatima-prayer",
 ]);
 
+/** Latin's commonest small words that no English sentence uses ("in", "me", "te" do). */
+const LATIN_WORDS = new Set(
+  (
+    "et qui quae quod quem quam quo cuius cui ad ex ab cum sub per pro nos nobis vos " +
+    "vobis tu tibi tua tuae tuam tuo tuum tuis tuos mea meae meam meo meum mei mihi meus " +
+    "noster nostra nostri nostrae nostrum nostris eius ejus earum eorum est sunt sit esse " +
+    "erat deus dei deo deum domine dominus domini domino dominum veni sancta sancte sancti " +
+    "sanctus ora nunc semper sicut saecula saeculorum filius filii filio spiritus spiritui " +
+    "sancto quia ut sed atque etiam omnia omnes omnibus sine"
+  ).split(" "),
+);
+
+/** English's commonest words, none of them Latin: one of them makes a line English. */
+const ENGLISH_WORDS = new Set(
+  (
+    "the and of to thy thee thou thine my our us we are be who that which with for from " +
+    "him it this all have has hath was were not by as at on or shall will may can so but " +
+    "your you he she they them their what when where how why does did been had into upon " +
+    "unto let lord god holy"
+  ).split(" "),
+);
+
+/**
+ * True for a line of Latin in an English text (the O Antiphons Newman quotes): it is
+ * said by the Latin voice, which says Latin as the Church does, not by the English voice,
+ * which read "quae ex ore Altissimi" as English. Only a line of six words or more, with no
+ * English word, and with at least three of Latin's small words making a fifth of its
+ * words, so a name, a title or "Kyrie, eleison" stays where it is. (Of the site's 6,146
+ * English clips on 2026-12-05, seven had six words and no English word: those antiphons.)
+ */
+export function isLatinLine(text: string): boolean {
+  const words = (
+    text
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? []
+  ).map((w) => w.replace(/æ/g, "ae").replace(/œ/g, "oe"));
+  if (words.length < 6 || words.some((w) => ENGLISH_WORDS.has(w))) return false;
+  const latin = words.filter((w) => LATIN_WORDS.has(w)).length;
+  return latin >= 3 && latin * 5 >= words.length;
+}
+
 /**
  * The steps that pray `text`: its words, stanza by stanza and cut into clips, with the
  * prayers its instructions name prayed in place, and a pause between stanzas.
@@ -1719,7 +1773,9 @@ export function spokenSteps(text: string, opts: SpokenOptions): SpokenStep[] {
     }
     const blank = !rule && !shown;
     const translated = aligned && shown !== rule;
-    const lang: AudioLang = aligned && opts.lang !== "en" && !translated ? "en" : opts.lang;
+    let lang: AudioLang = aligned && opts.lang !== "en" && !translated ? "en" : opts.lang;
+    // A line of Latin in English words (or left in Latin by a translation) is said in Latin.
+    if (lang === "en" && !translated && isLatinLine(shown)) lang = "la";
     const line: DocLine = {
       index,
       rule,

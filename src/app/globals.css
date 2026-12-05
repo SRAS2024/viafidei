@@ -2371,8 +2371,44 @@
   /* ---------- Pray along: the megaphone, its stop button and level meter ---------- */
   .vf-pray-along {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
+    max-width: 100%;
+  }
+
+  /* The state in words, for the eye ("Preparing the audio…", "Paused.", why a prayer
+     stopped): small print on a line of its own under the row the megaphone stands in
+     (last in a flex row, as wide as it), so Share and Favorite do not move; it wraps,
+     and is never wider than the column. */
+  .vf-pray-along-note {
+    display: block;
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ink-faint);
+    overflow-wrap: break-word;
+  }
+
+  /* A novena day's head and the Rosary's mysteries head hold the buttons beside a
+     title: while a note is shown, the buttons and their note may go under the title,
+     as the day's link already does, rather than squeeze it. */
+  .vf-disclosure-head:has(.vf-pray-along-note),
+  .vf-mysteries-head:has(.vf-pray-along-note) {
+    flex-wrap: wrap;
+  }
+
+  .vf-disclosure-head:has(.vf-pray-along-note) > .vf-disclosure-trigger {
+    flex-basis: 14rem;
+  }
+
+  .vf-disclosure-action:has(.vf-pray-along-note) {
+    flex-shrink: 1;
+    min-width: 0;
   }
 
   /* Round and square: an icon button the height of the small buttons beside it. */
