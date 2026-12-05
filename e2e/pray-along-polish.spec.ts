@@ -102,9 +102,10 @@ test.describe("pray along: the prayer as the page shows it", () => {
       "The audio could not be played. Press Resume to go on from where it stopped.",
       { timeout: 30_000 },
     );
-    // Shown for the eye, hidden from VoiceOver (which heard it in the status region).
+    // Shown for the eye, hidden from VoiceOver (which heard it in the status region);
+    // the eye sees the megaphone, not the name VoiceOver reads.
     await expect(note(page)).toHaveText(
-      "The audio could not be played. Press Resume to go on from where it stopped.",
+      "The audio could not be played. Press the megaphone to go on from where it stopped.",
     );
     await expect(note(page)).toHaveAttribute("aria-hidden", "true");
     // Focus stays on the megaphone, now named for going on.
@@ -160,6 +161,66 @@ test.describe("pray along: the state on screen", () => {
     await expect(note(page)).toHaveText("Preparing the audio…", { timeout: 5_000 });
     await expect(status(page)).toHaveText("Finished.", { timeout: 20_000 });
   });
+
+  // While a prayer is under way its head holds the megaphone, Stop and the speed. At 320px
+  // with 200% text they are wider than the column: a novena day's ran 36px past it, and the
+  // speed was cut off, as it prayed (only a shown message let the row wrap).
+  for (const [path, head, unfold] of [
+    ["/novenas/divine-mercy-novena", ".vf-disclosure-head", ".vf-disclosure-trigger"],
+    ["/guides/how-to-pray-the-rosary", ".vf-mysteries-head", null],
+  ] as const) {
+    test(`keeps ${path} within 320px at 200% text while it prays`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.style.fontSize = "200%";
+        });
+      });
+      // The playlist takes a moment, so the head is measured while it is being prepared
+      // too (before any message shows), then while it prays, then paused.
+      await page.route("**/api/pray-along?**", async (route: Route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ title: "Day 1", items: lines("en", 60) }),
+        });
+      });
+      await open(page, path);
+      if (unfold) await page.locator(unfold).first().click();
+      const row = page.locator(head).first();
+      const within = async (state: string) => {
+        const sideways = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(sideways, `${state}: page scrolls sideways`).toBeLessThanOrEqual(0);
+        for (const button of await row.locator(".vf-pray-along button").all()) {
+          const box = (await button.boundingBox())!;
+          expect(
+            box.x,
+            `${state}: ${await button.getAttribute("aria-label")}`,
+          ).toBeGreaterThanOrEqual(0);
+          expect(
+            box.x + box.width,
+            `${state}: ${await button.getAttribute("aria-label")}`,
+          ).toBeLessThanOrEqual(320);
+        }
+      };
+      await row
+        .getByRole("button", { name: /^Pray along: / })
+        .first()
+        .click();
+      const said = row.locator("[role='status']").first();
+      await expect(said).toHaveText("Preparing the audio…");
+      await within("preparing");
+      await expect(said).toHaveText("Praying along.", { timeout: 15_000 });
+      await expect(row.getByRole("button", { name: /^Speed / })).toBeVisible();
+      await within("praying");
+      await row.getByRole("button", { name: /^Pause praying along: / }).click();
+      await expect(said).toHaveText("Paused.");
+      await within("paused");
+      await row.getByRole("button", { name: /^Stop praying along: / }).click();
+    });
+  }
 
   for (const path of ["/prayers/hail-mary", "/novenas/divine-mercy-novena"]) {
     test(`keeps ${path} within 320px while a long message is shown`, async ({ page }) => {

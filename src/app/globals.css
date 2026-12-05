@@ -2416,7 +2416,10 @@
     padding-bottom: 0.5rem;
   }
 
-  .vf-disclosure-action:has(.vf-pray-along-note) {
+  /* And the row may then shrink to the room there is, so its buttons wrap rather than
+     push the page sideways: at 320px with 200% text the megaphone, Stop and the speed
+     are wider than the column, and kept from shrinking they ran 36px past it. */
+  .vf-disclosure-action:has(.vf-pray-along[data-active], .vf-pray-along-note) {
     flex-shrink: 1;
     min-width: 0;
   }
@@ -2440,6 +2443,20 @@
     > .vf-pray-along-button:first-child {
     color: var(--action-blue);
     border-color: var(--action-blue);
+  }
+
+  /* On the dark theme's charcoal the action blue is 2.8:1, under the 3:1 a control's
+     edge and glyph need; the link blue the dark theme reads by is well over it. */
+  html[data-theme="dark"]
+    .vf-pray-along:is(
+      [data-status="playing"],
+      [data-status="waiting"],
+      [data-status="paused"],
+      [data-status="loading"]
+    )
+    > .vf-pray-along-button:first-child {
+    color: var(--link);
+    border-color: var(--link);
   }
 
   /* The speed, right of Stop: as tall as the round buttons, wide enough for "1.25x" so
@@ -2468,6 +2485,10 @@
     height: 8px;
     border-radius: 1px;
     background: var(--action-blue);
+  }
+
+  html[data-theme="dark"] .vf-pray-along-level i {
+    background: var(--link);
   }
 
   /* The meter moves only for readers who have not asked for reduced motion. */

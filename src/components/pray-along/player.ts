@@ -82,8 +82,13 @@ interface Session {
   token: number;
   target: PrayAlongTarget;
   targetId: string;
-  /** The prayer language the playlist was asked in (the chips' choice, or null). */
+  /**
+   * The prayer language the prayer is to be said in (the chips' choice, or null). While
+   * a change of language asks for its playlist, the one in hand is still `itemsIn`'s.
+   */
   chosen: string | null;
+  /** The prayer language the playlist in hand (`items`) was asked in. */
+  itemsIn: string | null;
   title: string;
   items: ManifestItem[];
   index: number;
@@ -218,10 +223,25 @@ function tabs(): BroadcastChannel | null {
       if (state.status === "playing" || state.status === "waiting") pausePrayAlong();
       else if (state.status === "loading") stopPrayAlong();
     };
+    // An open channel keeps some browsers (Firefox, older Chrome) from keeping the page
+    // for Back and Forward: it is closed as the page is left, and opened again when this
+    // tab next prays.
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", closeTabs, { once: true });
+    }
   } catch {
     channel = null;
   }
   return channel;
+}
+
+function closeTabs(): void {
+  try {
+    channel?.close();
+  } catch {
+    // Closed already.
+  }
+  channel = null;
 }
 
 /** Tells the site's other tabs that this one is praying, so they fall silent. */
@@ -246,14 +266,25 @@ function params(target: PrayAlongTarget, chosen: string | null): string {
   return p.toString();
 }
 
+/**
+ * How long an ask for the playlist may go unanswered before it counts as failed. A
+ * request that never answered left a prayer silent without end: while a change of
+ * language waits for its playlist, a wait asks for nothing else and its two-minute limit
+ * is not looked at.
+ */
+export const PLAYLIST_TIMEOUT_MS = 30_000;
+
 async function fetchManifest(
   target: PrayAlongTarget,
   chosen: string | null,
 ): Promise<Manifest | "unavailable" | "error"> {
+  const controller = typeof AbortController === "undefined" ? null : new AbortController();
+  const giveUp = controller ? setTimeout(() => controller.abort(), PLAYLIST_TIMEOUT_MS) : null;
   try {
     const res = await fetch(`/api/pray-along?${params(target, chosen)}`, {
       headers: { accept: "application/json" },
       cache: "no-store",
+      ...(controller ? { signal: controller.signal } : {}),
     });
     if (res.status === 404) return "unavailable";
     if (!res.ok) return "error";
@@ -261,6 +292,8 @@ async function fetchManifest(
     return Array.isArray(body.items) ? body : "error";
   } catch {
     return "error";
+  } finally {
+    if (giveUp !== null) clearTimeout(giveUp);
   }
 }
 
@@ -595,6 +628,7 @@ export async function startPrayAlong(
     target,
     targetId,
     chosen,
+    itemsIn: chosen,
     title: manifest.title || opts.title,
     items: manifest.items,
     index: from,
@@ -656,14 +690,20 @@ async function switchLanguage(s: Session, chosen: string | null): Promise<void> 
   // The prayer has no words of its own in that language (no Latin, say): nothing to change.
   if (scriptSignature(next.items) === before) {
     s.items = next.items;
+    s.itemsIn = chosen;
     return;
   }
-  if (missingFrom(next.items, 0)) {
-    finish("missing");
+  const from = startOfPart(next.items, part, parts);
+  // A line still to come in the new language can never be said: the prayer goes on in
+  // the words it was saying, as a change of the chips always let it, rather than end
+  // and lose its place. Lines already said in the new language do not count.
+  if (missingFrom(next.items, from)) {
+    s.chosen = s.itemsIn;
     return;
   }
   s.items = next.items;
-  s.index = startOfPart(next.items, part, parts);
+  s.itemsIn = chosen;
+  s.index = from;
   s.waitingSince = null;
   s.lastPoll = Date.now();
   s.pollFailed = false;

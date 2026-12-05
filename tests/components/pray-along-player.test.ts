@@ -127,6 +127,17 @@ const audio = () => FakeAudio.last!;
 const status = () => player.getPlayerState().status;
 const clip = (url: string, ready = true): Item => ({ type: "clip", url, ready });
 
+/** `wait`, or an AbortError as soon as `signal` is aborted. */
+function untilAborted(wait: Promise<void>, signal?: AbortSignal): Promise<void> {
+  if (!signal) return wait;
+  return new Promise<void>((resolve, reject) => {
+    const aborted = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+    if (signal.aborted) aborted();
+    signal.addEventListener("abort", aborted, { once: true });
+    void wait.then(resolve, reject);
+  });
+}
+
 /** Lets the player's awaited fetches settle. */
 async function settle() {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
@@ -159,13 +170,14 @@ beforeEach(async () => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string) => {
+    vi.fn(async (input: string, init?: { signal?: AbortSignal }) => {
       if (String(input).startsWith("/api/pray-along?")) {
         playlistAsks += 1;
         const chosen = new URLSearchParams(String(input).split("?")[1]).get("chosen") ?? "";
         askedIn.push(chosen);
         if (offline) throw new TypeError("Failed to fetch");
-        if (chosen === "la" && latinArrives) await latinArrives;
+        // As a browser's fetch does, a request given up on (aborted) rejects.
+        if (chosen === "la" && latinArrives) await untilAborted(latinArrives, init?.signal);
         const list = byLanguage ? (byLanguage[chosen] ?? byLanguage[""]!) : items;
         // A copy, as a fresh response would be: the player may mark its items.
         const body = { title: "Memorare", items: list.map((i) => ({ ...i })) };
@@ -515,6 +527,90 @@ describe("the pray-along player and the page's language", () => {
     audio().end();
     audio().end();
     expect(status()).toBe("finished");
+  });
+
+  // A change of language into a playlist with a line that can never be said ended the
+  // prayer as "missing" and lost its place, counting lines already said; a change of the
+  // chips had never stopped the audio before.
+  it("goes on in the old words when the new language cannot be said from where it is", async () => {
+    englishAndLatin();
+    byLanguage!.la = [
+      part("/la/signum", 0),
+      gap,
+      part("/la/memorare", 1),
+      gap,
+      { type: "clip", url: "/la/signum", ready: false, missing: true, part: 2 },
+    ];
+    await pressInEnglish();
+    audio().end();
+    audio().end();
+    audio().end();
+    expect(audio().src).toBe("/en/memorare-2");
+    player.followPrayAlongLanguage(ID, "la");
+    await settle();
+    expect(status()).toBe("playing");
+    expect(audio().src).toBe("/en/memorare-2");
+    audio().end();
+    audio().end();
+    expect(audio().src).toBe("/en/sign");
+    audio().end();
+    expect(status()).toBe("finished");
+    expect(statuses).not.toContain("missing");
+    // A later change back asks for nothing: the prayer was still in the page's language.
+    player.followPrayAlongLanguage(ID, null);
+    expect(askedIn).toEqual(["", "la"]);
+  });
+
+  it("does not count a line already said against the new language", async () => {
+    englishAndLatin();
+    byLanguage!.la = [
+      { type: "clip", url: "/la/signum", ready: false, missing: true, part: 0 },
+      gap,
+      part("/la/memorare", 1),
+      gap,
+      part("/la/amen", 2),
+    ];
+    await pressInEnglish();
+    audio().end();
+    audio().end();
+    audio().end();
+    expect(audio().src).toBe("/en/memorare-2");
+    player.followPrayAlongLanguage(ID, "la");
+    await settle();
+    expect(audio().src).toBe("/la/memorare");
+    audio().end();
+    audio().end();
+    expect(audio().src).toBe("/la/amen");
+    audio().end();
+    expect(status()).toBe("finished");
+  });
+
+  // A request that never answered, with a clip still to be made, was a silence without
+  // end: a wait asks for nothing while a change of language is on its way.
+  it("gives up on a playlist that never answers, and keeps the place", async () => {
+    englishAndLatin();
+    await pressInEnglish();
+    audio().end();
+    audio().end();
+    audio().end();
+    expect(audio().src).toBe("/en/memorare-2");
+    latinArrives = new Promise<void>(() => undefined);
+    const timers = vi.spyOn(globalThis, "setTimeout");
+    player.followPrayAlongLanguage(ID, "la");
+    await settle();
+    expect(status()).toBe("playing");
+    const giveUp = timers.mock.calls.find(([, ms]) => ms === player.PLAYLIST_TIMEOUT_MS);
+    expect(giveUp).toBeDefined();
+    timers.mockRestore();
+    (giveUp![0] as () => void)();
+    await settle();
+    expect(player.getPlayerState()).toEqual({ status: "error", targetId: ID, resumable: true });
+    // The Latin comes now: the press goes on in it, at the part it had reached.
+    latinArrives = null;
+    await player.startPrayAlong(TARGET, { chosen: "la", title: "Memorare" });
+    if (audio().src === PRESS_SILENCE) audio().end();
+    await settle();
+    expect(audio().src).toBe("/la/memorare");
   });
 
   it("leaves a prayer of another button alone", async () => {

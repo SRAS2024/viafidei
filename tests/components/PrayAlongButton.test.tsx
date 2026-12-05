@@ -266,7 +266,7 @@ describe("PrayAlongButton: language, speed and failures", () => {
   });
 
   it("names the megaphone Resume after a failure whose place is kept, and says how to go on", () => {
-    render(<PrayAlongButton target={TARGET} title="Hail Mary" />);
+    const { container } = render(<PrayAlongButton target={TARGET} title="Hail Mary" />);
     act(() => player.set({ status: "playing", targetId: ID }));
     act(() =>
       player.set({ status: "error", targetId: ID, resumable: true } as {
@@ -276,6 +276,10 @@ describe("PrayAlongButton: language, speed and failures", () => {
     );
     expect(screen.getByRole("status")).toHaveTextContent(
       "The audio could not be played. Press Resume to go on from where it stopped.",
+    );
+    // The eye sees only the megaphone, not the name VoiceOver reads, so the note names it.
+    expect(container.querySelector(".vf-pray-along-note")).toHaveTextContent(
+      "The audio could not be played. Press the megaphone to go on from where it stopped.",
     );
     const resume = screen.getByRole("button", { name: "Resume praying along: Hail Mary" });
     expect(screen.queryByRole("button", { name: /^Stop/ })).toBeNull();

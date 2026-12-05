@@ -152,13 +152,15 @@ new audio reaches every listener from their next press, since each playlist name
   beginning. A prayer with no words of its own in the language chosen (no Latin) goes on
   untouched; paused, it stays paused and Resume says the part in the new language; a
   press still waiting for its playlist asks again in the new language. Choosing another
-  item (a Rosary set, another day) stops the prayer, as leaving the page does.
+  Rosary set, folding the novena day that prays, or pressing another prayer's megaphone
+  stops the prayer, as leaving the page does.
 - **Failures keep the place.** A clip that will not load is waited for and tried again
   (three tries in a row); a clip still not made after two minutes of waiting, or two
   minutes without an answer from the network, ends the prayer with the reason
   ("The audio could not be played." for the network or a file, "not ready yet" for the
   engine), and its place is kept: the megaphone is named "Resume praying along: …", the
-  status adds "Press Resume to go on from where it stopped.", and the next press goes on
+  status adds "Press Resume to go on from where it stopped." (on screen, where the eye
+  sees only the megaphone, "Press the megaphone to go on…"), and the next press goes on
   from the line that failed (or, in another language, from the start of its part). The
   place is forgotten when the button leaves the page. A line that can never be said
   keeps no place: the prayer cannot be prayed in full.

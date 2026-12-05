@@ -44,6 +44,21 @@ describe("pray-along words in every language", () => {
     }
   });
 
+  // The eye sees only the megaphone: "Resume" is the name VoiceOver reads.
+  it("shows the way on after a failure naming the megaphone, not the Resume button", () => {
+    expect(KEYS).toContain("prayAlong.status.retryShown");
+    for (const [locale, dict] of Object.entries(DICTIONARIES)) {
+      const d = dict as Record<string, string>;
+      const shown = d["prayAlong.status.retryShown"]!;
+      expect(shown, locale).not.toBe(d["prayAlong.status.retry"]);
+      if (locale !== "en") {
+        expect(shown, locale).not.toBe(ENGLISH["prayAlong.status.retryShown"]);
+      }
+      expect(shown, locale).not.toContain(d["prayAlong.resume"]!.split(/[\s:：]/)[0]!);
+      expect(shown, locale).toMatch(/[.。]$/);
+    }
+  });
+
   it("says a line that can never be said apart from 'not ready yet', in the reader's language", () => {
     for (const [locale, dict] of Object.entries(DICTIONARIES)) {
       const d = dict as Record<string, string>;

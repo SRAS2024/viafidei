@@ -500,6 +500,8 @@ export const fr: Dict = {
   "prayAlong.status.error": "L’audio n’a pas pu être lu.",
   "prayAlong.status.retry":
     "Appuyez sur « Reprendre la prière » pour continuer là où elle s’est arrêtée.",
+  "prayAlong.status.retryShown":
+    "Appuyez sur le mégaphone pour continuer là où elle s’est arrêtée.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "La voix qui prie avec vous.",
   "profile.settings.audio.voice": "Voix",

@@ -664,6 +664,7 @@ const common: Dict = {
     "This prayer cannot be prayed aloud, because part of its audio could not be made.",
   "prayAlong.status.error": "The audio could not be played.",
   "prayAlong.status.retry": "Press Resume to go on from where it stopped.",
+  "prayAlong.status.retryShown": "Press the megaphone to go on from where it stopped.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "The voice that prays along with you.",
   "profile.settings.audio.voice": "Voice",

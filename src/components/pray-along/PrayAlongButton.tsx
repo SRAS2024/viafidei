@@ -43,6 +43,11 @@ export interface PrayAlongLabels {
    * now named "Resume…", goes on from where it stopped.
    */
   retry: string;
+  /**
+   * The same, shown on screen: the eye sees only the megaphone, not the name VoiceOver
+   * reads, so it names the megaphone.
+   */
+  retryShown: string;
   /** The speed button's name, also said when it changes: "Speed {rate}". */
   speed: string;
   /** The reader's locale, for the speed's decimal mark ("1,25x" in French). */
@@ -65,6 +70,7 @@ const ENGLISH: PrayAlongLabels = {
   missing: "This prayer cannot be prayed aloud, because part of its audio could not be made.",
   error: "The audio could not be played.",
   retry: "Press Resume to go on from where it stopped.",
+  retryShown: "Press the megaphone to go on from where it stopped.",
   speed: "Speed {rate}",
   locale: "en",
 };
@@ -237,7 +243,8 @@ export function PrayAlongButton({
   else if (status === "paused" || resumable) label = named(labels.resume);
   else if (status === "loading") label = named(labels.preparing);
 
-  const said = (value: PlayerStatus): string => {
+  // `forEye`: the words shown on screen, which name the megaphone rather than "Resume".
+  const said = (value: PlayerStatus, forEye = false): string => {
     const words = {
       idle: "",
       loading: labels.loading,
@@ -251,11 +258,11 @@ export function PrayAlongButton({
       error: labels.error,
     }[value];
     return resumable && (value === "error" || value === "unavailable")
-      ? `${words} ${labels.retry}`
+      ? `${words} ${forEye ? labels.retryShown : labels.retry}`
       : words;
   };
   const message = mine ? said(status) : "";
-  const shown = mine && note !== null && note === status ? said(note) : "";
+  const shown = mine && note !== null && note === status ? said(note, true) : "";
 
   function onMain() {
     if (status === "playing" || status === "waiting") pausePrayAlong();

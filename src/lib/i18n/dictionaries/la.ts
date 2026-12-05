@@ -473,6 +473,7 @@ export const la: Dict = {
     "Haec oratio clara voce recitari non potest, quia pars soni eius parari non potuit.",
   "prayAlong.status.error": "Sonus reddi non potuit.",
   "prayAlong.status.retry": "Preme «Orationem resume», ut inde pergas ubi desiit.",
+  "prayAlong.status.retryShown": "Preme megaphonum, ut inde pergas ubi desiit.",
   "profile.settings.section.audio": "Sonus",
   "profile.settings.section.audio.body": "Vox quae tecum orat.",
   "profile.settings.audio.voice": "Vox",

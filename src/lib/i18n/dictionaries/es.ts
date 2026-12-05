@@ -510,6 +510,7 @@ export const es: Dict = {
     "Esta oración no se puede rezar en voz alta, porque una parte de su audio no se pudo preparar.",
   "prayAlong.status.error": "No se pudo reproducir el audio.",
   "prayAlong.status.retry": "Pulsa Reanudar la oración para seguir desde donde se detuvo.",
+  "prayAlong.status.retryShown": "Pulsa el megáfono para seguir desde donde se detuvo.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "La voz que reza contigo.",
   "profile.settings.audio.voice": "Voz",
