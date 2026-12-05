@@ -159,3 +159,25 @@ describe("showing the Agreement when the account is held", () => {
     expect(promptAgreement("launch", 50_000)).toBe(false);
   });
 });
+
+describe("the note that the Agreement is shown in English", () => {
+  const words = {
+    englishShown: "The Agreement is shown in English until a reviewed translation is ready.",
+  };
+  it("is said only to a reader who asked for another language", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { englishShownNote } = require("@/api/account") as typeof import("@/api/account");
+    const d = (requestedLocale: string | undefined, locale = "en") =>
+      ({ locale, requestedLocale, screen: words }) as never;
+    expect(englishShownNote(d("en"))).toBeNull();
+    expect(englishShownNote(d(undefined))).toBeNull();
+    expect(englishShownNote(d("ko"))).toBe(words.englishShown);
+    expect(
+      englishShownNote({
+        locale: "es",
+        requestedLocale: "es",
+        screen: { englishShown: null },
+      } as never),
+    ).toBeNull();
+  });
+});

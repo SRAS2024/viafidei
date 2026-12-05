@@ -5,7 +5,12 @@ import { AccessibilityInfo, View } from "react-native";
 import { announce } from "@/a11y";
 import { locale as accountLocale } from "@/account";
 import { getAccountApi } from "@/api";
-import { visibleKeyPoints, type AgreementCheck, type AgreementDoc } from "@/api/account";
+import {
+  englishShownNote,
+  visibleKeyPoints,
+  type AgreementCheck,
+  type AgreementDoc,
+} from "@/api/account";
 import { Button, Checkbox, Text } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
@@ -97,9 +102,9 @@ export function AgreementBlock({
         testID="agreement-read"
         onPress={() => router.push("/account/agreement-text")}
       />
-      {w.englishShown ? (
-        <Text variant="meta" tone="faint">
-          {w.englishShown}
+      {englishShownNote(doc) ? (
+        <Text variant="meta" tone="faint" testID="agreement-english-shown">
+          {englishShownNote(doc)}
         </Text>
       ) : null}
       <Checkbox

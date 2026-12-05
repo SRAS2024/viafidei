@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { spoken } from "@/a11y";
-import { websiteOnlyPart, type AgreementPart } from "@/api/account";
+import { englishShownNote, websiteOnlyPart, type AgreementPart } from "@/api/account";
 import { Accordion, Button, Notice, Screen, Skeleton, Text } from "@/components";
 import { useT } from "@/i18n";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
@@ -188,14 +188,9 @@ export default function AgreementTextScreen() {
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {loading ? <Skeleton what={t("profile.agreement")} layout="detail" /> : null}
         {!loading && !doc ? <Notice tone="offline" text={t("offline.nothingSaved")} /> : null}
-        {doc ? (
-          <Text variant="meta" tone="faint">
-            {`${doc.version} · ${doc.effectiveDate}`}
-          </Text>
-        ) : null}
-        {doc?.screen.englishShown ? (
-          <Text variant="meta" tone="faint">
-            {doc.screen.englishShown}
+        {doc && englishShownNote(doc) ? (
+          <Text variant="meta" tone="faint" testID="agreement-english-shown">
+            {englishShownNote(doc)}
           </Text>
         ) : null}
         <Blocks blocks={preamble} lang={lang} />

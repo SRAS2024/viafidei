@@ -68,6 +68,8 @@ export type AgreementDoc = {
   effectiveDate: string;
   sha256: string;
   locale: string;
+  /** The language the app asked for (`locale` is the one shown). */
+  requestedLocale?: string;
   translated?: boolean;
   shownSha256?: string;
   title: string;
@@ -131,6 +133,16 @@ export function websiteOnlyPart(
   if (!folded) return { folded: false, note: null };
   const note = typeof part.websiteOnlyNote === "string" ? part.websiteOnlyNote.trim() : "";
   return { folded: true, note: note || fallbackNote };
+}
+
+/**
+ * Pure and tested: the note that the Agreement is shown in English, only when the reader
+ * asked for another language (as the website does). The API sends it with every untranslated
+ * answer, English included, where it would only confuse.
+ */
+export function englishShownNote(doc: Pick<AgreementDoc, "locale" | "requestedLocale" | "screen">) {
+  const asked = (doc.requestedLocale ?? doc.locale ?? "en").toLowerCase();
+  return doc.screen.englishShown && !asked.startsWith("en") ? doc.screen.englishShown : null;
 }
 
 /**
