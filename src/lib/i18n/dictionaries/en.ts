@@ -83,6 +83,24 @@ const prayers: Dict = {
   "prayers.category.sacramental": "Sacramental",
   "prayers.category.seasonal": "Seasonal",
   "prayers.category.daily": "Daily",
+  // The prayer library's fourteen categories by value (marian and angelic above), as
+  // its filter chips, its cards and the apps' chips show them. The English is the
+  // label in src/lib/content-shared/prayer-categories.ts, word for word.
+  "prayers.category.eucharistic": "Eucharistic",
+  "prayers.category.trinitarian": "Trinitarian",
+  "prayers.category.act": "Acts",
+  "prayers.category.penitential": "Penitential",
+  "prayers.category.litany": "Litany",
+  "prayers.category.liturgical": "Liturgical",
+  "prayers.category.saintly": "Saint-related",
+  "prayers.category.novena": "Novena",
+  "prayers.category.chaplet": "Chaplet",
+  "prayers.category.consecration": "Consecration",
+  "prayers.category.devotional": "Devotional",
+  "prayers.category.general": "General",
+  // The category chips' group, and its first chip: every prayer.
+  "prayers.filter.label": "Filter prayers by category",
+  "prayers.filter.all": "All",
   "prayers.save": "Save to my prayers",
   "prayers.saved": "Saved",
   "prayers.print": "Print",
@@ -853,6 +871,15 @@ const common: Dict = {
   "history.eras.nav": "Eras",
   "history.theme.menu": "Filter the timeline by theme:",
   "history.theme.all": "All",
+  // The timeline's themes by key, as its theme menu and the apps' chips show them. The
+  // English is FILTER_LABELS in src/app/history/historyView.ts, word for word.
+  "history.theme.beginnings": "Beginnings",
+  "history.theme.councils": "Councils",
+  "history.theme.doctrine": "Doctrine & Magisterium",
+  "history.theme.saints": "Saints & Martyrs",
+  "history.theme.schisms": "Schisms & Reform",
+  "history.theme.marian": "Our Lady",
+  "history.theme.modern": "Modern Era",
   "history.slider.go": "Go",
   "history.slider.label": "Go to a year in Church history",
   "history.slider.input": "Go to year",
@@ -1022,6 +1049,8 @@ const common: Dict = {
   "common.saveItem": "Save",
   "common.savedItem": "Saved",
   "common.languageAuto": "Automatic (device language)",
+  // The folded filter's button while nothing is chosen (FilterChips' triggerLabel).
+  "common.filter": "Filter",
 };
 
 export const en: Dict = {

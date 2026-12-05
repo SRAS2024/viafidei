@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 
 import { usePrayerLanguageSetup } from "@/components/ui/PrayerLanguageChips";
 import { useLocalToday } from "@/components/ui/useLocalToday";
-import { prayerCategoryLabel } from "@/lib/content-shared/prayer-categories";
+import {
+  canonicalPrayerCategory,
+  prayerCategoryLabel,
+} from "@/lib/content-shared/prayer-categories";
 
 import { SkeletonLine } from "./SkeletonLine";
 
@@ -26,7 +29,17 @@ type State = { kind: "loading" } | { kind: "loaded"; prayer: Prayer | null } | {
  * at the visitor's midnight, is the same for everyone on the same date, and
  * keeps cycling whether or not the Admin Worker is running.
  */
-export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
+export function HomePrayerOfTheDay({
+  loadingLabel,
+  categoryLabels,
+}: {
+  loadingLabel: string;
+  /**
+   * Each prayer category's label in the reader's language, by value
+   * (`prayerCategoryLabels`); without them, the English label.
+   */
+  categoryLabels?: Readonly<Record<string, string>>;
+}) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const today = useLocalToday();
 
@@ -53,6 +66,8 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
 
   const prayer = state.kind === "loaded" ? state.prayer : null;
   const { readerLanguage } = usePrayerLanguageSetup();
+  const category = canonicalPrayerCategory(prayer?.category);
+  const categoryLabel = categoryLabels?.[category];
 
   return (
     // The prayer's title is the part's one link, stretched over the whole part.
@@ -89,8 +104,15 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
                 {prayer.title}
               </Link>
             </p>
-            {prayer.category && prayer.category !== "general" ? (
-              <p className="vf-entry-meta">{prayerCategoryLabel(prayer.category)}</p>
+            {/* "General" names no type. The category is in the reader's language, unlike
+                the prayer around it. */}
+            {category !== "general" ? (
+              <p
+                className="vf-entry-meta"
+                lang={categoryLabel && readerLanguage !== "en" ? readerLanguage : undefined}
+              >
+                {categoryLabel ?? prayerCategoryLabel(category)}
+              </p>
             ) : null}
             {prayer.excerpt ? (
               <p

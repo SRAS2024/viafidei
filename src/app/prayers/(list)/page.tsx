@@ -27,7 +27,8 @@ import {
 import {
   PRAYER_CATEGORIES,
   categorizePrayer,
-  prayerCategoryLabel,
+  prayerCategoryLabelIn,
+  prayerCategorySearchWords,
 } from "@/lib/content-shared/prayer-categories";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ function selectedCategory(filter: unknown): string | null {
 // read whole and paged here. Only the current page of cards is rendered. One read
 // per request: the tab's title and the page both need the answer.
 const loadPrayers = cache(async (selected: string | null, pageNumber: number, query: string) => {
+  const { t } = await getTranslator();
   const prayers = sortPrayersForDisplay(await listPublished("PRAYER"));
 
   // Categorise each prayer (Marian / Angelic / Liturgical / …) so the filter
@@ -67,7 +69,7 @@ const loadPrayers = cache(async (selected: string | null, pageNumber: number, qu
   // Searched by title, the category on the card, and the prayer's own words.
   const visible = query
     ? rankBySearch(inCategory, query, ({ prayer, category }) =>
-        publishedSearchFields(prayer, [prayerCategoryLabel(category)]),
+        publishedSearchFields(prayer, prayerCategorySearchWords(t, category)),
       )
     : inCategory;
   return { prayers, present, visible, page: pageSlice(visible, pageNumber, LIST_PAGE_SIZE) };
@@ -83,7 +85,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: await listPageTitleFor(
       {
         name: t("nav.prayers"),
-        filter: selected ? prayerCategoryLabel(selected) : null,
+        filter: selected ? prayerCategoryLabelIn(t, selected) : null,
         query,
         t,
         locale,
@@ -107,12 +109,13 @@ export default async function PrayersPage({ searchParams }: Props) {
     parsePageParam(pageParam),
     query,
   );
-  // The chips keep the search, so a reader can narrow a search by category.
+  // The chips keep the search, so a reader can narrow a search by category. Each
+  // category is named in the reader's language.
   const filterChips = [
-    { key: "__all__", label: "All", href: listHref("/prayers", { q: query }) },
+    { key: "__all__", label: t("prayers.filter.all"), href: listHref("/prayers", { q: query }) },
     ...PRAYER_CATEGORIES.filter((c) => present.has(c.value)).map((c) => ({
       key: c.value,
-      label: c.label,
+      label: prayerCategoryLabelIn(t, c.value),
       href: listHref("/prayers", { filter: c.value, q: query }),
     })),
   ];
@@ -136,7 +139,8 @@ export default async function PrayersPage({ searchParams }: Props) {
         />
         {prayers.length > 0 ? (
           <FilterChips
-            ariaLabel="Filter prayers by category"
+            ariaLabel={t("prayers.filter.label")}
+            triggerLabel={t("common.filter")}
             activeKey={selected ?? "__all__"}
             items={filterChips}
             resetKey="__all__"
@@ -161,7 +165,7 @@ export default async function PrayersPage({ searchParams }: Props) {
                 key={p.id}
                 href={`/prayers/${p.slug}`}
                 title={p.title}
-                meta={[category !== "general" ? prayerCategoryLabel(category) : null]}
+                meta={[category !== "general" ? prayerCategoryLabelIn(t, category) : null]}
               />
             ))}
           />

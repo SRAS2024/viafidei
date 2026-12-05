@@ -6,7 +6,7 @@
 import {
   eventAtYear,
   FILTER_KEYS,
-  FILTER_LABELS,
+  historyThemeLabel,
   matchesHistoryFilter,
   type HistoryFilterKey,
 } from "@/app/history/historyView";
@@ -14,6 +14,8 @@ import { historyHref } from "@/app/history/historyUrl";
 import type { HistoryEvent } from "@/lib/content-shared/church-history/timeline";
 import { searchTier, type SearchFields } from "@/lib/content-shared/list-search";
 import { loadHistoryTimeline } from "@/lib/data/history-timeline";
+import type { Locale } from "@/lib/i18n/locales";
+import { createTranslator } from "@/lib/i18n/translator";
 
 import { absoluteUrl } from "./types";
 
@@ -128,12 +130,14 @@ export async function listHistory(req: HistoryRequest) {
   };
 }
 
-export async function historyFilters() {
+/** The theme chips, each named in the reader's language (English without one). */
+export async function historyFilters(locale?: Locale) {
   const timeline = await loadHistoryTimeline();
+  const t = locale ? createTranslator(locale) : undefined;
   return FILTER_KEYS.filter((k) => k !== "all")
     .map((key) => ({
       key,
-      label: FILTER_LABELS[key],
+      label: historyThemeLabel(key, t),
       count: timeline.events.filter((e) => matchesHistoryFilter(e, key)).length,
     }))
     .filter((f) => f.count > 0);

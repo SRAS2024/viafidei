@@ -44,9 +44,17 @@ const homePageFindUnique = vi.fn(async () => ({
 vi.mock("@/lib/db/client", () => ({
   prisma: { homePage: { findUnique: (...args: unknown[]) => homePageFindUnique(...args) } },
 }));
-vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: (key: string) => key }),
-}));
+// Raw keys unless a test sets a reader's language.
+const reader = vi.hoisted(() => ({ locale: null as null | "es" }));
+vi.mock("@/lib/i18n/server", async () => {
+  const { createTranslator } = await import("@/lib/i18n/translator");
+  return {
+    getTranslator: async () =>
+      reader.locale
+        ? { t: createTranslator(reader.locale), locale: reader.locale }
+        : { t: (key: string) => key },
+  };
+});
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({}) }));
 // The other homepage blocks read the database or the network of their own
 // accord; this file is about the featured rail, so they are stubbed out.
@@ -56,13 +64,17 @@ vi.mock("@/app/_sections", async (importOriginal) => ({
 }));
 
 import HomePage from "@/app/page";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 
 beforeEach(() => {
   listFeaturedPrayers.mockReset();
   listPublished.mockReset();
   homePageFindUnique.mockClear();
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  reader.locale = null;
+});
 
 describe("homepage featured prayers", () => {
   it("asks for the day's six prayers and never loads the prayer library", async () => {
@@ -134,6 +146,39 @@ describe("homepage featured prayers", () => {
 
     expect(screen.getByRole("link", { name: "Prayer for Peace" })).toBeInTheDocument();
     expect(screen.queryByText("General")).not.toBeInTheDocument();
+  });
+
+  it("names each card's category in the reader's language, marked as the page's", async () => {
+    reader.locale = "es";
+    listFeaturedPrayers.mockResolvedValue([
+      {
+        id: "anima",
+        slug: "anima-christi",
+        title: "Anima Christi",
+        category: "eucharistic",
+        categoryLabel: "Eucharistic",
+        href: "/prayers/anima-christi",
+      },
+      {
+        id: "peace",
+        slug: "prayer-for-peace",
+        title: "Prayer for Peace",
+        category: "general",
+        categoryLabel: "General",
+        href: "/prayers/prayer-for-peace",
+      },
+    ]);
+
+    render(await HomePage());
+
+    const label = screen.getByText(DICTIONARIES.es["prayers.category.eucharistic"]);
+    expect(label).not.toHaveAttribute("lang");
+    expect(screen.queryByText("Eucharistic")).not.toBeInTheDocument();
+    // The title is still the stored English, marked so.
+    expect(screen.getByRole("link", { name: /Anima Christi/ })).toHaveAttribute("lang", "en");
+    // "General" names no type, in any language.
+    const general = screen.getByRole("link", { name: /Prayer for Peace/ }).closest("article")!;
+    expect(general.querySelector(".vf-entry-meta")).toBeNull();
   });
 
   it("falls open to the static rail when the query fails", async () => {

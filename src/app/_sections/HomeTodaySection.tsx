@@ -1,3 +1,4 @@
+import { prayerCategoryLabels } from "@/lib/content-shared/prayer-categories";
 import type { Locale } from "@/lib/i18n/locales";
 import type { Translator } from "@/lib/i18n/translator";
 
@@ -28,7 +29,10 @@ export function HomeTodaySection({ t, locale = "en" }: { t: Translator; locale?:
       </div>
       <div className="vf-home-today">
         <LiturgicalToday loadingLabel={t("common.loadingLiturgy")} words={words} locale={locale} />
-        <HomePrayerOfTheDay loadingLabel={t("common.loadingPrayer")} />
+        <HomePrayerOfTheDay
+          loadingLabel={t("common.loadingPrayer")}
+          categoryLabels={prayerCategoryLabels(t)}
+        />
         <HomeToday loadingLabel={t("common.loadingSaints")} errorLabel={t("home.saints.error")} />
       </div>
     </section>

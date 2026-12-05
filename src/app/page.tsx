@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import { getSession } from "@/lib/auth/session";
 import { sessionCredentialsCurrent } from "@/lib/auth/user";
+import {
+  canonicalPrayerCategory,
+  prayerCategoryLabelIn,
+} from "@/lib/content-shared/prayer-categories";
 import { getTranslator } from "@/lib/i18n/server";
 import { listFeaturedPrayers } from "@/lib/data/published";
 import { HomeBeginHere, HomeFeatured, HomeHero, HomeMission, HomeTodaySection } from "./_sections";
@@ -43,10 +47,12 @@ export default async function HomePage() {
   // admin's hand editor, and section III is always the day's prayers.
   const dayKey = new Date().toISOString().slice(0, 10);
   const featured = await listFeaturedPrayers(dayKey).catch(() => []);
+  // The card's line is the category in the reader's language; "General" names no type.
   const featuredPrayers: FeaturedPrayer[] = featured.map((p) => ({
     id: p.id,
     title: p.title,
-    category: p.categoryLabel,
+    category:
+      canonicalPrayerCategory(p.category) === "general" ? "" : prayerCategoryLabelIn(t, p.category),
     slug: p.slug,
   }));
 

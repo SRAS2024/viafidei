@@ -1,9 +1,14 @@
+import type { Translator } from "@/lib/i18n/translator";
+
 /**
  * Canonical prayer categories used by the /prayers filter. The Admin Worker
  * stores a free-form `category` on each prayer; until it emits one of these
  * canonical values we derive the category from the prayer's title, type, and
  * text so the filter is useful immediately. If the stored category already is
  * canonical, that wins.
+ *
+ * `label` is the English label. Each category's label in the reader's language
+ * is the dictionary key `prayers.category.<value>` (`prayerCategoryLabelIn`).
  */
 export interface PrayerCategory {
   value: string;
@@ -55,14 +60,63 @@ const CATEGORY_ALIASES: Record<string, string> = {
 };
 
 /**
- * Human label for a category value. Accepts the descriptive aliases the
- * curated files store as well as the canonical values, so no caller can print
- * a raw stored string.
+ * The canonical category a value names: itself when canonical, the category a
+ * descriptive alias stands for ("theological-virtue" → "act"), else "general".
  */
-export function prayerCategoryLabel(value: string): string {
+export function canonicalPrayerCategory(value: string | null | undefined): string {
   const key = (value ?? "").toLowerCase().trim();
   const canonical = CANONICAL.has(key) ? key : (CATEGORY_ALIASES[key] ?? key);
+  return CANONICAL.has(canonical) ? canonical : "general";
+}
+
+/**
+ * Human label for a category value, in English. Accepts the descriptive aliases
+ * the curated files store as well as the canonical values, so no caller can
+ * print a raw stored string. A page that knows the reader's language shows
+ * `prayerCategoryLabelIn` instead; this is its fallback.
+ */
+export function prayerCategoryLabel(value: string): string {
+  const canonical = canonicalPrayerCategory(value);
   return PRAYER_CATEGORIES.find((c) => c.value === canonical)?.label ?? "General";
+}
+
+/**
+ * The dictionary key of a category's label, `prayers.category.<value>`: the
+ * key the apps' prayer filter chips ask for too.
+ */
+export function prayerCategoryKey(value: string): string {
+  return `prayers.category.${canonicalPrayerCategory(value)}`;
+}
+
+/**
+ * A category's label in the reader's language: the dictionary's word for it,
+ * else the English label (`prayerCategoryLabel`). Without a translator, English.
+ */
+export function prayerCategoryLabelIn(t: Translator | undefined, value: string): string {
+  if (!t) return prayerCategoryLabel(value);
+  const key = prayerCategoryKey(value);
+  const label = t(key);
+  return label && label !== key ? label : prayerCategoryLabel(value);
+}
+
+/**
+ * What a search reads of a category: the label the reader sees and, where it
+ * differs, the English, so "Mariana" and "Marian" both find a Marian prayer.
+ */
+export function prayerCategorySearchWords(t: Translator | undefined, value: string): string[] {
+  const shown = prayerCategoryLabelIn(t, value);
+  const english = prayerCategoryLabel(value);
+  return shown === english ? [shown] : [shown, english];
+}
+
+/**
+ * Every category's label in the reader's language, by value: what a client
+ * component that cannot read the dictionaries is handed by its server parent.
+ */
+export function prayerCategoryLabels(t: Translator): Record<string, string> {
+  return Object.fromEntries(
+    PRAYER_CATEGORIES.map((c) => [c.value, prayerCategoryLabelIn(t, c.value)]),
+  );
 }
 
 export function categorizePrayer(input: {

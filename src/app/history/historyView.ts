@@ -42,6 +42,18 @@ export const FILTER_LABELS: Record<HistoryFilterKey, string> = {
 
 export const FILTER_KEYS = Object.keys(FILTER_LABELS) as HistoryFilterKey[];
 
+/**
+ * A theme's name in the reader's language: the dictionary's `history.theme.<key>`
+ * (the key the apps' theme chips ask for too), else the English of FILTER_LABELS.
+ * Without a translator, English.
+ */
+export function historyThemeLabel(theme: HistoryFilterKey, t?: (key: string) => string): string {
+  if (!t) return FILTER_LABELS[theme];
+  const key = `history.theme.${theme}`;
+  const label = t(key);
+  return label && label !== key ? label : FILTER_LABELS[theme];
+}
+
 const MODERN_ERAS: ReadonlySet<HistoryEra> = new Set([
   "revolution-19c",
   "twentieth",
@@ -453,7 +465,7 @@ export function historyStatusSpeech(view: HistoryView, t?: Say, locale?: string)
   if (view.params.order === "newest") {
     count = t ? t("history.status.newest", { count }) : `${count}, newest first`;
   }
-  const scope = [era?.label, theme === "all" ? null : FILTER_LABELS[theme]]
+  const scope = [era?.label, theme === "all" ? null : historyThemeLabel(theme, t)]
     .filter(Boolean)
     .join(", ");
   const lowered = `${count[0]!.toLowerCase()}${count.slice(1)}`;

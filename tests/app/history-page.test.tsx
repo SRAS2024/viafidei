@@ -19,8 +19,10 @@ import { createTranslator } from "@/lib/i18n/translator";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+// English unless a test sets another reader's language.
+const reader = vi.hoisted(() => ({ locale: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }),
+  getTranslator: async () => ({ t: createTranslator(reader.locale), locale: reader.locale }),
 }));
 vi.mock("@/lib/data/history-timeline", async () => {
   const actual = await vi.importActual<typeof import("@/lib/data/history-timeline")>(
@@ -55,7 +57,10 @@ vi.mock("@/lib/data/history-timeline", async () => {
 import HistoryPage, { generateMetadata } from "@/app/history/page";
 import { CHURCH_HISTORY_EVENTS } from "@/lib/content-shared/church-history-events";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  reader.locale = "en";
+});
 
 const TOTAL = CHURCH_HISTORY_EVENTS.length.toLocaleString("en-US");
 
@@ -559,6 +564,23 @@ describe("/history in the reader's language", () => {
         en("history.sliderHint", { years: 5 }),
       );
     }
+  });
+
+  it("names every theme in the menu in the reader's language", async () => {
+    reader.locale = "es";
+    const { container } = await show({ theme: "councils" });
+    const menu = container.querySelector<HTMLDetailsElement>("details.vf-history-menu")!;
+    const es = DICTIONARIES.es;
+    expect(menu.querySelector("summary")).toHaveAccessibleName(
+      new RegExp(`^${es["history.theme.menu"]} ${es["history.theme.councils"]} `),
+    );
+    expect(
+      Array.from(menu.querySelectorAll("a")).map((a) => a.querySelector("span")?.textContent),
+    ).toEqual(
+      ["all", "beginnings", "councils", "doctrine", "saints", "schisms", "marian", "modern"].map(
+        (key) => es[`history.theme.${key}`],
+      ),
+    );
   });
 });
 

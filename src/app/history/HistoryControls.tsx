@@ -6,10 +6,10 @@ import { HistoryYearSlider } from "./HistoryYearSlider";
 import { HISTORY_PATH, SLIDER_KEY_STEP, historyHref, type HistoryLinkState } from "./historyUrl";
 import {
   FILTER_KEYS,
-  FILTER_LABELS,
   eraRange,
   eraRangeSpoken,
   formatCount,
+  historyThemeLabel,
   type HistoryView,
 } from "./historyView";
 
@@ -163,7 +163,7 @@ function ThemeMenu({
         </span>
         {filtered ? (
           <span>
-            {FILTER_LABELS[view.theme]}{" "}
+            {historyThemeLabel(view.theme, t)}{" "}
             <span className="vf-chip-count">
               {formatCount(view.themeCounts[view.theme])}
               <span className="sr-only"> events</span>
@@ -184,7 +184,7 @@ function ThemeMenu({
                 aria-current={active ? "true" : undefined}
                 className="vf-menu-item"
               >
-                <span className="min-w-0">{FILTER_LABELS[key]}</span>
+                <span className="min-w-0">{historyThemeLabel(key, t)}</span>
                 <span className="vf-chip-count">
                   {formatCount(view.themeCounts[key])}
                   <span className="sr-only"> events</span>

@@ -393,8 +393,11 @@ The sections, their filters and counts, as the website shows them.
 ```
 
 Filters with no items are left out, as the website's chips are. Filter labels are the
-website's chip words; today those are English everywhere except Our Lady's (the apps lane
-localizes them from their `key` until the dictionaries carry them).
+website's chip words. Our Lady's, the prayers' (the dictionaries' `prayers.category.<key>`)
+and history's (`history.theme.<key>`) are in the reader's language, as are a prayer's
+category on its card (`meta`) and its item's `categoryLabel`; the other sections' are
+English today (the apps lane localizes them from their `key` until the dictionaries carry
+them).
 
 ### 4.2 `GET /api/v1/sections/{section}/items`
 
