@@ -1,0 +1,171 @@
+# Via Fidei store listing: Vietnamese (vi)
+
+- App Store: Vietnamese.
+- Google Play: vi.
+- "Bạn", as the app speaks. Numbers as written in Vietnamese (3.700; 1,25×). Keywords are counted in
+  bytes, and most Vietnamese letters with tone marks take two or three bytes.
+
+## App Store
+
+### Name
+
+```text
+Via Fidei: Kinh Công giáo
+```
+
+### Subtitle
+
+```text
+Các thánh, bài đọc và giáo xứ
+```
+
+### Promotional text
+
+```text
+Cầu nguyện cùng Giáo Hội mỗi ngày: các bài đọc Thánh Lễ và các thánh trong ngày, hơn một nghìn kinh nguyện, tuần cửu nhật, hướng dẫn và giọng đọc cầu nguyện cùng bạn.
+```
+
+### Description
+
+```text
+Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
+
+HÔM NAY
+• Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
+• Các bài đọc Thánh Lễ trong ngày
+• Các thánh trong ngày và một kinh nguyện cho hôm nay
+
+KINH NGUYỆN VÀ HƯỚNG DẪN
+• Hơn một nghìn kinh nguyện của Giáo Hội, từ Kinh Kính Mừng đến các kinh cầu, nhiều kinh có bản tiếng Latinh hoặc tiếng Hy Lạp mà Giáo Hội lưu truyền
+• Hướng dẫn từng bước: lần chuỗi Mân Côi, đọc Chuỗi Lòng Chúa Thương Xót, dọn mình xưng tội và nhiều hơn nữa
+• Các tuần cửu nhật, từng ngày một
+• Lòng sùng kính, các bí tích, Đức Mẹ, đời sống thiêng liêng, lịch sử và văn kiện của Giáo Hội, các Đức Giáo Hoàng và các Tiến sĩ Hội Thánh
+
+CẦU NGUYỆN CÙNG
+Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa.
+
+CÁC THÁNH
+Hơn 3.700 vị thánh và chân phước, mỗi vị kèm ngày lễ kính, niên đại, tiểu sử ngắn và những nơi, những giới nhận ngài làm bổn mạng.
+
+LỊCH
+Lịch phụng vụ từng ngày, kèm các bài đọc của mỗi ngày. Xem bất kỳ ngày nào.
+
+GIÁO XỨ
+Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Giữ Giáo xứ của tôi ở trên cùng và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
+
+LỜI NHẮC
+Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
+
+NGOẠI TUYẾN
+Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
+
+CHO MỌI NGƯỜI
+• Thiết kế cho VoiceOver và TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
+• Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
+• Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
+• Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+
+MIỄN PHÍ, KHÔNG QUẢNG CÁO
+Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
+
+Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm chính thức của Tòa Thánh hay của bất kỳ giáo phận nào. Xin kiểm tra giờ lễ và các lễ địa phương với giáo xứ của bạn.
+
+Điều khoản và quyền riêng tư: Thỏa thuận Via Fidei, https://etviafidei.com/agreement
+```
+
+### Keywords
+
+```text
+mân côi,tuần cửu nhật,thánh lễ,tin mừng,phụng vụ,lòng thương xót,kinh nguyện
+```
+
+### What's New
+
+```text
+Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ngày, hơn một nghìn kinh nguyện, hướng dẫn và tuần cửu nhật, âm thanh để cầu nguyện cùng, danh bạ giáo xứ toàn thế giới, lời nhắc và tải về dùng ngoại tuyến.
+```
+
+## Google Play
+
+### Title
+
+```text
+Via Fidei: Kinh Công giáo
+```
+
+### Short description
+
+```text
+Kinh nguyện Công giáo, các thánh, bài đọc Thánh Lễ, tuần cửu nhật, giáo xứ.
+```
+
+### Full description
+
+```text
+Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
+
+HÔM NAY
+• Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
+• Các bài đọc Thánh Lễ trong ngày
+• Các thánh trong ngày và một kinh nguyện cho hôm nay
+
+KINH NGUYỆN VÀ HƯỚNG DẪN
+• Hơn một nghìn kinh nguyện của Giáo Hội, từ Kinh Kính Mừng đến các kinh cầu, nhiều kinh có bản tiếng Latinh hoặc tiếng Hy Lạp mà Giáo Hội lưu truyền
+• Hướng dẫn từng bước: lần chuỗi Mân Côi, đọc Chuỗi Lòng Chúa Thương Xót, dọn mình xưng tội và nhiều hơn nữa
+• Các tuần cửu nhật, từng ngày một
+• Lòng sùng kính, các bí tích, Đức Mẹ, đời sống thiêng liêng, lịch sử và văn kiện của Giáo Hội, các Đức Giáo Hoàng và các Tiến sĩ Hội Thánh
+
+CẦU NGUYỆN CÙNG
+Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa.
+
+CÁC THÁNH
+Hơn 3.700 vị thánh và chân phước, mỗi vị kèm ngày lễ kính, niên đại, tiểu sử ngắn và những nơi, những giới nhận ngài làm bổn mạng.
+
+LỊCH
+Lịch phụng vụ từng ngày, kèm các bài đọc của mỗi ngày. Xem bất kỳ ngày nào.
+
+GIÁO XỨ
+Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Giữ Giáo xứ của tôi ở trên cùng và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
+
+LỜI NHẮC
+Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
+
+NGOẠI TUYẾN
+Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
+
+CHO MỌI NGƯỜI
+• Thiết kế cho VoiceOver và TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
+• Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
+• Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
+• Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+
+MIỄN PHÍ, KHÔNG QUẢNG CÁO
+Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
+
+Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm chính thức của Tòa Thánh hay của bất kỳ giáo phận nào. Xin kiểm tra giờ lễ và các lễ địa phương với giáo xứ của bạn.
+
+Điều khoản và quyền riêng tư: Thỏa thuận Via Fidei, https://etviafidei.com/agreement
+```
+
+### Release notes
+
+```text
+Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ngày, hơn một nghìn kinh nguyện, hướng dẫn và tuần cửu nhật, âm thanh để cầu nguyện cùng, danh bạ giáo xứ toàn thế giới, lời nhắc và tải về dùng ngoại tuyến.
+```
+
+## Screenshot captions
+
+### Captions
+
+```text
+1. Mỗi ngày cùng Giáo Hội
+2. Hơn một nghìn kinh nguyện
+3. Giọng đọc cầu nguyện cùng bạn
+4. Hơn 3.700 vị thánh
+5. Tuần cửu nhật, từng ngày
+6. Tìm giáo xứ gần bạn
+7. Lời nhắc vào giờ bạn chọn
+8. Sẵn sàng ở chế độ máy bay
+9. Mục yêu thích trên mọi thiết bị
+10. Cho VoiceOver và chữ lớn
+```

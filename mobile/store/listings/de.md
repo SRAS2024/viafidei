@@ -1,0 +1,170 @@
+# Via Fidei store listing: German (de)
+
+- App Store: German.
+- Google Play: de-DE.
+- "Sie", as the app speaks.
+
+## App Store
+
+### Name
+
+```text
+Via Fidei: Katholische Gebete
+```
+
+### Subtitle
+
+```text
+Heilige, Lesungen & Pfarreien
+```
+
+### Promotional text
+
+```text
+Beten Sie jeden Tag mit der Kirche: die Lesungen der Messe und die Heiligen des Tages, über tausend Gebete, Novenen und Anleitungen und eine Stimme, die mitbetet.
+```
+
+### Description
+
+```text
+Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
+
+HEUTE
+• Die Feier des Tages, die Zeit im Kirchenjahr und die liturgische Farbe, immer auch in Worten genannt
+• Die Lesungen der Messe vom Tag
+• Die Heiligen des Tages und ein Gebet für den Tag
+
+GEBETE UND ANLEITUNGEN
+• Über tausend Gebete der Kirche, vom Ave Maria bis zu den Litaneien, viele mit dem lateinischen oder griechischen Text, den die Kirche überliefert hat
+• Schritt-für-Schritt-Anleitungen: den Rosenkranz und den Barmherzigkeitsrosenkranz beten, sich auf die Beichte vorbereiten und mehr
+• Novenen, Tag für Tag
+• Andachten, die Sakramente, Unsere Liebe Frau, das geistliche Leben, Geschichte und Dokumente der Kirche, die Päpste und die Kirchenlehrer
+
+MITBETEN
+Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
+
+HEILIGE
+Über 3.700 Heilige und Selige, jeweils mit Patronat, Gedenktag, Lebensdaten und einer kurzen Lebensbeschreibung.
+
+KALENDER
+Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem beliebigen Datum.
+
+PFARREIEN
+Finden Sie eine katholische Pfarrei in Ihrer Nähe oder nach Name oder Ort, weltweit. Behalten Sie Meine Pfarrei ganz oben und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
+
+ERINNERUNGEN
+Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
+
+OFFLINE
+Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
+
+FÜR ALLE
+• Gestaltet für VoiceOver und TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
+• Suche in allen Inhalten, genaue Treffer zuerst
+• In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
+• Favoriten und ein freiwilliges Konto, das Ihre Favoriten, Einstellungen und Meine Pfarrei auf all Ihre Geräte bringt. Sie können Ihr Konto jederzeit in der App löschen.
+
+KOSTENLOS, OHNE WERBUNG
+Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
+
+Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte prüfen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
+
+Bedingungen und Datenschutz: die Via-Fidei-Vereinbarung, https://etviafidei.com/agreement
+```
+
+### Keywords
+
+```text
+rosenkranz,novene,messe,tageslesungen,gebetbuch,liturgie,kalender,kirchenjahr,barmherzigkeit,pfarrei
+```
+
+### What's New
+
+```text
+Erste Version von Via Fidei: die Lesungen und Heiligen des Tages, über tausend Gebete, Anleitungen und Novenen, Gebetsaudio zum Mitbeten, ein weltweites Pfarreiverzeichnis, Erinnerungen und Offline-Downloads.
+```
+
+## Google Play
+
+### Title
+
+```text
+Via Fidei: Katholische Gebete
+```
+
+### Short description
+
+```text
+Katholische Gebete, Heilige, Tageslesungen, Novenen und Pfarreien.
+```
+
+### Full description
+
+```text
+Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
+
+HEUTE
+• Die Feier des Tages, die Zeit im Kirchenjahr und die liturgische Farbe, immer auch in Worten genannt
+• Die Lesungen der Messe vom Tag
+• Die Heiligen des Tages und ein Gebet für den Tag
+
+GEBETE UND ANLEITUNGEN
+• Über tausend Gebete der Kirche, vom Ave Maria bis zu den Litaneien, viele mit dem lateinischen oder griechischen Text, den die Kirche überliefert hat
+• Schritt-für-Schritt-Anleitungen: den Rosenkranz und den Barmherzigkeitsrosenkranz beten, sich auf die Beichte vorbereiten und mehr
+• Novenen, Tag für Tag
+• Andachten, die Sakramente, Unsere Liebe Frau, das geistliche Leben, Geschichte und Dokumente der Kirche, die Päpste und die Kirchenlehrer
+
+MITBETEN
+Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
+
+HEILIGE
+Über 3.700 Heilige und Selige, jeweils mit Patronat, Gedenktag, Lebensdaten und einer kurzen Lebensbeschreibung.
+
+KALENDER
+Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem beliebigen Datum.
+
+PFARREIEN
+Finden Sie eine katholische Pfarrei in Ihrer Nähe oder nach Name oder Ort, weltweit. Behalten Sie Meine Pfarrei ganz oben und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
+
+ERINNERUNGEN
+Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
+
+OFFLINE
+Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
+
+FÜR ALLE
+• Gestaltet für VoiceOver und TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
+• Suche in allen Inhalten, genaue Treffer zuerst
+• In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
+• Favoriten und ein freiwilliges Konto, das Ihre Favoriten, Einstellungen und Meine Pfarrei auf all Ihre Geräte bringt. Sie können Ihr Konto jederzeit in der App löschen.
+
+KOSTENLOS, OHNE WERBUNG
+Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
+
+Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte prüfen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
+
+Bedingungen und Datenschutz: die Via-Fidei-Vereinbarung, https://etviafidei.com/agreement
+```
+
+### Release notes
+
+```text
+Erste Version von Via Fidei: die Lesungen und Heiligen des Tages, über tausend Gebete, Anleitungen und Novenen, Gebetsaudio zum Mitbeten, ein weltweites Pfarreiverzeichnis, Erinnerungen und Offline-Downloads.
+```
+
+## Screenshot captions
+
+### Captions
+
+```text
+1. Jeden Tag mit der Kirche
+2. Über tausend Gebete
+3. Eine Stimme, die mitbetet
+4. Über 3.700 Heilige
+5. Novenen, Tag für Tag
+6. Eine Pfarrei in Ihrer Nähe
+7. Erinnerungen, wann Sie wollen
+8. Bereit im Flugmodus
+9. Favoriten auf jedem Gerät
+10. Für VoiceOver und große Schrift
+```

@@ -1,0 +1,171 @@
+# Via Fidei store listing: Polish (pl)
+
+- App Store: Polish.
+- Google Play: pl-PL.
+- "Ty", with the capitalized "Twój/Twoja" the app uses. The pray-along audio is called "audio", not
+  "nagranie" (a recording), because it is made by Via Fidei's voice engine (Agreement section 9).
+
+## App Store
+
+### Name
+
+```text
+Via Fidei: Modlitwy katolickie
+```
+
+### Subtitle
+
+```text
+Święci, czytania i parafie
+```
+
+### Promotional text
+
+```text
+Módl się codziennie z Kościołem: czytania mszalne i święci dnia, ponad tysiąc modlitw, nowenny i przewodniki oraz głos, który modli się razem z Tobą.
+```
+
+### Description
+
+```text
+Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
+
+DZIŚ
+• Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
+• Czytania mszalne na dany dzień
+• Święci dnia i modlitwa na dziś
+
+MODLITWY I PRZEWODNIKI
+• Ponad tysiąc modlitw Kościoła, od Zdrowaś Maryjo po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
+• Przewodniki krok po kroku: jak odmawiać różaniec i Koronkę do Miłosierdzia Bożego, jak przygotować się do spowiedzi i wiele więcej
+• Nowenny, dzień po dniu
+• Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
+
+MÓDL SIĘ RAZEM
+Spokojny, syntezowany głos odmawia na głos razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+
+ŚWIĘCI
+Ponad 3700 świętych i błogosławionych, każdy z patronatem, dniem wspomnienia, datami życia i krótkim życiorysem.
+
+KALENDARZ
+Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
+
+PARAFIE
+Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Zachowaj Moją parafię na górze listy i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+
+PRZYPOMNIENIA
+Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
+
+OFFLINE
+Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
+
+DLA WSZYSTKICH
+• Zaprojektowana z myślą o VoiceOver i TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
+• Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
+• W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
+• Ulubione oraz opcjonalne konto, które przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+
+BEZPŁATNA, BEZ REKLAM
+Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
+
+Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
+
+Warunki i prywatność: Umowa Via Fidei, https://etviafidei.com/agreement
+```
+
+### Keywords
+
+```text
+różaniec,nowenna,msza,ewangelia,liturgia,kalendarz,koronka,miłosierdzie,parafia,spowiedź
+```
+
+### What's New
+
+```text
+Pierwsza wersja Via Fidei: czytania i święci dnia, ponad tysiąc modlitw, przewodniki i nowenny, audio do wspólnej modlitwy, światowy katalog parafii, przypomnienia i pobieranie offline.
+```
+
+## Google Play
+
+### Title
+
+```text
+Via Fidei: Modlitwy katolickie
+```
+
+### Short description
+
+```text
+Katolickie modlitwy, święci, czytania mszalne, nowenny i parafie.
+```
+
+### Full description
+
+```text
+Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
+
+DZIŚ
+• Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
+• Czytania mszalne na dany dzień
+• Święci dnia i modlitwa na dziś
+
+MODLITWY I PRZEWODNIKI
+• Ponad tysiąc modlitw Kościoła, od Zdrowaś Maryjo po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
+• Przewodniki krok po kroku: jak odmawiać różaniec i Koronkę do Miłosierdzia Bożego, jak przygotować się do spowiedzi i wiele więcej
+• Nowenny, dzień po dniu
+• Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
+
+MÓDL SIĘ RAZEM
+Spokojny, syntezowany głos odmawia na głos razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+
+ŚWIĘCI
+Ponad 3700 świętych i błogosławionych, każdy z patronatem, dniem wspomnienia, datami życia i krótkim życiorysem.
+
+KALENDARZ
+Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
+
+PARAFIE
+Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Zachowaj Moją parafię na górze listy i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+
+PRZYPOMNIENIA
+Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
+
+OFFLINE
+Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
+
+DLA WSZYSTKICH
+• Zaprojektowana z myślą o VoiceOver i TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
+• Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
+• W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
+• Ulubione oraz opcjonalne konto, które przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+
+BEZPŁATNA, BEZ REKLAM
+Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
+
+Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
+
+Warunki i prywatność: Umowa Via Fidei, https://etviafidei.com/agreement
+```
+
+### Release notes
+
+```text
+Pierwsza wersja Via Fidei: czytania i święci dnia, ponad tysiąc modlitw, przewodniki i nowenny, audio do wspólnej modlitwy, światowy katalog parafii, przypomnienia i pobieranie offline.
+```
+
+## Screenshot captions
+
+### Captions
+
+```text
+1. Każdego dnia z Kościołem
+2. Ponad tysiąc modlitw
+3. Głos, który modli się z Tobą
+4. Ponad 3700 świętych
+5. Nowenny, dzień po dniu
+6. Znajdź parafię w pobliżu
+7. Przypomnienia, kiedy chcesz
+8. Gotowa w trybie samolotowym
+9. Ulubione na każdym urządzeniu
+10. Dla VoiceOver i dużego tekstu
+```

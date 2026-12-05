@@ -1,0 +1,177 @@
+# Via Fidei store listing: English (en)
+
+- App Store: English (U.S.), the primary language. Latin (la) and Filipino (tl) readers see this text on
+  the App Store, which has neither language.
+- Google Play: en-US, the default language. Latin readers see this text on Google Play too.
+- Each field is the text between the fences, exactly. Limits are checked by `tools/check_listings.py`.
+
+## App Store
+
+### Name
+
+```text
+Via Fidei: Catholic Prayers
+```
+
+(App Store record created 2026-12-05 under this name, and the Google Play app under the same one:
+"Via Fidei" alone is already taken on the App Store. The home-screen name stays "Via Fidei"
+(CFBundleDisplayName). Every other language has its own "Via Fidei: …" name, the same on both stores
+(`listings/<lang>.md`); App Store Connect refuses a localized name another app already uses, so check
+each when entering it, and fall back to this English name for that language if one is refused.)
+
+### Subtitle
+
+```text
+Saints, readings & parishes
+```
+
+### Promotional text
+
+```text
+Pray with the Church each day: the Mass readings and saints of the day, more than 1,000 prayers, novenas and guides, and a voice that prays along with you.
+```
+
+### Description
+
+```text
+Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+
+TODAY
+• The day's celebration, liturgical season and liturgical color, always named in words
+• The Mass readings of the day
+• The saints of the day and a prayer for the day
+
+PRAYERS AND GUIDES
+• More than 1,000 prayers of the Church, from the Hail Mary to the litanies, many with the Latin or Greek text the Church has handed down
+• Step-by-step guides: praying the Rosary and the Divine Mercy Chaplet, preparing for Confession, and more
+• Novenas, day by day
+• Devotions, the sacraments, Our Lady, the spiritual life, Church history and documents, the popes and the Doctors of the Church
+
+PRAY ALONG
+A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
+
+SAINTS
+More than 3,700 saints and blesseds, each with patronage, feast day, dates and a short biography.
+
+CALENDAR
+The liturgical calendar day by day, with each day's readings. Go to any date.
+
+PARISHES
+Find a Catholic parish near you, or by name or place anywhere in the world. Keep My parish at the top and open directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+
+REMINDERS
+Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+
+OFFLINE
+Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
+
+FOR EVERYONE
+• Designed for VoiceOver and TalkBack, with large text, dark mode and Reduce Motion
+• Search everything, with exact matches first
+• In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
+• Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
+
+FREE, WITH NO ADS
+Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
+
+Via Fidei is made by Averentium LLC. It is not an official publication of the Holy See or of any diocese. Please confirm Mass times and local feasts with your parish.
+
+Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
+```
+
+### Keywords
+
+```text
+rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,confession,church
+```
+
+### What's New
+
+```text
+The first release of Via Fidei: the day's readings and saints, more than 1,000 prayers, guides and novenas, pray-along audio, a worldwide parish directory, reminders and offline downloads.
+```
+
+## Google Play
+
+### Title
+
+```text
+Via Fidei: Catholic Prayers
+```
+
+### Short description
+
+```text
+Catholic prayers, saints, daily Mass readings, novenas and parishes.
+```
+
+### Full description
+
+```text
+Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+
+TODAY
+• The day's celebration, liturgical season and liturgical color, always named in words
+• The Mass readings of the day
+• The saints of the day and a prayer for the day
+
+PRAYERS AND GUIDES
+• More than 1,000 prayers of the Church, from the Hail Mary to the litanies, many with the Latin or Greek text the Church has handed down
+• Step-by-step guides: praying the Rosary and the Divine Mercy Chaplet, preparing for Confession, and more
+• Novenas, day by day
+• Devotions, the sacraments, Our Lady, the spiritual life, Church history and documents, the popes and the Doctors of the Church
+
+PRAY ALONG
+A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
+
+SAINTS
+More than 3,700 saints and blesseds, each with patronage, feast day, dates and a short biography.
+
+CALENDAR
+The liturgical calendar day by day, with each day's readings. Go to any date.
+
+PARISHES
+Find a Catholic parish near you, or by name or place anywhere in the world. Keep My parish at the top and open directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+
+REMINDERS
+Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+
+OFFLINE
+Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
+
+FOR EVERYONE
+• Designed for VoiceOver and TalkBack, with large text, dark mode and Reduce Motion
+• Search everything, with exact matches first
+• In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
+• Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
+
+FREE, WITH NO ADS
+Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
+
+Via Fidei is made by Averentium LLC. It is not an official publication of the Holy See or of any diocese. Please confirm Mass times and local feasts with your parish.
+
+Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
+```
+
+### Release notes
+
+```text
+The first release of Via Fidei: the day's readings and saints, more than 1,000 prayers, guides and novenas, pray-along audio, a worldwide parish directory, reminders and offline downloads.
+```
+
+## Screenshot captions
+
+### Captions
+
+```text
+1. Each day with the Church
+2. More than 1,000 prayers
+3. A voice that prays with you
+4. More than 3,700 saints
+5. Novenas, day by day
+6. Find a parish near you
+7. Reminders when you choose
+8. Ready in airplane mode
+9. Your favorites on every device
+10. Made for VoiceOver and large text
+```

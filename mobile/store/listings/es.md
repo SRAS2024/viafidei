@@ -1,0 +1,171 @@
+# Via Fidei store listing: Spanish (es)
+
+- App Store: Spanish (Mexico) and Spanish (Spain), the same text in both.
+- Google Play: es-419, es-ES and es-US, the same text in all three.
+- Neutral Spanish with "tú", as the app speaks. Numbers of four digits are written without a separator
+  (RAE), so they read the same in Mexico and Spain.
+
+## App Store
+
+### Name
+
+```text
+Via Fidei: Oraciones católicas
+```
+
+### Subtitle
+
+```text
+Santos, lecturas y parroquias
+```
+
+### Promotional text
+
+```text
+Reza con la Iglesia cada día: las lecturas de la Misa y los santos del día, más de mil oraciones, novenas y guías, y una voz que reza contigo.
+```
+
+### Description
+
+```text
+Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
+
+HOY
+• La celebración del día, el tiempo litúrgico y el color litúrgico, siempre indicado también con palabras
+• Las lecturas de la Misa del día
+• Los santos del día y una oración para el día
+
+ORACIONES Y GUÍAS
+• Más de mil oraciones de la Iglesia, del Avemaría a las letanías, muchas con el texto latino o griego que la Iglesia ha transmitido
+• Guías paso a paso: rezar el Rosario y la Coronilla de la Divina Misericordia, prepararse para la confesión y más
+• Novenas, día por día
+• Devociones, los sacramentos, Nuestra Señora, la vida espiritual, la historia y los documentos de la Iglesia, los papas y los Doctores de la Iglesia
+
+REZAR EN VOZ ALTA
+Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
+
+SANTOS
+Más de 3700 santos y beatos, cada uno con su patronazgo, su fiesta, sus fechas y una breve biografía.
+
+CALENDARIO
+El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha.
+
+PARROQUIAS
+Encuentra una parroquia católica cerca de ti, o por nombre o lugar en cualquier parte del mundo. Deja Mi parroquia al principio y abre la ruta en Mapas. Tu ubicación se redondea a cerca de un kilómetro y solo se usa para buscar parroquias cercanas.
+
+RECORDATORIOS
+Los recordatorios llegan desde tu dispositivo a las horas que elijas, incluso sin internet: las lecturas del día cada mañana, el Rosario, la Coronilla de la Divina Misericordia o cualquier oración que elijas.
+
+SIN CONEXIÓN
+Descarga oraciones, guías y novenas con su audio para rezar y ábrelas en modo avión. Mientras el recordatorio de las lecturas está activado, se guarda en tu dispositivo una semana de lecturas.
+
+PARA TODOS
+• Diseñada para VoiceOver y TalkBack, con texto grande, modo oscuro y movimiento reducido
+• Busca en todo, con las coincidencias exactas primero
+• En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
+• Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+
+GRATIS Y SIN ANUNCIOS
+Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
+
+Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de misa y las fiestas locales con tu parroquia.
+
+Términos y privacidad: el Acuerdo de Via Fidei, https://etviafidei.com/agreement
+```
+
+### Keywords
+
+```text
+rosario,novena,misa,santoral,diarias,liturgia,calendario,litúrgico,coronilla,misericordia,parroquia
+```
+
+### What's New
+
+```text
+Primera versión de Via Fidei: las lecturas y los santos del día, más de mil oraciones, guías y novenas, audio para rezar en voz alta, un directorio mundial de parroquias, recordatorios y descargas sin conexión.
+```
+
+## Google Play
+
+### Title
+
+```text
+Via Fidei: Oraciones católicas
+```
+
+### Short description
+
+```text
+Oraciones católicas, santos, lecturas de la Misa, novenas y parroquias.
+```
+
+### Full description
+
+```text
+Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
+
+HOY
+• La celebración del día, el tiempo litúrgico y el color litúrgico, siempre indicado también con palabras
+• Las lecturas de la Misa del día
+• Los santos del día y una oración para el día
+
+ORACIONES Y GUÍAS
+• Más de mil oraciones de la Iglesia, del Avemaría a las letanías, muchas con el texto latino o griego que la Iglesia ha transmitido
+• Guías paso a paso: rezar el Rosario y la Coronilla de la Divina Misericordia, prepararse para la confesión y más
+• Novenas, día por día
+• Devociones, los sacramentos, Nuestra Señora, la vida espiritual, la historia y los documentos de la Iglesia, los papas y los Doctores de la Iglesia
+
+REZAR EN VOZ ALTA
+Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
+
+SANTOS
+Más de 3700 santos y beatos, cada uno con su patronazgo, su fiesta, sus fechas y una breve biografía.
+
+CALENDARIO
+El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha.
+
+PARROQUIAS
+Encuentra una parroquia católica cerca de ti, o por nombre o lugar en cualquier parte del mundo. Deja Mi parroquia al principio y abre la ruta en Mapas. Tu ubicación se redondea a cerca de un kilómetro y solo se usa para buscar parroquias cercanas.
+
+RECORDATORIOS
+Los recordatorios llegan desde tu dispositivo a las horas que elijas, incluso sin internet: las lecturas del día cada mañana, el Rosario, la Coronilla de la Divina Misericordia o cualquier oración que elijas.
+
+SIN CONEXIÓN
+Descarga oraciones, guías y novenas con su audio para rezar y ábrelas en modo avión. Mientras el recordatorio de las lecturas está activado, se guarda en tu dispositivo una semana de lecturas.
+
+PARA TODOS
+• Diseñada para VoiceOver y TalkBack, con texto grande, modo oscuro y movimiento reducido
+• Busca en todo, con las coincidencias exactas primero
+• En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
+• Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+
+GRATIS Y SIN ANUNCIOS
+Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
+
+Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de misa y las fiestas locales con tu parroquia.
+
+Términos y privacidad: el Acuerdo de Via Fidei, https://etviafidei.com/agreement
+```
+
+### Release notes
+
+```text
+Primera versión de Via Fidei: las lecturas y los santos del día, más de mil oraciones, guías y novenas, audio para rezar en voz alta, un directorio mundial de parroquias, recordatorios y descargas sin conexión.
+```
+
+## Screenshot captions
+
+### Captions
+
+```text
+1. Cada día con la Iglesia
+2. Más de mil oraciones
+3. Una voz que reza contigo
+4. Más de 3700 santos
+5. Novenas, día por día
+6. Encuentra una parroquia cercana
+7. Recordatorios cuando tú elijas
+8. Disponible en modo avión
+9. Tus favoritos en cada dispositivo
+10. Hecha para VoiceOver y texto grande
+```
