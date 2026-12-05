@@ -6,9 +6,12 @@ import { useEffect } from "react";
  * Client-side tamper detector. Sits in the admin chrome and watches
  * for browser-inspector / devtools abuse and other unauthorised
  * client-side state mutation. Each detected event is reported to
- * `/api/internal/security-event`, which writes a row to ErrorLog
- * and (subject to a 5-minute dedup) sends a Security Breach email
- * to ADMIN_EMAIL.
+ * `/api/internal/security-event`, which accepts reports only from a
+ * signed-in administrator (on the sign-in page itself they get 401 and
+ * nothing happens), records them, and (deduplicated by kind, within a
+ * small hourly allowance) sends a Suspicious Activity email to
+ * ADMIN_EMAIL. A browser's report cannot be confirmed by the server, so
+ * it is never a Security Breach and never carries a ban link.
  *
  * What we look for:
  *   1. **Devtools open on an admin surface.** We measure the difference
@@ -23,7 +26,7 @@ import { useEffect } from "react";
  *      whenever the CSP blocks a resource. Often benign (a third-party
  *      extension), but on the admin surface it's still worth surfacing.
  *
- * Dedup happens server-side; the client reports freely.
+ * Dedup and the email allowance happen server-side; the client reports freely.
  */
 export function SecurityTamperDetector() {
   useEffect(() => {

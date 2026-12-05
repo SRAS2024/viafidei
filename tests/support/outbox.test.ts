@@ -21,8 +21,8 @@ const table = new Map<string, Row>();
 const recordError = vi.fn();
 
 vi.mock("@/lib/data/error-log", () => ({ recordError: (...a: unknown[]) => recordError(...a) }));
-vi.mock("@/lib/db/client", () => ({
-  prisma: {
+vi.mock("@/lib/db/client", () => {
+  const prisma = {
     supportOutbox: {
       create: vi.fn(async ({ data }: { data: Partial<Row> & { id: string } }) => {
         const row: Row = {
@@ -66,17 +66,26 @@ vi.mock("@/lib/db/client", () => ({
         )
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     }),
-  },
-}));
+    // An interactive transaction over the same table (the account deletion's own).
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+  };
+  return { prisma };
+});
 
 import { signDelivery } from "@/lib/support/desk";
 import {
   backoffMs,
   drainSupportOutbox,
+  ERASE_FOLLOW_UP_MS,
+  ERASE_OVERDUE_MS,
   eraseSupportConversations,
   MAX_AGE_MS,
+  queueSupportErase,
+  sendQueuedSupportErase,
   submitSupportRequest,
 } from "@/lib/support/outbox";
+import { prisma } from "@/lib/db/client";
+import type { Prisma } from "@prisma/client";
 
 const KEY = Buffer.alloc(32, 3);
 const config = {
@@ -235,7 +244,11 @@ describe("eraseSupportConversations", () => {
     });
     expect(calls[0]!.url).toBe("https://desk.test/t/erase");
     expect(JSON.parse(calls[0]!.body)).toEqual({ v: 1, member: { id: "user-1" } });
-    expect([...table.values()].map((r) => r.userId)).toEqual(["someone-else"]);
+    // Someone else's request stays, and so does the member's second erase (see below).
+    expect([...table.values()].map((r) => [r.kind, r.userId])).toEqual([
+      ["ticket", "someone-else"],
+      ["erase", "user-1"],
+    ]);
   });
 
   it("queues the erase when the desk cannot be reached", async () => {
@@ -245,5 +258,93 @@ describe("eraseSupportConversations", () => {
       outcome: "queued",
     });
     expect([...table.values()][0]).toMatchObject({ kind: "erase", userId: "user-1" });
+  });
+});
+
+// Before 2026-12-05 the erase was written after the account deletion had committed, so a
+// restart in between (a deploy) or a failed insert lost it while the member was told their
+// conversations were gone; the drain also gave an erase up after 30 days or when the desk
+// refused it, recording only an error-log row. An erase holds only an account id.
+describe("the erase that goes with an account deletion", () => {
+  const tx = () => prisma as unknown as Prisma.TransactionClient;
+
+  it("is queued twice inside the deletion's transaction: now, and again ten minutes on", async () => {
+    await submitSupportRequest(request, { config: null });
+    const now = new Date();
+    const id = await queueSupportErase(tx(), "user-1", now);
+    const rows = [...table.values()];
+    // The member's waiting request is withdrawn with the deletion.
+    expect(rows.every((r) => r.kind === "erase" && r.userId === "user-1")).toBe(true);
+    expect(rows).toHaveLength(2);
+    const [first, second] = rows;
+    expect(first!.id).toBe(id);
+    // The first is held for the send right after the commit, so the drain leaves it alone.
+    expect(first!.lockedUntil!.getTime()).toBeGreaterThan(now.getTime());
+    // The second catches a request that was already on its way to the desk.
+    expect(second!.nextAttemptAt.getTime()).toBe(now.getTime() + ERASE_FOLLOW_UP_MS);
+    expect(second!.lockedUntil ?? null).toBeNull();
+    expect(second!.payload).not.toContain("user-1");
+  });
+
+  it("is sent after the commit under the queued id, and forgotten once the desk takes it", async () => {
+    const id = await queueSupportErase(tx(), "user-1");
+    const { calls, fetchImpl } = desk(200);
+    expect(await sendQueuedSupportErase(id, "user-1", { config, fetchImpl })).toMatchObject({
+      outcome: "erased",
+    });
+    expect(calls[0]!.headers["webhook-id"]).toBe(id);
+    expect(table.has(id)).toBe(false);
+    expect(table.size).toBe(1);
+  });
+
+  it("is never given up for its age, and the administrator is told once, a day late", async () => {
+    const id = await queueSupportErase(tx(), "user-1");
+    table.delete([...table.keys()].find((k) => k !== id)!);
+    const row = table.get(id)!;
+    row.lockedUntil = null;
+    row.nextAttemptAt = new Date(Date.now() - 1);
+    row.createdAt = new Date(Date.now() - MAX_AGE_MS - 1);
+    expect(await drainSupportOutbox({ config, fetchImpl: desk(503).fetchImpl })).toMatchObject({
+      waiting: 1,
+      dropped: 0,
+    });
+    expect(table.has(id)).toBe(true);
+    expect(recordError).toHaveBeenCalledTimes(1);
+    expect(recordError).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "support_erase_overdue", severity: "critical" }),
+    );
+    row.nextAttemptAt = new Date(Date.now() - 1);
+    await drainSupportOutbox({ config, fetchImpl: desk(503).fetchImpl });
+    expect(table.has(id)).toBe(true);
+    expect(recordError).toHaveBeenCalledTimes(1);
+  });
+
+  it("is kept, and reported once, when the desk refuses it", async () => {
+    const id = await queueSupportErase(tx(), "user-1");
+    table.delete([...table.keys()].find((k) => k !== id)!);
+    const row = table.get(id)!;
+    row.lockedUntil = null;
+    row.nextAttemptAt = new Date(Date.now() - 1);
+    expect(await drainSupportOutbox({ config, fetchImpl: desk(400).fetchImpl })).toMatchObject({
+      waiting: 1,
+      dropped: 0,
+    });
+    expect(table.has(id)).toBe(true);
+    expect(recordError).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "support_erase_overdue", severity: "critical" }),
+    );
+    expect(row.createdAt.getTime()).toBeGreaterThan(Date.now() - ERASE_OVERDUE_MS);
+  });
+
+  it("is rebuilt from the account id when its stored copy cannot be read", async () => {
+    const id = await queueSupportErase(tx(), "user-1");
+    const row = table.get(id)!;
+    row.lockedUntil = null;
+    row.nextAttemptAt = new Date(Date.now() - 1);
+    row.payload = "not-a-readable-payload";
+    const { calls, fetchImpl } = desk(200);
+    expect(await drainSupportOutbox({ config, fetchImpl })).toMatchObject({ sent: 1, dropped: 0 });
+    expect(JSON.parse(calls[0]!.body)).toEqual({ v: 1, member: { id: "user-1" } });
+    expect(table.has(id)).toBe(false);
   });
 });

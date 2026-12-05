@@ -17,6 +17,17 @@ export const RATE_POLICIES = {
   // have signed in to the account before, so guessing cannot lock a member out
   // (src/lib/auth/login-guard.ts); a password reset empties it.
   loginAccount: { windowMs: 15 * 60_000, max: 30 },
+  // Wrong passwords from one connection at any accounts together (an IPv6 /64 counts as
+  // one connection). Trying one breached password at each of many accounts never fills
+  // `loginAccount`, nor `login` (one connection and one address), so the connection is
+  // counted as well. As with `loginAccount`, only wrong passwords count and a full bucket
+  // still lets in the browsers and app installs that have signed in to the account
+  // before (src/lib/auth/login-guard.ts).
+  loginNetwork: { windowMs: 15 * 60_000, max: 20 },
+  loginNetworkDaily: { windowMs: 24 * 60 * 60_000, max: 100 },
+  // Wrong passwords on the whole site: the administrator is warned once a window when
+  // they reach this many (many connections guessing together). Nothing is refused by it.
+  loginSiteAlarm: { windowMs: 15 * 60_000, max: 50 },
   register: { windowMs: 60 * 60_000, max: 5 },
   // Accounts made in a day: from one connection, and on the whole site. Each new account
   // sends a welcome email, so these bound what a bot that gets past the form's other
@@ -50,6 +61,11 @@ export const RATE_POLICIES = {
   // existing vs. unknown emails), loose enough that testing the flow once
   // or twice during setup doesn't immediately lock the operator out.
   passwordReset: { windowMs: 60 * 60_000, max: 5 },
+  // Reset emails to one account, from every connection together, so nobody can fill a
+  // member's inbox (or spend the site's sending allowance) from many connections.
+  // Counted off the response path, so the answer is the same for every address.
+  passwordResetAddress: { windowMs: 60 * 60_000, max: 3 },
+  passwordResetAddressDaily: { windowMs: 24 * 60 * 60_000, max: 6 },
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },
@@ -58,6 +74,10 @@ export const RATE_POLICIES = {
   profileWrite: { windowMs: 60_000, max: 20 },
   mediaUpload: { windowMs: 60_000, max: 10 },
   adminWrite: { windowMs: 60_000, max: 60 },
+  // Emails about what a browser reported (the admin pages' tamper detector), on the whole
+  // site. A browser's report cannot be checked by the server, so however many arrive,
+  // at most this many reach the administrator's inbox an hour; the rest are recorded.
+  clientSecurityAlerts: { windowMs: 60 * 60_000, max: 5 },
   ingestionTrigger: { windowMs: 60 * 60_000, max: 12 },
   // Pray-along playlists: the player asks once per press and every few seconds while
   // a clip it waits for is being made, so a minute holds a long wait comfortably.

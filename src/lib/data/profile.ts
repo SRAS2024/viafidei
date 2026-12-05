@@ -4,6 +4,7 @@ import { isRate } from "@/lib/pray-along/rate";
 import { isVoice } from "@/lib/pray-along/voice-choice";
 import { isPrayerLanguageChoice } from "@/lib/content-shared/prayer-language-choices";
 import { checksumDataUrl, type AvatarDataUrlOk } from "../media/avatar-data-url";
+import { MEMBER_PHOTO_ATTRIBUTION, removeUnusedMemberPhoto } from "../media/member-photo";
 
 export type ProfileCounts = {
   journalCount: number;
@@ -101,14 +102,29 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
   return { ok: true as const, profile: updated };
 }
 
+/**
+ * Show `mediaAssetId` as the member's photo, or no photo (null). The photo shown before,
+ * when it is the member's own upload and nothing else shows it, is deleted in the same
+ * transaction: a replaced or removed photo used to stay in the database for good, even
+ * after the account was deleted, though the Agreement keeps a photo only until the member
+ * deletes it (section 37).
+ */
 export async function setProfileAvatar(userId: string, mediaAssetId: string | null) {
   await ensureProfile(userId);
-  const updated = await prisma.profile.update({
-    where: { userId },
-    data: { avatarMediaId: mediaAssetId },
-    include: { avatarMedia: true },
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.profile.findUnique({
+      where: { userId },
+      select: { avatarMediaId: true },
+    });
+    const updated = await tx.profile.update({
+      where: { userId },
+      data: { avatarMediaId: mediaAssetId },
+      include: { avatarMedia: true },
+    });
+    const previous = before?.avatarMediaId ?? null;
+    if (previous && previous !== mediaAssetId) await removeUnusedMemberPhoto(tx, previous);
+    return updated;
   });
-  return updated;
 }
 
 /**
@@ -119,13 +135,18 @@ export async function setProfileAvatar(userId: string, mediaAssetId: string | nu
  * checksum so re-uploading the same photo doesn't pile up MediaAsset rows,
  * and we link the resulting asset to the profile in a single transaction
  * so the avatar is committed before the route returns — there is no
- * separate "save" step that the user could forget.
+ * separate "save" step that the user could forget. The photo it replaces
+ * goes in the same transaction (see setProfileAvatar).
  */
 export async function setProfileAvatarFromDataUrl(userId: string, validated: AvatarDataUrlOk) {
   await ensureProfile(userId);
   const checksum = await checksumDataUrl(validated.dataUrl);
 
   const profile = await prisma.$transaction(async (tx) => {
+    const before = await tx.profile.findUnique({
+      where: { userId },
+      select: { avatarMediaId: true },
+    });
     const existingAsset = await tx.mediaAsset.findFirst({ where: { checksum } });
     const asset = existingAsset
       ? existingAsset
@@ -134,15 +155,18 @@ export async function setProfileAvatarFromDataUrl(userId: string, validated: Ava
             url: validated.dataUrl,
             kind: "PHOTO",
             altText: "Profile photo",
-            attribution: "User upload",
+            attribution: MEMBER_PHOTO_ATTRIBUTION,
             checksum,
           },
         });
-    return tx.profile.update({
+    const updated = await tx.profile.update({
       where: { userId },
       data: { avatarMediaId: asset.id },
       include: { avatarMedia: true },
     });
+    const previous = before?.avatarMediaId ?? null;
+    if (previous && previous !== asset.id) await removeUnusedMemberPhoto(tx, previous);
+    return updated;
   });
 
   return { profile };

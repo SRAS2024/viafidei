@@ -1,11 +1,13 @@
 import { after } from "next/server";
 
 import { checkAuthTokenStorage } from "@/lib/security/auth-storage";
+import { privateKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { logger } from "@/lib/observability";
 import { sendPasswordResetEmail } from "@/lib/email";
 
 // Through the package index, as the route always did (tests stub it there).
 import { findUserByEmail, issuePasswordResetToken } from "@/lib/auth";
+import { isKnownDeviceForUser, type SignInDevice } from "./login-guard";
 
 /**
  * "Forgot password" for the website form and the apps alike (POST
@@ -57,12 +59,48 @@ function classifyFlowError(message: string): string {
 }
 
 /**
+ * Whether this account may be sent another reset email now: at most
+ * RATE_POLICIES.passwordResetAddress an hour and passwordResetAddressDaily a day, from
+ * every connection together. The per-connection limit in the routes alone let anyone send
+ * a member dozens of genuine reset emails an hour from many connections, each also a new
+ * token row, and spend the sending allowance that admin sign-in codes share. Counted here,
+ * off the response path and only for real accounts, so it never changes the answer.
+ *
+ * The day counts only emails the hour let through, so a burst cannot use up a whole day
+ * at once; and a browser that has signed in to the account before is the member's own,
+ * so it may always ask (it is not counted): nobody else can keep a member from a link.
+ */
+async function mayEmailAccount(user: RecoveryUser, device?: SignInDevice): Promise<boolean> {
+  if (device && (await isKnownDeviceForUser(user.id, device))) return true;
+  const address = privateKeyPart(user.email);
+  const hour = await rateLimit(`forgot-address:${address}`, RATE_POLICIES.passwordResetAddress, {
+    userId: user.id,
+  });
+  if (!hour.ok) return false;
+  const day = await rateLimit(
+    `forgot-address-day:${address}`,
+    RATE_POLICIES.passwordResetAddressDaily,
+    { userId: user.id },
+  );
+  return day.ok;
+}
+
+/**
  * Issue the token and send the email. Runs off the response path, so its
  * only output is structured logs — which stay as detailed as they were
  * before, because the operator still needs to diagnose an unverified sender
  * domain or a missing table from /admin/email.
  */
-export async function deliverPasswordReset(user: RecoveryUser, requestId: string | undefined) {
+export async function deliverPasswordReset(
+  user: RecoveryUser,
+  requestId: string | undefined,
+  device?: SignInDevice,
+) {
+  if (!(await mayEmailAccount(user, device))) {
+    // The member already has recent links in their inbox; nothing more is issued or sent.
+    logger.warn("auth.password_reset.address_limited", { userId: user.id, requestId });
+    return;
+  }
   // Fail closed rather than repairing the schema mid-request: an auth route
   // must not run DDL (see @/lib/security/auth-storage). If the token table
   // is genuinely missing, the deploy is broken and the operator log — plus
@@ -136,9 +174,14 @@ export async function deliverPasswordReset(user: RecoveryUser, requestId: string
 
 /**
  * Look the address up and start the email when it is an account's. Never throws and
- * never says which: the caller answers the same either way.
+ * never says which: the caller answers the same either way. `device` is the browser
+ * asking (the website form), when there is one.
  */
-export async function startPasswordReset(email: string, requestId?: string): Promise<void> {
+export async function startPasswordReset(
+  email: string,
+  requestId?: string,
+  device?: SignInDevice,
+): Promise<void> {
   let user: RecoveryUser | null = null;
   try {
     user = await findUserByEmail(email);
@@ -152,7 +195,7 @@ export async function startPasswordReset(email: string, requestId?: string): Pro
   }
   const found = user;
   if (found) {
-    runDetached(() => deliverPasswordReset(found, requestId));
+    runDetached(() => deliverPasswordReset(found, requestId, device));
   } else {
     // The address itself is not logged: an unauthenticated caller should not be
     // able to fill the operator's log with addresses they are probing.

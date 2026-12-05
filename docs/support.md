@@ -24,13 +24,20 @@ The row is deleted the moment the desk accepts it. When the desk is unreachable,
 yet set up on this server, the person is told the request was received and the row is
 sent again by the web server's own minute timer (`outbox-timer.ts`, started in
 `src/instrumentation.ts`) and by `POST /api/internal/cleanup`, backing off 1, 2, 4 … 60
-minutes, always with the same `webhook-id` and the same bytes. After 30 days a row is
-given up, deleted, and reported in the error log (no content in the report).
+minutes, always with the same `webhook-id` and the same bytes. After 30 days a request
+is given up, deleted, and reported in the error log (no content in the report). An erase
+is never given up (see below).
 
-Account deletion (`DELETE /api/admin/users/:id`, after the user row is gone; any future
-self-service deletion must do the same) calls `eraseSupportConversations(userId)`: it
-withdraws the member's waiting requests here and asks the desk to erase the member's
-tickets (queued like a request when the desk is unreachable). It never throws.
+Account deletion (the member's own from Settings or `DELETE /api/v1/me`, and an admin's
+`DELETE /api/admin/users/:id`) goes through `eraseAccountRecords`, which queues the erase
+inside the deletion's own transaction (`queueSupportErase`): the member's waiting requests
+here are withdrawn, and two erase rows are written, so the erase commits with the deletion
+or not at all. The first is sent right after the commit (`sendQueuedSupportErase`); the
+second is due 10 minutes later, for a request that was already on its way to the desk.
+Erase rows hold only the account id: the drain rebuilds their body from it, never gives
+them up for age or a refusal, and reports one that is a day overdue, or refused, once as a
+critical error (which the notification scheduler emails). Since 2026-12-05; before, the
+erase was written after the commit and could be lost by a restart or a failed insert.
 
 ## The signed call (contract with Help's `POST /api/support/viafidei`)
 
