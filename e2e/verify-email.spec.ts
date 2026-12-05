@@ -196,11 +196,20 @@ test("five wrong tries stop the code, and the email's Verify email link still ve
   await knownCode(email, "135790");
   const field = page.getByRole("textbox", { name: "6-digit code" });
   const verify = page.getByRole("button", { name: "Verify", exact: true });
-  for (let i = 0; i < 5; i += 1) {
+  // The fourth and fifth wrong tries are warned of, in words tied to the field.
+  const said = [
+    "That code is not right. Check the email and try again.",
+    "That code is not right. Check the email and try again.",
+    "That code is not right. You have 2 tries left.",
+    "That code is not right. You have 1 try left.",
+  ];
+  for (const words of said) {
     await field.fill("000000");
     await verify.click();
-    await expect(page.locator("#verify-code-error")).toBeVisible();
+    await expect(field).toHaveAccessibleDescription(words);
   }
+  await field.fill("000000");
+  await verify.click();
   await expect(field).toHaveAccessibleDescription(
     "This code can no longer be used after too many tries. In the email, select Verify email, or select Resend verification email to get a new code.",
   );
@@ -214,6 +223,31 @@ test("five wrong tries stop the code, and the email's Verify email link still ve
   await page.goto(link);
   await expect(card(page).getByRole("status")).toHaveText(VERIFIED);
   expect(await isVerified(email)).toBe(true);
+  await context.close();
+});
+
+test("back after every email has run out, the page leads with Resend, not 'We have sent'", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await freshContext(browser, baseURL);
+  const { email, page } = await signUp(context);
+  const db = database();
+  try {
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.emailVerificationToken.updateMany({
+      where: { userId: user.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+  } finally {
+    await db.$disconnect();
+  }
+  await page.goto("/verify-email?next=%2Fprofile");
+  await expect(card(page).locator(".vf-notice").first()).toHaveText(
+    "Your verification email has expired. Select Resend verification email to get a new link and code.",
+  );
+  await expect(page.getByText(/We have sent a verification email/)).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "6-digit code" })).toBeVisible();
   await context.close();
 });
 

@@ -11,13 +11,19 @@ import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import {
   VERIFY_EMAIL_NEW_KEYS,
   VERIFY_EMAIL_TRANSLATED_KEYS,
+  VERIFY_EMAIL_TRIES_LEFT_KEY,
 } from "@/lib/i18n/dictionaries/verify-email";
+import { pluralCategory } from "@/lib/i18n/plural";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
 
 const EN = DICTIONARIES.en!;
 
 /** Keys whose code fills in the member's address. */
-const WITH_EMAIL = new Set(["auth.verify.code.sent", "auth.verify.code.resent"]);
+const WITH_EMAIL = new Set([
+  "auth.verify.code.sent",
+  "auth.verify.code.resent",
+  "auth.verify.code.leadLinkOnly",
+]);
 
 describe("the verify-email words", () => {
   it("says the owner's words in English", () => {
@@ -63,6 +69,7 @@ describe("the verify-email words", () => {
       const dict = DICTIONARIES[locale]!;
       expect(dict["auth.verify.code.sent"], locale).toContain(button);
       expect(dict["auth.verify.code.tooManyTries"], locale).toContain(button);
+      expect(dict["auth.verify.code.leadLinkOnly"], locale).toContain(button);
     }
   });
 
@@ -74,10 +81,32 @@ describe("the verify-email words", () => {
         "auth.verify.code.notSent",
         "auth.verify.code.expired",
         "auth.verify.code.tooManyTries",
+        "auth.verify.code.leadExpired",
+        "auth.verify.code.leadLinkOnly",
       ]) {
         expect(dict[key], `${locale} ${key}`).toContain(resend);
       }
     }
+  });
+
+  it("says the tries left in each language's own plural, for every count a code can have", () => {
+    expect(EN[`${VERIFY_EMAIL_TRIES_LEFT_KEY}.one`]).toBe(
+      "That code is not right. You have {count} try left.",
+    );
+    for (const locale of SUPPORTED_LOCALES) {
+      const dict = DICTIONARIES[locale]!;
+      expect(dict[`${VERIFY_EMAIL_TRIES_LEFT_KEY}.other`], `${locale} has .other`).toBeTruthy();
+      for (const count of [1, 2, 3, 4]) {
+        const key = `${VERIFY_EMAIL_TRIES_LEFT_KEY}.${pluralCategory(locale, count)}`;
+        const text = dict[key];
+        expect(text, `${locale} ${count} → ${key}`).toBeTruthy();
+        expect(text, `${locale} ${key}`).toContain("{count}");
+        if (locale !== "en") expect(text, `${locale} ${key}`).not.toBe(EN[key]);
+      }
+    }
+    // Polish says "1 próbę", "2 próby".
+    expect(DICTIONARIES.pl![`${VERIFY_EMAIL_TRIES_LEFT_KEY}.one`]).toContain("próbę");
+    expect(DICTIONARIES.pl![`${VERIFY_EMAIL_TRIES_LEFT_KEY}.few`]).toContain("próby");
   });
 
   it("gives the code field, Verify, Not now and Continue distinct names in each language", () => {

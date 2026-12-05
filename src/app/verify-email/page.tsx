@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { AccountPage } from "@/components/profile/AccountPage";
-import { requireUser } from "@/lib/auth";
+import { liveVerificationKind, requireUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { verifyEmailPagePath } from "@/lib/auth/verify-email-path";
+import { VERIFY_EMAIL_TRIES_LEFT_KEY } from "@/lib/i18n/dictionaries/verify-email";
 import { getTranslator } from "@/lib/i18n/server";
 import { logPageError } from "@/lib/observability/page-errors";
-import { VerifyCodeForm, type CodeErrorKind, type VerifyCodeArrival } from "./VerifyCodeForm";
+import {
+  VerifyCodeForm,
+  type CodeErrorKind,
+  type VerifyCodeArrival,
+  type VerifyLead,
+} from "./VerifyCodeForm";
 import { VerifyEmailClient } from "./VerifyEmailClient";
 
 // Reads the session (cookies) and the query, so it is never prerendered.
@@ -30,6 +37,16 @@ const CODE_ERRORS: ReadonlySet<string> = new Set<Exclude<CodeErrorKind, "format"
   "error",
 ]);
 
+/** "… You have {count} tries left." in each plural category the reader's language has. */
+function triesLeftTemplates(dict: Record<string, string>): Record<string, string> {
+  const prefix = `${VERIFY_EMAIL_TRIES_LEFT_KEY}.`;
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(dict)) {
+    if (key.startsWith(prefix)) out[key.slice(prefix.length)] = value;
+  }
+  return out;
+}
+
 /** What a plain post of the page's forms came back with (src/lib/auth/verify-email-path.ts). */
 function arrivalFrom(query: Query): VerifyCodeArrival | null {
   const error = first(query.error);
@@ -52,11 +69,29 @@ function arrivalFrom(query: Query): VerifyCodeArrival | null {
  *    the code field, Verify, Resend, and "Not now";
  *  - signed out with no link: a word on logging in first.
  */
+/**
+ * What the page leads with: "We have sent …" while an email with a code is live; the
+ * email could not be sent (`?sent=0`, carried through the page's own plain posts); a live
+ * email from before codes, with its link only; or nothing live any more (all past their 24
+ * hours), when the way on is Resend.
+ */
+async function leadFor(userId: string, notSent: boolean): Promise<VerifyLead> {
+  if (notSent) return "notSent";
+  try {
+    const live = await liveVerificationKind(userId);
+    return live === "code" ? "sent" : live === "link" ? "linkOnly" : "expired";
+  } catch (error) {
+    logPageError({ route: "/verify-email", entityType: "EmailVerificationToken", error });
+    return "sent";
+  }
+}
+
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const { t } = await getTranslator();
+  const { t, locale, dict } = await getTranslator();
   const query = await searchParams;
   const token = first(query.token);
-  const next = safeNextPath(first(query.next) || null) ?? "/profile";
+  const asked = safeNextPath(first(query.next) || null);
+  const next = asked ?? "/profile";
 
   if (token) {
     return (
@@ -97,7 +132,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
         title={t("auth.verify.title")}
         links={
           <Link
-            href={`/login?next=${encodeURIComponent("/verify-email")}`}
+            href={`/login?next=${encodeURIComponent(verifyEmailPagePath({ next: asked }))}`}
             className="vf-link-action"
           >
             {t("nav.login")}
@@ -131,15 +166,19 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       <VerifyCodeForm
         email={user.email}
         next={next}
-        notSent={first(query.sent) === "0"}
+        lead={await leadFor(user.id, first(query.sent) === "0")}
+        locale={locale}
         arrival={arrivalFrom(query)}
         labels={{
           sent: t("auth.verify.code.sent"),
           notSent: t("auth.verify.code.notSent"),
+          leadLinkOnly: t("auth.verify.code.leadLinkOnly"),
+          leadExpired: t("auth.verify.code.leadExpired"),
           label: t("auth.verify.code.label"),
           submit: t("auth.verify.code.submit"),
           format: t("auth.verify.code.format"),
           wrong: t("auth.verify.code.wrong"),
+          wrongLeft: triesLeftTemplates(dict),
           expired: t("auth.verify.code.expired"),
           tooManyTries: t("auth.verify.code.tooManyTries"),
           rateLimited: t("auth.verify.code.rateLimited"),

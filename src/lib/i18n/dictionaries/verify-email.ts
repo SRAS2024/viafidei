@@ -35,6 +35,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.continue": "Continue",
     "auth.verify.code.signIn": "Log in to enter the 6-digit code from your verification email.",
     "auth.verify.code.enterCode": "Enter the 6-digit code",
+    "auth.verify.code.leadExpired":
+      "Your verification email has expired. Select Resend verification email to get a new link and code.",
+    "auth.verify.code.leadLinkOnly":
+      "We have sent a verification email to {email}. Open it and select Verify email. To get a 6-digit code as well, select Resend verification email.",
+    "auth.verify.code.wrongLeft.one": "That code is not right. You have {count} try left.",
+    "auth.verify.code.wrongLeft.other": "That code is not right. You have {count} tries left.",
   },
   es: {
     "auth.verify.title": "Verificar correo",
@@ -75,6 +81,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Inicia sesión para escribir el código de 6 dígitos de tu correo de verificación.",
     "auth.verify.code.enterCode": "Escribir el código de 6 dígitos",
+    "auth.verify.code.leadExpired":
+      "Tu correo de verificación ha caducado. Selecciona Reenviar correo de verificación para recibir un enlace y un código nuevos.",
+    "auth.verify.code.leadLinkOnly":
+      "Te hemos enviado un correo de verificación a {email}. Ábrelo y selecciona Verificar correo. Para recibir también un código de 6 dígitos, selecciona Reenviar correo de verificación.",
+    "auth.verify.code.wrongLeft.one": "Ese código no es correcto. Te queda {count} intento.",
+    "auth.verify.code.wrongLeft.other": "Ese código no es correcto. Te quedan {count} intentos.",
   },
   fr: {
     "auth.verify.title": "Vérifier l’e-mail",
@@ -116,6 +128,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Connectez-vous pour saisir le code à 6 chiffres de votre e-mail de vérification.",
     "auth.verify.code.enterCode": "Saisir le code à 6 chiffres",
+    "auth.verify.code.leadExpired":
+      "Votre e-mail de vérification a expiré. Sélectionnez Renvoyer l’e-mail de vérification pour recevoir un nouveau lien et un nouveau code.",
+    "auth.verify.code.leadLinkOnly":
+      "Nous avons envoyé un e-mail de vérification à {email}. Ouvrez-le et sélectionnez Vérifier l’e-mail. Pour recevoir aussi un code à 6 chiffres, sélectionnez Renvoyer l’e-mail de vérification.",
+    "auth.verify.code.wrongLeft.one": "Ce code n’est pas le bon. Il vous reste {count} essai.",
+    "auth.verify.code.wrongLeft.other": "Ce code n’est pas le bon. Il vous reste {count} essais.",
   },
   it: {
     "auth.verify.title": "Verifica email",
@@ -154,6 +172,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Accedi per inserire il codice di 6 cifre della tua email di verifica.",
     "auth.verify.code.enterCode": "Inserisci il codice di 6 cifre",
+    "auth.verify.code.leadExpired":
+      "La tua email di verifica è scaduta. Seleziona Invia di nuovo l’email di verifica per ricevere un nuovo link e un nuovo codice.",
+    "auth.verify.code.leadLinkOnly":
+      "Abbiamo inviato un’email di verifica a {email}. Aprila e seleziona Verifica email. Per ricevere anche un codice di 6 cifre, seleziona Invia di nuovo l’email di verifica.",
+    "auth.verify.code.wrongLeft.one": "Il codice non è corretto. Ti resta {count} tentativo.",
+    "auth.verify.code.wrongLeft.other": "Il codice non è corretto. Ti restano {count} tentativi.",
   },
   de: {
     "auth.verify.title": "E-Mail bestätigen",
@@ -196,6 +220,14 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Melden Sie sich an, um den 6-stelligen Code aus Ihrer Bestätigungs-E-Mail einzugeben.",
     "auth.verify.code.enterCode": "6-stelligen Code eingeben",
+    "auth.verify.code.leadExpired":
+      "Ihre Bestätigungs-E-Mail ist abgelaufen. Wählen Sie „Bestätigungs-E-Mail erneut senden“, um einen neuen Link und einen neuen Code zu erhalten.",
+    "auth.verify.code.leadLinkOnly":
+      "Wir haben eine Bestätigungs-E-Mail an {email} gesendet. Öffnen Sie sie und wählen Sie „E-Mail bestätigen“. Um auch einen 6-stelligen Code zu erhalten, wählen Sie „Bestätigungs-E-Mail erneut senden“.",
+    "auth.verify.code.wrongLeft.one":
+      "Dieser Code ist nicht richtig. Sie haben noch {count} Versuch.",
+    "auth.verify.code.wrongLeft.other":
+      "Dieser Code ist nicht richtig. Sie haben noch {count} Versuche.",
   },
   pt: {
     "auth.verify.title": "Verificar e-mail",
@@ -234,6 +266,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Entre para digitar o código de 6 dígitos do seu e-mail de verificação.",
     "auth.verify.code.enterCode": "Digitar o código de 6 dígitos",
+    "auth.verify.code.leadExpired":
+      "Seu e-mail de verificação expirou. Selecione Reenviar e-mail de verificação para receber um novo link e um novo código.",
+    "auth.verify.code.leadLinkOnly":
+      "Enviamos um e-mail de verificação para {email}. Abra-o e selecione Verificar e-mail. Para receber também um código de 6 dígitos, selecione Reenviar e-mail de verificação.",
+    "auth.verify.code.wrongLeft.one": "Esse código não está correto. Resta {count} tentativa.",
+    "auth.verify.code.wrongLeft.other": "Esse código não está correto. Restam {count} tentativas.",
   },
   pl: {
     "auth.verify.title": "Zweryfikuj e-mail",
@@ -272,6 +310,14 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.continue": "Dalej",
     "auth.verify.code.signIn": "Zaloguj się, aby wpisać 6-cyfrowy kod z e-maila weryfikacyjnego.",
     "auth.verify.code.enterCode": "Wpisz 6-cyfrowy kod",
+    "auth.verify.code.leadExpired":
+      "Twój e-mail weryfikacyjny wygasł. Wybierz „Wyślij ponownie e-mail weryfikacyjny”, aby otrzymać nowy link i nowy kod.",
+    "auth.verify.code.leadLinkOnly":
+      "Wysłaliśmy e-mail weryfikacyjny na adres {email}. Otwórz go i wybierz „Zweryfikuj e-mail”. Aby otrzymać także 6-cyfrowy kod, wybierz „Wyślij ponownie e-mail weryfikacyjny”.",
+    "auth.verify.code.wrongLeft.one": "Ten kod jest nieprawidłowy. Masz jeszcze {count} próbę.",
+    "auth.verify.code.wrongLeft.few": "Ten kod jest nieprawidłowy. Masz jeszcze {count} próby.",
+    "auth.verify.code.wrongLeft.many": "Ten kod jest nieprawidłowy. Masz jeszcze {count} prób.",
+    "auth.verify.code.wrongLeft.other": "Ten kod jest nieprawidłowy. Masz jeszcze {count} próby.",
   },
   la: {
     "auth.verify.title": "Inscriptionem confirma",
@@ -311,6 +357,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Ingredere ut codicem sex numerorum ex epistula confirmationis inscribas.",
     "auth.verify.code.enterCode": "Codicem sex numerorum inscribe",
+    "auth.verify.code.leadExpired":
+      "Epistula confirmationis tua exspiravit. Elige Epistulam confirmationis iterum mitte ut novum nexum et novum codicem accipias.",
+    "auth.verify.code.leadLinkOnly":
+      "Epistulam confirmationis ad {email} misimus. Aperi eam et elige Inscriptionem confirma. Ut etiam codicem sex numerorum accipias, elige Epistulam confirmationis iterum mitte.",
+    "auth.verify.code.wrongLeft.one": "Hic codex rectus non est. Restat tibi {count} conatus.",
+    "auth.verify.code.wrongLeft.other": "Hic codex rectus non est. Restant tibi {count} conatus.",
   },
   tl: {
     "auth.verify.title": "I-verify ang email",
@@ -352,6 +404,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.signIn":
       "Mag-sign in para mailagay ang 6-digit na code mula sa iyong email para sa pag-verify.",
     "auth.verify.code.enterCode": "Ilagay ang 6-digit na code",
+    "auth.verify.code.leadExpired":
+      "Nag-expire na ang iyong email para sa pag-verify. Piliin ang Ipadala muli ang email para sa pag-verify para makakuha ng bagong link at code.",
+    "auth.verify.code.leadLinkOnly":
+      "Nagpadala kami ng email para sa pag-verify sa {email}. Buksan ito at piliin ang I-verify ang email. Para makakuha rin ng 6-digit na code, piliin ang Ipadala muli ang email para sa pag-verify.",
+    "auth.verify.code.wrongLeft.one": "Hindi tama ang code na iyan. May {count} subok ka pa.",
+    "auth.verify.code.wrongLeft.other": "Hindi tama ang code na iyan. May {count} subok ka pa.",
   },
   vi: {
     "auth.verify.title": "Xác minh email",
@@ -389,6 +447,11 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.continue": "Tiếp tục",
     "auth.verify.code.signIn": "Hãy đăng nhập để nhập mã gồm 6 chữ số trong email xác minh.",
     "auth.verify.code.enterCode": "Nhập mã gồm 6 chữ số",
+    "auth.verify.code.leadExpired":
+      "Email xác minh của bạn đã hết hạn. Hãy chọn Gửi lại email xác minh để nhận liên kết và mã mới.",
+    "auth.verify.code.leadLinkOnly":
+      "Chúng tôi đã gửi email xác minh đến {email}. Hãy mở email đó và chọn Xác minh email. Để nhận thêm mã gồm 6 chữ số, hãy chọn Gửi lại email xác minh.",
+    "auth.verify.code.wrongLeft.other": "Mã đó không đúng. Bạn còn {count} lần thử.",
   },
   ko: {
     "auth.verify.title": "이메일 인증",
@@ -425,6 +488,12 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.continue": "계속",
     "auth.verify.code.signIn": "인증 이메일의 6자리 코드를 입력하려면 로그인하세요.",
     "auth.verify.code.enterCode": "6자리 코드 입력",
+    "auth.verify.code.leadExpired":
+      "인증 이메일이 만료되었습니다. 새 링크와 코드를 받으려면 ‘인증 이메일 다시 보내기’를 선택하세요.",
+    "auth.verify.code.leadLinkOnly":
+      "{email}(으)로 인증 이메일을 보냈습니다. 이메일을 열고 ‘이메일 인증’을 선택하세요. 6자리 코드도 받으려면 ‘인증 이메일 다시 보내기’를 선택하세요.",
+    "auth.verify.code.wrongLeft.other":
+      "코드가 올바르지 않습니다. {count}번 더 시도할 수 있습니다.",
   },
   zh: {
     "auth.verify.title": "验证邮箱",
@@ -457,11 +526,18 @@ export const VERIFY_EMAIL_STRINGS: Record<Locale, Dict> = {
     "auth.verify.code.continue": "继续",
     "auth.verify.code.signIn": "请登录后输入验证邮件中的 6 位数验证码。",
     "auth.verify.code.enterCode": "输入 6 位数验证码",
+    "auth.verify.code.leadExpired":
+      "您的验证邮件已过期。请选择“重新发送验证邮件”获取新的链接和验证码。",
+    "auth.verify.code.leadLinkOnly":
+      "我们已向 {email} 发送了一封验证邮件。请打开邮件并选择“验证邮箱”。如需同时获得 6 位数验证码，请选择“重新发送验证邮件”。",
+    "auth.verify.code.wrongLeft.other": "验证码不正确。您还可以尝试 {count} 次。",
   },
 };
 
 /** The keys this file adds in every language, English included. */
 export const VERIFY_EMAIL_NEW_KEYS = [
+  "auth.verify.code.leadExpired",
+  "auth.verify.code.leadLinkOnly",
   "auth.verify.code.sent",
   "auth.verify.code.notSent",
   "auth.verify.code.label",
@@ -478,6 +554,13 @@ export const VERIFY_EMAIL_NEW_KEYS = [
   "auth.verify.code.signIn",
   "auth.verify.code.enterCode",
 ] as const;
+
+/**
+ * "That code is not right. You have {count} tries left.", said when two or fewer are left:
+ * `${VERIFY_EMAIL_TRIES_LEFT_KEY}.<plural category>` in each language's own categories for
+ * 1 to 4 (CLDR), and `.other` in every language.
+ */
+export const VERIFY_EMAIL_TRIES_LEFT_KEY = "auth.verify.code.wrongLeft";
 
 /** English's older words (./en.ts) that this file gives the other eleven languages. */
 export const VERIFY_EMAIL_TRANSLATED_KEYS = [

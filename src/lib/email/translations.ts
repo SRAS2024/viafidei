@@ -29,7 +29,7 @@ type EmailDictionary = {
   verify_fineprint: string;
   /** Before the button, in both emails that carry a link: names the button. */
   verify_select: string;
-  /** The line above the six-digit code under the button. */
+  /** The line above the six-digit code under the button, saying where it is typed. */
   code_lead: string;
   /** Small print: how long the link and the code work ({expiresAt}). */
   code_expires: string;
@@ -61,7 +61,7 @@ const EN: EmailDictionary = {
   verify_fineprint:
     "This link and code expire at {expiresAt}. If you did not create an account, you can ignore this email.",
   verify_select: "To verify your email address, select Verify email below.",
-  code_lead: "Or enter this code:",
+  code_lead: "Or enter this code in Via Fidei:",
   code_expires: "This link and code expire at {expiresAt}.",
 };
 
@@ -90,7 +90,7 @@ const ES: EmailDictionary = {
   verify_fineprint:
     "Este enlace y este código expiran el {expiresAt}. Si no creaste una cuenta, puedes ignorar este correo.",
   verify_select: "Para verificar tu dirección de correo, selecciona Verificar correo abajo.",
-  code_lead: "O escribe este código:",
+  code_lead: "O escribe este código en Via Fidei:",
   code_expires: "Este enlace y este código expiran el {expiresAt}.",
 };
 
@@ -120,7 +120,7 @@ const FR: EmailDictionary = {
   verify_fineprint:
     "Ce lien et ce code expirent le {expiresAt}. Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.",
   verify_select: "Pour vérifier votre adresse e-mail, sélectionnez Vérifier l’e-mail ci-dessous.",
-  code_lead: "Ou saisissez ce code :",
+  code_lead: "Ou saisissez ce code dans Via Fidei :",
   code_expires: "Ce lien et ce code expirent le {expiresAt}.",
 };
 
@@ -149,7 +149,7 @@ const IT: EmailDictionary = {
   verify_fineprint:
     "Questo link e questo codice scadono il {expiresAt}. Se non hai creato un account, puoi ignorare questa email.",
   verify_select: "Per verificare il tuo indirizzo email, seleziona Verifica email qui sotto.",
-  code_lead: "Oppure inserisci questo codice:",
+  code_lead: "Oppure inserisci questo codice in Via Fidei:",
   code_expires: "Questo link e questo codice scadono il {expiresAt}.",
 };
 
@@ -179,7 +179,7 @@ const DE: EmailDictionary = {
   verify_fineprint:
     "Dieser Link und dieser Code laufen am {expiresAt} ab. Falls du kein Konto erstellt hast, kannst du diese E-Mail ignorieren.",
   verify_select: "Um deine E-Mail-Adresse zu bestätigen, wähle unten E-Mail bestätigen.",
-  code_lead: "Oder gib diesen Code ein:",
+  code_lead: "Oder gib diesen Code in Via Fidei ein:",
   code_expires: "Dieser Link und dieser Code laufen am {expiresAt} ab.",
 };
 
@@ -208,7 +208,7 @@ const PT: EmailDictionary = {
   verify_fineprint:
     "Este link e este código expiram em {expiresAt}. Se não criou uma conta, pode ignorar este e-mail.",
   verify_select: "Para verificar seu endereço de e-mail, selecione Verificar e-mail abaixo.",
-  code_lead: "Ou digite este código:",
+  code_lead: "Ou digite este código no Via Fidei:",
   code_expires: "Este link e este código expiram em {expiresAt}.",
 };
 
@@ -237,7 +237,7 @@ const PL: EmailDictionary = {
   verify_fineprint:
     "Ten link i ten kod wygasają {expiresAt}. Jeśli nie zakładałeś konta, możesz zignorować tę wiadomość.",
   verify_select: "Aby zweryfikować swój adres e-mail, wybierz poniżej Zweryfikuj e-mail.",
-  code_lead: "Albo wpisz ten kod:",
+  code_lead: "Albo wpisz ten kod w Via Fidei:",
   code_expires: "Ten link i ten kod wygasają {expiresAt}.",
 };
 
@@ -266,7 +266,7 @@ const LA: EmailDictionary = {
   verify_fineprint:
     "Hic nexus et hic codex ad {expiresAt} expirant. Si rationem non condidisti, neglegere potes.",
   verify_select: "Ut inscriptionem tuam confirmes, infra elige Inscriptionem confirma.",
-  code_lead: "Aut hunc codicem inscribe:",
+  code_lead: "Aut hunc codicem in Via Fidei inscribe:",
   code_expires: "Hic nexus et hic codex ad {expiresAt} expirant.",
 };
 
@@ -295,7 +295,7 @@ const TL: EmailDictionary = {
   verify_fineprint:
     "Ang link at code na ito ay magtatapos sa {expiresAt}. Kung hindi ka gumawa ng account, balewalain ang email.",
   verify_select: "Para i-verify ang iyong email address, piliin ang I-verify ang email sa ibaba.",
-  code_lead: "O ilagay ang code na ito:",
+  code_lead: "O ilagay ang code na ito sa Via Fidei:",
   code_expires: "Ang link at code na ito ay magtatapos sa {expiresAt}.",
 };
 
@@ -324,7 +324,7 @@ const VI: EmailDictionary = {
   verify_fineprint:
     "Liên kết và mã này hết hạn lúc {expiresAt}. Nếu bạn không tạo tài khoản, có thể bỏ qua email.",
   verify_select: "Để xác minh địa chỉ email của bạn, hãy chọn Xác minh email bên dưới.",
-  code_lead: "Hoặc nhập mã này:",
+  code_lead: "Hoặc nhập mã này trong Via Fidei:",
   code_expires: "Liên kết và mã này hết hạn lúc {expiresAt}.",
 };
 
@@ -352,7 +352,7 @@ const KO: EmailDictionary = {
   verify_fineprint:
     "이 링크와 코드는 {expiresAt}에 만료됩니다. 계정을 만들지 않으셨다면 이 이메일을 무시하세요.",
   verify_select: "이메일 주소를 인증하려면 아래의 이메일 인증을 선택하세요.",
-  code_lead: "또는 이 코드를 입력하세요:",
+  code_lead: "또는 Via Fidei에서 이 코드를 입력하세요:",
   code_expires: "이 링크와 코드는 {expiresAt}에 만료됩니다.",
 };
 
@@ -377,7 +377,7 @@ const ZH: EmailDictionary = {
   verify_cta: "验证邮箱",
   verify_fineprint: "此链接和验证码于 {expiresAt} 过期。如果不是您创建的账户，可忽略此邮件。",
   verify_select: "要验证您的电子邮箱地址，请选择下方的“验证邮箱”。",
-  code_lead: "或输入此验证码：",
+  code_lead: "或在 Via Fidei 中输入此验证码：",
   code_expires: "此链接和验证码于 {expiresAt} 过期。",
 };
 

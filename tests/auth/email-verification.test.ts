@@ -60,26 +60,61 @@ beforeEach(() => {
 });
 
 describe("submitEmailCode", () => {
-  it("takes one try from the account's and the connection's limits, then checks the code", async () => {
-    verifyEmailCode.mockResolvedValue({ ok: true, alreadyVerified: false });
-    expect(await submitEmailCode("u1", "042917", IP)).toEqual({ ok: true, alreadyVerified: false });
+  it("takes from the connection for every request, and the account's only for a real try", async () => {
+    let hook: (() => Promise<{ ok: boolean }>) | undefined;
+    verifyEmailCode.mockImplementation(async (_u, _c, _now, beforeTry) => {
+      hook = beforeTry;
+      return { ok: false, reason: "expired" };
+    });
+    expect(await submitEmailCode("u1", "042917", IP)).toEqual({ ok: false, reason: "expired" });
+    // An answer that compared nothing (here: no live code) took only the connection's.
+    expect(taken()).toEqual([[`email-code-net:${IP}`, RATE_POLICIES.emailCodeNetwork]]);
+    expect(verifyEmailCode).toHaveBeenCalledWith(
+      "u1",
+      "042917",
+      expect.any(Date),
+      expect.any(Function),
+    );
+    // The hook verifyEmailCode calls just before a real try takes the account's quarter-hour
+    // and day.
+    rateLimit.mockClear();
+    expect(await hook!()).toEqual({ ok: true });
     expect(taken()).toEqual([
       ["email-code:u1", RATE_POLICIES.emailCodeAccount],
-      [`email-code-net:${IP}`, RATE_POLICIES.emailCodeNetwork],
+      ["email-code-day:u1", RATE_POLICIES.emailCodeAccountDaily],
     ]);
-    expect(verifyEmailCode).toHaveBeenCalledWith("u1", "042917");
   });
 
-  it("refuses with the longer wait when either limit is full, without looking at the code", async () => {
-    const soon = Date.now() + 30_000;
-    const later = Date.now() + 600_000;
+  it("refuses with the longer wait when the account's limits are full", async () => {
+    let hook: (() => Promise<{ ok: boolean; retryAfterSeconds?: number }>) | undefined;
+    verifyEmailCode.mockImplementation(async (_u, _c, _now, beforeTry) => {
+      hook = beforeTry;
+      return { ok: true, alreadyVerified: false };
+    });
+    await submitEmailCode("u1", "042917", IP);
     rateLimit
-      .mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: soon })
-      .mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: later });
+      .mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 })
+      .mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: Date.now() + 600_000 });
+    const refused = await hook!();
+    expect(refused.ok).toBe(false);
+    expect(refused.retryAfterSeconds).toBeGreaterThan(590);
+  });
+
+  it("refuses at once when the connection is full, without looking at the code", async () => {
+    rateLimit.mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: Date.now() + 120_000 });
     const outcome = await submitEmailCode("u1", "042917", IP);
     expect(outcome).toMatchObject({ ok: false, reason: "rate_limited" });
-    expect((outcome as { retryAfterSeconds: number }).retryAfterSeconds).toBeGreaterThan(590);
     expect(verifyEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("counts an IPv6 connection by its /64, as sign-in does", async () => {
+    verifyEmailCode.mockResolvedValue({ ok: false, reason: "expired" });
+    await submitEmailCode("u1", "042917", "2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+    await submitEmailCode("u1", "042917", "2001:db8:1:2:1111:2222:3333:4444");
+    expect(taken().map(([key]) => key)).toEqual([
+      "email-code-net:2001:db8:1:2::/64",
+      "email-code-net:2001:db8:1:2::/64",
+    ]);
   });
 
   it("never writes the code to the logs", async () => {
@@ -97,8 +132,9 @@ describe("submitEmailCode", () => {
     expect(lines.join("\n")).not.toContain("042917");
   });
 
-  it("keeps the limits as briefed: ten tries a quarter-hour per account", () => {
+  it("keeps the limits as reviewed: ten a quarter-hour and twenty a day per account", () => {
     expect(RATE_POLICIES.emailCodeAccount).toEqual({ windowMs: 15 * 60_000, max: 10 });
+    expect(RATE_POLICIES.emailCodeAccountDaily).toEqual({ windowMs: 24 * 60 * 60_000, max: 20 });
     expect(RATE_POLICIES.emailCodeNetwork.windowMs).toBe(15 * 60_000);
     expect(RATE_POLICIES.emailCodeNetwork.max).toBeGreaterThan(RATE_POLICIES.emailCodeAccount.max);
   });
@@ -118,6 +154,9 @@ describe("openVerificationLink", () => {
       alreadyVerified: false,
     });
     expect(taken()).toEqual([[`verify-link:${IP}`, RATE_POLICIES.emailVerificationLink]]);
+    rateLimit.mockClear();
+    await openVerificationLink(token, "2001:db8:5:6::9");
+    expect(taken()[0]![0]).toBe("verify-link:2001:db8:5:6::/64");
     expect(consumeEmailVerificationToken).toHaveBeenCalledWith(token);
   });
 
@@ -142,6 +181,7 @@ describe("resendVerificationEmail", () => {
     });
     expect(taken()).toEqual([
       ["verify-email-issue:u1", RATE_POLICIES.emailVerification],
+      ["verify-email-issue-day:u1", RATE_POLICIES.emailVerificationDaily],
       [`verify-email-issue-net:${IP}`, RATE_POLICIES.emailVerificationNetwork],
     ]);
     expect(sendEmailVerificationEmail).toHaveBeenCalledWith({
@@ -162,14 +202,21 @@ describe("resendVerificationEmail", () => {
     expect(issueEmailVerificationToken).not.toHaveBeenCalled();
   });
 
-  it("refuses past five an hour for the account", async () => {
+  it("refuses past five an hour, or ten a day, for the account", async () => {
     rateLimit.mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: Date.now() + 1_800_000 });
+    expect(await resendVerificationEmail("u1", { ip: IP })).toMatchObject({
+      ok: false,
+      reason: "rate_limited",
+    });
+    rateLimit.mockResolvedValueOnce({ ok: true, remaining: 1, resetAt: Date.now() + 60_000 });
+    rateLimit.mockResolvedValueOnce({ ok: false, remaining: 0, resetAt: Date.now() + 80_000_000 });
     expect(await resendVerificationEmail("u1", { ip: IP })).toMatchObject({
       ok: false,
       reason: "rate_limited",
     });
     expect(issueEmailVerificationToken).not.toHaveBeenCalled();
     expect(RATE_POLICIES.emailVerification).toEqual({ windowMs: 60 * 60_000, max: 5 });
+    expect(RATE_POLICIES.emailVerificationDaily).toEqual({ windowMs: 24 * 60 * 60_000, max: 10 });
   });
 
   it("names why no email went out", async () => {

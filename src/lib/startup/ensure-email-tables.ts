@@ -29,10 +29,29 @@ export type EnsureEmailTablesResult = {
   message?: string;
 };
 
+/**
+ * A column added only when it is missing. `ALTER TABLE … ADD COLUMN IF NOT EXISTS` takes
+ * the table's exclusive lock before it looks, so on a healthy database (the column there,
+ * as every deploy's migrations leave it) it would still queue each request behind any long
+ * reader of the table, on every process's first token write. Looking first, in the
+ * catalogue, takes no table lock; the IF NOT EXISTS inside still covers two processes racing.
+ */
+export function addColumnIfMissing(table: string, column: string, type: string): string {
+  return `DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = '${table}' AND column_name = '${column}'
+            ) THEN
+              ALTER TABLE "${table}" ADD COLUMN IF NOT EXISTS "${column}" ${type};
+            END IF;
+          END $$;`;
+}
+
 const STATEMENTS: ReadonlyArray<{ name: string; sql: string }> = [
   {
     name: "User.emailVerifiedAt column",
-    sql: `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "emailVerifiedAt" TIMESTAMP(3);`,
+    sql: addColumnIfMissing("User", "emailVerifiedAt", "TIMESTAMP(3)"),
   },
   {
     name: "PasswordResetToken table",
@@ -121,11 +140,11 @@ const STATEMENTS: ReadonlyArray<{ name: string; sql: string }> = [
   // The six-digit code beside each link (migration 0094_email_verification_code).
   {
     name: "EmailVerificationToken.codeHash column",
-    sql: `ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeHash" TEXT;`,
+    sql: addColumnIfMissing("EmailVerificationToken", "codeHash", "TEXT"),
   },
   {
     name: "EmailVerificationToken.codeAttempts column",
-    sql: `ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeAttempts" INTEGER;`,
+    sql: addColumnIfMissing("EmailVerificationToken", "codeAttempts", "INTEGER"),
   },
 ];
 

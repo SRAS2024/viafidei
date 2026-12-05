@@ -222,6 +222,41 @@ describe("POST /api/auth/verify-email/code (the six-digit code)", () => {
   });
 });
 
+describe("POST /api/auth/verify-email/code: the edges", () => {
+  it("keeps 'the email could not be sent' through a plain post's answer", async () => {
+    requireUserMock.mockResolvedValue(MEMBER);
+    submitEmailCodeMock.mockResolvedValue({ ok: false, reason: "invalid_code", triesLeft: 4 });
+    const res = await codePost(
+      form("/api/auth/verify-email/code", { code: "000000", next: "/profile", sent: "0" }),
+    );
+    expect(landing(res).searchParams.get("sent")).toBe("0");
+    expect(landing(res).searchParams.get("error")).toBe("invalid_code");
+  });
+
+  it("answers anything unexpected with the page again, or a 500 the page's script reads", async () => {
+    requireUserMock.mockResolvedValue(MEMBER);
+    submitEmailCodeMock.mockRejectedValue(new Error("db down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const plain = await codePost(form("/api/auth/verify-email/code", { code: "000000" }));
+    expect(plain.status).toBe(303);
+    expect(landing(plain).searchParams.get("error")).toBe("error");
+    const scripted = await codePost(
+      json("/api/auth/verify-email/code", "POST", { code: "000000" }),
+    );
+    expect(scripted.status).toBe(500);
+    expect(((await scripted.json()) as { error: string }).error).toBe("server_error");
+  });
+
+  it("sends a signed-out plain post to log in, then back here still going where it was", async () => {
+    requireUserMock.mockResolvedValue(null);
+    const res = await codePost(
+      form("/api/auth/verify-email/code", { code: "000000", next: "/parishes/st-marys" }),
+    );
+    expect(landing(res).pathname).toBe("/login");
+    expect(landing(res).searchParams.get("next")).toBe("/verify-email?next=%2Fparishes%2Fst-marys");
+  });
+});
+
 describe("POST /api/auth/verify-email/resend (Resend on /verify-email)", () => {
   it("sends a new email and names the address", async () => {
     requireUserMock.mockResolvedValue(MEMBER);
@@ -265,5 +300,29 @@ describe("POST /api/auth/verify-email/resend (Resend on /verify-email)", () => {
     requireUserMock.mockResolvedValue(null);
     expect((await resendPost(json("/api/auth/verify-email/resend", "POST", {}))).status).toBe(401);
     expect(resendVerificationEmailMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/auth/verify-email/resend: the edges", () => {
+  it("keeps 'not sent' when this one fails too, and drops it once a new email went out", async () => {
+    requireUserMock.mockResolvedValue(MEMBER);
+    resendVerificationEmailMock.mockResolvedValue({ ok: false, reason: "delivery_failed" });
+    let res = await resendPost(form("/api/auth/verify-email/resend", { sent: "0" }));
+    expect(landing(res).searchParams.get("sent")).toBe("0");
+    expect(landing(res).searchParams.get("resend")).toBe("not_sent");
+    resendVerificationEmailMock.mockResolvedValue({ ok: true, email: MEMBER.email });
+    res = await resendPost(form("/api/auth/verify-email/resend", { sent: "0" }));
+    expect(landing(res).searchParams.get("sent")).toBeNull();
+    expect(landing(res).searchParams.get("resent")).toBe("1");
+  });
+
+  it("answers anything unexpected as not sent, never a bare error page", async () => {
+    requireUserMock.mockResolvedValue(MEMBER);
+    resendVerificationEmailMock.mockRejectedValue(new Error("db down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const plain = await resendPost(form("/api/auth/verify-email/resend", {}));
+    expect(landing(plain).searchParams.get("resend")).toBe("not_sent");
+    const scripted = await resendPost(json("/api/auth/verify-email/resend", "POST", {}));
+    expect(scripted.status).toBe(500);
   });
 });

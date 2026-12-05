@@ -6,11 +6,14 @@
  *
  * One implementation for every entrance, so the limits and answers are the same on the
  * website (/api/auth/verify-email, /code, /resend) and in the apps (/api/v1/auth/
- * verify-email, /resend-verification, /verify-email-link; docs/api-v1.md §7.6):
- *  - the code: per account and per connection (getEdgeClientIp), every try counted, on
- *    top of each code's own five tries (tokens.ts verifyEmailCode);
+ * verify-email, /resend-verification, /verify-email-link; docs/api-v1.md §7.6). A
+ * "connection" is the address Railway's edge saw (getEdgeClientIp), an IPv6 /64 counted as
+ * one (signInNetwork), as for sign-in:
+ *  - the code: every request per connection; per account (a quarter-hour's and a day's)
+ *    only real tries, on top of each code's own five tries (tokens.ts verifyEmailCode);
  *  - the link: per connection;
- *  - "Resend": per account (five an hour, website and apps together) and per connection.
+ *  - "Resend": per account (five an hour, ten a day, website and apps together) and per
+ *    connection.
  */
 // Through the package indexes, as the routes always did (the route tests stub them there).
 import {
@@ -24,6 +27,8 @@ import { prisma } from "@/lib/db";
 import { sendEmailVerificationEmail } from "@/lib/email";
 import { logger } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES, type RatePolicyName } from "@/lib/security/rate-limit";
+
+import { signInNetwork } from "./login-guard";
 
 /** Takes one from each bucket (all of them, so none is left untouched by a refusal). */
 async function takeAll(
@@ -42,33 +47,40 @@ async function takeAll(
   return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)) };
 }
 
-export type EmailCodeOutcome =
-  | VerifyEmailCodeResult
-  | { ok: false; reason: "rate_limited"; retryAfterSeconds: number };
+export type EmailCodeOutcome = VerifyEmailCodeResult;
 
 /**
  * The signed-in member's six-digit code, from the website or an app. `ip` is the address
- * Railway's edge saw (getEdgeClientIp).
+ * Railway's edge saw (getEdgeClientIp). Every request takes from its connection's limit; a
+ * real try (six digits, with a live code left) also takes from the account's quarter-hour
+ * and day, just before the try itself (tokens.ts verifyEmailCode `beforeTry`).
  */
 export async function submitEmailCode(
   userId: string,
   code: unknown,
   ip: string,
 ): Promise<EmailCodeOutcome> {
-  const limit = await takeAll(
-    [
-      { key: `email-code:${userId}`, policy: "emailCodeAccount" },
-      { key: `email-code-net:${ip}`, policy: "emailCodeNetwork" },
-    ],
+  const connection = await takeAll(
+    [{ key: `email-code-net:${signInNetwork(ip)}`, policy: "emailCodeNetwork" }],
     { ip, userId },
   );
-  if (!limit.ok) {
-    logger.warn("auth.email_code.rate_limited", { userId });
-    return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
+  if (!connection.ok) {
+    logger.warn("auth.email_code.rate_limited", { userId, scope: "connection" });
+    return { ok: false, reason: "rate_limited", retryAfterSeconds: connection.retryAfterSeconds };
   }
-  const result = await verifyEmailCode(userId, code);
+  const result = await verifyEmailCode(userId, code, new Date(), () =>
+    takeAll(
+      [
+        { key: `email-code:${userId}`, policy: "emailCodeAccount" },
+        { key: `email-code-day:${userId}`, policy: "emailCodeAccountDaily" },
+      ],
+      { ip, userId },
+    ),
+  );
   if (result.ok) {
     logger.info("auth.email_code.verified", { userId, alreadyVerified: result.alreadyVerified });
+  } else if (result.reason === "rate_limited") {
+    logger.warn("auth.email_code.rate_limited", { userId, scope: "account" });
   } else if (result.reason === "too_many_tries") {
     logger.warn("auth.email_code.refused", { userId, reason: result.reason });
   } else {
@@ -83,9 +95,10 @@ export type EmailLinkOutcome =
 
 /** The "Verify email" link, opened on the website or handed to an app (no sign-in needed). */
 export async function openVerificationLink(token: string, ip: string): Promise<EmailLinkOutcome> {
-  const limit = await takeAll([{ key: `verify-link:${ip}`, policy: "emailVerificationLink" }], {
-    ip,
-  });
+  const limit = await takeAll(
+    [{ key: `verify-link:${signInNetwork(ip)}`, policy: "emailVerificationLink" }],
+    { ip },
+  );
   if (!limit.ok) {
     return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
   }
@@ -108,7 +121,8 @@ export type ResendOutcome =
 
 /**
  * A new verification email (a new link and code; the earlier ones keep working for their
- * own 24 hours) for the signed-in member, in the language saved on the account.
+ * own 24 hours) for the signed-in member, in the language saved on the account: five an
+ * hour and ten a day per account, and a per-connection limit.
  */
 export async function resendVerificationEmail(
   userId: string,
@@ -131,7 +145,11 @@ export async function resendVerificationEmail(
   const limit = await takeAll(
     [
       { key: `verify-email-issue:${userId}`, policy: "emailVerification" },
-      { key: `verify-email-issue-net:${context.ip}`, policy: "emailVerificationNetwork" },
+      { key: `verify-email-issue-day:${userId}`, policy: "emailVerificationDaily" },
+      {
+        key: `verify-email-issue-net:${signInNetwork(context.ip)}`,
+        policy: "emailVerificationNetwork",
+      },
     ],
     { ip: context.ip, userId },
   );

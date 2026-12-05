@@ -74,20 +74,26 @@ export const RATE_POLICIES = {
   // Counted off the response path, so the answer is the same for every address.
   passwordResetAddress: { windowMs: 15 * 60_000, max: 3 },
   // Verification emails sent to one account ("Resend", from the website and the apps
-  // together: `verify-email-issue:<userId>`), an hour.
+  // together: `verify-email-issue:<userId>`), an hour, and a day. Each email brings a new
+  // code with five tries of its own, so the day's ceiling also bounds the guesses at codes
+  // an account can buy by asking for emails.
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
-  // "Resend" from one connection (getEdgeClientIp), to any accounts, an hour: room for a
-  // parish hall's members, while one connection cannot send for an endless list of them.
+  emailVerificationDaily: { windowMs: 24 * 60 * 60_000, max: 10 },
+  // "Resend" from one connection (getEdgeClientIp; an IPv6 /64 counts as one), to any
+  // accounts, an hour: room for a parish hall's members, while one connection cannot send
+  // for an endless list of them.
   emailVerificationNetwork: { windowMs: 60 * 60_000, max: 30 },
   // Verification links opened, per connection: the website's /verify-email page and the
   // apps' POST /api/v1/auth/verify-email-link. A link carries 256 random bits, so this
   // only bounds the load; room for many members behind one address verifying together.
   emailVerificationLink: { windowMs: 60 * 60_000, max: 30 },
-  // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts): per
-  // account, from the website and the apps together, and per connection. Each code also
-  // stops after five wrong tries of its own; these bound the guessing across codes and
-  // accounts. Every try counts, right or wrong, so a burst cannot slip past.
+  // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts), per account
+  // from the website and the apps together: a quarter-hour's and a day's. Only real tries
+  // count here (six digits, with a live code to compare them with), each taken before the
+  // comparison so a burst cannot slip past. Each code also stops after five tries of its own.
   emailCodeAccount: { windowMs: 15 * 60_000, max: 10 },
+  emailCodeAccountDaily: { windowMs: 24 * 60 * 60_000, max: 20 },
+  // Every code request from one connection, whatever it holds.
   emailCodeNetwork: { windowMs: 15 * 60_000, max: 60 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },

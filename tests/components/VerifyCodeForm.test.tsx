@@ -20,10 +20,16 @@ const EN = DICTIONARIES.en!;
 const LABELS: VerifyCodeLabels = {
   sent: EN["auth.verify.code.sent"]!,
   notSent: EN["auth.verify.code.notSent"]!,
+  leadLinkOnly: EN["auth.verify.code.leadLinkOnly"]!,
+  leadExpired: EN["auth.verify.code.leadExpired"]!,
   label: EN["auth.verify.code.label"]!,
   submit: EN["auth.verify.code.submit"]!,
   format: EN["auth.verify.code.format"]!,
   wrong: EN["auth.verify.code.wrong"]!,
+  wrongLeft: {
+    one: EN["auth.verify.code.wrongLeft.one"]!,
+    other: EN["auth.verify.code.wrongLeft.other"]!,
+  },
   expired: EN["auth.verify.code.expired"]!,
   tooManyTries: EN["auth.verify.code.tooManyTries"]!,
   rateLimited: EN["auth.verify.code.rateLimited"]!,
@@ -76,7 +82,8 @@ describe("VerifyCodeForm", () => {
         (_, el) => el?.tagName === "P" && el.textContent === LABELS.sent.replace("{email}", EMAIL),
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(EMAIL).tagName).toBe("STRONG");
+    // One plain sentence: no inline markup to split it into several VoiceOver stops.
+    expect(view.container.querySelector(".vf-verify-lead")?.children).toHaveLength(0);
     expect(field).toHaveAttribute("name", "code");
     expect(field).toHaveAttribute("inputmode", "numeric");
     expect(field).toHaveAttribute("autocomplete", "one-time-code");
@@ -215,13 +222,55 @@ describe("VerifyCodeForm", () => {
 
   it("when the sign-up email could not be sent, says so instead of 'We have sent', until Resend works", async () => {
     fetchMock().mockResolvedValueOnce(answer(200, { ok: true, requested: true, email: EMAIL }));
-    const { user } = setup({ notSent: true });
+    const { user, view } = setup({ lead: "notSent" });
     expect(screen.getByText(LABELS.notSent)).toBeInTheDocument();
-    expect(screen.queryByText(EMAIL)).toBeNull();
+    expect(screen.queryByText(LABELS.sent.replace("{email}", EMAIL))).toBeNull();
+    // Both forms carry it, so a plain post comes back saying the same.
+    expect(view.container.querySelectorAll('input[name="sent"][value="0"]')).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: LABELS.resend }));
     await screen.findByText(`We have sent a new verification email to ${EMAIL}.`);
     expect(screen.queryByText(LABELS.notSent)).toBeNull();
-    expect(screen.getByText(EMAIL).tagName).toBe("STRONG");
+    expect(screen.getByText(LABELS.sent.replace("{email}", EMAIL))).toBeInTheDocument();
+    expect(view.container.querySelectorAll('input[name="sent"]')).toHaveLength(0);
+  });
+
+  it("when no email is live any more, leads with Resend instead of 'We have sent'", () => {
+    setup({ lead: "expired" });
+    expect(
+      screen.getByText(
+        "Your verification email has expired. Select Resend verification email to get a new link and code.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/We have sent/)).toBeNull();
+  });
+
+  it("when the live email is from before codes, says its button works and Resend brings a code", () => {
+    setup({ lead: "linkOnly" });
+    expect(screen.getByText(LABELS.leadLinkOnly.replace("{email}", EMAIL))).toBeInTheDocument();
+  });
+
+  it("says how many tries are left once two or fewer remain, in the reader's plural", async () => {
+    const { user, field } = setup();
+    for (const [left, said] of [
+      [3, LABELS.wrong],
+      [2, "That code is not right. You have 2 tries left."],
+      [1, "That code is not right. You have 1 try left."],
+    ] as const) {
+      fetchMock().mockResolvedValueOnce(
+        answer(400, {
+          ok: false,
+          error: "invalid",
+          message: "invalid_code",
+          details: { triesLeft: left },
+        }),
+      );
+      await user.clear(field);
+      await user.type(field, "000000");
+      await user.click(screen.getByRole("button", { name: LABELS.submit }));
+      await expect.poll(() => field.getAttribute("aria-invalid")).toBe("true");
+      expect(field).toHaveAccessibleDescription(said);
+      expect(field).toHaveFocus();
+    }
   });
 
   it("a plain post's refusal arrives with focus on the field, whose description says why", () => {

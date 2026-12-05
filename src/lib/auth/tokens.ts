@@ -281,15 +281,25 @@ export async function consumeEmailVerificationToken(
 
 export type VerifyEmailCodeResult =
   | { ok: true; alreadyVerified: boolean }
-  /** No code matched; `triesLeft` (1–4) is how many more the member's newest code allows. */
+  /** No code matched; `triesLeft` (1–4) is how many more tries the live codes still allow. */
   | { ok: false; reason: "invalid_code"; triesLeft: number }
   /** No code is live for the account (all past their 24 hours): ask for a new email. */
   | { ok: false; reason: "expired" }
   /** Every live code has had its five tries: use the link in the email, or ask for a new one. */
-  | { ok: false; reason: "too_many_tries" };
+  | { ok: false; reason: "too_many_tries" }
+  /** The `beforeTry` hook refused a real try (the account's limits): wait. */
+  | { ok: false; reason: "rate_limited"; retryAfterSeconds: number };
 
-/** Rows looked at: far more than the resend limit lets be live at once. */
-const CODE_ROWS_CHECKED = 20;
+/** Asked just before a real try is taken: the account's own limits (email-verification.ts). */
+export type BeforeCodeTry = () => Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }>;
+
+/**
+ * Rows looked at, newest first. Resend allows at most ten emails a day per account
+ * (RATE_POLICIES.emailVerificationDaily) and five an hour, so even across the edge of two
+ * daily windows far fewer than this are ever live at once: every email still within its 24
+ * hours is looked at.
+ */
+const CODE_ROWS_CHECKED = 150;
 
 const triesLeftOf = (rows: ReadonlyArray<{ codeAttempts: number | null }>): number =>
   rows.reduce(
@@ -303,16 +313,19 @@ const triesLeftOf = (rows: ReadonlyArray<{ codeAttempts: number | null }>): numb
  * to (the website's /verify-email page, the apps' POST /api/v1/auth/verify-email). The code
  * of any of the member's verification emails still within its 24 hours works.
  *
- * Every try is taken from each live code's five BEFORE the comparison, by a conditional
- * update, so requests sent together can never get more than five tries at one code between
- * them. A right code then verifies the address and ends every other link and code; a wrong
- * one keeps its try spent. Text that is not six digits is not a try and counts nothing.
- * Comparison is HMAC to HMAC, in constant time; the code is never logged or returned.
+ * A real try (six digits, with a live code left to compare them with) first passes
+ * `beforeTry` (the account's limits), then is taken from each live code's five BEFORE the
+ * comparison, by a conditional update, so requests sent together can never get more than
+ * five tries at one code between them. A right code then verifies the address and ends every
+ * other link and code; a wrong one keeps its try spent. Text that is not six digits, and a
+ * request with no live code to try, is not a try and counts nothing here. Comparison is HMAC
+ * to HMAC, in constant time; the code is never logged or returned.
  */
 export async function verifyEmailCode(
   userId: string,
   input: unknown,
   now: Date = new Date(),
+  beforeTry?: BeforeCodeTry,
 ): Promise<VerifyEmailCodeResult> {
   if (await isEmailVerified(userId)) return { ok: true, alreadyVerified: true };
 
@@ -331,6 +344,13 @@ export async function verifyEmailCode(
 
   const code = normalizeEmailCode(input);
   if (!code) return { ok: false, reason: "invalid_code", triesLeft: triesLeftOf(open) };
+
+  if (beforeTry) {
+    const allowed = await beforeTry();
+    if (!allowed.ok) {
+      return { ok: false, reason: "rate_limited", retryAfterSeconds: allowed.retryAfterSeconds };
+    }
+  }
 
   const tried: typeof open = [];
   for (const row of open) {
@@ -364,9 +384,29 @@ export async function verifyEmailCode(
     select: { codeAttempts: true },
   });
   const triesLeft = triesLeftOf(after);
-  return triesLeft > 0
-    ? { ok: false, reason: "invalid_code", triesLeft }
-    : { ok: false, reason: "too_many_tries" };
+  if (triesLeft > 0) return { ok: false, reason: "invalid_code", triesLeft };
+  // No tries left among these rows: another request may have verified the address (and
+  // spent them) meanwhile.
+  if (await isEmailVerified(userId)) return { ok: true, alreadyVerified: true };
+  return { ok: false, reason: "too_many_tries" };
+}
+
+/**
+ * What the member's verification emails still within their 24 hours offer: "code" (a link
+ * and a code), "link" (a link only: an email from before codes), or "none" (nothing live:
+ * every email has run out, or was used). The website's page leads with the right words.
+ */
+export async function liveVerificationKind(
+  userId: string,
+  now: Date = new Date(),
+): Promise<"code" | "link" | "none"> {
+  const rows = await prisma.emailVerificationToken.findMany({
+    where: { userId, usedAt: null, expiresAt: { gt: now } },
+    select: { codeHash: true },
+    take: CODE_ROWS_CHECKED,
+  });
+  if (rows.some((row) => row.codeHash !== null)) return "code";
+  return rows.length > 0 ? "link" : "none";
 }
 
 export async function pruneExpiredTokens(now: Date = new Date()): Promise<number> {

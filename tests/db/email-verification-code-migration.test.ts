@@ -6,6 +6,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { addColumnIfMissing } from "@/lib/startup/ensure-email-tables";
+
 const sql = readFileSync(
   join(process.cwd(), "prisma", "migrations", "0094_email_verification_code", "migration.sql"),
   "utf8",
@@ -35,7 +37,7 @@ describe("0094_email_verification_code", () => {
     expect(model).toMatch(/codeAttempts\s+Int\?/);
   });
 
-  it("is checked at startup, and the boot-time safety net adds the columns too", () => {
+  it("is checked at startup, and the boot-time safety net adds the columns too, looking first", () => {
     const validator = readFileSync(join(process.cwd(), "scripts", "validate-db.js"), "utf8");
     const columns = /EmailVerificationToken: \[([\s\S]*?)\]/.exec(validator)?.[1] ?? "";
     expect(columns).toContain('"codeHash"');
@@ -44,11 +46,16 @@ describe("0094_email_verification_code", () => {
       join(process.cwd(), "src", "lib", "startup", "ensure-email-tables.ts"),
       "utf8",
     );
+    expect(ensure).toContain('addColumnIfMissing("EmailVerificationToken", "codeHash", "TEXT")');
     expect(ensure).toContain(
-      'ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeHash" TEXT;',
+      'addColumnIfMissing("EmailVerificationToken", "codeAttempts", "INTEGER")',
     );
-    expect(ensure).toContain(
-      'ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeAttempts" INTEGER;',
+    // The lock-taking ALTER runs only when the catalogue says the column is missing.
+    const sql = addColumnIfMissing("EmailVerificationToken", "codeHash", "TEXT");
+    expect(sql).toMatch(/IF NOT EXISTS \(\s*SELECT 1 FROM information_schema\.columns/);
+    expect(sql).toContain("table_name = 'EmailVerificationToken' AND column_name = 'codeHash'");
+    expect(sql).toContain(
+      'ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeHash" TEXT;',
     );
   });
 

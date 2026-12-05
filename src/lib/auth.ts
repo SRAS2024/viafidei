@@ -27,6 +27,7 @@ export {
   issueEmailVerificationToken,
   consumeEmailVerificationToken,
   verifyEmailCode,
+  liveVerificationKind,
   pruneExpiredTokens,
   verifyCurrentPassword,
   type RegisterInput,
@@ -42,4 +43,5 @@ export {
   type ConsumePasswordResetResult,
   type ConsumeEmailVerificationResult,
   type VerifyEmailCodeResult,
+  type BeforeCodeTry,
 } from "./auth/index";

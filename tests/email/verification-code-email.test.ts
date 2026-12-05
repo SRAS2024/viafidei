@@ -30,17 +30,17 @@ describe("the verification emails in English", () => {
     ["welcome (sign-up)", welcome],
     ["verification (Resend)", verification],
   ] as const) {
-    it(`${name}: a "Verify email" button, then "Or enter this code: 042 917"`, () => {
+    it(`${name}: a "Verify email" button, then "Or enter this code in Via Fidei: 042 917"`, () => {
       const out = render("en");
       expect(out.textBody).toContain(`Verify email: ${URL_}`);
-      expect(out.textBody).toContain("Or enter this code: 042 917");
+      expect(out.textBody).toContain("Or enter this code in Via Fidei: 042 917");
       expect(out.textBody.indexOf("Verify email:")).toBeLessThan(
-        out.textBody.indexOf("Or enter this code:"),
+        out.textBody.indexOf("Or enter this code"),
       );
       expect(out.textBody).toContain("To verify your email address, select Verify email below.");
       expect(out.textBody).toMatch(/This link and code expire at January 1, 2099 .*UTC\./);
       expect(out.htmlBody).toContain(">Verify email<");
-      expect(out.htmlBody).toContain(">Or enter this code:</p>");
+      expect(out.htmlBody).toContain(">Or enter this code in Via Fidei:</p>");
       expect(out.htmlBody).toContain(">042 917</td>");
       // The link appears once in the HTML (the button), as before.
       expect(out.htmlBody.split(`href="${URL_.replace(/&/g, "&amp;")}"`)).toHaveLength(2);

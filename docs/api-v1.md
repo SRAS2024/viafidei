@@ -62,12 +62,14 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
   claims every detail route (`/prayers/*`, `/saints/*`, `/our-lady/*`, `/devotions/*`,
   `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
-  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) and the verification email's
-  "Verify email" link (`/verify-email` with a `token` query item: the component
-  `{ "/": "/verify-email", "?": { "token": "?*" } }`; the page without a token, the website's
-  own code form, stays in the browser) for `9PS2WKDYU3.com.averentium.viafidei`, and excludes
-  `/download*`, `/api/*`, `/admin*` and `/saints/today*`; it also lists the app under
-  `webcredentials` (password AutoFill). How an app handles `/verify-email?token=…`: §7.6.
+  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
+  `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). Only when
+  the server's `APP_LINKS_VERIFY_EMAIL=1` (off by default; turned on once every app build that
+  can be installed routes the link, §7.6) does it also claim the verification email's "Verify
+  email" link: `/verify-email` with a `token` query item, the component
+  `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a token, the website's own
+  code form, stays in the browser), and `/verify-email` in the legacy `paths`.
   `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
   SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
   empty list until that is set. It has no per-path entries: the paths an Android app opens are
@@ -1368,14 +1370,14 @@ Errors are `400` with `code: "invalid_request"` and a `reason`:
 { "error": { "code": "invalid_request", "message": "…", "reason": "invalid_code", "triesLeft": 3 } }
 ```
 
-| Endpoint                  | `error.reason`   | When                                                                                                              |
-| ------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/auth/verify-email`      | `invalid_code`   | the code is not right, or is not six digits (that is not counted); `triesLeft` = tries the live codes still allow |
-| `/auth/verify-email`      | `expired`        | no code of the account is within its 24 hours (or the account has none: emails from before codes)                 |
-| `/auth/verify-email`      | `too_many_tries` | every live code has had its 5 tries; the code no longer works, **the link in the same email still does**          |
-| `/auth/verify-email-link` | `invalid_link`   | no such link (mistyped, cut short, or removed after its 24 hours)                                                 |
-| `/auth/verify-email-link` | `expired`        | the link is past its 24 hours and the address is not verified                                                     |
-| `/auth/verify-email-link` | `used`           | the link was used but the address is not verified (not expected; say so and offer Resend)                         |
+| Endpoint                  | `error.reason`   | When                                                                                                       |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/auth/verify-email`      | `invalid_code`   | the code is not right, or is not six digits (no try taken); `triesLeft` = tries the live codes still allow |
+| `/auth/verify-email`      | `expired`        | no code of the account is within its 24 hours (or the account has none: emails from before codes)          |
+| `/auth/verify-email`      | `too_many_tries` | every live code has had its 5 tries; the code no longer works, **the link in the same email still does**   |
+| `/auth/verify-email-link` | `invalid_link`   | no such link (mistyped, cut short, or removed after its 24 hours)                                          |
+| `/auth/verify-email-link` | `expired`        | the link is past its 24 hours and the address is not verified                                              |
+| `/auth/verify-email-link` | `used`           | the link was used but the address is not verified (not expected; say so and offer Resend)                  |
 
 Others: `401` without a valid bearer (the code and Resend); `409 already_verified` (Resend);
 `503 email_not_sent` (Resend: the email could not be sent; try again later); `429 rate_limited`
@@ -1383,16 +1385,18 @@ with `Retry-After` for each limit below. A right code from any of the account's 
 within its 24 hours verifies the address and ends every other link and code of the account. A
 link used before, or past its 24 hours, for an address that is verified anyway answers `200`.
 
-| Limit                                | Keyed by | Endpoints (the website's own form and page share the same counts) |
-| ------------------------------------ | -------- | ----------------------------------------------------------------- |
-| `emailCodeAccount` 10 / 15 min       | account  | `POST /auth/verify-email` (every try counts, right or wrong)      |
-| `emailCodeNetwork` 60 / 15 min       | IP       | `POST /auth/verify-email`                                         |
-| `emailVerification` 5 / hour         | account  | `POST /auth/resend-verification`                                  |
-| `emailVerificationNetwork` 30 / hour | IP       | `POST /auth/resend-verification`                                  |
-| `emailVerificationLink` 30 / hour    | IP       | `POST /auth/verify-email-link`                                    |
+| Limit                                                               | Keyed by                | Endpoints (the website's own form and page share the same counts)                             |
+| ------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `emailCodeAccount` 10 / 15 min and `emailCodeAccountDaily` 20 / day | account                 | `POST /auth/verify-email`: real tries only (six digits with a live code left), right or wrong |
+| `emailCodeNetwork` 60 / 15 min                                      | IP (an IPv6 /64 as one) | `POST /auth/verify-email`: every request, malformed ones included                             |
+| `emailVerification` 5 / hour and `emailVerificationDaily` 10 / day  | account                 | `POST /auth/resend-verification`                                                              |
+| `emailVerificationNetwork` 30 / hour                                | IP (an IPv6 /64 as one) | `POST /auth/resend-verification`                                                              |
+| `emailVerificationLink` 30 / hour                                   | IP (an IPv6 /64 as one) | `POST /auth/verify-email-link`                                                                |
 
 Each code also stops after **5 tries** of its own (taken before the comparison, so requests sent
-together cannot get more); the link in the same email keeps working.
+together cannot get more); the link in the same email keeps working. Check that the code is six
+digits before sending it, as the website does: a malformed code takes no try at a code and none
+from the account, but it does count against the connection's limit.
 
 **The screen after `POST /auth/register`** (201):
 
@@ -1400,7 +1404,10 @@ together cannot get more); the link in the same email keeps working.
 - When `verificationEmailSent` is `true`: "We have sent a verification email to <user.email>.
   Open it and select Verify email, or enter the 6-digit code below." (`site:auth.verify.code.sent`,
   `{email}` = `user.email`). When it is `false` (the email could not be sent):
-  `site:auth.verify.code.notSent`, and Resend is the way on.
+  `site:auth.verify.code.notSent`, and Resend is the way on. Opened later (from the profile),
+  when every email has run out (the code answers `expired`), lead with
+  `site:auth.verify.code.leadExpired` instead ("Your verification email has expired. Select
+  Resend verification email to get a new link and code.").
 - One code field: label "6-digit code" (`site:auth.verify.code.label`), number pad; in React
   Native `textContentType="oneTimeCode"` (iOS offers the code from Mail) and
   `autoComplete="sms-otp"` on Android; a "Verify" button (`site:auth.verify.code.submit`) sends
@@ -1414,17 +1421,20 @@ together cannot get more); the link in the same email keeps working.
 - Success: "Your email is verified. Thank you!" (`site:auth.verify.success`), announced and
   focused, then "Continue" (`site:auth.verify.code.continue`). Keep the answer's `user`.
 - A refusal is written under the field, tied to it (iOS accessibility hint, Android error) and
-  announced: `invalid_code` → `site:auth.verify.code.wrong` (`site:auth.verify.code.format` before
-  sending when it is not six digits); `expired` → `site:auth.verify.code.expired`;
+  announced: `invalid_code` → `site:auth.verify.code.wrong`, or when `triesLeft` is 2 or fewer
+  `site:auth.verify.code.wrongLeft.<plural category>` with `{count}` = `triesLeft` ("That code is
+  not right. You have 2 tries left."); `site:auth.verify.code.format` before sending when it is
+  not six digits; `expired` → `site:auth.verify.code.expired`;
   `too_many_tries` → `site:auth.verify.code.tooManyTries`; 429 → `site:auth.verify.code.rateLimited`;
   Resend 429 → `site:auth.verify.resendRateLimited`, 503 → `site:auth.verify.resendDeliveryFailed`.
 
 The words are the website's, in all twelve languages, through the apps' site-dictionary sync
 (keys `site:auth.verify.*`).
 
-**The "Verify email" link opens the app** when it is installed (universal link / App Link,
-§1.3), and the website's page otherwise, which verifies it in the browser. The app is opened
-with `https://etviafidei.com/verify-email?token=<token>`:
+**The "Verify email" link.** Today it opens the website's page on every device, which verifies
+it in the browser. Once the server's `APP_LINKS_VERIFY_EMAIL=1` is set (§1.3; Android: its
+intent filter), it opens the app when it is installed, and the website otherwise. The app is
+then opened with `https://etviafidei.com/verify-email?token=<token>`:
 
 1. Route `/verify-email` to the verification screen and keep its `token` query item (only that
    one); a `/verify-email` link without a token opens the code screen if signed in, else Today.
@@ -1435,11 +1445,17 @@ with `https://etviafidei.com/verify-email?token=<token>`:
    (offer Resend when signed in); `used` → `site:auth.verify.usedToken`. 429 →
    `site:auth.verify.code.rateLimited`.
 
-iOS reads the claim from the AASA (Apple's CDN refreshes it within about a day, and on install
-and update); Android needs the `/verify-email` path in the app's intent filter (§1.3). An app
-build without this handling would open on Today and verify nothing, so the handler ships in the
-first build that is sent out with the website's change live; until then the code and the
-website still verify.
+Never write the incoming URL (it holds the token) to crash reports, analytics or logs.
+
+Turning it on: iOS reads the claim from the AASA, which Apple's CDN refreshes within about a
+day, and on install and update. Android needs the `/verify-email` path in the app's intent
+filter (§1.3). An installed build without this handling would open on Today and verify nothing,
+and on that phone the link would never reach Safari. So `APP_LINKS_VERIFY_EMAIL=1` is set only
+after every app build that can be installed (TestFlight, internal testing and the stores
+included) routes `/verify-email`. Until then the link opens the website on every device.
+
+Still to check on a real iPhone: whether Mail's one-time-code AutoFill offers the code in the
+spaced form the email shows ("123 456").
 
 ## 8. Versioning
 
