@@ -575,6 +575,20 @@ describe("today and readings", () => {
     expect(vi.calendar).toMatchObject({ id: "roman-us", country: "VI" });
   });
 
+  it("states no January 1 obligation for a phone in Hawaii", async () => {
+    const hi = await (
+      await todayGet(req("/api/v1/today?date=2027-01-01&tz=Pacific/Honolulu"))
+    ).json();
+    expect(hi.calendar).toMatchObject({ id: "roman-us", country: "US" });
+    expect(hi.day.holyDayOfObligation).toBeNull();
+    expect(hi.day.obligationLabel).toMatch(/not confirmed for the Diocese of Honolulu/);
+    const la = await (
+      await todayGet(req("/api/v1/today?date=2027-01-01&tz=America/Los_Angeles"))
+    ).json();
+    expect(la.day.holyDayOfObligation).toBe(true);
+    expect(la.day.obligationLabel).toMatch(/local norms may differ/);
+  });
+
   it("gives General Roman readings no US holy day and no USCCB link for another day", async () => {
     const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=PH"));
     const body = await res.json();

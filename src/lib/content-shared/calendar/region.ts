@@ -46,6 +46,14 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
+/** Hawaii's time zone names (the Diocese of Honolulu; see isUsLocalNormHolyDay). */
+const HAWAII_ZONES = new Set(["Pacific/Honolulu", "US/Hawaii"]);
+
+/** True when the device's time zone is Hawaii's. */
+export function isHawaiiTimeZone(timeZone: string | null | undefined): boolean {
+  return !!timeZone && HAWAII_ZONES.has(timeZone);
+}
+
 /** Every country the calendar knows, as ISO codes, once each. */
 export const KNOWN_COUNTRIES: readonly string[] = [
   ...new Set([...Object.values(ZONES), ...EXTRA_COUNTRIES]),

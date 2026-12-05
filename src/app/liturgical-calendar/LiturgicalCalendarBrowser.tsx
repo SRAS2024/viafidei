@@ -21,6 +21,7 @@ import { normalizeChurch } from "@/lib/content-shared/calendar/churches";
 import {
   countryFromTimeZone,
   deviceTimeZone,
+  isHawaiiTimeZone,
   isCountryCode,
   KNOWN_COUNTRIES,
   regionFor,
@@ -213,8 +214,11 @@ export function LiturgicalCalendarBrowser({
     churches.flatMap((g) => g.options).find((o) => o.value === church)?.label ?? church;
   const colors = liturgicalColorLabel(day);
   const rank = liturgicalRankLabel(day);
-  // Holy days are each country's to set: only the United States' are verified.
-  const obligation = general ? null : liturgicalObligationLabel(day);
+  // Holy days are each country's to set: only the United States' are verified, and in
+  // Hawaii the three a diocese's norm can change are not stated (Diocese of Honolulu).
+  const obligation = general
+    ? null
+    : liturgicalObligationLabel(day, { hawaii: isHawaiiTimeZone(deviceTimeZone()) });
   const ascension = general ? null : ascensionNote(date);
   const isOther = church !== "roman" || !latin.engine;
   const other = isOther

@@ -1372,15 +1372,39 @@ export function liturgicalRankLabel(
 }
 
 /**
+ * One of the three United States holy days (January 1, August 15, November 1) that a
+ * diocese's own norm can change. The Diocese of Honolulu is understood to keep its own
+ * norm for them, but no official page confirming which has been found, so in Hawaii they
+ * are never stated as obligations, and elsewhere the label says local norms may differ.
+ */
+export function isUsLocalNormHolyDay(
+  day: Pick<LiturgicalDayDetail, "calendar" | "isHolyDayOfObligation" | "lectionaryKey">,
+): boolean {
+  return (
+    day.calendar === "roman-us" &&
+    day.isHolyDayOfObligation &&
+    US_ABROGABLE_HOLY_DAYS.has(day.lectionaryKey)
+  );
+}
+
+/**
  * The holy-day note the USCCB prints beside a rank: "Holy day of obligation", or
- * "Not a holy day of obligation this year" when a Saturday or Monday lifts it.
+ * "Not a holy day of obligation this year" when a Saturday or Monday lifts it. On
+ * January 1, August 15 and November 1 it adds that local norms may differ; in Hawaii
+ * (`hawaii`) it states no obligation for them at all (see isUsLocalNormHolyDay).
  */
 export function liturgicalObligationLabel(
   day: Pick<
     LiturgicalDayDetail,
     "calendar" | "isSunday" | "isHolyDayOfObligation" | "lectionaryKey"
   >,
+  opts: { hawaii?: boolean } = {},
 ): string | null {
+  if (isUsLocalNormHolyDay(day)) {
+    return opts.hawaii
+      ? "Holy day of obligation elsewhere in the United States; not confirmed for the Diocese of Honolulu"
+      : "Holy day of obligation; local norms may differ (Diocese of Honolulu)";
+  }
   if (day.isHolyDayOfObligation) return "Holy day of obligation";
   const lifted =
     day.calendar === "roman-us" && !day.isSunday && US_ABROGABLE_HOLY_DAYS.has(day.lectionaryKey);

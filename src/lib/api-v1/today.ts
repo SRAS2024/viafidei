@@ -14,6 +14,7 @@ import type { ReadingsView } from "@/app/liturgy/readings/readings-view";
 import {
   civilDate,
   liturgicalColorLabel,
+  isUsLocalNormHolyDay,
   liturgicalObligationLabel,
   liturgicalRankLabel,
   parseCivilDate,
@@ -36,6 +37,7 @@ import {
 
 import {
   isCountryCode,
+  isHawaiiTimeZone,
   isValidTimeZone,
   regionFor,
   type RegionSource,
@@ -201,8 +203,15 @@ export function dateFor(raw: string | undefined, tz: string | undefined, path = 
 }
 
 /** The liturgical day as the app shows it. */
-export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
+export function presentDay(
+  date: Date,
+  calendar: LiturgicalCalendarId,
+  opts: { hawaii?: boolean } = {},
+) {
   const day = resolveLiturgicalDay(date, { calendar });
+  // In Hawaii, January 1, August 15 and November 1 are not stated as obligations: no
+  // official page of the Diocese of Honolulu confirming its norm has been found.
+  const unconfirmed = opts.hawaii === true && isUsLocalNormHolyDay(day);
   return {
     date: day.date,
     season: day.season,
@@ -218,17 +227,22 @@ export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
     // Holy days are each country's to set: only the United States' are verified.
-    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation : null,
-    obligationLabel: calendar === "roman-us" ? liturgicalObligationLabel(day) : null,
+    holyDayOfObligation: calendar === "roman-us" && !unconfirmed ? day.isHolyDayOfObligation : null,
+    obligationLabel:
+      calendar === "roman-us" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
     // The engine's labels are English; they are marked so.
     lang: "en",
   };
 }
 
 /** The readings view with the website's page-relative links made absolute. */
-export function presentReadings(view: ReadingsView, calendar: LiturgicalCalendarId = "roman-us") {
+export function presentReadings(
+  view: ReadingsView,
+  calendar: LiturgicalCalendarId = "roman-us",
+  opts: { withholdObligation?: boolean } = {},
+) {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
-  const us = calendar === "roman-us";
+  const us = calendar === "roman-us" && !opts.withholdObligation;
   // USCCB's page is offered only when it is this day's (the view withholds it otherwise),
   // and holy days are each country's to set: only the United States' are verified.
   const sourceUrl = view.sourceUrl || null;
@@ -260,6 +274,8 @@ export async function readingsFor(
     mass?: "vigil" | "day" | null;
     variant?: string | null;
     ascensionThursday?: boolean;
+    /** The device is in Hawaii (see presentDay). */
+    hawaii?: boolean;
   } = {},
 ) {
   const view = await loadReadingsView(date, {
@@ -267,7 +283,9 @@ export async function readingsFor(
     variant: opts.variant ?? null,
     calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
   });
-  return presentReadings(view, calendar);
+  const withholdObligation =
+    opts.hawaii === true && isUsLocalNormHolyDay(resolveLiturgicalDay(date, { calendar }));
+  return presentReadings(view, calendar, { withholdObligation });
 }
 
 /**
@@ -294,8 +312,11 @@ export async function todayFeed(
     presentSummaries(saints, locale),
     prayerItem ? presentSummaries([prayerItem], locale) : Promise.resolve([]),
   ]);
-  const day = calendar.id ? presentDay(civilDate(iso), calendar.id) : null;
-  const readings = calendar.id ? await readingsFor(date, calendar.id).catch(() => null) : null;
+  const hawaii = isHawaiiTimeZone(timeZone);
+  const day = calendar.id ? presentDay(civilDate(iso), calendar.id, { hawaii }) : null;
+  const readings = calendar.id
+    ? await readingsFor(date, calendar.id, { hawaii }).catch(() => null)
+    : null;
   return {
     date: iso,
     calendar,
@@ -340,12 +361,13 @@ export async function readingsWeek(
   }
   const id = calendar.id;
   const withReadings = id !== null && calendar.levels.includes("readings");
+  const hawaii = isHawaiiTimeZone(timeZone);
   const days = await Promise.all(
     dates.map(async (iso) => ({
       date: iso,
-      day: id ? presentDay(civilDate(iso), id) : null,
+      day: id ? presentDay(civilDate(iso), id, { hawaii }) : null,
       readings: withReadings
-        ? await readingsFor(civilDate(iso), id, { mass: "day" }).catch(() => null)
+        ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii }).catch(() => null)
         : null,
     })),
   );

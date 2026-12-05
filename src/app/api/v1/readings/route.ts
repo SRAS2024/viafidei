@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route } from "@/lib/api-v1/http";
 import { calendarParams, dateFor, readingsFor, resolveCalendar, tzParam } from "@/lib/api-v1/today";
+import { isHawaiiTimeZone } from "@/lib/content-shared/calendar/region";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, 
       mass: query.mass ?? null,
       variant: query.variant ?? null,
       ascensionThursday: query.ascension === "thursday",
+      hawaii: isHawaiiTimeZone(query.tz),
     }),
   });
 });

@@ -638,6 +638,12 @@ take their evening Masses and names from the General calendar, carry no United S
 `readings.framing.isHolyDayOfObligation` is null, and `sourceUrl`/`sourceName` (and
 `framing.sourceUrl`) are null when USCCB's page for that date is another day.
 
+In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of
+obligation; local norms may differ (Diocese of Honolulu)". With a Hawaii `tz`
+(`Pacific/Honolulu`, `US/Hawaii`) those three days have `holyDayOfObligation: null` (and
+`framing.isHolyDayOfObligation: null`) and a label saying the obligation is not confirmed for the
+Diocese of Honolulu: no official page of its norm has been found.
+
 `GET /api/v1/calendars?country=&tz=` — every Church grouped by tradition, names in `?lang`, and for
 the region its `calendar` (the computed calendar that answers, e.g. `"roman-general"`, or null),
 `levels`, `reason`, `officialCalendar`; the `byzantine` entry has `chooseFrom` (the 14

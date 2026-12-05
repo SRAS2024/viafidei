@@ -368,8 +368,13 @@ describe("the holy-day note the USCCB prints beside a rank", () => {
   it("names a holy day, and says so when a Saturday or Monday lifts the obligation", () => {
     expect(note("2026-12-08")).toBe("Holy day of obligation");
     expect(note("2026-12-25")).toBe("Holy day of obligation");
-    expect(note("2027-01-01")).toBe("Holy day of obligation");
-    expect(note("2028-11-01")).toBe("Holy day of obligation");
+    // The three a diocese's own norm can change say so (the Diocese of Honolulu).
+    expect(note("2027-01-01")).toBe(
+      "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
+    );
+    expect(note("2028-11-01")).toBe(
+      "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
+    );
     expect(note("2026-08-15")).toBe("Not a holy day of obligation this year");
     expect(note("2027-11-01")).toBe("Not a holy day of obligation this year");
     expect(note("2028-01-01")).toBe("Not a holy day of obligation this year");

@@ -3,11 +3,16 @@ import { describe, expect, it } from "vitest";
 import { buildReadingsView, calendarFromParam } from "@/app/liturgy/readings/readings-view";
 import {
   countryFromTimeZone,
+  isHawaiiTimeZone,
   KNOWN_COUNTRIES,
   regionFor,
   TZDB_VERSION,
 } from "@/lib/content-shared/calendar/region";
-import { civilDate } from "@/lib/content-shared/liturgical-calendar";
+import {
+  civilDate,
+  liturgicalObligationLabel,
+  resolveLiturgicalDay,
+} from "@/lib/content-shared/liturgical-calendar";
 
 describe("region from the time zone", () => {
   it("knows each zone's country, older names included", () => {
@@ -117,5 +122,32 @@ describe("readings of the General Roman Calendar", () => {
     });
     expect(view.title).toMatch(/Ascension/);
     expect(view.masses.some((m) => m.variant === "ascension-thursday")).toBe(false);
+  });
+});
+
+describe("holy days a diocese's own norm can change (Hawaii)", () => {
+  const day = (iso: string) => resolveLiturgicalDay(civilDate(iso));
+
+  it("says local norms may differ on January 1, August 15 and November 1", () => {
+    for (const iso of ["2027-01-01", "2025-08-15", "2028-11-01"]) {
+      expect(liturgicalObligationLabel(day(iso)), iso).toBe(
+        "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
+      );
+    }
+    // Christmas and the Immaculate Conception keep the plain label.
+    expect(liturgicalObligationLabel(day("2026-12-08"))).toBe("Holy day of obligation");
+  });
+
+  it("never states those three as obligations in Hawaii", () => {
+    expect(isHawaiiTimeZone("Pacific/Honolulu")).toBe(true);
+    expect(isHawaiiTimeZone("US/Hawaii")).toBe(true);
+    expect(isHawaiiTimeZone("America/Los_Angeles")).toBe(false);
+    const label = liturgicalObligationLabel(day("2027-01-01"), { hawaii: true });
+    expect(label).toBe(
+      "Holy day of obligation elsewhere in the United States; not confirmed for the Diocese of Honolulu",
+    );
+    expect(liturgicalObligationLabel(day("2026-12-25"), { hawaii: true })).toBe(
+      "Holy day of obligation",
+    );
   });
 });

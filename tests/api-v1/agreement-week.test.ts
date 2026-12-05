@@ -438,12 +438,21 @@ describe("GET /api/v1/readings/week", () => {
     const body = await res.json();
     expect(body.calendar).toMatchObject({ church: "maronite", available: false, id: null });
     expect(body.calendar.message).toBeTruthy();
-    expect(body.days).toBeNull();
+    // The seven dates are listed, each with no day and no readings: never Roman ones.
+    expect(body.days).toHaveLength(7);
+    for (const d of body.days) {
+      expect(d.day).toBeNull();
+      expect(d.readings).toBeNull();
+    }
+    expect(body.complete).toBe(false);
     expect(loadReadingsView).not.toHaveBeenCalled();
   });
 
-  it("refuses a missing or impossible start, and a week past 2099", async () => {
-    expect((await weekGet(req("/api/v1/readings/week"))).status).toBe(400);
+  it("starts from today without start, and refuses an impossible start or a week past 2099", async () => {
+    const today = await weekGet(req("/api/v1/readings/week"));
+    expect(today.status).toBe(200);
+    // "From today" changes daily: never the week-long cache.
+    expect(today.headers.get("cache-control")).not.toContain("s-maxage=604800");
     expect((await weekGet(req("/api/v1/readings/week?start=2026-02-30"))).status).toBe(400);
     expect((await weekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
   });
