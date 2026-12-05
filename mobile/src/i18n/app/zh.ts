@@ -1,6 +1,9 @@
-import type { AppDict } from "./en";
+import type { AppDict, BaseDict } from "./en";
+import { s1zh } from "./parts/s1/zh";
+import { s2zh } from "./parts/s2/zh";
+import { s3zh } from "./parts/s3/zh";
 
-export const zh: AppDict = {
+const base: BaseDict = {
   "tabs.today": "今日",
   "tabs.calendar": "日历",
   "tabs.parish": "堂区",
@@ -311,3 +314,5 @@ export const zh: AppDict = {
   "downloads.updateShort": "更新",
   "downloads.removeShort": "移除",
 };
+
+export const zh: AppDict = { ...base, ...s1zh, ...s2zh, ...s3zh };

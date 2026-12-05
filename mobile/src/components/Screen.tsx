@@ -7,6 +7,7 @@ import {
   type ComponentRef,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { FlatList, ScrollView, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -45,6 +46,12 @@ export type ScreenList<T> = {
  * Hubs, lists and forms centre their title and lede, as the website's page openings do
  * (.vf-page-hero); a page to read (a prayer, a saint, the Agreement) sets them to the left,
  * as the website's detail pages (.vf-detail-header).
+ *
+ * 1.1 contract (DESIGN-1.1 §10.2; M0 accepts every prop with 1.0 behaviour, S3 builds them):
+ * `header="modal"` is drawn as "stack"; `scroll="fill"` is the non-scrolling body at full
+ * width with flex 1 and no title; `titleHidden` draws no title; `headingRef` is focused in
+ * place of the title; `largeTitle` is the 1.0 title; `hero`, the content, `columns` (left,
+ * then right) and `footer` are drawn one after another.
  */
 export function Screen<T = unknown>({
   title,
@@ -60,6 +67,11 @@ export function Screen<T = unknown>({
   list,
   ledeTestID,
   testID,
+  headingRef,
+  titleHidden = false,
+  columns,
+  hero,
+  footer,
 }: {
   title: string;
   /** A test id for the lede (a sentence other code or tests look for). */
@@ -72,10 +84,24 @@ export function Screen<T = unknown>({
    */
   titlePending?: boolean;
   lede?: string;
-  header?: "tab" | "stack" | "none";
+  /** "modal": the account screens (Close on the left, no search). */
+  header?: "tab" | "stack" | "modal" | "none";
   /** "center" for hubs, lists and forms; "start" for a page to read. */
   align?: "center" | "start";
-  scroll?: boolean;
+  /** "fill": no ScrollView; the body fills the screen at full width (the header stays). */
+  scroll?: boolean | "fill";
+  /** The focus target when the screen draws no title (required with scroll="fill"). */
+  headingRef?: RefObject<ViewRef | null>;
+  /** The title is not drawn (another element is the heading: give it as headingRef). */
+  titleHidden?: boolean;
+  /** The tab roots' large title. */
+  largeTitle?: boolean;
+  /** Two panes on a wide window (multiColumn), else one after the other. */
+  columns?: { left: ReactNode; right: ReactNode };
+  /** Drawn first, above the title (Profile's photo). */
+  hero?: ReactNode;
+  /** Full width, after the columns. */
+  footer?: ReactNode;
   children?: ReactNode;
   titleLang?: string;
   refreshControl?: ScrollViewProps["refreshControl"];
@@ -89,15 +115,16 @@ export function Screen<T = unknown>({
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const focused = useRef(false);
+  const focusTarget = headingRef ?? titleRef;
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      const cancel = focusScreenReaderOn(titleRef, 450);
+      const cancel = focusScreenReaderOn(focusTarget, 450);
       return () => {
         focused.current = false;
         cancel();
       };
-    }, []),
+    }, [focusTarget]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -111,8 +138,8 @@ export function Screen<T = unknown>({
     const named = wasPending.current && !titlePending;
     wasPending.current = titlePending;
     if (!named || !focused.current) return undefined;
-    return focusScreenReaderOn(titleRef, 250);
-  }, [titlePending]);
+    return focusScreenReaderOn(focusTarget, 250);
+  }, [titlePending, focusTarget]);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
     return {
@@ -155,45 +182,63 @@ export function Screen<T = unknown>({
         lineBreakStrategyIOS: "push-out",
       } as const)
     : null;
-  const heading = (
-    <View
-      style={{
-        paddingHorizontal: space.gutter,
-        paddingTop: space.wide,
-        paddingBottom: space.close,
-        gap: space.tight,
-      }}
-    >
+  const fill = scroll === "fill";
+  const heading =
+    titleHidden || fill ? null : (
       <View
-        ref={titleRef}
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={title}
-        testID="screen-title"
+        style={{
+          paddingHorizontal: space.gutter,
+          paddingTop: space.wide,
+          paddingBottom: space.close,
+          gap: space.tight,
+        }}
       >
-        <Text
-          variant="pageTitle"
-          lang={titleLang}
-          style={balance ? { textAlign: balance.textAlign } : undefined}
-          textBreakStrategy={balance?.textBreakStrategy}
-          lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
+        <View
+          ref={titleRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={title}
+          testID="screen-title"
         >
-          {title}
-        </Text>
+          <Text
+            variant="pageTitle"
+            lang={titleLang}
+            style={balance ? { textAlign: balance.textAlign } : undefined}
+            textBreakStrategy={balance?.textBreakStrategy}
+            lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
+          >
+            {title}
+          </Text>
+        </View>
+        {lede ? (
+          <Text
+            variant="lede"
+            tone="soft"
+            testID={ledeTestID}
+            style={balance ? { textAlign: balance.textAlign } : undefined}
+            textBreakStrategy={balance?.textBreakStrategy}
+            lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
+          >
+            {lede}
+          </Text>
+        ) : null}
       </View>
-      {lede ? (
-        <Text
-          variant="lede"
-          tone="soft"
-          testID={ledeTestID}
-          style={balance ? { textAlign: balance.textAlign } : undefined}
-          textBreakStrategy={balance?.textBreakStrategy}
-          lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
-        >
-          {lede}
-        </Text>
+    );
+
+  // Before M1 every part is drawn one after another, in reading order.
+  const body = (
+    <>
+      {hero}
+      {heading}
+      {children}
+      {columns ? (
+        <>
+          {columns.left}
+          {columns.right}
+        </>
       ) : null}
-    </View>
+      {footer}
+    </>
   );
 
   const gap = list?.gap ?? 0;
@@ -214,7 +259,7 @@ export function Screen<T = unknown>({
     <AnchorContext value={anchors}>
       <View style={{ flex: 1 }} testID={testID}>
         <Paper />
-        {header !== "none" ? <Header mode={header} /> : null}
+        {header !== "none" ? <Header mode={header === "modal" ? "stack" : header} /> : null}
         {list ? (
           <FlatList
             ref={listRef}
@@ -224,11 +269,25 @@ export function Screen<T = unknown>({
             renderItem={({ item, index }) => list.renderItem(item, index)}
             ListHeaderComponent={
               <View ref={contentRef} collapsable={false}>
+                {hero}
                 {heading}
                 {children}
+                {columns ? (
+                  <>
+                    {columns.left}
+                    {columns.right}
+                  </>
+                ) : null}
               </View>
             }
-            ListFooterComponent={list.footer ? <>{list.footer}</> : undefined}
+            ListFooterComponent={
+              list.footer || footer ? (
+                <>
+                  {list.footer}
+                  {footer}
+                </>
+              ) : undefined
+            }
             ItemSeparatorComponent={separator}
             // The first page (30 rows) is drawn whole, as before the list was virtualized, so
             // the screen reader finds every row of it; further pages are kept drawn many
@@ -237,18 +296,16 @@ export function Screen<T = unknown>({
             maxToRenderPerBatch={20}
             windowSize={21}
           />
+        ) : fill ? (
+          <View style={{ flex: 1 }}>{body}</View>
         ) : scroll ? (
           <ScrollView ref={scrollRef} {...scrollProps}>
             <View ref={contentRef} collapsable={false}>
-              {heading}
-              {children}
+              {body}
             </View>
           </ScrollView>
         ) : (
-          <View style={[{ flex: 1 }, COLUMN]}>
-            {heading}
-            {children}
-          </View>
+          <View style={[{ flex: 1 }, COLUMN]}>{body}</View>
         )}
       </View>
     </AnchorContext>

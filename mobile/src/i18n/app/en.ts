@@ -1,5 +1,9 @@
-/** App-only strings (the website's shared words come from ../site). */
-export const en = {
+import { s1en } from "./parts/s1/en";
+import { s2en } from "./parts/s2/en";
+import { s3en } from "./parts/s3/en";
+
+/** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
+const base = {
   "tabs.today": "Today",
   "tabs.calendar": "Calendar",
   "tabs.parish": "Parish",
@@ -330,5 +334,16 @@ export const en = {
   "downloads.removeShort": "Remove",
 } as const;
 
+/**
+ * App-only strings (the website's shared words come from ../site): the base, then each
+ * stream's part (DESIGN-1.1 §9.3), so a part's override wins.
+ */
+export const en = { ...base, ...s1en, ...s2en, ...s3en } as const;
+
 export type AppKey = keyof typeof en;
 export type AppDict = Record<AppKey, string>;
+export type BaseKey = keyof typeof base;
+/** One language's 1.0 words (every base key). */
+export type BaseDict = Record<BaseKey, string>;
+/** The base keys (tests tell an override from a new key by them). */
+export const BASE_KEYS = Object.keys(base) as BaseKey[];

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -19,7 +19,6 @@ import {
   ButtonRow,
   ChipGroup,
   Eyebrow,
-  FieldLabel,
   Focusable,
   ItemActions,
   ItemBody,
@@ -36,9 +35,10 @@ import {
   useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
+import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
+import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
@@ -201,84 +201,6 @@ function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
         />
       ) : null}
       {d.prayAlong ? <PrayAlongSlot d={d} /> : null}
-    </View>
-  );
-}
-
-function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
-  const t = useT();
-  const { colors } = useTheme();
-  const b = d.body;
-  const myParish = useSettings((s) => s.myParish);
-  const setMyParish = useSettings((s) => s.setMyParish);
-  const pinned = myParish?.id === d.id || myParish?.slug === d.slug;
-  const maps =
-    Platform.OS === "ios"
-      ? (b.directions?.appleMapsUrl ?? b.directions?.googleMapsUrl)
-      : (b.directions?.googleMapsUrl ?? b.directions?.appleMapsUrl);
-  return (
-    <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-      {b.nameOriginal ? (
-        <Text variant="lede" lang={b.nameLang ?? undefined}>
-          {b.nameOriginal}
-        </Text>
-      ) : null}
-      {b.designationLabel ? <Eyebrow>{b.designationLabel}</Eyebrow> : null}
-      {b.addressLines?.length ? (
-        <View
-          accessible
-          accessibilityLabel={`${t("parish.address")}: ${b.addressLines.join(", ")}`}
-          style={{
-            borderTopWidth: 1,
-            borderBottomWidth: 1,
-            borderColor: colors.rule,
-            paddingVertical: space.close,
-            gap: 2,
-          }}
-        >
-          <FieldLabel tone="faint" hidden={false}>
-            {t("parish.address")}
-          </FieldLabel>
-          <Text variant="factValue" lang={b.addressLang ?? undefined}>
-            {b.addressLines.join("\n")}
-          </Text>
-        </View>
-      ) : null}
-      <ButtonRow>
-        {maps ? (
-          <Button
-            label={t("parish.directions")}
-            hint={t("parish.directionsHint")}
-            onPress={() => openExternal(maps)}
-            testID="directions"
-          />
-        ) : null}
-        <Button
-          variant="secondary"
-          testID="pin-parish"
-          label={pinned ? t("parish.unpin") : t("parish.pin")}
-          hint={pinned ? undefined : t("parish.pinHint")}
-          onPress={() => setMyParish(pinned ? null : myParishFrom(d))}
-        />
-      </ButtonRow>
-      {pinned ? (
-        <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
-          {t("parish.pinned")}
-        </Text>
-      ) : null}
-      {b.attribution ? (
-        <Focusable
-          accessibilityRole="link"
-          accessibilityLabel={b.attribution.text}
-          accessibilityHint={t("common.opensBrowser")}
-          onPress={() => openExternal(b.attribution!.url)}
-          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
-        >
-          <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
-            {b.attribution.text}
-          </Text>
-        </Focusable>
-      ) : null}
     </View>
   );
 }
@@ -522,7 +444,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           ) : d.type === "guide" ? (
             <GuideView d={d as ItemDetail<GuideBody>} />
           ) : d.type === "parish" ? (
-            <ParishView d={d as ItemDetail<ParishBody>} />
+            <ParishDetailExtras d={d as ItemDetail<ParishBody>} />
           ) : (
             <ItemBody body={body} />
           )}

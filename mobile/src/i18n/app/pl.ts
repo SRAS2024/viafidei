@@ -1,6 +1,9 @@
-import type { AppDict } from "./en";
+import type { AppDict, BaseDict } from "./en";
+import { s1pl } from "./parts/s1/pl";
+import { s2pl } from "./parts/s2/pl";
+import { s3pl } from "./parts/s3/pl";
 
-export const pl: AppDict = {
+const base: BaseDict = {
   "tabs.today": "Dziś",
   "tabs.calendar": "Kalendarz",
   "tabs.parish": "Parafia",
@@ -335,3 +338,5 @@ export const pl: AppDict = {
   "downloads.updateShort": "Aktualizuj",
   "downloads.removeShort": "Usuń",
 };
+
+export const pl: AppDict = { ...base, ...s1pl, ...s2pl, ...s3pl };

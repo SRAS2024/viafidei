@@ -1,6 +1,9 @@
-import type { AppDict } from "./en";
+import type { AppDict, BaseDict } from "./en";
+import { s1vi } from "./parts/s1/vi";
+import { s2vi } from "./parts/s2/vi";
+import { s3vi } from "./parts/s3/vi";
 
-export const vi: AppDict = {
+const base: BaseDict = {
   "tabs.today": "Hôm nay",
   "tabs.calendar": "Lịch",
   "tabs.parish": "Giáo xứ",
@@ -329,3 +332,5 @@ export const vi: AppDict = {
   "downloads.updateShort": "Cập nhật",
   "downloads.removeShort": "Xóa",
 };
+
+export const vi: AppDict = { ...base, ...s1vi, ...s2vi, ...s3vi };

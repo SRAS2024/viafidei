@@ -1,6 +1,9 @@
-import type { AppDict } from "./en";
+import type { AppDict, BaseDict } from "./en";
+import { s1ko } from "./parts/s1/ko";
+import { s2ko } from "./parts/s2/ko";
+import { s3ko } from "./parts/s3/ko";
 
-export const ko: AppDict = {
+const base: BaseDict = {
   "tabs.today": "오늘",
   "tabs.calendar": "전례력",
   "tabs.parish": "본당",
@@ -322,3 +325,5 @@ export const ko: AppDict = {
   "downloads.updateShort": "업데이트",
   "downloads.removeShort": "삭제",
 };
+
+export const ko: AppDict = { ...base, ...s1ko, ...s2ko, ...s3ko };

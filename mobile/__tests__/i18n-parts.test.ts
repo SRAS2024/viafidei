@@ -1,0 +1,153 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { APP_DICTIONARIES } from "@/i18n/app";
+import { BASE_KEYS } from "@/i18n/app/en";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+
+/**
+ * DESIGN-1.1 §9.3: each stream adds its words in its own part (src/i18n/app/parts/sN), in all
+ * 12 languages. The base dictionaries are frozen after M0: a part changes a base word only by
+ * defining the key again and naming it in its overrides.ts.
+ */
+type Dict = Record<string, string>;
+type Parts = Record<string, { dicts: Record<string, Dict>; overrides: readonly string[] }>;
+
+const PARTS = ["s1", "s2", "s3"] as const;
+const LANGS: readonly string[] = SUPPORTED_LOCALES;
+
+/** What is wrong with a set of parts (empty when they keep the rules). */
+function partProblems(baseKeys: readonly string[], parts: Parts, langs: readonly string[]) {
+  const problems: string[] = [];
+  const base = new Set(baseKeys);
+  const owner = new Map<string, string>();
+  for (const [name, { dicts, overrides }] of Object.entries(parts)) {
+    const keys = Object.keys(dicts.en ?? {});
+    for (const lang of langs) {
+      const dict = dicts[lang];
+      if (!dict) {
+        problems.push(`${name}: no ${lang} file`);
+        continue;
+      }
+      const have = Object.keys(dict);
+      for (const k of keys) if (!(k in dict)) problems.push(`${name}/${lang}: ${k} is missing`);
+      for (const k of have)
+        if (!keys.includes(k)) problems.push(`${name}/${lang}: ${k} is not in en`);
+      for (const [k, v] of Object.entries(dict)) {
+        if (typeof v !== "string" || !v.trim()) problems.push(`${name}/${lang}: ${k} is empty`);
+      }
+    }
+    for (const k of keys) {
+      if (k.startsWith("site:")) problems.push(`${name}: ${k} is a website word`);
+      const first = owner.get(k);
+      if (first) problems.push(`${k} is defined in ${first} and ${name}`);
+      else owner.set(k, name);
+      if (base.has(k) && !overrides.includes(k)) {
+        problems.push(`${name}: ${k} changes a base word but is not in its overrides`);
+      }
+    }
+    for (const k of overrides) {
+      if (!base.has(k)) problems.push(`${name}: override ${k} is not a base key`);
+      for (const lang of langs) {
+        if (!(k in (dicts[lang] ?? {}))) problems.push(`${name}/${lang}: override ${k} is missing`);
+      }
+    }
+  }
+  return problems;
+}
+
+function loadParts(): Parts {
+  return Object.fromEntries(
+    PARTS.map((p) => [
+      p,
+      {
+        dicts: Object.fromEntries(
+          LANGS.map((l) => [
+            l,
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            (require(`@/i18n/app/parts/${p}/${l}`) as Record<string, Dict>)[`${p}${l}`]!,
+          ]),
+        ),
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        overrides: (require(`@/i18n/app/parts/${p}/overrides`) as { OVERRIDES: readonly string[] })
+          .OVERRIDES,
+      },
+    ]),
+  );
+}
+
+describe("the streams' word parts", () => {
+  it("keep the rules: every key in all 12, no key in two parts, base words changed only by a listed override", () => {
+    expect(partProblems(BASE_KEYS, loadParts(), LANGS)).toEqual([]);
+  });
+
+  it("each language's dictionary is the base, then s1, s2, s3, so a part's word wins", () => {
+    const parts = loadParts();
+    for (const lang of LANGS) {
+      const source = fs.readFileSync(
+        path.join(__dirname, "..", "src", "i18n", "app", `${lang}.ts`),
+        "utf8",
+      );
+      expect(source).toContain(`{ ...base, ...s1${lang}, ...s2${lang}, ...s3${lang} }`);
+      const dict = APP_DICTIONARIES[lang as keyof typeof APP_DICTIONARIES] as Dict;
+      for (const p of PARTS) {
+        for (const [k, v] of Object.entries(parts[p]!.dicts[lang]!)) expect(dict[k]).toBe(v);
+      }
+    }
+  });
+
+  describe("the checker finds each broken rule", () => {
+    const base = ["account.syncNote", "nav.back"];
+    const full = (words: Dict) => Object.fromEntries(LANGS.map((l) => [l, { ...words }]));
+    const ok = (): Parts => ({
+      s1: { dicts: full({ "onboarding.continue": "Continue" }), overrides: [] },
+      s2: {
+        dicts: full({ "account.syncNote": "On your other devices" }),
+        overrides: ["account.syncNote"],
+      },
+      s3: { dicts: full({}), overrides: [] },
+    });
+
+    it("accepts a new key and a listed override", () => {
+      expect(partProblems(base, ok(), LANGS)).toEqual([]);
+    });
+
+    it("a key missing in one language", () => {
+      const parts = ok();
+      delete parts.s1!.dicts.ko!["onboarding.continue"];
+      expect(partProblems(base, parts, LANGS)).toContain("s1/ko: onboarding.continue is missing");
+    });
+
+    it("a key defined in two parts", () => {
+      const parts = ok();
+      parts.s3 = { dicts: full({ "onboarding.continue": "Go on" }), overrides: [] };
+      expect(partProblems(base, parts, LANGS)).toContain(
+        "onboarding.continue is defined in s1 and s3",
+      );
+    });
+
+    it("a base word changed without being listed", () => {
+      const parts = ok();
+      parts.s3 = { dicts: full({ "nav.back": "Go back" }), overrides: [] };
+      expect(partProblems(base, parts, LANGS)).toContain(
+        "s3: nav.back changes a base word but is not in its overrides",
+      );
+    });
+
+    it("a listed override missing in one language", () => {
+      const parts = ok();
+      delete parts.s2!.dicts.zh!["account.syncNote"];
+      expect(partProblems(base, parts, LANGS)).toEqual(
+        expect.arrayContaining(["s2/zh: override account.syncNote is missing"]),
+      );
+    });
+
+    it("an override that names no base key", () => {
+      const parts = ok();
+      parts.s1!.overrides = ["onboarding.continue"];
+      expect(partProblems(base, parts, LANGS)).toContain(
+        "s1: override onboarding.continue is not a base key",
+      );
+    });
+  });
+});

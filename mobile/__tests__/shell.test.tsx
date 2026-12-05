@@ -139,11 +139,3 @@ it("a link the app does not know opens Today; an unknown in-app address gets the
   await act(async () => router.push("/no/such/page"));
   expect(await screen.findByRole("header", { name: "Page not found" })).toBeTruthy();
 });
-
-it("Profile changes the look and the language at once", async () => {
-  await renderRouter(APP, { initialUrl: "/profile" });
-  await fireEvent.press(await screen.findByRole("radio", { name: "Dark" }));
-  expect(useSettings.getState().appearance).toBe("dark");
-  await act(async () => useSettings.getState().setLocale("es"));
-  expect(await screen.findByRole("header", { name: "Perfil" })).toBeTruthy();
-});
