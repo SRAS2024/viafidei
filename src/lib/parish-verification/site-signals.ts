@@ -17,17 +17,29 @@ import { metresBetween } from "./match";
 import { foldWords, pageNamesParishLoosely } from "./site-address";
 import { decodeHtmlEntities } from "./text";
 
-/** The title, headings and site name of a page, as text. */
+/**
+ * The title, headings and site name of a page, as text. A bounded scan: each opening tag
+ * looks at most 2,000 characters ahead for its end, at most 2,000 tags are tried, and only
+ * the first 50 headings count.
+ */
 export function headingsText(html: string): string {
   const parts: string[] = [];
-  for (const m of html.matchAll(/<(title|h1|h2|h3)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    parts.push(m[2]!.replace(/<[^>]+>/g, " "));
+  const open = /<(title|h1|h2|h3)\b/gi;
+  let attempts = 0;
+  for (let m = open.exec(html); m && parts.length < 50 && attempts < 2000; m = open.exec(html)) {
+    attempts++;
+    const tag = m[1]!.toLowerCase();
+    const window = html.slice(m.index, m.index + 2000);
+    const gt = window.indexOf(">");
+    if (gt < 0) continue;
+    const close = window.toLowerCase().indexOf(`</${tag}`, gt);
+    if (close < 0) continue;
+    parts.push(window.slice(gt + 1, close).replace(/<[^>]{0,500}>/g, " "));
+    open.lastIndex = m.index + close;
   }
-  for (const m of html.matchAll(
-    /<meta\b[^>]*property=["']og:(?:site_name|title)["'][^>]*content=["']([^"']*)["']/gi,
-  )) {
-    parts.push(m[1]!);
-  }
+  const meta =
+    /<meta\b[^>]{0,500}property=["']og:(?:site_name|title)["'][^>]{0,500}content=["']([^"']{0,300})["']/gi;
+  for (let m = meta.exec(html), n = 0; m && n < 10; m = meta.exec(html), n++) parts.push(m[1]!);
   return decodeHtmlEntities(parts.join(" , "));
 }
 
@@ -134,7 +146,7 @@ export function coordinatesOnPage(html: string): Array<{ latitude: number; longi
       out.push({ latitude, longitude });
     }
   };
-  const num = String.raw`(-?\d{1,3}\.\d{3,})`;
+  const num = String.raw`(-?\d{1,3}\.\d{3,12})`;
   const patterns = [
     new RegExp(String.raw`@${num},${num}`, "g"), // google.com/maps/@lat,lng
     new RegExp(String.raw`!3d${num}!4d${num}`, "g"), // Google embed pb=…!3dlat!4dlng
@@ -145,7 +157,7 @@ export function coordinatesOnPage(html: string): Array<{ latitude: number; longi
     new RegExp(String.raw`mlat=${num}(?:&|&amp;)mlon=${num}`, "g"), // openstreetmap.org
     new RegExp(String.raw`"latitude"\s*:\s*"?${num}"?\s*,\s*"longitude"\s*:\s*"?${num}`, "g"), // JSON-LD
     new RegExp(
-      String.raw`name=["'](?:geo\.position|ICBM)["'][^>]*content=["']${num}[;,]\s?${num}`,
+      String.raw`name=["'](?:geo\.position|ICBM)["'][^>]{0,300}content=["']${num}[;,]\s?${num}`,
       "gi",
     ),
   ];
@@ -174,14 +186,64 @@ export function nearestMapPoint(
   return best;
 }
 
-/** How near a map point must be to count. */
-export const MAP_RADIUS_M = 1_000;
+/**
+ * How near a map point must be to count as the parish's own pin: 200 m (1 km covers
+ * several parishes in any old town; a neighbour 377 m away matched in Kraków's review).
+ */
+export const MAP_RADIUS_M = 200;
 
 function registrable(host: string): string {
   return host.toLowerCase().replace(/^www\./, "");
 }
 
-/** True when the page shows an email address at the site's own domain (or a subdomain). */
+/**
+ * Hosting platforms and webmail: an address there says nothing about a site that platform
+ * hosts (support@someplatform.com in the footer of stmary.someplatform.com).
+ */
+const PLATFORM_DOMAINS = new Set([
+  "wixsite.com",
+  "wix.com",
+  "squarespace.com",
+  "weebly.com",
+  "wordpress.com",
+  "blogspot.com",
+  "google.com",
+  "sites.google.com",
+  "ecatholic.com",
+  "parishesonline.com",
+  "diocesan.com",
+  "jimdo.com",
+  "jimdosite.com",
+  "webnode.com",
+  "strikingly.com",
+  "godaddysites.com",
+  "square.site",
+  "site123.com",
+  "yolasite.com",
+  "webflow.io",
+  "github.io",
+  "netlify.app",
+  "gmail.com",
+  "outlook.com",
+  "hotmail.com",
+  "yahoo.com",
+  "icloud.com",
+  "aol.com",
+  "wp.pl",
+  "onet.pl",
+  "o2.pl",
+  "interia.pl",
+  "gmx.de",
+  "web.de",
+  "t-online.de",
+  "libero.it",
+]);
+
+/**
+ * True when the page shows an email address at the site's own domain: the same host, a
+ * mail subdomain of it, or its parent domain when that is not a hosting platform. Linear:
+ * each "@" is looked at with a bounded local part and domain around it.
+ */
 export function emailAtSiteDomain(html: string, siteUrl: string): boolean {
   let host: string;
   try {
@@ -189,9 +251,16 @@ export function emailAtSiteDomain(html: string, siteUrl: string): boolean {
   } catch {
     return false;
   }
-  for (const m of html.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g)) {
-    const domain = registrable(m[1]!);
-    if (domain === host || host.endsWith(`.${domain}`) || domain.endsWith(`.${host}`)) return true;
+  let checked = 0;
+  for (let at = html.indexOf("@"); at >= 0 && checked < 500; at = html.indexOf("@", at + 1)) {
+    checked++;
+    const left = /[A-Za-z0-9._%+-]{1,64}$/.exec(html.slice(Math.max(0, at - 64), at));
+    if (!left) continue;
+    const right = /^([A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24})/.exec(html.slice(at + 1, at + 280));
+    if (!right) continue;
+    const domain = registrable(right[1]!);
+    if (domain === host || domain.endsWith(`.${host}`)) return true;
+    if (host.endsWith(`.${domain}`) && !PLATFORM_DOMAINS.has(domain)) return true;
   }
   return false;
 }
@@ -201,12 +270,17 @@ const PARKED =
 const PLACEHOLDER =
   /\b(?:welcome to nginx|apache2? (?:ubuntu |debian )?default page|it works!|default web site page|just another wordpress site|hello world!|site not found|there isn'?t a github pages site here|this site can'?t be reached|account suspended|website (?:is )?(?:coming soon|under construction)|under construction|coming soon|index of \/)\b/i;
 
+/** Words of the spam that fills taken-over expired domains (gambling, pills, escorts). */
+const HIJACKED =
+  /\b(?:slot gacor|slot online|situs slot|judi online|judi bola|togel|casino online|online casino|sportsbook|bandar|poker online|escort service|viagra|cialis|essay writing service|replica watches|payday loans?|bitcoin casino)\b/i;
+
 /**
- * Why a page is not a working site, or null: a parked or for-sale domain, or a builder's
- * placeholder or a server's default page (only on a short page: a parish site may well say
- * "coming soon" about an event).
+ * Why a page is not a working site, or null: a domain taken over by spam (at any length),
+ * a parked or for-sale domain, or a builder's placeholder or a server's default page (only
+ * on a short page: a parish site may well say "coming soon" about an event).
  */
-export function deadSiteReason(text: string): "parked" | "placeholder" | null {
+export function deadSiteReason(text: string): "hijacked" | "parked" | "placeholder" | null {
+  if (HIJACKED.test(text)) return "hijacked";
   if (PARKED.test(text)) return "parked";
   if (text.replace(/\s+/g, " ").length < 1500 && PLACEHOLDER.test(text)) return "placeholder";
   return null;
@@ -222,4 +296,22 @@ const CHALLENGE =
  */
 export function botChallenge(html: string): boolean {
   return CHALLENGE.test(html.slice(0, 20_000));
+}
+
+const MERGED =
+  /merged with|has merged|now part of|has closed|was closed|closed in \d{4}|no longer (?:a parish|active|open|holds? mass)|zosta[lł]a zlikwidowana|zusammengelegt|aufgel[oö]st|fusionn[ée]e|soppressa|accorpata|fusionada|suprimida/i;
+
+/**
+ * True when a page says a parish has merged or closed near the parish's own name (within
+ * about 200 characters): its site may now speak for another parish.
+ */
+export function mergedOrClosed(text: string, distinctive: readonly string[]): boolean {
+  if (distinctive.length === 0) return false;
+  const re = new RegExp(MERGED.source, "gi");
+  let n = 0;
+  for (let m = re.exec(text); m && n < 20; m = re.exec(text), n++) {
+    const around = foldWords(text.slice(Math.max(0, m.index - 200), m.index + 200));
+    if (distinctive.some((w) => around.includes(w))) return true;
+  }
+  return false;
 }

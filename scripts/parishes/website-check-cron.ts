@@ -14,7 +14,8 @@
  * --start-after=<id> starts there instead of at the stored cursor, and --report=<file>
  * writes one JSON line per parish checked.
  *
- * Variables: DATABASE_URL; PARISH_WEBSITE_CHECK=off pauses it; PARISH_WEBSITE_CHECK_LIMIT,
+ * Variables: DATABASE_URL; PARISH_WEBSITE_CHECK=off pauses it (the job then exits before
+ * touching the database; the console shows the last run's time); PARISH_WEBSITE_CHECK_LIMIT,
  * _CONCURRENCY, _BUDGET_MS, _RUN_REQUESTS and _DAILY_REQUESTS bound a run.
  */
 import { appendFileSync } from "node:fs";
@@ -23,6 +24,7 @@ import { setPriority } from "node:os";
 import { PrismaClient } from "@prisma/client";
 
 import { runParishWebsiteMatch } from "@/lib/admin-worker/parish-website-match";
+import { websiteMatchEnabled } from "@/lib/admin-worker/parish-website-match-summary";
 
 function arg(name: string): string | null {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -42,6 +44,12 @@ async function main(): Promise<number> {
     /* not permitted: fine */
   }
   const dryRun = process.argv.includes("--dry-run");
+  // Paused: exit before any database work (a paused cron still starts its container on
+  // schedule; for a long pause, remove the cron schedule instead).
+  if (!websiteMatchEnabled()) {
+    console.log(JSON.stringify({ job: "parish-website-check", paused: true }));
+    return 0;
+  }
   const budgetMs =
     numberArg("budget-ms") ?? Number(process.env.PARISH_WEBSITE_CHECK_BUDGET_MS || 600_000);
   // A hard stop well after the run's own budget: a hung socket can never keep the
@@ -106,7 +114,8 @@ async function main(): Promise<number> {
         detail: out.detail,
       }),
     );
-    return out.ran || out.detail.includes("paused") || out.stoppedBy ? 0 : 1;
+    // A failed run (a database error before or during the batch) exits 1 so Railway shows it.
+    return out.errors > 0 && out.checked === 0 && !out.stoppedBy ? 1 : 0;
   } finally {
     await prisma.$disconnect().catch(() => undefined);
   }

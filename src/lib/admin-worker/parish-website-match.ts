@@ -88,7 +88,14 @@ const RETRY_AFTER_MS: Record<WebsiteOutcome, number> = {
   "generic-page": 180 * DAY_MS,
   parked: 180 * DAY_MS,
   placeholder: 120 * DAY_MS,
+  hijacked: 180 * DAY_MS,
+  merged: 180 * DAY_MS,
   "bot-challenge": 14 * DAY_MS,
+  // Small sites often serve an incomplete certificate chain; Node does not repair it, so
+  // trying weekly would never succeed (verification itself always stays on).
+  "tls-error": 180 * DAY_MS,
+  // Never stored: a parish not read because the run's budget ran out is simply not done.
+  budget: 0,
   "communion-doubt": 365 * DAY_MS,
   "needs-browser": 180 * DAY_MS,
   "no-street-on-file": 180 * DAY_MS,
@@ -175,6 +182,9 @@ export function websiteMatchDue(args: {
   }
   if (prior.method !== WEBSITE_MATCH_METHOD) return false;
   if ((prior.value?.url ?? null) !== website) return true; // a new website
+  // The owner withheld this website (verdict "withheld"): never re-checked or re-shown
+  // unless the website itself changes.
+  if (prior.verdict === "withheld") return false;
   if (prior.verdict === "confirmed" && !args.verifiedFields.has("website")) return true; // heal
   if (prior.verdict !== "confirmed" && prior.verdict !== "stale") {
     if ((prior.value?.address ?? null) !== (args.address ?? null)) return true; // a new address
@@ -242,6 +252,78 @@ function hostKey(url: string | null): string {
 
 const readMemory = readMemoryValue;
 
+/** A memory read that throws on a database error (a failed read must not count as "none"). */
+async function readMemoryStrict(
+  prisma: PrismaClient,
+  key: string,
+): Promise<Record<string, unknown> | null> {
+  const row = await prisma.adminWorkerMemory.findUnique({
+    where: { memoryType_memoryKey: { memoryType: "GENERIC", memoryKey: key } },
+    select: { memoryValue: true },
+  });
+  const v = row?.memoryValue;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+const LEASE_KEY = "parish-website-match:lease";
+const HOSTS_KEY = "parish-website-match:hosts";
+
+/**
+ * Take the run lease, or null when another run holds an unexpired one. One statement: the
+ * row is created, or taken over only when its lease has ended, so two runs never both win.
+ */
+async function takeLease(prisma: PrismaClient, holder: string, until: Date): Promise<boolean> {
+  const value = JSON.stringify({ holder, until: until.toISOString() });
+  const rows = await prisma.$queryRawUnsafe<Array<{ id: string }>>(
+    `INSERT INTO "AdminWorkerMemory" ("id", "memoryType", "memoryKey", "memoryValue", "lastUsedAt", "createdAt", "updatedAt")
+     VALUES ($1, 'GENERIC', $2, $3::jsonb, now(), now(), now())
+     ON CONFLICT ("memoryType", "memoryKey") DO UPDATE
+       SET "memoryValue" = EXCLUDED."memoryValue", "updatedAt" = now(), "lastUsedAt" = now()
+     WHERE coalesce(("AdminWorkerMemory"."memoryValue"->>'until')::timestamptz, 'epoch') < now()
+     RETURNING "id"`,
+    `awm_${randomUUID()}`,
+    LEASE_KEY,
+    value,
+  );
+  return rows.length > 0;
+}
+
+async function releaseLease(prisma: PrismaClient, holder: string): Promise<void> {
+  await prisma
+    .$executeRawUnsafe(
+      `UPDATE "AdminWorkerMemory"
+          SET "memoryValue" = jsonb_build_object('holder', $2::text, 'until', 'epoch'), "updatedAt" = now()
+        WHERE "memoryType" = 'GENERIC' AND "memoryKey" = $1 AND "memoryValue"->>'holder' = $2`,
+      LEASE_KEY,
+      holder,
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Add requests to today's tally in one statement (a new UTC day starts at the given count),
+ * so the daily budget holds even when a run is cut short.
+ */
+async function addRequestsToday(prisma: PrismaClient, day: string, n: number): Promise<void> {
+  if (n <= 0) return;
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO "AdminWorkerMemory" ("id", "memoryType", "memoryKey", "memoryValue", "lastUsedAt", "createdAt", "updatedAt")
+     VALUES ($1, 'GENERIC', $2, jsonb_build_object('day', $3::text, 'requests', $4::int), now(), now(), now())
+     ON CONFLICT ("memoryType", "memoryKey") DO UPDATE
+       SET "memoryValue" = CASE
+             WHEN "AdminWorkerMemory"."memoryValue"->>'day' = $3::text
+               THEN jsonb_build_object('day', $3::text, 'requests',
+                      coalesce(("AdminWorkerMemory"."memoryValue"->>'requests')::int, 0) + $4::int)
+             ELSE jsonb_build_object('day', $3::text, 'requests', $4::int)
+           END,
+           "updatedAt" = now(), "lastUsedAt" = now()`,
+    `awm_${randomUUID()}`,
+    DAY_KEY,
+    day,
+    n,
+  );
+}
+
 async function writeMemory(prisma: PrismaClient, key: string, value: Record<string, unknown>) {
   await prisma.adminWorkerMemory
     .upsert({
@@ -257,11 +339,25 @@ async function writeMemory(prisma: PrismaClient, key: string, value: Record<stri
     .catch(() => undefined);
 }
 
-/** How many published parishes hold a website on each host shared by two or more. */
+/**
+ * How many published parishes hold a website on each host shared by two or more. Counted
+ * at most every 6 hours (kept in AdminWorkerMemory, since every cron run is a new process)
+ * and only when a run has something due.
+ */
 let sharedHostsCache: { at: number; hosts: Map<string, number>; withWebsite: number } | null = null;
 
-async function sharedHosts(prisma: PrismaClient, now: number) {
+async function sharedHosts(prisma: PrismaClient, now: number, write: boolean) {
   if (sharedHostsCache && now - sharedHostsCache.at < 6 * 60 * 60 * 1000) return sharedHostsCache;
+  const stored = await readMemory(prisma, HOSTS_KEY);
+  const storedAt = typeof stored?.at === "string" ? Date.parse(stored.at) : NaN;
+  if (stored && Number.isFinite(storedAt) && now - storedAt < 6 * 60 * 60 * 1000) {
+    sharedHostsCache = {
+      at: storedAt,
+      hosts: new Map(Object.entries((stored.hosts as Record<string, number>) ?? {})),
+      withWebsite: Number(stored.withWebsite ?? 0),
+    };
+    return sharedHostsCache;
+  }
   const rows = await prisma.$queryRawUnsafe<Array<{ host: string | null; n: number }>>(
     `SELECT lower(regexp_replace(substring("payload"->>'website' from '^[A-Za-z]+://([^/:?#]+)'), '^www\\.', '')) AS host,
             count(*)::int AS n
@@ -276,6 +372,13 @@ async function sharedHosts(prisma: PrismaClient, now: number) {
     if (r.host && r.n > 1) hosts.set(r.host, r.n);
   }
   sharedHostsCache = { at: now, hosts, withWebsite };
+  if (write) {
+    await writeMemory(prisma, HOSTS_KEY, {
+      at: new Date(now).toISOString(),
+      withWebsite,
+      hosts: Object.fromEntries(hosts),
+    });
+  }
   return sharedHostsCache;
 }
 
@@ -324,6 +427,8 @@ export interface PlannedCheck {
 export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): PlannedCheck | null {
   const prior = priorOf(row);
   if (prior && prior.method !== WEBSITE_MATCH_METHOD) return null; // official
+  if (check.outcome === "budget") return null; // not read: nothing to store
+  if (prior?.verdict === "withheld" && prior.value?.url === row.website) return null;
   const wasConfirmed = prior?.verdict === "confirmed" || prior?.verdict === "stale";
   const confirmed = check.outcome === "confirmed";
   const sameSite = (prior?.value?.url ?? null) === row.website;
@@ -424,7 +529,17 @@ async function writeConfirmation(
         row.id,
       );
       const payload = live?.payload && typeof live.payload === "object" ? live.payload : null;
-      if (!live || !live.isPublished || !payload || payload.website !== row.website) {
+      // The listing as it is now: the same website AND the same address the page matched
+      // (the official loader may have moved it since the batch was read).
+      if (
+        !live ||
+        !live.isPublished ||
+        !payload ||
+        payload.website !== row.website ||
+        (payload.address ?? null) !== (row.address ?? null) ||
+        (payload.city ?? null) !== (row.city ?? null) ||
+        (payload.postalCode ?? null) !== (row.postalCode ?? null)
+      ) {
         return "changed" as const;
       }
       const [existing] = await tx.$queryRawUnsafe<Array<{ method: string }>>(
@@ -597,9 +712,10 @@ function utcDay(ms: number): string {
 
 /**
  * Check up to `limit` due parishes, `concurrency` sites at a time (never two parishes on
- * one host at once), within `budgetMs`, `maxRequests` and the day's request budget.
- * Self-cursoring; a cut run repeats no finished work. Records the run (with its CPU time
- * and peak memory) for the admin console, even when it fails.
+ * one host at once), within `budgetMs`, `maxRequests` and the day's request budget. Only
+ * one run at a time (a lease). Self-cursoring; a cut run repeats no finished work. Writes
+ * the day's request tally with every batch, and the run's summary (with its CPU time and
+ * peak memory) for the admin console, even when it fails.
  */
 export async function runParishWebsiteMatch(
   prisma: PrismaClient,
@@ -611,8 +727,13 @@ export async function runParishWebsiteMatch(
     dailyRequests?: number;
     passId?: string;
     now?: () => number;
-    fetcher?: HtmlFetcher & { requests?: number; close?: () => Promise<void> };
-    /** Read and judge only: write nothing (a measuring run). */
+    fetcher?: HtmlFetcher & {
+      requests?: number;
+      deadline?: number;
+      maxRequests?: number;
+      close?: () => Promise<void>;
+    };
+    /** Read and judge only: write nothing (a measuring run; no lease is taken). */
     dryRun?: boolean;
     /** A dry run only: start after this id instead of the stored cursor. */
     startAfter?: string;
@@ -636,6 +757,7 @@ export async function runParishWebsiteMatch(
     stoppedBy: null,
     detail: "",
   };
+  const nowFn = opts.now ?? Date.now;
   if (!websiteMatchEnabled()) {
     out.detail = "parish website check paused (PARISH_WEBSITE_CHECK=off)";
     // Say so on the admin console (the switch lives on the cron service, not the web).
@@ -643,11 +765,10 @@ export async function runParishWebsiteMatch(
     await writeMemory(prisma, SUMMARY_KEY, {
       ...(previous ?? {}),
       paused: true,
-      pausedSeenAt: new Date((opts.now ?? Date.now)()).toISOString(),
+      pausedSeenAt: new Date(nowFn()).toISOString(),
     });
     return out;
   }
-  const nowFn = opts.now ?? Date.now;
   const started = nowFn();
   const cpuStart = process.cpuUsage();
   const limit = opts.limit ?? envNumber("PARISH_WEBSITE_CHECK_LIMIT", 300);
@@ -655,32 +776,65 @@ export async function runParishWebsiteMatch(
     8,
     opts.concurrency ?? envNumber("PARISH_WEBSITE_CHECK_CONCURRENCY", 4),
   );
-  const deadline =
-    started + (opts.budgetMs ?? envNumber("PARISH_WEBSITE_CHECK_BUDGET_MS", 600_000));
+  const budgetMs = opts.budgetMs ?? envNumber("PARISH_WEBSITE_CHECK_BUDGET_MS", 600_000);
+  const deadline = started + budgetMs;
   const runRequests = opts.maxRequests ?? envNumber("PARISH_WEBSITE_CHECK_RUN_REQUESTS", 1200);
   const dailyRequests =
     opts.dailyRequests ?? envNumber("PARISH_WEBSITE_CHECK_DAILY_REQUESTS", 30_000);
   const dry = Boolean(opts.dryRun);
-
   const today = utcDay(started);
-  const dayRecord = dry ? null : await readMemory(prisma, DAY_KEY);
-  const usedToday = dayRecord?.day === today ? Number(dayRecord.requests ?? 0) : 0;
-  if (usedToday >= dailyRequests) {
-    out.stoppedBy = "daily request budget";
-    out.detail = `parish website check: today's ${dailyRequests} requests are spent`;
-    return out;
-  }
-  const requestCap = Math.min(runRequests, dailyRequests - usedToday);
+  const holder = `run_${randomUUID()}`;
 
+  // One run at a time: a manual run, a local run or a redeploy never doubles the requests.
+  if (!dry) {
+    let leased: boolean;
+    try {
+      leased = await takeLease(prisma, holder, new Date(deadline + 5 * 60 * 1000));
+    } catch (err) {
+      out.errors += 1;
+      out.detail = `parish website check failed to take its lease: ${err instanceof Error ? err.message.slice(0, 200) : String(err)}`;
+      return out;
+    }
+    if (!leased) {
+      out.stoppedBy = "another run is active";
+      out.detail = "parish website check: another run is active";
+      return out;
+    }
+  }
+
+  let usedToday = 0;
+  let counted = 0;
   const fetcher = opts.fetcher ?? new SafeFetcher();
   let lastError: string | null = null;
   let next: string | null = null;
+  let cursorRead = false;
+  const tally = async () => {
+    if (dry) return;
+    const n = (fetcher.requests ?? 0) - counted;
+    if (n <= 0) return;
+    await addRequestsToday(prisma, today, n);
+    counted += n;
+  };
   try {
-    const shared = await sharedHosts(prisma, started);
+    // A failed read must never count as "nothing spent today" or "start from the beginning".
+    const dayRecord = dry ? null : await readMemoryStrict(prisma, DAY_KEY);
+    usedToday = dayRecord?.day === today ? Number(dayRecord.requests ?? 0) : 0;
+    if (usedToday >= dailyRequests) {
+      out.stoppedBy = "daily request budget";
+      out.detail = `parish website check: today's ${dailyRequests} requests are spent`;
+      return out;
+    }
+    const requestCap = Math.min(runRequests, dailyRequests - usedToday);
+    // The fetcher itself refuses to start a request past the budget or (with a minute's
+    // grace for a parish already started) past the deadline.
+    if ("maxRequests" in fetcher) fetcher.maxRequests = requestCap;
+    if ("deadline" in fetcher) fetcher.deadline = deadline + 60_000;
+
     const cursorId =
       dry && opts.startAfter
         ? opts.startAfter
-        : ((await readMemory(prisma, CURSOR_KEY))?.cursorId as string | undefined) || null;
+        : ((await readMemoryStrict(prisma, CURSOR_KEY))?.cursorId as string | undefined) || null;
+    cursorRead = true;
     const window = Math.max(limit * 3, 200);
     const batch = await loadBatch(prisma, cursorId, window);
     out.ran = true;
@@ -698,6 +852,8 @@ export async function runParishWebsiteMatch(
     const due = allDue.slice(0, limit);
     const dueIds = new Set(allDue.map((r) => r.id));
     const done = new Set<string>();
+    // Counted only when something is due (and then at most every 6 hours).
+    const shared = due.length > 0 ? await sharedHosts(prisma, started, !dry) : null;
 
     // One queue per host, so two parishes on one site are never read at once.
     const byHost = new Map<string, CandidateRow[]>();
@@ -709,12 +865,15 @@ export async function runParishWebsiteMatch(
     const pending: PlannedCheck[] = [];
     const flush = async () => {
       const plans = pending.splice(0, pending.length);
-      if (dry || plans.length === 0) return;
+      if (dry) return;
+      await tally().catch(() => undefined);
+      if (plans.length === 0) return;
       try {
         await upsertChecks(prisma, plans, new Date(nowFn()));
       } catch (err) {
         out.errors += plans.length;
         lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+        for (const p of plans) done.delete(p.row.id); // not stored: due again next run
         return;
       }
       for (const p of plans) if (p.becameStale) await afterStale(prisma, p, opts.passId);
@@ -753,8 +912,16 @@ export async function runParishWebsiteMatch(
                     longitude: row.longitude,
                   },
                   fetcher,
-                  { sharedHost: shared.hosts.has(hostKey(row.website)), previous: previousOf(row) },
+                  {
+                    sharedHost: shared?.hosts.has(hostKey(row.website)) ?? false,
+                    previous: previousOf(row),
+                  },
                 );
+            if (check.outcome === "budget") {
+              // Not read: the run's budget ran out mid-parish. Left for the next run.
+              out.stoppedBy ??= "run budget";
+              return;
+            }
             if (check.outcome === "bot-challenge" && !refused) {
               refused = "not read: the site answered an earlier page with a bot check this run";
             }
@@ -814,8 +981,8 @@ export async function runParishWebsiteMatch(
     out.requests = fetcher.requests ?? 0;
     if (!opts.fetcher) await fetcher.close?.();
     if (!dry) {
+      await tally().catch(() => undefined);
       const cpu = process.cpuUsage(cpuStart);
-      await writeMemory(prisma, DAY_KEY, { day: today, requests: usedToday + out.requests });
       const previous = await readMemory(prisma, SUMMARY_KEY);
       await writeMemory(prisma, SUMMARY_KEY, {
         paused: false,
@@ -836,8 +1003,9 @@ export async function runParishWebsiteMatch(
         outcomes: out.outcomes,
         withWebsite: sharedHostsCache?.withWebsite ?? previous?.withWebsite ?? null,
         sweeps: Number(previous?.sweeps ?? 0) + (out.wrapped ? 1 : 0),
-        cursorId: out.wrapped ? null : next,
+        cursorId: cursorRead ? (out.wrapped ? null : next) : (previous?.cursorId ?? null),
       });
+      await releaseLease(prisma, holder);
     }
   }
   return out;

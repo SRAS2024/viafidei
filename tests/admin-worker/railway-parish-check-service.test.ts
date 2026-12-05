@@ -56,6 +56,18 @@ describe("Railway service parish-website-check", () => {
     );
   });
 
+  it("rebuilds only when what the bundle is made of changes", () => {
+    for (const pattern of [
+      "Dockerfile.parish-check",
+      "scripts/parishes/website-check-cron.ts",
+      "src/**",
+      "prisma/**",
+      "package-lock.json",
+    ]) {
+      expect(check).toContain(JSON.stringify(pattern));
+    }
+  });
+
   it("is a cron job that exits: scheduled, never restarted, no healthcheck, never asleep", () => {
     expect(setting(check, "cronSchedule")).toBe("*/30 * * * *");
     expect(setting(check, "restartPolicyType")).toBe("NEVER");

@@ -88,6 +88,12 @@ describe("when a parish's website is checked", () => {
   it("puts back a confirmation the payload lost (another writer's race)", () => {
     expect(due(prior("confirmed", 1), { shown: [] })).toBe(true);
   });
+
+  it("leaves a website the owner withheld alone, unless the website itself changes", () => {
+    const withheld = prior("withheld", 400);
+    expect(due(withheld, { shown: [] })).toBe(false);
+    expect(due(withheld, { website: "https://new-site.org/", shown: [] })).toBe(true);
+  });
 });
 
 describe("the on/off switch", () => {

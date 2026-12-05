@@ -10,6 +10,8 @@ import {
   dioceseOnPage,
   emailAtSiteDomain,
   headingsText,
+  MAP_RADIUS_M,
+  mergedOrClosed,
   nameInHeadings,
   nearestMapPoint,
   phoneKey,
@@ -100,5 +102,33 @@ describe("bot checks", () => {
     ).toBe(true);
     expect(botChallenge("<title>Just a moment...</title>")).toBe(true);
     expect(botChallenge("<h1>St. Brigid Parish</h1><p>Mass times</p>")).toBe(false);
+  });
+});
+
+describe("review fixes (2026-12-05)", () => {
+  it("does not count a hosting platform's own address for a site it hosts", () => {
+    expect(emailAtSiteDomain("support@wixsite.com", "https://stmary.wixsite.com/parish")).toBe(
+      false,
+    );
+    expect(emailAtSiteDomain("office@stmary.org", "https://www.stmary.org/")).toBe(true);
+    expect(emailAtSiteDomain("office@parish.org", "https://stmary.parish.org/")).toBe(true);
+  });
+
+  it("finds the at sign without rescanning a long run of letters", () => {
+    const t0 = Date.now();
+    expect(emailAtSiteDomain("a".repeat(512_000), "https://stmary.org/")).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(200);
+  });
+
+  it("counts a map pin within 200 m only", () => {
+    expect(MAP_RADIUS_M).toBe(200);
+  });
+
+  it("spots a taken-over domain and a parish that merged, near its own name only", () => {
+    expect(deadSiteReason("Daftar situs slot gacor terpercaya")).toBe("hijacked");
+    expect(mergedOrClosed("St. Brigid Parish has merged with St. Joseph Parish", ["brigid"])).toBe(
+      true,
+    );
+    expect(mergedOrClosed("Holy Cross merged with St. Anne in 1998", ["brigid"])).toBe(false);
   });
 });

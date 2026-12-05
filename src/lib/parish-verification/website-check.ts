@@ -10,10 +10,13 @@
  *
  *   - a page shows the parish's house number beside its street, with its postal code or
  *     town near it, in the visible text or in its structured data (schema.org JSON-LD), and
- *     that page is not a list of many places;
- *   - AND at least one more signal agrees (site-signals.ts): the parish's phone number, its
- *     name in the title or headings, its diocese named, a map point within 1 km, or an
- *     email address at the site's own domain;
+ *     that page is not a list of many places (on any site, shared or not);
+ *   - AND at least one more signal agrees that tells this parish from its neighbours
+ *     (site-signals.ts): its phone number, its name in the title or headings, or (on a site
+ *     no other listing shares) a map point within 200 m. The diocese named and an email
+ *     address at the site's own domain are kept as evidence but never enough: every page of
+ *     a diocese names it, and almost every site has an address at its own domain (review,
+ *     2026-12-05: those two confirmed a different chapel at a cathedral's address);
  *   - AND, on a site several listings share (a diocese's site, a parish family's site) or
  *     reached by a redirect to another site, the parish's name is on the site;
  *   - AND nothing counts against it: a parked or for-sale domain, a builder's placeholder
@@ -32,6 +35,7 @@ import { assessCommunionFromText } from "@/lib/admin-worker/communion-verifier";
 import type { Conditional, FetchResult } from "./safe-fetch";
 import {
   contactLinks,
+  distinctiveNameWords,
   findAddressOnPage,
   isDirectoryPage,
   needsBrowser,
@@ -43,6 +47,7 @@ import {
 import {
   botChallenge,
   deadSiteReason,
+  mergedOrClosed,
   dioceseOnPage,
   emailAtSiteDomain,
   MAP_RADIUS_M,
@@ -98,7 +103,16 @@ export const NOT_A_PARISH_SITE: readonly string[] = [
   "laportelatine.org",
   "fsspx.org",
   "sspx.org",
+  // Mass-times directories found in the review and the measuring runs.
+  "msze.info",
+  "orarimesse.it",
+  "horariodemissa.com.br",
+  "parafie.pl",
+  "massschedules.com",
 ];
+
+/** Hosts under a listed domain that ARE a parish's own site (a free Google site). */
+const OWN_SITE_HOSTS = new Set(["sites.google.com"]);
 
 /** True when a URL's host is one of NOT_A_PARISH_SITE (or under it). */
 export function isNotAParishSite(url: string): boolean {
@@ -108,6 +122,7 @@ export function isNotAParishSite(url: string): boolean {
   } catch {
     return true;
   }
+  if (OWN_SITE_HOSTS.has(host)) return false;
   return NOT_A_PARISH_SITE.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
@@ -121,7 +136,11 @@ export type WebsiteOutcome =
   | "generic-page"
   | "parked"
   | "placeholder"
+  | "hijacked"
+  | "merged"
   | "bot-challenge"
+  | "tls-error"
+  | "budget"
   | "communion-doubt"
   | "needs-browser"
   | "no-street-on-file"
@@ -173,8 +192,10 @@ export interface WebsiteCheck {
   httpStatus: number | null;
   detail: string;
   signals: WebsiteSignals;
-  /** How many signals besides the address agreed. */
+  /** How many signals besides the address agreed (strong and weak). */
   supporting: number;
+  /** How many of them tell this parish from its neighbours (phone, name in headings, map). */
+  strong: number;
   /** What counted against the site (negative signals), if anything. */
   negatives: string[];
   /** The confirming page's validators, for the next conditional re-check. */
@@ -209,6 +230,10 @@ function failureOutcome(res: Extract<FetchResult, { ok: false }>): WebsiteOutcom
       return "bad-url";
     case "http-error":
       return "http-error";
+    case "tls-error":
+      return "tls-error";
+    case "budget":
+      return "budget";
     default:
       return "unreachable"; // timeout, refused, too many redirects, host backed off
   }
@@ -250,6 +275,11 @@ interface PageFacts {
   emailDomain: boolean;
 }
 
+/** Signals that tell one parish from another (the map only on a site no one else shares). */
+function strongCount(s: WebsiteSignals, sharedHost: boolean): number {
+  return Number(s.phone) + Number(s.nameInHeadings) + Number(s.mapMetres !== null && !sharedHost);
+}
+
 function supportingCount(s: WebsiteSignals): number {
   return (
     Number(s.phone) +
@@ -279,6 +309,7 @@ export async function checkParishWebsite(
     detail: outcome,
     signals: NO_SIGNALS,
     supporting: 0,
+    strong: 0,
     negatives: [],
     validators: null,
     unchanged: false,
@@ -306,6 +337,7 @@ export async function checkParishWebsite(
         pagesRead: 1,
         signals,
         supporting: supportingCount(signals),
+        strong: strongCount(signals, opts.sharedHost),
         validators: {
           page: prev.page,
           etag: again.etag ?? prev.etag,
@@ -368,8 +400,8 @@ export async function checkParishWebsite(
       lastModified,
       text,
       address,
-      // A list of many places proves nothing on a site several listings share.
-      directory: Boolean(address) && opts.sharedHost && isDirectoryPage(body, parish.postalCode),
+      // A list of many places proves nothing about which one is the site's own, on any site.
+      directory: Boolean(address) && isDirectoryPage(body, parish.postalCode),
       nameInBody: pageNamesParishLoosely(text, parish.name),
       nameInHeadings: nameInHeadings(html, parish.name),
       phone: phoneOnPage(text, parish.phone),
@@ -390,7 +422,12 @@ export async function checkParishWebsite(
     return result(dead, {
       ...common(),
       negatives: [dead],
-      detail: dead === "parked" ? "a parked or for-sale domain" : "a placeholder or default page",
+      detail:
+        dead === "parked"
+          ? "a parked or for-sale domain"
+          : dead === "hijacked"
+            ? "the domain now carries spam (a taken-over domain)"
+            : "a placeholder or default page",
     });
   }
   const stored = new URL(parish.website);
@@ -419,7 +456,7 @@ export async function checkParishWebsite(
     const s = signalsOf(pages);
     return (
       Boolean(s.address) &&
-      supportingCount(s) >= 1 &&
+      strongCount(s, opts.sharedHost) >= 1 &&
       (!needName || pages.some((p) => p.nameInBody))
     );
   };
@@ -441,8 +478,9 @@ export async function checkParishWebsite(
 
   const signals = signalsOf(pages);
   const supporting = supportingCount(signals);
+  const strong = strongCount(signals, opts.sharedHost);
   const nameFound = pages.some((p) => p.nameInBody);
-  const base = { ...common(), nameFound, signals, supporting };
+  const base = { ...common(), nameFound, signals, supporting, strong };
 
   const communion = assessCommunionFromText(pages.map((p) => p.text).join(" \n "));
   if (communion.status === "not-in-communion") {
@@ -465,8 +503,10 @@ export async function checkParishWebsite(
       return result("needs-browser", { ...base, detail: "the site is built in the browser" });
     }
     // The site gives our street and place with another house number: the address on file
-    // may be wrong (reported for the owner's address work, never confirmed).
-    for (const p of pages) {
+    // may be wrong (reported for the owner's address work, never confirmed). Only when the
+    // site is plainly this parish's (its phone or its name in the headings), so the list
+    // holds likely corrections.
+    for (const p of signals.phone || signals.nameInHeadings ? pages : []) {
       const other = findAddressOnPage(p.text, place, { anyNumber: true });
       if (other) {
         return result("address-differs", {
@@ -501,11 +541,19 @@ export async function checkParishWebsite(
         : "a shared site shows the address but not the parish's name",
     });
   }
-  if (supporting < 1) {
+  if (strong < 1) {
     return result("single-signal", {
       ...evidence,
       detail:
-        "the address matches, but nothing else on the site does (phone, name in the headings, diocese, map, email)",
+        "the address matches, but nothing on the site tells this parish from another (no phone, name in the headings or map pin)",
+    });
+  }
+  // A page that says this parish merged or closed may now speak for another parish.
+  if (mergedOrClosed(pages.map((p) => p.text).join(" \n "), distinctiveNameWords(parish.name))) {
+    return result("merged", {
+      ...evidence,
+      negatives: ["merged-or-closed"],
+      detail: "the site says the parish has merged or closed",
     });
   }
   const named = [
@@ -539,6 +587,7 @@ export function notReadCheck(outcome: WebsiteOutcome, detail: string): WebsiteCh
     detail,
     signals: NO_SIGNALS,
     supporting: 0,
+    strong: 0,
     negatives: [],
     validators: null,
     unchanged: false,

@@ -95,12 +95,23 @@ export default defineRailway(() => {
   // exits, so it costs nothing between runs and never shares a process with the web app.
   // A run still going when the next is due makes Railway skip that one.
   // Pause: set PARISH_WEBSITE_CHECK to "off" here and apply (or, until the next apply, in
-  // the dashboard); the next run then records "paused" for the admin console and exits.
+  // the dashboard); each run then exits before touching the database. For a long pause,
+  // set cronSchedule to null and apply: no container starts at all.
   const parishCheck = service("parish-website-check", {
     source: github("SRAS2024/viafidei", { branch: "main" }),
     build: {
       builder: "DOCKERFILE",
       dockerfilePath: "Dockerfile.parish-check",
+      // Rebuilt only when what the bundle is made of changes (it pulls in shared src).
+      watchPatterns: [
+        "Dockerfile.parish-check",
+        "scripts/parishes/website-check-cron.ts",
+        "src/**",
+        "prisma/**",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+      ],
     },
     deploy: {
       startCommand: "node --max-old-space-size=192 dist/parish-website-check.mjs",

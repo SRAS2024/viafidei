@@ -31,10 +31,19 @@ It runs on the Railway cron service **`parish-website-check`**, declared in
 
 **Pause or stop:**
 
-- Set `PARISH_WEBSITE_CHECK` to `"off"` in `.railway/railway.ts` and apply. The next run
-  records "paused" for the admin console and exits at once. Setting it in the dashboard
-  also works until the next apply overwrites it.
-- To stop the service entirely, remove the cron schedule, or remove the service and apply.
+- Short pause: set `PARISH_WEBSITE_CHECK` to `"off"` in `.railway/railway.ts` and apply
+  (setting it in the dashboard also works until the next apply). Each run then exits
+  before touching the database, so the console's "last run" stops moving.
+- Long pause: set `cronSchedule` to `null` and apply. Then no container starts at all.
+- To remove it: remove the service and apply.
+
+**One run at a time:** each run takes a lease (`parish-website-match:lease` in
+AdminWorkerMemory, one statement). A run that finds the lease held exits at once.
+
+**The day's budget is hard:**
+
+- The request tally is added atomically with every batch of writes.
+- A failed read of the tally or the cursor ends the run; it is never read as "nothing spent".
 
 **Tuning:** `PARISH_WEBSITE_CHECK_LIMIT`, `_CONCURRENCY`, `_BUDGET_MS`, `_RUN_REQUESTS`
 and `_DAILY_REQUESTS` (in the same file).
@@ -59,20 +68,28 @@ For each parish with a website and a numbered street on file, in catalog order
      the directory's languages are ignored.
    - "4" on file also matches "4A" on the site, and that is recorded.
    - If the street is the village's own name, the postal code is required.
-4. **Plus at least one more signal:**
+4. **Plus at least one signal that tells this parish from its neighbours (a strong signal):**
    - the parish's phone number (digits compared);
    - its name in the page title or headings;
-   - its diocese named;
-   - a map link, map embed or geo tag within 1 km of the parish;
-   - an email address at the site's own domain.
+   - on a site no other listing shares, a map link, map embed or geo tag within 200 m.
+
+   Weak signals are kept as evidence but never confirm. In the review of 2026-12-05 they
+   confirmed a different chapel at a cathedral's address.
+   - Its diocese named: every page of a diocese does that.
+   - An email at the site's own domain, not a hosting platform's: almost every site has one.
+
 5. **Plus, on a site several listings share** (a diocese's site, a parish family's site),
-   **or after a redirect to another site:** the parish's name, and not a list of many places.
+   **or after a redirect to another site:** the parish's name.
+   **On any site:** a page listing more than 4 different postal codes as addresses (a
+   diocese's list of parishes) is never taken as one parish's page.
 6. **Counts against** (never confirmed):
+   - a domain taken over by spam (gambling, pills): `hijacked`;
+   - a page saying this parish merged or closed, near its own name: `merged`;
    - a parked or for-sale domain;
    - a builder's placeholder or a server's default page;
    - a deep link that now lands on a shared site's home (a generic page);
-   - another house number on our street (recorded as `address-differs`, a lead for address
-     corrections);
+   - another house number on our street. It is recorded as `address-differs`, a lead for
+     address corrections, only when a strong signal says the site is this parish's.
    - signs the community is not in communion with Rome. The communion lane decides those.
 
 **Evidence**, for every check, in `ParishFieldVerification` (field `website`, method
@@ -95,6 +112,16 @@ Sources and dates never enter the payload.
 Nothing is ever hidden or removed by this check (the owner's rule: no fix may reduce content
 without his yes).
 
+**To hide a website the check confirmed (the owner's decision):**
+
+- remove `"website"` from the listing's `verifiedFields`;
+- set its ParishFieldVerification row (field `website`, method `address-match`) to verdict
+  `withheld`.
+
+The check then never re-checks or re-shows that website, unless the website on file
+changes. Removing the field alone is not enough: the check would read it as a lost field
+and put it back.
+
 | Situation                                                 | What happens                                                                                                                               | Next check                                                                                    |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | Confirmed                                                 | Website shown                                                                                                                              | 90 days, first as one conditional request (If-None-Match / If-Modified-Since); a 304 keeps it |
@@ -105,6 +132,10 @@ without his yes).
 | Not confirmed: address not on the site                    | Recorded                                                                                                                                   | 120 days                                                                                      |
 | Parked, placeholder, generic page                         | Recorded                                                                                                                                   | 120–180 days                                                                                  |
 | Not a parish's own site, giving redirect, private address | Recorded                                                                                                                                   | 365 days                                                                                      |
+| Spam-taken domain, merged or closed                       | Recorded                                                                                                                                   | 180 days                                                                                      |
+| Certificate could not be verified (`tls-error`)           | Recorded. Verification stays on                                                                                                            | 180 days                                                                                      |
+| Bot check (anti-DDoS wall)                                | Recorded. Never attempted; the site is left alone for the run                                                                              | 14 days                                                                                       |
+| Owner withheld it (verdict `withheld`)                    | Never re-checked or re-shown                                                                                                               | Only if the website changes                                                                   |
 | Website or address on file changes                        | —                                                                                                                                          | At once                                                                                       |
 
 A website an official directory confirmed is never re-checked or changed here. The deploy
@@ -130,17 +161,34 @@ Code: `src/lib/parish-verification/safe-fetch.ts`.
   are cached for 5 minutes and still checked on every use.
 - Redirects are followed by hand, at most 5, and every hop is re-checked. A hop into a
   giving or payment flow is never followed, and giving links are never read.
-- robots.txt is checked before every request (RFC 9309; our group, else `*`):
+- robots.txt is read once per site per run (each run is a fresh process) and checked
+  before every request. RFC 9309 rules:
+  - our group is used only when it names our product token exactly; otherwise the `*` group;
   - a 4xx robots.txt allows everything;
-  - a 5xx robots.txt blocks everything for now;
+  - a 5xx or 429 robots.txt blocks everything for this run;
   - an unreachable site is reported as unreachable;
   - a crawl delay of up to 30 s is honoured, and a longer one skips the site.
-- One request a second per host, and never two parishes on one host at once. Four sites
-  are read at a time. A host that fails twice is left alone for the rest of the run.
+- Wildcards are matched by a linear scan, never a regular expression: a crafted robots.txt
+  cannot stall a run. Rules over 512 characters are ignored, at most 500 rules are kept,
+  and paths are cut at 2,048 characters.
+- Pacing: at most one request a second per host name and per server address (many parish
+  domains share one server), at most two at once per server. Never two parishes on one
+  host at once; eight sites are read at a time.
+- A 429, or a 503 with Retry-After, leaves the site alone for the rest of the run. A host
+  that fails twice is also left alone for the run.
+- The run's deadline and request budget are enforced inside the fetcher: past either, no
+  request starts and no pacing wait runs on, so a run winds down by itself well before
+  the hard stop.
 - Connections are kept alive per host.
-- Answers compressed with gzip, deflate or br are inflated as they stream. The 512 KB cap
-  per page counts the inflated bytes, so a compression bomb stops at the cap.
-- Limits: 5 s to connect, 10 s per request, HTML only. The charset is decoded.
+- Answers compressed with gzip, deflate or br are inflated as they stream. At most 3 MB
+  of inflated bytes are read, so a compression bomb stops there.
+- Style blocks, comments and scripts other than JSON-LD are dropped before the 512 KB
+  page cap, so a site-builder page heavy with styles still yields its text.
+- Limits: 5 s to connect, 10 s per request. HTML only: the Content-Type is checked before
+  the body is read. The charset is decoded.
+- Every page scan is linear or bounded: no pattern spans the page, and headings, links
+  and email addresses are found with bounded windows. A hostile 512 KB page is read in
+  milliseconds; the tests hold this.
 - User agent: `Mozilla/5.0 (compatible; ViaFideiParishCheck/1.0; +https://etviafidei.com)`.
   It is never disguised as a browser.
 - No headless browser, ML or GPU. Sites built entirely in the browser are counted as
@@ -202,6 +250,21 @@ similar or lower.
   - a diocese's anti-bot wall was read as "address not on the site". It is now a
     `bot-challenge`, retried in two weeks, and the rest of that site's parishes are left
     alone for the run.
+
+### After the review fixes (same 50% point, shipped settings)
+
+| Sample (200 parishes)       | Sites at once | Wall time | CPU time | Peak memory | Requests | Confirmed | Errors |
+| --------------------------- | ------------- | --------- | -------- | ----------- | -------- | --------- | ------ |
+| 50% point, after the review | 8             | 93 s      | 2.6 s    | 151–159 MB  | 457      | 24        | 0      |
+
+- All 24 confirmations were checked by hand: every one is the parish's own site, and every
+  one has a strong signal (phone, name in the headings or a map pin within 200 m). None
+  confirmed on the diocese or an email alone.
+- `address-differs` (15) is now listed only when the site is plainly the parish's. These
+  are leads for address corrections, which need a second source under the street rules.
+- One multi-church parish site that lists every church's address is now refused as a
+  list page (it was confirmed before). This is the cost of refusing diocese lists on every
+  site, accepted for safety.
 
 ### Expected time and cost on Railway
 

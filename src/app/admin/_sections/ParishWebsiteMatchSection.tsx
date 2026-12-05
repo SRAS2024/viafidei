@@ -14,6 +14,9 @@ const OUTCOME_LABELS: Record<string, string> = {
   "generic-page": "The parish's page now leads to a shared site's home page",
   parked: "Parked or for-sale domain",
   placeholder: "Placeholder or default page",
+  hijacked: "The domain now carries spam (taken over)",
+  merged: "The site says the parish merged or closed",
+  "tls-error": "The site's security certificate could not be verified",
   "bot-challenge": "The site answered with a bot check (tried again later)",
   "address-differs": "Site gives another house number on the street on file",
   "name-missing": "Shared site shows the address but not the parish's name",
@@ -66,10 +69,10 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       </h2>
       <p className="mt-1 font-serif text-sm text-ink-soft">
         A scheduled job on Railway reads each parish&apos;s website and confirms it when a page
-        shows the parish&apos;s own address and at least one more sign agrees (its phone number, its
-        name in the headings, its diocese, a map pin, or an email at the site&apos;s domain). Only
-        confirmed websites are shown in the apps and on the site; the others show the parish card.
-        Nothing is hidden by this check.{" "}
+        shows the parish&apos;s own address and something that tells this parish from its neighbours
+        agrees too (its phone number, its name in the page&apos;s headings, or a map pin within 200
+        metres). Only confirmed websites are shown in the apps and on the site; the others show the
+        parish card. Nothing is hidden by this check.{" "}
         {run?.paused === true
           ? `The check is paused (seen ${when(run.pausedSeenAt)}).`
           : run

@@ -13,6 +13,7 @@ import {
   needsBrowser,
   pageNamesParishLoosely,
   pageText,
+  stripHeavyHtml,
   streetOnFile,
   townWords,
 } from "@/lib/parish-verification/site-address";
@@ -256,5 +257,57 @@ describe("needsBrowser", () => {
     expect(needsBrowser(shell, pageText(shell))).toBe(true);
     const plain = `<html><body><p>${"Welcome to Saint Anne parish. ".repeat(30)}</p><script></script></body></html>`;
     expect(needsBrowser(plain, pageText(plain))).toBe(false);
+  });
+});
+
+describe("review fixes (2026-12-05)", () => {
+  it("reads a range on file and matches any number inside it", () => {
+    expect(streetOnFile("731-735 North State Street")).toMatchObject({ range: [731, 735] });
+    expect(streetOnFile("45-14 245th Street", "Queens")?.range).toBeUndefined();
+    const ours = place("731-735 North State Street", "Chicago", "60611");
+    expect(
+      findAddressOnPage("Holy Name Cathedral, 735 N. State Street, Chicago, IL 60611", ours),
+    ).toMatchObject({
+      exactNumber: false,
+    });
+    expect(findAddressOnPage("731-735 N State St, Chicago, IL 60611", ours)).toMatchObject({
+      exactNumber: true,
+    });
+    // Inside the range is no "other number".
+    expect(
+      findAddressOnPage("735 N. State Street, Chicago, IL 60611", ours, { anyNumber: true }),
+    ).toBeNull();
+  });
+
+  it("never reads a suite or a post-office box number as the house number", () => {
+    expect(
+      findAddressOnPage(
+        "100 Main St Suite 5, Springfield IL 62701",
+        place("5 Main Street", "Springfield", "62701"),
+      ),
+    ).toBeNull();
+    expect(
+      findAddressOnPage(
+        "PO Box 59, Main Street, Springfield IL 62701",
+        place("59 Main Street", "Springfield", "62701"),
+      ),
+    ).toBeNull();
+  });
+
+  it("takes the evidence from the spot that matched, not the first like number", () => {
+    const page =
+      "4. O Sacred Heart, whatever may be Your decision , , Visit us: 4 Sacred Heart St., San Antonio Village, 1203 Makati";
+    const found = findAddressOnPage(page, place("4 Sacred Heart Street", "Makati", "1203"));
+    expect(found?.excerpt).toContain("4 Sacred Heart St.");
+    expect(found?.excerpt.startsWith("4. O Sacred Heart")).toBe(false);
+  });
+
+  it("strips styles, comments and scripts but keeps structured data, in one pass", () => {
+    const html =
+      '<style>a{}</style><!-- c --><script>var x;</script><script type="application/ld+json">{"a":1}</script><p>Text</p>';
+    expect(stripHeavyHtml(html)).toBe(
+      '<script type="application/ld+json">{"a":1}</script><p>Text</p>',
+    );
+    expect(stripHeavyHtml("<script>never closed")).toBe("");
   });
 });

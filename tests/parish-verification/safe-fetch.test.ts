@@ -14,6 +14,7 @@ import {
   parseRobots,
   PARISH_CHECK_USER_AGENT,
   robotsAllows,
+  robotsPatternMatch,
   SafeFetcher,
 } from "@/lib/parish-verification/safe-fetch";
 
@@ -40,6 +41,8 @@ describe("isPublicAddress", () => {
       "::ffff:10.0.0.1",
       "64:ff9b::a00:1",
       "2001:db8::1",
+      "::7f00:1",
+      "::ffff:0:a00:1",
       "not-an-ip",
     ]) {
       expect(isPublicAddress(blocked), blocked).toBe(false);
@@ -91,6 +94,50 @@ Crawl-delay: 5
     expect(robotsAllows(star, "/index.php")).toBe(false);
     expect(robotsAllows(star, "/index.php?x=1")).toBe(true); // "$" anchors the end
     expect(robotsAllows(star, "/")).toBe(true);
+  });
+});
+
+describe("robots.txt cannot stall a run", () => {
+  it("matches wildcards in linear time, even on crafted patterns", () => {
+    const path = "/" + "a".repeat(2000);
+    for (const stars of [12, 20, 200]) {
+      const pattern = "/" + "*a".repeat(stars) + "*b";
+      const t0 = Date.now();
+      expect(robotsPatternMatch(pattern, path)).toBe(-1);
+      expect(Date.now() - t0).toBeLessThan(20);
+    }
+    const crafted = parseRobots(
+      "User-agent: *\n" +
+        Array.from({ length: 5000 }, () => `Disallow: /${"*a".repeat(30)}*b`).join("\n"),
+    );
+    expect(crafted.rules.length).toBeLessThanOrEqual(500);
+    const t0 = Date.now();
+    expect(robotsAllows(crafted, "/" + "a".repeat(100_000))).toBe(true);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
+  it("still matches robots wildcards the way RFC 9309 says", () => {
+    expect(robotsPatternMatch("/private", "/private/x")).toBe(8);
+    expect(robotsPatternMatch("/*.php$", "/index.php")).toBe(7);
+    expect(robotsPatternMatch("/*.php$", "/index.php?x=1")).toBe(-1);
+    expect(robotsPatternMatch("/a*b*c", "/axxbyyc")).toBe(6);
+    expect(robotsPatternMatch("/a*b*c", "/axxcyyb")).toBe(-1);
+    expect(robotsPatternMatch("/end$", "/end")).toBe(5);
+    expect(robotsPatternMatch("/end$", "/ending")).toBe(-1);
+    expect(robotsPatternMatch("/x*$", "/xyz")).toBe(4);
+    // Rules longer than 512 characters are ignored.
+    expect(parseRobots(`User-agent: *\nDisallow: /${"a".repeat(600)}`).rules).toEqual([]);
+  });
+
+  it("uses a group only when it names our product token exactly", () => {
+    const robots =
+      "User-agent:\nDisallow: /\n\nUser-agent: parish\nDisallow: /\n\nUser-agent: *\nDisallow: /private\n";
+    const policy = parseRobots(robots);
+    expect(robotsAllows(policy, "/")).toBe(true);
+    expect(robotsAllows(policy, "/private")).toBe(false);
+    expect(robotsAllows(parseRobots("User-agent: ViaFideiParishCheck\nDisallow: /x"), "/x")).toBe(
+      false,
+    );
   });
 });
 
@@ -167,6 +214,16 @@ describe("SafeFetcher against a local server", () => {
           "last-modified": "Wed, 02 Dec 2026 10:00:00 GMT",
         });
         return res.end("<p>page</p>");
+      }
+      if (path === "/slow-down") {
+        res.writeHead(429, { "retry-after": "120", "content-type": "text/html" });
+        return res.end("too many");
+      }
+      if (path === "/heavy") {
+        res.writeHead(200, { "content-type": "text/html" });
+        return res.end(
+          `<html><head><style>${"x{}".repeat(300_000)}</style><script>${"var a=1;".repeat(100_000)}</script></head><body><p>59 Main St, Millbury</p></body></html>`,
+        );
       }
       if (path === "/down") {
         res.writeHead(503, { "content-type": "text/html" });
@@ -313,5 +370,35 @@ describe("SafeFetcher against a local server", () => {
     const again = await f.fetchHtml(`${base}/etag`, { etag: '"e1"' });
     expect(again).toMatchObject({ ok: true, status: 304, notModified: true, html: "" });
     await f.close();
+  });
+
+  it("drops styles and scripts before the size cap, so a heavy page still yields its text", async () => {
+    const f = local();
+    const page = await f.fetchHtml(`${base}/heavy`);
+    expect(page).toMatchObject({ ok: true, truncated: false });
+    expect(page.ok && page.html).toContain("59 Main St, Millbury");
+    expect(page.ok && page.html.length).toBeLessThan(1000);
+    await f.close();
+  });
+
+  it("leaves a site that asks to slow down (429) alone for the rest of the run", async () => {
+    const f = local();
+    expect(await f.fetchHtml(`${base}/slow-down`)).toMatchObject({ ok: false, status: 429 });
+    const before = f.requests;
+    expect(await f.fetchHtml(`${base}/home`)).toMatchObject({ ok: false, reason: "host-backoff" });
+    expect(f.requests).toBe(before);
+    await f.close();
+  });
+
+  it("starts no request past the run's deadline or request budget", async () => {
+    const f = local({ maxRequests: 2 });
+    expect(await f.fetchHtml(`${base}/home`)).toMatchObject({ ok: true }); // robots + page
+    expect(await f.fetchHtml(`${base}/home`)).toMatchObject({ ok: false, reason: "budget" });
+    expect(f.requests).toBe(2);
+    const late = local({ deadline: Date.now() - 1 });
+    expect(await late.fetchHtml(`${base}/home`)).toMatchObject({ ok: false, reason: "budget" });
+    expect(late.requests).toBe(0);
+    await f.close();
+    await late.close();
   });
 });

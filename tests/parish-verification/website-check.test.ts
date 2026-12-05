@@ -97,10 +97,17 @@ describe("checkParishWebsite", () => {
   });
 
   it("reports a site that gives another number on our street, without confirming", async () => {
-    const f = fakeFetcher({ [parish.website]: "<p>St Brigid, 61 Main St, Millbury MA 01527</p>" });
+    const f = fakeFetcher({
+      [parish.website]: "<h1>St. Brigid</h1><p>61 Main St, Millbury MA 01527</p>",
+    });
     const check = await checkParishWebsite(parish, f, { sharedHost: false });
     expect(check).toMatchObject({ outcome: "address-differs" });
     expect(check.detail).toContain("61");
+    // Without anything that says the site is this parish's, it is no lead at all.
+    const plain = fakeFetcher({ [parish.website]: "<p>61 Main St, Millbury MA 01527</p>" });
+    expect((await checkParishWebsite(parish, plain, { sharedHost: false })).outcome).toBe(
+      "no-address-match",
+    );
   });
 
   it("does not confirm a site that signals a community not in communion", async () => {
@@ -194,30 +201,51 @@ describe("several signals, scored together", () => {
     expect(check.signals.address).toBe("text");
   });
 
-  it("confirms the address with any one more signal, and keeps them all as evidence", async () => {
-    const p = {
-      ...parish,
-      phone: "(508) 865-5763",
-      diocese: "Diocese of Worcester",
-      latitude: 42.1934,
-      longitude: -71.7612,
-    };
+  const p = {
+    ...parish,
+    phone: "(508) 865-5763",
+    diocese: "Diocese of Worcester",
+    latitude: 42.1934,
+    longitude: -71.7612,
+  };
+
+  it("confirms the address with one signal that tells this parish from others", async () => {
     const cases: Array<
       [string, keyof import("@/lib/parish-verification/website-check").WebsiteSignals]
     > = [
       ["<p>Call 508.865.5763</p>", "phone"],
       ["<h2>St. Brigid</h2>", "nameInHeadings"],
-      ["<p>A parish of the Diocese of Worcester</p>", "diocese"],
       ['<a href="https://maps.google.com/?q=42.1935,-71.7611">map</a>', "mapMetres"],
-      ['<a href="mailto:office@stbrigidparish.org">Email</a>', "emailDomain"],
     ];
     for (const [html, key] of cases) {
       const check = await checkParishWebsite(p, withSignal(html), { sharedHost: false });
       expect(check.outcome, key).toBe("confirmed");
-      expect(check.supporting, key).toBe(1);
+      expect(check.strong, key).toBe(1);
       expect(Boolean(check.signals[key]), key).toBe(true);
       expect(check.detail).toContain("also");
     }
+  });
+
+  it("never confirms on the diocese or an email at the site's domain alone (they are kept as evidence)", async () => {
+    // A different chapel at the cathedral's address, given the cathedral's site.
+    const html =
+      '<p>A parish of the Diocese of Worcester</p><a href="mailto:office@stbrigidparish.org">Email</a>';
+    const check = await checkParishWebsite(p, withSignal(html), { sharedHost: false });
+    expect(check).toMatchObject({ outcome: "single-signal", strong: 0, supporting: 2 });
+    expect(check.signals).toMatchObject({ diocese: true, emailDomain: true });
+  });
+
+  it("counts a map pin only within 200 m and only on a site no other listing shares", async () => {
+    const far = '<a href="https://maps.google.com/?q=42.1968,-71.7612">map</a>'; // ~380 m
+    expect((await checkParishWebsite(p, withSignal(far), { sharedHost: false })).outcome).toBe(
+      "single-signal",
+    );
+    const near =
+      '<a href="https://maps.google.com/?q=42.1935,-71.7611">map</a><h3>St. Brigid parish office</h3>';
+    const shared = await checkParishWebsite(p, withSignal(near.replace(/<h3>.*<\/h3>/, "")), {
+      sharedHost: true,
+    });
+    expect(shared.outcome).not.toBe("confirmed");
   });
 
   it("reads the address from structured data and says so", async () => {
@@ -309,4 +337,72 @@ describe("bot checks", () => {
     expect(check.outcome).toBe("bot-challenge");
     expect(f.asked).toEqual([parish.website]);
   });
+});
+
+describe("pages that list many places, on any site", () => {
+  it("refuses a diocese's list of parishes even when no other listing shares the host", async () => {
+    const list = Array.from(
+      { length: 18 },
+      (_, i) =>
+        `<h3>Parafia ${i === 7 ? "św. Brygidy" : `nr ${i}`}</h3><p>ul. Lipowa ${10 + i}, 32-0${10 + i} Wieś${i}</p>`,
+    ).join("");
+    const url = "https://diecezja.example.pl/parafie/";
+    const krakow = {
+      name: "Parafia Świętej Brygidy",
+      website: url,
+      address: "Lipowa 17",
+      city: "Wieś7",
+      postalCode: "32-017",
+    };
+    const check = await checkParishWebsite(krakow, fakeFetcher({ [url]: list }), {
+      sharedHost: false,
+    });
+    expect(check.outcome).toBe("directory-page");
+  });
+});
+
+describe("more signs against", () => {
+  it("refuses a taken-over domain full of spam, at any length", async () => {
+    const spam = `<h1>St. Brigid</h1><p>59 Main St, Millbury MA 01527</p>${"<p>Daftar slot gacor hari ini</p>".repeat(100)}`;
+    const check = await checkParishWebsite(parish, fakeFetcher({ [parish.website]: spam }), {
+      sharedHost: false,
+    });
+    expect(check.outcome).toBe("hijacked");
+  });
+
+  it("refuses a site that says this parish merged or closed", async () => {
+    const page =
+      "<h1>St. Brigid</h1><p>59 Main St, Millbury MA 01527</p><p>St. Brigid Parish has merged with St. Joseph Parish.</p>";
+    const check = await checkParishWebsite(parish, fakeFetcher({ [parish.website]: page }), {
+      sharedHost: false,
+    });
+    expect(check.outcome).toBe("merged");
+  });
+
+  it("reads a parish's free Google site, still refuses Google itself", async () => {
+    const g = "https://sites.google.com/view/stbrigid";
+    expect(isNotAParishSite(g)).toBe(false);
+    expect(isNotAParishSite("https://www.google.com/maps/place/x")).toBe(true);
+  });
+});
+
+describe("hostile pages stay fast", () => {
+  const big = (unit: string) => unit.repeat(Math.ceil(512_000 / unit.length)).slice(0, 512_000);
+  for (const [label, html] of [
+    ["letters only", big("a")],
+    ["unclosed h1", big("<h1>")],
+    ["unclosed meta", big("<meta property=x ")],
+    ["unclosed links", big("<a href='/contact'>")],
+    ["unclosed scripts", big("<script>")],
+    ["open brackets", big("<")],
+    ["at signs", big("a@")],
+  ] as const) {
+    it(`reads 512 KB of ${label} in well under 2 s`, async () => {
+      const t0 = Date.now();
+      await checkParishWebsite(parish, fakeFetcher({ [parish.website]: html }), {
+        sharedHost: false,
+      });
+      expect(Date.now() - t0).toBeLessThan(2000);
+    });
+  }
 });

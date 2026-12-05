@@ -141,7 +141,13 @@ async function clean() {
   await prisma.adminWorkerMemory.deleteMany({
     where: {
       memoryKey: {
-        in: ["parish-website-match", "parish-website-match:last-run", "parish-website-match:day"],
+        in: [
+          "parish-website-match",
+          "parish-website-match:last-run",
+          "parish-website-match:day",
+          "parish-website-match:lease",
+          "parish-website-match:hosts",
+        ],
       },
     },
   });
@@ -378,6 +384,83 @@ describe("the website address-match lane (real DB)", () => {
         value: expect.objectContaining({ outcome: "bot-challenge", failures: 1 }),
       });
     }
+  });
+
+  it("runs one at a time: a second run while the first holds the lease does nothing", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = {
+      ...fetcher(PAGES),
+      async fetchHtml(url: string): Promise<FetchResult> {
+        await gate;
+        return fetcher(PAGES).fetchHtml(url);
+      },
+    };
+    const first = runParishWebsiteMatch(prisma, { fetcher: slow, limit: 50 });
+    await new Promise((r) => setTimeout(r, 300));
+    const f = fetcher(PAGES);
+    const second = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50 });
+    expect(second.stoppedBy).toBe("another run is active");
+    expect(f.asked).toEqual([]);
+    release();
+    expect((await first).checked).toBe(3);
+    // Released: the next run may start.
+    resetSharedHostCache();
+    const third = await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    expect(third.stoppedBy).not.toBe("another run is active");
+  });
+
+  it("keeps the day's request tally across runs and stops at the daily budget", async () => {
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    const day = await prisma.adminWorkerMemory.findUnique({
+      where: {
+        memoryType_memoryKey: { memoryType: "GENERIC", memoryKey: "parish-website-match:day" },
+      },
+    });
+    expect(day?.memoryValue).toMatchObject({ requests: 3 });
+    const f = fetcher(PAGES);
+    const capped = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50, dailyRequests: 3 });
+    expect(capped.stoppedBy).toBe("daily request budget");
+    expect(f.asked).toEqual([]);
+  });
+
+  it("does not confirm when the address changed under the lock", async () => {
+    const f = fetcher(PAGES);
+    const moved = {
+      ...f,
+      async fetchHtml(url: string): Promise<FetchResult> {
+        if (url === "https://stbrigid.example.org/") {
+          const { payload } = await payloadOf("a");
+          await prisma.publishedContent.update({
+            where: { id: id("a") },
+            data: { payload: { ...payload, address: "61 Main Street" } as never },
+          });
+        }
+        return f.fetchHtml(url);
+      },
+    };
+    await runParishWebsiteMatch(prisma, { fetcher: moved, limit: 50 });
+    expect((await payloadOf("a")).payload).not.toHaveProperty("verifiedFields");
+  });
+
+  it("never shows again a website the owner withheld", async () => {
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    // The owner hides it: "website" out of verifiedFields, the check marked withheld.
+    const { payload } = await payloadOf("a");
+    delete payload.verifiedFields;
+    await prisma.publishedContent.update({
+      where: { id: id("a") },
+      data: { payload: payload as never },
+    });
+    await prisma.parishFieldVerification.update({
+      where: { contentId_field: { contentId: id("a"), field: "website" } },
+      data: { verdict: "withheld", checkedAt: new Date(Date.now() - 400 * 24 * 60 * 60 * 1000) },
+    });
+    await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
+    resetSharedHostCache();
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    expect((await payloadOf("a")).payload).not.toHaveProperty("verifiedFields");
+    expect(await check("a")).toMatchObject({ verdict: "withheld" });
   });
 
   it("does nothing when switched off", async () => {

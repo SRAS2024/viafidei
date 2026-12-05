@@ -81,9 +81,6 @@ const STREET_FILLER = new Set([
   "the",
   "and",
   "saint",
-  "suite",
-  "ste",
-  "unit",
   // German, Dutch
   "str",
   "strasse",
@@ -203,6 +200,116 @@ const STREET_FILLER = new Set([
   "na",
 ]);
 
+/** Words that say "this is a street line" (a street's type, in the directory's languages). */
+const STREET_TYPES = new Set([
+  "st",
+  "street",
+  "str",
+  "rd",
+  "road",
+  "ave",
+  "avenue",
+  "av",
+  "dr",
+  "drive",
+  "blvd",
+  "boulevard",
+  "ln",
+  "lane",
+  "pl",
+  "place",
+  "ct",
+  "court",
+  "sq",
+  "square",
+  "hwy",
+  "highway",
+  "pkwy",
+  "parkway",
+  "way",
+  "cir",
+  "ter",
+  "trl",
+  "ul",
+  "ulica",
+  "al",
+  "aleja",
+  "os",
+  "osiedle",
+  "plac",
+  "rynek",
+  "via",
+  "viale",
+  "vle",
+  "piazza",
+  "pza",
+  "piazzale",
+  "corso",
+  "largo",
+  "rue",
+  "chemin",
+  "bd",
+  "allee",
+  "impasse",
+  "quai",
+  "cours",
+  "calle",
+  "avenida",
+  "avda",
+  "paseo",
+  "camino",
+  "carrera",
+  "rua",
+  "travessa",
+  "praca",
+  "alameda",
+  "estrada",
+  "platz",
+  "weg",
+  "gasse",
+  "ring",
+  "utca",
+  "ut",
+  "ter",
+  "nam",
+  "namestie",
+  "namesti",
+  "trieda",
+  "cesta",
+  "ulice",
+  "laan",
+  "plein",
+  "straat",
+]);
+
+/**
+ * Words after which a number is not a house number, and which end a street: a suite, unit,
+ * apartment, floor or post-office box ("100 Main St Suite 5", "PO Box 59, Main Street").
+ */
+const NUMBER_STOP = new Set([
+  "suite",
+  "ste",
+  "unit",
+  "apt",
+  "apartment",
+  "box",
+  "skr",
+  "skrytka",
+  "apartado",
+  "cp",
+  "lok",
+  "lokal",
+  "fl",
+  "floor",
+  "room",
+  "rm",
+  "bldg",
+  "postfach",
+  "bp",
+  "cx",
+  "caixa",
+]);
+
 /** Administrative words a town is written with in the directory but rarely on a parish's page. */
 const TOWN_FILLER = new Set([
   "gmina",
@@ -265,6 +372,8 @@ function isStreetWord(word: string): boolean {
 export interface StreetOnFile {
   /** The house number as folded words ("28a" → ["28a"]; "45-14" → ["45", "14"]). */
   number: string[];
+  /** A range of house numbers on file ("731-735 North State Street"), inclusive. */
+  range?: [number, number];
   /** The street's own words ("Stanisława Moniuszki" → ["stanislawa", "moniuszki"]). */
   street: string[];
 }
@@ -277,7 +386,45 @@ const NUMBER_LAST = new RegExp(String.raw`^\s*(.+?)[,\s]+(${HOUSE_NUMBER})\s*$`,
  * The house number and street words of the address we hold, or null when it names no
  * building (no number, a post-office box, a number alone, an intersection).
  */
-export function streetOnFile(address: string | null | undefined): StreetOnFile | null {
+/** Places where "45-14 245th Street" is one Queens-style house number, not a range. */
+const HYPHENATED_NUMBER_TOWNS = new Set([
+  "queens",
+  "flushing",
+  "astoria",
+  "jamaica",
+  "woodside",
+  "sunnyside",
+  "elmhurst",
+  "corona",
+  "bayside",
+  "whitestone",
+  "ridgewood",
+  "maspeth",
+  "richmond",
+  "ozone",
+  "howard",
+  "rego",
+  "kew",
+  "forest",
+  "glendale",
+  "middle",
+  "fresh",
+  "hollis",
+  "rockaway",
+  "far",
+  "long",
+  "jackson",
+  "east",
+  "college",
+  "little",
+  "douglaston",
+  "oakland",
+]);
+
+export function streetOnFile(
+  address: string | null | undefined,
+  city?: string | null,
+): StreetOnFile | null {
   const line = decodeHtmlEntities(address ?? "").trim();
   if (
     !line ||
@@ -294,6 +441,15 @@ export function streetOnFile(address: string | null | undefined): StreetOnFile |
   const number = foldWords(numberText);
   const street = foldWords(streetText).filter(isStreetWord);
   if (number.length === 0 || street.length === 0) return null;
+  // "731-735 North State Street": a range when the second is larger and near, unless the
+  // place writes Queens-style numbers ("45-14 245th Street" in Queens).
+  if (number.length === 2 && /^\d+$/.test(number[0]!) && /^\d+$/.test(number[1]!)) {
+    const lo = Number(number[0]);
+    const hi = Number(number[1]);
+    const queens =
+      number[1]!.length === 2 && foldWords(city).some((w) => HYPHENATED_NUMBER_TOWNS.has(w));
+    if (hi > lo && hi - lo <= 60 && !queens) return { number, street, range: [lo, hi] };
+  }
   return { number, street };
 }
 
@@ -326,8 +482,15 @@ function numberAt(
   tokens: readonly string[],
   at: number,
   number: readonly string[],
+  range?: [number, number],
 ): { end: number; exact: boolean } | null {
   if (sequenceAt(tokens, at, number)) return { end: at + number.length, exact: true };
+  if (range) {
+    // A range on file: any single number inside it ("735 N State St" for "731-735").
+    const one = /^(\d+)[a-z]?$/.exec(tokens[at] ?? "");
+    const n = one ? Number(one[1]) : NaN;
+    return n >= range[0] && n <= range[1] ? { end: at + 1, exact: false } : null;
+  }
   const head = number.slice(0, -1);
   if (!sequenceAt(tokens, at, head)) return null;
   const last = number[number.length - 1]!;
@@ -354,6 +517,7 @@ function streetWordsFrom(tokens: readonly string[], from: number, step: 1 | -1, 
   for (let i = from, seen = 0; i >= 0 && i < tokens.length && seen < count + 4; i += step, seen++) {
     const t = tokens[i]!;
     if (/^\d+$/.test(t)) break; // another number ends the street ("50th" does not)
+    if (NUMBER_STOP.has(t)) break; // "Suite", "Box": not the street
     if (!isStreetWord(t)) continue;
     if (firstWord === null) firstWord = t;
     words.push(t);
@@ -416,7 +580,7 @@ export function findAddressOnPage(
   place: { address: string | null; city: string | null; postalCode: string | null },
   opts: { anyNumber?: boolean } = {},
 ): AddressOnPage | null {
-  const street = streetOnFile(place.address);
+  const street = streetOnFile(place.address, place.city);
   if (!street) return null;
   const tokens = foldWords(pageText);
   if (tokens.length === 0) return null;
@@ -427,25 +591,32 @@ export function findAddressOnPage(
   // town proves nothing and the postal code must be there.
   const streetIsTown = town.length > 0 && street.street.every((w) => town.includes(w));
   let near: AddressOnPage | null = null;
+  let exactFallback: AddressOnPage | null = null;
   for (let i = 0; i < tokens.length; i++) {
     let hit: { end: number; exact: boolean } | null;
     if (opts.anyNumber) {
       // The same street with another number: report it, never confirm on it.
       // (not a year, "© 2026", nor the postal code beside the street)
+      const n = /^(\d+)[a-z]?$/.exec(tokens[i]!);
+      const inRange =
+        n && street.range && Number(n[1]) >= street.range[0] && Number(n[1]) <= street.range[1];
       hit =
-        /^\d+[a-z]?$/.test(tokens[i]!) &&
-        !/^(?:19|20)\d\d$/.test(tokens[i]!) &&
-        !postalWords.has(tokens[i]!)
+        n && !inRange && !/^(?:19|20)\d\d$/.test(tokens[i]!) && !postalWords.has(tokens[i]!)
           ? { end: i + 1, exact: false }
           : null;
     } else {
-      hit = numberAt(tokens, i, street.number);
+      hit = numberAt(tokens, i, street.number, street.range);
     }
     if (!hit) continue;
+    // A suite, unit or post-office box number is not a house number.
+    const before = tokens[i - 1] ?? "";
+    if (NUMBER_STOP.has(before) || (before === "o" && tokens[i - 2] === "p")) continue;
     const end = hit.end;
     if (!streetBeside(tokens, i, end, street.street)) continue;
-    const lo = Math.max(0, i - LOCALITY_REACH);
-    const hi = Math.min(tokens.length, end + LOCALITY_REACH);
+    // The "another number" report looks a little wider (an office address block).
+    const reach = opts.anyNumber ? LOCALITY_REACH * 2 : LOCALITY_REACH;
+    const lo = Math.max(0, i - reach);
+    const hi = Math.min(tokens.length, end + reach);
     let locality: AddressOnPage["locality"] | null = null;
     for (let j = lo; j < hi && !locality; j++) {
       if (postal.some((p) => sequenceAt(tokens, j, p))) locality = "postal";
@@ -464,33 +635,51 @@ export function findAddressOnPage(
       locality,
       exactNumber: hit.exact,
       number: tokens.slice(i, end).join(" "),
-      excerpt: excerptAround(pageText, tokens.slice(i, end).join(" "), street.street),
+      excerpt: excerptAt(pageText, tokens, i),
     };
-    if (hit.exact || opts.anyNumber) return found;
-    near ??= found; // a lettered form: kept unless an exact one follows
+    // Prefer a spot that reads as an address: a street type beside the street words, or
+    // the postal code within 8 words ("4 Sacred Heart St., 1203 Makati", not the prayer
+    // "4. O Sacred Heart" further up the same page).
+    const lineLike =
+      tokens
+        .slice(Math.max(0, i - street.street.length - 3), end + street.street.length + 3)
+        .some((t) => STREET_TYPES.has(t)) ||
+      postal.some((p) => {
+        for (let j = Math.max(0, i - 8); j < Math.min(tokens.length, end + 8); j++) {
+          if (sequenceAt(tokens, j, p)) return true;
+        }
+        return false;
+      });
+    if ((hit.exact || opts.anyNumber) && lineLike) return found;
+    if (hit.exact || opts.anyNumber) exactFallback ??= found;
+    else near ??= found; // a lettered form: kept unless an exact one follows
   }
-  return near;
+  return exactFallback ?? near;
 }
 
 /**
- * About 160 characters of the page around the address: the first place in the original
- * text where the house number stands with one of the street's words beside it.
+ * About 160 characters of the page around the token that matched: the house number at
+ * token `index` is the k-th standalone digit run with those digits in the folded text, and
+ * so the k-th in the original text (digits fold to themselves).
  */
-function excerptAround(pageText: string, number: string, street: readonly string[]): string {
-  const text = pageText.replace(/\s+/g, " ");
-  const digits = /^\d+/.exec(number)?.[0] ?? number;
-  const re = new RegExp(`(?<!\\d)${digits}(?!\\d)`, "g");
+function excerptAt(pageText: string, tokens: readonly string[], index: number): string {
+  const digits = /^\d+/.exec(tokens[index] ?? "")?.[0];
+  if (!digits) return "";
+  let k = 0;
+  for (let j = 0; j < index; j++) if (/^\d+/.exec(tokens[j]!)?.[0] === digits) k++;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${digits}(?!\\d)`, "gu");
   let centre = -1;
-  for (const m of text.matchAll(re)) {
-    const around = foldWords(text.slice(Math.max(0, m.index! - 80), m.index! + 80));
-    if (street.some((w) => around.includes(w))) {
+  let seen = 0;
+  for (const m of pageText.matchAll(re)) {
+    if (seen++ === k) {
       centre = m.index!;
       break;
     }
   }
   if (centre < 0) return "";
-  return text
+  return pageText
     .slice(Math.max(0, centre - 60), centre + 100)
+    .replace(/\s+/g, " ")
     .replace(/(?:\s*,\s*){2,}/g, ", ")
     .replace(/^[\s,]+|[\s,]+$/g, "");
 }
@@ -608,12 +797,12 @@ export function pageNamesParishLoosely(pageText: string, name: string): boolean 
 
 /**
  * A page listing many places (a diocese's parish list, a Mass-times table): more than
- * `limit` distinct postal codes shaped like ours, each written as an address writes it
+ * `limit` (4) distinct postal codes shaped like ours, each written as an address writes it
  * (a town after it, "99-400 Łowicz", or a state before it, "AL 35205"). Four-digit numbers
  * that read as years (1900–2099) are not counted. Its addresses prove nothing about which
  * of them is the site's own.
  */
-export function isDirectoryPage(pageText: string, postalCode: string | null, limit = 8): boolean {
+export function isDirectoryPage(pageText: string, postalCode: string | null, limit = 4): boolean {
   const ours = (postalCode ?? "").trim();
   if (!ours || !/\d/.test(ours)) return false;
   const shape = ours
@@ -643,31 +832,127 @@ export function pageText(html: string): string {
   return structured ? `${body} ${structured}` : body;
 }
 
-/** A page's visible text and its structured data (JSON-LD) apart. */
+/** True when `html` has the tag `name` (any case) starting at `at`. */
+function tagAt(html: string, at: number, name: string): boolean {
+  if (html.slice(at + 1, at + 1 + name.length).toLowerCase() !== name) return false;
+  const next = html[at + 1 + name.length];
+  return next === undefined || next === ">" || next === "/" || /\s/.test(next);
+}
+
+/** Index just past the next "</name ... >" at or after `from` (any case), or -1. */
+function closeTagEnd(html: string, from: number, name: string): number {
+  const re = new RegExp(`</${name}\\s*>`, "gi");
+  re.lastIndex = from;
+  const m = re.exec(html);
+  return m ? m.index + m[0].length : -1;
+}
+
+function isLdJson(openTag: string): boolean {
+  return /application\/ld\+json/i.test(openTag);
+}
+
+/**
+ * HTML without style blocks, comments and scripts other than JSON-LD (structured data is
+ * kept). One pass, linear in the input: every search moves forward. Used before the size
+ * cap so a page whose styles and scripts come first still yields its text.
+ */
+export function stripHeavyHtml(html: string): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) {
+      out.push(html.slice(i));
+      break;
+    }
+    if (html.startsWith("<!--", lt)) {
+      out.push(html.slice(i, lt));
+      const end = html.indexOf("-->", lt + 4);
+      i = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    if (tagAt(html, lt, "style")) {
+      out.push(html.slice(i, lt));
+      const end = closeTagEnd(html, lt, "style");
+      i = end < 0 ? html.length : end;
+      continue;
+    }
+    if (tagAt(html, lt, "script")) {
+      out.push(html.slice(i, lt));
+      const gt = html.indexOf(">", lt);
+      if (gt < 0) break;
+      const end = closeTagEnd(html, gt, "script");
+      if (isLdJson(html.slice(lt, gt))) out.push(html.slice(lt, end < 0 ? html.length : end));
+      i = end < 0 ? html.length : end;
+      continue;
+    }
+    out.push(html.slice(i, lt + 1));
+    i = lt + 1;
+  }
+  return out.join("");
+}
+
+const BLOCK_CLOSERS = new Set([
+  "p",
+  "div",
+  "li",
+  "td",
+  "tr",
+  "address",
+  "span",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+]);
+
+/** A page's visible text and its structured data (JSON-LD) apart. One linear pass. */
 export function pageTextParts(html: string): { body: string; structured: string } {
-  const structured = [
-    ...html.matchAll(
-      /<script\b[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi,
-    ),
-  ]
-    .map((m) =>
-      m[1]!
-        .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-        .replace(/\\\//g, "/")
-        .replace(/\\n/g, " ")
-        .replace(/[{}[\]"]/g, " "),
-    )
-    .join(" ");
-  const body = html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    // "12<sup>th</sup>" is one word, "12th".
-    .replace(/<\/?sup\b[^>]*>/gi, "")
-    .replace(/<br\s*\/?>/gi, " , ")
-    .replace(/<\/(?:p|div|li|td|tr|h\d|address|span)>/gi, " , ")
-    .replace(/<[^>]+>/g, " ");
-  return { body: decodeHtmlEntities(body), structured: decodeHtmlEntities(structured) };
+  const body: string[] = [];
+  const data: string[] = [];
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) {
+      body.push(html.slice(i));
+      break;
+    }
+    body.push(html.slice(i, lt));
+    if (html.startsWith("<!--", lt)) {
+      const end = html.indexOf("-->", lt + 4);
+      i = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    const gt = html.indexOf(">", lt);
+    if (gt < 0) break; // an unclosed tag: nothing readable after it
+    const tag = html.slice(lt + 1, Math.min(gt, lt + 40)).toLowerCase();
+    const name = /^\/?([a-z][a-z0-9]*)/.exec(tag)?.[1] ?? "";
+    if (name === "script" || name === "style") {
+      if (tag.startsWith("/")) {
+        i = gt + 1;
+        continue;
+      }
+      const end = closeTagEnd(html, gt, name);
+      const inner = html.slice(gt + 1, end < 0 ? html.length : html.lastIndexOf("<", end - 1));
+      if (name === "script" && isLdJson(html.slice(lt, gt))) data.push(inner);
+      i = end < 0 ? html.length : end;
+      continue;
+    }
+    // "12<sup>th</sup>" is one word, "12th"; a line break or a block's end separates.
+    if (name === "sup") body.push("");
+    else if (name === "br" || (tag.startsWith("/") && BLOCK_CLOSERS.has(name))) body.push(" , ");
+    else body.push(" ");
+    i = gt + 1;
+  }
+  const structured = data
+    .join(" ")
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\\//g, "/")
+    .replace(/\\n/g, " ")
+    .replace(/[{}[\]"]/g, " ");
+  return { body: decodeHtmlEntities(body.join("")), structured: decodeHtmlEntities(structured) };
 }
 
 /**
@@ -680,7 +965,9 @@ export function needsBrowser(html: string, text: string): boolean {
   return (
     /<script\b/i.test(html) &&
     (/enable javascript|javascript (?:is )?required|requires javascript/i.test(html) ||
-      /<div[^>]+id=["'](?:root|app|__next|___gatsby)["'][^>]*>\s*<\/div>/i.test(html) ||
+      /<div[^>]{0,300}id=["'](?:root|app|__next|___gatsby)["'][^>]{0,300}>\s{0,50}<\/div>/i.test(
+        html,
+      ) ||
       text.replace(/\s+/g, "").length < 120)
   );
 }
@@ -709,11 +996,24 @@ export function contactLinks(html: string, pageUrl: string, max = 4): string[] {
   const host = base.hostname.replace(/^www\./, "");
   const found: Array<{ url: string; rank: number }> = [];
   const seen = new Set<string>([base.href.replace(/#.*$/, "")]);
-  for (const m of html.matchAll(
-    /<a\b[^>]*\bhref\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const href = decodeHtmlEntities(m[1]!);
-    const label = decodeHtmlEntities(m[2]!.replace(/<[^>]+>/g, " "));
+  // A bounded scan (no pattern spans the page): each "<a" looks at most 2,000 characters
+  // ahead for its tag's end and 1,000 for its label; at most 3,000 links are read.
+  const open = /<a\b/gi;
+  let anchors = 0;
+  for (let m = open.exec(html); m && anchors < 3000; m = open.exec(html)) {
+    anchors++;
+    const tagEnd = html.slice(m.index, m.index + 2000).indexOf(">");
+    if (tagEnd < 0) continue;
+    const tag = html.slice(m.index, m.index + tagEnd);
+    const hrefMatch = /\bhref\s*=\s*["']([^"'#][^"']{0,1999})["']/i.exec(tag);
+    if (!hrefMatch) continue;
+    const after = m.index + tagEnd + 1;
+    const window = html.slice(after, after + 1000);
+    const close = window.search(/<\/a\s*>/i);
+    const labelHtml = close < 0 ? "" : window.slice(0, close);
+    open.lastIndex = after;
+    const href = decodeHtmlEntities(hrefMatch[1]!);
+    const label = decodeHtmlEntities(labelHtml.replace(/<[^>]{0,500}>/g, " "));
     let url: URL;
     try {
       url = new URL(href, base);
