@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { motion, radius, space } from "@/theme/tokens";
+import { layout, motion, radius, space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
 
@@ -85,6 +85,10 @@ export function Sheet({
           style={{
             transform: [{ translateY: lift }],
             maxHeight: "85%",
+            // On a wide screen the sheet keeps the page's column, centred (Screen's COLUMN).
+            width: "100%",
+            maxWidth: layout.column,
+            alignSelf: "center",
             // The website's menus and dialogs: a brighter sheet over the dimmed page.
             backgroundColor: colors.paperBright,
             borderTopLeftRadius: radius.control,

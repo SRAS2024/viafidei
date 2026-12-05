@@ -13,10 +13,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focusScreenReaderOn, useReduceMotion, type ViewRef } from "@/a11y";
 import { AnchorContext, type Anchors } from "./anchors";
-import { space } from "@/theme/tokens";
+import { layout, space } from "@/theme/tokens";
 import { Header } from "./Header";
 import { Paper } from "./Paper";
 import { Text } from "./Text";
+
+/**
+ * The page's column: the whole width of a phone; on a wide screen (iPad, a tablet) the
+ * website's 736 pt column (.vf-column), centred, with the paper still reaching the edges.
+ */
+export const COLUMN = { width: "100%", maxWidth: layout.column, alignSelf: "center" } as const;
 
 /**
  * A long list drawn by the screen itself (virtualized: only the rows near the screen are
@@ -197,7 +203,7 @@ export function Screen<T = unknown>({
   );
 
   const scrollProps = {
-    contentContainerStyle: { paddingBottom: insets.bottom + space.section },
+    contentContainerStyle: [{ paddingBottom: insets.bottom + space.section }, COLUMN],
     keyboardShouldPersistTaps: "handled" as const,
     keyboardDismissMode: "on-drag" as const,
     automaticallyAdjustKeyboardInsets: true,
@@ -239,7 +245,7 @@ export function Screen<T = unknown>({
             </View>
           </ScrollView>
         ) : (
-          <View style={{ flex: 1 }}>
+          <View style={[{ flex: 1 }, COLUMN]}>
             {heading}
             {children}
           </View>

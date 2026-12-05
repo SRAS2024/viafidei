@@ -178,6 +178,13 @@ export const space = {
   sectionWide: 88,
 } as const;
 
+/**
+ * Wide screens (iPad, an Android tablet, an unfolded phone): every page keeps the website's
+ * column (.vf-column, 46rem) centred on the paper, so lines keep a readable length and the
+ * page stays as symmetrical as on a phone. Phones are narrower and are not affected.
+ */
+export const layout = { column: 736 } as const;
+
 export const radius = { control: 3, small: 2, round: 999 } as const;
 
 /** Minimum touch targets: 44 pt on iOS, 48 dp on Android (set per platform in theme). */

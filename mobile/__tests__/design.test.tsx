@@ -21,6 +21,7 @@ import {
   Notice,
   Screen,
   SegmentedControl,
+  Sheet,
   Skeleton,
   Text,
   TextActions,
@@ -361,5 +362,55 @@ describe("empty pages and forms", () => {
     expect(styleOf(screen.getByTestId("n")).borderLeftColor).toBe(light.link);
     expect(contrastRatio(dark.link, dark.paperWarm)).toBeGreaterThanOrEqual(3);
     expect(flat(screen.getByText("Saved.").props.style).fontSize).toBe(type.meta.size);
+  });
+});
+
+describe("wide screens (iPad, tablets)", () => {
+  const IPAD = {
+    frame: { x: 0, y: 0, width: 1032, height: 1376 },
+    insets: { top: 24, left: 0, right: 0, bottom: 20 },
+  };
+  const column = { width: "100%", maxWidth: 736, alignSelf: "center" };
+  const scrollers = () => screen.container.queryAll((n) => n.type === "RCTScrollView");
+
+  it("a page keeps the website's 736 pt column, centred, so its lines stay readable", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={IPAD}>
+        <Screen header="none" title="Today" lede="The day in the Church.">
+          <Text>Saturday of the 1st Week of Advent</Text>
+        </Screen>
+      </SafeAreaProvider>,
+    );
+    expect(scrollers()).toHaveLength(1);
+    expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject(column);
+  });
+
+  it("a long list keeps the same column", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={IPAD}>
+        <Screen<string>
+          header="none"
+          title="Saints"
+          list={{
+            data: ["Saint Nicholas", "Saint Lucy"],
+            keyExtractor: (r) => r,
+            renderItem: (r) => <ListRow title={r} onPress={jest.fn()} />,
+          }}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(flat(scrollers()[0].props.contentContainerStyle)).toMatchObject(column);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("a sheet rises in the same column", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={IPAD}>
+        <Sheet visible title="Language" onClose={jest.fn()} testID="sheet">
+          <Text>English</Text>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    expect(styleOf(screen.getByTestId("sheet"))).toMatchObject(column);
   });
 });
