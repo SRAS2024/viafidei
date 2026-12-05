@@ -13,6 +13,7 @@ export function Toggle({
   value,
   onChange,
   disabled,
+  inGroup = false,
   testID,
 }: {
   label: string;
@@ -20,6 +21,8 @@ export function Toggle({
   value: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  /** Inside a GroupedList (the card draws the hairlines between rows). */
+  inGroup?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -65,7 +68,7 @@ export function Toggle({
         alignItems: stacked ? "stretch" : "center",
         gap: stacked ? 0 : space.close,
         paddingHorizontal: space.gutter,
-        borderBottomWidth: 1,
+        borderBottomWidth: inGroup ? 0 : 1,
         borderBottomColor: colors.rule,
       }}
     >

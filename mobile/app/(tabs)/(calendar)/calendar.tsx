@@ -242,7 +242,6 @@ export default function CalendarScreen() {
               role="radio"
               selected={church === c}
               onPress={() => {
-                haptics.selection();
                 setChurch(c);
                 setChoosingChurch(false);
               }}

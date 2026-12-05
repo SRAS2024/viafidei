@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppState, Linking, View } from "react-native";
 
 import { announce } from "@/a11y";
-import { Button, ListRow, Notice, Screen, SectionHeader, Text, Toggle } from "@/components";
+import { Button, GroupedList, GroupedRow, Notice, Screen, Text, Toggle } from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { reminderTitle, useScheduleText } from "@/reminders/text";
@@ -107,52 +107,58 @@ export default function RemindersScreen() {
         </View>
       ) : null}
 
-      <SectionHeader title={t("reminders.readings.section")} />
-      <Toggle
-        testID="readings-toggle"
-        label={t("reminders.readings.toggle")}
-        detail={t("reminders.readings.detail")}
-        value={readings.enabled}
-        onChange={async (on) => {
-          if (on && !(await turnOn())) return;
-          setReadings({ enabled: on, ...(on ? {} : { days: [], unavailable: false }) });
-          if (on) {
-            announce(t("reminders.readings.on"));
-            void refreshReadingsWeek(true).then((r) => {
-              if (r === "unavailable") announce(t("reminders.readings.unavailable"));
-            });
-          } else announce(t("reminders.readings.off"));
-        }}
-      />
+      <GroupedList title={t("reminders.readings.section")} testID="reminders-readings">
+        <Toggle
+          testID="readings-toggle"
+          inGroup
+          label={t("reminders.readings.toggle")}
+          detail={t("reminders.readings.detail")}
+          value={readings.enabled}
+          onChange={async (on) => {
+            if (on && !(await turnOn())) return;
+            setReadings({ enabled: on, ...(on ? {} : { days: [], unavailable: false }) });
+            if (on) {
+              announce(t("reminders.readings.on"));
+              void refreshReadingsWeek(true).then((r) => {
+                if (r === "unavailable") announce(t("reminders.readings.unavailable"));
+              });
+            } else announce(t("reminders.readings.off"));
+          }}
+        />
+      </GroupedList>
       {readings.enabled && readings.unavailable && !readings.days.length ? (
         <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
           <Notice text={t("reminders.readings.unavailable")} testID="readings-unavailable" />
         </View>
       ) : readings.enabled && readings.days.length ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
+        <View style={{ paddingHorizontal: space.gutter + 14, paddingTop: space.tight }}>
           <Text variant="meta" tone="faint" testID="readings-saved">
             {t("reminders.readings.saved", { count: readings.days.length })}
           </Text>
         </View>
       ) : null}
 
-      <SectionHeader title={t("reminders.prayers.section")} />
-      {prayers.length === 0 ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
-          <Text variant="note" tone="soft">
-            {t("reminders.prayers.empty")}
-          </Text>
-        </View>
-      ) : null}
-      {prayers.map((r) => (
-        <ListRow
-          key={r.id}
-          testID={`reminder-${r.id}`}
-          title={reminderTitle(r, t)}
-          detail={r.enabled ? when(r) : t("reminders.off")}
-          onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
-        />
-      ))}
+      {prayers.length ? (
+        <GroupedList title={t("reminders.prayers.section")} testID="reminders-prayers">
+          {prayers.map((r) => (
+            <GroupedRow
+              key={r.id}
+              testID={`reminder-${r.id}`}
+              title={reminderTitle(r, t)}
+              detail={r.enabled ? when(r) : t("reminders.off")}
+              onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
+            />
+          ))}
+        </GroupedList>
+      ) : (
+        <GroupedList title={t("reminders.prayers.section")} testID="reminders-prayers">
+          <View style={{ padding: space.gutter }}>
+            <Text variant="note" tone="soft">
+              {t("reminders.prayers.empty")}
+            </Text>
+          </View>
+        </GroupedList>
+      )}
       <View style={{ padding: space.gutter }}>
         <Button
           label={t("reminders.add")}
@@ -162,44 +168,39 @@ export default function RemindersScreen() {
       </View>
 
       {hours.length ? (
-        <>
-          <SectionHeader title={t("site:label.guide.liturgyOfTheHours")} />
-          <View
-            style={{
-              paddingHorizontal: space.gutter,
-              paddingTop: space.close,
-              paddingBottom: space.tight,
-            }}
-          >
-            <Text variant="meta" tone="faint">
-              {t("reminders.hours.note")}
-            </Text>
-          </View>
-        </>
+        <GroupedList
+          title={t("site:label.guide.liturgyOfTheHours")}
+          note={t("reminders.hours.note")}
+          testID="reminders-hours"
+        >
+          {hours.flatMap((r) => [
+            <Toggle
+              key={r.id}
+              testID={`hour-toggle-${r.hourKey}`}
+              inGroup
+              label={t(`hours.${r.hourKey}` as MessageKey)}
+              detail={when(r)}
+              value={r.enabled}
+              onChange={async (on) => {
+                if (on && !(await turnOn())) return;
+                save({ ...r, enabled: on });
+                announce(on ? t("reminders.saved") : t("reminders.off"));
+              }}
+            />,
+            r.enabled ? (
+              <GroupedRow
+                key={`${r.id}-time`}
+                title={t("reminders.changeTime", {
+                  name: t(`hours.${r.hourKey}` as MessageKey),
+                })}
+                value={when(r)}
+                role="button"
+                onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
+              />
+            ) : null,
+          ])}
+        </GroupedList>
       ) : null}
-      {hours.map((r) => (
-        <View key={r.id}>
-          <Toggle
-            testID={`hour-toggle-${r.hourKey}`}
-            label={t(`hours.${r.hourKey}` as MessageKey)}
-            detail={when(r)}
-            value={r.enabled}
-            onChange={async (on) => {
-              if (on && !(await turnOn())) return;
-              save({ ...r, enabled: on });
-              announce(on ? t("reminders.saved") : t("reminders.off"));
-            }}
-          />
-          {r.enabled ? (
-            <ListRow
-              title={t("reminders.changeTime", { name: t(`hours.${r.hourKey}` as MessageKey) })}
-              value={when(r)}
-              role="button"
-              onPress={() => router.push(`/reminders/edit?id=${encodeURIComponent(r.id)}`)}
-            />
-          ) : null}
-        </View>
-      ))}
     </Screen>
   );
 }

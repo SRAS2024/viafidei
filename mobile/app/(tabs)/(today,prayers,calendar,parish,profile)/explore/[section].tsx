@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, useWindowDimensions, View } from "react-native";
+import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
+import { haptics } from "@/feedback/haptics";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type { Catalog, HistoryEvent, HistoryPage, ItemSummary, SectionKey } from "@/api/types";
@@ -193,6 +194,36 @@ function FilterControl({
   );
 }
 
+/**
+ * Pull to refresh on a list (DESIGN-1.1 §4): the light tick when it triggers; the spinner
+ * stays until the list has its answer (at most ten seconds).
+ */
+function usePullToRefresh(items: unknown, error: unknown, reload: () => void) {
+  const t = useT();
+  const { colors } = useTheme();
+  // The list's rows when the pull began: the spinner shows until they are replaced.
+  const [pending, setPending] = useState<{ items: unknown } | null>(null);
+  const refreshing = pending !== null && pending.items === items && !error;
+  useEffect(() => {
+    if (!pending) return;
+    const id = setTimeout(() => setPending(null), 10_000);
+    return () => clearTimeout(id);
+  }, [pending]);
+  return (
+    <RefreshControl
+      refreshing={refreshing}
+      tintColor={colors.accent}
+      colors={[colors.accent]}
+      accessibilityLabel={t("today.refresh")}
+      onRefresh={() => {
+        haptics.light();
+        setPending({ items });
+        reload();
+      }}
+    />
+  );
+}
+
 function useDebouncedQuery(q: string, setQ: (q: string) => void) {
   const [text, setText] = useState(q);
   const first = useRef(true);
@@ -262,6 +293,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
     pageSize: 30,
   });
   const total = list.page?.total ?? 0;
+  const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
 
   useEffect(() => {
     if (state.q && list.status === "ready" && list.page) {
@@ -294,6 +326,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
       title={title}
       testID={`screen-section-${section}`}
       wide={numColumns > 1}
+      refreshControl={refreshControl}
       list={{
         data: list.items,
         keyExtractor: (item) => `${item.type}:${item.id}`,
@@ -465,11 +498,13 @@ function HistoryList({ title }: { title: string }) {
   });
   const filters = catalog.data?.sections.find((s) => s.key === "history")?.filters ?? [];
   const total = list.page?.total ?? 0;
+  const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
   return (
     <Screen<HistoryEvent>
       header="stack"
       title={title}
       testID="screen-section-history"
+      refreshControl={refreshControl}
       list={{
         data: list.items,
         keyExtractor: (e) => `${e.type}:${e.slug}`,

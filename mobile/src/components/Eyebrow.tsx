@@ -1,7 +1,11 @@
 import type { TextProps } from "react-native";
 
+import { useLocale } from "@/i18n";
 import { EYEBROW_CAPITALS_MAX, tracking, type } from "@/theme/tokens";
 import { Text, type Tone } from "./Text";
+
+/** Han and Hangul are never letter-spaced (DESIGN-1.1 §9.3): spaced, they read as separate words. */
+const UNSPACED = new Set(["ko", "zh"]);
 
 /**
  * Pure and tested: the website's eyebrow rule (eyebrow.ts). Spaced capitals suit a word or
@@ -40,6 +44,7 @@ export function Eyebrow({
   style?: TextProps["style"];
 }) {
   const capitals = eyebrowKind(children) === "capitals";
+  const unspaced = UNSPACED.has(useLocale()) || (lang ? UNSPACED.has(lang.slice(0, 2)) : false);
   return (
     <Text
       variant={capitals ? "label" : "eyebrowLong"}
@@ -56,9 +61,9 @@ export function Eyebrow({
         capitals
           ? {
               textTransform: "uppercase",
-              letterSpacing: type.label.size * tracking.eyebrow,
+              letterSpacing: unspaced ? 0 : type.label.size * tracking.eyebrow,
             }
-          : { letterSpacing: type.eyebrowLong.size * 0.01 },
+          : { letterSpacing: unspaced ? 0 : type.eyebrowLong.size * 0.01 },
         align === "center" ? { textAlign: "center" } : null,
         style,
       ]}

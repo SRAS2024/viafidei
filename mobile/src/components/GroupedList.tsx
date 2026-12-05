@@ -2,6 +2,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken, useA11yFlag } from "@/a11y";
+import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { radius, size, space, type TypeRole } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
@@ -218,7 +219,11 @@ export function GroupedRow({
       accessibilityHint={hint}
       aria-checked={role === "radio" ? Boolean(selected) : undefined}
       aria-selected={role === "radio" ? Boolean(selected) : undefined}
-      onPress={onPress}
+      onPress={() => {
+        // A choice gives the selection tick (DESIGN-1.1 §9.6); opening a page gives none.
+        if (role === "radio" && !selected) haptics.selection();
+        onPress();
+      }}
       // Rows inside a card only dim (a scale would pull them off the card's edge).
       style={({ pressed }) => [
         rowStyle,

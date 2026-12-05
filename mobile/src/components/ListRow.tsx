@@ -1,6 +1,7 @@
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
+import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -105,7 +106,11 @@ export function ListRow({
       accessibilityHint={hint}
       aria-checked={role === "radio" ? Boolean(selected) : undefined}
       aria-selected={role === "radio" ? Boolean(selected) : undefined}
-      onPress={onPress}
+      onPress={() => {
+        // A choice gives the selection tick (DESIGN-1.1 §9.6); opening a page gives none.
+        if (role === "radio" && !selected) haptics.selection();
+        onPress();
+      }}
       style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.surfacePressed }]}
     >
       {content}
