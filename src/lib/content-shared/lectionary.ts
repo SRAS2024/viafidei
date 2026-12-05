@@ -44,7 +44,7 @@ import {
 export { LECTIONARY_ATTRIBUTION };
 export type { KeyMapMass, SundayCycle, WeekdayCycle };
 
-type SanctoralReadings = "proper" | "proper-first" | "proper-gospel" | "ferial";
+type SanctoralReadings = "proper" | "proper-first" | "proper-gospel" | "ferial" | "national";
 
 /** Default heading for each kind; the table may override it (Easter Vigil). */
 const KIND_LABEL: Record<ReadingKind, string> = {
@@ -456,6 +456,8 @@ export function resolveDayReadings(
   };
   const proper = resolveReadings(day.lectionaryKey, { ...cycles, variant: opts.variant });
   const mode = day.sanctoral?.readings;
+  // A national celebration's own readings are not in these tables: none, never another day's.
+  if (mode === "national") return null;
   // A named formulary is that formulary, never a half of it.
   if (opts.variant || (mode !== "proper-gospel" && mode !== "proper-first")) return proper;
   const weekday = resolveReadings(day.temporalKey, cycles);
