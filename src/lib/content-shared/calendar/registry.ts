@@ -18,7 +18,9 @@
  *
  * Pure data, no imports beyond the calendar folder.
  */
-import { byzantineDay, type ByzantineDay, type ByzantineRules } from "./byzantine";
+import { byzantineDay, type ByzantineRules } from "./byzantine";
+import { syroMalabarDay } from "./east-syriac";
+import type { FrameDay } from "./frame";
 import { type ChurchChoice, type ChurchId } from "./churches";
 import { paschaFor, type Paschalion } from "./paschalion";
 
@@ -206,7 +208,9 @@ const PASCHAL_RULES: Partial<Record<ChurchId, PaschalRule>> = {
 const UGCC_NEW_STYLE_FROM = Date.UTC(2023, 8, 1);
 
 interface FrameRule {
-  rules: ByzantineRules;
+  /** The Byzantine usage rules (byzantine.ts), or the tradition's own day function. */
+  rules?: ByzantineRules;
+  day?: (date: Date) => FrameDay;
   /** The first and last civil dates the Church's own calendars confirm ("2020-09-01"). */
   from: string;
   to: string;
@@ -321,6 +325,16 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
     to: "2027-12-31",
     source: SOURCES.mciPittsburgh,
     countries: ["US"],
+  },
+  // Syro-Malabar Church (East Syriac): its Commission for Liturgy's calendar 2025-2026,
+  // checked Sunday by Sunday (east-syriac.ts), and the year 2026-2027 by the same book's
+  // rules and its table of Easter dates; to the eve of the First Sunday of Annunciation 2027.
+  "syro-malabar": {
+    day: syroMalabarDay,
+    from: "2025-11-30",
+    to: "2027-11-27",
+    source: SOURCES.syroMalabar,
+    countries: null,
   },
 };
 
@@ -518,7 +532,7 @@ export function paschaOf(resolution: CalendarResolution, year: number): PaschalA
 }
 
 export interface FrameAnswer {
-  day: ByzantineDay;
+  day: FrameDay;
   source: CalendarSource;
 }
 
@@ -531,5 +545,6 @@ export function frameOf(resolution: CalendarResolution, date: Date): FrameAnswer
   const rule = FRAME_RULES[resolution.church as ChurchId];
   const iso = date.toISOString().slice(0, 10);
   if (!rule || iso < rule.from || iso > rule.to) return null;
-  return { day: byzantineDay(date, rule.rules), source: rule.source };
+  const day = rule.day ? rule.day(date) : rule.rules ? byzantineDay(date, rule.rules) : null;
+  return day ? { day, source: rule.source } : null;
 }

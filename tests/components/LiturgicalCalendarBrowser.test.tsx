@@ -581,9 +581,14 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
       "href",
       expect.stringContaining("syromalabarliturgy.org"),
     );
-    // Its whole year is not in Via Fidei, and says so.
+    // Its frame is shown (the Sunday of its season); the saints and readings are not yet.
+    expect(screen.getByText("Second Sunday of Denha")).toHaveAttribute("lang", "en");
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
-      /not yet available in Via Fidei/,
+      /saints of each day and the readings are not yet in Via Fidei/,
+    );
+    // The Church's calendar is named once.
+    expect(screen.getAllByRole("link", { name: /Syro-Malabar Liturgical Calendar/ })).toHaveLength(
+      1,
     );
   });
 

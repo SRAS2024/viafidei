@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+
+import { syroMalabarDay } from "@/lib/content-shared/calendar/east-syriac";
+import { frameOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
+
+import book from "./fixtures/syro-malabar-2025-2026.json";
+
+// Golden data: every Sunday of the Syro-Malabar Commission for Liturgy's calendar for
+// 2025-2026 (fixture `source`), and the first days of its fasts.
+
+const D = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const day = (iso: string) => syroMalabarDay(D(iso));
+const names = (iso: string) => day(iso).commemorations.map((c) => c.name);
+
+describe("Syro-Malabar frame against the Commission for Liturgy's calendar 2025-2026", () => {
+  it("names every Sunday of the year as the calendar prints it", () => {
+    const sundays = book.sundays as [string, string][];
+    expect(sundays).toHaveLength(57);
+    for (const [iso, title] of sundays) {
+      const printed = title
+        .replace(" - ", ": ")
+        .replace("Sunday of Apostles", "Sunday of the Apostles");
+      expect(names(iso), iso).toContain(printed);
+    }
+  });
+
+  it("keeps the fasts on the calendar's days", () => {
+    expect(day("2026-01-25").fast).toBeNull();
+    expect(day("2026-01-26").fast?.key).toBe("three-days-fast");
+    expect(day("2026-01-28").fast?.key).toBe("three-days-fast");
+    expect(day("2026-01-29").fast).toBeNull();
+    expect(day("2026-02-15").fast).toBeNull(); // Lent begins at midnight
+    expect(day("2026-02-16").fast?.key).toBe("great-fast");
+    expect(day("2026-04-04").fast?.key).toBe("great-fast");
+    expect(day("2026-04-05").fast).toBeNull();
+    expect(day("2026-07-31").fast).toBeNull();
+    expect(day("2026-08-01").fast?.key).toBe("fifteen-days-fast");
+    expect(day("2026-09-01").fast?.key).toBe("eight-days-fast");
+    expect(day("2026-11-30").fast).toBeNull();
+    expect(day("2026-12-01").fast?.key).toBe("twenty-five-days-fast");
+    expect(day("2026-12-25").fast).toBeNull();
+  });
+
+  it("gives the seasons and the feasts of the year", () => {
+    expect(day("2025-11-29").season).toBe("dedication");
+    expect(day("2025-12-25").commemorations[0].key).toBe("nativity");
+    expect(day("2026-01-06")).toMatchObject({ season: "denha" });
+    expect(day("2026-01-06").commemorations.map((c) => c.key)).toEqual(["denha"]);
+    expect(names("2026-04-02")).toEqual(["Pesaha (Holy Thursday)"]);
+    expect(names("2026-05-14")).toEqual(["Ascension of Our Lord"]);
+    expect(day("2026-07-03").commemorations[0].key).toBe("dukhrana-st-thomas");
+    expect(day("2026-09-14").season).toBe("elijah-cross-moses");
+    // A weekday has its season only.
+    expect(day("2026-09-08").commemorations).toEqual([]);
+    expect(day("2026-09-08").tone).toBeNull();
+  });
+
+  it("follows the book's rules into 2026-2027 (Easter 28 March 2027, its table)", () => {
+    expect(names("2026-11-29")).toEqual(["First Sunday of Annunciation"]);
+    expect(names("2027-01-03")).toEqual(["Second Sunday of Nativity"]);
+    // 6 January 2027 is a Wednesday: the next Sunday is the Second of Denha.
+    expect(names("2027-01-10")).toEqual(["Second Sunday of Denha"]);
+    expect(names("2027-02-07")).toEqual(["First Sunday of the Great Fast"]);
+    expect(day("2027-01-18").fast?.key).toBe("three-days-fast");
+    expect(day("2027-03-28").commemorations[0].key).toBe("easter");
+    expect(names("2027-05-16")).toEqual(["First Sunday of the Apostles: The Feast of Pentecost"]);
+    expect(names("2027-11-21")).toEqual(["Fourth Sunday of Dedication of the Church"]);
+  });
+});
+
+describe("Syro-Malabar frame in the registry", () => {
+  it("is the whole Church's, for the years its calendar and rules give", () => {
+    const india = resolveCalendarSpec("syro-malabar", "IN");
+    expect(india.levels).toEqual(["frame", "paschal"]);
+    expect(frameOf(india, D("2025-11-29"))).toBeNull();
+    expect(frameOf(india, D("2027-11-28"))).toBeNull();
+    expect(frameOf(india, D("2026-12-25"))?.day.commemorations[0].key).toBe("nativity");
+    expect(resolveCalendarSpec("syro-malabar", "US").levels).toContain("frame");
+    // Never where the Catholic Church keeps the Orthodox Easter, nor an unknown region.
+    expect(resolveCalendarSpec("syro-malabar", "EG").levels).toEqual([]);
+    expect(resolveCalendarSpec("syro-malabar", null, { unknownRegion: true }).levels).toEqual([]);
+  });
+});
