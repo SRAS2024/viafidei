@@ -1,12 +1,29 @@
 import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { spoken } from "@/a11y";
+import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
+
+/**
+ * Pure and tested: what a fold-out tells the screen reader. Both platforms get the expanded
+ * state: TalkBack says "collapsed" / "expanded" from it (and offers Expand / Collapse), and
+ * VoiceOver hears "expanded" from React Native, which says nothing while it is closed, so
+ * on iOS a closed one carries "collapsed" as its value, in the app's language. The hint says
+ * what a double tap does, so a fold-out that is a heading (no button trait) still says it
+ * opens.
+ */
+export function disclosureA11y(open: boolean, t: Translate, os: string = Platform.OS) {
+  return {
+    accessibilityState: { expanded: open },
+    accessibilityHint: open ? t("a11y.closeHint") : t("a11y.openHint"),
+    ...(os === "ios" && !open ? { accessibilityValue: { text: t("a11y.collapsed") } } : {}),
+  };
+}
 
 /**
  * Disclosure (the website's <details>): a button that says "expanded" / "collapsed" and
@@ -35,6 +52,7 @@ export function Accordion({
   lang?: string;
   testID?: string;
 }) {
+  const t = useT();
   const { colors } = useTheme();
   const [open, setOpen] = useState(initiallyOpen);
   const big = titleVariant === "section";
@@ -45,7 +63,7 @@ export function Accordion({
         accessibilityRole={role}
         accessibilityLabel={note ? spoken(`${title}. ${note}`) : title}
         accessibilityLanguage={lang}
-        aria-expanded={open}
+        {...disclosureA11y(open, t)}
         onPress={() => setOpen((o) => !o)}
         style={({ pressed }) => ({
           minHeight: size.disclosureRow,

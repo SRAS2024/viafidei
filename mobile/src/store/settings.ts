@@ -50,6 +50,20 @@ export type MyParish = Pick<
   "id" | "slug" | "title" | "designationLabel" | "place" | "country" | "url"
 >;
 
+/**
+ * "Your parish, <name>, is no longer listed": the member's parish was withdrawn and nothing
+ * took its place. From the account (`/me/settings` `myParishWithdrawn`, docs/api-v1.md
+ * §7.3) or found by this phone (its page answered 410). `reason` is the API's code
+ * (closed, not_in_communion, not_catholic, duplicate) or null.
+ */
+export type ParishNotice = {
+  id: string;
+  name: string;
+  nameOriginal: string | null;
+  reason: string | null;
+  source: "account" | "phone";
+};
+
 export type SettingsState = {
   appearance: Appearance;
   /** null = follow the phone's language. */
@@ -65,6 +79,7 @@ export type SettingsState = {
   rate: Rate;
   church: Church;
   myParish: MyParish | null;
+  parishNotice: ParishNotice | null;
   setAppearance: (a: Appearance) => void;
   setLocale: (l: Locale | null) => void;
   setApiBaseOverride: (url: string | null) => void;
@@ -72,7 +87,9 @@ export type SettingsState = {
   setVoice: (v: Voice) => void;
   setRate: (r: Rate) => void;
   setChurch: (c: Church) => void;
+  /** The member chose (or removed) their parish; choosing one ends a "no longer listed" notice. */
   setMyParish: (p: MyParish | null) => void;
+  setParishNotice: (n: ParishNotice | null) => void;
 };
 
 export const SETTINGS_STORAGE_KEY = "viafidei-settings";
@@ -87,6 +104,7 @@ export const DEFAULT_SETTINGS = {
   rate: 1 as Rate,
   church: "roman" as Church,
   myParish: null as MyParish | null,
+  parishNotice: null as ParishNotice | null,
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
@@ -105,6 +123,19 @@ function cleanParish(v: unknown): MyParish | null {
     place: str(p.place) ?? null,
     country: str(p.country) ?? null,
     url: str(p.url) ?? `https://etviafidei.com/parishes/${p.slug}`,
+  };
+}
+
+function cleanNotice(v: unknown): ParishNotice | null {
+  if (!v || typeof v !== "object") return null;
+  const n = v as Record<string, unknown>;
+  if (typeof n.id !== "string" || !n.id || typeof n.name !== "string" || !n.name) return null;
+  return {
+    id: n.id.slice(0, 64),
+    name: n.name.slice(0, 200),
+    nameOriginal: typeof n.nameOriginal === "string" ? n.nameOriginal.slice(0, 200) : null,
+    reason: typeof n.reason === "string" && n.reason ? n.reason.slice(0, 40) : null,
+    source: n.source === "phone" ? "phone" : "account",
   };
 }
 
@@ -129,6 +160,7 @@ export function migrateSettings(persisted: unknown, _version: number): typeof DE
     rate: p.rate === 1.25 || p.rate === 1.5 ? p.rate : 1,
     church: (CHURCHES as readonly unknown[]).includes(p.church) ? (p.church as Church) : "roman",
     myParish: cleanParish(p.myParish),
+    parishNotice: cleanNotice(p.parishNotice),
   };
 }
 
@@ -143,7 +175,8 @@ export const useSettings = create<SettingsState>()(
       setVoice: (voice) => set({ voice }),
       setRate: (rate) => set({ rate }),
       setChurch: (church) => set({ church }),
-      setMyParish: (myParish) => set({ myParish }),
+      setMyParish: (myParish) => set(myParish ? { myParish, parishNotice: null } : { myParish }),
+      setParishNotice: (parishNotice) => set({ parishNotice: cleanNotice(parishNotice) }),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
@@ -158,6 +191,7 @@ export const useSettings = create<SettingsState>()(
         rate: s.rate,
         church: s.church,
         myParish: s.myParish,
+        parishNotice: s.parishNotice,
       }),
       migrate: (persisted, version) => migrateSettings(persisted, version),
       merge: (persisted, current) => ({

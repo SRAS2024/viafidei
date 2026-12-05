@@ -15,7 +15,9 @@ import { Session, type SecretStore } from "@/api/session";
 import { agreementBlocks, agreementParts } from "../app/account/agreement-text";
 import { ageFrom, strongPassword } from "../app/account/sign-up";
 import { AgreementBlock } from "@/screens/AgreementBlock";
-import { mergeFavorites, settingsFromServer } from "@/sync/account";
+import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
+import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
+import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 jest.mock("expo-crypto", () => ({ getRandomBytes: (n: number) => new Uint8Array(n).fill(7) }));
@@ -197,10 +199,10 @@ describe("account errors in the member's words", () => {
       new ApiError("invalid_request", 400, { reason: "birth_date_required" }),
       "account.age.invalid",
     ],
-    [new ApiError("invalid_request", 400, { reason: "age_too_young" }), "account.age.under13"],
+    [new ApiError("invalid_request", 400, { reason: "age_too_young" }), "site:auth.age.tooYoung"],
     [
       new ApiError("invalid_request", 400, { reason: "parent_consent_required" }),
-      "account.age.guardianNeeded",
+      "site:auth.age.parentMissing",
     ],
     [new Error("x"), "site:auth.error.generic"],
   ])("%s", (e, key) => expect(accountErrorKey(e)).toBe(key));
@@ -326,12 +328,30 @@ describe("the clickwrap", () => {
     const boxes = await screen.findAllByRole("checkbox");
     expect(boxes).toHaveLength(2);
     expect(boxes[0]!.props.accessibilityState).toEqual({ checked: false });
+    // No error is drawn before the button is pressed.
+    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
       "Check the boxes to continue.",
       { queue: true },
     );
+    // Seen, not only heard: each unchecked box says why, right under it, and with the box.
+    expect(screen.getByTestId("check-agreement-error")).toHaveTextContent(
+      "Check this box to continue.",
+    );
+    expect(screen.getByTestId("check-faith-error")).toHaveTextContent(
+      "Check this box to continue.",
+    );
+    expect(screen.getByTestId("check-agreement").props.accessibilityValue).toMatchObject({
+      text: "Check this box to continue.",
+    });
+    // Ticking a box clears its own error only.
+    checks = { agreement: true, faith: false, guardian: false };
+    await r.rerender(ui());
+    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
+    expect(screen.getByTestId("check-agreement").props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.getByTestId("check-faith-error")).toBeTruthy();
     checks = { agreement: true, faith: true, guardian: false };
     await r.rerender(ui());
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
@@ -472,5 +492,198 @@ describe("refusals the server words as a plain reason", () => {
       status: 400,
       reason: "age_too_young",
     });
+  });
+});
+
+/** A translator for a language, as useT() gives one. */
+const tIn = (locale: Locale): Translate =>
+  Object.assign(
+    (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
+    { locale, speechLanguage: locale },
+  );
+
+describe("sign-in held for the network (429 network_held)", () => {
+  const held = (retryAfter?: number) =>
+    new ApiError("rate_limited", 429, { reason: "network_held", retryAfter });
+
+  it("says how long, that the account is not locked, and what lets the member in now", () => {
+    const text = accountErrorText(tIn("en"), held(600));
+    expect(text).toBe(
+      "Too many wrong passwords have come from this network, so logging in from it is paused for 10 minutes. Your account is not locked. To log in now, reset your password, or try again on another network, such as mobile data.",
+    );
+    expect(text).not.toMatch(/browser/);
+  });
+
+  it("minutes are whole and at least one, and the words agree with the number", () => {
+    expect(minutesFrom(1)).toBe(1);
+    expect(minutesFrom(60)).toBe(1);
+    expect(minutesFrom(61)).toBe(2);
+    expect(minutesFrom(undefined)).toBeNull();
+    expect(minutesFrom(0)).toBeNull();
+    expect(networkHeldText(tIn("en"), 60)).toContain("paused for 1 minute.");
+    expect(networkHeldText(tIn("en"), undefined)).toContain("paused for a few minutes.");
+    expect(networkHeldText(tIn("pl"), 60)).toContain("na 1 minutę");
+    expect(networkHeldText(tIn("pl"), 180)).toContain("na 3 minuty");
+    expect(networkHeldText(tIn("pl"), 300)).toContain("na 5 minut");
+    expect(networkHeldText(tIn("pl"), 720)).toContain("na 12 minut");
+    expect(networkHeldText(tIn("fr"), 900)).toContain("pendant 15 minutes");
+    expect(networkHeldText(tIn("ko"), 900)).toContain("15분 동안");
+    // Every language has its own sentence and a number in it.
+    for (const l of ["es", "it", "de", "pt", "la", "tl", "vi", "zh"] as Locale[]) {
+      const said = networkHeldText(tIn(l), 900);
+      expect(said).toContain("15");
+      expect(said).not.toContain("{");
+      expect(said).not.toBe(networkHeldText(tIn("en"), 900));
+    }
+  });
+
+  it("other refusals keep their words; the age answers have their numbers filled in", () => {
+    expect(
+      accountErrorText(tIn("en"), new ApiError("rate_limited", 429, { reason: "account_locked" })),
+    ).toMatch(/held for up to 15 minutes/);
+    expect(
+      accountErrorText(
+        tIn("en"),
+        new ApiError("invalid_request", 400, { reason: "age_too_young" }),
+      ),
+    ).toBe(
+      "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
+    );
+  });
+});
+
+describe("Forgot password sends this install's id", () => {
+  const harnessFor = (accepts: (body: Record<string, unknown>) => boolean) => {
+    const bodies: Record<string, unknown>[] = [];
+    const client = new ApiClient({
+      baseUrl: () => "https://etviafidei.com/api/v1",
+      locale: () => "en",
+      fetch: async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        bodies.push(body);
+        return accepts(body)
+          ? new Response(JSON.stringify({ sent: true }), { status: 202 })
+          : new Response(JSON.stringify({ error: { code: "invalid_request" } }), {
+              status: 400,
+            });
+      },
+      cache: null,
+      sleep: async () => undefined,
+    });
+    const session = new Session(memory(), async () => null);
+    return { api: new AccountApi(client, session, (n) => new Uint8Array(n).fill(1)), bodies };
+  };
+
+  it("the email and { device: { platform, installId } }, the same id as at sign-in", async () => {
+    const { api, bodies } = harnessFor(() => true);
+    await api.forgotPassword("emma@example.org");
+    expect(bodies).toEqual([
+      {
+        email: "emma@example.org",
+        device: { platform: "ios", installId: expect.stringMatching(/^[A-Za-z0-9_-]{16,128}$/) },
+      },
+    ]);
+  });
+
+  it("a server from before the field (strict body, 400) gets the address alone", async () => {
+    const { api, bodies } = harnessFor((b) => !("device" in b));
+    await expect(api.forgotPassword("emma@example.org")).resolves.toEqual({ sent: true });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual({ email: "emma@example.org" });
+  });
+});
+
+describe("withdrawn favorites and My parish from the account", () => {
+  it("a favorite the account marks withdrawn stays, marked with its reason", () => {
+    const merged = mergeFavorites(
+      [],
+      [
+        {
+          favoriteId: "f1",
+          savedAt: "2026-11-01T00:00:00Z",
+          item: { id: "p1", type: "parish", slug: "saint-gone", title: "Saint Gone" },
+          withdrawn: { reason: "closed" },
+        },
+        {
+          favoriteId: "f2",
+          savedAt: "2026-11-02T00:00:00Z",
+          item: { id: "x1", type: "prayer", slug: "hail-mary", title: "Hail Mary" },
+          withdrawn: null,
+        },
+      ],
+      [],
+      true,
+    );
+    expect(merged.items.find((f) => f.slug === "saint-gone")?.withdrawn).toEqual({
+      reason: "closed",
+    });
+    expect(merged.items.find((f) => f.slug === "hail-mary")).not.toHaveProperty("withdrawn");
+  });
+
+  it("myParishWithdrawn becomes the notice; null clears it; a server without it changes nothing", () => {
+    const base = { language: "en", theme: "light" as const, myParish: null };
+    expect(
+      settingsFromServer(
+        {
+          ...base,
+          myParishWithdrawn: {
+            id: "p9",
+            name: "Saint Gone",
+            nameOriginal: null,
+            reason: "not_in_communion",
+          },
+        },
+        ["en-US"],
+      ).parishNotice,
+    ).toEqual({
+      id: "p9",
+      name: "Saint Gone",
+      nameOriginal: null,
+      reason: "not_in_communion",
+      source: "account",
+    });
+    expect(
+      settingsFromServer({ ...base, myParishWithdrawn: null }, ["en-US"]).parishNotice,
+    ).toBeNull();
+    expect(settingsFromServer(base, ["en-US"])).not.toHaveProperty("parishNotice");
+  });
+
+  it("My parish is sent only when the member changed it; a dismissal only when there is one", () => {
+    const s = {
+      locale: null,
+      prayerLanguage: null,
+      appearance: "dark" as const,
+      voice: "female" as const,
+      rate: 1 as const,
+      myParish: {
+        id: "p2",
+        slug: "saint-new",
+        title: "Saint New",
+        place: null,
+        country: null,
+        url: "",
+      },
+    };
+    const quiet = settingsPatchFor(s, ["en-US"], { parishChanged: false, dismissNotice: false });
+    expect(quiet).toEqual({
+      language: "en",
+      prayerLanguage: null,
+      theme: "dark",
+      audioVoice: "female",
+      audioRate: 1,
+    });
+    expect(quiet).not.toHaveProperty("myParish");
+    expect(
+      settingsPatchFor(s, ["en-US"], { parishChanged: true, dismissNotice: false }).myParish,
+    ).toEqual({ id: "p2" });
+    expect(
+      settingsPatchFor({ ...s, myParish: null }, ["en-US"], {
+        parishChanged: true,
+        dismissNotice: false,
+      }).myParish,
+    ).toBeNull();
+    expect(
+      settingsPatchFor(s, ["en-US"], { parishChanged: false, dismissNotice: true }),
+    ).toMatchObject({ myParishWithdrawn: null });
   });
 });

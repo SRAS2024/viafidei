@@ -7,20 +7,34 @@
  *   reach the account when online. A merge keeps the union, except a favorite the account
  *   had at the last merge (`synced`) and no longer has: that one was removed elsewhere.
  * - Settings: the first merge on this phone takes the account's values; afterwards a change
- *   here is sent at once (and again on launch if it could not be sent).
+ *   here is sent at once (and again on launch if it could not be sent). My parish is sent
+ *   only when the member changed it here, never echoed (docs/api-v1.md §7.3).
+ * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
+ *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
+ * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
  */
 import { AppState } from "react-native";
 
 import { promptAgreement } from "@/account/agreementPrompt";
-import { AccountApi, type ServerFavorite, type ServerSettings } from "@/api/account";
+import {
+  AccountApi,
+  type ServerFavorite,
+  type ServerSettings,
+  type SettingsPatch,
+} from "@/api/account";
 import { ApiError } from "@/api/errors";
 import type { ItemType } from "@/api/types";
 import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
-import { PRAYER_LANGUAGES, useSettings, type PrayerLanguage } from "@/store/settings";
+import {
+  PRAYER_LANGUAGES,
+  useSettings,
+  type ParishNotice,
+  type PrayerLanguage,
+} from "@/store/settings";
 
 let api: AccountApi | null = null;
 export function setAccountApi(a: AccountApi): void {
@@ -65,6 +79,10 @@ export function mergeFavorites(
       title: s.item.title || mine?.title || s.item.slug,
       subtitle: s.item.subtitle ?? mine?.subtitle,
       savedAt: s.savedAt || mine?.savedAt || new Date().toISOString(),
+      // Withdrawn with nothing in its place: shown as "no longer listed" until removed.
+      ...(s.withdrawn && typeof s.withdrawn === "object"
+        ? { withdrawn: { reason: s.withdrawn.reason ?? null } }
+        : {}),
     });
   }
   for (const l of local) {
@@ -150,7 +168,26 @@ export function syncFavorites(): Promise<void> {
 // Settings
 
 let settingsDirty = false;
+/** The member changed My parish here since the account last heard: only then is it sent. */
+let myParishDirty = false;
+/** The account's "no longer listed" notice the member dismissed here, not yet sent. */
+let dismissPending: string | null = null;
 let applyingServer = false;
+
+/** Pure and tested: the account's "no longer listed" notice as this phone keeps it. */
+export function noticeFromServer(
+  w: ServerSettings["myParishWithdrawn"],
+): ParishNotice | null | undefined {
+  if (w === undefined) return undefined;
+  if (!w || typeof w.id !== "string" || typeof w.name !== "string" || !w.name) return null;
+  return {
+    id: w.id,
+    name: w.name,
+    nameOriginal: typeof w.nameOriginal === "string" ? w.nameOriginal : null,
+    reason: typeof w.reason === "string" ? w.reason : null,
+    source: "account",
+  };
+}
 
 /** Pure and tested: the account's settings as this phone's settings fields. */
 export function settingsFromServer(
@@ -180,36 +217,68 @@ export function settingsFromServer(
       url: s.myParish.url,
     };
   } else if (s.myParish === null) out.myParish = null;
+  // A server from before the notice leaves it out: what this phone knows stays.
+  const notice = noticeFromServer(s.myParishWithdrawn);
+  if (notice !== undefined) out.parishNotice = notice;
   return out;
 }
 
-function settingsPatch() {
-  const s = useSettings.getState();
+/**
+ * Pure and tested: the PATCH for this phone's settings. My parish goes only when the member
+ * changed it here; the notice's dismissal only when there is one to send.
+ */
+export function settingsPatchFor(
+  s: Pick<
+    ReturnType<typeof useSettings.getState>,
+    "locale" | "prayerLanguage" | "appearance" | "voice" | "rate" | "myParish"
+  >,
+  deviceTags: string[],
+  opts: { parishChanged: boolean; dismissNotice: boolean },
+): SettingsPatch {
   return {
-    language: resolveLocale(s.locale, deviceLocaleTags()),
+    language: resolveLocale(s.locale, deviceTags),
     prayerLanguage: s.prayerLanguage,
     theme: s.appearance,
     audioVoice: s.voice,
     audioRate: s.rate,
-    myParish: s.myParish ? { id: s.myParish.id } : null,
+    ...(opts.parishChanged ? { myParish: s.myParish ? { id: s.myParish.id } : null } : {}),
+    ...(opts.dismissNotice ? { myParishWithdrawn: null } : {}),
   };
 }
 
+function settingsPatch(): SettingsPatch {
+  return settingsPatchFor(useSettings.getState(), deviceLocaleTags(), {
+    parishChanged: myParishDirty,
+    dismissNotice: dismissPending !== null,
+  });
+}
+
 async function pushSettings(a: AccountApi): Promise<void> {
+  const patch = settingsPatch();
   try {
-    await a.patchSettings(settingsPatch());
+    await a.patchSettings(patch);
     settingsDirty = false;
+    if ("myParish" in patch) myParishDirty = false;
+    if ("myParishWithdrawn" in patch) dismissPending = null;
   } catch (e) {
-    if (isAgreementHold(e)) holdForAgreement();
-    else if (e instanceof ApiError && e.status === 422) {
-      // The parish is no longer published: the account keeps the rest.
-      try {
-        const { myParish: _drop, ...rest } = settingsPatch();
-        await a.patchSettings(rest);
-        settingsDirty = false;
-      } catch {
-        // Waits for the next launch.
-      }
+    if (isAgreementHold(e)) return holdForAgreement();
+    if (!(e instanceof ApiError)) return;
+    // 422: the parish is no longer published. 400 with the dismissal: a server from before
+    // the notice. Either way the account keeps the rest.
+    const dropParish = e.status === 422 && "myParish" in patch;
+    const dropDismissal = e.status === 400 && "myParishWithdrawn" in patch;
+    if (!dropParish && !dropDismissal) return;
+    const { myParish, myParishWithdrawn: _dismissal, ...rest } = patch;
+    try {
+      await a.patchSettings({
+        ...rest,
+        ...(!dropParish && "myParish" in patch ? { myParish } : {}),
+      });
+      settingsDirty = false;
+      myParishDirty = false;
+      dismissPending = null;
+    } catch {
+      // Waits for the next launch.
     }
   }
 }
@@ -224,12 +293,22 @@ export async function syncSettings(): Promise<void> {
     if (!server) return;
     const local = useSettings.getState();
     const next = settingsFromServer(server, deviceLocaleTags());
-    // A parish chosen here before signing in is kept when the account has none.
-    if (firstMerge && !server.myParish && local.myParish) delete next.myParish;
+    // A parish chosen here before signing in is kept when the account has none (choosing it
+    // also ends the account's "no longer listed" notice).
+    const keepLocalParish = firstMerge && !server.myParish && local.myParish;
+    if (keepLocalParish) {
+      delete next.myParish;
+      next.parishNotice = null;
+    }
+    // A notice dismissed here and not yet sent does not come back meanwhile.
+    if (dismissPending && next.parishNotice?.id === dismissPending) next.parishNotice = null;
     applyingServer = true;
     useSettings.setState(next);
     applyingServer = false;
-    if (firstMerge && !server.myParish && local.myParish) await pushSettings(api);
+    if (keepLocalParish) {
+      myParishDirty = true;
+      await pushSettings(api);
+    } else if (dismissPending) await pushSettings(api);
   } catch (e) {
     applyingServer = false;
     if (isAgreementHold(e)) holdForAgreement();
@@ -238,6 +317,54 @@ export async function syncSettings(): Promise<void> {
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+
+function schedulePush(): void {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (api && !useAccount.getState().agreementRequired) void pushSettings(api);
+  }, 800);
+}
+
+/**
+ * Changes made for the member, not by them (their parish moved to the parish that took its
+ * place, or this phone found it withdrawn): applied here, never sent to the account, which
+ * already knows.
+ */
+export function applyWithoutSending(change: () => void): void {
+  const was = applyingServer;
+  applyingServer = true;
+  try {
+    change();
+  } finally {
+    applyingServer = was;
+  }
+}
+
+/**
+ * The member dismissed "Your parish is no longer listed". One from the account is cleared
+ * there too (`PATCH myParishWithdrawn: null`, which also clears a My parish still pointing
+ * at the withdrawn parish); one this phone found is only this phone's.
+ */
+export function dismissParishNotice(): void {
+  const notice = useSettings.getState().parishNotice;
+  if (!notice) return;
+  useSettings.getState().setParishNotice(null);
+  if (notice.source !== "account" || !useAccount.getState().user) return;
+  dismissPending = notice.id;
+  settingsDirty = true;
+  schedulePush();
+}
+
+/**
+ * Signed out (and tests): what the sync remembers between runs starts empty, so nothing
+ * meant for one account (a dismissal, a parish change) is ever sent to another.
+ */
+export function resetSettingsSync(): void {
+  settingsDirty = false;
+  myParishDirty = false;
+  dismissPending = null;
+  applyingServer = false;
+}
 
 /** Once per run: syncs on launch and each return to the app, and sends changes as made. */
 export function startAccountSync(): () => void {
@@ -252,19 +379,18 @@ export function startAccountSync(): () => void {
   });
   const unsubSettings = useSettings.subscribe((s, prev) => {
     if (applyingServer || !useAccount.getState().user) return;
+    const parishChanged = s.myParish?.id !== prev.myParish?.id;
     const changed =
+      parishChanged ||
       s.locale !== prev.locale ||
       s.prayerLanguage !== prev.prayerLanguage ||
       s.appearance !== prev.appearance ||
       s.voice !== prev.voice ||
-      s.rate !== prev.rate ||
-      s.myParish?.id !== prev.myParish?.id;
+      s.rate !== prev.rate;
     if (!changed) return;
+    if (parishChanged) myParishDirty = true;
     settingsDirty = true;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (api && !useAccount.getState().agreementRequired) void pushSettings(api);
-    }, 800);
+    schedulePush();
   });
   const unsubFav = useFavorites.subscribe((s, prev) => {
     if (s.pending.length > prev.pending.length && useAccount.getState().user) {

@@ -62,6 +62,33 @@ export function translate(locale: Locale, key: MessageKey, vars?: Vars): string 
   return interpolate(text, vars);
 }
 
+export type PluralCategory = "one" | "few" | "many" | "other";
+
+/**
+ * Pure and tested: the plural category of a whole number in one of the app's languages
+ * (CLDR's rules for integers; Hermes has no Intl.PluralRules to ask). Strings that count
+ * define every category, so a language's own forms are always found.
+ */
+export function pluralCategory(locale: Locale, n: number): PluralCategory {
+  const i = Math.abs(Math.trunc(n));
+  switch (locale) {
+    case "fr":
+    case "pt":
+      return i === 0 || i === 1 ? "one" : "other";
+    case "pl":
+      if (i === 1) return "one";
+      return i % 10 >= 2 && i % 10 <= 4 && !(i % 100 >= 12 && i % 100 <= 14) ? "few" : "many";
+    case "tl":
+      return i === 1 || i === 2 || i === 3 || ![4, 6, 9].includes(i % 10) ? "one" : "other";
+    case "vi":
+    case "ko":
+    case "zh":
+      return "other";
+    default:
+      return i === 1 ? "one" : "other";
+  }
+}
+
 let deviceTagsCache: string[] | null = null;
 
 /** The phone's preferred languages, read once (iOS relaunches the app when they change). */

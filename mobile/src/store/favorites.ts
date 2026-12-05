@@ -13,6 +13,12 @@ export type Favorite = {
   title: string;
   subtitle?: string;
   savedAt: string;
+  /**
+   * The item was withdrawn and nothing took its place (the account's list says so, or its
+   * page answered 410): shown as "no longer listed", with the parish's reason when there is
+   * one, until the member removes it. Never dropped silently.
+   */
+  withdrawn?: { reason: string | null };
 };
 
 /** A change made while signed in that the account has not heard of yet. */
@@ -32,6 +38,19 @@ type FavoritesState = {
   replaceAll: (items: Favorite[], synced: string[], pending: FavoriteOp[]) => void;
   /** Signed out: the favorites stay on the phone, the account bookkeeping goes. */
   forgetAccount: () => void;
+  /** Its page answered 410: kept, marked "no longer listed" (with the parish's reason). */
+  markWithdrawn: (type: string, slug: string, reason: string | null) => void;
+  /**
+   * The item now lives at another slug (an old slug, or a duplicate merged into the row kept:
+   * a 308 the app followed): the favorite follows it. Not a change of the member's, so
+   * nothing is sent (the account moved it too).
+   */
+  moveTo: (
+    from: { type: string; slug: string },
+    to: { id: string; type: ItemType; slug: string; title: string; subtitle?: string },
+  ) => void;
+  /** The account was deleted: no favorite stays on the phone. */
+  clearAll: () => void;
 };
 
 function withOp(pending: FavoriteOp[], op: FavoriteOp): FavoriteOp[] {
@@ -43,6 +62,12 @@ function withOp(pending: FavoriteOp[], op: FavoriteOp): FavoriteOp[] {
 export const FAVORITES_STORAGE_KEY = "viafidei-favorites";
 const MAX = 500;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
+
+function cleanWithdrawn(v: unknown): Favorite["withdrawn"] {
+  if (!v || typeof v !== "object") return undefined;
+  const reason = (v as { reason?: unknown }).reason;
+  return { reason: typeof reason === "string" && reason ? reason.slice(0, 40) : null };
+}
 
 /** Pure and tested: only well-formed rows survive what was stored. */
 export function cleanFavorites(persisted: unknown): Favorite[] {
@@ -59,6 +84,11 @@ export function cleanFavorites(persisted: unknown): Favorite[] {
         SLUG.test((f as Favorite).slug) &&
         typeof (f as Favorite).title === "string",
     )
+    .map((f) => {
+      const { withdrawn, ...rest } = f;
+      const w = cleanWithdrawn(withdrawn);
+      return w ? { ...rest, withdrawn: w } : rest;
+    })
     .slice(0, MAX);
 }
 
@@ -119,6 +149,42 @@ export const useFavorites = create<FavoritesState>()(
       replaceAll: (items, synced, pending) =>
         set({ items: cleanFavorites({ items }), synced: synced.slice(0, 5000), pending }),
       forgetAccount: () => set({ pending: [], synced: [] }),
+      markWithdrawn: (type, slug, reason) => {
+        if (!get().items.some((x) => x.type === type && x.slug === slug)) return;
+        set({
+          items: get().items.map((x) =>
+            x.type === type && x.slug === slug
+              ? { ...x, withdrawn: { reason: reason ? reason.slice(0, 40) : null } }
+              : x,
+          ),
+        });
+      },
+      moveTo: (from, to) => {
+        const old = get().items.find((x) => x.type === from.type && x.slug === from.slug);
+        if (!old || !SLUG.test(to.slug)) return;
+        const rest = get().items.filter(
+          (x) => x !== old && !(x.type === to.type && x.slug === to.slug),
+        );
+        const moved: Favorite = {
+          id: to.id,
+          type: to.type,
+          slug: to.slug,
+          title: to.title || old.title,
+          subtitle: to.subtitle ?? old.subtitle,
+          savedAt: old.savedAt,
+        };
+        const at = get().items.indexOf(old);
+        rest.splice(Math.min(at, rest.length), 0, moved);
+        set({
+          items: rest,
+          // The account follows the move itself; a waiting change keyed by the old slug is
+          // still understood there ("an old slug saves the item it now means").
+          synced: get().synced.map((k) =>
+            k === favoriteKey(from.type, from.slug) ? favoriteKey(to.type, to.slug) : k,
+          ),
+        });
+      },
+      clearAll: () => set({ items: [], pending: [], synced: [] }),
     }),
     {
       name: FAVORITES_STORAGE_KEY,

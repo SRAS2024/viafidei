@@ -104,12 +104,10 @@ export const it: AppDict = {
   "calendar.previousMonth": "Mese precedente",
   "calendar.nextMonth": "Mese successivo",
   "parish.mine": "La mia parrocchia",
-  "parish.mineEmpty":
-    "Apri una parrocchia e scegli Imposta come mia parrocchia per tenerla qui, su questo telefono.",
+  "parish.mineEmpty": "Apri una parrocchia e scegli Imposta come mia parrocchia per tenerla qui.",
   "parish.pin": "Imposta come mia parrocchia",
   "parish.unpin": "Rimuovi come mia parrocchia",
-  "parish.pinHint":
-    "Mostra questa parrocchia per prima nella scheda Parrocchia, salvata su questo telefono.",
+  "parish.pinHint": "Mostra questa parrocchia per prima nella scheda Parrocchia.",
   "parish.pinned": "Questa è la tua parrocchia. Compare per prima nella scheda Parrocchia.",
   "parish.near": "Vicino a me",
   "parish.nearExplain":
@@ -146,7 +144,7 @@ export const it: AppDict = {
     "Voce e velocità servono alla preghiera ad alta voce, in arrivo con il prossimo aggiornamento.",
   "profile.favoritesHint": "Apre i tuoi preferiti.",
   "favorites.onThisPhone":
-    "Salvati su questo telefono. Con gli account ti seguiranno sugli altri dispositivi.",
+    "Salvati su questo telefono. Accedi, e i tuoi preferiti ti seguiranno sugli altri dispositivi e sul sito.",
   "favorites.empty":
     "Ancora niente. Scegli Preferito su una preghiera, un santo o una guida per tenerla qui.",
   "church.roman": "Romana (latina)",
@@ -182,19 +180,12 @@ export const it: AppDict = {
     "Hai effettuato l'accesso. I tuoi preferiti e le impostazioni ora ti seguono sugli altri dispositivi.",
   "account.signedOut": "Sei uscito. I tuoi preferiti restano su questo telefono.",
   "account.deleted":
-    "Il tuo account è stato eliminato. I preferiti salvati su questo telefono restano qui.",
+    "Il tuo account è stato eliminato. Anche i preferiti, la parrocchia e i promemoria sono stati tolti da questo telefono.",
   "account.syncNote":
     "Con un account, preferiti, impostazioni e La mia parrocchia ti seguono sugli altri telefoni e sul sito.",
   "account.forgot.websiteNote":
     "Il link nell'email apre il sito di Via Fidei, dove scegli una nuova password.",
-  "account.age.legend": "Mese e anno di nascita",
-  "account.age.month": "Mese",
-  "account.age.year": "Anno",
   "account.age.invalid": "Scegli il mese e l'anno in cui sei nato.",
-  "account.age.under13":
-    "Gli account Via Fidei sono per persone dai 13 anni in su. Puoi comunque usare Via Fidei senza un account.",
-  "account.age.guardian":
-    "Un mio genitore o il mio tutore ha esaminato l’Accordo Via Fidei e lo accetta insieme a me.",
   "account.checkBoxes": "Seleziona le caselle per continuare.",
   "account.agreementChanged":
     "L'Accordo Via Fidei è appena cambiato. Leggilo e accettalo di nuovo.",
@@ -302,16 +293,43 @@ export const it: AppDict = {
   "account.age.notChosen": "Non scelto",
   "account.age.pickHint": "Apre un elenco da cui scegliere.",
   "account.age.decade": "dal {from} al {to}",
-  "account.age.guardianNeeded":
-    "Seleziona la casella per confermare che un tuo genitore o il tuo tutore è d’accordo.",
-  "agreement.websiteOnly": "Si applica solo alle offerte fatte sul sito web",
   "sources.forLede":
     "Le fonti su cui si basa questa pagina, con le pagine consultate e la licenza di ciascuna.",
   "sources.none": "Non sono ancora indicate fonti per questa pagina.",
   "sources.openLicence": "Apri la licenza",
   "reminders.readings.unavailable":
     "Le letture del giorno non sono ancora disponibili per questa Chiesa.",
-  "account.age.hint": "Servono solo a confermare la tua età e non vengono salvati.",
-  "account.age.parentNeeded":
-    "Poiché hai meno di 18 anni, anche un genitore o un tutore deve essere d’accordo. Seleziona la casella qui sotto.",
+  "favorites.synced":
+    "Salvati nel tuo account: i tuoi preferiti ti seguono sugli altri dispositivi e sul sito.",
+  "favorites.withdrawn": "Non è più disponibile.",
+  "favorites.removeFromFavorites": "Rimuovi dai preferiti",
+  "favorites.removeShort": "Rimuovi",
+  "favorites.removeNamed": "Rimuovi {title} dai preferiti",
+  "favorites.removed": "{title} è stato rimosso dai preferiti.",
+  "a11y.collapsed": "compresso",
+  "a11y.openHint": "Si apre qui, in questa pagina.",
+  "a11y.closeHint": "Lo richiude.",
+  "account.checkThisBox": "Seleziona questa casella per continuare.",
+  "account.delete.onThisPhone":
+    "Su questo telefono, Via Fidei toglie anche i tuoi preferiti, la tua parrocchia, i tuoi promemoria e la lingua di preghiera, la voce e la velocità. L’aspetto, la lingua e i download restano.",
+  "account.error.networkHeld":
+    "Da questa rete sono arrivate troppe password errate, quindi l’accesso da questa rete è sospeso {duration}. Il tuo account non è bloccato. Per accedere subito, reimposta la password, oppure riprova da un’altra rete, come i dati mobili.",
+  "account.networkHeld.minutes.one": "per {count} minuto",
+  "account.networkHeld.minutes.few": "per {count} minuti",
+  "account.networkHeld.minutes.many": "per {count} minuti",
+  "account.networkHeld.minutes.other": "per {count} minuti",
+  "account.networkHeld.minutes.unknown": "per qualche minuto",
+  "parish.withdrawn.mine": "La tua parrocchia, {name}, non è più nell’elenco.",
+  "parish.withdrawn.page": "Questa parrocchia non è più nell’elenco.",
+  "parish.withdrawn.reason.closed": "Ha chiuso.",
+  "parish.withdrawn.reason.not_in_communion": "Non è in piena comunione con la Chiesa cattolica.",
+  "parish.withdrawn.reason.not_catholic": "Non è una chiesa cattolica.",
+  "parish.withdrawn.reason.duplicate": "Compariva due volte.",
+  "parish.withdrawn.choose": "Scegli un’altra parrocchia",
+  "parish.withdrawn.chooseHint": "Va a Trova una parrocchia.",
+  "parish.withdrawn.dismiss": "Ignora",
+  "parish.withdrawn.dismissHint":
+    "Nasconde questo avviso. La mia parrocchia resta vuota finché non ne scegli una.",
+  "parish.withdrawn.dismissed": "Avviso nascosto.",
+  "parish.moved": "{old} ora compare come {new}.",
 };

@@ -107,10 +107,10 @@ export const de: AppDict = {
   "calendar.nextMonth": "Nächster Monat",
   "parish.mine": "Meine Pfarrei",
   "parish.mineEmpty":
-    "Öffnen Sie eine Pfarrei und wählen Sie Als meine Pfarrei festlegen, um sie hier auf diesem Telefon zu behalten.",
+    "Öffnen Sie eine Pfarrei und wählen Sie Als meine Pfarrei festlegen, um sie hier zu behalten.",
   "parish.pin": "Als meine Pfarrei festlegen",
   "parish.unpin": "Nicht mehr meine Pfarrei",
-  "parish.pinHint": "Zeigt diese Pfarrei zuerst im Tab Pfarrei, auf diesem Telefon gespeichert.",
+  "parish.pinHint": "Zeigt diese Pfarrei zuerst im Tab Pfarrei.",
   "parish.pinned": "Das ist Ihre Pfarrei. Sie steht zuerst im Tab Pfarrei.",
   "parish.near": "In meiner Nähe",
   "parish.nearExplain":
@@ -147,7 +147,7 @@ export const de: AppDict = {
     "Stimme und Geschwindigkeit gelten für das Mitbeten, das mit dem nächsten Update kommt.",
   "profile.favoritesHint": "Öffnet Ihre Favoriten.",
   "favorites.onThisPhone":
-    "Auf diesem Telefon gespeichert. Mit den Konten folgen sie Ihnen auf Ihre anderen Geräte.",
+    "Auf diesem Telefon gespeichert. Melden Sie sich an, dann begleiten Ihre Favoriten Sie auf Ihre anderen Geräte und auf die Website.",
   "favorites.empty":
     "Noch nichts. Wählen Sie Favorit bei einem Gebet, Heiligen oder einer Anleitung, um es hier zu behalten.",
   "church.roman": "Römisch (lateinisch)",
@@ -184,19 +184,12 @@ export const de: AppDict = {
     "Sie sind angemeldet. Ihre Favoriten und Einstellungen begleiten Sie jetzt auf Ihre anderen Geräte.",
   "account.signedOut": "Sie sind abgemeldet. Ihre Favoriten bleiben auf diesem Telefon.",
   "account.deleted":
-    "Ihr Konto wurde gelöscht. Auf diesem Telefon gespeicherte Favoriten bleiben hier.",
+    "Ihr Konto wurde gelöscht. Ihre Favoriten, Ihre Pfarrei und Ihre Erinnerungen wurden auch von diesem Telefon entfernt.",
   "account.syncNote":
     "Mit einem Konto begleiten Sie Favoriten, Einstellungen und Meine Pfarrei auf anderen Telefonen und auf der Website.",
   "account.forgot.websiteNote":
     "Der Link in der E-Mail öffnet die Via-Fidei-Website, auf der Sie ein neues Passwort wählen.",
-  "account.age.legend": "Geburtsmonat und -jahr",
-  "account.age.month": "Monat",
-  "account.age.year": "Jahr",
   "account.age.invalid": "Bitte wählen Sie Monat und Jahr Ihrer Geburt.",
-  "account.age.under13":
-    "Via-Fidei-Konten sind für Personen ab 13 Jahren. Sie können Via Fidei auch ohne Konto nutzen.",
-  "account.age.guardian":
-    "Ein Elternteil oder mein Erziehungsberechtigter hat die Via-Fidei-Vereinbarung geprüft und stimmt ihr gemeinsam mit mir zu.",
   "account.checkBoxes": "Kreuzen Sie die Kästchen an, um fortzufahren.",
   "account.agreementChanged":
     "Die Via-Fidei-Vereinbarung wurde gerade geändert. Bitte lesen Sie sie und stimmen Sie erneut zu.",
@@ -306,15 +299,43 @@ export const de: AppDict = {
   "account.age.notChosen": "Nicht gewählt",
   "account.age.pickHint": "Öffnet eine Liste zur Auswahl.",
   "account.age.decade": "{from} bis {to}",
-  "account.age.guardianNeeded":
-    "Setzen Sie das Häkchen, um zu bestätigen, dass ein Elternteil oder Ihr Erziehungsberechtigter zustimmt.",
-  "agreement.websiteOnly": "Gilt nur für Spenden über die Website",
   "sources.forLede":
     "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
   "sources.none": "Für diese Seite sind noch keine Quellen angegeben.",
   "sources.openLicence": "Lizenz öffnen",
   "reminders.readings.unavailable": "Die Tageslesungen sind für diese Kirche noch nicht verfügbar.",
-  "account.age.hint": "Wird nur zur Bestätigung Ihres Alters verwendet und nicht gespeichert.",
-  "account.age.parentNeeded":
-    "Da Sie jünger als 18 Jahre sind, muss auch ein Elternteil oder Erziehungsberechtigter zustimmen. Setzen Sie unten das Häkchen.",
+  "favorites.synced":
+    "Mit Ihrem Konto gespeichert: Ihre Favoriten begleiten Sie auf Ihre anderen Geräte und auf die Website.",
+  "favorites.withdrawn": "Nicht mehr verfügbar.",
+  "favorites.removeFromFavorites": "Aus Favoriten entfernen",
+  "favorites.removeShort": "Entfernen",
+  "favorites.removeNamed": "{title} aus Favoriten entfernen",
+  "favorites.removed": "{title} wurde aus Ihren Favoriten entfernt.",
+  "a11y.collapsed": "eingeklappt",
+  "a11y.openHint": "Öffnet sich hier, auf dieser Seite.",
+  "a11y.closeHint": "Klappt es wieder zu.",
+  "account.checkThisBox": "Kreuzen Sie dieses Kästchen an, um fortzufahren.",
+  "account.delete.onThisPhone":
+    "Auf diesem Telefon entfernt Via Fidei auch Ihre Favoriten, Ihre Pfarrei, Ihre Erinnerungen sowie Gebetssprache, Stimme und Geschwindigkeit. Darstellung, Sprache und Downloads bleiben erhalten.",
+  "account.error.networkHeld":
+    "Aus diesem Netzwerk kamen zu viele falsche Passwörter, daher ist die Anmeldung aus diesem Netzwerk {duration} angehalten. Ihr Konto ist nicht gesperrt. Um sich jetzt anzumelden, setzen Sie Ihr Passwort zurück, oder versuchen Sie es über ein anderes Netzwerk erneut, etwa über mobile Daten.",
+  "account.networkHeld.minutes.one": "für {count} Minute",
+  "account.networkHeld.minutes.few": "für {count} Minuten",
+  "account.networkHeld.minutes.many": "für {count} Minuten",
+  "account.networkHeld.minutes.other": "für {count} Minuten",
+  "account.networkHeld.minutes.unknown": "für einige Minuten",
+  "parish.withdrawn.mine": "Ihre Pfarrei, {name}, ist nicht mehr im Verzeichnis.",
+  "parish.withdrawn.page": "Diese Pfarrei ist nicht mehr im Verzeichnis.",
+  "parish.withdrawn.reason.closed": "Sie wurde geschlossen.",
+  "parish.withdrawn.reason.not_in_communion":
+    "Sie steht nicht in voller Gemeinschaft mit der katholischen Kirche.",
+  "parish.withdrawn.reason.not_catholic": "Es ist keine katholische Kirche.",
+  "parish.withdrawn.reason.duplicate": "Sie war doppelt eingetragen.",
+  "parish.withdrawn.choose": "Andere Pfarrei wählen",
+  "parish.withdrawn.chooseHint": "Springt zu Pfarrei finden.",
+  "parish.withdrawn.dismiss": "Ausblenden",
+  "parish.withdrawn.dismissHint":
+    "Blendet diesen Hinweis aus. Meine Pfarrei bleibt leer, bis Sie eine wählen.",
+  "parish.withdrawn.dismissed": "Hinweis ausgeblendet.",
+  "parish.moved": "{old} steht jetzt als {new} im Verzeichnis.",
 };

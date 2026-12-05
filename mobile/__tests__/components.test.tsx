@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, Text as RNText } from "react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet, Text as RNText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   Accordion,
   Button,
   Card,
+  checkboxA11y,
+  disclosureA11y,
   ChipGroup,
   ListRow,
   LiturgicalColorBar,
@@ -19,7 +21,15 @@ import {
   normalizeLiturgicalColor,
   serifFamilyFor,
 } from "@/components";
+import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
+import { useSettings } from "@/store/settings";
 import { fonts } from "@/theme/tokens";
+
+const tIn = (locale: Locale): Translate =>
+  Object.assign(
+    (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
+    { locale, speechLanguage: locale },
+  );
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
@@ -136,6 +146,105 @@ describe("disclosure", () => {
     await fireEvent.press(header);
     expect(header).toBeExpanded();
     expect(screen.getByText("The Agony in the Garden")).toBeTruthy();
+  });
+
+  it("VoiceOver hears 'collapsed' while it is closed, and what a double tap does", async () => {
+    await render(
+      <Accordion title="Day 1">
+        <RNText>Inside</RNText>
+      </Accordion>,
+    );
+    const row = screen.getByRole("button", { name: "Day 1" });
+    // React Native's iOS side says "expanded" for an open one and nothing for a closed one.
+    expect(row.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(row.props.accessibilityValue).toMatchObject({ text: "collapsed" });
+    expect(row.props.accessibilityHint).toBe("Opens here, on this page.");
+    await act(async () => fireEvent.press(row));
+    expect(row.props.accessibilityState).toMatchObject({ expanded: true });
+    expect(row.props.accessibilityValue?.text).toBeUndefined();
+    expect(row.props.accessibilityHint).toBe("Closes it again.");
+  });
+
+  it("a fold-out that is a heading still says it is closed and that it opens", async () => {
+    await render(
+      <Accordion title="Part 3. Giving" role="header" titleVariant="section">
+        <RNText>Inside</RNText>
+      </Accordion>,
+    );
+    const heading = screen.getByRole("header", { name: "Part 3. Giving" });
+    expect(heading.props.accessibilityValue).toMatchObject({ text: "collapsed" });
+    expect(heading.props.accessibilityHint).toBe("Opens here, on this page.");
+  });
+
+  it("in the reader's language on iOS; TalkBack takes the state alone (it says collapsed itself)", () => {
+    expect(disclosureA11y(false, tIn("es"), "ios")).toEqual({
+      accessibilityState: { expanded: false },
+      accessibilityHint: "Se abre aquí, en esta página.",
+      accessibilityValue: { text: "contraído" },
+    });
+    expect(disclosureA11y(true, tIn("es"), "ios")).toEqual({
+      accessibilityState: { expanded: true },
+      accessibilityHint: "Lo vuelve a cerrar.",
+    });
+    expect(disclosureA11y(false, tIn("en"), "android")).toEqual({
+      accessibilityState: { expanded: false },
+      accessibilityHint: "Opens here, on this page.",
+    });
+    // Every language has its own words for all three.
+    for (const l of ["fr", "it", "de", "pt", "pl", "la", "tl", "vi", "ko", "zh"] as Locale[]) {
+      const closed = disclosureA11y(false, tIn(l), "ios");
+      expect(closed.accessibilityValue?.text).not.toBe("collapsed");
+      expect(closed.accessibilityHint).not.toBe("Opens here, on this page.");
+      expect(disclosureA11y(true, tIn(l), "ios").accessibilityHint).not.toBe("Closes it again.");
+    }
+  });
+
+  it("follows the app's language setting", async () => {
+    await act(async () => useSettings.setState({ locale: "fr" }));
+    await render(
+      <Accordion title="Jour 1">
+        <RNText>Inside</RNText>
+      </Accordion>,
+    );
+    expect(screen.getByRole("button", { name: "Jour 1" }).props.accessibilityValue).toMatchObject({
+      text: "réduit",
+    });
+    await act(async () => useSettings.setState({ locale: null }));
+  });
+});
+
+describe("a checkbox with an error", () => {
+  it("VoiceOver hears the error after the state; TalkBack with the label", () => {
+    expect(checkboxA11y("I agree.", "Check this box to continue.", "ios")).toEqual({
+      accessibilityLabel: "I agree.",
+      accessibilityValue: { text: "Check this box to continue." },
+    });
+    expect(checkboxA11y("I agree.", null, "ios")).toEqual({
+      accessibilityLabel: "I agree.",
+      accessibilityValue: undefined,
+    });
+    expect(checkboxA11y("I agree.", "Check this box to continue.", "android")).toEqual({
+      accessibilityLabel: "I agree.. Check this box to continue.",
+    });
+    expect(checkboxA11y("I agree.", null, "android")).toEqual({ accessibilityLabel: "I agree." });
+  });
+});
+
+describe("a sheet and the keyboard", () => {
+  it("puts the keyboard away as it opens, so iOS cannot hand it back over the form", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+    const ui = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet visible={visible} title="Month of birth" onClose={() => undefined}>
+          <RNText>May</RNText>
+        </Sheet>
+      </SafeAreaProvider>
+    );
+    const r = await render(ui(false));
+    expect(dismiss).not.toHaveBeenCalled();
+    await r.rerender(ui(true));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 });
 

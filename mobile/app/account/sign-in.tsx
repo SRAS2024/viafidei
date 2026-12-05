@@ -4,12 +4,19 @@ import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { signIn } from "@/account";
-import { accountErrorKey } from "@/api";
+import { accountErrorText } from "@/account/messages";
+import { ApiError } from "@/api/errors";
 import { Button, Notice, Screen, TextField } from "@/components";
-import { useT, type MessageKey } from "@/i18n";
+import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
-/** Sign in with email and password (docs/api-v1.md §7.2 POST /auth/login). */
+/**
+ * Sign in with email and password (docs/api-v1.md §7.2 POST /auth/login). Held sign-ins say
+ * why, kindly: an account held after many wrong passwords, or a network held after many
+ * wrong passwords from it (how many minutes, that the account is not locked, and that a
+ * password reset or another network such as mobile data lets the member in now). Either
+ * way "Forgot password" becomes the next thing to press.
+ */
 export default function SignInScreen() {
   const t = useT();
   const router = useRouter();
@@ -18,7 +25,8 @@ export default function SignInScreen() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [locked, setLocked] = useState(false);
+  // Held (the account or the network): "Forgot password" is drawn as the way forward.
+  const [held, setHeld] = useState(false);
 
   const submit = async () => {
     if (busy) return;
@@ -40,9 +48,10 @@ export default function SignInScreen() {
         router.back();
       }
     } catch (e) {
-      const key = accountErrorKey(e) as MessageKey;
-      setLocked(key === "site:auth.error.accountLocked");
-      const msg = t(key);
+      setHeld(
+        e instanceof ApiError && (e.reason === "account_locked" || e.reason === "network_held"),
+      );
+      const msg = accountErrorText(t, e);
       setError(msg);
       announce(msg);
     } finally {
@@ -97,7 +106,7 @@ export default function SignInScreen() {
           testID="sign-in-submit"
         />
         <Button
-          variant={locked ? "secondary" : "quiet"}
+          variant={held ? "secondary" : "quiet"}
           label={t("site:auth.forgot")}
           onPress={() => router.push("/account/forgot-password")}
           testID="sign-in-forgot"

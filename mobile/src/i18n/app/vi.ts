@@ -106,11 +106,10 @@ export const vi: AppDict = {
   "calendar.previousMonth": "Tháng trước",
   "calendar.nextMonth": "Tháng sau",
   "parish.mine": "Giáo xứ của tôi",
-  "parish.mineEmpty":
-    "Mở một giáo xứ và chọn Đặt làm giáo xứ của tôi để giữ ở đây, trên điện thoại này.",
+  "parish.mineEmpty": "Mở một giáo xứ và chọn Đặt làm giáo xứ của tôi để giữ ở đây.",
   "parish.pin": "Đặt làm giáo xứ của tôi",
   "parish.unpin": "Bỏ đặt làm giáo xứ của tôi",
-  "parish.pinHint": "Hiển thị giáo xứ này đầu tiên trong thẻ Giáo xứ, lưu trên điện thoại này.",
+  "parish.pinHint": "Hiển thị giáo xứ này đầu tiên trong thẻ Giáo xứ.",
   "parish.pinned": "Đây là giáo xứ của bạn. Giáo xứ được hiển thị đầu tiên trong thẻ Giáo xứ.",
   "parish.near": "Gần tôi",
   "parish.nearExplain":
@@ -147,7 +146,7 @@ export const vi: AppDict = {
     "Giọng và tốc độ dùng cho cầu nguyện thành tiếng, sẽ có trong bản cập nhật tới.",
   "profile.favoritesHint": "Mở mục yêu thích của bạn.",
   "favorites.onThisPhone":
-    "Được lưu trên điện thoại này. Khi có tài khoản, chúng sẽ theo bạn sang các thiết bị khác.",
+    "Được lưu trên điện thoại này. Hãy đăng nhập để mục yêu thích theo bạn sang các thiết bị khác và trang web.",
   "favorites.empty":
     "Chưa có gì. Chọn Yêu thích ở bất kỳ lời kinh, vị thánh hay hướng dẫn nào để giữ ở đây.",
   "church.roman": "Rôma (Latinh)",
@@ -183,19 +182,12 @@ export const vi: AppDict = {
     "Bạn đã đăng nhập. Mục yêu thích và cài đặt giờ sẽ theo bạn sang các thiết bị khác.",
   "account.signedOut": "Bạn đã đăng xuất. Mục yêu thích vẫn ở trên điện thoại này.",
   "account.deleted":
-    "Tài khoản của bạn đã bị xóa. Mục yêu thích lưu trên điện thoại này vẫn ở đây.",
+    "Tài khoản của bạn đã bị xóa. Mục yêu thích, giáo xứ và lời nhắc của bạn cũng đã được xóa khỏi điện thoại này.",
   "account.syncNote":
     "Khi có tài khoản, mục yêu thích, cài đặt và Giáo xứ của tôi sẽ theo bạn trên các điện thoại khác và trên trang web.",
   "account.forgot.websiteNote":
     "Liên kết trong email sẽ mở trang web Via Fidei, nơi bạn chọn mật khẩu mới.",
-  "account.age.legend": "Tháng và năm sinh",
-  "account.age.month": "Tháng",
-  "account.age.year": "Năm",
   "account.age.invalid": "Vui lòng chọn tháng và năm sinh của bạn.",
-  "account.age.under13":
-    "Tài khoản Via Fidei dành cho người từ 13 tuổi trở lên. Bạn vẫn có thể dùng Via Fidei mà không cần tài khoản.",
-  "account.age.guardian":
-    "Cha mẹ hoặc người giám hộ của tôi đã xem xét Thỏa thuận Via Fidei và cùng tôi đồng ý với thỏa thuận này.",
   "account.checkBoxes": "Hãy đánh dấu các ô để tiếp tục.",
   "account.agreementChanged": "Thỏa thuận Via Fidei vừa thay đổi. Vui lòng đọc và chấp nhận lại.",
   "account.agreementNotNow": "Để sau (đăng xuất khỏi tài khoản)",
@@ -300,15 +292,43 @@ export const vi: AppDict = {
   "account.age.notChosen": "Chưa chọn",
   "account.age.pickHint": "Mở danh sách để chọn.",
   "account.age.decade": "từ {from} đến {to}",
-  "account.age.guardianNeeded":
-    "Hãy đánh dấu ô để xác nhận rằng cha mẹ hoặc người giám hộ của bạn đồng ý.",
-  "agreement.websiteOnly": "Chỉ áp dụng cho các khoản dâng tặng thực hiện trên trang web",
   "sources.forLede":
     "Các nguồn mà trang này dựa vào, cùng các trang đã đọc và giấy phép của từng nguồn.",
   "sources.none": "Trang này chưa có nguồn nào được liệt kê.",
   "sources.openLicence": "Mở giấy phép",
   "reminders.readings.unavailable": "Bài đọc hằng ngày chưa có cho Giáo hội này.",
-  "account.age.hint": "Chỉ dùng để xác nhận tuổi của bạn và không được lưu lại.",
-  "account.age.parentNeeded":
-    "Vì bạn chưa đủ 18 tuổi, cha mẹ hoặc người giám hộ cũng phải đồng ý. Hãy đánh dấu ô bên dưới.",
+  "favorites.synced":
+    "Được lưu trong tài khoản của bạn: mục yêu thích theo bạn sang các thiết bị khác và trang web.",
+  "favorites.withdrawn": "Không còn trong danh sách.",
+  "favorites.removeFromFavorites": "Xóa khỏi mục yêu thích",
+  "favorites.removeShort": "Xóa",
+  "favorites.removeNamed": "Xóa {title} khỏi mục yêu thích",
+  "favorites.removed": "Đã xóa {title} khỏi mục yêu thích.",
+  "a11y.collapsed": "đã thu gọn",
+  "a11y.openHint": "Mở ra ngay tại trang này.",
+  "a11y.closeHint": "Thu gọn lại.",
+  "account.checkThisBox": "Hãy đánh dấu ô này để tiếp tục.",
+  "account.delete.onThisPhone":
+    "Trên điện thoại này, Via Fidei cũng xóa mục yêu thích, giáo xứ, lời nhắc, cùng ngôn ngữ kinh nguyện, giọng đọc và tốc độ của bạn. Giao diện, ngôn ngữ và các mục đã tải về vẫn được giữ.",
+  "account.error.networkHeld":
+    "Có quá nhiều mật khẩu sai được nhập từ mạng này, nên việc đăng nhập từ mạng này tạm dừng {duration}. Tài khoản của bạn không bị khóa. Để đăng nhập ngay, hãy đặt lại mật khẩu, hoặc thử lại bằng một mạng khác, chẳng hạn như dữ liệu di động.",
+  "account.networkHeld.minutes.one": "trong {count} phút",
+  "account.networkHeld.minutes.few": "trong {count} phút",
+  "account.networkHeld.minutes.many": "trong {count} phút",
+  "account.networkHeld.minutes.other": "trong {count} phút",
+  "account.networkHeld.minutes.unknown": "trong vài phút",
+  "parish.withdrawn.mine": "Giáo xứ của bạn, {name}, không còn trong danh sách.",
+  "parish.withdrawn.page": "Giáo xứ này không còn trong danh sách.",
+  "parish.withdrawn.reason.closed": "Giáo xứ đã đóng cửa.",
+  "parish.withdrawn.reason.not_in_communion":
+    "Giáo xứ này không hiệp thông trọn vẹn với Giáo hội Công giáo.",
+  "parish.withdrawn.reason.not_catholic": "Đây không phải là nhà thờ Công giáo.",
+  "parish.withdrawn.reason.duplicate": "Giáo xứ này bị liệt kê hai lần.",
+  "parish.withdrawn.choose": "Chọn giáo xứ khác",
+  "parish.withdrawn.chooseHint": "Chuyển đến Tìm giáo xứ.",
+  "parish.withdrawn.dismiss": "Bỏ qua",
+  "parish.withdrawn.dismissHint":
+    "Ẩn thông báo này. Giáo xứ của tôi sẽ để trống cho đến khi bạn chọn một giáo xứ.",
+  "parish.withdrawn.dismissed": "Đã ẩn thông báo.",
+  "parish.moved": "{old} nay được liệt kê là {new}.",
 };

@@ -5,11 +5,12 @@ import { View } from "react-native";
 
 import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { consentFor, signUp } from "@/account";
-import { accountErrorKey, getAccountApi } from "@/api";
+import { AGE_ADULT, AGE_MIN, accountErrorText } from "@/account/messages";
+import { getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { BirthMonthYear, Button, Checkbox, Notice, Screen, TextField } from "@/components";
-import { useT, type MessageKey } from "@/i18n";
+import { useT } from "@/i18n";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
 
@@ -99,7 +100,10 @@ export default function SignUpScreen() {
   }, []);
 
   const age = ageFrom(birth.month, birth.year);
-  const minor = (age !== null && age >= 13 && age < 18) || guardianAsked;
+  const minor = (age !== null && age >= AGE_MIN && age < AGE_ADULT) || guardianAsked;
+  // The guardian's box on the form was missing when the member pressed Create account (or
+  // the server asked for it): it shows why, right under the box, until it is ticked.
+  const [guardianMissing, setGuardianMissing] = useState(false);
 
   const fail = (msg: string) => {
     setError(msg);
@@ -119,9 +123,10 @@ export default function SignUpScreen() {
       focusScreenReaderOn(birth.month ? yearRef : monthRef, 600);
       return false;
     }
-    if (age < 13) return (refuse(), false);
+    if (age < AGE_MIN) return (refuse(), false);
     if (minor && !doc && !checks.guardian) {
-      fail(t("account.age.guardianNeeded"));
+      setGuardianMissing(true);
+      fail(t("site:auth.age.parentMissing"));
       focusScreenReaderOn(guardianRef, 600);
       return false;
     }
@@ -210,8 +215,9 @@ export default function SignUpScreen() {
       if (reason === "parent_consent_required") {
         askToken();
         setGuardianAsked(true);
+        setGuardianMissing(true);
         setChecks((c) => ({ ...c, guardian: false }));
-        fail(t("account.age.guardianNeeded"));
+        fail(t("site:auth.age.parentMissing"));
         if (agreementDoc) setNudge((n) => n + 1);
         else focusScreenReaderOn(guardianRef, 600);
         return;
@@ -231,7 +237,7 @@ export default function SignUpScreen() {
         setStep("details");
       }
       askToken();
-      fail(t(accountErrorKey(e) as MessageKey));
+      fail(accountErrorText(t, e));
     } finally {
       setBusy(false);
     }
@@ -241,7 +247,11 @@ export default function SignUpScreen() {
     return (
       <Screen header="stack" title={t("site:auth.register")} testID="screen-sign-up">
         <View style={{ paddingHorizontal: space.gutter }}>
-          <Notice text={t("account.age.under13")} live testID="sign-up-under13" />
+          <Notice
+            text={t("site:auth.age.tooYoung", { min: AGE_MIN })}
+            live
+            testID="sign-up-under13"
+          />
         </View>
       </Screen>
     );
@@ -330,12 +340,19 @@ export default function SignUpScreen() {
           {minor && !doc ? (
             <>
               {/* Said as it appears, as the website's status line does. */}
-              <Notice text={t("account.age.parentNeeded")} live testID="guardian-note" />
+              <Notice
+                text={t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
+                live
+                testID="guardian-note"
+              />
               <Checkbox
                 ref={guardianRef}
                 testID="check-guardian"
-                label={t("account.age.guardian")}
+                label={t("site:auth.age.parentConsent")}
                 checked={checks.guardian}
+                error={
+                  guardianMissing && !checks.guardian ? t("site:auth.age.parentMissing") : null
+                }
                 onChange={(v) => setChecks({ ...checks, guardian: v })}
               />
             </>

@@ -158,6 +158,14 @@ export type AgreementConsent = {
   consents: { agreement: true; faith: true };
 };
 
+/** §7.3: the member's parish was withdrawn and nothing took its place (null otherwise). */
+export type ServerParishWithdrawn = {
+  id: string;
+  name: string;
+  nameOriginal?: string | null;
+  reason?: string | null;
+};
+
 export type ServerSettings = {
   language?: string;
   prayerLanguage?: string | null;
@@ -165,12 +173,26 @@ export type ServerSettings = {
   audioVoice?: "female" | "male";
   audioRate?: 1 | 1.25 | 1.5;
   myParish?: ParishSummary | null;
+  /** Absent on a server from before it (then nothing is known either way). */
+  myParishWithdrawn?: ServerParishWithdrawn | null;
+};
+
+/**
+ * The account's settings as a PATCH: `myParish` only when the member changed it here (an
+ * echo would clear or re-set the account's choice), `myParishWithdrawn: null` only to
+ * dismiss the "no longer listed" notice.
+ */
+export type SettingsPatch = Omit<ServerSettings, "myParish" | "myParishWithdrawn"> & {
+  myParish?: { id: string } | null;
+  myParishWithdrawn?: null;
 };
 
 export type ServerFavorite = {
   favoriteId: string;
   savedAt: string;
   item: { id: string; type: string; slug: string; title: string; subtitle?: string };
+  /** §7.2: withdrawn with nothing in its place; `reason` as a parish's 410 (§4.4), else null. */
+  withdrawn?: { reason?: string | null } | null;
 };
 
 export const APP_VERSION_LABEL = (): string => {
@@ -289,8 +311,25 @@ export class AccountApi {
     return { user: res.user };
   }
 
-  forgotPassword(email: string): Promise<unknown> {
-    return this.client.send("POST", "/auth/forgot-password", { email });
+  /**
+   * Asks for the reset email. The install's id goes with it (docs/api-v1.md §7.2, the security
+   * contract): an install that has signed in to the account before is never held by the
+   * account's cap on reset emails. A server from before that refuses the unknown field
+   * (400): then the address alone is sent, as before.
+   */
+  async forgotPassword(email: string): Promise<unknown> {
+    const installId = await this.session.installId(this.randomBytes);
+    try {
+      return await this.client.send("POST", "/auth/forgot-password", {
+        email,
+        device: { platform: platform(), installId },
+      });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 400) {
+        return this.client.send("POST", "/auth/forgot-password", { email });
+      }
+      throw e;
+    }
   }
 
   me(): Promise<{ user: User; agreement?: AgreementStanding } | null> {
@@ -327,9 +366,7 @@ export class AccountApi {
     return this.client.send("GET", "/me/settings", undefined, { auth: true });
   }
 
-  patchSettings(
-    patch: Omit<ServerSettings, "myParish"> & { myParish?: { id: string } | null },
-  ): Promise<ServerSettings | null> {
+  patchSettings(patch: SettingsPatch): Promise<ServerSettings | null> {
     return this.client.send("PATCH", "/me/settings", patch, { auth: true });
   }
 
@@ -390,12 +427,14 @@ export function accountErrorKey(e: unknown): string {
       return "site:auth.error.dailyLimit";
     case "wrong_password":
       return "site:account.delete.wrongPassword";
+    // The age question's refusals, in the website's words ({min} and {adult}: see
+    // src/account/messages.ts accountErrorText, which fills them in).
     case "birth_date_required":
       return "account.age.invalid";
     case "age_too_young":
-      return "account.age.under13";
+      return "site:auth.age.tooYoung";
     case "parent_consent_required":
-      return "account.age.guardianNeeded";
+      return "site:auth.age.parentMissing";
     default:
       break;
   }

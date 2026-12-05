@@ -1,12 +1,16 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { Share } from "react-native";
+import { AccessibilityInfo, Share } from "react-native";
+
+import { ApiError } from "@/api/errors";
 
 import { initialVariant, splitMentions, spokenLine } from "@/components";
 import { routeForIncoming, openExternal } from "@/routes/links";
+import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { useSettings } from "@/store/settings";
+import { resetParishChecks } from "@/screens/myParish";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
@@ -502,6 +506,19 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
   "/items/sacrament/baptism": () => SACRAMENT,
   "/items/saint/saint-catherine-laboure": () => SAINT,
   "/items/parish/blessed-trinity-catholic-church-jacksonville": () => PARISH,
+  // Withdrawn on official evidence, nothing in its place (§4.4).
+  "/items/parish/saint-gone-chapel": () => {
+    throw new ApiError("withdrawn", 410, { reason: "closed" });
+  },
+  // An old address the server answers with 308 to the parish that took its place (the
+  // phone's fetch follows it; what comes back is the parish kept).
+  "/items/parish/old-saint-anne": () => ({
+    ...PARISH,
+    id: "pa2",
+    slug: "saint-anne-and-saint-joachim",
+    title: "Saint Anne and Saint Joachim",
+    url: "https://etviafidei.com/parishes/saint-anne-and-saint-joachim",
+  }),
   "/parishes": () => ({ items: [PARISH_ROW], page: page(1, 1) }),
   "/search": () => ({
     q: "rosary",
@@ -578,7 +595,10 @@ beforeEach(async () => {
     });
     useFavorites.setState({ items: [] });
     useLists.setState({ lists: {} });
+    useSettings.setState({ parishNotice: null });
+    useAccount.setState({ user: null, syncedUserId: null });
   });
+  resetParishChecks();
 });
 
 describe("Today", () => {
@@ -693,6 +713,9 @@ describe("Prayers hub and lists", () => {
     await renderRouter(APP, { initialUrl: "/explore/history" });
     const row = await screen.findByRole("button", { name: "c. 33: Pentecost" });
     expect(row).toBeCollapsed();
+    // VoiceOver: "c. 33: Pentecost, collapsed, button. Opens here, on this page."
+    expect(row.props.accessibilityValue).toMatchObject({ text: "collapsed" });
+    expect(row.props.accessibilityHint).toBe("Opens here, on this page.");
     await fireEvent.press(row);
     expect(screen.getByRole("button", { name: "c. 33: Pentecost" })).toBeExpanded();
     expect(screen.getByRole("link", { name: "Saint Peter the Apostle" })).toBeTruthy();
@@ -951,6 +974,122 @@ describe("Calendar", () => {
   });
 });
 
+describe("parishes that were withdrawn or moved", () => {
+  const GONE = {
+    id: "pg1",
+    slug: "saint-gone-chapel",
+    title: "Saint Gone Chapel",
+    designationLabel: "Chapel",
+    place: "Brooklyn, New York",
+    country: "United States",
+    url: "https://etviafidei.com/parishes/saint-gone-chapel",
+  };
+
+  it("a withdrawn parish's page says why; my parish becomes the notice; a favorite can be removed", async () => {
+    await act(async () => {
+      useSettings.getState().setMyParish(GONE);
+      useFavorites
+        .getState()
+        .toggle({ id: "pg1", type: "parish", slug: GONE.slug, title: GONE.title });
+    });
+    await renderRouter(APP, { initialUrl: "/parishes/saint-gone-chapel" });
+    expect(await screen.findByText("This parish is no longer listed. It has closed.")).toBeTruthy();
+    // Named by what the phone kept, never "Page not found".
+    expect(screen.getByTestId("screen-title").props.accessibilityLabel).toBe("Saint Gone Chapel");
+    expect(useSettings.getState().myParish).toBeNull();
+    expect(useSettings.getState().parishNotice).toEqual({
+      id: "pg1",
+      name: "Saint Gone Chapel",
+      nameOriginal: null,
+      reason: "closed",
+      source: "phone",
+    });
+    expect(useFavorites.getState().items[0]?.withdrawn).toEqual({ reason: "closed" });
+    expect(screen.getByRole("button", { name: "Choose another parish" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove from favorites" }));
+    expect(useFavorites.getState().items).toEqual([]);
+    await fireEvent.press(screen.getByRole("button", { name: "Choose another parish" }));
+    expect(
+      await screen.findByText(
+        "Your parish, Saint Gone Chapel, is no longer listed. It has closed.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("an old address opens the parish that took its place; My parish and the favorite follow", async () => {
+    await act(async () => {
+      useSettings
+        .getState()
+        .setMyParish({ ...GONE, id: "pa-old", slug: "old-saint-anne", title: "Saint Anne" });
+      useFavorites
+        .getState()
+        .toggle({ id: "pa-old", type: "parish", slug: "old-saint-anne", title: "Saint Anne" });
+    });
+    await renderRouter(APP, { initialUrl: "/parishes/old-saint-anne" });
+    expect(
+      await screen.findByText("Saint Anne is now listed as Saint Anne and Saint Joachim."),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(useSettings.getState().myParish?.slug).toBe("saint-anne-and-saint-joachim"),
+    );
+    expect(useSettings.getState().myParish?.id).toBe("pa2");
+    expect(useFavorites.getState().items.map((f) => [f.id, f.slug, f.title])).toEqual([
+      ["pa2", "saint-anne-and-saint-joachim", "Saint Anne and Saint Joachim"],
+    ]);
+    // Make this my parish already says it is.
+    expect(screen.getByRole("button", { name: "Remove as my parish" })).toBeTruthy();
+  });
+
+  it("the Parish tab says the account's notice with its reason; Choose goes to the search; Dismiss hides it", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    await act(async () =>
+      useSettings.getState().setParishNotice({
+        id: "pg1",
+        name: "Saint Gone Chapel",
+        nameOriginal: null,
+        reason: "not_in_communion",
+        source: "account",
+      }),
+    );
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(
+      await screen.findByText(
+        "Your parish, Saint Gone Chapel, is no longer listed. It is not in full communion with the Catholic Church.",
+      ),
+    ).toBeTruthy();
+    const choose = screen.getByRole("button", { name: "Choose another parish" });
+    expect(choose.props.accessibilityHint).toBe("Goes to Find a parish.");
+    focus.mockClear();
+    await fireEvent.press(choose);
+    // The cursor goes to the search field (and the keyboard opens there for typing).
+    const focusedSearch = () =>
+      focus.mock.calls.some(
+        ([node, event]) =>
+          event === "focus" &&
+          (node as unknown as { props?: { testID?: string } })?.props?.testID === "parish-search",
+      );
+    await waitFor(() => expect(focusedSearch()).toBe(true));
+    await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
+    expect(useSettings.getState().parishNotice).toBeNull();
+    expect(screen.queryByTestId("parish-withdrawn")).toBeNull();
+    expect(
+      screen.getByText("Open a parish and choose Make this my parish to keep it here."),
+    ).toBeTruthy();
+    focus.mockRestore();
+  });
+
+  it("the Parish tab checks the kept parish quietly: a withdrawn one becomes the notice", async () => {
+    await act(async () => useSettings.getState().setMyParish(GONE));
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(
+      await screen.findByText(
+        "Your parish, Saint Gone Chapel, is no longer listed. It has closed.",
+      ),
+    ).toBeTruthy();
+    expect(useSettings.getState().myParish).toBeNull();
+  });
+});
+
 describe("Parish tab", () => {
   it("explains location before asking, and a refusal is graceful", async () => {
     await renderRouter(APP, { initialUrl: "/parish" });
@@ -1045,6 +1184,59 @@ describe("Profile", () => {
     const rows = await screen.findAllByRole("link");
     const names = rows.map((r) => r.props.accessibilityLabel);
     expect(names.indexOf("Saint Agnes")).toBeLessThan(names.indexOf("Hail Mary"));
+  });
+
+  it("favorites say where they are kept: this phone, or the account on every device and the website", async () => {
+    await renderRouter(APP, { initialUrl: "/favorites" });
+    expect(await screen.findByTestId("favorites-where")).toHaveTextContent(
+      "Kept on this phone. Sign in, and your favorites follow you to your other devices and to the website.",
+    );
+    expect(screen.queryByText(/When accounts arrive/)).toBeNull();
+    await act(async () =>
+      useAccount.setState({
+        user: { id: "u1", email: "e@x.org", firstName: "Emma", lastName: "D", emailVerified: true },
+      }),
+    );
+    expect(screen.getByTestId("favorites-where")).toHaveTextContent(
+      "Kept with your account: your favorites follow you to your other devices and to the website.",
+    );
+  });
+
+  it("a withdrawn favorite stays, says why, and can be removed", async () => {
+    await act(async () =>
+      useFavorites.setState({
+        items: [
+          {
+            id: "pg1",
+            type: "parish",
+            slug: "saint-gone-chapel",
+            title: "Saint Gone Chapel",
+            savedAt: "2026-12-01T00:00:00Z",
+            withdrawn: { reason: "not_in_communion" },
+          },
+          {
+            id: "p1",
+            type: "prayer",
+            slug: "hail-mary",
+            title: "Hail Mary",
+            savedAt: "2026-11-01T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    await renderRouter(APP, { initialUrl: "/favorites" });
+    expect(
+      await screen.findByLabelText(
+        "Saint Gone Chapel. No longer listed. It is not in full communion with the Catholic Church.",
+      ),
+    ).toBeTruthy();
+    // Not a link to a page that is gone.
+    expect(screen.queryByRole("link", { name: /Saint Gone Chapel/ })).toBeNull();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Remove Saint Gone Chapel from favorites" }),
+    );
+    expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
+    expect(screen.queryByLabelText(/Saint Gone Chapel/)).toBeNull();
   });
 });
 

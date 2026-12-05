@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { useEffect, type ReactNode } from "react";
+import { Keyboard, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "@/a11y";
@@ -13,6 +13,9 @@ import { Text } from "./Text";
  * A bottom sheet for short choices. Modal for the screen reader (nothing behind it is
  * reachable), closes with the two-finger scrub / Back, and slides only without Reduce Motion.
  * Never push a screen from inside a sheet (it would open behind it): close first.
+ *
+ * Put the keyboard away (Keyboard.dismiss) in the press that opens a sheet: iOS hands it back
+ * to the last text field when the sheet closes. The sheet also puts it away as it opens.
  */
 export function Sheet({
   visible,
@@ -31,6 +34,9 @@ export function Sheet({
   const t = useT();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    if (visible) Keyboard.dismiss();
+  }, [visible]);
   return (
     <Modal
       visible={visible}

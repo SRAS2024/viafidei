@@ -1,9 +1,9 @@
 import * as Location from "expo-location";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { Linking, TextInput, View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import { usePagedList } from "@/api/paged";
@@ -17,10 +17,87 @@ import {
   Skeleton,
   Text,
   TextField,
+  useAnchors,
 } from "@/components";
 import { useT, type Translate } from "@/i18n";
-import { useSettings } from "@/store/settings";
+import { pathForItem } from "@/routes/links";
+import { checkMyParish } from "@/screens/myParish";
+import { parishNoticeText } from "@/screens/withdrawn";
+import { useSettings, type ParishNotice } from "@/store/settings";
+import { dismissParishNotice } from "@/sync/account";
 import { space } from "@/theme/tokens";
+
+/**
+ * "Your parish, <name>, is no longer listed", with the reason in words: Choose another parish
+ * goes to the search (cursor and keyboard there); Dismiss hides it (and tells the account).
+ */
+function WithdrawnNotice({
+  notice,
+  searchRef,
+  chooseNow,
+}: {
+  notice: ParishNotice;
+  searchRef: RefObject<ComponentRef<typeof TextInput> | null>;
+  chooseNow: boolean;
+}) {
+  const t = useT();
+  const anchors = useAnchors();
+  const choose = () => {
+    anchors.jumpTo("parish-search");
+    setTimeout(() => searchRef.current?.focus(), 450);
+  };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!chooseNow || asked.current) return;
+    asked.current = true;
+    const id = setTimeout(choose, 600);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chooseNow]);
+  return (
+    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
+      <Notice
+        text={parishNoticeText(t, notice)}
+        testID="parish-withdrawn"
+        action={
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+            <Button
+              variant="secondary"
+              label={t("parish.withdrawn.choose")}
+              hint={t("parish.withdrawn.chooseHint")}
+              testID="parish-withdrawn-choose"
+              onPress={choose}
+            />
+            <Button
+              variant="quiet"
+              label={t("parish.withdrawn.dismiss")}
+              hint={t("parish.withdrawn.dismissHint")}
+              testID="parish-withdrawn-dismiss"
+              onPress={() => {
+                dismissParishNotice();
+                announce(t("parish.withdrawn.dismissed"));
+              }}
+            />
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+/** Registers the search field as the place "Choose another parish" jumps to. */
+function SearchAnchor({
+  fieldRef,
+}: {
+  fieldRef: RefObject<ComponentRef<typeof TextInput> | null>;
+}) {
+  const anchors = useAnchors();
+  useEffect(
+    () => anchors.register("parish-search", fieldRef as unknown as RefObject<ViewRef | null>),
+    [anchors, fieldRef],
+  );
+  return null;
+}
 
 function parishDetail(p: ParishSummary, t: Translate): string {
   const where = [p.place, p.country].filter(Boolean).join(", ");
@@ -70,6 +147,12 @@ export default function ParishScreen() {
   const t = useT();
   const router = useRouter();
   const myParish = useSettings((s) => s.myParish);
+  const notice = useSettings((s) => s.parishNotice);
+  const { choose } = useLocalSearchParams<{ choose?: string }>();
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (myParish) void checkMyParish(myParish);
+  }, [myParish]);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [near, setNear] = useState<Near>({ state: "idle" });
@@ -93,7 +176,8 @@ export default function ParishScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, list.status, total]);
 
-  const open = (p: { slug: string }) => router.push(`/parishes/${encodeURIComponent(p.slug)}`);
+  const open = (p: { slug: string; title: string }) =>
+    router.push(pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? "/parish");
 
   const locate = () => {
     setNear({ state: "asking" });
@@ -117,6 +201,9 @@ export default function ParishScreen() {
   return (
     <Screen title={t("tabs.parish")} lede={t("tabs.parish.lede")} testID="screen-parish">
       <SectionHeader title={t("parish.mine")} />
+      {notice && !myParish ? (
+        <WithdrawnNotice notice={notice} searchRef={searchRef} chooseNow={choose === "1"} />
+      ) : null}
       {myParish ? (
         <ListRow
           testID="my-parish"
@@ -126,13 +213,13 @@ export default function ParishScreen() {
             .join(" · ")}
           onPress={() => open(myParish)}
         />
-      ) : (
+      ) : !notice ? (
         <View style={{ padding: space.gutter }}>
           <Text variant="note" tone="soft">
             {t("parish.mineEmpty")}
           </Text>
         </View>
-      )}
+      ) : null}
 
       <SectionHeader title={t("parish.near")} />
       <View style={{ padding: space.gutter, gap: space.close }}>
@@ -200,7 +287,9 @@ export default function ParishScreen() {
 
       <SectionHeader title={t("parish.search")} />
       <View style={{ padding: space.gutter }}>
+        <SearchAnchor fieldRef={searchRef} />
         <TextField
+          ref={searchRef}
           testID="parish-search"
           label={t("site:listSearch.parishes")}
           placeholder={t("site:listSearch.parishesPlaceholder")}

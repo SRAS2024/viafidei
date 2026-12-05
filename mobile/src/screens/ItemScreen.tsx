@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 
+import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { PrayAlongTarget } from "@/audio/engine";
 import type {
@@ -33,6 +34,9 @@ import {
 } from "@/components";
 import { useT } from "@/i18n";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
+import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
+import { withdrawnReason } from "@/screens/withdrawn";
+import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -207,7 +211,7 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
   const b = d.body;
   const myParish = useSettings((s) => s.myParish);
   const setMyParish = useSettings((s) => s.setMyParish);
-  const pinned = myParish?.slug === d.slug;
+  const pinned = myParish?.id === d.id || myParish?.slug === d.slug;
   const maps =
     Platform.OS === "ios"
       ? (b.directions?.appleMapsUrl ?? b.directions?.googleMapsUrl)
@@ -251,25 +255,7 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
           testID="pin-parish"
           label={pinned ? t("parish.unpin") : t("parish.pin")}
           hint={pinned ? undefined : t("parish.pinHint")}
-          onPress={() =>
-            setMyParish(
-              pinned
-                ? null
-                : {
-                    id: d.id,
-                    slug: d.slug,
-                    title: d.title,
-                    designationLabel: b.designationLabel,
-                    place: b.addressLines?.length
-                      ? (b.addressLines[b.addressLines.length - 2] ?? null)
-                      : null,
-                    country: b.addressLines?.length
-                      ? (b.addressLines[b.addressLines.length - 1] ?? null)
-                      : null,
-                    url: d.url,
-                  },
-            )
-          }
+          onPress={() => setMyParish(pinned ? null : myParishFrom(d))}
         />
       </View>
       {pinned ? (
@@ -354,10 +340,63 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   // Never an unnamed heading: the page's own title, else the one the list handed over,
   // else what is happening (loading, or why there is nothing to show).
   const handed = typeof passedTitle === "string" ? passedTitle.trim().slice(0, TITLE_MAX) : "";
+
+  // The item answered from another slug (a 308 the app followed: an old slug, a merged
+  // duplicate, a parish whose place another took): what the phone keeps follows it, and a
+  // parish that now has another name says so. The name it had here is read on the render
+  // that first sees the move, before the phone's copies follow (React's "storing
+  // information from previous renders").
+  const movedFrom = d && slug && d.slug && d.slug !== slug ? slug : null;
+  const [moved, setMoved] = useState<{ from: string; note: string | null } | null>(null);
+  if (movedFrom && d && moved?.from !== movedFrom) {
+    const mine = useSettings.getState().myParish;
+    const before =
+      handed ||
+      useFavorites.getState().items.find((f) => f.type === d.type && f.slug === movedFrom)?.title ||
+      (d.type === "parish" && mine?.slug === movedFrom ? mine.title : "");
+    setMoved({
+      from: movedFrom,
+      note:
+        d.type === "parish" && before && before !== d.title
+          ? t("parish.moved", { old: before, new: d.title })
+          : null,
+    });
+  }
+  const movedNote = moved && moved.from === movedFrom ? moved.note : null;
+  useEffect(() => {
+    if (movedFrom && d) followMovedItem({ type: d.type, slug: movedFrom }, d);
+  }, [movedFrom, d]);
+
+  // Withdrawn (410): a favorite stays, marked; My parish becomes the Parish tab's notice.
+  const withdrawn = item.status === "error" && item.error?.code === "withdrawn" ? item.error : null;
+  const withdrawnKey = withdrawn && slug ? `${type}:${slug}` : null;
+  const [mineWhenWithdrawn, setMineWhenWithdrawn] = useState<{
+    key: string;
+    mine: boolean;
+    name: string | null;
+  } | null>(null);
+  if (withdrawnKey && mineWhenWithdrawn?.key !== withdrawnKey) {
+    const mine = useSettings.getState().myParish;
+    const isMine = type === "parish" && mine?.slug === slug;
+    setMineWhenWithdrawn({ key: withdrawnKey, mine: isMine, name: isMine ? mine.title : null });
+  }
+  const wasMine = Boolean(
+    withdrawnKey && mineWhenWithdrawn?.key === withdrawnKey && mineWhenWithdrawn.mine,
+  );
+  useEffect(() => {
+    if (withdrawn && slug) noteWithdrawn(type, slug, withdrawn.reason ?? null);
+  }, [withdrawn, slug, type]);
+  const keptTitle = useFavorites(
+    (s) => s.items.find((x) => x.type === type && x.slug === (slug ?? ""))?.title ?? null,
+  );
+  const isFavorite = keptTitle !== null;
+  const removeFavorite = useFavorites((s) => s.remove);
   const failure = item.status === "error" && item.error && !tryNext ? item.error.code : null;
   const title =
     d?.title ||
     handed ||
+    keptTitle ||
+    (mineWhenWithdrawn?.key === withdrawnKey ? mineWhenWithdrawn?.name : null) ||
     (failure === "offline"
       ? t("offline.title")
       : failure === "not_found"
@@ -367,7 +406,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           : failure
             ? t("error.title")
             : t("site:common.loading"));
-  const titlePending = !d?.title && !handed && !failure;
+  const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
   return (
@@ -380,7 +419,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       {item.status === "loading" ? (
         <Skeleton what={t("site:common.loading")} layout="detail" rows={8} />
       ) : null}
-      {item.status === "error" && item.error ? (
+      {item.status === "error" && item.error && !withdrawn ? (
         <View style={{ padding: space.gutter }}>
           <Notice
             live
@@ -390,14 +429,53 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                 ? t("offline.nothingSaved")
                 : item.error.code === "not_found"
                   ? t("notFound.body")
-                  : item.error.code === "withdrawn"
-                    ? t("error.withdrawn")
-                    : t("error.generic")
+                  : t("error.generic")
             }
             action={
-              item.error.code === "not_found" || item.error.code === "withdrawn" ? undefined : (
+              item.error.code === "not_found" ? undefined : (
                 <Button variant="secondary" label={t("error.retry")} onPress={item.reload} />
               )
+            }
+          />
+        </View>
+      ) : null}
+      {withdrawn ? (
+        <View style={{ padding: space.gutter }}>
+          <Notice
+            live
+            testID="item-withdrawn"
+            text={
+              type === "parish"
+                ? [t("parish.withdrawn.page"), withdrawnReason(t, withdrawn.reason)]
+                    .filter(Boolean)
+                    .join(" ")
+                : t("error.withdrawn")
+            }
+            action={
+              wasMine || isFavorite ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+                  {wasMine ? (
+                    <Button
+                      variant="secondary"
+                      label={t("parish.withdrawn.choose")}
+                      hint={t("parish.withdrawn.chooseHint")}
+                      testID="item-withdrawn-choose"
+                      onPress={() => router.navigate("/parish?choose=1")}
+                    />
+                  ) : null}
+                  {isFavorite && slug ? (
+                    <Button
+                      variant="secondary"
+                      label={t("favorites.removeFromFavorites")}
+                      testID="item-withdrawn-remove"
+                      onPress={() => {
+                        removeFavorite(type, slug);
+                        announce(t("favorites.removed", { title: keptTitle || handed || title }));
+                      }}
+                    />
+                  ) : null}
+                </View>
+              ) : undefined
             }
           />
         </View>
@@ -407,6 +485,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           {item.offline ? (
             <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
               <Notice tone="offline" text={t("offline.showingSaved")} />
+            </View>
+          ) : null}
+          {movedNote ? (
+            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+              <Notice live text={movedNote} testID="item-moved" />
             </View>
           ) : null}
           {showSubtitle ? (

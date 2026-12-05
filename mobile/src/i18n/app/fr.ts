@@ -106,12 +106,10 @@ export const fr: AppDict = {
   "calendar.previousMonth": "Mois précédent",
   "calendar.nextMonth": "Mois suivant",
   "parish.mine": "Ma paroisse",
-  "parish.mineEmpty":
-    "Ouvrez une paroisse et choisissez En faire ma paroisse pour la garder ici, sur ce téléphone.",
+  "parish.mineEmpty": "Ouvrez une paroisse et choisissez En faire ma paroisse pour la garder ici.",
   "parish.pin": "En faire ma paroisse",
   "parish.unpin": "Retirer comme ma paroisse",
-  "parish.pinHint":
-    "Affiche cette paroisse en premier dans l’onglet Paroisse, gardée sur ce téléphone.",
+  "parish.pinHint": "Affiche cette paroisse en premier dans l’onglet Paroisse.",
   "parish.pinned": "C’est votre paroisse. Elle apparaît en premier dans l’onglet Paroisse.",
   "parish.near": "Près de moi",
   "parish.nearExplain":
@@ -148,7 +146,7 @@ export const fr: AppDict = {
     "La voix et la vitesse servent à la prière à voix haute, qui arrive à la prochaine mise à jour.",
   "profile.favoritesHint": "Ouvre vos favoris.",
   "favorites.onThisPhone":
-    "Gardés sur ce téléphone. Avec les comptes, ils vous suivront sur vos autres appareils.",
+    "Gardés sur ce téléphone. Connectez-vous, et vos favoris vous suivront sur vos autres appareils et sur le site.",
   "favorites.empty":
     "Rien pour l’instant. Choisissez Favori sur une prière, un saint ou un guide pour le garder ici.",
   "church.roman": "Romaine (latine)",
@@ -184,19 +182,12 @@ export const fr: AppDict = {
     "Vous êtes connecté. Vos favoris et réglages vous suivent désormais sur vos autres appareils.",
   "account.signedOut": "Vous êtes déconnecté. Vos favoris restent sur ce téléphone.",
   "account.deleted":
-    "Votre compte a été supprimé. Les favoris enregistrés sur ce téléphone y restent.",
+    "Votre compte a été supprimé. Vos favoris, votre paroisse et vos rappels ont aussi été retirés de ce téléphone.",
   "account.syncNote":
     "Avec un compte, vos favoris, réglages et Ma paroisse vous suivent sur vos autres téléphones et sur le site.",
   "account.forgot.websiteNote":
     "Le lien du courriel ouvre le site Via Fidei, où vous choisissez un nouveau mot de passe.",
-  "account.age.legend": "Mois et année de naissance",
-  "account.age.month": "Mois",
-  "account.age.year": "Année",
   "account.age.invalid": "Veuillez choisir le mois et l'année de votre naissance.",
-  "account.age.under13":
-    "Les comptes Via Fidei sont réservés aux personnes de 13 ans et plus. Vous pouvez tout de même utiliser Via Fidei sans compte.",
-  "account.age.guardian":
-    "Mon parent ou mon tuteur a examiné l’Accord Via Fidei et l’accepte avec moi.",
   "account.checkBoxes": "Cochez les cases pour continuer.",
   "account.agreementChanged":
     "Le Contrat Via Fidei vient de changer. Veuillez le lire et l'accepter à nouveau.",
@@ -303,17 +294,44 @@ export const fr: AppDict = {
   "account.age.notChosen": "Non choisi",
   "account.age.pickHint": "Ouvre une liste de choix.",
   "account.age.decade": "de {from} à {to}",
-  "account.age.guardianNeeded":
-    "Cochez la case pour confirmer que votre parent ou votre tuteur est d’accord.",
-  "agreement.websiteOnly": "S’applique uniquement aux dons faits sur le site web",
   "sources.forLede":
     "Les sources sur lesquelles s'appuie cette page, avec les pages consultées et la licence de chacune.",
   "sources.none": "Aucune source n'est encore indiquée pour cette page.",
   "sources.openLicence": "Ouvrir la licence",
   "reminders.readings.unavailable":
     "Les lectures du jour ne sont pas encore disponibles pour cette Église.",
-  "account.age.hint":
-    "Ces informations servent uniquement à confirmer votre âge et ne sont pas enregistrées.",
-  "account.age.parentNeeded":
-    "Comme vous avez moins de 18 ans, un parent ou un tuteur doit aussi donner son accord. Cochez la case ci-dessous.",
+  "favorites.synced":
+    "Gardés avec votre compte : vos favoris vous suivent sur vos autres appareils et sur le site.",
+  "favorites.withdrawn": "N’est plus disponible.",
+  "favorites.removeFromFavorites": "Retirer des favoris",
+  "favorites.removeShort": "Retirer",
+  "favorites.removeNamed": "Retirer {title} des favoris",
+  "favorites.removed": "{title} a été retiré de vos favoris.",
+  "a11y.collapsed": "réduit",
+  "a11y.openHint": "S’ouvre ici, sur cette page.",
+  "a11y.closeHint": "Le referme.",
+  "account.checkThisBox": "Cochez cette case pour continuer.",
+  "account.delete.onThisPhone":
+    "Sur ce téléphone, Via Fidei retire aussi vos favoris, votre paroisse, vos rappels, ainsi que votre langue de prière, votre voix et votre vitesse. Votre apparence, votre langue et vos téléchargements restent.",
+  "account.error.networkHeld":
+    "Trop de mots de passe erronés ont été saisis depuis ce réseau, donc la connexion depuis ce réseau est suspendue {duration}. Votre compte n’est pas bloqué. Pour vous connecter maintenant, réinitialisez votre mot de passe, ou réessayez depuis un autre réseau, comme les données mobiles.",
+  "account.networkHeld.minutes.one": "pendant {count} minute",
+  "account.networkHeld.minutes.few": "pendant {count} minutes",
+  "account.networkHeld.minutes.many": "pendant {count} minutes",
+  "account.networkHeld.minutes.other": "pendant {count} minutes",
+  "account.networkHeld.minutes.unknown": "pendant quelques minutes",
+  "parish.withdrawn.mine": "Votre paroisse, {name}, ne figure plus dans l’annuaire.",
+  "parish.withdrawn.page": "Cette paroisse ne figure plus dans l’annuaire.",
+  "parish.withdrawn.reason.closed": "Elle a fermé.",
+  "parish.withdrawn.reason.not_in_communion":
+    "Elle n’est pas en pleine communion avec l’Église catholique.",
+  "parish.withdrawn.reason.not_catholic": "Ce n’est pas une église catholique.",
+  "parish.withdrawn.reason.duplicate": "Elle figurait deux fois.",
+  "parish.withdrawn.choose": "Choisir une autre paroisse",
+  "parish.withdrawn.chooseHint": "Va à Trouver une paroisse.",
+  "parish.withdrawn.dismiss": "Masquer",
+  "parish.withdrawn.dismissHint":
+    "Masque cet avis. Ma paroisse reste vide jusqu’à ce que vous en choisissiez une.",
+  "parish.withdrawn.dismissed": "Avis masqué.",
+  "parish.moved": "{old} figure désormais sous le nom {new}.",
 };

@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
@@ -117,6 +117,9 @@ function PickerField({
  * one heading per decade, newest first, so VoiceOver's rotor and TalkBack's heading
  * navigation jump a decade at a time. Choosing closes the list and returns the cursor to the
  * field, which then says the choice. Nothing is saved: the answer lives in the form alone.
+ *
+ * The keyboard is put away before a list opens: iOS gives it back to the last text field
+ * when the list closes, where it would cover Year (and the rest of the form).
  */
 export function BirthMonthYear({
   month,
@@ -145,33 +148,37 @@ export function BirthMonthYear({
     setOpen(null);
     focusScreenReaderOn(back, 650);
   };
+  const show = (which: "month" | "year") => {
+    Keyboard.dismiss();
+    setOpen(which);
+  };
   return (
     <View style={{ gap: space.close }} testID="birth-date">
       <Text variant="note" weight="medium" accessibilityRole="header">
-        {t("account.age.legend")}
+        {t("site:auth.birthDate.legend")}
       </Text>
       <Text variant="meta" tone="soft" testID="birth-date-hint">
-        {t("account.age.hint")}
+        {t("site:auth.birthDate.hint")}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.close }}>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
           <PickerField
             ref={mRef}
             testID="sign-up-month"
-            label={t("account.age.month")}
+            label={t("site:auth.birthDate.month")}
             spokenLabel={t("account.age.monthOfBirth")}
             value={month ? (names[month - 1] ?? null) : null}
-            onPress={() => setOpen("month")}
+            onPress={() => show("month")}
           />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
           <PickerField
             ref={yRef}
             testID="sign-up-year"
-            label={t("account.age.year")}
+            label={t("site:auth.birthDate.year")}
             spokenLabel={t("account.age.yearOfBirth")}
             value={year ? String(year) : null}
-            onPress={() => setOpen("year")}
+            onPress={() => show("year")}
           />
         </View>
       </View>

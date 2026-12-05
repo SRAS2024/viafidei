@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 import { APP_DICTIONARIES } from "@/i18n/app";
-import { translate } from "@/i18n";
+import { pluralCategory, translate } from "@/i18n";
 import {
   LOCALE_LABELS,
   matchLocale,
@@ -43,6 +43,45 @@ describe("translate", () => {
     expect(translate("la", "site:brand.name")).toBe("Via Fidei");
   });
 
+  it("the Profile tab is named in every language (the website's nav.profile)", () => {
+    const names = Object.fromEntries(
+      SUPPORTED_LOCALES.map((l) => [l, translate(l, "site:nav.profile")]),
+    );
+    expect(names).toEqual({
+      en: "Profile",
+      es: "Perfil",
+      fr: "Profil",
+      it: "Profilo",
+      de: "Profil",
+      pt: "Perfil",
+      pl: "Profil",
+      la: "Pagina tua",
+      tl: "Profile",
+      vi: "Hồ sơ",
+      ko: "프로필",
+      zh: "个人资料",
+    });
+  });
+
+  it("the age question speaks the website's words in every language", () => {
+    for (const l of SUPPORTED_LOCALES) {
+      for (const key of [
+        "site:auth.birthDate.legend",
+        "site:auth.birthDate.hint",
+        "site:auth.age.tooYoung",
+        "site:auth.age.parentNeeded",
+        "site:auth.age.parentConsent",
+        "site:auth.age.parentMissing",
+        "site:agreement.websiteOnlyNote",
+      ] as const) {
+        const text = translate(l, key, { min: 13, adult: 18 });
+        expect(text).not.toBe(key.slice(5));
+        expect(text).not.toMatch(/\{\w+\}/);
+        if (l !== "en") expect(text).not.toBe(translate("en", key, { min: 13, adult: 18 }));
+      }
+    }
+  });
+
   it("interpolates and never crashes on an unknown key", () => {
     expect(translate("en", "loading.what", { what: "Prayers" })).toBe("Loading Prayers");
     expect(translate("en", "site:no.such.key")).toBe("no.such.key");
@@ -77,3 +116,29 @@ it("the app's copy of the website's dictionaries has not drifted", () => {
   expect(res.stderr).toBe("");
   expect(res.status).toBe(0);
 }, 60_000);
+
+describe("plural categories (for counted words, e.g. minutes)", () => {
+  it("follow each language's rule for whole numbers", () => {
+    expect([0, 1, 2, 5].map((n) => pluralCategory("en", n))).toEqual([
+      "other",
+      "one",
+      "other",
+      "other",
+    ]);
+    expect([0, 1, 2].map((n) => pluralCategory("fr", n))).toEqual(["one", "one", "other"]);
+    expect([0, 1, 2].map((n) => pluralCategory("pt", n))).toEqual(["one", "one", "other"]);
+    expect([1, 2, 4, 5, 12, 14, 22, 25, 112].map((n) => pluralCategory("pl", n))).toEqual([
+      "one",
+      "few",
+      "few",
+      "many",
+      "many",
+      "many",
+      "few",
+      "many",
+      "many",
+    ]);
+    expect([1, 5, 21].map((n) => pluralCategory("ko", n))).toEqual(["other", "other", "other"]);
+    expect([1, 4, 14].map((n) => pluralCategory("tl", n))).toEqual(["one", "other", "other"]);
+  });
+});

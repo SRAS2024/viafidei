@@ -7,6 +7,8 @@ import { Text } from "./Text";
 
 export type ButtonProps = {
   label: string;
+  /** What the screen reader says when the drawn label alone is too short ("Remove Hail Mary from favorites"). */
+  spokenLabel?: string;
   onPress: () => void;
   variant?: "primary" | "secondary" | "quiet";
   hint?: string;
@@ -20,6 +22,7 @@ export type ButtonProps = {
 /** The website's button: Inter, uppercase, .06em tracking, 3 px corners, at least 44 pt / 48 dp. */
 export function Button({
   label,
+  spokenLabel,
   onPress,
   variant = "primary",
   hint,
@@ -35,7 +38,7 @@ export function Button({
     <Focusable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spokenLabel ?? label}
       accessibilityHint={inactive && disabledHint ? disabledHint : hint}
       aria-disabled={inactive}
       aria-busy={Boolean(busy)}

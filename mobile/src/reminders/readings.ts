@@ -91,15 +91,43 @@ export function parseWeek(answer: unknown, church: string): WeekParse {
  */
 export type ReadingsRefresh = "saved" | "unavailable" | "failed" | "skipped";
 
-export async function refreshReadingsWeek(force = false): Promise<ReadingsRefresh> {
+/** The week being fetched now, by Church, zone and day: one request, however many ask. */
+let inFlight: { key: string; done: Promise<ReadingsRefresh> } | null = null;
+
+/**
+ * Downloads the week when the switch is on and the saved week is missing, old, for another
+ * Church, or `force`d (a new zone, a new Church, the switch turned on). Asking again while
+ * that same week is on its way shares its answer instead of sending a second request (the
+ * switch and the schedule's own listener both ask when the reminder is turned on); a week
+ * for another Church or zone waits for the one in flight, then goes.
+ */
+export function refreshReadingsWeek(force = false): Promise<ReadingsRefresh> {
   const st = useReminders.getState();
-  if (!st.readings.enabled) return "skipped";
+  if (!st.readings.enabled) return Promise.resolve("skipped");
   const church = useSettings.getState().church;
   const tz = deviceTimeZone();
   const today = civil(new Date(), tz);
+  const key = `${church}|${tz}|${today}`;
+  if (inFlight?.key === key) return inFlight.done;
   if (!force && st.readings.church === church && !readingsNeedRefresh(st.readings.days, today)) {
-    return "skipped";
+    return Promise.resolve("skipped");
   }
+  const before = inFlight?.done;
+  const done = (async () => {
+    if (before) await before.catch(() => undefined);
+    return downloadWeek(church, tz, today);
+  })();
+  const entry = { key, done };
+  inFlight = entry;
+  void done
+    .catch(() => undefined)
+    .finally(() => {
+      if (inFlight === entry) inFlight = null;
+    });
+  return done;
+}
+
+async function downloadWeek(church: string, tz: string, today: string): Promise<ReadingsRefresh> {
   const client = getApiClient();
   const dates = weekFrom(today);
   let week: WeekParse = { kind: "unknown" };

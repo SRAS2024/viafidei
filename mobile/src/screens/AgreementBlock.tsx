@@ -4,6 +4,7 @@ import { AccessibilityInfo, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { locale as accountLocale } from "@/account";
+import { AGE_ADULT } from "@/account/messages";
 import { getAccountApi } from "@/api";
 import {
   englishShownNote,
@@ -20,10 +21,11 @@ export type AgreementChecks = { agreement: boolean; faith: boolean; guardian: bo
 /**
  * The clickwrap of docs/legal/implementation.md §4: lead, key points, "Read the Via Fidei
  * Agreement" (an in-app full-text screen), the boxes (unchecked to start), one button that
- * stays enabled. Pressing it with a box unchecked moves focus to the first unchecked box
- * and says "Check the boxes to continue." The words come from the server in the reader's
- * language (the English text governs). The apps never mention giving: the key point about
- * gifts is left out (by the server for the apps, and here by its id as well).
+ * stays enabled. Pressing it with a box unchecked says "Check the boxes to continue.", shows
+ * an error right under each box still unchecked (spoken with that box), and moves focus to
+ * the first one; ticking a box clears its error. The words come from the server in the
+ * reader's language (the English text governs). The apps never mention giving: the key
+ * point about gifts is left out (by the server for the apps, and here by its id as well).
  */
 export function AgreementBlock({
   doc,
@@ -51,6 +53,9 @@ export function AgreementBlock({
   const agreementRef = useRef<ComponentRef<typeof View>>(null);
   const faithRef = useRef<ComponentRef<typeof View>>(null);
   const guardianRef = useRef<ComponentRef<typeof View>>(null);
+  // Set once "Agree and continue" was pressed with a box unchecked (or the server asked for
+  // the guardian's box): from then on each unchecked box shows why it is needed.
+  const [tried, setTried] = useState(false);
   const firstMissing = () =>
     (["agreement", "faith", ...(askGuardian ? ["guardian"] : [])] as const).find(
       (k) => !checks[k as keyof AgreementChecks],
@@ -64,6 +69,7 @@ export function AgreementBlock({
   const press = () => {
     const missing = firstMissing();
     if (missing) {
+      setTried(true);
       announce(w.missing || t("account.checkBoxes"));
       focusBox(missing);
       return;
@@ -74,6 +80,7 @@ export function AgreementBlock({
   useEffect(() => {
     if (nudge === lastNudge.current) return;
     lastNudge.current = nudge;
+    setTried(true);
     const missing = firstMissing();
     if (missing) focusBox(missing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,6 +119,7 @@ export function AgreementBlock({
         testID="check-agreement"
         label={w.agreementCheckbox}
         checked={checks.agreement}
+        error={tried && !checks.agreement ? t("account.checkThisBox") : null}
         onChange={(v) => onChecks({ ...checks, agreement: v })}
       />
       <Checkbox
@@ -119,18 +127,20 @@ export function AgreementBlock({
         testID="check-faith"
         label={w.faithCheckbox}
         checked={checks.faith}
+        error={tried && !checks.faith ? t("account.checkThisBox") : null}
         onChange={(v) => onChecks({ ...checks, faith: v })}
       />
       {askGuardian ? (
         <>
           <Text variant="note" testID="guardian-note">
-            {t("account.age.parentNeeded")}
+            {t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
           </Text>
           <Checkbox
             ref={guardianRef}
             testID="check-guardian"
-            label={t("account.age.guardian")}
+            label={t("site:auth.age.parentConsent")}
             checked={checks.guardian}
+            error={tried && !checks.guardian ? t("site:auth.age.parentMissing") : null}
             onChange={(v) => onChecks({ ...checks, guardian: v })}
           />
         </>

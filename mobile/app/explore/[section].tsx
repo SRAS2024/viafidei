@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -125,7 +125,11 @@ function FilterControl({
         testID="filter-trigger"
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${spokenChoice}`}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          // The search field's keyboard would come back over the list when the sheet closes.
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
         style={({ pressed }) => ({
           minHeight: minTarget,
           flexDirection: "row",

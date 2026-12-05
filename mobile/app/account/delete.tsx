@@ -4,14 +4,16 @@ import { View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { deleteAccount } from "@/account";
-import { accountErrorKey } from "@/api";
+import { accountErrorText } from "@/account/messages";
 import { Button, Notice, Screen, Text, TextField } from "@/components";
-import { useT, type MessageKey } from "@/i18n";
+import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
 /**
- * Settings › Account › Delete account (the names Google Play's account-deletion page uses).
- * Says exactly what is erased, asks for the password, then asks once more.
+ * Profile › Account › Delete account (the path the website's account-deletion page gives).
+ * Says exactly what is erased, on the server and on this phone, asks for the password, then
+ * asks once more. After the deletion this phone keeps nothing of the member's (favorites,
+ * My parish, reminders and their notifications, the prayer and audio settings).
  */
 export default function DeleteAccountScreen() {
   const t = useT();
@@ -30,7 +32,7 @@ export default function DeleteAccountScreen() {
       router.dismissTo("/profile");
       announceAfterClosing(t("account.deleted"));
     } catch (e) {
-      const msg = t(accountErrorKey(e) as MessageKey);
+      const msg = accountErrorText(t, e);
       setConfirming(false);
       setError(msg);
       announce(msg);
@@ -44,6 +46,9 @@ export default function DeleteAccountScreen() {
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         <Text variant="body" testID="delete-body">
           {t("site:account.delete.body")}
+        </Text>
+        <Text variant="body" testID="delete-on-this-phone">
+          {t("account.delete.onThisPhone")}
         </Text>
         {error ? <Notice tone="error" text={error} testID="delete-error" /> : null}
         {!confirming ? (

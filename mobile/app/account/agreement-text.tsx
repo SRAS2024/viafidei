@@ -197,7 +197,7 @@ export default function AgreementTextScreen() {
       </View>
       {parts.map((p, i) => {
         const fold = p.part
-          ? websiteOnlyPart(p.part, outline, t("agreement.websiteOnly"))
+          ? websiteOnlyPart(p.part, outline, t("site:agreement.websiteOnlyNote"))
           : { folded: false, note: null };
         if (fold.folded) {
           return (

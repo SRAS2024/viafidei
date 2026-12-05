@@ -202,6 +202,36 @@ describe("downloading the week for the daily reading reminder", () => {
     expect(useReminders.getState().readings.unavailable).toBe(true);
   });
 
+  it("turning the reminder on asks for the week once, though the switch and the schedule both ask", async () => {
+    mockAnswers["/readings/week"] = (q) => liveWeek(String(q.start));
+    // The schedule's listener asks as the switch turns on (not forced: nothing is saved yet),
+    // and the switch asks itself (forced) at the same moment: one request, one answer.
+    const [fromSchedule, fromSwitch] = await Promise.all([
+      refreshReadingsWeek(false),
+      refreshReadingsWeek(true),
+    ]);
+    expect(fromSchedule).toBe("saved");
+    expect(fromSwitch).toBe("saved");
+    expect(mockCalls.filter((c) => c.op === "get" && c.path === "/readings/week")).toHaveLength(1);
+    // Asked again afterwards (a new day, a forced refresh), it is a new request.
+    await refreshReadingsWeek(true);
+    expect(mockCalls.filter((c) => c.op === "get" && c.path === "/readings/week")).toHaveLength(2);
+  });
+
+  it("another Church asked meanwhile waits for the week in flight, then gets its own", async () => {
+    mockAnswers["/readings/week"] = (q) => ({
+      ...liveWeek(String(q.start)),
+      calendar: { ...ROMAN, church: String(q.church) },
+    });
+    const first = refreshReadingsWeek(true);
+    useSettings.setState({ church: "byzantine" });
+    const second = refreshReadingsWeek(true);
+    await Promise.all([first, second]);
+    const asked = mockCalls.filter((c) => c.op === "get" && c.path === "/readings/week");
+    expect(asked.map((c) => c.query.church)).toEqual(["roman", "byzantine"]);
+    expect(useReminders.getState().readings.church).toBe("byzantine");
+  });
+
   it("offline with nothing new: what was saved stays", async () => {
     useReminders.setState({
       readings: {

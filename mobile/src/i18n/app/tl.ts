@@ -105,11 +105,10 @@ export const tl: AppDict = {
   "calendar.nextMonth": "Susunod na buwan",
   "parish.mine": "Aking parokya",
   "parish.mineEmpty":
-    "Magbukas ng parokya at piliin ang Gawin itong aking parokya para itago ito rito, sa teleponong ito.",
+    "Magbukas ng parokya at piliin ang Gawin itong aking parokya para itago ito rito.",
   "parish.pin": "Gawin itong aking parokya",
   "parish.unpin": "Alisin bilang aking parokya",
-  "parish.pinHint":
-    "Ipinapakita muna ang parokyang ito sa tab na Parokya, nakatago sa teleponong ito.",
+  "parish.pinHint": "Ipinapakita muna ang parokyang ito sa tab na Parokya.",
   "parish.pinned": "Ito ang iyong parokya. Nauuna itong ipinapakita sa tab na Parokya.",
   "parish.near": "Malapit sa akin",
   "parish.nearExplain":
@@ -146,7 +145,7 @@ export const tl: AppDict = {
     "Ginagamit ang boses at bilis sa sabayang pagdarasal, na darating sa susunod na update.",
   "profile.favoritesHint": "Binubuksan ang iyong mga paborito.",
   "favorites.onThisPhone":
-    "Nakatago sa teleponong ito. Kapag dumating ang mga account, susundan ka nito sa iba mo pang device.",
+    "Nakatago sa teleponong ito. Mag-log in, at susundan ka ng mga paborito mo sa iba mo pang device at sa website.",
   "favorites.empty":
     "Wala pa. Piliin ang Paborito sa anumang panalangin, santo o gabay para itago ito rito.",
   "church.roman": "Romano (Latin)",
@@ -182,19 +181,12 @@ export const tl: AppDict = {
     "Naka-sign in ka na. Sasama na sa iyong ibang device ang mga paborito at setting mo.",
   "account.signedOut": "Naka-sign out ka na. Mananatili sa teleponong ito ang mga paborito mo.",
   "account.deleted":
-    "Nabura na ang iyong account. Mananatili rito ang mga paboritong naka-save sa teleponong ito.",
+    "Nabura na ang iyong account. Inalis na rin sa teleponong ito ang iyong mga paborito, parokya at paalala.",
   "account.syncNote":
     "Kapag may account, sasama sa iba mong telepono at sa website ang mga paborito, setting at Aking parokya.",
   "account.forgot.websiteNote":
     "Bubuksan ng link sa email ang website ng Via Fidei, kung saan ka pipili ng bagong password.",
-  "account.age.legend": "Buwan at taon ng kapanganakan",
-  "account.age.month": "Buwan",
-  "account.age.year": "Taon",
   "account.age.invalid": "Pakipili ang buwan at taon ng iyong kapanganakan.",
-  "account.age.under13":
-    "Ang mga account ng Via Fidei ay para lamang sa mga 13 taong gulang pataas. Maaari mo pa ring gamitin ang Via Fidei nang walang account.",
-  "account.age.guardian":
-    "Sinuri ng aking magulang o tagapag-alaga ang Kasunduan ng Via Fidei at sumasang-ayon siya rito kasama ko.",
   "account.checkBoxes": "Lagyan ng tsek ang mga kahon para magpatuloy.",
   "account.agreementChanged":
     "Kababago lang ng Kasunduan ng Via Fidei. Pakibasa at tanggapin itong muli.",
@@ -304,17 +296,43 @@ export const tl: AppDict = {
   "account.age.notChosen": "Hindi pa napipili",
   "account.age.pickHint": "Nagbubukas ng listahang mapagpipilian.",
   "account.age.decade": "{from} hanggang {to}",
-  "account.age.guardianNeeded":
-    "Lagyan ng tsek ang kahon upang kumpirmahin na sumasang-ayon ang iyong magulang o tagapag-alaga.",
-  "agreement.websiteOnly": "Para lamang sa mga handog na ibinigay sa website",
   "sources.forLede":
     "Ang mga pinagkunang ginamit ng pahinang ito, kasama ang mga pahinang binasa at ang lisensiya ng bawat isa.",
   "sources.none": "Wala pang nakalistang pinagkunan para sa pahinang ito.",
   "sources.openLicence": "Buksan ang lisensiya",
   "reminders.readings.unavailable":
     "Hindi pa available ang mga pagbasa sa araw-araw para sa Simbahang ito.",
-  "account.age.hint":
-    "Ginagamit lamang ito upang kumpirmahin ang iyong edad, at hindi ito itinatago.",
-  "account.age.parentNeeded":
-    "Dahil wala ka pang 18 taong gulang, kailangan ding sumang-ayon ng isang magulang o tagapag-alaga. Lagyan ng tsek ang kahon sa ibaba.",
+  "favorites.synced":
+    "Nakatago sa iyong account: sinusundan ka ng mga paborito mo sa iba mo pang device at sa website.",
+  "favorites.withdrawn": "Wala na sa listahan.",
+  "favorites.removeFromFavorites": "Alisin sa mga paborito",
+  "favorites.removeShort": "Alisin",
+  "favorites.removeNamed": "Alisin ang {title} sa mga paborito",
+  "favorites.removed": "Inalis na ang {title} sa iyong mga paborito.",
+  "a11y.collapsed": "nakatiklop",
+  "a11y.openHint": "Bubukas dito, sa pahinang ito.",
+  "a11y.closeHint": "Isinasara itong muli.",
+  "account.checkThisBox": "Lagyan ng tsek ang kahong ito para magpatuloy.",
+  "account.delete.onThisPhone":
+    "Sa teleponong ito, inaalis din ng Via Fidei ang iyong mga paborito, parokya, paalala, at ang wika ng panalangin, tinig at bilis. Mananatili ang hitsura, wika at mga download.",
+  "account.error.networkHeld":
+    "Napakaraming maling password ang nanggaling sa network na ito, kaya naka-pause ang pag-log in mula rito {duration}. Hindi naka-lock ang iyong account. Para makapag-log in ngayon, i-reset ang iyong password, o subukang muli sa ibang network, tulad ng mobile data.",
+  "account.networkHeld.minutes.one": "nang {count} minuto",
+  "account.networkHeld.minutes.few": "nang {count} minuto",
+  "account.networkHeld.minutes.many": "nang {count} minuto",
+  "account.networkHeld.minutes.other": "nang {count} minuto",
+  "account.networkHeld.minutes.unknown": "nang ilang minuto",
+  "parish.withdrawn.mine": "Wala na sa listahan ang iyong parokya, ang {name}.",
+  "parish.withdrawn.page": "Wala na sa listahan ang parokyang ito.",
+  "parish.withdrawn.reason.closed": "Nagsara na ito.",
+  "parish.withdrawn.reason.not_in_communion": "Hindi ito ganap na kaisa ng Simbahang Katolika.",
+  "parish.withdrawn.reason.not_catholic": "Hindi ito simbahang Katoliko.",
+  "parish.withdrawn.reason.duplicate": "Dalawang beses itong nakalista.",
+  "parish.withdrawn.choose": "Pumili ng ibang parokya",
+  "parish.withdrawn.chooseHint": "Pupunta sa Maghanap ng parokya.",
+  "parish.withdrawn.dismiss": "Isara",
+  "parish.withdrawn.dismissHint":
+    "Itinatago ang abisong ito. Walang laman ang Aking parokya hanggang pumili ka ng isa.",
+  "parish.withdrawn.dismissed": "Naitago ang abiso.",
+  "parish.moved": "Nakalista na ngayon ang {old} bilang {new}.",
 };

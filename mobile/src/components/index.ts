@@ -1,4 +1,4 @@
-export { Accordion } from "./Accordion";
+export { Accordion, disclosureA11y } from "./Accordion";
 export { Button, type ButtonProps } from "./Button";
 export { Card } from "./Card";
 export { ChipGroup, type ChipOption } from "./Chip";
@@ -24,7 +24,7 @@ export { Facts, ItemBody, PrayerAccordions, SectionBody } from "./ItemBody";
 export { PrayerView, initialVariant, spokenLine } from "./PrayerView";
 export { ReadingsView } from "./ReadingsView";
 export { DatePicker } from "./DatePicker";
-export { Checkbox } from "./Checkbox";
+export { Checkbox, checkboxA11y } from "./Checkbox";
 export { BirthMonthYear, birthDecades, monthNames } from "./BirthMonthYear";
 export { PrayAlongPlayer } from "./PrayAlongPlayer";
 export { TimeStepper, formatTime } from "./TimeStepper";

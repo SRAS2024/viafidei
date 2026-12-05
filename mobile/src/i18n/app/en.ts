@@ -103,11 +103,10 @@ export const en = {
   "calendar.previousMonth": "Previous month",
   "calendar.nextMonth": "Next month",
   "parish.mine": "My parish",
-  "parish.mineEmpty":
-    "Open a parish and choose Make this my parish to keep it here, on this phone.",
+  "parish.mineEmpty": "Open a parish and choose Make this my parish to keep it here.",
   "parish.pin": "Make this my parish",
   "parish.unpin": "Remove as my parish",
-  "parish.pinHint": "Shows this parish first in the Parish tab, kept on this phone.",
+  "parish.pinHint": "Shows this parish first in the Parish tab.",
   "parish.pinned": "This is your parish. It is shown first in the Parish tab.",
   "parish.near": "Near me",
   "parish.nearExplain":
@@ -143,7 +142,7 @@ export const en = {
   "profile.audioNote": "Voice and speed are used by praying along, which comes in the next update.",
   "profile.favoritesHint": "Opens your favorites.",
   "favorites.onThisPhone":
-    "Kept on this phone. When accounts arrive, they will follow you to your other devices.",
+    "Kept on this phone. Sign in, and your favorites follow you to your other devices and to the website.",
   "favorites.empty": "Nothing yet. Choose Favorite on any prayer, saint or guide to keep it here.",
   "church.roman": "Roman (Latin)",
   "church.byzantine": "Byzantine",
@@ -177,19 +176,13 @@ export const en = {
   "account.signedIn":
     "You're signed in. Your favorites and settings now follow you to your other devices.",
   "account.signedOut": "You're signed out. Your favorites stay on this phone.",
-  "account.deleted": "Your account was deleted. Favorites saved on this phone stay here.",
+  "account.deleted":
+    "Your account was deleted. Its favorites, parish and reminders were removed from this phone too.",
   "account.syncNote":
     "With an account, your favorites, settings and My parish follow you on your other phones and on the website.",
   "account.forgot.websiteNote":
     "The link in the email opens the Via Fidei website, where you choose a new password.",
-  "account.age.legend": "Month and year of birth",
-  "account.age.month": "Month",
-  "account.age.year": "Year",
   "account.age.invalid": "Please choose the month and the year you were born.",
-  "account.age.under13":
-    "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
-  "account.age.guardian":
-    "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
   "account.checkBoxes": "Check the boxes to continue.",
   "account.agreementChanged":
     "The Via Fidei Agreement has just changed. Please read it and accept it again.",
@@ -298,15 +291,43 @@ export const en = {
   "account.age.notChosen": "Not chosen",
   "account.age.pickHint": "Opens a list to choose from.",
   "account.age.decade": "{from} to {to}",
-  "account.age.guardianNeeded": "Check the box to confirm that your parent or guardian agrees.",
-  "agreement.websiteOnly": "Applies only to gifts made on the website",
   "sources.forLede": "The sources this page draws on, with the pages read and each licence.",
   "sources.none": "No sources are listed for this page yet.",
   "sources.openLicence": "Open the licence",
   "reminders.readings.unavailable": "The daily readings are not available for this Church yet.",
-  "account.age.hint": "Used only to confirm your age. It is not saved.",
-  "account.age.parentNeeded":
-    "Because you are under 18, a parent or guardian must agree too. Check the box below.",
+  "favorites.synced":
+    "Kept with your account: your favorites follow you to your other devices and to the website.",
+  "favorites.withdrawn": "No longer listed.",
+  "favorites.removeFromFavorites": "Remove from favorites",
+  "favorites.removeShort": "Remove",
+  "favorites.removeNamed": "Remove {title} from favorites",
+  "favorites.removed": "{title} was removed from your favorites.",
+  "a11y.collapsed": "collapsed",
+  "a11y.openHint": "Opens here, on this page.",
+  "a11y.closeHint": "Closes it again.",
+  "account.checkThisBox": "Check this box to continue.",
+  "account.delete.onThisPhone":
+    "On this phone, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
+  "account.error.networkHeld":
+    "Too many wrong passwords have come from this network, so logging in from it is paused {duration}. Your account is not locked. To log in now, reset your password, or try again on another network, such as mobile data.",
+  "account.networkHeld.minutes.one": "for {count} minute",
+  "account.networkHeld.minutes.few": "for {count} minutes",
+  "account.networkHeld.minutes.many": "for {count} minutes",
+  "account.networkHeld.minutes.other": "for {count} minutes",
+  "account.networkHeld.minutes.unknown": "for a few minutes",
+  "parish.withdrawn.mine": "Your parish, {name}, is no longer listed.",
+  "parish.withdrawn.page": "This parish is no longer listed.",
+  "parish.withdrawn.reason.closed": "It has closed.",
+  "parish.withdrawn.reason.not_in_communion":
+    "It is not in full communion with the Catholic Church.",
+  "parish.withdrawn.reason.not_catholic": "It is not a Catholic church.",
+  "parish.withdrawn.reason.duplicate": "It was listed twice.",
+  "parish.withdrawn.choose": "Choose another parish",
+  "parish.withdrawn.chooseHint": "Goes to Find a parish.",
+  "parish.withdrawn.dismiss": "Dismiss",
+  "parish.withdrawn.dismissHint": "Hides this notice. My parish stays empty until you choose one.",
+  "parish.withdrawn.dismissed": "Notice dismissed.",
+  "parish.moved": "{old} is now listed as {new}.",
 } as const;
 
 export type AppKey = keyof typeof en;

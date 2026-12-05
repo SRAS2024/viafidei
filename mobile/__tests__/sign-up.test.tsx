@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Keyboard } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { AgreementCheck, AgreementDoc } from "@/api/account";
@@ -259,7 +259,14 @@ describe("the age question (month and year of birth, nothing stored)", () => {
     // Without the guardian's box the button names the missing box and sends nothing.
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
     expect(mockSignUp).not.toHaveBeenCalled();
+    // And shows why, right under that box (the two ticked boxes show nothing).
+    expect(screen.getByTestId("check-guardian-error")).toHaveTextContent(
+      "Check the box to confirm that your parent or guardian agrees.",
+    );
+    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
+    expect(screen.queryByTestId("check-faith-error")).toBeNull();
     await fireEvent.press(screen.getByTestId("check-guardian"));
+    expect(screen.queryByTestId("check-guardian-error")).toBeNull();
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
     expect(mockSignUp).toHaveBeenCalledTimes(1);
     expect(mockSignUp.mock.calls[0]![0].birth).toEqual({
@@ -342,5 +349,72 @@ describe("the age question (month and year of birth, nothing stored)", () => {
     await fireEvent.press(screen.getByTestId("check-faith"));
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
     expect(screen.getByTestId("sign-up-under13")).toBeTruthy();
+  });
+});
+
+describe("the form's own guardian box and the keyboard", () => {
+  const thisYear = new Date().getFullYear();
+  afterEach(async () => {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+  });
+  beforeEach(() => {
+    mockAnswers.length = 0;
+    mockSignUp.mockClear();
+    jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => undefined);
+  });
+
+  it("with no Agreement step, an unticked guardian box shows why under itself", async () => {
+    mockAnswers.push({ doc: null, state: "absent" });
+    await renderSignUp();
+    await fillDetails(1, thisYear - 15);
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(mockSignUp).not.toHaveBeenCalled();
+    expect(screen.getByTestId("check-guardian-error")).toHaveTextContent(
+      "Check the box to confirm that your parent or guardian agrees.",
+    );
+    expect(screen.getByTestId("check-guardian").props.accessibilityValue).toMatchObject({
+      text: "Check the box to confirm that your parent or guardian agrees.",
+    });
+    await fireEvent.press(screen.getByTestId("check-guardian"));
+    expect(screen.queryByTestId("check-guardian-error")).toBeNull();
+  });
+
+  it("the keyboard is put away before a list opens, so it never comes back over Year", async () => {
+    let sheetShownAtFirstDismiss: boolean | null = null;
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {
+      sheetShownAtFirstDismiss ??= screen.queryByTestId("month-sheet") !== null;
+    });
+    mockAnswers.push({ doc: DOC, state: "live" });
+    await renderSignUp();
+    // The member was typing the password again, then chose Month.
+    await act(async () => fireEvent(screen.getByTestId("sign-up-password2"), "focus"));
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
+    expect(dismiss).toHaveBeenCalled();
+    expect(sheetShownAtFirstDismiss).toBe(false);
+    await act(async () =>
+      fireEvent.press(within(screen.getByTestId("month-sheet")).getByTestId("month-5")),
+    );
+    dismiss.mockClear();
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
+  it("the age words are the website's, numbers filled in", async () => {
+    mockAnswers.push({ doc: null, state: "absent" });
+    await renderSignUp();
+    expect(screen.getByText("Month and year of birth")).toBeTruthy();
+    expect(screen.getByTestId("birth-date-hint")).toHaveTextContent(
+      "Used only to confirm your age. It is not saved.",
+    );
+    await fillDetails(1, thisYear - 15);
+    expect(screen.getByTestId("guardian-note")).toHaveTextContent(
+      "Because you are under 18, a parent or guardian must agree too. Check the box below.",
+    );
   });
 });

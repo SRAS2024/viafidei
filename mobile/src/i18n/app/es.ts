@@ -104,12 +104,10 @@ export const es: AppDict = {
   "calendar.previousMonth": "Mes anterior",
   "calendar.nextMonth": "Mes siguiente",
   "parish.mine": "Mi parroquia",
-  "parish.mineEmpty":
-    "Abre una parroquia y elige Hacerla mi parroquia para tenerla aquí, en este teléfono.",
+  "parish.mineEmpty": "Abre una parroquia y elige Hacerla mi parroquia para tenerla aquí.",
   "parish.pin": "Hacerla mi parroquia",
   "parish.unpin": "Quitar como mi parroquia",
-  "parish.pinHint":
-    "Muestra esta parroquia primero en la pestaña Parroquia, guardada en este teléfono.",
+  "parish.pinHint": "Muestra esta parroquia primero en la pestaña Parroquia.",
   "parish.pinned": "Esta es tu parroquia. Aparece primero en la pestaña Parroquia.",
   "parish.near": "Cerca de mí",
   "parish.nearExplain":
@@ -146,7 +144,7 @@ export const es: AppDict = {
     "La voz y la velocidad se usarán al rezar en voz alta, que llega en la próxima actualización.",
   "profile.favoritesHint": "Abre tus favoritos.",
   "favorites.onThisPhone":
-    "Guardados en este teléfono. Cuando lleguen las cuentas, te acompañarán en tus otros dispositivos.",
+    "Guardados en este teléfono. Inicia sesión y tus favoritos te acompañarán en tus otros dispositivos y en el sitio web.",
   "favorites.empty":
     "Nada todavía. Elige Favorito en cualquier oración, santo o guía para guardarlo aquí.",
   "church.roman": "Romana (latina)",
@@ -182,19 +180,12 @@ export const es: AppDict = {
     "Has iniciado sesión. Tus favoritos y ajustes te acompañan ahora en tus otros dispositivos.",
   "account.signedOut": "Has cerrado sesión. Tus favoritos se quedan en este teléfono.",
   "account.deleted":
-    "Tu cuenta se eliminó. Los favoritos guardados en este teléfono se quedan aquí.",
+    "Tu cuenta se eliminó. Tus favoritos, tu parroquia y tus recordatorios también se quitaron de este teléfono.",
   "account.syncNote":
     "Con una cuenta, tus favoritos, ajustes y Mi parroquia te acompañan en tus otros teléfonos y en el sitio web.",
   "account.forgot.websiteNote":
     "El enlace del correo abre el sitio web de Via Fidei, donde eliges una nueva contraseña.",
-  "account.age.legend": "Mes y año de nacimiento",
-  "account.age.month": "Mes",
-  "account.age.year": "Año",
   "account.age.invalid": "Elige el mes y el año en que naciste.",
-  "account.age.under13":
-    "Las cuentas de Via Fidei son para personas de 13 años o más. Puedes seguir usando Via Fidei sin una cuenta.",
-  "account.age.guardian":
-    "Uno de mis padres o mi tutor ha revisado el Acuerdo de Via Fidei y lo acepta conmigo.",
   "account.checkBoxes": "Marca las casillas para continuar.",
   "account.agreementChanged":
     "El Acuerdo de Via Fidei acaba de cambiar. Léelo y acéptalo de nuevo.",
@@ -303,16 +294,43 @@ export const es: AppDict = {
   "account.age.notChosen": "Sin elegir",
   "account.age.pickHint": "Abre una lista para elegir.",
   "account.age.decade": "de {from} a {to}",
-  "account.age.guardianNeeded":
-    "Marca la casilla para confirmar que uno de tus padres o tu tutor está de acuerdo.",
-  "agreement.websiteOnly": "Se aplica solo a los donativos hechos en el sitio web",
   "sources.forLede":
     "Las fuentes en las que se basa esta página, con las páginas consultadas y la licencia de cada una.",
   "sources.none": "Todavía no hay fuentes para esta página.",
   "sources.openLicence": "Abrir la licencia",
   "reminders.readings.unavailable":
     "Las lecturas del día todavía no están disponibles para esta Iglesia.",
-  "account.age.hint": "Solo se usa para confirmar tu edad. No se guarda.",
-  "account.age.parentNeeded":
-    "Como tienes menos de 18 años, uno de tus padres o tu tutor también debe estar de acuerdo. Marca la casilla de abajo.",
+  "favorites.synced":
+    "Guardados en tu cuenta: tus favoritos te acompañan en tus otros dispositivos y en el sitio web.",
+  "favorites.withdrawn": "Ya no está disponible.",
+  "favorites.removeFromFavorites": "Quitar de favoritos",
+  "favorites.removeShort": "Quitar",
+  "favorites.removeNamed": "Quitar {title} de favoritos",
+  "favorites.removed": "{title} se quitó de tus favoritos.",
+  "a11y.collapsed": "contraído",
+  "a11y.openHint": "Se abre aquí, en esta página.",
+  "a11y.closeHint": "Lo vuelve a cerrar.",
+  "account.checkThisBox": "Marca esta casilla para continuar.",
+  "account.delete.onThisPhone":
+    "En este teléfono, Via Fidei también quita tus favoritos, tu parroquia, tus recordatorios y tu idioma de oración, voz y velocidad. Tu apariencia, tu idioma y tus descargas se quedan.",
+  "account.error.networkHeld":
+    "Desde esta red se han escrito demasiadas contraseñas incorrectas, así que el inicio de sesión desde ella está en pausa {duration}. Tu cuenta no está bloqueada. Para iniciar sesión ahora, restablece tu contraseña o vuelve a intentarlo desde otra red, como los datos móviles.",
+  "account.networkHeld.minutes.one": "durante {count} minuto",
+  "account.networkHeld.minutes.few": "durante {count} minutos",
+  "account.networkHeld.minutes.many": "durante {count} minutos",
+  "account.networkHeld.minutes.other": "durante {count} minutos",
+  "account.networkHeld.minutes.unknown": "durante unos minutos",
+  "parish.withdrawn.mine": "Tu parroquia, {name}, ya no aparece en el directorio.",
+  "parish.withdrawn.page": "Esta parroquia ya no aparece en el directorio.",
+  "parish.withdrawn.reason.closed": "Ha cerrado.",
+  "parish.withdrawn.reason.not_in_communion": "No está en plena comunión con la Iglesia católica.",
+  "parish.withdrawn.reason.not_catholic": "No es una iglesia católica.",
+  "parish.withdrawn.reason.duplicate": "Aparecía dos veces.",
+  "parish.withdrawn.choose": "Elegir otra parroquia",
+  "parish.withdrawn.chooseHint": "Va a Buscar una parroquia.",
+  "parish.withdrawn.dismiss": "Descartar",
+  "parish.withdrawn.dismissHint":
+    "Oculta este aviso. Mi parroquia queda vacía hasta que elijas una.",
+  "parish.withdrawn.dismissed": "Aviso descartado.",
+  "parish.moved": "{old} ahora aparece como {new}.",
 };

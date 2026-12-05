@@ -104,12 +104,10 @@ export const la: AppDict = {
   "calendar.previousMonth": "Mensis prior",
   "calendar.nextMonth": "Mensis sequens",
   "parish.mine": "Paroecia mea",
-  "parish.mineEmpty":
-    "Paroeciam aperi et elige Hanc paroeciam meam fac, ut hic in hoc telephono servetur.",
+  "parish.mineEmpty": "Paroeciam aperi et elige Hanc paroeciam meam fac, ut hic servetur.",
   "parish.pin": "Hanc paroeciam meam fac",
   "parish.unpin": "Ut paroeciam meam remove",
-  "parish.pinHint":
-    "Hanc paroeciam primam in tabula Paroeciae ostendit, in hoc telephono servatam.",
+  "parish.pinHint": "Hanc paroeciam primam in tabula Paroeciae ostendit.",
   "parish.pinned": "Haec est paroecia tua. Prima in tabula Paroeciae ostenditur.",
   "parish.near": "Prope me",
   "parish.nearExplain":
@@ -146,7 +144,7 @@ export const la: AppDict = {
     "Vox et celeritas ad orationem clara voce adhibentur, quae in proxima renovatione veniet.",
   "profile.favoritesHint": "Dilecta tua aperit.",
   "favorites.onThisPhone":
-    "In hoc telephono servata. Cum rationes venerint, te in aliis instrumentis sequentur.",
+    "In hoc telephono servata. Intra, et dilecta tua te in aliis instrumentis et in situ sequentur.",
   "favorites.empty":
     "Nihil adhuc. Elige Dilectum in quavis oratione, sancto vel duce, ut hic servetur.",
   "church.roman": "Romana (Latina)",
@@ -181,18 +179,13 @@ export const la: AppDict = {
   "account.signedIn":
     "Ingressus es. Dilecta et optiones tua nunc te in aliis instrumentis sequuntur.",
   "account.signedOut": "Egressus es. Dilecta tua in hoc telephono manent.",
-  "account.deleted": "Ratio tua deleta est. Dilecta in hoc telephono servata hic manent.",
+  "account.deleted":
+    "Ratio tua deleta est. Dilecta, paroecia et admonitiones tuae etiam ex hoc telephono remotae sunt.",
   "account.syncNote":
     "Ratione habita, dilecta, optiones et paroecia tua te in aliis telephonis et in situ sequuntur.",
   "account.forgot.websiteNote":
     "Nexus in epistula situm Via Fidei aperit, ubi novum signum eligis.",
-  "account.age.legend": "Mensis et annus nativitatis",
-  "account.age.month": "Mensis",
-  "account.age.year": "Annus",
   "account.age.invalid": "Elige mensem et annum quo natus es.",
-  "account.age.under13":
-    "Rationes Via Fidei iis sunt qui 13 annos aut plures nati sunt. Via Fidei tamen sine ratione uti potes.",
-  "account.age.guardian": "Parens vel tutor meus Pactum Via Fidei perlegit et ei mecum assentitur.",
   "account.checkBoxes": "Notā capsulas ut pergas.",
   "account.agreementChanged": "Pactum Via Fidei modo mutatum est. Lege et iterum accipe.",
   "account.agreementNotNow": "Non nunc (e ratione egreditur)",
@@ -298,13 +291,40 @@ export const la: AppDict = {
   "account.age.notChosen": "Non electum",
   "account.age.pickHint": "Indicem aperit ex quo eligas.",
   "account.age.decade": "ab {from} ad {to}",
-  "account.age.guardianNeeded": "Nota quadratum ut confirmes parentem vel tutorem tuum assentiri.",
-  "agreement.websiteOnly": "Ad sola dona in situ interretiali data pertinet",
   "sources.forLede": "Fontes quibus haec pagina nititur, cum paginis lectis et licentia cuiusque.",
   "sources.none": "Nulli fontes huic paginae adhuc indicantur.",
   "sources.openLicence": "Licentiam aperi",
   "reminders.readings.unavailable": "Lectiones cotidianae huic Ecclesiae nondum praesto sunt.",
-  "account.age.hint": "Tantum ad aetatem tuam confirmandam adhibentur, nec servantur.",
-  "account.age.parentNeeded":
-    "Quia minor es 18 annis, parens quoque vel tutor assentiri debet. Nota quadratum infra.",
+  "favorites.synced":
+    "Cum ratione tua servata: dilecta tua te in aliis instrumentis et in situ sequuntur.",
+  "favorites.withdrawn": "Iam non praesto est.",
+  "favorites.removeFromFavorites": "E dilectis remove",
+  "favorites.removeShort": "Remove",
+  "favorites.removeNamed": "{title} e dilectis remove",
+  "favorites.removed": "{title} e dilectis remotum est.",
+  "a11y.collapsed": "contractum",
+  "a11y.openHint": "Hic aperitur, in hac pagina.",
+  "a11y.closeHint": "Iterum clauditur.",
+  "account.checkThisBox": "Hanc capsulam nota ut pergas.",
+  "account.delete.onThisPhone":
+    "In hoc telephono Via Fidei etiam dilecta, paroeciam, admonitiones, atque linguam orationis, vocem et celeritatem tuam removet. Species, lingua et res depromptae manent.",
+  "account.error.networkHeld":
+    "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo intrare non licet. Ratio tua non tenetur. Ut nunc intres, tesseram tuam renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
+  "account.networkHeld.minutes.one": "per {count} minutum",
+  "account.networkHeld.minutes.few": "per {count} minuta",
+  "account.networkHeld.minutes.many": "per {count} minuta",
+  "account.networkHeld.minutes.other": "per {count} minuta",
+  "account.networkHeld.minutes.unknown": "per pauca minuta",
+  "parish.withdrawn.mine": "Paroecia tua, {name}, iam non in indice est.",
+  "parish.withdrawn.page": "Haec paroecia iam non in indice est.",
+  "parish.withdrawn.reason.closed": "Clausa est.",
+  "parish.withdrawn.reason.not_in_communion": "In plena communione cum Ecclesia catholica non est.",
+  "parish.withdrawn.reason.not_catholic": "Ecclesia catholica non est.",
+  "parish.withdrawn.reason.duplicate": "Bis inscripta erat.",
+  "parish.withdrawn.choose": "Aliam paroeciam elige",
+  "parish.withdrawn.chooseHint": "Ad Paroeciam inveni ducit.",
+  "parish.withdrawn.dismiss": "Omitte",
+  "parish.withdrawn.dismissHint": "Hoc nuntium celat. Paroecia mea vacua manet donec aliam eligas.",
+  "parish.withdrawn.dismissed": "Nuntium celatum.",
+  "parish.moved": "{old} nunc ut {new} inscribitur.",
 };
