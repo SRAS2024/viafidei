@@ -1,6 +1,13 @@
 /**
  * The expo-audio side of the player: one native player for the app, background playback,
  * lock-screen controls (title and album, play/pause; no seeking inside a prayer).
+ *
+ * Its status updates are also the prayer's clock behind the lock screen (onTick). expo-audio
+ * sends one every UPDATE_MS while the player plays, and one at each change (loaded, playing,
+ * paused, finished, failed), from the native side, which keeps running there while JS timers
+ * on Android do not. An update is delivered to JS later than it was sent, so it may describe
+ * what played before the app's last change: what matters then (has this clip loaded? did
+ * someone else pause it?) is asked of the player as it is now.
  */
 import {
   createAudioPlayer,
@@ -8,19 +15,30 @@ import {
   type AudioPlayer,
   type AudioStatus,
 } from "expo-audio";
+import { Platform } from "react-native";
 
 import type { AudioBackend } from "./engine";
 
 const SILENCE = require("../../assets/audio/silence.m4a") as number;
 const LOAD_TIMEOUT_MS = 20_000;
+/**
+ * How often the player reports while it plays. Behind the lock screen Android ends a pause
+ * (or a wait) at the first report after its moment, so it reports every tenth of a second
+ * there; iOS keeps its JS timers in the background and redraws the lock screen at each
+ * report, so it keeps a quarter of a second.
+ */
+export const UPDATE_MS = Platform.OS === "android" ? 100 : 250;
 
 export function createExpoBackend(): AudioBackend {
   let player: AudioPlayer | null = null;
   let ended: () => void = () => undefined;
   let failed: () => void = () => undefined;
   let remote: (playing: boolean) => void = () => undefined;
+  let tick: () => void = () => undefined;
   let expectPlaying = false;
   let silent = false;
+  /** When the clip being loaded counts as failed (0: none is loading), and its timer. */
+  let loadBy = 0;
   let loadTimer: ReturnType<typeof setTimeout> | null = null;
   let modeSet = false;
   /** Seconds into the current clip (for a retry from where it stopped). */
@@ -31,6 +49,51 @@ export function createExpoBackend(): AudioBackend {
   const clearLoad = () => {
     if (loadTimer) clearTimeout(loadTimer);
     loadTimer = null;
+    loadBy = 0;
+  };
+
+  /** A clip not loaded in time failed: once, on the timer or on the first update after. */
+  const loadTimedOut = (p: AudioPlayer) => {
+    if (!loadBy) return;
+    clearLoad();
+    if (!silent && !p.isLoaded) failed();
+  };
+
+  const onStatus = (p: AudioPlayer, s: AudioStatus) => {
+    if (s.isLoaded && !silent) {
+      if (loadBy || pendingSeek > 0) {
+        // The update may be the silence's from before this clip was asked for: the player
+        // says whether the clip itself has loaded.
+        if (p.isLoaded) {
+          clearLoad();
+          if (pendingSeek > 0) {
+            const at = pendingSeek;
+            pendingSeek = 0;
+            void p.seekTo(at).catch(() => undefined);
+          }
+        }
+      } else if (s.currentTime > 0) lastTime = s.currentTime;
+    }
+    if (s.error) {
+      clearLoad();
+      if (!silent) failed();
+      return;
+    }
+    if (s.didJustFinish && !silent) {
+      expectPlaying = false;
+      ended();
+      return;
+    }
+    // A pause or play that did not come from the app: lock screen, headphones, a call. The
+    // update may have been sent before the app's own last pause or play, so it counts only
+    // when the player, asked now, still differs.
+    if (s.isLoaded && !s.isBuffering && !s.didJustFinish && s.playing !== expectPlaying) {
+      const now = p.currentStatus;
+      if (now.isLoaded && !now.isBuffering && now.playing !== expectPlaying) {
+        expectPlaying = now.playing;
+        remote(now.playing);
+      }
+    }
   };
 
   const ensure = (): AudioPlayer => {
@@ -43,31 +106,12 @@ export function createExpoBackend(): AudioBackend {
       }).catch(() => undefined);
     }
     if (player) return player;
-    const p = createAudioPlayer(null, { updateInterval: 250 });
+    const p = createAudioPlayer(null, { updateInterval: UPDATE_MS });
     p.addListener("playbackStatusUpdate", (s: AudioStatus) => {
-      if (s.isLoaded) clearLoad();
-      if (s.isLoaded && !silent) {
-        if (pendingSeek > 0) {
-          const at = pendingSeek;
-          pendingSeek = 0;
-          void p.seekTo(at).catch(() => undefined);
-        } else if (s.currentTime > 0) lastTime = s.currentTime;
-      }
-      if (s.error) {
-        clearLoad();
-        if (!silent) failed();
-        return;
-      }
-      if (s.didJustFinish && !silent) {
-        expectPlaying = false;
-        ended();
-        return;
-      }
-      // A pause or play that did not come from the app: lock screen, headphones, a call.
-      if (s.isLoaded && !s.isBuffering && !s.didJustFinish && s.playing !== expectPlaying) {
-        expectPlaying = s.playing;
-        remote(s.playing);
-      }
+      onStatus(p, s);
+      // Every update is also time passing, the only sign of it behind the lock screen.
+      if (loadBy && Date.now() >= loadBy) loadTimedOut(p);
+      tick();
     });
     player = p;
     return p;
@@ -85,9 +129,8 @@ export function createExpoBackend(): AudioBackend {
       expectPlaying = true;
       p.play();
       clearLoad();
-      loadTimer = setTimeout(() => {
-        if (!p.isLoaded) failed();
-      }, LOAD_TIMEOUT_MS);
+      loadBy = Date.now() + LOAD_TIMEOUT_MS;
+      loadTimer = setTimeout(() => loadTimedOut(p), LOAD_TIMEOUT_MS);
     },
     position() {
       return silent ? 0 : lastTime;
@@ -148,6 +191,9 @@ export function createExpoBackend(): AudioBackend {
     },
     onRemote(cb) {
       remote = cb;
+    },
+    onTick(cb) {
+      tick = cb;
     },
   };
 }

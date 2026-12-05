@@ -18,8 +18,8 @@ export const NOTIFICATION_COLOR = "#1F3A8A";
  */
 export const DEVELOPMENT_BUILD = process.env.APP_VARIANT === "development";
 export const APP_VERSION = "1.0.0";
-export const IOS_BUILD_NUMBER = "1";
-export const ANDROID_VERSION_CODE = 1;
+export const IOS_BUILD_NUMBER = "2";
+export const ANDROID_VERSION_CODE = 2;
 
 /** The 12 website languages, in the website's order (src/lib/i18n/locales.ts). */
 export const SUPPORTED_LOCALES = [

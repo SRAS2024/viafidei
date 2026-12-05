@@ -1,6 +1,7 @@
 import {
   PrayAlongEngine,
   playlistProblem,
+  POLL_MAX_MS,
   POLL_MS,
   RETRY_MS,
   type AudioBackend,
@@ -35,6 +36,8 @@ function rig(
     local?: Set<string>;
     otherVoice?: Playlist | null;
     loadError?: { code: string; status: number };
+    /** A cleared timer still fires, as if its callback were already on its way. */
+    leaky?: boolean;
   } = {},
 ) {
   let t = 0;
@@ -48,40 +51,107 @@ function rig(
       return id;
     },
     clearTimeout: (id: unknown) => {
+      if (opts.leaky) return;
       const i = timers.findIndex((x) => x.id === id);
       if (i >= 0) timers.splice(i, 1);
     },
   };
-  const advance = async (ms: number) => {
-    const end = t + ms;
+  /** Fires the JS timers due by `until`, in order. */
+  const runTimers = async (until: number) => {
     for (;;) {
       timers.sort((a, b) => a.at - b.at);
       const next = timers[0];
-      if (!next || next.at > end) break;
+      if (!next || next.at > until) break;
       timers.shift();
-      t = next.at;
+      t = Math.max(t, next.at);
       next.fn();
       await Promise.resolve();
       await Promise.resolve();
     }
+  };
+  /** The app in front: time passes and the JS timers fire. */
+  const advance = async (ms: number) => {
+    const end = t + ms;
+    await runTimers(end);
     t = end;
   };
   const log: string[] = [];
-  const cb: { ended?: () => void; error?: () => void; remote?: (p: boolean) => void } = {};
+  const cb: {
+    ended?: () => void;
+    error?: () => void;
+    remote?: (p: boolean) => void;
+    tick?: () => void;
+  } = {};
   const pos = { sec: 0 };
+  /** The native player: it sends updates only while it plays (a clip or the silence). */
+  const native = { playing: false, ticks: 0 };
   const backend: AudioBackend = {
-    playClip: (uri, rate, from = 0) =>
-      log.push(`clip ${uri.split("/").pop()} @${rate}${from ? ` from ${from}` : ""}`),
+    playClip: (uri, rate, from = 0) => {
+      native.playing = true;
+      log.push(`clip ${uri.split("/").pop()} @${rate}${from ? ` from ${from}` : ""}`);
+    },
     position: () => pos.sec,
-    playSilence: () => log.push("silence"),
-    pause: () => log.push("pause"),
-    resume: () => log.push("resume"),
+    playSilence: () => {
+      native.playing = true;
+      log.push("silence");
+    },
+    pause: () => {
+      native.playing = false;
+      log.push("pause");
+    },
+    resume: () => {
+      native.playing = true;
+      log.push("resume");
+    },
     setRate: (r) => log.push(`rate ${r}`),
-    stop: () => log.push("stop"),
+    stop: () => {
+      native.playing = false;
+      log.push("stop");
+    },
     lockScreen: (m) => log.push(m ? `lock ${m.title}` : "lock off"),
     onEnded: (f) => (cb.ended = f),
     onError: (f) => (cb.error = f),
     onRemote: (f) => (cb.remote = f),
+    onTick: (f) => (cb.tick = f),
+  };
+  /**
+   * Behind the lock screen on Android for `ms`: no JS timer fires, while the native player
+   * sends an update every `every` ms as long as it plays.
+   */
+  const locked = async (ms: number, every = 250) => {
+    const end = t + ms;
+    while (t < end) {
+      t = Math.min(end, t + every);
+      if (native.playing) {
+        native.ticks++;
+        cb.tick!();
+      }
+      await flush();
+    }
+  };
+  /** Back in front: the JS timers that came due meanwhile fire now. */
+  const unlock = async () => {
+    await runTimers(t);
+    await flush();
+  };
+  /** The clip plays to its end. */
+  const clipEnds = () => {
+    native.playing = false;
+    cb.ended!();
+  };
+  /** The clip stops loading (the network is lost). */
+  const clipFails = () => {
+    native.playing = false;
+    cb.error!();
+  };
+  /** The lock screen's (or headphones') pause and play. */
+  const lockPause = () => {
+    native.playing = false;
+    cb.remote!(false);
+  };
+  const lockPlay = () => {
+    native.playing = true;
+    cb.remote!(true);
   };
   let n = 0;
   const source: PlaylistSource = {
@@ -95,7 +165,22 @@ function rig(
     ...(opts.otherVoice !== undefined ? { otherVoice: async () => opts.otherVoice ?? null } : {}),
   };
   const engine = new PrayAlongEngine(backend, source, clock);
-  return { engine, log, cb, advance, loads: () => n, pos };
+  return {
+    engine,
+    log,
+    cb,
+    advance,
+    loads: () => n,
+    pos,
+    native,
+    now: () => t,
+    locked,
+    unlock,
+    clipEnds,
+    clipFails,
+    lockPause,
+    lockPlay,
+  };
 }
 
 const flush = () => new Promise((r) => setImmediate(r));
@@ -258,6 +343,263 @@ describe("offline after the voice was changed", () => {
     await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
     expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: false });
     expect(r.log).toContain("clip 11?v=1 @1");
+  });
+});
+
+// Android runs no JS timers while the app is not in front (React Native fires them on screen
+// frames); only the native player's updates keep coming, and only while it plays. `locked`
+// is that: time passes, no timer fires, an update arrives every 250 ms while it plays.
+describe("behind the lock screen (no JS timers)", () => {
+  const hailMary = () =>
+    list([clip(1), { type: "pause", ms: 1100 }, clip(2), { type: "pause", ms: 1100 }, clip(3)]);
+
+  it("a pause ends on the player's updates alone, within one update of its length", async () => {
+    const r = rig([hailMary()]);
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    r.clipEnds();
+    expect(r.log.at(-1)).toBe("silence");
+    await r.locked(1000);
+    expect(r.log.at(-1)).toBe("silence");
+    await r.locked(250); // the first update after 1,100 ms
+    expect(r.log.at(-1)).toBe("clip 2?v=1 @1");
+    r.clipEnds();
+    // Updates every tenth of a second (Android's): it ends on the 1,100 ms mark itself.
+    await r.locked(1000, 100);
+    expect(r.log.at(-1)).toBe("silence");
+    await r.locked(100, 100);
+    expect(r.log.at(-1)).toBe("clip 3?v=1 @1");
+    r.clipEnds();
+    expect(r.engine.state.state).toBe("finished");
+    expect(r.log.at(-1)).toBe("lock off");
+  });
+
+  it("the JS timer and an update both at the moment: it moves on once", async () => {
+    // Update first, then the timer that was frozen behind the lock screen (still on its way).
+    const r = rig([hailMary()], { leaky: true });
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    r.clipEnds();
+    await r.locked(1250);
+    expect(r.engine.state.index).toBe(2);
+    await r.unlock();
+    expect(r.engine.state.index).toBe(2);
+    expect(r.log.filter((l) => l.startsWith("clip 2"))).toHaveLength(1);
+    expect(r.log.filter((l) => l === "silence")).toHaveLength(1);
+
+    // The timer first (in front), then an update at the same moment.
+    const f = rig([list([clip(1), { type: "pause", ms: 1000 }, clip(2), clip(3)])], {
+      leaky: true,
+    });
+    await f.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    f.clipEnds();
+    await f.advance(1000);
+    expect(f.engine.state.index).toBe(2);
+    f.cb.tick!();
+    await f.advance(5000);
+    f.cb.tick!();
+    expect(f.engine.state.index).toBe(2);
+    expect(f.log.filter((l) => l.startsWith("clip 2"))).toHaveLength(1);
+    expect(f.log.some((l) => l.startsWith("clip 3"))).toBe(false);
+  });
+
+  it("paused and played from the lock screen inside a pause: the time left is kept", async () => {
+    const r = rig([list([clip(1), { type: "pause", ms: 3000, reason: "intention" }, clip(2)])]);
+    await r.engine.start({ kind: "novena", slug: "n", day: 1 }, "Day 1", 1);
+    r.clipEnds();
+    await r.locked(1000);
+    r.lockPause();
+    expect(r.engine.state.state).toBe("paused");
+    await r.locked(60_000); // paused: no updates, nothing moves
+    expect(r.native.playing).toBe(false);
+    expect(r.engine.state.index).toBe(1);
+    r.lockPlay();
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("silence");
+    await r.locked(1750);
+    expect(r.log.at(-1)).toBe("silence");
+    await r.locked(250); // 2,000 ms after playing again: the 1,000 waited before counts
+    expect(r.log.at(-1)).toBe("clip 2?v=1 @1");
+    await r.unlock();
+    expect(r.log.filter((l) => l.startsWith("clip 2"))).toHaveLength(1);
+  });
+
+  it("stopped during a pause, a late update or timer does nothing", async () => {
+    const r = rig([hailMary()], { leaky: true });
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    r.clipEnds();
+    await r.locked(500);
+    r.engine.stop();
+    expect(r.engine.state.state).toBe("stopped");
+    const after = [...r.log];
+    expect(after.slice(-2)).toEqual(["stop", "lock off"]);
+    await r.locked(5000);
+    r.cb.tick!(); // an update that was on its way
+    await r.unlock(); // and the timer of the pause, frozen meanwhile
+    expect(r.log).toEqual(after);
+    expect(r.engine.state).toMatchObject({ state: "stopped", index: 1 });
+  });
+
+  it("a clip that stops loading is tried again there, with silence playing meanwhile", async () => {
+    const r = rig([list([clip(1), clip(2)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.pos.sec = 7.5;
+    r.clipFails();
+    expect(r.engine.state.state).toBe("waiting");
+    expect(r.log.at(-1)).toBe("silence");
+    expect(r.native.playing).toBe(true);
+    await r.locked(2750);
+    expect(r.engine.state.state).toBe("waiting");
+    await r.locked(250);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
+    await r.unlock();
+    expect(r.log.filter((l) => l.startsWith("clip 1"))).toHaveLength(2);
+    r.clipEnds();
+    expect(r.log.at(-1)).toBe("clip 2?v=1 @1");
+  });
+
+  it("there too it gives up after two minutes without the network, and says so", async () => {
+    const r = rig([list([clip(1)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    for (let i = 0; i < 50 && r.engine.state.state !== "error"; i++) {
+      r.clipFails();
+      await r.locked(RETRY_MS);
+    }
+    expect(r.engine.state).toMatchObject({ state: "error", error: "failed" });
+    // Tried every 3 s for the two minutes (40 times after the first), then stopped.
+    expect(r.log.filter((l) => l.startsWith("clip 1"))).toHaveLength(41);
+    expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
+    expect(r.native.playing).toBe(false);
+  });
+
+  it("paused while waiting for the network, playing again retries from where it stopped", async () => {
+    const r = rig([list([clip(1), clip(2)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.pos.sec = 7.5;
+    r.clipFails();
+    r.lockPause();
+    expect(r.engine.state.state).toBe("paused");
+    await r.locked(10_000);
+    expect(r.log.at(-1)).toBe("pause");
+    r.lockPlay();
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
+    // The same in front, with the app's own buttons.
+    r.pos.sec = 6.5;
+    r.clipFails();
+    r.engine.pause();
+    r.engine.resume();
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
+  });
+
+  it("a clip that stops loading while paused is played again on resume", async () => {
+    const r = rig([list([clip(1), clip(2)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.pos.sec = 4.25;
+    r.lockPause();
+    r.clipFails();
+    expect(r.engine.state.state).toBe("paused");
+    r.lockPlay();
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 3.25");
+  });
+
+  it("preparing: silence plays, the lock screen shows the prayer, and it asks again", async () => {
+    const waiting = list([clip(1), clip(2, false)], { ready: 1 });
+    const r = rig([waiting, waiting, list([clip(1), clip(2)])]);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    expect(r.engine.state.state).toBe("preparing");
+    expect(r.log).toEqual(["stop", "lock Hail Mary", "silence"]);
+    await r.locked(2250);
+    expect(r.loads()).toBe(1);
+    await r.locked(250);
+    expect(r.loads()).toBe(2);
+    expect(r.engine.state.state).toBe("preparing");
+    await r.locked(2500);
+    expect(r.loads()).toBe(3);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1");
+    // The lock screen was set once and silence started once.
+    expect(r.log.filter((l) => l.startsWith("lock"))).toEqual(["lock Hail Mary"]);
+    expect(r.log.filter((l) => l === "silence")).toHaveLength(1);
+    await r.unlock();
+    expect(r.loads()).toBe(3);
+  });
+
+  it("preparing there gives up after two minutes and clears the lock screen", async () => {
+    const r = rig([list([clip(1, false)], { ready: 0 })]);
+    void r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    await flush();
+    await r.locked(POLL_MAX_MS + POLL_MS);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "unavailable" });
+    expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
+    expect(r.native.playing).toBe(false);
+  });
+
+  it("preparing, the lock screen's pause stops it, as the app's button does", async () => {
+    const r = rig([list([clip(1, false)], { ready: 0 })]);
+    void r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    await flush();
+    r.lockPause();
+    expect(r.engine.state.state).toBe("stopped");
+    expect(r.log.at(-1)).toBe("lock off");
+    await r.locked(10_000);
+    await r.unlock();
+    expect(r.loads()).toBe(1);
+    expect(r.log.some((l) => l.startsWith("clip"))).toBe(false);
+  });
+
+  it("an update or timer from the prayer before does nothing to the next one", async () => {
+    // Another prayer that plays at once.
+    const r = rig([hailMary(), list([clip(9)], { title: "Our Father" })], { leaky: true });
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    r.clipEnds(); // a 1,100 ms pause begins
+    await r.engine.start({ kind: "prayer", slug: "our-father" }, "Our Father", 1);
+    expect(r.log.at(-1)).toBe("clip 9?v=1 @1");
+    await r.locked(5000);
+    await r.unlock();
+    expect(r.engine.state).toMatchObject({
+      key: "prayer|our-father|||",
+      state: "playing",
+      index: 0,
+    });
+    expect(r.log.at(-1)).toBe("clip 9?v=1 @1");
+    expect(r.log.some((l) => l.startsWith("clip 2"))).toBe(false);
+
+    // Another prayer still being prepared: only its own poll, at its own moment.
+    const notYet = list([clip(9), clip(10, false)], { title: "Our Father", ready: 1 });
+    const p = rig([hailMary(), notYet, list([clip(9), clip(10)], { title: "Our Father" })], {
+      leaky: true,
+    });
+    await p.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    p.clipEnds(); // the pause would end at 1,100 ms
+    await p.locked(500);
+    void p.engine.start({ kind: "prayer", slug: "our-father" }, "Our Father", 1);
+    await flush(); // it polls again at 500 + 2,500 ms
+    expect(p.loads()).toBe(2);
+    await p.locked(1000); // past the old pause's end
+    p.cb.tick!();
+    expect(p.loads()).toBe(2);
+    expect(p.log.some((l) => l.startsWith("clip 2"))).toBe(false);
+    await p.locked(1500);
+    expect(p.loads()).toBe(3);
+    expect(p.log.at(-1)).toBe("clip 9?v=1 @1");
+    await p.unlock();
+    expect(p.loads()).toBe(3);
+    expect(p.engine.state).toMatchObject({
+      key: "prayer|our-father|||",
+      state: "playing",
+      index: 0,
+    });
+  });
+
+  it("headphones' play after the prayer ended keeps the player quiet", async () => {
+    const r = rig([list([clip(1)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.clipEnds();
+    expect(r.engine.state.state).toBe("finished");
+    r.lockPlay();
+    expect(r.log.at(-1)).toBe("stop");
+    expect(r.engine.state.state).toBe("finished");
   });
 });
 
