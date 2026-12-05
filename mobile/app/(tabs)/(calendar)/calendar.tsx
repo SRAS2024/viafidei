@@ -64,9 +64,11 @@ export default function CalendarScreen() {
 
   // The week's colours (one cached call per week; without it the dots are simply absent).
   const weekFirst = startOfWeek(date, weekStart);
-  const week = useApiResource<unknown>(inRange(addDays(weekFirst, 6)) ? "/readings/week" : null, {
-    query: { start: weekFirst, tz, church },
-  });
+  // Only the phone's strip shows them (the tablet's grid has no colour dots).
+  const week = useApiResource<unknown>(
+    !twoPanes && inRange(addDays(weekFirst, 6)) ? "/readings/week" : null,
+    { query: { start: weekFirst, tz, church } },
+  );
   const weekColors = useMemo(() => {
     const out: Record<string, LiturgicalColor | undefined> = {};
     const parsed = week.data ? parseWeek(week.data, church) : null;
