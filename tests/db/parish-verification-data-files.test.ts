@@ -249,7 +249,7 @@ describe("removals on official evidence", () => {
   );
 
   it("name each listing with its reason and the official page that proves it", () => {
-    expect(removals.length).toBe(13);
+    expect(removals.length).toBe(16); // 13 SSPX + 3 CMRI
     for (const r of removals) {
       expect(["closed", "not_in_communion", "not_catholic", "duplicate"]).toContain(r.reason);
       expect(r.evidenceUrl).toMatch(/^https:\/\//);
