@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -22,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Maximus, a bishop of Pavia in northern Italy, is remembered by the Church as a confessor of the faith. The Catholic Encyclopedia names him among the early bishops of that city, placing him in the closing years of the fifth century, after Saint Crispinus and Saint Epiphanius and before Ennodius. The Roman Martyrology lists him on 8 January as bishop and confessor, and his cult is ancient. The surviving sources give no further details of his life.'::text,
+        'biography', 'Maximus, a bishop of Pavia in northern Italy, is remembered by the Church as a confessor. The Catholic Encyclopedia names him among the early bishops of that city, placing him in the closing years of the fifth century, after Saint Crispinus and Saint Epiphanius and before Ennodius. The Roman Martyrology lists him on 8 January as bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -41,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Patiens, a bishop of Metz in the Roman province of Belgic Gaul, is honoured as a saint. The Roman Martyrology names him on 8 January as bishop. His cult is ancient. The sources consulted give no dates, family background or deeds for him.'::text,
+        'biography', 'Patiens, a bishop of Metz, is honoured as a saint. The Roman Martyrology names him on 8 January as bishop.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -79,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Titus Zeman, a Salesian priest of Slovakia, was born on 4 January 1915 at Vajnory, near Bratislava, and was ordained in 1940. Under the communist regime he helped seminarians and priests cross the border to Turin so they could pursue their vocations. He was arrested in April 1951 after a failed crossing, tortured and tried in February 1952. The death sentence sought against him was changed to twenty-five years of hard labour, including work with uranium ore. He died on 8 January 1969, soon after an amnesty. He was beatified in Bratislava on 30 September 2017 under Pope Francis.'::text,
+        'biography', 'Titus Zeman, a Salesian priest and martyr of Slovakia, was born on 4 January 1915 at Vajnory, near Bratislava, and was ordained in 1940. Under the communist regime he helped seminarians and priests cross the border to Turin so they could pursue their vocations. He was arrested in April 1951 after a failed crossing, tortured and tried in February 1952. The death sentence sought against him was changed to twenty-five years of hard labour, including work with uranium ore. He died on 8 January 1969, soon after an amnesty. He was beatified in Bratislava on 30 September 2017 under Pope Francis.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -117,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anastasius is a saint and martyr of Antioch, named in the Roman Martyrology on 9 January. According to that text, Julian of Antioch had raised him from the dead. He later suffered martyrdom with Julian, during the persecution under the emperors Diocletian and Maximian, in the same group as the priest Anthony, the boy Celsus, his mother Marcionilla and seven brothers. The Church has honoured these martyrs from ancient times, and the Martyrology remembers them together. The sources consulted give no further details about his own life or the manner of his death.'::text,
+        'biography', 'Anastasius is a saint and martyr of Antioch, named in the 1916 Roman Martyrology on 9 January. According to that text, Julian of Antioch had raised him from the dead. He later suffered martyrdom with Julian, during the persecution under the emperors Diocletian and Maximian, in the same group as the priest Anthony, the boy Celsus, his mother Marcionilla and seven brothers.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -136,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anthony, a priest of Antioch, is named in the Roman Martyrology on 9 January among the martyrs who suffered with Saint Julian under the president Marcian, in the reign of the emperors Diocletian and Maximian. The same group included Anastasius, the boy Celsus, his mother Marcionilla and seven brothers. The Martyrology records that a number of priests and ministers of the Church died in a fire in Julian''s house during this persecution. The sources consulted give no more detail about Anthony himself, and his cult is ancient.'::text,
+        'biography', 'Anthony, a priest of Antioch, is named in the 1916 Roman Martyrology on 9 January among the martyrs who suffered with Saint Julian under the president Marcian, in the reign of the emperors Diocletian and Maximian. The same group included Anastasius, the boy Celsus, his mother Marcionilla and seven brothers. The Martyrology records that a number of priests and ministers of the Church died in a fire in Julian''s house during this persecution.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -155,13 +157,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Julian and Basilissa, a husband and wife, are honoured together as saints, Julian as a martyr. The Roman Martyrology commemorates them on 9 January. According to the Catholic Encyclopedia, their families pressed them into marriage, but they agreed to live as virgins. Basilissa led a community of women and Julian guided monks. Basilissa died peacefully, while Julian was arrested, tortured and put to death in the persecution under Diocletian. Latin tradition places this at Antioch, Greek tradition at Antinoe in Egypt. The Martyrology names Julian''s martyrdom there under the president Marcian. The Encyclopedia warns that their Acts are legendary, but their veneration dates from before the eighth century.'::text,
+        'biography', 'Julian and Basilissa, husband and wife, are honoured together as martyrs; the Roman Martyrology commemorates them at Antinoe in Egypt. According to the Catholic Encyclopedia, their families pressed them into marriage, but they agreed to live as virgins. Basilissa led a community of women and Julian guided monks. In the Encyclopedia''s account Basilissa died in peace, while Julian was seized, tortured and executed in the persecution under Diocletian. Latin tradition places this at Antioch, Greek tradition at Antinoe. The 1916 Martyrology names the president Marcian as his judge. The Encyclopedia warns that their Acts are legendary, but their veneration dates from before the eighth century.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/08556b.htm","https://roman-martyrology.brandt.id.au/martyrs/01-09.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/08556b.htm","https://roman-martyrology.brandt.id.au/martyrs/01-09.html","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -174,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marciana, a virgin and martyr of Mauretania Caesariensis in North Africa, is named in the Roman Martyrology on 9 January. The Martyrology records that she was condemned to the beasts and so won the crown of martyrdom. Her cult in the Church is ancient. The sources consulted say nothing more about her family or the date of her death.'::text,
+        'biography', 'Marciana, a virgin and martyr of Mauretania Caesariensis in North Africa, is named in the 1916 Roman Martyrology on 9 January. The Martyrology records that she was condemned to the beasts and so won the crown of martyrdom.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -193,13 +195,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pauline Jaricot, a lay woman of Lyon in France and founder of the Pontifical Mission Society for the Propagation of the Faith, began that work while still a teenager. Her care for the poor families of Lyon''s silk workers made her a well-loved figure in her diocese, and the society she started continues to support the Church''s missions through prayer, outreach and giving. She died in Lyon on 9 January 1862. She was beatified at Lyon on 22 May 2022 under Pope Francis.'::text,
+        'biography', 'Pauline Jaricot, a lay woman of Lyon in France, founded the association of the Propagation of the Faith with a group of lay people on 3 May 1822; it is now a Pontifical Mission Society. The society she started continues to support the Church''s missions through prayer, outreach and giving. In 1826 she also began the Living Rosary, and she died in poverty in Lyon on 9 January 1862. She was beatified at Lyon on 22 May 2022 under Pope Francis.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vaticannews.va/en/africa/news/2022-05/the-beatification-of-pauline-jaricot-brings-pilgrims-from-all-ov.print.html"]'::jsonb
+        ) || '["https://www.vaticannews.va/en/africa/news/2022-05/the-beatification-of-pauline-jaricot-brings-pilgrims-from-all-ov.print.html","https://www.causesanti.va/it/santi-e-beati/paolina-maria-jaricot.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -440,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anastasius of Suppentonia, a monk and abbot, served the Church of Rome as a notary before he gave up that office to serve God alone. Pope Gregory the Great tells in his Dialogues that Anastasius lived virtuously for many years at the abbey of Suppentonia and governed it with great care. One night a voice from the rock above the abbey called him and then several of his monks by name, and they died one after another in the order they were called. Anastasius was the first to go. The Roman Martyrology records him and his companions at Suppentonia, near Mount Soractes, as called by a voice from heaven to the kingdom of God.'::text,
+        'biography', 'Anastasius of Suppentonia, a monk and abbot, served the Church of Rome as a notary before he gave up that office to serve God alone. Pope Gregory the Great tells in his Dialogues that Anastasius lived virtuously for many years at the abbey of Suppentonia and governed it with great care. One night a voice from the rock above the abbey called him and then several of his monks by name, and they died one after another in the order they were called. Anastasius was the first to go. The 1916 Roman Martyrology records him and his companions at Suppentonia, near Mount Soractes, as called by a voice from heaven to the kingdom of God.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -478,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hyginus, a bishop of Rome and pope in the second century, was Greek by birth, according to the Liber Pontificalis as reported by the Catholic Encyclopedia. He succeeded Pope Telesphorus and, by the reckoning given there, governed the Church for about four years, around the years 138 to 142. During his time the Gnostic teachers Valentinus and Cerdo were active in Rome. He was buried on the Vatican Hill near the tomb of Saint Peter. The Roman Martyrology names him a pope who suffered a glorious martyrdom under Antoninus, though the Catholic Encyclopedia notes that the ancient sources do not say he died a martyr. His cult is ancient.'::text,
+        'biography', 'Hyginus, a bishop of Rome and pope in the second century, was Greek by birth, according to the Liber Pontificalis as reported by the Catholic Encyclopedia. He succeeded Pope Telesphorus and, by the reckoning given there, governed the Church for about four years, around the years 138 to 142. During his time the Gnostic teachers Valentinus and Cerdo were active in Rome. He was buried on the Vatican Hill near the tomb of Saint Peter. The Roman Martyrology names him a pope who suffered a glorious martyrdom under Antoninus, though the Catholic Encyclopedia notes that the ancient sources do not say he died a martyr.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -592,13 +594,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Arcadius, a martyr of the early Church, is named in the Roman Martyrology on 12 January as a martyr illustrious for his noble birth and for his miracles. The Martyrology gives no place or date in this entry. His cult is ancient.'::text,
+        'biography', 'Arcadius, a martyr of Caesarea in Mauretania, is commemorated in the Roman Martyrology on 12 January. It records that he went into hiding during the persecution, but when a relative was arrested in his place he gave himself up to the magistrate, refused to sacrifice to the gods, and completed his martyrdom after bearing terrible torments with patience.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-12.html"]'::jsonb
+        ) || '["https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -668,7 +670,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ferjus, also called Ferréol, a bishop of Grenoble in the seventh century, came from a leading Gallo-Roman family and governed the see from about 654 to 659. According to the account given by the French bishops'' conference, on 12 January 659 he was preaching to his people on the slope now called Mont Rachais when hired assailants, acting on the orders of Ebroïn, struck him dead. The faithful honoured him at once as a martyr and a saint. The Roman Martyrology keeps his feast on 12 January and describes him as a bishop and martyr pierced by assassins while he preached.'::text,
+        'biography', 'Ferjus, also called Ferréol, a bishop and martyr of Grenoble in the seventh century, came from a leading Gallo-Roman family and governed the see from about 654 to 659. According to the account given by the French bishops'' conference, on 12 January 659 he was preaching to his people on the slope now called Mont Rachais when hired assailants, acting on the orders of Ebroïn, struck him dead. The faithful honoured him at once as a martyr and a saint. The Roman Martyrology keeps his feast on 12 January and describes him as a bishop and martyr pierced by assassins while he preached.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -763,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Tatiana of Rome, a martyr who suffered in Rome under the Emperor Alexander, is named in the Roman Martyrology on 12 January. The Martyrology records that she was tortured in several ways: she was torn with iron hooks and combs, given to wild beasts, and thrown into a fire. Having survived these torments, she was finally put to death by the sword. Her cult is ancient.'::text,
+        'biography', 'Tatiana of Rome, a martyr who suffered in Rome under the Emperor Alexander, is named in the 1916 Roman Martyrology on 12 January. The Martyrology records that she was tortured in several ways: she was torn with iron hooks and combs, given to wild beasts, and thrown into a fire. Having survived these torments, she was finally put to death by the sword.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -782,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Tigrius and Eutropius, a priest and a lector of the church of Constantinople, were two martyrs who suffered under the Emperor Arcadius. The Roman Martyrology names them together, spelling the first name Tygrius, and remembers them on 12 January. Their cult is ancient.'::text,
+        'biography', 'Tigrius and Eutropius, a priest and a lector of the church of Constantinople, were two martyrs who suffered under the Emperor Arcadius. The Roman Martyrology names them together, spelling the first name Tygrius, and remembers them on 12 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

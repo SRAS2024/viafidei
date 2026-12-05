@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -117,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Chrysogonus, an early Christian martyr, was held in chains for a long time because he steadfastly confessed Christ. By order of the emperor Diocletian he was then sent to Aquileia, where he was beheaded and his body thrown into the sea. His cult is ancient, and the Church gives no other detail about his life.'::text,
+        'biography', 'Chrysogonus, an early Christian martyr, was held in chains for a long time because he steadfastly confessed Christ. By order of the emperor Diocletian he was then sent to Aquileia, where he was beheaded and his body thrown into the sea.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -307,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gregory, a priest and martyr of Spoleto, suffered under the emperors Diocletian and Maximian, according to the Roman Martyrology. He was first beaten with heavy cudgels, then stretched on a gridiron and imprisoned. Afterwards his knees were struck with iron combs used for carding wool and his sides were burned with torches, and finally he was beheaded. The Martyrology commemorates him on 24 December, and the Catholic Encyclopedia lists Gregory the priest among the martyrs recorded at Spoleto. No further detail about his life, or the year of his death, appears in the sources consulted.'::text,
+        'biography', 'Gregory, a priest and martyr of Spoleto, suffered under the emperors Diocletian and Maximian, according to the Roman Martyrology. He was first beaten with heavy cudgels, then stretched on a gridiron and imprisoned. Afterwards his knees were struck with iron combs used for carding wool and his sides were burned with torches, and finally he was beheaded. The Martyrology commemorates him on 24 December, and the Catholic Encyclopedia lists Gregory the priest among the martyrs recorded at Spoleto.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -649,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Liberius, a bishop of Ravenna, is honoured by the Church of that city. The Roman Martyrology records him simply as a bishop at Ravenna. The Church''s own summary gives nothing further about his life, time or death, and the sources consulted give no more. He should not be confused with Pope Liberius of Rome.'::text,
+        'biography', 'Liberius was a bishop of Ravenna. The 1916 Roman Martyrology records him simply as a bishop at Ravenna, on 30 December. He should not be confused with Pope Liberius of Rome.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -763,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Savinian and Potentian, bishops and martyrs, are honoured as the first bishops of the church of Sens in Gaul. The Roman Martyrology says the Roman pontiff sent them to preach there, and that their confession of faith and martyrdom honour the metropolitan church of Sens. Their cult is attested early: Wandelbert of Prüm named them in 848 as the first patrons of Sens, and Usuard''s martyrology, around 875, calls them martyrs. Later legends add companions and an apostolate at Orléans, Chartres and Troyes, but the Catholic Encyclopedia notes that Gregory of Tours is silent about them. Their feast is on 31 December.'::text,
+        'biography', 'Savinian and Potentian, bishops and martyrs, are honoured as the first bishops of the church of Sens in Gaul. The 1916 Roman Martyrology says the Roman pontiff sent them to preach there, and that their confession of faith and martyrdom honour the metropolitan church of Sens. Their cult is attested early: Wandelbert of Prüm named them in 848 as the first patrons of Sens, and Usuard''s martyrology, around 875, calls them martyrs. Later legends add companions and an apostolate at Orléans, Chartres and Troyes, but the Catholic Encyclopedia notes that Gregory of Tours is silent about them. Their feast is on 31 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

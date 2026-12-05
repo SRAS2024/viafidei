@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -22,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ninnidh of Lough Erne, an early Irish churchman known as "the Saintly", is counted among the Twelve Apostles of Erin. These were the men who travelled to Clonard to study beside Saint Finian, whose famous school there began around the year 520 and drew students from every part of Ireland. Old Irish writers gave the twelve their title because the learning of each rested on the Scriptures as Finian explained them. The Catholic sources consulted give no dates for his birth or death.'::text,
+        'biography', 'Ninnidh of Lough Erne, an early Irish churchman known as "the Saintly", is counted among the Twelve Apostles of Erin. These were the men who travelled to Clonard to study beside Saint Finian, whose famous school there began around the year 520 and drew students from every part of Ireland. Old Irish writers called them the Twelve Apostles of Erin, a title the Catholic Encyclopedia judges deserved, since all twelve built their learning on the Scriptures as Finian expounded them.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -117,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bassian, a bishop of Lodi in northern Italy, is honoured there as the patron of the city. The Catholic Encyclopedia says only that he was certainly bishop in the year 378, and it names him as the saint who watches over Lodi. The Roman Martyrology calls him a bishop and confessor who, in company with Saint Ambrose, courageously opposed the heretics of his time, and it keeps his feast on 19 January. His cult at Lodi is ancient. The sources consulted give no dates for his birth or death and no further account of his life or burial place.'::text,
+        'biography', 'Bassian, a bishop of Lodi in northern Italy, is honoured there as the patron of the city. The Catholic Encyclopedia says only that he was certainly bishop in the year 378, and it names him as the saint who watches over Lodi. The Roman Martyrology calls him a bishop and confessor who, in company with Saint Ambrose, courageously opposed the heretics of his time, and it keeps his feast on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -155,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Catellus, known in Italian as Catello, was a bishop of Castellammare di Stabia, near Naples. Pope John Paul II, speaking to the clergy of Sorrento on 19 March 1992, named him together with Saint Antoninus the abbot as a patron of the archdiocese of Sorrento-Castellammare di Stabia. The Pope noted that these two holy men, though sought out by many people and burning with missionary zeal, often left the crowds to find silence and rest on Mount Faito. Church tradition remembers Catello above all as a bishop who lived close to Antoninus and shared his love for prayer in solitude, and he is honoured in his city as its patron.'::text,
+        'biography', 'Catellus, known in Italian as Catello, was a bishop of Castellammare di Stabia, near Naples. Pope John Paul II, speaking to the clergy of Sorrento on 19 March 1992, named him together with Saint Antoninus the abbot as a patron of the archdiocese of Sorrento-Castellammare di Stabia. The Pope noted that these two holy men, though sought out by many people and burning with missionary zeal, often left the crowds to find silence and rest on Mount Faito.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -174,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Contest, also called Contentius, was a bishop of Bayeux in Normandy. The diocese of Bayeux-Lisieux lists him among its early saintly bishops, with an episcopate of about 480 to 510, and the French bishops'' calendar gives his death as 513. He became bishop after many years in solitude. Because of his apostolic zeal he met persecution and had to live away from his episcopal city for some years. The proper of the saints of Bayeux describes him as an excellent prelate, and his feast is kept locally on 19 January.'::text,
+        'biography', 'Contest, also called Contestus, was a bishop of Bayeux in Normandy. The diocese of Bayeux-Lisieux lists him among its early saintly bishops, with an episcopate of about 480 to 510, and the French bishops'' calendar gives his death as 513. He became bishop after many years in solitude. Because of his apostolic zeal he met persecution and had to live away from his episcopal city for some years. The proper of the saints of Bayeux describes him as an excellent prelate, and his feast is kept locally on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -288,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marius, Martha, Audifax and Abachum, a family of martyrs of Rome. The Roman Martyrology says they were noble Persians who came to the city out of devotion during the reign of the emperor Claudius. For their faith they were beaten with rods, racked, burned and had their hands cut off. Martha was put to death at a place called Nympha, while the three men were beheaded and their bodies burned. The Church has honoured them since ancient times, and the Roman Martyrology commemorates them on 19 January.'::text,
+        'biography', 'Marius, Martha, Audifax and Abachum were a family of martyrs of Rome. The Roman Martyrology says they were noble Persians who came to the city out of devotion during the reign of the emperor Claudius. For their faith they were beaten with rods, racked, burned and had their hands cut off. Martha was put to death at a place called Nympha, while the three men were beheaded and their bodies burned. The 1916 Roman Martyrology commemorates them on 19 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -326,13 +328,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Angelo Paoli, a Carmelite priest and friar who spent his life in Rome, was born in Lunigiana and lived in the seventeenth and early eighteenth centuries. He was called the father of the poor and gave himself especially to the sick at the hospital of San Giovanni, caring also for those recovering. His work drew strength from the Eucharist, devotion to Our Lady of Carmel, and an intense life of penance. He was beatified in Rome on 25 April 2010 under Pope Benedict XVI, who held him up as an example to priests.'::text,
+        'biography', 'Angelo Paoli, a Carmelite priest and friar, came from Lunigiana and lived in several houses of his order before he was sent to Rome in 1687; he stayed there until his death in 1720. He was called the father of the poor and gave himself especially to the sick at the hospital of San Giovanni, caring also for those recovering. His work drew strength from the Eucharist, devotion to Our Lady of Carmel, and an intense life of penance. He was beatified in Rome on 25 April 2010 under Pope Benedict XVI, who held him up as an example to priests.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/content/benedict-xvi/en/angelus/2010/documents/hf_ben-xvi_reg_20100425.html"]'::jsonb
+        ) || '["https://www.vatican.va/content/benedict-xvi/en/angelus/2010/documents/hf_ben-xvi_reg_20100425.html","https://ocarm.org/en/item/5338-third-centenary-of-the-death-of-blessed-angelo-paoli"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -364,13 +366,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Cyprian Michael Iwene Tansi, a priest and later a monk, was a Nigerian from near Aguleri. He was ordained for the diocese of Onitsha in 1937, ran schools and served parishes, and baptised the future Cardinal Francis Arinze. Bishop Heerey sent him to Mount Saint Bernard Abbey in England to follow a monastic vocation, hoping he would one day bring contemplative life to Africa. He entered the Cistercians in 1950 and was solemnly professed in December 1956. He died on 20 January 1964. Pope John Paul II beatified him on 22 March 1998 at Oba in Nigeria.'::text,
+        'biography', 'Cyprian Michael Iwene Tansi, a priest and later a monk, was born in 1903 in the village of Igboezunu, near Aguleri in Nigeria. He was ordained for the diocese of Onitsha in 1937, ran schools and served parishes, and baptised the future Cardinal Francis Arinze. Bishop Heerey sent him to Mount Saint Bernard Abbey in England to follow a monastic vocation, hoping he would one day bring contemplative life to Africa. He entered the Cistercians at Mount Saint Bernard in 1950. He died on 20 January 1964. Pope John Paul II beatified him on 22 March 1998 at Oba in Nigeria.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/content/john-paul-ii/en/homilies/1998/documents/hf_jp-ii_hom_19980322_nigeria-beatification.html","https://www.ocso.org/about-us/cistercian-saints/blessed-cyprian-michael-iwene-tansi/"]'::jsonb
+        ) || '["https://www.vatican.va/content/john-paul-ii/en/homilies/1998/documents/hf_jp-ii_hom_19980322_nigeria-beatification.html","https://www.ocso.org/about-us/cistercian-saints/blessed-cyprian-michael-iwene-tansi/","https://www.vatican.va/content/john-paul-ii/la/apost_letters/1998/documents/hf_jp-ii_apl_19980322_gloria-et-splendor.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -402,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Féchín of Fore, a monk and abbot of early Christian Ireland. Fore, in Westmeath, is the place named with him, and the Catholic Encyclopedia says the Abbey of Cong was founded by Saint Fechin in 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.'::text,
+        'biography', 'Féchín of Fore was a monk and abbot of early Christian Ireland and the founder of the Abbey of Cong. Fore, in Westmeath, is the place named with him, and the Catholic Encyclopedia dates his foundation of Cong to 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -459,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Augurius, a deacon and martyr of Tarragona in Spain, served under Bishop Fructuosus alongside a second deacon, Eulogius. During a third-century persecution the three were jailed and brought before the judge Aemilianus. Fructuosus confessed that he was a Christian and a bishop, and all three were sentenced to be burned alive. The Catholic Encyclopedia dates their deaths to 21 January 259; they died praying, with arms stretched out. Augustine spoke of them in a sermon, and the poet Prudentius honoured them in a hymn. The Roman Martyrology keeps their memory on 21 January, and their cult is ancient.'::text,
+        'biography', 'Augurius, a deacon and martyr of Tarragona in Spain, served under Bishop Fructuosus alongside a second deacon, Eulogius. During a third-century persecution the three were jailed and brought before the judge Aemilianus. Fructuosus confessed that he was a Christian and a bishop, and all three were sentenced to be burned alive. The Catholic Encyclopedia dates their deaths to 21 January 259; they died praying, with arms stretched out. Augustine spoke of them in a sermon, and the poet Prudentius honoured them in a hymn. The Roman Martyrology keeps their memory on 21 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -478,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Epiphanius, a bishop of Pavia, appears in the Catholic Encyclopedia''s list of that city''s bishops, with his time in office dated to 466, between Crispinus and Maximus. The same article calls him a providential blessing to Italy in the age of Ricimer, Odoacer and Theodoric. The Roman Martyrology names him on 21 January as a bishop and confessor of Pavia, and his cult is ancient. The sources consulted give no fuller account of his life or of the date of his death.'::text,
+        'biography', 'Epiphanius, a bishop of Pavia, appears in the Catholic Encyclopedia''s list of that city''s bishops, with his time in office dated to 466, between Crispinus and Maximus. The same article calls him a providential blessing to Italy in the age of Ricimer, Odoacer and Theodoric. The Roman Martyrology names him on 21 January as a bishop and confessor of Pavia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -535,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gaudentius, the first bishop of Novara, governed a church that had until then belonged to the diocese of Vercelli. According to the Catholic Encyclopedia he was consecrated by Simplicianus, Bishop of Milan, who held that see from 397 to 400, and Saints Julius and Julian helped him convert the region. He built an ancient basilica, later replaced by a church dedicated to him. A bishop named Leo, around the year 700, wrote his biography. The Roman Martyrology names him on 22 January as a bishop and confessor of Novara, and his cult is ancient.'::text,
+        'biography', 'Gaudentius, the first bishop of Novara, governed a church that had until then belonged to the diocese of Vercelli. According to the Catholic Encyclopedia he was consecrated by Simplicianus, Bishop of Milan, who held that see from 397 to 400, and Saints Julius and Julian helped him convert the region. He built an ancient basilica, later replaced by a church dedicated to him. A bishop named Leo, around the year 700, wrote his biography. The Roman Martyrology names him on 22 January as a bishop and confessor of Novara.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -744,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.'::text,
+        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem and a martyr, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -782,13 +784,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felician, a bishop of Foligno in Umbria, was according to the Roman Martyrology consecrated to that city''s see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January. His relics are kept in the cathedral of Foligno, which bears his name.'::text,
+        'biography', 'Felician, a bishop and martyr of Foligno in Umbria, was according to the Roman Martyrology consecrated to that city''s see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-24.html","https://www.beweb.chiesacattolica.it/cattedrali/cattedrale/709/Chiesa+di+San+Feliciano"]'::jsonb
+        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-24.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

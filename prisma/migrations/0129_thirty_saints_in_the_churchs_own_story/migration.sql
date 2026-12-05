@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -307,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rita Pujalte Sánchez, a religious sister and martyr, was born in 1853 at Aspe, in the province of Alicante, Spain. She took the habit of the Sisters of Charity of the Sacred Heart of Jesus in 1888, taught, served as general secretary, and in 1900 was elected superior general, an office she held until 1928. She then retired to Saint Susanna''s College in Madrid and stayed with the orphans in her care during the religious persecution. On 20 July 1936 she was taken from the college and shot on a lonely road near the cemetery of Canillejas. Pope John Paul II beatified her at Rome on 10 May 1998.'::text,
+        'biography', 'Rita Pujalte Sánchez, a religious sister and martyr, was born in 1853 at Aspe, in the province of Alicante, Spain. She took the habit of the Sisters of Charity of the Sacred Heart of Jesus in 1888, made her temporary vows on 21 June 1890, held important offices in the institute from 1891, among them novice mistress, and in 1900 was elected superior general, an office she held until 1928. She then retired to Saint Susanna''s College in Madrid and stayed with the orphans in her care during the religious persecution. On 20 July 1936 she was taken from the college and shot on a lonely road near the cemetery of Canillejas. Pope John Paul II beatified her at Rome on 10 May 1998.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -383,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Thomas Garnet, a Jesuit priest and martyr, was born about 1575 at Southwark in London. He entered the college at Saint-Omer in 1592, went to the English seminary at Valladolid in 1595, and was ordained in 1599. After his return he worked in England and was arrested in 1605 near Warwick. He spent months in the Tower of London and was banished in 1606 with other priests. He came back in 1607, was arrested again within weeks and was offered his life if he would take the Oath of Allegiance. He refused and was hanged at Tyburn on 23 June 1608. Pope Paul VI canonized him on 25 October 1970 among the Forty Martyrs of England and Wales.'::text,
+        'biography', 'Thomas Garnet, a Jesuit priest and martyr, was born about 1575 at Southwark in London. He entered the college at Saint-Omer in 1592, set out for the English seminary at Valladolid in 1595 but was captured at sea; after his escape he reached Valladolid in March 1596 and was ordained in 1599. After his return he worked in England and was arrested in 1605 near Warwick. He spent months in the Tower of London and was banished in 1606 with other priests. He came back in 1607, was arrested again within weeks and was promised that he would live if he swore the Oath of Allegiance. He refused and was hanged at Tyburn on 23 June 1608. Pope Paul VI canonized him on 25 October 1970 among the Forty Martyrs of England and Wales.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -516,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John of Matha, a priest and the founder of the Order of the Most Holy Trinity, was born on 24 June 1154 at Faucon de Barcelonnette, a village in the French Alps. A doctor of the University of Paris, he was ordained by Bishop Maurice de Sully and celebrated his first Mass on 28 January 1193. With the hermit Felix of Valois at Cerfroid, near Paris, he conceived an order devoted to freeing Christians held captive. Pope Innocent III approved its Rule on 17 December 1198. John spent his last years in Rome and died there on 17 December 1213. The Order states that Pope Alexander VII recognized and confirmed his long-standing cult, and his feast is kept on 17 December.'::text,
+        'biography', 'John of Matha, a priest and the founder of the Order of the Most Holy Trinity, was born at Faucon de Barcelonnette, a village in the French Alps, on 24 June 1154 (the Order also gives 1160). A doctor of the University of Paris, he was ordained by Bishop Maurice de Sully and celebrated his first Mass on 28 January 1193. With the hermit Felix of Valois at Cerfroid, near Paris, he conceived an order devoted to freeing Christians held captive. Pope Innocent III approved its Rule on 17 December 1198. John spent his last years in Rome and died there on 17 December 1213. The Order states that Pope Alexander VII recognized and confirmed his long-standing cult, and his feast is kept on 17 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -554,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Henry Suso, a Dominican friar and mystic, was born at Constance about 1295. He entered the Dominican convent there at about thirteen and was later sent to study theology at Cologne from 1324 to 1327, where he came to know Meister Eckhart. Returning to Constance, he taught as lector and defended Eckhart''s teaching in his Little Book of Truth. He then became a preacher and spiritual guide, especially to communities of women, and wrote the Little Book of Eternal Wisdom, one of the most widely read German devotional works. When the Dominicans left Constance in 1348 he settled at Ulm, where he served as prior and died on 25 January 1366. Pope Gregory XVI beatified him in 1831.'::text,
+        'biography', 'Henry Suso, a Dominican friar and mystic, was born at Constance about 1295. He entered the Dominican convent there at about thirteen and was later sent to study theology at Cologne from 1324 to 1327, where he came to know Meister Eckhart. Returning to Constance, he taught as lector and defended Eckhart''s teaching in his Little Book of Truth. His Little Book of Eternal Wisdom was published early in 1328, and from 1334 he worked as a preacher and spiritual guide, especially to communities of women. About 1343 he was elected prior of a convent, probably at Diessenhofen. When the Dominicans left Constance in 1348 he went to Ulm, where he died on 25 January 1366. Pope Gregory XVI beatified him in 1831.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

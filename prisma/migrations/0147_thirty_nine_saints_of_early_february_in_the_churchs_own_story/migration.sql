@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -22,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marie-Eugène de l''Enfant-Jésus, a Discalced Carmelite friar, was born Henri Grialou in 1894 and entered the Carmelite order in 1922. He became known as a preacher and spiritual director who explained the teaching of the great Carmelite masters. In 1932 he established the secular institute Notre-Dame de Vie, now present in many countries. His cause was opened at Avignon in 1985. Pope Francis authorised his beatification, and the Mass took place on 19 November 2016 at the Parc des expositions in Avignon, with Cardinal Angelo Amato presiding. His local feast is 4 February.'::text,
+        'biography', 'Marie-Eugène de l''Enfant-Jésus, a Discalced Carmelite friar and the founder of the secular institute Notre-Dame de Vie, was born Henri Grialou in 1894 and entered the Carmelite order in 1922. He became known as a preacher and spiritual director who explained the teaching of the great Carmelite masters. He established Notre-Dame de Vie in 1932, and it is now present in many countries. His cause was opened at Avignon in 1985. Pope Francis authorised his beatification, which took place on 19 November 2016 at the Parc des expositions in Avignon. His local feast is 4 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -98,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bertulf of Renty, an abbot, probably died at Renty in France around 705. According to tradition he was born a pagan in Germany and went to Gaul, where he was baptized. He became steward to a count and inherited the count''s estates at Renty. He is believed to have founded the abbey of Renty near Saint-Omer, entered it and became its abbot. His relics were taken to Boulogne, then to Harlebeke after 935, and in 955 to Saint-Pierre in Ghent. They were lost during the religious wars of the sixteenth century. His life was written in the late eleventh century on sources no older than the tenth, so little can be verified. His feast is 5 February.'::text,
+        'biography', 'Bertulf of Renty, the abbot believed to have founded the abbey of Renty near Saint-Omer, probably died there around 705. According to tradition he was born a pagan in Germany and went to Gaul, where he was baptized. He became steward to a count and inherited the count''s estates at Renty. He entered the abbey and became its abbot. His relics were taken to Boulogne, then to Harlebeke after 935, and in 955 to Saint-Pierre in Ghent. They were lost during the religious wars of the sixteenth century. His life was written in the late eleventh century on sources no older than the tenth, so little can be verified. His feast is 5 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -174,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Alfonso Maria Fusco, a diocesan priest of Angri in Campania, was born there on 23 March 1839 and ordained on 29 May 1863. He ran a school for local children, opened a workshop-charity for boys and girls, and served as a canon of the cathedral of Angri. He opened an orphanage in 1876 and the Little House of Providence in 1878. On 16 July 1880 the young women of the community received the habit, the beginning of the Sisters of St. John the Baptist. He died on 6 February 1910. Pope John Paul II beatified him on 7 October 2001, and Pope Francis canonized him on 16 October 2016.'::text,
+        'biography', 'Alfonso Maria Fusco, a diocesan priest of Angri in Campania, was born there on 23 March 1839 and ordained on 29 May 1863. He ran a school for local children, opened a workshop-charity for boys and girls, and in 1897 was made a canon of the cathedral and spiritual director of the Confraternity of Santa Margherita in Angri. He opened an orphanage in 1876 and the Little House of Providence in 1878. On 16 July 1880 the young women of the community received the habit, the beginning of the Sisters of St. John the Baptist. He died on 6 February 1910. Pope John Paul II beatified him on 7 October 2001, and Pope Francis canonized him on 16 October 2016.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -288,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Francisco Blanco, a Franciscan priest and missionary in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, the emperor ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
+        'biography', 'Francisco Blanco, a Franciscan priest, missionary and martyr in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, the emperor ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -345,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'James Kisai, a Japanese Jesuit lay brother and catechist at Osaka, served the Jesuits as a temporal coadjutor. He was admitted to the Society of Jesus while in prison, shortly before his death, together with John Goto. He was crucified at Nagasaki on 5 February 1597 with Paul Miki and their twenty-four other companions. Pope Urban VIII beatified the group on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
+        'biography', 'James Kisai, a Japanese Jesuit lay brother, catechist and martyr, served the Jesuits at Osaka as a temporal coadjutor. He was admitted to the Society of Jesus while in prison, shortly before his death, together with John Goto. He was crucified at Nagasaki on 5 February 1597 with Paul Miki and their twenty-four other companions. Pope Urban VIII beatified the group on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -440,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anna Maria Adorni, a wife, mother and later religious sister of Parma, was born at Fivizzano in Tuscany on 19 June 1805. She married and had six children, most of whom died young; her husband died in 1844. As a widow she began teaching the faith to women imprisoned in Parma and helped released prisoners return to society, in a house later called the Istituto del Buon Pastore. She also cared for orphaned and neglected girls and founded the Ancelle dell''Immacolata. She died on 7 February 1893. She was beatified at Parma on 3 October 2010 under Pope Benedict XVI.'::text,
+        'biography', 'Anna Maria Adorni, a wife, mother and later religious sister of Parma and the founder of the Ancelle dell''Immacolata, was born at Fivizzano in Tuscany on 19 June 1805. She married and had six children, most of whom died young; her husband died in 1844. As a widow she began teaching the faith to women imprisoned in Parma and helped released prisoners return to society, in a house later called the Istituto del Buon Pastore. She also cared for orphaned and neglected girls and founded her congregation. She died on 7 February 1893. She was beatified at Parma on 3 October 2010 under Pope Benedict XVI.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Eugénie Smet, in religion Marie de la Providence, was a French religious sister who gave her life to praying for the souls in purgatory. From a family of strong Christian tradition, she helped the poor at Loos, supported the Holy Childhood mission, and visited convicts at Toulon and sick soldiers at Lille. On 1 and 2 November 1853 she began to plan a prayer association and a religious congregation, and in 1856 the community was established at La Barouillère in Paris under the Rules of Saint Ignatius. The Curé of Ars approved the work. Her congregation, the Auxiliatrices des âmes du Purgatoire, sent sisters to China. Pope Pius XII beatified her in 1957.'::text,
+        'biography', 'Eugénie Smet, in religion Marie de la Providence, founded the Auxiliatrices des âmes du Purgatoire, a congregation devoted to praying and working for the souls in purgatory. From a family of strong Christian tradition, she helped the poor at Loos, supported the Holy Childhood mission, and helped convicts at Toulon and sick soldiers at Lille. On 1 and 2 November 1853 she began to plan a prayer association and a religious congregation, and in 1856 the community was established at La Barouillère in Paris under the Rules of Saint Ignatius. The Curé of Ars approved the work. Her congregation sent sisters to China. Pope Pius XII beatified her in 1957.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -535,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Petro Verhun, a Greek Catholic priest and martyr of Ukraine, was born on 18 November 1890 at Horodok in the Lviv region. Metropolitan Andrey Sheptytsky ordained him on 30 October 1927 at Saint George''s Cathedral in Lviv. He became pastor of the Greek Catholics in Berlin and later Apostolic Visitor for Ukrainian Catholics in Germany. Arrested in June 1945 and deported to Siberia, he died for the faith on 7 February 1957 at Angarsk in the Krasnoyarsk territory. He was beatified on 27 June 2001 during Pope John Paul II''s pastoral visit to Ukraine, with Mykola Čarneckyj and companions.'::text,
+        'biography', 'Petro Verhun, a Greek Catholic priest and martyr of Ukraine, was born on 18 November 1890 at Horodok in the Lviv region. Metropolitan Andrey Sheptytsky ordained him on 30 October 1927 at Saint George''s Cathedral in Lviv. He became pastor of the Greek Catholics in Berlin and later Apostolic Visitor for Ukrainian Catholics in Germany. Arrested in June 1945 and deported to Siberia, he died for the faith on 7 February 1957 in the village of Angarskiy in the Krasnoyarsk territory. He was beatified on 27 June 2001 during Pope John Paul II''s pastoral visit to Ukraine, with Mykola Čarneckyj and companions.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -649,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Juventius, a bishop of Pavia in northern Italy. The Diocese of Pavia''s own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The start of his term is left uncertain in that list, with 381 marked only approximately.'::text,
+        'biography', 'Juventius was a bishop of Pavia in northern Italy, whom the Roman Martyrology praises for his zeal in preaching the Gospel. The Diocese of Pavia''s own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The list shows him in office in 381; when his episcopate began is not known.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -725,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Bishop Peter of Pavia of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089. The Roman Martyrology calls him blessed.'::text,
+        'biography', 'Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Peter Mezzabarba, bishop of Florence, who was known as Peter of Pavia, of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -744,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Alto, a hermit and missionary in Bavaria, founded the monastery of Altomünster in the diocese of Freising. His origin is uncertain: the Catholic Encyclopedia holds his name to be Irish, while the eleventh-century Life by Otloh calls him Scottish. He lived as a hermit near Dachau in the middle of the eighth century, cleared forest land, and received land from King Pepin for the monastery. He died around 760, and his grave is at Altomünster. A tenth-century Freising missal records his feast, which is 9 February.'::text,
+        'biography', 'Alto, an eighth-century hermit and missionary in Bavaria, is honoured at Altomünster in the diocese of Freising, the monastery that grew up at his grave and that tradition says he founded. His origin is uncertain: the Catholic Encyclopedia holds his name to be Irish, while the eleventh-century Life by Otloh calls him Scottish. He lived as a hermit near Dachau in the middle of the eighth century, cleared forest land, and received land from King Pepin for the monastery. He died around 760, and his grave is at Altomünster. A tenth-century Freising missal records his feast, which is 9 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -41,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Concordius of Spoleto was a priest and martyr of the city of Spoleto in Umbria. The Roman Martyrology says he suffered under the emperor Antoninus: he was struck with clubs, tortured, and kept in prison for a long time, where an angel came to him. In the end he was put to death by the sword. The Church keeps his memory on 1 January, and his cult is ancient. No further details of his life are given in the sources consulted.'::text,
+        'biography', 'Concordius of Spoleto was a priest and martyr of the city of Spoleto in Umbria. The Roman Martyrology says he suffered under the emperor Antoninus: he was struck with clubs, tortured, and kept in prison for a long time, where an angel came to him. In the end he was put to death by the sword. The 1916 Roman Martyrology commemorates him on 1 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -98,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Justin of Chieti, a bishop of Chieti in the Abruzzo, is honoured as the first bishop of that city. The cathedral of Chieti is dedicated to him. The Roman Martyrology marks his heavenly birthday on 1 January and describes him as illustrious for holiness of life and for miracles. The sources consulted give no dates for his life and no further account of his ministry.'::text,
+        'biography', 'Justin of Chieti, a bishop of Chieti in the Abruzzo, is honoured as the first bishop of that city. The cathedral of Chieti is dedicated to him. The Roman Martyrology marks his heavenly birthday on 1 January and describes him as illustrious for holiness of life and for miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -250,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marie-Anne Blondin, a nun and founder of the Sisters of Saint Anne, was born on 18 April 1809 at Terrebonne in Quebec to a farming family and learned to read only at the age of 22. She worked as a teacher at Vaudreuil, and in 1848 proposed to Bishop Bourget a congregation to teach poor rural children. The Sisters of Saint Anne began at Vaudreuil on 8 September 1850, with her as first superior. She was later asked to resign and spent her last years in hidden, humble work. She died at Lachine on 2 January 1890 and was beatified by Pope John Paul II on 29 April 2001.'::text,
+        'biography', 'Marie-Anne Blondin, a nun and founder of the Sisters of Saint Anne, was born on 18 April 1809 at Terrebonne in Quebec to a farming family. Still unable to read at 22, she worked as a domestic at the convent of the Congregation of Notre-Dame in her village, and a year later became a boarder there to learn to read and write. She worked as a teacher at Vaudreuil, and in 1848 proposed to Bishop Bourget a congregation to teach poor rural children. The Sisters of Saint Anne began at Vaudreuil on 8 September 1850, with her as first superior. She was later asked to resign and spent her last years in hidden, humble work. She died at Lachine on 2 January 1890 and was beatified by Pope John Paul II on 29 April 2001.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -326,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gordius, a centurion and martyr of Caesarea in Cappadocia, is remembered in the Roman Martyrology on 3 January. The Martyrology notes that a celebrated discourse in his praise survives, preached by Saint Basil the Great on his feast day. The Catholic Encyclopedia lists him among the principal saints of Caesarea, the great see of Cappadocia, together with Mamas and Julitta, whose praises Basil also spoke. His cult there is ancient. The sources fetched give no further trustworthy detail of his trial or death, so none is given here.'::text,
+        'biography', 'Gordius, a centurion and martyr of Caesarea in Cappadocia, is remembered in the Roman Martyrology on 3 January. The Martyrology notes that a celebrated discourse in his praise survives, preached by Saint Basil the Great on his feast day. The Catholic Encyclopedia lists him among the principal saints of Caesarea, the great see of Cappadocia, together with Mamas and Julitta, whose praises Basil also spoke. The sources fetched give no further trustworthy detail of his trial or death, so none is given here.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -402,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gregory, a bishop of Langres in Gaul, governed that see in the early sixth century, about 509 to 539 according to the Catholic Encyclopedia. He was the great-grandfather of Saint Gregory of Tours. Between about 506 and 540 a revelation showed him that a tomb honoured by local peasants held the remains of Saint Benignus, and he had a large basilica built over it. The Roman Martyrology keeps his memory on 4 January, calling him a bishop renowned for miracles. His cult is ancient.'::text,
+        'biography', 'Gregory, a bishop of Langres in Gaul, governed that see in the early sixth century, about 509 to 539 according to the Catholic Encyclopedia. He was the great-grandfather of Saint Gregory of Tours. Between about 506 and 540 a revelation showed him that a tomb honoured by local peasants held the remains of Saint Benignus, and he had a large basilica built over it. The Roman Martyrology keeps his memory on 4 January, calling him a bishop renowned for miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,13 +499,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Deogratias, a bishop of Carthage, was consecrated in the year 454 after the see had stood vacant for fourteen years under the Arian Vandal king Genseric. When the Vandals brought large numbers of captives from Italy and the islands to Africa, he sold the church''s gold and silver vessels to ransom as many as he could. He found them lodging and beds, provided for their needs, and in spite of his great age visited the sick every day, often by night. Worn out by these labours, he died in 457. The Roman Martyrology keeps his memory on 22 March, and the ancient calendar of Carthage honoured him on 5 January.'::text,
+        'biography', 'Deogratias, a bishop of Carthage, was consecrated in the year 454 after the see had stood vacant for fourteen years under the Arian Vandal king Genseric. When the Vandals brought large numbers of captives from Italy and the islands to Africa, he sold the church''s gold and silver vessels to ransom as many as he could. He found them lodging and beds, provided for their needs, and in spite of his great age visited the sick every day, often by night. Worn out by these labours, he died in 457. The Roman Martyrology keeps his memory on 5 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.ecatholic2000.com/butler/vol3/march92.shtml","https://roman-martyrology.brandt.id.au/martyrs/03-22.html"]'::jsonb
+        ) || '["https://www.ecatholic2000.com/butler/vol3/march92.shtml","https://gcatholic.org/saints/data/martyrology2004-1a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -630,7 +632,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Canute Lavard, a Danish duke of Southern Jutland, was appointed to that office by King Niels and became known for punishing robbers and keeping peace with the Wends, whose king he became in 1127. His cousin Magnus killed him in Haraldsted Forest in 1131, and he was buried in the Benedictine monastery church at Ringsted. He was soon honoured as a saint, though the cult was at first disputed. Miracles at his grave led Pope Alexander III to canonize him in 1170. According to the Catholic Church in Denmark, his feast of the Passion is kept on 7 January and the feast of his translation on 25 June.'::text,
+        'biography', 'Canute Lavard, a Danish duke of Southern Jutland and a martyr, was appointed to that office by King Niels and became known for punishing robbers and keeping peace with the Wends, whose king he became in 1127. His kinsman Magnus killed him in Haraldsted Forest in 1131, and he was buried in the Benedictine monastery church at Ringsted. He was soon honoured as a saint, though the cult was at first disputed. Miracles at his grave led Pope Alexander III to canonize him in 1170. According to the Catholic Church in Denmark, his feast is kept on 7 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -763,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gudula, a holy woman of Brabant, was born in the seventh century to Witger and Amalberga, who is also venerated as a saint. Her brother Emebert became bishop of Cambrai. According to her legend, she was devout from childhood and went to church at Moorzeele before dawn, and when a demon put out her lantern, God relit it. She died at the start of the eighth century and was buried at Ham. Her relics were moved to Moorzeele and, between 977 and 988, to Brussels, where she is a chief patroness. Her feast is 8 January in Brussels and 19 January in Ghent.'::text,
+        'biography', 'Gudula, a virgin of Brabant, was born in the seventh century to Witger and Amalberga, who is also venerated as a saint. Her brother Emebert became bishop of Cambrai. According to her legend, she was devout from childhood and went to church at Moorzeele before dawn, and when a demon put out her lantern, God relit it. She died at the start of the eighth century and was buried at Ham. Her relics were moved to Moorzeele and, between 977 and 988, to Brussels, where she is a chief patroness. Her feast is 8 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

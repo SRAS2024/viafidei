@@ -433,6 +433,78 @@ describe("runStructuredSaintRepair", () => {
     }
   });
 
+  it("keeps the filed type of an original biography and still reads its article", async () => {
+    const rows = [
+      // The site's own text: no Wikipedia citation, no role word in its first
+      // sentence. Filed as a virgin, which only the infobox could re-derive.
+      saintRow("a-original", "Q700", {
+        canonicalName: "Margaret",
+        title: "Saint Margaret",
+        saintType: "virgin",
+        biography: "Margaret, a daughter of the king, lived in a Dominican convent.",
+        provenance: { biography: "original" },
+        citations: ["https://www.wikidata.org/wiki/Q700", "https://www.causesanti.va/x.html"],
+      }),
+      // A row whose text is still the ingest's: re-derived as before.
+      saintRow("b-ingest", "Q701", {
+        canonicalName: "Ingested",
+        title: "Saint Ingested",
+        saintType: "virgin",
+        biography: "Ingested was a martyr of Rome.",
+      }),
+    ];
+    mockedSparql.mockResolvedValue([
+      binding({
+        s: `${WD}Q700`,
+        label: "Margaret",
+        statuses: `${WD}Q3464126`,
+        art: "https://en.wikipedia.org/wiki/Margaret_of_Hungary",
+      }),
+      binding({ s: `${WD}Q701`, label: "Ingested", statuses: `${WD}Q3464126` }),
+    ]);
+    mockedUpdate.mockResolvedValue({ applied: false, kind: "noop", reason: "no change" } as never);
+    const { prisma } = makePrisma(rows);
+
+    await runStructuredSaintRepair(prisma, { limit: 25 });
+
+    // The stage check reads the article through Wikidata's sitelink.
+    expect(mockedInfobox.mock.calls.map((c) => c[0])).toContain(
+      "https://en.wikipedia.org/wiki/Margaret_of_Hungary",
+    );
+    const original = mockedUpdate.mock.calls.find((c) => c[1].contentId === "a-original")![1];
+    expect(original.proposedPayload).toMatchObject({ saintType: "virgin" });
+    const ingest = mockedUpdate.mock.calls.find((c) => c[1].contentId === "b-ingest")![1];
+    expect(ingest.proposedPayload).toMatchObject({ saintType: "martyr" });
+  });
+
+  it("holds back an original biography whose article contradicts the stage", async () => {
+    const rows = [
+      saintRow("a-original", "Q702", {
+        canonicalName: "Peter",
+        title: "Saint Peter",
+        saintType: "bishop",
+        biography: "Peter was a monk of Vallombrosa.",
+        provenance: { biography: "original" },
+        citations: ["https://www.wikidata.org/wiki/Q702"],
+      }),
+    ];
+    mockedSparql.mockResolvedValue([
+      binding({
+        s: `${WD}Q702`,
+        label: "Peter",
+        statuses: `${WD}Q3464126`,
+        art: "https://en.wikipedia.org/wiki/Peter_Igneus",
+      }),
+    ]);
+    mockedInfobox.mockResolvedValue({ honorific_prefix: "Blessed" });
+    const { prisma } = makePrisma(rows);
+
+    const out = await runStructuredSaintRepair(prisma, { limit: 25 });
+
+    expect(out.unresolved).toBe(1);
+    expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
   it("walks the corpus across passes with a bounded batch", async () => {
     const rows = Array.from({ length: 6 }, (_, i) =>
       saintRow(`r${i}`, `Q${i}`, { canonicalName: `S${i}` }),

@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -22,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Giovanni Maria Mastai Ferretti was born at Senigallia on 13 May 1792, the son of Count Gerolamo Mastai Ferretti and Caterina Solazzi. He was ordained a priest in 1819, became Archbishop of Spoleto, was transferred to Imola in 1832 and was made a cardinal in 1840. Elected pope on 16 June 1846, he took the name Pius IX. On 8 December 1854 he defined the dogma of the Immaculate Conception, and in 1869 he opened the First Vatican Council. He died on 7 February 1878, after a pontificate of more than thirty-one years. Pope John Paul II beatified him on 3 September 2000.'::text,
+        'biography', 'Pope Pius IX was born Giovanni Maria Mastai Ferretti at Senigallia on 13 May 1792, the son of Count Gerolamo Mastai Ferretti and Caterina Solazzi. He was ordained a priest in 1819, became Archbishop of Spoleto, was transferred to Imola in 1832 and was made a cardinal in 1840. Elected pope on 16 June 1846, he took the name Pius IX. On 8 December 1854 he defined the dogma of the Immaculate Conception, and in 1869 he opened the First Vatican Council. He died on 7 February 1878, ending what the Holy See calls the longest pontificate in history. Pope John Paul II beatified him on 3 September 2000.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -60,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Giuseppina Vannini was born in Rome on 7 July 1859 and lost her father in 1863 and her mother in 1866. She entered the novitiate of the Daughters of Charity in Siena in 1883 but was sent away in 1888 because of poor health. In December 1891 she met Father Luigi Tezza, and together they began the Daughters of Saint Camillus in Rome in 1892. She received the habit on 19 March 1892 as Sister Maria Giuseppina, made her perpetual vows on 8 December 1895 and was elected Superior General. Her sisters cared for the sick, a service the community''s fourth vow extended even to risking their own lives. She died on 23 February 1911. John Paul II beatified her on 16 October 1994, and Pope Francis canonized her on 13 October 2019.'::text,
+        'biography', 'Giuseppina Vannini, a religious sister and, with Father Luigi Tezza, the founder of the Daughters of Saint Camillus, was born in Rome on 7 July 1859 and lost her father in 1863 and her mother in 1866. She entered the novitiate of the Daughters of Charity in Siena in 1883 but was sent away in 1888 because of poor health. She met Father Tezza in December 1891, and together they began the congregation in Rome in 1892. She received the habit on 19 March 1892 as Sister Maria Giuseppina, made her perpetual vows on 8 December 1895 and was elected Superior General. Her sisters cared for the sick, a service the community''s fourth vow extended even to risking their own lives. She died on 23 February 1911. John Paul II beatified her on 16 October 1994, and Pope Francis canonized her on 13 October 2019.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -155,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anton Martin Slomšek was born on 26 November 1800 in the village of Slom, in what is now the Diocese of Maribor. He was ordained a priest in 1824 and spent some twenty-two years in pastoral ministry. During that time he preached parish missions, promoted confraternities and spiritual exercises, wrote religious songs and other texts for the people, founded schools and supported the publication of books for young people. He was later made bishop of the diocese now called Maribor. He died in Maribor on 24 September 1862. Pope John Paul II beatified him on 19 September 1999.'::text,
+        'biography', 'Anton Martin Slomšek, a bishop of Lavant (Maribor), was born on 26 November 1800 in the village of Slom, in the diocese of Lavant-Maribor. He was ordained a priest in 1824 and spent some twenty-two years in pastoral ministry. In his ministry he preached parish missions, promoted confraternities and spiritual exercises, spread popular hymns and religious writings, opened schools and made possible the publication of books for young people. He was later made bishop of the diocese now called Maribor. He died in Maribor on 24 September 1862. Pope John Paul II beatified him on 19 September 1999.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

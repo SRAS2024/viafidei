@@ -428,24 +428,28 @@ export const STAGE_CORRECTIONS: ReadonlyMap<string, CanonizationStatus | null> =
   // (causesanti.va). She was live as "Venerable" (migration 0133).
   ["Q55837909", "beatified"],
   // Franciszek Rogaczewski, priest of Gdańsk, one of the 108 Polish martyrs of the Second
-  // World War beatified by Saint John Paul II in Warsaw on 13 June 1999; not canonized. He
-  // was live as "Saint" (migration 0138).
+  // World War beatified by Saint John Paul II in Warsaw on 13 June 1999 (causesanti.va, "108
+  // martiri polacchi della II guerra mondiale"); not canonized. He was live as "Saint"
+  // (migration 0138).
   ["Q445645", "beatified"],
   // Peter (Peerke) Donders, Redemptorist missionary in Suriname: beatified by Saint John
-  // Paul II on 23 May 1982; not canonized (migration 0140; he was live as "Saint").
+  // Paul II in St Peter's Square on 23 May 1982 (the Apostolic Letter Ex quo Christus on
+  // vatican.va); not canonized (migration 0140; he was live as "Saint").
   ["Q2528626", "beatified"],
-  // Nikolaus Gross, layman and martyr: beatified by Saint John Paul II on 7 October 2001;
-  // not canonized (migration 0140; he was live as "Saint").
+  // Nikolaus Gross, layman and martyr: beatified by Saint John Paul II on 7 October 2001
+  // (causesanti.va); not canonized (migration 0140; he was live as "Saint").
   ["Q68294", "beatified"],
   // Teresio Olivelli, layman and martyr: beatified at Vigevano on 3 February 2018 under
-  // Pope Francis (migration 0140; he was live as "Venerable").
+  // Pope Francis (causesanti.va; migration 0140; he was live as "Venerable").
   ["Q3984333", "beatified"],
-  // Beatrice II d'Este, Benedictine nun of Ferrara (d. 1262): honoured as Blessed (her
-  // monastery at Ferrara records her proclamation as Blessed in 1270); not canonized. She
-  // was live as "Saint" (migration 0142).
+  // Beatrice II d'Este, Benedictine nun of Ferrara (d. 1262): honoured as Blessed. Her
+  // monastery at Ferrara records her proclamation as Blessed by the bishop of Ferrara in
+  // 1270 and Pope Clement XIV's confirmation of her cult on 23 July 1774; the Holy See has
+  // no online record of it. Not canonized. She was live as "Saint" (migration 0142).
   ["Q3822690", "beatified"],
   // Michał Kozal, auxiliary bishop of Włocławek, martyr of Dachau: beatified by Saint John
-  // Paul II in 1987; not canonized. He was live as "Saint" (migration 0144).
+  // Paul II in 1987 (the Holy See's list of his beatifications on vatican.va); not
+  // canonized. He was live as "Saint" (migration 0144).
   ["Q936256", "beatified"],
   // Maria Domenica Mantovani, co-founder of the Little Sisters of the Holy Family:
   // beatified by Saint John Paul II on 27 April 2003 and canonized by Pope Francis on

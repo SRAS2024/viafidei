@@ -348,10 +348,10 @@ const BOOKS: Source[] = [
   {
     key: "three-hours-agony",
     title: "The Devotion of the Three Hours' Agony on Good Friday",
-    author: "Alonso Mesia, S.J.",
+    author: "Alonso Mesia, S.J.; Herbert Thurston, S.J. (translator)",
     url: "https://archive.org/details/devotion-of-the-three-hours-by-father-alonso-mesia",
     licence: PD_SCAN,
-    note: "Internet Archive scan of the printed book, an English translation with a historical introduction; the scan's record gives no translator or date.",
+    note: "Internet Archive scan of the printed book: Herbert Thurston's English translation, with his historical introduction (London: Sands, 1899, per the University of Toronto copy).",
     match: ["archive.org/details/devotion-of-the-three-hours-by-father-alonso-mesia"],
   },
   {

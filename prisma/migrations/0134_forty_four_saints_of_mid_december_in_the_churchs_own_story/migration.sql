@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -136,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Nicasius, a bishop and martyr of Rheims, was killed in 406 or 407 when invaders, named as Vandals by the Catholic Encyclopedia, attacked the city. They beheaded him at the doorway of his church. His sister Eutropia, his deacon Florens and his lector Jucundus died with him, and soon afterwards his disciple Oriculus and the latter''s sisters Oricula and Basilica were also killed. The Roman Martyrology names Bishop Nicasius and his sister Eutropia, with their companions, on 14 December as slain by barbarians hostile to the Church. His cult is ancient.'::text,
+        'biography', 'Nicasius, a bishop and martyr of Rheims, was killed in 406 or 407 when invaders, named as Vandals by the Catholic Encyclopedia, attacked the city. They beheaded him at the doorway of his church. His sister Eutropia, his deacon Florens and his lector Jucundus died with him, and soon afterwards his disciple Oriculus and the latter''s sisters Oricula and Basilica were also killed. The Roman Martyrology names Bishop Nicasius and his sister Eutropia, with their companions, on 14 December as slain by barbarians hostile to the Church.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -307,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Mesmin, also called Maximinus, a monk and abbot of Micy near Orléans, was the nephew of Saint Euspicius. In the year 508 King Clovis granted the two of them the estate of Micy, where the Loire and the Loiret meet, for a monastery. When Euspicius died, Mesmin became abbot, and under his rule the monastic life flourished and the house produced many saints. The community also drained and cleared land, and taught the local people the value of farm work. From Micy came monks who founded or inspired other communities. The Roman Martyrology names Saint Maximinus as a confessor in the diocese of Orléans on 15 December.'::text,
+        'biography', 'Mesmin, also called Maximinus, a monk and abbot, founded the abbey of Micy near Orléans with his uncle, Saint Euspicius. In the year 508 King Clovis granted the two of them the estate of Micy, where the Loire and the Loiret meet, for a monastery. When Euspicius died, Mesmin became abbot, and under his rule the monastic life flourished and the house produced many saints. The community also drained and cleared land, and taught the local people the value of farm work. From Micy came monks who founded or inspired other communities. The Roman Martyrology names Saint Maximinus as a confessor in the diocese of Orléans on 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -345,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valerian, a bishop of Abbenza in Africa, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The Roman Martyrology remembers him on 15 December, and he is honoured as a martyr.'::text,
+        'biography', 'Valerian, a bishop of Abbenza in Africa honoured as a martyr, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The Roman Martyrology remembers him on 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -440,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marianna Fontanella, called Marie of the Angels, a Discalced Carmelite nun, was born in Turin in 1661 to a noble family and entered Carmel despite her family''s opposition. She became a prioress and abbess of her community. In 1703, encouraged by Sebastian Valfré, she established the Carmelite monastery of St. Joseph in Moncalieri. She died on 16 December 1717. Pope Pius VI declared her venerable in 1778, and Pope Pius IX beatified her in 1865. She was the first native of Turin to be beatified.'::text,
+        'biography', 'Marianna Fontanella, called Marie of the Angels, a Discalced Carmelite nun, was born in Turin in 1661 to a noble family and entered Carmel despite her family''s opposition. She served as novice mistress and prioress. In 1703, encouraged by Sebastian Valfré, she established the Carmelite monastery of St. Joseph in Moncalieri. She died on 16 December 1717. Pope Pius VI declared her venerable in 1778, and Pope Pius IX beatified her in 1865. She was the first native of Turin to be beatified.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Begga, a widow and abbess of Andenne, was a daughter of Pepin of Landen and sister of St. Gertrude of Nivelles. She married Anseghisel, and their son Pepin of Herstal became the ancestor of the Carolingian line. She is remembered as abbess at Andenne, in what is now Belgium. The Catholic Encyclopedia gives 698 as the year of her death. The Roman Martyrology names her on 17 December as a widow of Andenne, at the Seven Churches, and as the sister of Gertrude. Her cult is ancient.'::text,
+        'biography', 'Begga, a widow and abbess of Andenne, was a daughter of Pepin of Landen and sister of St. Gertrude of Nivelles. She married Anseghisel, and their son Pepin of Herstal became the ancestor of the Carolingian line. She is remembered as abbess at Andenne, in what is now Belgium. The Catholic Encyclopedia gives 698 as the year of her death. The Roman Martyrology names her on 17 December as a widow of Andenne, at the Seven Churches, and as the sister of Gertrude.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -516,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Briac, a monk and abbot in Brittany, was a follower of St. Tugdual and helped to bring the faith to the northern Breton coast. Tradition says he came of Irish nobility, though some think his name is Breton. He is said to have built a monastery that gave rise to the place called Bourbriac, and an oratory near the village that now bears his name. Preferring contemplation, he withdrew into solitude and, growing old and frail, returned to his monastery to die. His feast is 17 December; accounts give 627 or 555 as the year of his death, and his main Life was written only in the seventeenth century.'::text,
+        'biography', 'Briac, a monk of Brittany who was probably bishop of Tréguier, was a follower of St. Tugdual and helped to bring the faith to the northern Breton coast. Tradition says he came of Irish nobility, though some think his name is Breton. He is said to have built a monastery that gave rise to the place called Bourbriac, and an oratory near the village that now bears his name. Preferring contemplation, he withdrew into solitude and, growing old and frail, returned to his monastery to die. His feast is 17 December; accounts give 627 or 555 as the year of his death, and his main Life was written only in the seventeenth century.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -535,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sturm, a monk and abbot, was a disciple of St. Boniface and the first abbot of Fulda in Germany. Boniface chose him to look for a site in the forest of Buchonia, and on 12 March 744 he took possession of the land and raised the cross there. The monastery was dedicated to the Holy Redeemer and followed a rule modelled on Monte Cassino, which Sturm visited in 748 to study. He died in 779. The Roman Martyrology, on 17 December, calls him abbot and apostle of Saxony and records that Pope Innocent II ranked him among the saints at the Second Lateran Council.'::text,
+        'biography', 'Sturm, a monk and disciple of St. Boniface, founded the abbey of Fulda in Germany and was its first abbot. Boniface chose him to look for a site in the forest of Buchonia, and on 12 March 744 he took possession of the land and raised the cross there. The monastery was dedicated to the Holy Redeemer and followed a rule modelled on Monte Cassino, which Sturm visited in 748 to study. He died in 779. The Roman Martyrology, on 17 December, calls him abbot and apostle of Saxony and records that Pope Innocent II ranked him among the saints at the Second Lateran Council.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -592,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Frumentius, a bishop of Axum and apostle of Ethiopia, was a Greek of Tyre who as a boy was taken captive to the court of the king of Axum. Freed after the king''s death, he helped to govern during the young prince''s minority and encouraged Christians there. He then went to Alexandria, where St. Athanasius judged him the right man and consecrated him bishop. Returning, he made Axum his see, baptized the king, built churches and spread the faith; the people called him Abuna and Abba Salama. His cult is ancient.'::text,
+        'biography', 'Frumentius, a bishop of Axum and apostle of Ethiopia, was a Greek of Tyre who as a boy was taken captive to the court of the king of Axum. Freed after the king''s death, he helped to govern during the young prince''s minority and encouraged Christians there. He then went to Alexandria, where St. Athanasius judged him the right man and consecrated him bishop. Returning, he made Axum his see, baptized the king, built churches and spread the faith; the people called him Abuna and Abba Salama.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -611,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dabheog, also called Davog, an abbot of Lough Derg in County Donegal, is remembered as one of the disciples of St. Patrick. The pilgrimage sanctuary of Lough Derg records that the original monastery on Saints Island in the lake claimed him as its founder abbot. The site''s history places the beginnings of the holy island in the fifth century. The pilgrimage later centred on nearby Station Island. Little more is firmly known of him, and his story rests on local tradition.'::text,
+        'biography', 'Dabheog, also called Davog, an abbot and the traditional founder of the monastery of Lough Derg in County Donegal, is remembered as one of the disciples of St. Patrick. The pilgrimage sanctuary of Lough Derg records that the original monastery on Saints Island in the lake claimed him as its founder abbot. The site''s history places the beginnings of the holy island in the fifth century. The pilgrimage later centred on nearby Station Island. Little more is firmly known of him, and his story rests on local tradition.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -649,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gatianus, the first bishop of Tours, probably came from Rome. According to the Catholic Encyclopedia he reached Gaul around the year 250 and spent some fifty years preaching in the region of Tours against strong pagan opposition. By the time he died, on 20 December 301 at Tours, the church there stood on firm ground. The old tale that he was one of the seventy-two disciples of Christ is rejected as untenable, since it first appears long after his time. The Roman Martyrology, on 18 December, names him Gratian, says Pope Fabian consecrated him, and notes that he was renowned for miracles and died in peace. His cult is ancient.'::text,
+        'biography', 'Gatianus, the first bishop of Tours, probably came from Rome. According to the Catholic Encyclopedia he reached Gaul around the year 250 and spent some fifty years preaching in the region of Tours against strong pagan opposition. By the time he died, on 20 December 301 at Tours, the church there stood on firm ground. The old tale that he was one of the seventy-two disciples of Christ is rejected as untenable, since it first appears long after his time. The Roman Martyrology, on 18 December, names him Gratian, says Pope Fabian consecrated him, and notes that he was renowned for miracles and died in peace.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -687,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the Roman Martyrology calls disciples. Saint Polycarp, writing to the Church at Philippi, names them together with Ignatius as models of patient endurance. The Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. Their cult is ancient, and the Church keeps their memory on 18 December.'::text,
+        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the Roman Martyrology calls disciples. Saint Polycarp, writing to the Church at Philippi, names them together with Ignatius as models of patient endurance. The Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. The Church keeps their memory on 18 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -706,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Winibald, a Benedictine monk and abbot, was born in 702, probably in Wessex in England, the brother of Saint Willibald and of Saint Walburga. He lived for a time in a monastery at Rome and was ordained a priest after reaching Thuringia on 30 November 740 to join Saint Boniface in the mission to Germany. He took part in early German church councils. In 752 he and his brother established the double monastery of Heidenheim, where he governed the monks as abbot while Walburga ruled the nuns. He died there on 18 or 19 December 761. His body was found incorrupt eighteen years later, and he is honoured among the Benedictine saints.'::text,
+        'biography', 'Winibald, a Benedictine monk and abbot who founded the double monastery of Heidenheim with his brother, was born in 702, probably in Wessex in England, the brother of Saint Willibald and of Saint Walburga. He lived for a time in a monastery at Rome and was ordained a priest after reaching Thuringia on 30 November 740 to join Saint Boniface in the mission to Germany. He took part in early German church councils. The brothers established Heidenheim in 752, and there he governed the monks as abbot while Walburga ruled the nuns. He died there on 18 or 19 December 761. His body was found incorrupt eighteen years later, and he is honoured among the Benedictine saints.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -725,13 +727,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anastasius I, a bishop of Rome and pope, was Roman by birth and was elected in 399. He is chiefly remembered for condemning the errors of Origen, and he counted Augustine, Jerome and Paulinus among his friends. Saint Jerome praised him as a man rich in poverty and full of apostolic zeal, and said that Rome did not deserve to keep him long, since the city fell to the Goths soon after his death. The Roman Martyrology keeps his memory on 27 April. His cult is ancient.'::text,
+        'biography', 'Anastasius I, a bishop of Rome and pope, was Roman by birth and was elected in 399. He is chiefly remembered for condemning the errors of Origen, and he counted Augustine, Jerome and Paulinus among his friends. Saint Jerome praised him as a man rich in poverty and full of apostolic zeal, and said that Rome did not deserve to keep him long, since the city fell to the Goths soon after his death. The Roman Martyrology commemorates him on 19 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/01454c.htm","https://roman-martyrology.brandt.id.au/martyrs/04-27.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/01454c.htm","https://gcatholic.org/saints/data/martyrology2004-12b.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -763,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Boniface of Tarsus was a martyr who, the Roman Martyrology says, suffered at Tarsus in Cilicia under the emperors Diocletian and Maximian. It adds that his body was afterwards brought to Rome and buried on the Latin Way. The Catholic Encyclopedia names him among the martyrs put to death at Tarsus but gives no further details. His cult is ancient.'::text,
+        'biography', 'Boniface of Tarsus was a martyr who, the Roman Martyrology says, suffered at Tarsus in Cilicia under the emperors Diocletian and Maximian. It adds that his body was afterwards brought to Rome and buried on the Latin Way. The Catholic Encyclopedia names him among the martyrs put to death at Tarsus but gives no further details.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -801,7 +803,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Fausta was a Christian noblewoman and mother of Saint Anastasia. The Roman Martyrology, which records her on 19 December, describes her as a woman distinguished by noble birth and piety, and places her at Rome. Her chief title to remembrance in the Church''s own summary is that she was the mother of Saint Anastasia. The sources I could read give no further details about her life or death. Her cult is ancient.'::text,
+        'biography', 'Fausta was a Christian noblewoman and mother of Saint Anastasia. The 1916 Roman Martyrology, which records her on 19 December, describes her as a woman distinguished by noble birth and piety, and places her at Rome. Her chief title to remembrance in the Church''s own summary is that she was the mother of Saint Anastasia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -839,13 +841,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anton Durcovici, a bishop of Iași in Romania, was a zealous pastor who died in prison at Sighet on 10 December 1951. Pope Francis, speaking after the Regina Coeli on 18 May 2014, said that he had been persecuted by the Romanian communist regime and had died in prison of hunger and thirst, and that he was proclaimed blessed as a martyr for the faith in Iași on 17 May 2014. The Church keeps his feast on 10 December.'::text,
+        'biography', 'Anton Durcovici, a bishop of Iași in Romania and a martyr, was a zealous pastor who died in prison at Sighet on 10 December 1951. Pope Francis, speaking after the Regina Coeli on 18 May 2014, said that he had been persecuted by the Romanian communist regime and had died in prison of hunger and thirst, and that he was proclaimed blessed as a martyr for the faith in Iași on 17 May 2014.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/content/francesco/en/angelus/2014/documents/papa-francesco_regina-coeli_20140518.html","https://www.vatican.va/archive/aas/documents/2014/acta-giugno2014.pdf"]'::jsonb
+        ) || '["https://www.vatican.va/content/francesco/en/angelus/2014/documents/papa-francesco_regina-coeli_20140518.html","https://www.causesanti.va/it/santi-e-beati/anton-durcovici.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

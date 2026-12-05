@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -60,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aloisius (Luigi) Scrosoppi, a priest and the founder of the Sisters of Providence of Saint Cajetan of Thiene, was born on 4 August 1804 at Udine, in northern Italy. He entered the diocesan seminary at twelve and was ordained a priest in 1827; his two brothers also became priests. He gave himself to the poor, setting up the Casa delle Derelitte for abandoned girls. His congregation began on 1 February 1837, when nine women gave up their jewellery to live in poverty. In 1846 he joined the Congregation of the Oratory of Saint Philip Neri. He died on the night of 3 April 1884. Pope John Paul II beatified him on 4 October 1981 and canonized him on 10 June 2001 in Saint Peter''s Square.'::text,
+        'biography', 'Aloisius (Luigi) Scrosoppi, a priest and the founder of the Sisters of Providence of Saint Cajetan of Thiene, was born on 4 August 1804 at Udine, in northern Italy. He entered the diocesan seminary at twelve and was ordained a priest in 1827; his two brothers also became priests. He gave himself to the poor, working with other priests and a group of young women teachers to shelter and educate the abandoned girls of the Casa delle Derelitte. His congregation began on 1 February 1837, when nine women gave up their jewellery to live in poverty. In 1846 he joined the Congregation of the Oratory of Saint Philip Neri. He died on the night of 3 April 1884. Pope John Paul II beatified him on 4 October 1981 and canonized him on 10 June 2001 in Saint Peter''s Square.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

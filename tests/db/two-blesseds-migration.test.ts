@@ -66,7 +66,8 @@ describe("migration 0142_blessed_beatrice_d_este", () => {
   it("names her Blessed only while the old title is there, and the worker agrees", () => {
     expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
     expect(body).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
-    expect(body).toContain(`SET "title" = 'Blessed Beatrice d''Este'`);
+    expect(body).toContain(`SET "title" = 'Blessed Beatrice II d''Este'`);
+    expect(body).toContain(`'{"canonicalName":"Beatrice II d''Este"}'::jsonb`);
     expect(body).toContain(`AND content."title" = 'Saint Beatrice d''Este'`);
     expect(body).toContain(`"slug" = 'saint-beatrice-d-este-q3822690'`);
     expect(STAGE_CORRECTIONS.get("Q3822690")).toBe("beatified");
@@ -98,6 +99,15 @@ describe("migration 0140_three_blesseds_named_as_the_church_names_them", () => {
       expect(STAGE_CORRECTIONS.get(qid)).toBe("beatified");
     });
   }
+  it("files Teresio Olivelli as the Church does: a martyr, memorial 16 January", () => {
+    expect(body).toContain(`THEN 'Blessed · Martyr · Feast January 16'`);
+    expect(body).toContain(
+      `WHEN content."payload"->>'saintType' = 'founder' THEN jsonb_build_object('saintType', 'martyr'::text)`,
+    );
+    expect(body).toContain(
+      `WHEN content."payload"->>'feastDay' = '01-17' THEN jsonb_build_object('feastDay', '01-16'::text, 'feastMonth', 1, 'feastDayOfMonth', 16)`,
+    );
+  });
 });
 
 describe("migration 0138_blessed_franciszek_rogaczewski", () => {
@@ -192,6 +202,43 @@ describe(`migration ${NAME}`, () => {
       expect(block).toContain(`'canonizationStatus', 'beatified'::text`);
       expect(sql).toContain(`"canonicalSlug" = '${slug}'`);
       expect(STAGE_CORRECTIONS.get(qid)).toBe("beatified");
+    });
+  }
+});
+
+describe("every title migration of the lane (0126-0146)", () => {
+  const STAGES: Record<string, readonly string[]> = {
+    "0126_two_blesseds_named_as_the_church_names_them": ["beatified", "beatified"],
+    "0128_blessed_jean_baptiste_fouque": ["beatified"],
+    "0133_blessed_maria_emilia_riquelme": ["beatified"],
+    "0138_blessed_franciszek_rogaczewski": ["beatified"],
+    "0140_three_blesseds_named_as_the_church_names_them": ["beatified", "beatified", "beatified"],
+    "0142_blessed_beatrice_d_este": ["beatified"],
+    "0144_blessed_michal_kozal": ["beatified"],
+    "0146_saint_mantovani_and_blessed_stollenwerk": ["canonized", "beatified"],
+  };
+  for (const [name, stages] of Object.entries(STAGES)) {
+    it(`${name}: each stage exact, each update guarded by the old title or name`, () => {
+      const body = readFileSync(
+        join(process.cwd(), "prisma", "migrations", name, "migration.sql"),
+        "utf8",
+      ).replace(/^--[^\n]*$/gm, "");
+      const content = body.split(/^UPDATE "PublishedContent"/m).slice(1);
+      const items = body.split(/^UPDATE "ChecklistItem"/m).slice(1);
+      expect(content).toHaveLength(stages.length);
+      expect(items).toHaveLength(stages.length);
+      content.forEach((block, i) => {
+        const update = block.slice(0, block.indexOf(";"));
+        expect(update).toContain(`jsonb_build_object('canonizationStatus', '${stages[i]}'::text)`);
+        expect(update).toContain(`content."contentType" = 'SAINT'::"ChecklistContentType"`);
+        expect(update).toMatch(/AND content\."title" = '[^']+(?:''[^']*)*'$/m);
+        expect(update).not.toMatch(/isPublished|unpublishedAt/);
+      });
+      for (const block of items) {
+        const update = block.slice(0, block.indexOf(";"));
+        expect(update).toContain(`item."contentType" = 'SAINT'::"ChecklistContentType"`);
+        expect(update).toMatch(/AND item\."canonicalName" = '/);
+      }
     });
   }
 });

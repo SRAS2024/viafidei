@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -41,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was stabbed to death during a procession on 14 September, in 1214 by Carmelite reckoning. The Carmelites honour him as bishop and lawgiver, keeping his feast on 17 September.'::text,
+        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was stabbed to death during a procession on 14 September, in 1214 by Carmelite reckoning. The Carmelites honour him as the bishop and lawgiver of their Order.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -60,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Amasio, a bishop of Teano in Campania, is remembered as the second bishop of that city. The diocese places him in the fourth century, and its list of bishops puts his time in office roughly between 346 and 356, between Paride and Urbano. His episcopate was brief. Teano keeps him among its patron saints and celebrates his feast on 23 January. Beyond this, no firm details of his life are recorded in the sources, and later tradition about his origins is uncertain.'::text,
+        'biography', 'Amasio, a bishop of Teano in Campania, is remembered as the second bishop of that city. The diocese places him in the fourth century, and its list of bishops puts his time in office roughly between 346 and 356, between Paride and Urbano. His episcopate was brief. Beyond this, no firm details of his life are recorded in the sources, and later tradition about his origins is uncertain.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -383,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hesychius, a bishop honoured as one of the seven apostolic men of Spain, was, according to the Roman Martyrology, consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he was laid to rest at Gibraltar, while Spanish tradition links him with Cazorla and calls the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
+        'biography', 'Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition links him with Cazorla and calls the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -421,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Íte, a nun and founder of a community at Killeedy in Ireland, was born about 475 in what is now County Waterford. She became known as the Brigid of Munster. She settled at Cluain Credhail, today Killeedy in County Limerick, a name that means church of Saint Ita. She was famed for severe penances, for miracles and for prophecy, and other saints of her time held her in great honour. She fostered several saints, among them Brendan the Voyager. Near the end she gathered her sisters and asked a blessing on the clergy and people of the district. She died on 15 January 570. Pope Pius IX granted a special Office and Mass for her feast.'::text,
+        'biography', 'Íte, a nun and founder of a community at Killeedy in Ireland, was born about 475 in what is now County Waterford. She became known as the Brigid of Munster. She settled at Cluain Credhail, today Killeedy in County Limerick, a name that means church of Saint Ita. She was famed for severe penances, for miracles and for prophecy, and other saints of her time held her in great honour. She fostered several saints, among them Brendan the Voyager. Near the end she gathered her sisters and asked a blessing on the clergy and people of the district. She died on 15 January 570. Pope Pius IX approved a proper Office and Mass for her feast.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3). His cult is ancient.'::text,
+        'biography', 'Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3).'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -668,13 +670,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pablo de Anda Padilla, a diocesan priest of León in Mexico, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. About 1870 he began his main work with a house for Franciscan tertiaries, which led some years later to the foundation of his congregation. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.'::text,
+        'biography', 'Pablo de Anda Padilla, a diocesan priest of León in Mexico, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. He was born at San Juan de los Lagos on 5 July 1830 and died at León on 29 June 1904. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.ewtn.com/catholicism/library/decrees-promulgated-for-servants-of-god-29415","https://www.aciprensa.com/notic1999/junio/notic684.htm"]'::jsonb
+        ) || '["https://www.ewtn.com/catholicism/library/decrees-promulgated-for-servants-of-god-29415"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -820,7 +822,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, during the great persecution at the start of the fourth century, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion''s name as Carponius. The two are known chiefly through the martyrologies, and nothing further about their lives is recorded in the sources consulted. Their cult is ancient.'::text,
+        'biography', 'Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, during the great persecution at the start of the fourth century, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion''s name as Carponius.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -839,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Salonius, a bishop of Geneva, was a son of Saint Eucherius, who became bishop of Lyon and dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. The sources consulted give no more about his life or death. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.'::text,
+        'biography', 'Salonius, a bishop of Geneva, was a son of Saint Eucherius, who became bishop of Lyon and dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -877,7 +879,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'The 21 Coptic Martyrs of Libya were Christian men, twenty Egyptians and one man from Ghana, taken captive and beheaded by Islamic State militants on a beach in Libya on 15 February 2015. A video released by the group showed them praying as they died. On 11 May 2023, meeting the Coptic Orthodox Pope Tawadros II at the Vatican, Pope Francis announced that the 21 would be inscribed in the Roman Martyrology as a sign of the spiritual communion uniting the two Churches, and called their blood a seed of unity for all followers of Christ. The Coptic Orthodox Church keeps their feast on 15 February.'::text,
+        'biography', 'The 21 Coptic Martyrs of Libya were Christian men, twenty Egyptians and one man from Ghana, taken captive and beheaded by Islamic State militants on a beach in Libya on 15 February 2015. A video released by the group showed them praying as they died. On 11 May 2023, meeting the Coptic Orthodox Pope Tawadros II at the Vatican, Pope Francis announced that the 21 would be included in the Roman Martyrology "as a sign of the spiritual communion that unites our two Churches", and called their blood "a seed of unity for all followers of Christ". The Coptic Orthodox Church keeps their feast on 15 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

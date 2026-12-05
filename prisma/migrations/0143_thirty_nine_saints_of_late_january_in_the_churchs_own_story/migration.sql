@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -155,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ansurius, a bishop of Ourense in Galicia, held the see until 922. The Diocese of Ourense lists him among the saints who lived in Ourense and credits him with building the church of San Esteban de Ribas de Sil.'::text,
+        'biography', 'Ansurius, a bishop of Ourense in Galicia, held the see until 922. The Diocese of Ourense lists him among the saints who lived in Ourense and credits him with building San Esteban de Ribas de Sil.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -231,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Giovanni Schiavo, a priest of the Congregation of St Joseph, the Giuseppini del Murialdo, was born at Sant''Urbano near Montecchio Maggiore, Italy, and ordained in 1927. Sent to Brazil in 1931, he trained novices, directed schools and served as a parish priest. In 1946 he became the first Provincial Superior of the new Brazilian province. He also began institutions for poor children and adolescents, and supported the Murialdine Sisters. He died of liver cancer at Caxias do Sul in 1967. He was declared Venerable by Pope Francis on 14 December 2015, and beatified on 28 October 2017, under Pope Francis, after a healing in Brazil recognized as a miracle.'::text,
+        'biography', 'Giovanni Schiavo, a missionary priest of the Congregation of St Joseph, the Giuseppini del Murialdo, was born at Sant''Urbano near Montecchio Maggiore, Italy, and ordained in 1927. Sent to Brazil in 1931, he trained novices, directed schools and served as a parish priest. In 1946 he became the first Provincial Superior of the new Brazilian province. He also began institutions for poor children and adolescents, and supported the Murialdine Sisters. He died of liver cancer at Caxias do Sul in 1967. He was declared Venerable by Pope Francis on 14 December 2015, and beatified on 28 October 2017, under Pope Francis, after a healing in Brazil recognized as a miracle.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -288,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Jurgis Matulaitis-Matulevičius, also called Giorgio Matulewicz, a bishop and founder, was born on 13 April 1871 at Lūginė in Lithuania, the youngest of eight children. Ordained a priest in 1898 at St Petersburg, he studied at Fribourg and taught in seminaries. He reformed the Marian Canons Regular and became their Superior General in 1911. He also founded the Sisters of the Poor of the Immaculate Conception in 1918 and the Handmaids of Jesus in the Eucharist in 1924. Appointed Bishop of Vilnius in 1918, he later became titular archbishop of Aduli and Apostolic Visitor to Lithuania. He died at Kaunas on 27 January 1927. Pope John Paul II beatified him in Rome on 28 June 1987.'::text,
+        'biography', 'Jurgis Matulaitis-Matulevičius, also called Giorgio Matulewicz, a bishop and founder, was born on 13 April 1871 at Lūginė in Lithuania, the youngest of eight children. Ordained a priest in 1898 at St Petersburg, he studied at Fribourg and taught in seminaries. He reformed the Marian Clerics Regular and became their Superior General in 1911. He also founded the Sisters of the Poor of the Immaculate Conception in 1918 and the Handmaids of Jesus in the Eucharist in 1924. Appointed Bishop of Vilnius in 1918, he later became titular archbishop of Aduli and Apostolic Visitor to Lithuania. He died at Kaunas on 27 January 1927. Pope John Paul II beatified him in Rome on 28 June 1987.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -421,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Richard of Vaucelles, an English Cistercian abbot, was trained in the monastic life by Saint Bernard of Clairvaux. Bernard himself brought him to the abbey of Vaucelles, near Cambrai, which was Bernard''s thirteenth foundation, and entrusted its government to him. He died around 1160. The French bishops'' conference calendar calls him Blessed and keeps his memorial on 28 January.'::text,
+        'biography', 'Richard of Vaucelles, an English Cistercian abbot, was trained in the monastic life by Saint Bernard of Clairvaux. Bernard himself brought him to the abbey of Vaucelles, near Cambrai, which was Bernard''s thirteenth foundation, and entrusted its government to him. He died around 1160.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -440,7 +442,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aquilinus of Milan was a priest of the Church of Milan. The Roman Martyrology records that Arians pierced his throat with a sword and that he was crowned with martyrdom there. His body rests in a chapel bearing his name in the church of San Lorenzo in Milan. Authorities are unsure when he lived: the New Catholic Encyclopedia notes that the Breviary lessons, the martyrologies and Bollandist criticism link his death to the conflict with Arianism. His feast is 29 January.'::text,
+        'biography', 'Aquilinus of Milan was a priest and martyr of the Church of Milan. The Roman Martyrology records that Arians pierced his throat with a sword and that he was crowned with martyrdom there. His body rests in a chapel bearing his name in the church of San Lorenzo in Milan. Authorities are unsure when he lived: the New Catholic Encyclopedia notes that the Breviary lessons, the martyrologies and Bollandist criticism link his death to the conflict with Arianism. His feast is 29 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -611,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Armentarius, a bishop of Pavia, is commemorated on 30 January. The Roman Martyrology records him under that day as a bishop and confessor of the faith.'::text,
+        'biography', 'Armentarius, a bishop of Pavia, is commemorated on 30 January. The Roman Martyrology records him under that day as a bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -744,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Savina, a devout Christian woman of Milan, died while praying at the tomb of the martyrs Nabor and Felix. The Roman Martyrology commemorates her on 30 January.'::text,
+        'biography', 'Savina, a devout woman of Milan, went to her rest in the Lord as she prayed beside the grave of the holy martyrs Nabor and Felix. The 1916 Roman Martyrology commemorates her on 30 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

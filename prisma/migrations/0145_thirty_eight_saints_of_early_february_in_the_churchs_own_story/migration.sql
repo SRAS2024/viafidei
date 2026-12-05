@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -60,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Geminianus, a bishop who governed the church of Modena, was renowned for the miracles attributed to him. The Roman Martyrology commemorates him on 31 January, naming him a bishop of Modena made illustrious by his miracles. The Catholic Encyclopedia lists him as Saint Geminianus II among the bishops of Modena, numbered third by the historian Cappelletti, and records the tradition that he persuaded Attila to spare the city in the year 452. The sources consulted give no further account of his life.'::text,
+        'biography', 'Geminianus, a bishop who governed the church of Modena, was renowned for the miracles attributed to him. The Roman Martyrology commemorates him on 31 January, naming him a bishop of Modena made illustrious by his miracles. The Catholic Encyclopedia lists him as Saint Geminianus II among the bishops of Modena, numbered third by the historian Cappelletti, and records the tradition that he persuaded Attila to spare the city in the year 452.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -174,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aloisius Variara, a Salesian priest from the diocese of Asti in Italy, went to Colombia and devoted his energy and gifts to people with leprosy. He is described as the first Salesian priest ordained in Colombia. He gathered a group of consecrated women, among them lepers and daughters of lepers, whom other religious communities had not welcomed. That group grew into the Congregation of the Daughters of the Sacred Hearts of Jesus and Mary, which now has houses in several countries. He was beatified on 14 April 2002 under Pope John Paul II, in a ceremony for six Servants of God.'::text,
+        'biography', 'Aloisius Variara, a Salesian priest from the diocese of Asti in Italy and the founder of the Daughters of the Sacred Hearts of Jesus and Mary, went to Colombia and devoted his energy and gifts to people with leprosy. He is described as the first Salesian priest ordained in Colombia. He gathered a group of consecrated women, among them lepers and daughters of lepers, whom other religious communities had not welcomed. That group grew into his congregation, which now has houses in several countries. He was beatified on 14 April 2002 under Pope John Paul II, in a ceremony for six Servants of God.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,13 +499,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ansgar, a Benedictine monk of Corbie, missionary to the North and later archbishop of Hamburg-Bremen, was born in Picardy on 8 September 801. He went to Denmark with the newly baptised King Harold, founded a school at Schleswig and built churches there and in Jutland. He also preached in Sweden, where the royal counsellor Herigar built the first church. He was made bishop of the new see of Hamburg and became its first archbishop when it was united with Bremen, and Pope Gregory IV named him legate of the northern nations. He died on 5 February 865. The Roman Martyrology keeps his memory on 3 February as the bishop who brought the Swedes and Danes to Christ.'::text,
+        'biography', 'Ansgar, a Benedictine monk of Corbie, missionary to the North and later archbishop of Hamburg-Bremen, was born in Picardy on 8 September 801. He went to Denmark with the newly baptised King Harold, founded a school at Schleswig and built churches there and in Jutland. He also preached in Sweden, where the royal counsellor Herigar built the first church. He was made bishop of the new see of Hamburg and became its first archbishop when it was united with Bremen, and Pope Gregory IV named him legate of the northern nations. He died at Bremen on 3 February 865. The Roman Martyrology keeps his memory on 3 February as the bishop who brought the Swedes and Danes to Christ.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/01544c.htm","https://roman-martyrology.brandt.id.au/martyrs/02-03.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/01544c.htm","https://roman-martyrology.brandt.id.au/martyrs/02-03.html","https://erzbistum-hamburg.de/Heiliger-Ansgar-Patron-des-Erzbistums-Hamburg-2001"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -554,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Justo Takayama, a Japanese layman and samurai from a noble military family, became a Christian through the Jesuit missionaries and gave strong support to the spread of the faith. He started seminaries to train native catechists, some of whom, such as Paul Miki, later died as martyrs. When missionaries were ordered out of Japan he accepted exile rather than give up his faith. After the edict of 1614 he refused to deny Christ, was sent to Nagasaki and then banished to the Philippines with other Christians. He reached Manila and died there in 1615 from illnesses contracted during the journey. Pope Francis had him beatified as a martyr in Osaka on 7 February 2017.'::text,
+        'biography', 'Justo Takayama, a Japanese layman and samurai whom the Church honours as a martyr, came from a noble military family, became a Christian through the Jesuit missionaries and gave strong support to the spread of the faith. He started seminaries to train native catechists, some of whom, such as Paul Miki, later died as martyrs. When missionaries were ordered out of Japan he accepted exile rather than give up his faith. After the edict of 1614 he refused to deny Christ, was sent to Nagasaki and then banished to the Philippines with other Christians. He reached Manila and died there in 1615 from illnesses contracted during the journey. Pope Francis had him beatified as a martyr in Osaka on 7 February 2017.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -706,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John de Brito, a Portuguese Jesuit priest and missionary, was born in Lisbon on 1 March 1647 and raised at the royal court. He entered the novitiate in Lisbon on 17 December 1662, was ordained in February 1673 and sailed for Goa. He worked in the Madurai mission in southern India, living as an ascetic so as to reach people of every caste, and was twice imprisoned. He was beheaded at Oriyur on 4 February 1693, dying as a martyr. He was canonized on 22 June 1947 under Pope Pius XII.'::text,
+        'biography', 'John de Brito, a Portuguese Jesuit priest, missionary and martyr, was born in Lisbon on 1 March 1647 and raised at the royal court. He entered the novitiate in Lisbon on 17 December 1662, was ordained in February 1673 and sailed for Goa. He worked in the Madurai mission in southern India, living as an ascetic so as to reach people of every caste, and was twice imprisoned. He was beheaded at Oriyur on 4 February 1693, dying as a martyr. He was canonized on 22 June 1947 under Pope Pius XII.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -41,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sabas, an abbot born about 439 near Caesarea in Cappadocia, became one of the great monastic leaders of Palestine. He entered a monastery as a boy, came to Jerusalem in 456, and lived five years in a cave as a disciple of Euthymius. In 483 he founded the laura of Mar Saba in the gorge of the Kidron. Ordained a priest in 491, he was made archimandrite over the monasteries of Palestine in 494. He opposed the Monophysites and Origenists and appealed in person to the emperors Anastasius and Justinian. He died on 5 December 532. The Roman Martyrology keeps his feast that day and praises his defence of the faith against the foes of Chalcedon.'::text,
+        'biography', 'Sabas, an abbot and the founder of the laura of Mar Saba, was born about 439 near Caesarea in Cappadocia and became one of the great monastic leaders of Palestine. He entered a monastery as a boy, came to Jerusalem in 456, and lived five years in a cave as a disciple of Euthymius. In 483 he founded his laura in the gorge of the Kidron. Ordained a priest in 491, he was made archimandrite over the monasteries of Palestine in 494. He opposed the Monophysites and Origenists and appealed in person to the emperors Anastasius and Justinian. He died on 5 December 532. The Roman Martyrology keeps his feast that day and praises his defence of the faith against the foes of Chalcedon.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -117,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dionysia, Dativa, Leontia, Tertius, Aemilian, Boniface, Majoricus and Servus were Catholic martyrs of Africa who suffered under the Arian Vandal king Hunneric, whose persecution grew fiercer after his edict of 484. The Roman Martyrology names Dionysia, Dativa and Leontia with Tertius, a religious, Aemilian, a physician, and Boniface, among those tortured for the faith. Majoricus, Dionysia''s young son, was frightened under torture until his mother''s look and words strengthened him, and he died in his sufferings; she buried him in her house and often prayed at his tomb. Servus, martyred at Tuburbum, endured beatings and being dropped onto flints. The Church remembers the group on 6 December and Servus on 7 December.'::text,
+        'biography', 'Dionysia, Dativa, Leontia, Tertius, Aemilian, Boniface, Majoricus and Servus were Catholic martyrs of Africa who suffered under the Arian Vandal king Hunneric, whose persecution grew fiercer after his edict of 484. The Roman Martyrology names Dionysia, Dativa and Leontia with Tertius, a religious, Aemilian, a physician, and Boniface, among those tortured for the faith. Majoricus, Dionysia''s young son, was frightened under torture until his mother''s look and words strengthened him, and he died in his sufferings; she buried him in her house and often prayed at his tomb. Servus, martyred at Tuburbum, endured beatings and being dropped onto flints. The Church remembers them on 6 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -212,7 +214,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Eucharius, the first bishop of Trier, is honoured as a missionary to Gaul, though the details come from an old legend. According to it, he was one of the seventy-two disciples of Christ and was sent by Saint Peter with Valerius and Maternus to preach the Gospel; the three came to Trier, which he made his see. The Catholic Encyclopedia judges that the story is medieval and that Christianity probably reached Gaul about 250 or later, placing him in the later third century. He is said to have governed about twenty-five years, died on 8 December, and been buried in the church of Saint John outside the city. The Roman Martyrology keeps his feast on that day.'::text,
+        'biography', 'Eucharius, the first bishop of Trier, is honoured as a missionary to Gaul, though the details come from an old legend. The legend counts him among the seventy-two disciples and says that Saint Peter sent him with Valerius and Maternus to preach the Gospel; the three came to Trier, which he made his see. The Catholic Encyclopedia judges that the story is medieval and that Christianity probably reached Gaul about 250 or later, placing him in the later third century. He is said to have governed about twenty-five years, died on 8 December, and been buried in the church of Saint John outside the city. The Roman Martyrology keeps his feast on that day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -250,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Narcisa de Jesús Martillo Morán, a lay woman and seamstress from Ecuador, was born in 1832 at Nobol, in Daule, the sixth of nine children. Her mother died when she was a child, and after her father''s death in 1852 she lived in Guayaquil, where she sewed for a living, helped the poor and the sick, and served as a catechist. In June 1868 she moved to Lima and lived as a lay resident at the Dominican convent of Patrocinio. She died there in December 1869. Pope John Paul II beatified her on 25 October 1992, and Pope Benedict XVI canonized her on 12 October 2008.'::text,
+        'biography', 'Narcisa de Jesús Martillo Morán, a lay woman and seamstress from Ecuador, was born in 1832 at Nobol, in Daule, the sixth of nine children. Her mother died when she was a child, and after her father''s death in 1852 she lived in Guayaquil, where she earned her living by sewing and helped the poor and the sick. In June 1868 she moved to Lima and lived as a lay resident at the Dominican convent of Patrocinio. She died there in December 1869. Pope John Paul II beatified her on 25 October 1992, and Pope Benedict XVI canonized her on 12 October 2008.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -307,13 +309,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Fulton John Sheen, a priest, bishop of Rochester in New York and later a titular archbishop, was born on 8 May 1895 in El Paso, Illinois. He was ordained a priest in 1919, led the Diocese of Rochester from 1951 to 1969, and in 1969 Pope Paul VI named him titular archbishop of Newport. He died in New York on 9 December 1979. Pope Benedict XVI declared him Venerable in 2012, and Pope Francis authorized the decree recognizing a miracle through his intercession in 2019. He was beatified on 24 September 2026 under Pope Leo XIV.'::text,
+        'biography', 'Fulton John Sheen, a priest, bishop of Rochester in New York and later a titular archbishop, was born on 8 May 1895 in El Paso, Illinois. He was ordained a priest in 1919, became an auxiliary bishop of New York in 1951 and led the Diocese of Rochester from 1966 to 1969, when Pope Paul VI named him titular archbishop of Newport. He died in New York on 9 December 1979. Pope Benedict XVI declared him Venerable in 2012, and Pope Francis authorized the decree recognizing a miracle through his intercession in 2019. He was beatified on 24 September 2026 under Pope Leo XIV.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vaticannews.va/en/vatican-city/news/2026-03/fulton-sheen-to-be-beatified-in-st-louis-on-24-september.print.html","https://www.osvnews.com/blessed-fulton-j-sheens-first-feast-day-since-beatification-marked-by-other-firsts/"]'::jsonb
+        ) || '["https://www.vaticannews.va/en/vatican-city/news/2026-03/fulton-sheen-to-be-beatified-in-st-louis-on-24-september.print.html","https://www.osvnews.com/blessed-fulton-j-sheens-first-feast-day-since-beatification-marked-by-other-firsts/","https://www.causesanti.va/it/santi-e-beati/fulton-john-sheen.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -383,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Proculus, a bishop of Verona in northern Italy, lived in the time of the Diocletian persecution. The Roman Martyrology says he was beaten, scourged and driven out of the city for his faith. He did not die in that persecution: he was later restored to his church and died in peace. The Church of Verona has long honoured him among its early bishops, and the Roman Martyrology records his memory on 9 December. His cult is ancient, and the Martyrology entry is the Church''s own short summary of his life.'::text,
+        'biography', 'Proculus, a bishop of Verona in northern Italy, lived in the time of the Diocletian persecution. The Roman Martyrology says he was beaten, scourged and driven out of the city for his faith. He did not die in that persecution: he was later restored to his church and died in peace. The 1916 Roman Martyrology records his memory on 9 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -402,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Syrus, a bishop of Pavia in northern Italy, is honoured as the first bishop of that city. The Roman Martyrology calls him renowned for miracles and for virtues worthy of an apostle, and keeps his feast on 9 December. According to the legend recorded in the Catholic Encyclopedia, he was a disciple of Saint Peter; another tradition from old martyrologies says Saint Hermagoras of Aquileia sent him to bring the Gospel to Pavia. The same article notes that the surest early record names Eventius as sixth bishop of Pavia in 381, so the exact date of Syrus is uncertain. His cult at Pavia is ancient.'::text,
+        'biography', 'Syrus, a bishop of Pavia in northern Italy, is honoured as the first bishop of that city. The Roman Martyrology calls him renowned for miracles and for virtues worthy of an apostle, and keeps his feast on 9 December. According to the legend recorded in the Catholic Encyclopedia, he was a disciple of Saint Peter; another tradition from old martyrologies says Saint Hermagoras of Aquileia sent him to bring the Gospel to Pavia. The same article notes that the surest early record names Eventius as sixth bishop of Pavia in 381, so the exact date of Syrus is uncertain.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -421,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valeria, a virgin of Limoges in Aquitaine, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. The sources consulted give no firm account of when or how she died, and the Catholic Encyclopedia has no article on her. Later medieval stories connect her with Saint Martial, the first bishop of Limoges, but those stories are not confirmed in the sources used here, so they are left aside. Her feast is kept on 9 December.'::text,
+        'biography', 'Valeria, a virgin of Limoges in Aquitaine, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. Later medieval stories connect her with Saint Martial, the first bishop of Limoges, but those stories are not confirmed in the sources used here, so they are left aside. Her feast is kept on 9 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -497,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Eulalia of Mérida, a virgin and martyr, suffered at Mérida in Spain under the governor Dacian during the persecution of Maximian, according to the Roman Martyrology. She was twelve years old. The Martyrology records that she was stretched on the rack, torn with iron hooks and burned with torches, and that she died when fire was forced into her throat. Her companion Julia is also remembered there. The Catholic Encyclopedia dates her death to 304 and notes that the poet Prudentius wrote a hymn for her feast. Her cult is ancient, and the Church keeps her feast on 10 December.'::text,
+        'biography', 'Eulalia of Mérida, a virgin and martyr, suffered at Mérida in Spain under the governor Dacian during the persecution of Maximian, according to the Roman Martyrology. She was twelve years old. The Martyrology records that she was stretched on the rack, torn with iron hooks and burned with torches, and that she died when fire was forced into her throat. Her companion Julia is also remembered there. The Catholic Encyclopedia dates her death to 304 and notes that the poet Prudentius wrote a hymn for her feast. The Church keeps her feast on 10 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -687,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Victoricus and Fuscian, together with Gentian, who sheltered them, were martyrs at Amiens in Gaul. According to the Roman Martyrology they were put to death under the emperor Maximian by the governor Rictiovarus, who had them cruelly tortured with iron pins, heated nails and arrows. Gentian, their host, refused to give them up and was beheaded with them. The Martyrology keeps their memory on 11 December. Their cult is ancient, and the Church honours the three together as witnesses who died rather than deny Christ.'::text,
+        'biography', 'Victoricus and Fuscian, together with Gentian, who sheltered them, were martyrs at Amiens in Gaul. According to the Roman Martyrology they were put to death under the emperor Maximian by the governor Rictiovarus, who had them cruelly tortured with iron pins, heated nails and arrows. Gentian, their host, was beheaded with them. The Martyrology keeps their memory on 11 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -782,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Epimachus, a martyr of Alexandria in Egypt, suffered with Alexander under the emperor Decius. According to the Roman Martyrology, the two were held in chains for a long time and endured many tortures, yet they kept their faith firm. They were finally put to death by fire. The Church has honoured them since ancient times and keeps their memory on 12 December.'::text,
+        'biography', 'Epimachus, a martyr of Alexandria in Egypt, suffered with Alexander under the emperor Decius. According to the Roman Martyrology, the two were held in chains for a long time and endured many tortures, yet they kept their faith firm. They were finally put to death by fire. The Church keeps their memory on 12 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -839,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Antiochus, a martyr of Sardinia, is named in the Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The town and island of Sant''Antioco take their name from him, and the Diocese of Iglesias honours him as a principal patron. The Church has venerated him as a martyr since ancient times.'::text,
+        'biography', 'Antiochus, a martyr of Sardinia, is named in the Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The town and island of Sant''Antioco take their name from him, and the Diocese of Iglesias honours him as a principal patron.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -858,7 +860,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Antonio Grassi, a priest of the Oratory of Saint Philip Neri at Fermo, was born there on 13 November 1592. He joined the Oratorian community in 1609 and was ordained priest in 1617. He spent his life serving the poor and sick, teaching the ignorant, visiting prisoners and guiding young people toward holiness. He was also known as a wise confessor and as a peacemaker between feuding parties. He died on 13 December 1671 surrounded by his fellow Oratorians. Pope Leo XIII beatified him on 30 September 1900, and the Oratorians keep his feast on 15 December.'::text,
+        'biography', 'Antonio Grassi, a priest of the Oratory of Saint Philip Neri at Fermo, was born there on 13 November 1592. He joined the Oratorian community in 1609 and was ordained priest in 1617. He spent his life serving the poor and sick, teaching the ignorant, visiting prisoners and guiding young people toward holiness. He was also known as a wise confessor and as a peacemaker between feuding parties. He died on 13 December 1671 surrounded by his fellow Oratorians. Pope Leo XIII beatified him on 30 September 1900.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

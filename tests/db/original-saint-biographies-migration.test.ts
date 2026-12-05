@@ -43,6 +43,19 @@ describe("original saint biographies", () => {
       expect(block).toContain(`LIKE ${likeString(r.replacesPrefix)}`);
       expect(block).toContain(`'{"biography": "original"}'::jsonb`);
       expect(block).toContain(`"version" = content."version" + 1`);
+      // The guards: a published saint, this slug, the Wikipedia-derived text (by its
+      // provenance and its opening words), every Wikipedia citation dropped, and the row's
+      // publication left as it is.
+      const where = block!.slice(block!.indexOf("WHERE "));
+      expect(where).toContain(`content."contentType" = 'SAINT'::"ChecklistContentType"`);
+      expect(where).toMatch(
+        /COALESCE\(content\."payload"->'provenance'->>'biography', 'wikipedia'\) (= 'wikipedia'|IN \('wikipedia', 'rewritten'\))/,
+      );
+      expect(where).toContain(
+        `content."payload"->>'biography' LIKE ${likeString(r.replacesPrefix)}`,
+      );
+      expect(block).toContain(`WHERE (cited #>> '{}') !~ 'wikipedia\\.org/'`);
+      expect(block).not.toMatch(/isPublished|unpublishedAt/);
 
       const stored = {
         biography: r.biography,

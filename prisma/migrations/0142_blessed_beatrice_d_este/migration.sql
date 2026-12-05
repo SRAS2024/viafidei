@@ -1,11 +1,15 @@
 -- @idempotent-recoverable
 --
--- Blessed Beatrice d'Este, named as the Church names her.
+-- Blessed Beatrice II d'Este, named as the Church names her.
 --
 -- WHY: she was live as "Saint Beatrice d'Este". She is Beatrice II d'Este, a Benedictine nun of
--- Ferrara who died in 1262; her monastery at Ferrara records that she was proclaimed Blessed in
--- 1270, and she has not been canonized. Her title, stage and subtitle now say Blessed, as the site's
--- other Blesseds do; her slug, and every link to it, stays. Her stage is in
+-- Ferrara who died in 1262; her monastery at Ferrara records that the bishop of Ferrara proclaimed
+-- her Blessed in 1270 and that Pope Clement XIV confirmed her cult on 23 July 1774
+-- (https://monasterosantantonioinpolesine.org/vita-della-beata-beatrice-ii-deste/); the Holy See
+-- has no online record of it. She has not been canonized. Her title, stage and subtitle now say
+-- Blessed, as the site's other Blesseds do, and she is named "Beatrice II d'Este", as her
+-- monastery and her biography name her: the site already has a "Blessed Beatrice d'Este" (her
+-- great-aunt Beatrice I, feast 10 May). Her slug, and every link to it, stays. Her stage is in
 -- STAGE_CORRECTIONS (src/lib/admin-worker/structured/saint-facts.ts), so neither the repair
 -- sweep nor the import puts "Saint" back. The checklist item's name moves with the title, as
 -- in migrations 0082, 0126, 0128, 0133, 0138, 0140 and 0190. The version goes up by one (the app API's
@@ -17,7 +21,7 @@
 SET LOCAL lock_timeout = '5s';
 
 UPDATE "PublishedContent" AS content
-SET "title" = 'Blessed Beatrice d''Este',
+SET "title" = 'Blessed Beatrice II d''Este',
     "subtitle" = CASE
       WHEN content."subtitle" = 'Religious · Feast January 19' THEN 'Blessed · Religious · Feast January 19'
       ELSE content."subtitle"
@@ -26,12 +30,12 @@ SET "title" = 'Blessed Beatrice d''Este',
       || jsonb_build_object('canonizationStatus', 'beatified'::text)
       || CASE
         WHEN content."payload"->>'title' = 'Saint Beatrice d''Este'
-          THEN '{"title":"Blessed Beatrice d''Este"}'::jsonb
+          THEN '{"title":"Blessed Beatrice II d''Este"}'::jsonb
         ELSE '{}'::jsonb
       END
       || CASE
         WHEN content."payload"->>'canonicalName' = 'Saint Beatrice d''Este'
-          THEN '{"canonicalName":"Beatrice d''Este"}'::jsonb
+          THEN '{"canonicalName":"Beatrice II d''Este"}'::jsonb
         ELSE '{}'::jsonb
       END,
     "version" = content."version" + 1,
@@ -42,7 +46,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."title" = 'Saint Beatrice d''Este';
 
 UPDATE "ChecklistItem" AS item
-SET "canonicalName" = 'Blessed Beatrice d''Este',
+SET "canonicalName" = 'Blessed Beatrice II d''Este',
     "updatedAt" = CURRENT_TIMESTAMP
 WHERE item."contentType" = 'SAINT'::"ChecklistContentType"
   AND item."canonicalSlug" = 'saint-beatrice-d-este-q3822690'

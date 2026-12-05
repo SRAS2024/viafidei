@@ -10,8 +10,10 @@
 -- src/lib/content-shared/original-texts/saints.ts (kept equal to this file by
 -- tests/db/original-saint-biographies-migration.test.ts). provenance "original" ends the
 -- Wikipedia credit line; Wikipedia leaves the citations; the Wikidata entity stays (the
--- import matches on it). The role words the saint is filed by are kept, so the repair
--- sweep derives the same type. Titles, feasts and patronages are not changed here.
+-- import matches on it). The saint keeps the type it is filed by: the repair sweep does
+-- not re-derive the type of an original biography (frozenSaintType in saint-repair.ts),
+-- and still reads the article through Wikidata's sitelink for its stage check.
+-- Titles, feasts and patronages are not changed here.
 -- The version goes up by one, so the app API's change feed and ETags see the change.
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
@@ -41,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Leontius, a bishop of Caesarea in Cappadocia in the early fourth century, consecrated Gregory the Illuminator as bishop of the Armenians in 302, according to the Catholic Encyclopedia, which follows Cardinal Hergenröther. After that the Armenian Church depended on Caesarea, and its primates travelled there to be consecrated until the Monophysite schism. The Roman Martyrology names him on 13 January as a bishop of Caesarea who opposed the pagans in the time of the Emperor Licinius and the Arians in the time of Constantine.'::text,
+        'biography', 'Leontius, a bishop of Caesarea in Cappadocia in the early fourth century, consecrated Gregory the Illuminator as bishop of the Armenians in 302, according to the Catholic Encyclopedia, which follows Cardinal Hergenröther. After that the Armenian Church depended on Caesarea, and its primates travelled there to be consecrated until the Monophysite schism. The 1916 Roman Martyrology names him on 13 January as a bishop of Caesarea who opposed the pagans in the time of the Emperor Licinius and the Arians in the time of Constantine.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -155,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felix of Nola, a priest of Nola near Naples in the third century, gave away most of his inheritance to the poor after his father died and was ordained by Bishop Maximus. In the Decian persecution of 250 he was scourged, chained and imprisoned; an angel freed him, and he hid for six months in a dry well. When the people later wanted him as bishop he asked them to choose a priest senior to him, and he lived simply on rented land, giving the surplus to the poor. He died at an advanced age on 14 January. The Roman Martyrology calls him renowned for miracles, and five churches honoured him outside Nola.'::text,
+        'biography', 'Felix of Nola, a priest and confessor of Nola near Naples in the third century, gave away most of his inheritance to the poor after his father died and was ordained by Bishop Maximus. In the Decian persecution of 250 he was scourged, chained and imprisoned; an angel freed him, and he hid for six months in a dry well. When the people later wanted him as bishop he asked them to choose a priest senior to him, and he lived simply on rented land, giving the surplus to the poor. He died at an advanced age on 14 January. The Roman Martyrology calls him renowned for miracles, and five churches honoured him outside Nola.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -193,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Macrina the Elder, a confessor of the faith from Neocaesarea in Pontus, knew Saint Gregory Thaumaturgus, the first bishop of her town, in her childhood. During the persecution of Diocletian she and her husband fled and suffered many hardships, and so she is honoured as a confessor. She kept alive the teaching of Gregory and shaped the early formation of her grandchildren, among them Basil the Great and Gregory of Nyssa. The Catholic Encyclopedia reckons that she died in the early 330s. The Roman Martyrology names her on 14 January at Neocaesarea.'::text,
+        'biography', 'Macrina the Elder, a confessor of the faith from Neocaesarea in Pontus, knew Saint Gregory Thaumaturgus, the first bishop of her town, in her childhood. During the persecution of Diocletian she and her husband fled and suffered many hardships, and so she is honoured as a confessor. She kept alive the teaching of Gregory and shaped the early formation of her grandchildren, among them Basil the Great and Gregory of Nyssa. The Catholic Encyclopedia reckons that she died in the early 330s. The 1916 Roman Martyrology names her on 14 January at Neocaesarea.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -231,13 +233,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter Donders, a priest and missionary, was born at Tilburg in Holland, worked as a weaver, and taught catechism to children in his spare time. With help from his parish priest he entered the seminary and was ordained on 5 June 1841. He went to the Dutch colony of Suriname, where he served Paramaribo, the plantations and the river settlements. From 1856 he cared for the patients at the government leprosarium at Batavia. He later became a Redemptorist, making his vows in 1867. He died among his patients on 14 January 1887. Pope John Paul II beatified him in St. Peter''s Basilica on 23 May 1982.'::text,
+        'biography', 'Peter Donders, a priest and missionary, was born at Tilburg in Holland, worked as a weaver, and taught catechism to children in his spare time. With help from his parish priest he entered the seminary and was ordained on 5 June 1841. He went to the Dutch colony of Suriname, where he served Paramaribo, the plantations and the river settlements. From 1856 he cared for the patients at the government leprosarium at Batavia. He later became a Redemptorist, making his vows in 1867. He died among his patients on 14 January 1887. Pope John Paul II beatified him in St Peter''s Square on 23 May 1982.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.cssr.news/2022/01/january-14-memorial-of-bl-peter-donders/","https://www.cssr.news/2015/09/blessed-peter-donders/"]'::jsonb
+        ) || '["https://www.cssr.news/2022/01/january-14-memorial-of-bl-peter-donders/","https://www.cssr.news/2015/09/blessed-peter-donders/","https://www.vatican.va/content/john-paul-ii/la/apost_letters/1982/documents/hf_jp-ii_apl_19820523_ex-quo-christus.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -326,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Nikolaus Gross, a Catholic layman and martyr, a miners'' trade unionist and newspaper editor from Niederwenigern near Essen, was a husband and the father of seven children. He worked as a miner and rose to become editor-in-chief of the Westdeutsche Arbeiterzeitung, the paper of the Catholic workers'' association, which the Nazi regime banned in November 1938. He rejected Nazism on religious grounds and joined the resistance as a courier. Arrested in August 1944, he was sentenced to death by the People''s Court and hanged at Berlin-Plötzensee on 23 January 1945. Pope John Paul II beatified him as a martyr on 7 October 2001. His memorial is 15 January.'::text,
+        'biography', 'Nikolaus Gross, a Catholic layman and martyr, a miners'' trade unionist and newspaper editor from Niederwenigern near Essen, was a husband and the father of seven children. He worked as a miner and rose to become editor-in-chief of the Westdeutsche Arbeiterzeitung, the paper of the Catholic workers'' association, which the Nazi regime banned in November 1938. He rejected Nazism on religious grounds and joined the resistance. Arrested in August 1944, he was sentenced to death by the People''s Court and hanged at Berlin-Plötzensee on 23 January 1945. Pope John Paul II beatified him as a martyr on 7 October 2001. His memorial is 15 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -345,13 +347,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Romedius, a hermit of the Val di Non in the Trentino, is remembered as a nobleman from Thaur near Innsbruck who gave up his wealth to live in solitude on a rocky height. The Archdiocese of Trent places his hermit''s consecration in the eleventh century, while popular tradition sets him earlier; the dating is debated. After his death his tomb was cut into the rock, and veneration there is said to have continued since about the year 1000. His feast is 15 January.'::text,
+        'biography', 'Romedius, a hermit of the Val di Non in the Trentino, is remembered as a nobleman from Thaur near Innsbruck who gave his goods to the Church and lived a life of penance as a hermit. The Archdiocese of Trent places his hermit''s consecration in the eleventh century, and he rests in the highest chapel of the sanctuary that bears his name. His feast is 15 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.diocesitn.it/pagine-di-storia/","https://www.diocesitn.it/wp-content/uploads/2020/02/com15gen20_SanRomedio.docx"]'::jsonb
+        ) || '["https://www.diocesitn.it/pagine-di-storia/","https://www.diocesitn.it/wp-content/uploads/2020/02/com15gen20_SanRomedio.docx","https://gcatholic.org/saints/data/martyrology2004-1b.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -459,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Juana María Condesa Lluch, a religious sister of Valencia in Spain, was born there on 30 March 1862 and gave her life to the service of working women, girls and children. In 1884 she opened her first house for working women in Valencia, and the diocese approved her institute in 1892. It is now the Congregation of the Handmaids of the Immaculate Conception, Protectors of Working Women. She died on 16 January 1916. Pope John Paul II beatified her on 23 March 2003, and her liturgical memorial is 16 January.'::text,
+        'biography', 'Juana María Condesa Lluch, a religious sister of Valencia in Spain and the founder of an institute for working women, was born there on 30 March 1862 and gave her life to the service of working women, girls and children. In 1884 she opened her first house for working women in Valencia, and the diocese approved her institute in 1892. It is now the Congregation of the Handmaids of the Immaculate Conception, Protectors of Working Women. She died on 16 January 1916. Pope John Paul II beatified her on 23 March 2003, and her liturgical memorial is 16 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -636,7 +638,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.diocesidicremona.it/fratello-facio-il-santo-della-carita-lavoratore-e-pellegrino-13-01-2022.html"]'::jsonb
+        ) || '["https://www.diocesidicremona.it/fratello-facio-il-santo-della-carita-lavoratore-e-pellegrino-13-01-2022.html","https://gcatholic.org/saints/data/martyrology2004-1b.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

@@ -3,9 +3,9 @@
 -- Three Blesseds named as the Church names them: Peter Donders, Nikolaus Gross, Teresio Olivelli.
 --
 -- WHY:
---   Peter Donders was live as "Saint Peter Donders"; beatified by Saint John Paul II in St Peter's Basilica on 23 May 1982 (https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_list_blesseds-jp-ii_en.html); not canonized.
---   Nikolaus Gross was live as "Saint Nikolaus Gross"; beatified as a martyr by Saint John Paul II on 7 October 2001 (same list); not canonized.
---   Teresio Olivelli was live as "Venerable Teresio Olivelli"; beatified at Vigevano on 3 February 2018 under Pope Francis (causesanti.va).
+--   Peter Donders was live as "Saint Peter Donders"; beatified by Saint John Paul II in St Peter's Square on 23 May 1982 by the Apostolic Letter Ex quo Christus (https://www.vatican.va/content/john-paul-ii/la/apost_letters/1982/documents/hf_jp-ii_apl_19820523_ex-quo-christus.html); not canonized.
+--   Nikolaus Gross was live as "Saint Nikolaus Gross"; beatified as a martyr by Saint John Paul II on 7 October 2001 (https://www.causesanti.va/it/santi-e-beati/nikolaus-gross.html); not canonized.
+--   Teresio Olivelli was live as "Venerable Teresio Olivelli · Religious founder · Feast January 17"; beatified at Vigevano on 3 February 2018 under Pope Francis as a lay faithful and martyr, with his memorial on 16 January (https://www.causesanti.va/it/santi-e-beati/teresio-olivelli.html: "Fedele laico e martire"; "Memoria Liturgica: 16 gennaio"; 17 January 1945 is the day he died). He founded no religious institute, only the clandestine paper Il Ribelle, so he is filed as a martyr and his feast moves to 16 January.
 -- Each title, stage and subtitle now says Blessed, as the site's other Blesseds do; slugs, and
 -- every link to them, stay. Their stages are in STAGE_CORRECTIONS
 -- (src/lib/admin-worker/structured/saint-facts.ts), so neither the repair sweep nor the import
@@ -60,9 +60,11 @@ WHERE item."contentType" = 'SAINT'::"ChecklistContentType"
 
 UPDATE "PublishedContent" AS content
 SET "title" = 'Blessed Teresio Olivelli',
-    "subtitle" = CASE WHEN content."subtitle" = 'Venerable · Religious founder · Feast January 17' THEN 'Blessed · Religious founder · Feast January 17' ELSE content."subtitle" END,
+    "subtitle" = CASE WHEN content."subtitle" = 'Venerable · Religious founder · Feast January 17' THEN 'Blessed · Martyr · Feast January 16' ELSE content."subtitle" END,
     "payload" = content."payload"
       || jsonb_build_object('canonizationStatus', 'beatified'::text)
+      || CASE WHEN content."payload"->>'saintType' = 'founder' THEN jsonb_build_object('saintType', 'martyr'::text) ELSE '{}'::jsonb END
+      || CASE WHEN content."payload"->>'feastDay' = '01-17' THEN jsonb_build_object('feastDay', '01-16'::text, 'feastMonth', 1, 'feastDayOfMonth', 16) ELSE '{}'::jsonb END
       || CASE WHEN content."payload"->>'title' = 'Venerable Teresio Olivelli' THEN jsonb_build_object('title', 'Blessed Teresio Olivelli'::text) ELSE '{}'::jsonb END
       || CASE WHEN content."payload"->>'canonicalName' = 'Venerable Teresio Olivelli' THEN jsonb_build_object('canonicalName', 'Teresio Olivelli'::text) ELSE '{}'::jsonb END,
     "version" = content."version" + 1,
