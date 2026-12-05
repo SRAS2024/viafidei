@@ -22,9 +22,9 @@ import { restoreDownloads } from "@/offline/downloads";
 import { startReminders } from "@/reminders/scheduler";
 import { routeForIncoming } from "@/routes/links";
 import { holdVerifyToken } from "@/routes/verifyLink";
-import { useReduceMotion } from "@/a11y";
+import { useStackOptions } from "@/shell/stack";
 import { Button, Paper, Text } from "@/components";
-import { translate, useT } from "@/i18n";
+import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -112,8 +112,7 @@ function AccountGate() {
 
 function Navigation() {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion();
-  const t = useT();
+  const stackOptions = useStackOptions();
   // The navigator's own colours come from the palette (no grey card flash on a push).
   const navTheme = useMemo(() => {
     const base = theme.scheme === "dark" ? DarkTheme : DefaultTheme;
@@ -134,16 +133,8 @@ function Navigation() {
     <NavigationTheme value={navTheme}>
       <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
       <AccountGate />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.paper },
-          animation: reduceMotion ? "none" : "default",
-        }}
-      >
+      <Stack screenOptions={stackOptions}>
         <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
-        <Stack.Screen name="search" options={{ title: t("site:nav.search") }} />
-        <Stack.Screen name="favorites" options={{ title: t("site:profile.section.favorites") }} />
       </Stack>
     </NavigationTheme>
   );

@@ -1,6 +1,6 @@
 import { ApiClient } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
-import { sizeLabel } from "../app/downloads";
+import { sizeLabel } from "../app/(tabs)/(today,prayers,calendar,parish,profile)/downloads";
 
 const net = { offline: false };
 const bundle = {

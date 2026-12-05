@@ -7,12 +7,13 @@ import { useT, type MessageKey } from "@/i18n";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
-const TABS: { name: string; title: MessageKey; icon: IconName }[] = [
-  { name: "index", title: "tabs.today", icon: "today" },
-  { name: "prayers", title: "site:nav.prayers", icon: "prayers" },
-  { name: "calendar", title: "tabs.calendar", icon: "calendar" },
-  { name: "parish", title: "tabs.parish", icon: "parish" },
-  { name: "profile", title: "site:nav.profile", icon: "profile" },
+/** Each tab is a group with its own stack (app/(tabs)/(today)/_layout.tsx, …). */
+const TABS: { name: string; testId: string; title: MessageKey; icon: IconName }[] = [
+  { name: "(today)", testId: "index", title: "tabs.today", icon: "today" },
+  { name: "(prayers)", testId: "prayers", title: "site:nav.prayers", icon: "prayers" },
+  { name: "(calendar)", testId: "calendar", title: "tabs.calendar", icon: "calendar" },
+  { name: "(parish)", testId: "parish", title: "tabs.parish", icon: "parish" },
+  { name: "(profile)", testId: "profile", title: "site:nav.profile", icon: "profile" },
 ];
 
 /** Five labelled tabs; the label is what the screen reader says ("Prayers, tab, 2 of 5"). */
@@ -50,7 +51,7 @@ export default function TabsLayout() {
                   {title}
                 </Text>
               ),
-              tabBarButtonTestID: `tab-${tab.name}`,
+              tabBarButtonTestID: `tab-${tab.testId}`,
               // iOS reads the title already; a second label would be spoken twice.
               tabBarAccessibilityLabel: Platform.OS === "ios" ? undefined : title,
               tabBarIcon: ({ color }) => <Icon name={tab.icon} color={color as string} size={24} />,
