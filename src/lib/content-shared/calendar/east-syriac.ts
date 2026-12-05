@@ -16,6 +16,10 @@
  *   the Sixth Sunday of Easter.
  * - Apostles (Šleehe): seven weeks from Pentecost, its First Sunday.
  * - Kaitha: seven weeks ("Ordinarily": the registry gives only years the book confirms).
+ *   Earlier books show the exceptions this module does not model: 2024-2025 (Easter 20
+ *   April) gave Kaitha six Sundays, and 2023-2024 and 2024-2025 call a lone Sunday between
+ *   Christmas and Denha the "Second Sunday of Nativity". Widening the registry's dates
+ *   needs those years' books first (tests/content/east-syriac-frame.test.ts guards it).
  * - Elijah-Cross-Moses: from then to the Dedication.
  * - Dedication of the Church (Qudaš Edtha): the last four weeks of the year.
  *
@@ -92,26 +96,48 @@ function denhaFirst(jan6: Date): { sunday: Date; number: number } {
   return { sunday: addDays(jan6, 7 - dow), number: 1 };
 }
 
+/**
+ * The fixed feasts: the Feasts of Our Lord (Maranaya) of the book's Table of Feasts
+ * (Appendix II) as great feasts, and the Important Feasts that are days of obligation.
+ */
 const FIXED: Readonly<Record<string, Omit<FrameCommemoration, "cycle">>> = {
   "12-25": {
     key: "nativity",
     name: "Christmas: The Nativity of Our Lord",
     rank: "great-feast",
   },
+  "1-1": { key: "holy-name", name: "Holy Name of Our Lord", rank: "great-feast" },
   "1-6": { key: "denha", name: "The Feast of Denha (Epiphany)", rank: "great-feast" },
+  "2-2": {
+    key: "presentation",
+    name: "The Presentation of Our Lord in the Temple",
+    rank: "great-feast",
+  },
   "6-29": { key: "peter-and-paul", name: "Saint Peter and Saint Paul, Apostles", rank: "feast" },
   "7-3": {
     key: "dukhrana-st-thomas",
     name: "Dukhrana of Saint Thomas, the Apostle",
     rank: "feast",
   },
+  "8-6": { key: "transfiguration", name: "Transfiguration of Our Lord", rank: "great-feast" },
   "8-15": {
     key: "assumption",
     name: "Assumption of the Blessed Virgin Mary",
-    rank: "great-feast",
+    rank: "feast",
   },
-  "9-14": { key: "exaltation-cross", name: "The Exaltation of the Cross", rank: "feast" },
+  "9-14": { key: "exaltation-cross", name: "The Exaltation of the Cross", rank: "great-feast" },
 };
+
+/**
+ * The Important Feasts kept on the Saturday before when they fall on a Sunday: "feasts of
+ * the saints are not celebrated on Sundays, which is the day of Our Lord" (Appendix I; Peter
+ * and Paul on Saturday 28 June 2025, the Visitation on Saturday 30 May 2026).
+ */
+const OFF_SUNDAY: ReadonlySet<string> = new Set([
+  "peter-and-paul",
+  "dukhrana-st-thomas",
+  "assumption",
+]);
 
 /** The days of obligation (the calendar's note 16), by commemoration key. */
 export const SYRO_MALABAR_DAYS_OF_OBLIGATION: ReadonlySet<string> = new Set([
@@ -188,13 +214,33 @@ export function syroMalabarDay(date: Date): FrameDay {
       "sunday",
     );
   }
-  if (fromEaster === -3) add("pesaha", "Pesaha (Holy Thursday)", "day");
-  if (fromEaster === -2) add("passion-friday", "Passion Friday", "day");
+  if (fromEaster === -3) add("pesaha", "Pesaha (Holy Thursday)", "great-feast");
+  if (fromEaster === -2) add("passion-friday", "Passion Friday", "great-feast");
   if (fromEaster === -1) add("great-saturday", "Great Saturday", "day");
   if (fromEaster === 39) add("ascension", "Ascension of Our Lord", "great-feast");
+  // The other movable Feasts of Our Lord of the Table of Feasts.
+  if (fromEaster === 56) add("holy-trinity", "Feast of the Holy Trinity", "great-feast");
+  if (fromEaster === 60) add("body-and-blood", "The Body and Blood of Christ", "great-feast");
+  if (fromEaster === 68) add("sacred-heart", "Feast of the Sacred Heart of Jesus", "great-feast");
+  if (season === "dedication" && isSunday && sundayNumber === 4) {
+    add("christ-the-king", "Feast of Christ, the King", "great-feast");
+  }
 
+  const fixed: FrameCommemoration[] = [];
   const fixedRow = FIXED[`${date.getUTCMonth() + 1}-${date.getUTCDate()}`];
-  const fixed: FrameCommemoration[] = fixedRow ? [{ ...fixedRow, cycle: "fixed" }] : [];
+  if (fixedRow && !(isSunday && OFF_SUNDAY.has(fixedRow.key))) {
+    fixed.push({ ...fixedRow, cycle: "fixed" });
+  }
+  // An Important Feast that falls on the Sunday is kept on this Saturday.
+  if (date.getUTCDay() === 6) {
+    const tomorrow = addDays(date, 1);
+    const moved = FIXED[`${tomorrow.getUTCMonth() + 1}-${tomorrow.getUTCDate()}`];
+    if (moved && OFF_SUNDAY.has(moved.key)) fixed.push({ ...moved, cycle: "fixed" });
+  }
+  // Days of obligation (note 16), on the day they are kept.
+  for (const row of [...movable, ...fixed]) {
+    if (SYRO_MALABAR_DAYS_OF_OBLIGATION.has(row.key)) row.obligation = true;
+  }
 
   return {
     date: iso(date),
@@ -237,7 +283,8 @@ function fastOf(date: Date, fromEaster: number): FrameDay["fast"] {
   if (m === 9 && d <= 7) {
     return fast("eight-days-fast", "Eight Days Fast (until the Nativity of Mary)");
   }
-  if (m === 12 && d <= 24) {
+  // "25 days of fasting from 1st to 25th December" (the book's introduction).
+  if (m === 12 && d <= 25) {
     return fast("twenty-five-days-fast", "Twenty-five Days Fast (until Christmas)");
   }
   return null;

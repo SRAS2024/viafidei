@@ -562,6 +562,8 @@ export const de: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Das Fasten Unserer Lieben Frau",
   "calendar.frame.fast.fast-of-the-apostles": "Das Apostelfasten",
   "calendar.frame.voluntary": "freiwillig gehalten, keine Pflicht",
+  "calendar.frame.obligation": "Gebotener Feiertag",
+  "calendar.frame.fast.friday-abstinence": "Abstinenzfreitag",
   "calendar.officialCalendar": "Der eigene Kalender dieser Kirche",
   "calendar.region.gbEng": "Vereinigtes Königreich: England",
   "calendar.region.gbWls": "Vereinigtes Königreich: Wales",

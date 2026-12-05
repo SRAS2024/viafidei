@@ -564,6 +564,8 @@ export const it: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Il digiuno di Nostra Signora",
   "calendar.frame.fast.fast-of-the-apostles": "Il digiuno degli Apostoli",
   "calendar.frame.voluntary": "osservato volontariamente, non è un obbligo",
+  "calendar.frame.obligation": "Giorno di precetto",
+  "calendar.frame.fast.friday-abstinence": "Venerdì di astinenza",
   "calendar.officialCalendar": "Il calendario proprio di questa Chiesa",
   "calendar.region.gbEng": "Regno Unito: Inghilterra",
   "calendar.region.gbWls": "Regno Unito: Galles",

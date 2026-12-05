@@ -175,6 +175,8 @@ export interface CalendarStrings {
     fasts: Record<string, string>;
     /** "kept voluntarily, not an obligation" */
     voluntary: string;
+    /** "Day of obligation" */
+    obligation: string;
   };
   /** Each computed Latin calendar's name ("Roman Calendar for Canada"). */
   calendarNames: Record<string, string>;
@@ -219,6 +221,7 @@ const ENGLISH: CalendarStrings = {
     seasons: {},
     fasts: {},
     voluntary: "kept voluntarily, not an obligation",
+    obligation: "Day of obligation",
   },
   calendarNames: {
     "roman-us": "Roman Calendar for the United States",
@@ -640,6 +643,7 @@ function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarString
         <span key={c.key}>
           {i > 0 ? "; " : null}
           <span lang="en">{c.name}</span>
+          {c.obligation ? ` (${strings.frame.obligation})` : null}
         </span>
       ))}
       {day.commemorations.length > 0 ? ". " : null}
@@ -726,6 +730,12 @@ function OtherChurchDay({
                 <>
                   <MetaSeparator />
                   {strings.frame.greatFeast}
+                </>
+              ) : null}
+              {c.obligation ? (
+                <>
+                  <MetaSeparator />
+                  {strings.frame.obligation}
                 </>
               ) : null}
             </li>

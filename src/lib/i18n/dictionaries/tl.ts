@@ -564,6 +564,8 @@ export const tl: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Ang Pag-aayuno ng Mahal na Ina",
   "calendar.frame.fast.fast-of-the-apostles": "Ang Pag-aayuno ng mga Apostol",
   "calendar.frame.voluntary": "kusang-loob na ginagawa, hindi obligasyon",
+  "calendar.frame.obligation": "Araw na may obligasyon",
+  "calendar.frame.fast.friday-abstinence": "Biyernes ng abstinensya",
   "calendar.officialCalendar": "Sariling kalendaryo ng Simbahang ito",
   "calendar.region.gbEng": "United Kingdom: England",
   "calendar.region.gbWls": "United Kingdom: Wales",

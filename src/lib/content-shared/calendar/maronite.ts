@@ -5,7 +5,7 @@
  * the Syriac Maronite Church 2026-2027" (its "Structure of the Liturgical Calendar" gives
  * the names below) and the Eparchy's Statutes (2019), nos. 97-104, for the holy days and
  * the fasts. The registry gives this frame only for the dates that ordo prints (1 November
- * 2026 to 2 January 2028): its year-start Sundays have no general rule stated.
+ * 2026 to 8 January 2028): its year-start Sundays have no general rule stated.
  *
  * - Sundays of the Church: Consecration (the first Sunday of November) and Renewal (the
  *   next, when one comes before the Announcement: 2026, not 2027).
@@ -220,17 +220,25 @@ export function maroniteDay(date: Date): FrameDay {
         add(`after-epiphany-${n}`, `${ORD[n]} Sunday after Epiphany`, "sunday");
       }
     }
-  } else if (fromEaster < -7) {
+  } else if (fromEaster <= -7) {
+    // Hosanna Sunday closes Great Lent; Passion Week opens on its Monday (Ordo, p. 3-4).
     season = "great-lent";
   } else if (fromEaster < 0) {
     season = "passion-week";
-  } else if (fromEaster < 49) {
+  } else if (fromEaster <= 49) {
+    // Pentecost Sunday closes the Season of the Glorious Resurrection (Ordo, p. 4).
     season = "resurrection";
   } else if (date.getTime() < crossCelebration.getTime()) {
     season = "after-pentecost";
     if (isSunday && fromEaster > 49) {
       const n = (fromEaster - 49) / 7 + 1;
-      add(`pentecost-${n}-sunday`, `${ORD[n]} Sunday of Pentecost`, "sunday");
+      add(
+        `pentecost-${n}-sunday`,
+        n === 2
+          ? "Second Sunday of Pentecost (Sunday of the Most Holy Trinity)"
+          : `${ORD[n]} Sunday of Pentecost`,
+        "sunday",
+      );
     }
   } else {
     season = "holy-cross";
@@ -256,6 +264,8 @@ export function maroniteDay(date: Date): FrameDay {
   }
   const fixed = FIXED[`${date.getUTCMonth() + 1}-${date.getUTCDate()}`];
   if (fixed) add(fixed[0], fixed[1], fixed[2], "fixed");
+  // The Eparchy's holy days of obligation (Statute 97).
+  for (const row of rows) if (MARONITE_US_HOLY_DAYS.has(row.key)) row.obligation = true;
 
   return {
     date: iso(date),
@@ -286,8 +296,9 @@ function fastOf(date: Date, fromEaster: number, holyDay: boolean): FrameDay["fas
   const d = date.getUTCDate();
   if (date.getUTCDay() === 0) return null;
   if (fromEaster >= -48 && fromEaster <= -1 && !holyDay) {
-    // Obligatory on Ash Monday and Great Friday (Statutes 100-101).
-    const required = fromEaster === -48 || fromEaster === -2;
+    // Obligatory: the fast of Ash Monday and Great Friday (Statute 100) and abstinence on
+    // Ash Monday and every Friday of Lent (Statutes 99, 101).
+    const required = fromEaster === -48 || date.getUTCDay() === 5;
     return {
       key: "great-lent",
       name: "Great Lent and Passion Week",
@@ -302,6 +313,14 @@ function fastOf(date: Date, fromEaster: number, holyDay: boolean): FrameDay["fas
   }
   if (m === 6 && d >= 17 && d <= 28 && !holyDay) {
     return { key: "fast-of-the-apostles", name: "The Fast of the Apostles", voluntary: true };
+  }
+  // Every other Friday: abstinence from meat and dairy, encouraged, not obligatory, but
+  // not on a holy day, from Christmas to the Epiphany, or from the Resurrection to
+  // Pentecost (Statute 99).
+  const christmasToEpiphany = (m === 12 && d >= 25) || (m === 1 && d <= 6);
+  const paschal = fromEaster > 0 && fromEaster <= 49;
+  if (date.getUTCDay() === 5 && !holyDay && !christmasToEpiphany && !paschal) {
+    return { key: "friday-abstinence", name: "Friday of abstinence", voluntary: true };
   }
   return null;
 }

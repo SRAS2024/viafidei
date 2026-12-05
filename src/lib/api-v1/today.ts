@@ -195,6 +195,8 @@ export function frameFor(calendar: ResolvedCalendar, date: Date, locale: Locale)
       name: c.name,
       rank: c.rank,
       cycle: c.cycle,
+      // A day of obligation in this Church (its own calendar or law says so).
+      obligation: c.obligation === true,
     })),
     fast: day.fast,
     // The season and the fast in the requested language (the names above are English).

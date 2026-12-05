@@ -586,6 +586,8 @@ export const fr: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Le jeûne de Notre-Dame",
   "calendar.frame.fast.fast-of-the-apostles": "Le jeûne des Apôtres",
   "calendar.frame.voluntary": "observé volontairement, sans obligation",
+  "calendar.frame.obligation": "Jour d’obligation",
+  "calendar.frame.fast.friday-abstinence": "Vendredi d’abstinence",
   "calendar.officialCalendar": "Le calendrier propre de cette Église",
   "calendar.region.gbEng": "Royaume-Uni : Angleterre",
   "calendar.region.gbWls": "Royaume-Uni : pays de Galles",

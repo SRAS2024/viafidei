@@ -523,6 +523,8 @@ export const zh: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "圣母斋",
   "calendar.frame.fast.fast-of-the-apostles": "宗徒斋",
   "calendar.frame.voluntary": "自愿遵守，并非义务",
+  "calendar.frame.obligation": "当守的日子",
+  "calendar.frame.fast.friday-abstinence": "守小斋的星期五",
   "calendar.officialCalendar": "该教会自己的年历",
   "calendar.region.gbEng": "英国：英格兰",
   "calendar.region.gbWls": "英国：威尔士",

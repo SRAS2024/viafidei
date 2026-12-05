@@ -22,9 +22,9 @@ const words = (s: string) =>
     .filter((w) => w.length > 3 && !["sunday", "glorious", "saint", "lord", "mother"].includes(w));
 
 describe("Maronite frame against the Eparchy of Saint Maron's Ordo 2026-2027", () => {
-  it("names each of its 61 Sundays as the Ordo does", () => {
+  it("names each of its 62 Sundays with the Ordo's words", () => {
     const sundays = ordo.sundays as [string, string][];
-    expect(sundays).toHaveLength(61);
+    expect(sundays).toHaveLength(62);
     for (const [iso, title] of sundays) {
       const ours = new Set(
         words(
@@ -62,6 +62,24 @@ describe("Maronite frame against the Eparchy of Saint Maron's Ordo 2026-2027", (
     expect(keys("2027-09-12")).toEqual(["exaltation-celebration"]);
     expect(keys("2027-09-14")).toEqual(["exaltation-cross"]);
     expect(keys("2027-09-19")).toEqual(["holy-cross-1-sunday"]);
+    // Hosanna Sunday closes Great Lent; Pentecost closes the Resurrection (Ordo, p. 3-4).
+    expect(day("2027-03-21").season).toBe("great-lent");
+    expect(day("2027-03-22").season).toBe("passion-week");
+    expect(day("2027-05-16").season).toBe("resurrection");
+    expect(day("2027-05-23").commemorations[0].name).toBe(
+      "Second Sunday of Pentecost (Sunday of the Most Holy Trinity)",
+    );
+    expect(day("2027-06-13").commemorations[0].name).toBe("Fifth Sunday of Pentecost");
+  });
+
+  it("marks the holy days of obligation (Statute 97)", () => {
+    for (const iso of ["2026-11-01", "2026-12-08", "2026-12-25", "2027-01-01", "2027-02-09"]) {
+      expect(
+        day(iso).commemorations.some((c) => c.obligation),
+        iso,
+      ).toBe(true);
+    }
+    expect(day("2027-03-28").commemorations.some((c) => c.obligation)).toBe(false);
   });
 
   it("keeps the Statutes' fasts, never on a Sunday or a holy day", () => {
@@ -84,6 +102,16 @@ describe("Maronite frame against the Eparchy of Saint Maron's Ordo 2026-2027", (
     expect(day("2027-02-08").fast?.voluntary).toBeUndefined();
     expect(day("2027-03-26").fast?.voluntary).toBeUndefined();
     expect(day("2027-02-10").fast?.voluntary).toBe(true);
+    // Abstinence on every Friday of Lent is obligatory (Statutes 99, 101).
+    expect(day("2027-02-12").fast?.voluntary).toBeUndefined();
+    // Saint Joseph is not a Statute 97 holy day: a Friday of Lent like the others.
+    expect(day("2027-03-19").fast).toMatchObject({ key: "great-lent" });
+    expect(day("2027-03-19").fast?.voluntary).toBeUndefined();
+    // Every other Friday: abstinence, encouraged (Statute 99), not at Christmastide, in the
+    // Fifty Days or on a holy day.
+    expect(day("2027-01-15").fast).toMatchObject({ key: "friday-abstinence", voluntary: true });
+    expect(day("2027-04-02").fast).toBeNull();
+    expect(day("2027-01-01").fast).toBeNull();
     expect(day("2027-12-16").fast?.voluntary).toBe(true);
   });
 });
@@ -93,7 +121,8 @@ describe("Maronite frame in the registry", () => {
     const us = resolveCalendarSpec("maronite", "US");
     expect(us.levels).toEqual(["frame", "paschal"]);
     expect(frameOf(us, D("2026-10-31"))).toBeNull();
-    expect(frameOf(us, D("2028-01-03"))).toBeNull();
+    expect(frameOf(us, D("2028-01-09"))).toBeNull();
+    expect(frameOf(us, D("2028-01-06"))?.day.commemorations[0].key).toBe("epiphany");
     expect(frameOf(us, D("2027-03-28"))?.day.commemorations[0].key).toBe("resurrection");
     expect(paschaOf(us, 2026)?.date).toBe("2026-04-05");
     expect(paschaOf(us, 2027)?.date).toBe("2027-03-28");

@@ -558,6 +558,8 @@ export const la: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Ieiunium Dominae Nostrae",
   "calendar.frame.fast.fast-of-the-apostles": "Ieiunium Apostolorum",
   "calendar.frame.voluntary": "sponte servatur, non ex obligatione",
+  "calendar.frame.obligation": "Dies de praecepto",
+  "calendar.frame.fast.friday-abstinence": "Feria sexta abstinentiae",
   "calendar.officialCalendar": "Calendarium proprium huius Ecclesiae",
   "calendar.region.gbEng": "Regnum Unitum: Anglia",
   "calendar.region.gbWls": "Regnum Unitum: Cambria",

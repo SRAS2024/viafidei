@@ -562,6 +562,8 @@ export const pt: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "O Jejum de Nossa Senhora",
   "calendar.frame.fast.fast-of-the-apostles": "O Jejum dos Apóstolos",
   "calendar.frame.voluntary": "guardado voluntariamente, não é obrigatório",
+  "calendar.frame.obligation": "Dia de preceito",
+  "calendar.frame.fast.friday-abstinence": "Sexta-feira de abstinência",
   "calendar.officialCalendar": "O calendário próprio desta Igreja",
   "calendar.region.gbEng": "Reino Unido: Inglaterra",
   "calendar.region.gbWls": "Reino Unido: País de Gales",

@@ -38,7 +38,9 @@ describe("Syro-Malabar frame against the Commission for Liturgy's calendar 2025-
     expect(day("2026-09-01").fast?.key).toBe("eight-days-fast");
     expect(day("2026-11-30").fast).toBeNull();
     expect(day("2026-12-01").fast?.key).toBe("twenty-five-days-fast");
-    expect(day("2026-12-25").fast).toBeNull();
+    // "25 days of fasting from 1st to 25th December".
+    expect(day("2026-12-25").fast?.key).toBe("twenty-five-days-fast");
+    expect(day("2026-12-26").fast).toBeNull();
     // "Advisable" (note 9), but required on the Vibhoodi Monday and Passion Friday (note 14).
     expect(day("2026-02-16").fast?.voluntary).toBeUndefined();
     expect(day("2026-04-03").fast?.voluntary).toBeUndefined();
@@ -69,7 +71,46 @@ describe("Syro-Malabar frame against the Commission for Liturgy's calendar 2025-
     expect(day("2027-01-18").fast?.key).toBe("three-days-fast");
     expect(day("2027-03-28").commemorations[0].key).toBe("easter");
     expect(names("2027-05-16")).toEqual(["First Sunday of the Apostles: The Feast of Pentecost"]);
-    expect(names("2027-11-21")).toEqual(["Fourth Sunday of Dedication of the Church"]);
+    expect(names("2027-11-21")).toEqual([
+      "Fourth Sunday of Dedication of the Church",
+      "Feast of Christ, the King",
+    ]);
+  });
+});
+
+describe("Syro-Malabar feasts: the Table of Feasts and the days of obligation", () => {
+  const ranked = (iso: string) =>
+    day(iso).commemorations.map((c) => [c.key, c.rank, c.obligation === true]);
+
+  it("ranks the Feasts of Our Lord above the Important Feasts (Appendix II)", () => {
+    expect(ranked("2026-09-14")).toEqual([["exaltation-cross", "great-feast", false]]);
+    expect(ranked("2026-04-02")).toContainEqual(["pesaha", "great-feast", false]);
+    expect(ranked("2026-01-01")).toContainEqual(["holy-name", "great-feast", false]);
+    expect(ranked("2026-02-02")).toContainEqual(["presentation", "great-feast", false]);
+    expect(ranked("2026-08-06")).toContainEqual(["transfiguration", "great-feast", false]);
+    expect(names("2026-05-31")).toContain("Feast of the Holy Trinity");
+    expect(names("2026-06-04")).toEqual(["The Body and Blood of Christ"]);
+    expect(names("2026-06-12")).toEqual(["Feast of the Sacred Heart of Jesus"]);
+    expect(names("2026-11-22")).toContain("Feast of Christ, the King");
+    expect(ranked("2026-08-15")).toEqual([["assumption", "feast", true]]);
+  });
+
+  it("marks the days of obligation (note 16)", () => {
+    for (const iso of ["2025-12-25", "2026-01-06", "2026-05-14", "2026-06-29", "2026-07-03"]) {
+      expect(
+        day(iso).commemorations.some((c) => c.obligation),
+        iso,
+      ).toBe(true);
+    }
+    expect(day("2026-09-14").commemorations.some((c) => c.obligation)).toBe(false);
+  });
+
+  it("keeps an Important Feast that falls on a Sunday on the Saturday before (Appendix I)", () => {
+    // 15 August 2027 is a Sunday: the Assumption, a day of obligation, on Saturday 14.
+    expect(ranked("2027-08-14")).toEqual([["assumption", "feast", true]]);
+    expect(day("2027-08-15").commemorations.map((c) => c.key)).toEqual(["kaitha-7-sunday"]);
+    // Feasts of Our Lord stay on the Sunday.
+    expect(day("2025-09-14").commemorations.map((c) => c.key)).toContain("exaltation-cross");
   });
 });
 
@@ -82,7 +123,19 @@ describe("Syro-Malabar frame in the registry", () => {
     expect(frameOf(india, D("2026-12-25"))?.day.commemorations[0].key).toBe("nativity");
     expect(resolveCalendarSpec("syro-malabar", "US").levels).toContain("frame");
     // Never where the Catholic Church keeps the Orthodox Easter, nor an unknown region.
-    expect(resolveCalendarSpec("syro-malabar", "EG").levels).toEqual([]);
+    expect(resolveCalendarSpec("syro-malabar", "EG")).toMatchObject({
+      levels: [],
+      reason: "orthodox-easter-region",
+    });
     expect(resolveCalendarSpec("syro-malabar", null, { unknownRegion: true }).levels).toEqual([]);
+  });
+});
+
+describe("Syro-Malabar frame range", () => {
+  it("is not widened past the years its books were checked for", () => {
+    // Earlier books number Kaitha and the Nativity Sundays differently (see the module).
+    const india = resolveCalendarSpec("syro-malabar", "IN");
+    expect(frameOf(india, D("2025-11-29"))).toBeNull();
+    expect(frameOf(india, D("2027-11-28"))).toBeNull();
   });
 });

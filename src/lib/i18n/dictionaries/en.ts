@@ -741,6 +741,8 @@ const common: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "The Fast of Our Lady",
   "calendar.frame.fast.fast-of-the-apostles": "The Fast of the Apostles",
   "calendar.frame.voluntary": "kept voluntarily, not an obligation",
+  "calendar.frame.obligation": "Day of obligation",
+  "calendar.frame.fast.friday-abstinence": "Friday of abstinence",
   "calendar.officialCalendar": "This Church's own calendar",
   "calendar.region.gbEng": "United Kingdom: England",
   "calendar.region.gbWls": "United Kingdom: Wales",

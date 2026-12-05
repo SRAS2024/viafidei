@@ -546,6 +546,8 @@ export const vi: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Mùa chay Đức Mẹ",
   "calendar.frame.fast.fast-of-the-apostles": "Mùa chay Các Tông Đồ",
   "calendar.frame.voluntary": "giữ tự nguyện, không bắt buộc",
+  "calendar.frame.obligation": "Ngày buộc",
+  "calendar.frame.fast.friday-abstinence": "Thứ Sáu kiêng thịt",
   "calendar.officialCalendar": "Lịch riêng của Giáo hội này",
   "calendar.region.gbEng": "Vương quốc Anh: Anh",
   "calendar.region.gbWls": "Vương quốc Anh: Xứ Wales",

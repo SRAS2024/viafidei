@@ -470,11 +470,12 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
     countries: null,
   },
   // Maronite Church, Eparchy of Saint Maron of Brooklyn (USA): the dates its Ordo
-  // 2026-2027 prints (all 61 Sundays checked), with the Statutes' holy days and fasts.
+  // 2026-2027 prints (1 Nov 2026 - 8 Jan 2028; its 62 Sundays checked against these
+  // names), with the Statutes' holy days, fasts and Friday abstinence.
   maronite: {
     day: maroniteDay,
     from: "2026-11-01",
-    to: "2028-01-02",
+    to: "2028-01-08",
     source: once(SOURCES.maroniteOrdo),
     countries: ["US"],
   },
@@ -634,11 +635,17 @@ export function resolveCalendarSpec(
   const levels: CalendarLevel[] = [];
   if (frame) levels.push("frame");
   if (paschal) levels.push("paschal");
+  // A whole-Church calendar withheld because the Catholic Church there keeps the Orthodox
+  // Easter says so, rather than "not yet".
+  const withheldForEaster =
+    cc !== null &&
+    ORTHODOX_EASTER_COUNTRIES.has(cc) &&
+    ((rule && rule.countries === null) || (frameRule && frameRule.countries === null));
   return {
     ...base,
     engine: null,
     levels,
-    reason: "not-yet",
+    reason: withheldForEaster ? "orthodox-easter-region" : "not-yet",
     officialCalendar:
       official && appliesTo(official.countries, cc, unknownRegion) ? official.source : null,
     paschalSource: paschal ? rule.source : null,

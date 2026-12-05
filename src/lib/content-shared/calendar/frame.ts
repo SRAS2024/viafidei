@@ -15,6 +15,8 @@ export interface FrameCommemoration {
   name: string;
   rank: FrameRank;
   cycle: "movable" | "fixed";
+  /** A day of obligation in this Church (its own calendar or law says so). */
+  obligation?: boolean;
 }
 
 export interface FrameDay {
@@ -75,4 +77,5 @@ export const FRAME_FAST_KEYS = [
   "christmas-fast",
   "fast-of-our-lady",
   "fast-of-the-apostles",
+  "friday-abstinence",
 ] as const;

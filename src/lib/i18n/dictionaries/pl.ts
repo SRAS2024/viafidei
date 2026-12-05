@@ -568,6 +568,8 @@ export const pl: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "Post Matki Bożej",
   "calendar.frame.fast.fast-of-the-apostles": "Post Apostołów",
   "calendar.frame.voluntary": "zachowywany dobrowolnie, nie jest obowiązkowy",
+  "calendar.frame.obligation": "Dzień obowiązkowy",
+  "calendar.frame.fast.friday-abstinence": "Piątek wstrzemięźliwości",
   "calendar.officialCalendar": "Własny kalendarz tego Kościoła",
   "calendar.region.gbEng": "Wielka Brytania: Anglia",
   "calendar.region.gbWls": "Wielka Brytania: Walia",

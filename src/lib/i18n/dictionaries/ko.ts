@@ -538,6 +538,8 @@ export const ko: Dict = {
   "calendar.frame.fast.fast-of-our-lady": "성모 재기",
   "calendar.frame.fast.fast-of-the-apostles": "사도 재기",
   "calendar.frame.voluntary": "자발적으로 지키며 의무는 아님",
+  "calendar.frame.obligation": "의무 축일",
+  "calendar.frame.fast.friday-abstinence": "금육 금요일",
   "calendar.officialCalendar": "이 교회의 고유 달력",
   "calendar.region.gbEng": "영국: 잉글랜드",
   "calendar.region.gbWls": "영국: 웨일스",

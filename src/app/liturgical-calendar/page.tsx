@@ -81,6 +81,7 @@ export default async function LiturgicalCalendarPage({
               FRAME_FAST_KEYS.map((k) => [k, t(`calendar.frame.fast.${k}`)]),
             ),
             voluntary: t("calendar.frame.voluntary"),
+            obligation: t("calendar.frame.obligation"),
           },
           calendarNames: Object.fromEntries(
             Object.entries(CALENDAR_NAME_KEYS).map(([id, key]) => [id, t(key)]),
