@@ -194,14 +194,25 @@ describe("DetailLoadingSkeleton", () => {
     expect(container.querySelector(".vf-detail-section .vf-reading")).not.toBeNull();
   });
 
-  it("holds a guide's label, its line of details and its sentence", async () => {
+  it("holds a guide's label, two-line title, line of details, three buttons and sentence", async () => {
     const { container } = render(await detail(DETAIL_SHAPES.guide));
     const eyebrow = container.querySelector(".vf-eyebrow");
     expect(eyebrow).not.toBeNull();
     // A label first, then the title: the finished page's spacing between them applies.
     expect(eyebrow!.nextElementSibling).toHaveClass("vf-detail-title");
+    expect(container.querySelectorAll(".vf-detail-title > span")).toHaveLength(2);
     expect(container.querySelector(".vf-detail-meta")).not.toBeNull();
+    // Every guide but the Rosary prays its prayers from the top of the page.
+    expect(container.querySelectorAll(".vf-detail-actions .vf-skeleton-control")).toHaveLength(3);
+    expect(container.querySelector(".vf-detail-actions .vf-pray-along-button")).not.toBeNull();
     expect(container.querySelectorAll(".vf-lede > span")).toHaveLength(3);
+  });
+
+  // A novena's title says "Novena", and its page shows no label over it.
+  it("holds no label over a novena's title", async () => {
+    const { container } = render(await detail(DETAIL_SHAPES.novena));
+    expect(container.querySelector(".vf-eyebrow")).toBeNull();
+    expect(container.querySelectorAll(".vf-detail-title > span")).toHaveLength(2);
   });
 
   it("names the buttons in the reader's language, as the buttons it stands for are", async () => {

@@ -6942,6 +6942,9 @@
     line-height: 1.35;
     color: var(--paper);
     background: var(--ink);
+    /* Unseen here; in forced colours (Windows High Contrast) it is drawn, and the note
+       keeps an edge when its fill is taken away. */
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     pointer-events: none;
   }
