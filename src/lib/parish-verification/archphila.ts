@@ -78,7 +78,13 @@ export function parseArchphilaParish(html: string, link: ChurchLink): OfficialPa
   const line = plain(/<span id="parishaddress">([\s\S]*?)<\/span>/.exec(html)?.[1] ?? "");
   // "208 N Narberth Ave., Narberth, PA 19072" or just "401 Brookline Blvd., Havertown": the
   // church's own line. A ZIP only on the rectory's line is not taken for the church.
-  const m = /^(.+?),\s*([^,]+?)(?:,\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?)?\s*$/.exec(line);
+  // "215 East County Line Road Warminster, PA 18974" runs street and town together: the
+  // street is given whole with no town (city ""), and the verification script splits the
+  // town off with our row's town (splitStreetFromTown) or leaves the row out.
+  const joined = /^([^,]+?),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?\s*$/.exec(line);
+  const m = joined
+    ? [line, joined[1]!, "", joined[2]!, joined[3]!]
+    : /^(.+?),\s*([^,]+?)(?:,\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?)?\s*$/.exec(line);
   if (!name || !m) return null;
   const phoneRaw = labelled(html, "Rectory Phone");
   const emailRaw = labelled(html, "Rectory Email") ?? "";

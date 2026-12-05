@@ -1,5 +1,5 @@
 {
-  "note": "Listings that the CMRI (Congregation of Mary Immaculate Queen, a sedevacantist congregation not in communion with Rome) names in its own directory of US Mass locations (https://cmri.org/cmri-directory-of-traditional-latin-masses/, read 2026-12-04), at the same street address and town and under the same name. Withdrawn under the owner's standing yes of 2026-11-28, each backed up in ParishRemoval.",
+  "note": "Listings that the CMRI (Congregation of Mary Immaculate Queen, a sedevacantist congregation not in communion with Rome) names in its own directory of US Mass locations (https://cmri.org/cmri-directory-of-traditional-latin-masses/, read 2026-12-04), at the same street address and ZIP code. The names differ slightly (our St Joseph Traditional Catholic Church is its St. Joseph's Catholic Church), and one listing's town is entered as 'A' (OpenStreetMap; the CMRI gives Akron). Withdrawn under the owner's standing yes of 2026-11-28, each backed up in ParishRemoval, and only while the listing is still at the street and ZIP code the directory gives (expect).",
   "removals": [
     {
       "id": "cmvwpi2u1ck0nirm6tl7xe4d7",
@@ -7,7 +7,11 @@
       "title": "St Joseph Traditional Catholic Church",
       "reason": "not_in_communion",
       "evidenceUrl": "https://cmri.org/cmri-directory-of-traditional-latin-masses/",
-      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: St. Joseph's Catholic Church, 3521 4th St., Wayne, MI 48184 (read 2026-12-04)."
+      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: St. Joseph's Catholic Church, 3521 4th St., Wayne, MI 48184 (read 2026-12-04).",
+      "expect": {
+        "address": "3521 4th St.",
+        "postalCode": "48184"
+      }
     },
     {
       "id": "cmvwlwzkc0xmwhsv082ct6rsf",
@@ -15,7 +19,11 @@
       "title": "Sacred Heart of Jesus Traditional Catholic Church",
       "reason": "not_in_communion",
       "evidenceUrl": "https://cmri.org/cmri-directory-of-traditional-latin-masses/",
-      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: Sacred Heart of Jesus, 450 Dennison Ave., Akron, OH 44312 (read 2026-12-04)."
+      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: Sacred Heart of Jesus, 450 Dennison Ave., Akron, OH 44312 (read 2026-12-04).",
+      "expect": {
+        "address": "450 Dennison Ave.",
+        "postalCode": "44312"
+      }
     },
     {
       "id": "cmvwmt6lv1r08irm6st66kfof",
@@ -23,7 +31,11 @@
       "title": "Our Lady of Fatima Mission",
       "reason": "not_in_communion",
       "evidenceUrl": "https://cmri.org/cmri-directory-of-traditional-latin-masses/",
-      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: Our Lady of Fatima Mission, 15 Bennett St., Piedmont, SC 29673 (read 2026-12-04)."
+      "evidenceExcerpt": "Listed by the Congregation of Mary Immaculate Queen (CMRI) in its directory of Mass locations: Our Lady of Fatima Mission, 15 Bennett St., Piedmont, SC 29673 (read 2026-12-04).",
+      "expect": {
+        "address": "15 Bennett St.",
+        "postalCode": "29673"
+      }
     }
   ]
 }

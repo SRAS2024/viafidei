@@ -16,28 +16,6 @@
   },
   "rows": [
     {
-      "id": "cmvwny9wj6cc8irm6tghw5m4m",
-      "slug": "nativity-of-our-lord-catholic-church-warminster",
-      "signals": ["name", "town", "website", "place"],
-      "expect": {
-        "address": "605 West Street Road",
-        "postalCode": "18974"
-      },
-      "set": {
-        "address": "625 W. Street Rd.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "215-675-1925; 215-672-7691",
-        "email": "frwatson@noolp.org",
-        "website": "http://www.noolp.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "625 rd st w 18974 pa",
-      "subtitle": "Parish · Warminster, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/nativity-of-our-lord-warminster/",
-      "officialId": "us-archdiocese-philadelphia:nativity-of-our-lord-warminster",
-      "flags": ["number-changed"]
-    },
-    {
       "id": "cmts2hnt10s2cjzzfwe918sfs",
       "slug": "our-lady-help-of-christians-church-abington",
       "signals": ["name", "town", "place"],
@@ -100,27 +78,6 @@
       "officialId": "us-archdiocese-philadelphia:our-lady-of-the-sacred-heart-hilltown"
     },
     {
-      "id": "cmvwn6bw738afirm6nsimt7bn",
-      "slug": "saint-agnes-church-west-chester",
-      "signals": ["name", "town", "website", "place"],
-      "expect": {
-        "address": "233 West Gay Street",
-        "postalCode": "19380"
-      },
-      "set": {
-        "address": "231 W. Gay St.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-692-2990; 610-692-2991",
-        "email": "clytle@saintagnesparish.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email"],
-      "addressKey": "231 gay st w 19380 pa",
-      "subtitle": "Parish · West Chester, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-agnes-west-chester/",
-      "officialId": "us-archdiocese-philadelphia:st-agnes-west-chester",
-      "flags": ["number-changed"]
-    },
-    {
       "id": "cmvwonltc95gkirm6myhgj8r4",
       "slug": "st-andrew-s-church-newtown",
       "signals": ["name", "town", "place"],
@@ -159,28 +116,6 @@
       "subtitle": "Parish · Ambler, PA, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-anthony-of-padua-ambler/",
       "officialId": "us-archdiocese-philadelphia:st-anthony-of-padua-ambler"
-    },
-    {
-      "id": "cmvwpdusdc353irm65wv73y7g",
-      "slug": "saint-basil-the-great-phoenixville",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "2330 Kimberton Road",
-        "postalCode": "19460"
-      },
-      "set": {
-        "address": "2340 Kimberton Rd.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-933-2110",
-        "email": "contact@sbgparish.org",
-        "website": "https://www.sbgparish.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "2340 kimberton rd 19460 pa",
-      "subtitle": "Parish · Phoenixville, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-basil-the-great-kimberton/",
-      "officialId": "us-archdiocese-philadelphia:st-basil-the-great-kimberton",
-      "flags": ["number-changed"]
     },
     {
       "id": "cmvwlydxn136zhsv0x7d5v4e4",
@@ -274,16 +209,17 @@
         "postalCode": "19040"
       },
       "set": {
-        "address": "215 East County Line Road Warminster",
+        "address": "215 East County Line Road",
         "diocese": "Archdiocese of Philadelphia",
         "phone": "215-672-7280",
         "website": "http://www.sjbhatboro.org"
       },
       "verifiedFields": ["address", "diocese", "phone", "website"],
-      "addressKey": "215 county e line rd warminster 19040 pennsylvania",
+      "addressKey": "215 county e line rd 19040 pennsylvania",
       "subtitle": "Parish · Hatboro, Pennsylvania, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-john-bosco-hatboro/",
-      "officialId": "us-archdiocese-philadelphia:st-john-bosco-hatboro"
+      "officialId": "us-archdiocese-philadelphia:st-john-bosco-hatboro",
+      "note": "Street split by hand from the archdiocese's line '215 East County Line Road Warminster, PA 18974' (review 2026-12-05). Bucks County's 911 address points give Warminster Township, postal town Hatboro 19040: our town and ZIP stay."
     },
     {
       "id": "cmvwmvr0q21h6irm6cxzileay",
@@ -367,27 +303,6 @@
       "officialId": "us-archdiocese-philadelphia:st-kevin-springfield"
     },
     {
-      "id": "cmts2hvdx0s5zjzzfjy3fwd2j",
-      "slug": "st-martha-s-church-philadelphia",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "11301 Academy Road",
-        "postalCode": "19154"
-      },
-      "set": {
-        "address": "11321 Academy Road Phila.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "215-632-3720",
-        "email": "smprectory@gmail.com",
-        "website": "https://www.stmarthachurch.com"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "11321 academy phila rd 19154 pa",
-      "subtitle": "Parish · Philadelphia, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-martha-philadelphia/",
-      "officialId": "us-archdiocese-philadelphia:st-martha-philadelphia"
-    },
-    {
       "id": "cmvwlwutt0x3xhsv0paclsgpz",
       "slug": "saint-mary-s-church-schwenksville",
       "signals": ["name", "website", "place"],
@@ -421,7 +336,7 @@
         "diocese": "Archdiocese of Philadelphia",
         "phone": "215-945-1166",
         "email": "church@stmichaellvt.org",
-        "website": "http://stmichaellvt.org"
+        "website": "https://stmichaellvt.com/"
       },
       "verifiedFields": ["address", "diocese", "phone", "email", "website"],
       "addressKey": "66 levittown pkwy 19054 pa",
@@ -449,28 +364,6 @@
       "subtitle": "Parish · Kennett Square, Pennsylvania, United States · Archdiocese of Philadelphia",
       "sourceUrl": "https://archphila.org/parish/st-patrick-kennett-square/",
       "officialId": "us-archdiocese-philadelphia:st-patrick-kennett-square"
-    },
-    {
-      "id": "cmvwn2pdb2tlxirm6cdxumkxl",
-      "slug": "saint-patrick-roman-catholic-church-malvern",
-      "signals": ["name", "town", "website", "place"],
-      "expect": {
-        "address": "104 Channing Avenue",
-        "postalCode": "19355"
-      },
-      "set": {
-        "address": "131 Channing Ave.",
-        "diocese": "Archdiocese of Philadelphia",
-        "phone": "610-647-2345",
-        "email": "reception@stpatrickmalvern.org",
-        "website": "http://www.stpatrickmalvern.org"
-      },
-      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
-      "addressKey": "131 ave channing 19355 pa",
-      "subtitle": "Parish · Malvern, PA, United States · Archdiocese of Philadelphia",
-      "sourceUrl": "https://archphila.org/parish/st-patrick-malvern/",
-      "officialId": "us-archdiocese-philadelphia:st-patrick-malvern",
-      "flags": ["number-changed"]
     },
     {
       "id": "cmvwpb6ohbsdrirm6i2lpcdw7",
@@ -506,7 +399,7 @@
         "diocese": "Archdiocese of Philadelphia",
         "phone": "610-666-5820",
         "email": "starectory@verizon.net",
-        "website": "http://www.stteresaofavilaparish.com"
+        "website": "https://www.stteresaavilaparish.com/"
       },
       "verifiedFields": ["address", "diocese", "phone", "email", "website"],
       "addressKey": "1260 rd s trooper 19403 pa",

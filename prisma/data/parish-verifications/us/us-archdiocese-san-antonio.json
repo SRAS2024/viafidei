@@ -92,25 +92,6 @@
       "officialId": "us-archdiocese-san-antonio:st-mary-202-north-st-mary-s-street"
     },
     {
-      "id": "cmvwn7dut3cmkirm6jc1oagnn",
-      "slug": "holy-spirit-catholic-church-san-antonio",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "758 West Ramsey Road",
-        "postalCode": "78216"
-      },
-      "set": {
-        "address": "758 West Ramsey",
-        "postalCode": "78216",
-        "diocese": "Archdiocese of San Antonio"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "758 ramsey w 78216 tx",
-      "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
-      "sourceUrl": "https://www.archsa.org/parishes/",
-      "officialId": "us-archdiocese-san-antonio:church-of-the-holy-spirit-758-west-ramsey"
-    },
-    {
       "id": "cmvwnseby5oz7irm6y842j1kq",
       "slug": "saint-helena-catholic-church-san-antonio",
       "signals": ["name", "town", "place"],
@@ -119,12 +100,12 @@
         "postalCode": "78247"
       },
       "set": {
-        "address": "14714 Edgemont",
+        "address": "14714 Edgemont Drive",
         "postalCode": "78247",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "14714 edgemont 78247 tx",
+      "addressKey": "14714 dr edgemont 78247 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-helena-parish-14714-edgemont"
@@ -271,12 +252,12 @@
         "postalCode": "78213"
       },
       "set": {
-        "address": "700 Dewhurst",
+        "address": "700 Dewhurst Road",
         "postalCode": "78213",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "700 dewhurst 78213 tx",
+      "addressKey": "700 dewhurst rd 78213 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-gregory-the-great-700-dewhurst"
@@ -290,12 +271,12 @@
         "postalCode": "78228"
       },
       "set": {
-        "address": "4603 Manitou",
+        "address": "4603 Manitou Drive",
         "postalCode": "78228",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "4603 manitou 78228 tx",
+      "addressKey": "4603 dr manitou 78228 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-luke-4603-manitou"
@@ -404,12 +385,12 @@
         "postalCode": "78208"
       },
       "set": {
-        "address": "1114 Willow",
+        "address": "1114 Willow Street",
         "postalCode": "78208",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "1114 willow 78208 tx",
+      "addressKey": "1114 st willow 78208 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-patrick-1114-willow"
@@ -461,12 +442,12 @@
         "postalCode": "78228"
       },
       "set": {
-        "address": "152 Florencia",
+        "address": "152 Florencia Avenue",
         "postalCode": "78228",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "152 florencia 78228 tx",
+      "addressKey": "152 ave florencia 78228 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:holy-family-152-florencia"
@@ -746,12 +727,12 @@
         "postalCode": "78204"
       },
       "set": {
-        "address": "142 East Lambert",
+        "address": "142 East Lambert Street",
         "postalCode": "78204",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "142 e lambert 78204 tx",
+      "addressKey": "142 e lambert st 78204 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-philip-of-jesus-142-east-lambert"
@@ -784,12 +765,12 @@
         "postalCode": "78211"
       },
       "set": {
-        "address": "1214 Stonewall",
+        "address": "1214 Stonewall Street",
         "postalCode": "78211",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "1214 stonewall 78211 tx",
+      "addressKey": "1214 st stonewall 78211 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:our-lady-of-the-angels-1214-stonewall"
@@ -841,12 +822,12 @@
         "postalCode": "78204"
       },
       "set": {
-        "address": "1619 South Flores",
+        "address": "1619 South Flores Street",
         "postalCode": "78204",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "1619 flores s 78204 tx",
+      "addressKey": "1619 flores s st 78204 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-henry-1619-south-flores"
@@ -879,12 +860,12 @@
         "postalCode": "78214"
       },
       "set": {
-        "address": "4415 S. Flores",
+        "address": "4415 South Flores Street",
         "postalCode": "78214",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "4415 flores s 78214 tx",
+      "addressKey": "4415 flores s st 78214 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-leo-the-great-4415-s-flores"
@@ -898,12 +879,12 @@
         "postalCode": "78224"
       },
       "set": {
-        "address": "8510 S. Zarzamora",
+        "address": "8510 South Zarzamora Street",
         "postalCode": "78224",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "8510 s zarzamora 78224 tx",
+      "addressKey": "8510 s st zarzamora 78224 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-leonard-8510-s-zarzamora"
@@ -1069,12 +1050,12 @@
         "postalCode": "78237"
       },
       "set": {
-        "address": "130 South San Augustine",
+        "address": "130 South San Augustine Avenue",
         "postalCode": "78237",
         "diocese": "Archdiocese of San Antonio"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "130 augustine s san 78237 tx",
+      "addressKey": "130 augustine ave s san 78237 tx",
       "subtitle": "Parish · San Antonio, TX, United States · Archdiocese of San Antonio",
       "sourceUrl": "https://www.archsa.org/parishes/",
       "officialId": "us-archdiocese-san-antonio:st-jude-130-south-san-augustine"

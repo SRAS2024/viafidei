@@ -109,47 +109,12 @@
       "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:holy-family-st-thomas-aquinas-parish-249-9th-street",
-      "flags": ["number-changed"]
-    },
-    {
-      "id": "cmvwnuvzf5yrsirm6nrvy411f",
-      "slug": "immaculate-heart-of-mary-new-york",
-      "signals": ["name", "phone"],
-      "expect": {
-        "address": "2819 Fort Hamilton Parkway",
-        "postalCode": "11218"
-      },
-      "set": {
-        "address": "2805 Ft. Hamilton Pkwy.",
-        "postalCode": "11218",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "2805 ft hamilton pkwy 11218 new york",
-      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:immaculate-heart-of-mary-parish-2805-ft-hamilton-pkwy-",
-      "flags": ["number-changed"]
-    },
-    {
-      "id": "cmts1id150gagjzzfd3u5z04b",
-      "slug": "our-lady-of-angels-roman-catholic-church",
-      "signals": ["name", "website", "place"],
-      "expect": {
-        "address": "7312 4th Avenue",
-        "postalCode": "11209"
-      },
-      "set": {
-        "address": "7320 4th Avenue",
-        "postalCode": "11209",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "4th 7320 ave 11209 new york",
-      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:our-lady-of-angels-parish-7320-4th-avenue",
-      "flags": ["number-changed"]
+      "flags": ["number-changed"],
+      "secondSource": {
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json?borough=BK&address=249%209%20STREET",
+        "excerpt": "NYC PLUTO (Department of City Planning) tax lot 3010040001: 249 9 STREET, building class M1 (church), owner RC CH ST THOMAS AQUIN. PLUTO has no lot at 241 9th Street.",
+        "readOn": "2026-12-05"
+      }
     },
     {
       "id": "cmts1i9gx0g9yjzzfnusspxmb",
@@ -324,26 +289,6 @@
       "officialId": "us-diocese-brooklyn:st-anselm-parish-356-82nd-street"
     },
     {
-      "id": "cmts1l3hj0gnyjzzfpbxk2zqq",
-      "slug": "saint-anthony-saint-alphonsus",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "864 Manhattan Avenue",
-        "postalCode": "11222"
-      },
-      "set": {
-        "address": "862 Manhattan Avenue",
-        "postalCode": "11222",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "862 ave manhattan 11222 new york",
-      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:st-anthony-st-alphonsus-parish-862-manhattan-avenue",
-      "flags": ["number-changed"]
-    },
-    {
       "id": "cmts1izbu0gdgjzzfywmilkct",
       "slug": "saint-barbara-s-roman-catholic-church",
       "signals": ["name", "place"],
@@ -380,7 +325,12 @@
       "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:st-brendan-parish-1525-east-12th-street",
-      "flags": ["number-changed"]
+      "flags": ["number-changed"],
+      "secondSource": {
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json?borough=BK&address=1525%20EAST%2012%20STREET",
+        "excerpt": "NYC PLUTO (Department of City Planning) tax lot 3067590076: 1525 EAST 12 STREET, building class M1 (church), owner ST. BRENDAN'S RC CHU. PLUTO has no lot at 1517 East 12th Street.",
+        "readOn": "2026-12-05"
+      }
     },
     {
       "id": "cmts1ixn50gd7jzzfh8r13uuj",
@@ -400,26 +350,6 @@
       "subtitle": "Parish · Brooklyn, New York, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:st-columba-parish-2245-kimball-street"
-    },
-    {
-      "id": "cmts1il6p0gbjjzzf2yh9t5go",
-      "slug": "saint-finbar-catholic-church-brooklyn",
-      "signals": ["name", "town", "website", "phone", "place"],
-      "expect": {
-        "address": "130 Bay 20th Street",
-        "postalCode": "11214"
-      },
-      "set": {
-        "address": "138 Bay 20th Street",
-        "postalCode": "11214",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "138 20th bay st 11214 ny",
-      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:st-finbar-parish-138-bay-20th-street",
-      "flags": ["number-changed"]
     },
     {
       "id": "cmts1scwx0j7fjzzfzdsljiz6",
@@ -458,45 +388,6 @@
       "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:st-jude-parish-1677-canarsie-road"
-    },
-    {
-      "id": "cmts1hs5y0g7hjzzfdowsja4i",
-      "slug": "saint-margaret-mary-catholic-church-new-york",
-      "signals": ["name", "place"],
-      "expect": {
-        "address": "Exeter Street",
-        "postalCode": "11235"
-      },
-      "set": {
-        "address": "215 Exeter Street",
-        "postalCode": "11235",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "215 exeter st 11235 new york",
-      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:st-margaret-mary-parish-215-exeter-street"
-    },
-    {
-      "id": "cmts1hwbs0g84jzzf0ymtgynf",
-      "slug": "st-mary-star-of-the-sea-roman-catholic-church-new-york",
-      "signals": ["name", "website", "phone", "place"],
-      "expect": {
-        "address": "471 Court Street",
-        "postalCode": "11231"
-      },
-      "set": {
-        "address": "467 Court Street",
-        "postalCode": "11231",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "467 ct st 11231 new york",
-      "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:st-mary-star-of-the-sea-parish-467-court-street",
-      "flags": ["number-changed"]
     },
     {
       "id": "cmts1iqjh0gc7jzzfcquhl2gz",
@@ -554,26 +445,6 @@
       "subtitle": "Parish · New York, New York, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:st-rose-of-lima-parish-269-parkville-avenue"
-    },
-    {
-      "id": "cmts1irsv0gcdjzzflb029mor",
-      "slug": "saint-saviour-s-catholic-church-brooklyn",
-      "signals": ["name", "town", "place"],
-      "expect": {
-        "address": "601 8th Avenue",
-        "postalCode": "11215"
-      },
-      "set": {
-        "address": "611 8th Avenue",
-        "postalCode": "11215",
-        "diocese": "Diocese of Brooklyn"
-      },
-      "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "611 8th ave 11215 ny",
-      "subtitle": "Parish · Brooklyn, NY, United States · Diocese of Brooklyn",
-      "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
-      "officialId": "us-diocese-brooklyn:st-saviour-parish-611-8th-avenue",
-      "flags": ["number-changed"]
     },
     {
       "id": "cmts1iwjj0gd1jzzfleu1tm5v",
@@ -660,12 +531,12 @@
         "postalCode": "11377"
       },
       "set": {
-        "address": "31-30 61 Street",
+        "address": "31-30 61st Street",
         "postalCode": "11377",
         "diocese": "Diocese of Brooklyn"
       },
       "verifiedFields": ["address", "postalCode", "diocese"],
-      "addressKey": "30 31 61 st 11377 ny",
+      "addressKey": "30 31 61st st 11377 ny",
       "subtitle": "Parish · Woodside, NY, United States · Diocese of Brooklyn",
       "sourceUrl": "https://www.dioceseofbrooklyn.org/parishes/",
       "officialId": "us-diocese-brooklyn:corpus-christi-parish-31-30-61-street"

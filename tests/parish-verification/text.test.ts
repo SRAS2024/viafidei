@@ -58,4 +58,49 @@ describe("street rules", () => {
     expect(mayReplaceStreet("2188 West Nicholson Hill Road", "2188 W Nicholson Hill")).toBe(true);
     expect(mayReplaceStreet(null, "PO Box 186")).toBe(false);
   });
+
+  it("knows another house number on the street we hold (review 2026-12-05)", async () => {
+    const { houseNumberChanged } = await import("@/lib/parish-verification/text");
+    expect(houseNumberChanged("35 New Road", "33 New Rd.")).toBe(true);
+    expect(houseNumberChanged("11301 Academy Road", "11321 Academy Road Phila.")).toBe(true);
+    expect(houseNumberChanged("45-05 245th Street", "45-14 245th Street")).toBe(true);
+    expect(houseNumberChanged("1500 Marian Road", "1500 Marian Rd.")).toBe(false);
+    expect(houseNumberChanged("12A Main Street", "12a Main St.")).toBe(false);
+    // A street we held without a number gains one: no change of number.
+    expect(houseNumberChanged("Exeter Street", "215 Exeter Street")).toBe(false);
+    expect(houseNumberChanged("2nd Street", "12 2nd Street")).toBe(false);
+    expect(houseNumberChanged(null, "12 Main Street")).toBe(false);
+  });
+
+  it("keeps our fuller street when the official line shortens it", async () => {
+    const { storedStreetLine } = await import("@/lib/parish-verification/text");
+    expect(storedStreetLine("1114 Willow Street", "1114 Willow")).toBe("1114 Willow Street");
+    expect(storedStreetLine("8510 South Zarzamora Street", "8510 S. Zarzamora")).toBe(
+      "8510 South Zarzamora Street",
+    );
+    expect(storedStreetLine("31-30 61st Street", "31-30 61 Street")).toBe("31-30 61st Street");
+    // A street we held without a number takes the official number.
+    expect(storedStreetLine("South Flores Street", "4415 S. Flores")).toBe(
+      "4415 South Flores Street",
+    );
+    // The official line when it says as much or more, or when we hold nothing.
+    expect(storedStreetLine("1500 Marian Road", "1500 Marian Rd.")).toBe("1500 Marian Rd.");
+    expect(storedStreetLine("Broad Street", "100 Broad St.")).toBe("100 Broad St.");
+    expect(storedStreetLine(null, "12 Main St.")).toBe("12 Main St.");
+    expect(storedStreetLine("12 Main", "12 Main Street")).toBe("12 Main Street");
+  });
+
+  it("names a parish only when every word of its name is on the page", async () => {
+    const { pageNamesParish } = await import("@/lib/parish-verification/text");
+    const page = "<title>Saint Michael the Archangel Church &#8211; Levittown</title>";
+    expect(pageNamesParish(page, "The Church of Saint Michael the Archangel")).toBe(true);
+    expect(pageNamesParish(page, "Saint Michael")).toBe(true);
+    // One shared word is not enough.
+    expect(pageNamesParish(page, "Saint Michael Catholic Church of the Holy Spirit")).toBe(false);
+    expect(pageNamesParish("<h1>Señor Santo Niño de Cebú</h1>", "Senor Santo Nino de Cebu")).toBe(
+      true,
+    );
+    expect(pageNamesParish(page, "St. Jo")).toBe(false);
+    expect(pageNamesParish("<p>Rosemary Lane Chapel</p>", "Saint Mary")).toBe(false);
+  });
 });

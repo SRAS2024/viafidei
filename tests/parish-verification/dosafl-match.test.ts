@@ -721,6 +721,24 @@ describe("the Archdiocese of Philadelphia (ArcGIS web map + parish pages)", () =
       stateCode: "PA",
       postalCode: "",
     });
+    // Street and town run together before the state and ZIP (review 2026-12-05): the town
+    // is never taken into the street; the line is split later with our row's town.
+    const joined = page.replace(
+      "208 N Narberth Ave., Narberth, PA 19072",
+      "215 East County Line Road Warminster, PA 18974",
+    );
+    expect(parseArchphilaParish(joined, link!)).toMatchObject({
+      street: "215 East County Line Road Warminster",
+      city: "",
+      stateCode: "PA",
+      postalCode: "18974",
+    });
+    const { splitStreetFromTown } = await import("@/lib/parish-verification/pf-items");
+    expect(splitStreetFromTown("215 East County Line Road Warminster", "Warminster")).toBe(
+      "215 East County Line Road",
+    );
+    // Our row's town is Hatboro: not split, so that row is left out.
+    expect(splitStreetFromTown("215 East County Line Road Warminster", "Hatboro")).toBeNull();
   });
 });
 

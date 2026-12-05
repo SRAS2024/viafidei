@@ -14,19 +14,20 @@
  *               READ-ONLY, through scripts/desktop-app/railway-public-db-url.mjs (in-process;
  *               the URL is never printed). Without it, DATABASE_URL is used.
  *
- * Writes <dir>/<key>-report.json (matched / ambiguous / unmatched) and
+ * Writes <dir>/<key>-report.json (matched / ambiguous / unmatched),
  * <dir>/<key>-migration.sql: guarded, re-runnable updates for the matched rows only (each
  * matched by id + slug + its current address and postal code, and only while it has no
- * verifiedFields yet), plus their ParishFieldVerification rows. Nothing is written to any
- * database by this script.
+ * verifiedFields yet), plus their ParishFieldVerification rows, and <dir>/<key>.json, the
+ * data file scripts/apply-parish-verifications.js applies at deploy. A row that gives another
+ * house number on the street we hold is written flagged ("number-changed") and left out of
+ * the SQL: the loader holds it until a person adds a second official source (`secondSource`)
+ * naming that number as the church. Nothing is written to any database by this script.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { PrismaClient } from "@prisma/client";
-
-import { normalizedParishName } from "../../src/lib/admin-worker/parish-address";
 
 import { parishAddressKeyForPayload } from "../../src/lib/admin-worker/parish-address";
 import { generateContentSubtitle } from "../../src/lib/content-shared/content-subtitle";
@@ -71,8 +72,11 @@ import {
 import {
   cleanPhone,
   decodeHtmlEntities,
+  houseNumberChanged,
   isAggregatorSite,
   mayReplaceStreet,
+  pageNamesParish,
+  storedStreetLine,
 } from "../../src/lib/parish-verification/text";
 import {
   matchOfficialRecords,
@@ -451,22 +455,29 @@ async function main() {
 
   // A website is confirmed only when it answers and names the parish (review 2026-12-04:
   // dead hosts, error pages and two hijacked domains were found among official listings).
-  async function websiteChecks(url: string, name: string): Promise<boolean> {
+  // The address stored is where it ends up: after HTTP redirects and one meta refresh
+  // (review 2026-12-05: stmichaellvt.org → stmichaellvt.com). Null when it does not check.
+  async function websiteChecks(url: string, name: string, hops = 0): Promise<string | null> {
     try {
       const res = await fetch(url, {
         headers: { "user-agent": UA },
         redirect: "follow",
         signal: AbortSignal.timeout(15_000),
       });
-      if (!res.ok) return false;
-      if (isAggregatorSite(res.url)) return false;
-      const text = (await res.text()).toLowerCase();
-      const words = normalizedParishName(name)
-        .split(" ")
-        .filter((w) => w.length >= 4);
-      return words.length > 0 && words.some((w) => text.includes(w));
+      if (!res.ok) return null;
+      if (isAggregatorSite(res.url)) return null;
+      const page = await res.text();
+      const refresh =
+        /<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i.exec(
+          page,
+        )?.[1];
+      if (refresh && hops === 0) {
+        await sleep(1000);
+        return websiteChecks(new URL(refresh, res.url).toString(), name, 1);
+      }
+      return pageNamesParish(page, name) ? res.url : null;
     } catch {
-      return false;
+      return null;
     } finally {
       await sleep(1000);
     }
@@ -474,6 +485,7 @@ async function main() {
   const sql: string[] = [];
   const dataRows: unknown[] = [];
   const skippedWeak: string[] = [];
+  const needsSecondSource: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   for (const v of verdicts) {
     if (v.kind !== "matched") continue;
@@ -495,9 +507,10 @@ async function main() {
       skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }
-    if (o.website && !(await websiteChecks(o.website, o.name))) o.website = null;
+    if (o.website) o.website = await websiteChecks(o.website, o.name);
     const set: Record<string, unknown> = {
-      address: o.street,
+      // Our fuller line is kept when the official one is a shortened form of it.
+      address: storedStreetLine(ours, o.street),
       ...(o.postalCode ? { postalCode: o.postalCode } : {}),
       ...(o.diocese ? { diocese: o.diocese } : {}),
       ...(o.phone ? { phone: o.phone } : {}),
@@ -514,11 +527,14 @@ async function main() {
       skippedWeak.push(v.row.slug);
       continue;
     }
-    // A same-street number change is applied but flagged for review.
-    const numberChanged =
-      typeof ours === "string" &&
-      /^\d/.test(ours) &&
-      /^\S+/.exec(ours)?.[0] !== /^\S+/.exec(o.street)?.[0];
+    // Another house number on the street we hold is often the rectory, the office or the
+    // school (review 2026-12-05: 10 of 17 such rows were). The row is written, flagged, but
+    // the loader applies it only once a person has opened a second official or government
+    // source (a county or city parcel record, the parish's own site) that names the new
+    // number as the church, and added it as `secondSource: { url, excerpt, readOn }`.
+    // This script never adds one, and leaves the row out of the SQL it writes.
+    const numberChanged = houseNumberChanged(ours, o.street);
+    if (numberChanged) needsSecondSource.push(`${v.row.slug} (${ours} → ${o.street})`);
     const confirmed = ["address", "postalCode", "diocese", "phone", "email", "website"].filter(
       (k) => k in set,
     );
@@ -545,6 +561,11 @@ async function main() {
       officialId: o.officialId,
       ...(numberChanged ? { flags: ["number-changed"] } : {}),
     });
+    if (numberChanged) {
+      sql.push(`-- ${v.row.slug}: held, the house number changed (${ours} → ${o.street});
+-- it needs a second official source naming that number as the church.`);
+      continue;
+    }
     sql.push(
       `-- ${v.row.slug} = ${o.sourceUrl} (${v.signals.join("+")})
 UPDATE "PublishedContent" AS content
@@ -599,7 +620,13 @@ ON CONFLICT ("key") DO NOTHING;`);
   };
   writeFileSync(path.join(outDir!, `${sourceKey}.json`), JSON.stringify(data, null, 2) + "\n");
   console.log(
-    JSON.stringify({ ...summary, written: dataRows.length, skippedWeakZip: skippedWeak }),
+    JSON.stringify({
+      ...summary,
+      written: dataRows.length,
+      skippedWeakZip: skippedWeak,
+      // Written but held by the loader until a second source is added by hand.
+      needsSecondSource,
+    }),
   );
 }
 
