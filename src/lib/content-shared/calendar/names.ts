@@ -18,13 +18,14 @@ export const CALENDAR_NAME_KEYS: Readonly<Record<LiturgicalCalendarId, string>> 
 
 /**
  * What a calendar's answer must say beside it (dictionary key), or null: the General
- * Roman Calendar that it is not the country's own; the Philippines' that its proper
- * celebrations are not yet in; England's, reached from "GB" alone (a time zone), that
+ * Roman Calendar that it is not the country's own; the Philippines' and Australia's that
+ * some proper celebrations are not yet in; England's, reached from "GB" alone (a time zone), that
  * Wales, Scotland and Northern Ireland keep their own.
  */
 export function calendarNoteKey(id: LiturgicalCalendarId, country: string | null): string | null {
   if (id === "roman-general") return "api.calendar.generalRomanNote";
   if (id === "roman-ph") return "api.calendar.phPropersNote";
+  if (id === "roman-au") return "api.calendar.auPropersNote";
   if (id === "roman-gb-eng" && country === "GB") return "api.calendar.gbNationNote";
   return null;
 }

@@ -618,6 +618,25 @@ describe("today and readings", () => {
     const nir = await (await todayGet(req("/api/v1/today?date=2027-03-17&country=GB-NIR"))).json();
     expect(nir.calendar).toMatchObject({ id: "roman-ie", country: "GB-NIR" });
     expect(nir.day.holyDayOfObligation).toBe(true);
+    // England's holy days hold in England and Wales: from "GB" alone none is stated as fact.
+    const asc = await (
+      await todayGet(req("/api/v1/today?date=2027-05-06&tz=Europe/London"))
+    ).json();
+    expect(asc.day.holyDayOfObligation).toBeNull();
+    expect(asc.day.obligationLabel).toBe("Holy day of obligation in England and Wales");
+    const eng = await (await todayGet(req("/api/v1/today?date=2027-05-06&country=GB-ENG"))).json();
+    expect(eng.day.holyDayOfObligation).toBe(true);
+    // The Isle of Man and the Channel Islands keep England's calendar; Belfast is Ireland's.
+    for (const cc of ["IM", "JE", "GG"]) {
+      const body = await (
+        await todayGet(req(`/api/v1/today?date=2027-04-23&country=${cc}`))
+      ).json();
+      expect(body.calendar.id, cc).toBe("roman-gb-eng");
+    }
+    const belfast = await (
+      await todayGet(req("/api/v1/today?date=2027-03-17&tz=Europe/Belfast"))
+    ).json();
+    expect(belfast.calendar).toMatchObject({ id: "roman-ie", country: "GB-NIR" });
     const sct = await (await todayGet(req("/api/v1/today?date=2027-03-17&country=gb-sct"))).json();
     expect(sct.calendar).toMatchObject({ id: "roman-general", country: "GB-SCT" });
     expect((await todayGet(req("/api/v1/today?date=2027-03-17&country=GB-XYZ"))).status).toBe(400);
@@ -627,6 +646,18 @@ describe("today and readings", () => {
     const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=NG"));
     const body = await res.json();
     expect(body.readings.framing.isHolyDayOfObligation).toBeNull();
+  });
+
+  it("names the Latin calendar in the Churches list", async () => {
+    const body = await (await calendarsGet(req("/api/v1/calendars?country=AU"))).json();
+    const roman = body.traditions
+      .flatMap((g: { churches: { church: string }[] }) => g.churches)
+      .find((c: { church: string }) => c.church === "roman");
+    expect(roman).toMatchObject({
+      calendar: "roman-au",
+      calendarName: "Roman Calendar for Australia",
+    });
+    expect(roman.calendarNote).toMatch(/Australia Day/);
   });
 
   it("lists every Church with what is verified for the region", async () => {

@@ -483,9 +483,11 @@ export const vi: Dict = {
   "api.calendar.name.romanIe": "Lịch Rôma cho Ireland",
   "api.calendar.name.romanAu": "Lịch Rôma cho Úc",
   "api.calendar.name.romanPh": "Lịch Rôma cho Philippines",
-  "api.calendar.phPropersNote": "Các lễ riêng của Philippines chưa được đưa vào.",
+  "api.calendar.phPropersNote": "Một số lễ riêng của Philippines chưa được đưa vào.",
   "api.calendar.gbNationNote":
-    "Đây là lịch của Anh. Xứ Wales, Scotland và Bắc Ireland có lịch riêng: hãy chọn lịch của bạn ở mục Quốc gia.",
+    "Đây là lịch của Anh; Xứ Wales, Scotland và Bắc Ireland có lịch riêng.",
+  "api.calendar.auPropersNote":
+    "Một số lễ riêng của Úc, như Ngày Quốc khánh Úc (Australia Day) và Ngày Anzac, chưa được đưa vào.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantine là một gia đình các Giáo hội. Hãy chọn Giáo hội Công giáo Byzantine của bạn để xem lịch của Giáo hội ấy.",

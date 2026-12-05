@@ -499,9 +499,11 @@ export const tl: Dict = {
   "api.calendar.name.romanIe": "Kalendaryong Romano para sa Ireland",
   "api.calendar.name.romanAu": "Kalendaryong Romano para sa Australia",
   "api.calendar.name.romanPh": "Kalendaryong Romano para sa Pilipinas",
-  "api.calendar.phPropersNote": "Hindi pa kasama ang mga sariling pagdiriwang ng Pilipinas.",
+  "api.calendar.phPropersNote": "Hindi pa kasama ang ilang sariling pagdiriwang ng Pilipinas.",
   "api.calendar.gbNationNote":
-    "Ito ang kalendaryo para sa England. May sariling kalendaryo ang Wales, Scotland at Northern Ireland: piliin ang sa inyo sa Bansa.",
+    "Ito ang kalendaryo para sa England; may sariling kalendaryo ang Wales, Scotland at Northern Ireland.",
+  "api.calendar.auPropersNote":
+    "Hindi pa kasama ang ilang sariling pagdiriwang ng Australia, gaya ng Australia Day at Anzac Day.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Ang Bisantino ay isang pamilya ng mga Simbahan. Piliin ang iyong Simbahang Katolikong Bisantino upang makita ang kalendaryo nito.",

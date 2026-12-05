@@ -66,7 +66,11 @@ describe("CAL-2 / CAL-3 — Christmas-season keys", () => {
     expect(key("2026-01-08")).toBe("after-epiphany-thursday");
     expect(key("2027-01-08")).toBe("after-epiphany-friday");
     expect(key("2028-01-08")).toBe("after-epiphany-saturday");
-    expect(key("2026-01-08", GENERAL)).toBe("after-epiphany-thursday");
+    // Where the Epiphany is kept on 6 January the weekdays after it go by date: 8 January
+    // reads "Tuesday or 8 January" (CBCEW Liturgy Office, "Weekday Lectionary: Christmas").
+    expect(key("2026-01-08", GENERAL)).toBe("after-epiphany-tuesday");
+    expect(key("2027-01-07", GENERAL)).toBe("after-epiphany-monday");
+    expect(key("2027-01-09", GENERAL)).toBe("after-epiphany-wednesday");
   });
 
   it("weekdays before Epiphany and in the octave are keyed by date", () => {
@@ -242,7 +246,9 @@ describe("CAL-6 — transfers", () => {
   it("Immaculate Conception on an Advent Sunday → Monday 9 December", () => {
     expect(key("2024-12-08")).toBe("advent-2-sunday");
     expect(key("2024-12-09")).toBe("immaculate-conception");
-    expect(at("2024-12-09").isHolyDayOfObligation).toBe(true);
+    // The obligation does not move with the day (Dicastery for Divine Worship, Note
+    // Prot. n. 51/25, no. 7).
+    expect(at("2024-12-09").isHolyDayOfObligation).toBe(false);
     expect(key("2030-12-09")).toBe("immaculate-conception");
     expect(key("2024-12-09", GENERAL)).toBe("immaculate-conception");
   });

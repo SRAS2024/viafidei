@@ -496,9 +496,11 @@ export const la: Dict = {
   "api.calendar.name.romanAu": "Calendarium Romanum pro Australia",
   "api.calendar.name.romanPh": "Calendarium Romanum pro Insulis Philippinis",
   "api.calendar.phPropersNote":
-    "Celebrationes propriae Insularum Philippinarum nondum includuntur.",
+    "Quaedam celebrationes propriae Insularum Philippinarum nondum includuntur.",
   "api.calendar.gbNationNote":
-    "Hoc est calendarium pro Anglia. Cambria, Scotia et Hibernia Septentrionalis propria habent: tuum sub Natione elige.",
+    "Hoc est calendarium pro Anglia; Cambria, Scotia et Hibernia Septentrionalis propria habent.",
+  "api.calendar.auPropersNote":
+    "Quaedam celebrationes propriae Australiae, ut Australia Day et Anzac Day, nondum includuntur.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantina familia est Ecclesiarum. Elige Ecclesiam tuam catholicam Byzantinam ut eius calendarium videas.",

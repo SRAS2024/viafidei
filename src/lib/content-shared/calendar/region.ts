@@ -40,9 +40,13 @@ function canonicalZone(timeZone: string): string {
   }
 }
 
+/** Zones whose place is a nation of the United Kingdom, not only "GB". */
+const ZONE_NATIONS: Readonly<Record<string, string>> = { "Europe/Belfast": "GB-NIR" };
+
 /** ISO 3166-1 alpha-2 country of an IANA time zone, or null when unknown. */
 export function countryFromTimeZone(timeZone: string | null | undefined): string | null {
   if (!timeZone) return null;
+  if (Object.hasOwn(ZONE_NATIONS, timeZone)) return ZONE_NATIONS[timeZone] ?? null;
   if (Object.hasOwn(ZONES, timeZone)) return ZONES[timeZone] ?? null;
   const canonical = canonicalZone(timeZone);
   return Object.hasOwn(ZONES, canonical) ? (ZONES[canonical] ?? null) : null;

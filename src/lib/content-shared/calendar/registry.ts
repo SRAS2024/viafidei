@@ -204,6 +204,11 @@ const NATIONAL_ENGINES: Readonly<Record<string, { engine: RomanEngine; source: C
     CA: { engine: "roman-ca", source: SOURCES.cccbOrdo },
     GB: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
     "GB-ENG": { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    // The Isle of Man (Archdiocese of Liverpool), Jersey and Guernsey (Diocese of
+    // Portsmouth) belong to English dioceses.
+    IM: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    JE: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    GG: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
     "GB-WLS": { engine: "roman-gb-wls", source: SOURCES.cbcewWales },
     "GB-NIR": { engine: "roman-ie", source: SOURCES.icbcProper },
     IE: { engine: "roman-ie", source: SOURCES.icbcProper },

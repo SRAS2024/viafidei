@@ -31,6 +31,7 @@ import {
 } from "@/lib/content-shared/daily-readings";
 import {
   ascensionNote,
+  CALENDAR_RULES,
   calendarForParam,
   civilDate,
   eveningMassIsDefault,
@@ -460,10 +461,10 @@ export function buildReadingsView(
         ? "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter."
         : (ascensionNote(date, opts.calendar) ??
           (isVigil
-            ? general
-              ? null
-              : sixthSundayNote(framing)
-            : massNoteFor(framing, date, general))),
+            ? CALENDAR_RULES[calendarId].ascensionSunday
+              ? sixthSundayNote(framing)
+              : null
+            : massNoteFor(framing, date, calendarId))),
     lectionaryNumber: resolved?.number ?? null,
     lectionaryLabel: resolved?.label ?? null,
     sections,
@@ -478,6 +479,8 @@ export function buildReadingsView(
     hasText: sections.some((s) => typeof s.body === "string" && s.body.length > 0),
     sourceUrl:
       opts.row?.sourceUrl ??
+      // A national celebration's readings are its country's own: no other day's page.
+      (nationalReadings ? "" : null) ??
       // USCCB's page is the United States' day: for the General Roman Calendar it is
       // named only when the two calendars keep the same day.
       (general &&
@@ -495,7 +498,11 @@ export function buildReadingsView(
  * Where the calendar says something the readings alone cannot: a day with no Mass,
  * or one where the USCCB leaves the choice of readings open.
  */
-function massNoteFor(framing: ReadingFraming, date: Date, general = false): string | null {
+function massNoteFor(
+  framing: ReadingFraming,
+  date: Date,
+  calendar: LiturgicalCalendarId = "roman-us",
+): string | null {
   const key = framing.sanctoral?.key;
   if (framing.temporalKey === "good-friday") {
     return "No Mass is celebrated on Good Friday. These are the readings of the Celebration of the Passion of the Lord.";
@@ -506,9 +513,11 @@ function massNoteFor(framing: ReadingFraming, date: Date, general = false): stri
   if (key === "day-of-prayer-for-the-unborn") {
     return "These are the weekday's readings. For the Day of Prayer, any readings from the Mass For Giving Thanks to God for the Gift of Human Life or the Mass For Peace and Justice may be used.";
   }
-  // The rest are the United States' civil days and Ascension custom: not the General
-  // Roman Calendar's.
-  if (general) return null;
+  // The Seventh Sunday's readings on the Sixth: where the Ascension is kept on Sunday.
+  if (calendar !== "roman-us") {
+    return CALENDAR_RULES[calendar].ascensionSunday ? sixthSundayNote(framing) : null;
+  }
+  // The rest are the United States' civil days.
   const month = date.getUTCMonth() + 1;
   const dayOfMonth = date.getUTCDate();
   if (month === 11 && date.getUTCDay() === 4 && dayOfMonth >= 22 && dayOfMonth <= 28) {

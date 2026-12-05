@@ -6,6 +6,7 @@ import { ROMAN_ENGINES } from "@/lib/content-shared/calendar/registry";
 import {
   CALENDAR_PARAMS,
   eveningMass,
+  eveningMassIsDefault,
   NATIONAL_READINGS_NOTE,
   resolveLiturgicalDay,
   type LiturgicalCalendarId,
@@ -226,5 +227,84 @@ describe("readings in a national calendar", () => {
 describe("the calendar ids", () => {
   it("are the same in the registry and the engine", () => {
     expect([...ROMAN_ENGINES].sort()).toEqual(Object.keys(CALENDAR_PARAMS).sort());
+  });
+});
+
+describe("the national review's fixes (cd2c49c1)", () => {
+  it("keeps the Santo Niño on the third Sunday of January in the Philippines", () => {
+    for (const iso of ["2026-01-18", "2027-01-17", "2028-01-16"]) {
+      const d = day("roman-ph", iso);
+      expect(d.celebration, iso).toBe("The Santo Niño (the Holy Child Jesus)");
+      expect(d.rank, iso).toBe("FEAST");
+      expect(d.color, iso).toBe("White");
+      expect(resolveDayReadings(d), iso).toBeNull();
+    }
+    expect(named("roman-ph", "2027-01-24")).toMatch(/3rd Sunday in Ordinary Time/);
+    expect(named("roman-ph", "2026-12-08")).toMatch(/Patroness of the Philippines/);
+  });
+
+  it("keeps St David on the day before Ash Wednesday in Wales (2028)", () => {
+    expect(named("roman-gb-wls", "2028-02-29")).toBe("Saint David, Bishop, Patron of Wales");
+    expect(named("roman-gb-wls", "2028-03-01")).toMatch(/Ash Wednesday/);
+    expect(named("roman-gb-wls", "2028-03-02")).not.toMatch(/David/);
+  });
+
+  it("keeps All Souls on Monday when All Saints is kept on Sunday 2 November", () => {
+    for (const year of [2025, 2031]) {
+      expect(named("roman-gb-eng", `${year}-11-02`)).toMatch(/All Saints/);
+      expect(named("roman-gb-eng", `${year}-11-03`)).toMatch(/All the Faithful Departed/);
+      expect(named("roman-gb-wls", `${year}-11-03`)).toMatch(/All the Faithful Departed/);
+    }
+  });
+
+  it("reads 7 to 12 January by date where the Epiphany is kept on 6 January", () => {
+    for (const calendar of ["roman-ie", "roman-gb-eng", "roman-gb-wls"] as const) {
+      expect(resolveDayReadings(day(calendar, "2027-01-07"))?.number, calendar).toBe("212");
+      expect(resolveDayReadings(day(calendar, "2027-01-09"))?.number, calendar).toBe("214");
+    }
+    // Where the Epiphany is on Sunday, the days of the week (Canada, 2027: Thursday 7 January).
+    expect(day("roman-ca", "2027-01-07").lectionaryKey).toMatch(
+      /st-andre-bessette|after-epiphany-thursday/,
+    );
+  });
+
+  it("names the evening before St Patrick for him, and does not open on it by itself", () => {
+    const evening = eveningMass(D("2027-03-16"), { calendar: "roman-ie" });
+    expect(evening?.label).toBe("Saint Patrick Vigil (Tuesday evening)");
+    expect(eveningMassIsDefault(D("2027-03-16"), { calendar: "roman-ie" })).toBe(false);
+  });
+
+  it("transfers St Patrick, never drops it, when St Joseph is moved onto his day (2035)", () => {
+    // 2035: St Joseph leaves Holy Week for Saturday 17 March; St Patrick goes to the day before.
+    expect(named("roman-ie", "2035-03-17")).toMatch(/Joseph/);
+    expect(named("roman-ie", "2035-03-16")).toMatch(/Patrick/);
+    expect(named("roman-au", "2035-03-16")).toMatch(/Patrick/);
+  });
+
+  it("carries no obligation to a day a holy day is transferred to (Note Prot. 51/25, no. 7)", () => {
+    expect(day("roman-ie", "2030-12-09").celebration).toMatch(/Immaculate Conception/);
+    expect(day("roman-ie", "2030-12-09").isHolyDayOfObligation).toBe(false);
+    expect(day("roman-ph", "2030-12-09").isHolyDayOfObligation).toBe(false);
+    expect(day("roman-ie", "2027-12-08").isHolyDayOfObligation).toBe(true);
+  });
+});
+
+describe("readings links and notes in national calendars", () => {
+  it("names no other country's page for a national feast (Guadalupe in Canada)", () => {
+    const view = buildReadingsView(D("2026-12-12"), {
+      calendar: calendarFromParam(undefined, "ca"),
+    });
+    expect(view.title).toMatch(/Guadalupe/);
+    expect(view.massNote).toBe(NATIONAL_READINGS_NOTE);
+    expect(view.sourceUrl).toBe("");
+  });
+
+  it("gives the Sixth Sunday of Easter its note where the Ascension is on Sunday", () => {
+    const ie = buildReadingsView(D("2027-05-02"), { calendar: calendarFromParam(undefined, "ie") });
+    expect(ie.massNote).toMatch(/Seventh Sunday of Easter/);
+    const en = buildReadingsView(D("2027-05-02"), {
+      calendar: calendarFromParam(undefined, "gb-eng"),
+    });
+    expect(en.massNote).toBeNull();
   });
 });

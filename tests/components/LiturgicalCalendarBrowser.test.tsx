@@ -658,9 +658,15 @@ describe("LiturgicalCalendarBrowser — the country", () => {
 
   it("shows a country's own calendar, named with its source", () => {
     show({ initialCountry: "CA" });
+    // Said once, when the calendar is first shown…
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Canada/);
     pick("2027-01-03");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Epiphany/);
-    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Canada/);
+    // …and not again with every date; the page keeps showing it.
+    expect(dayStatus()).not.toHaveTextContent(/Roman Calendar for Canada/);
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /Roman Calendar for Canada/,
+    );
     expect(
       screen.getByRole("link", { name: "Ordo 2026-2027, Liturgical Calendar" }),
     ).toHaveAttribute("href", "https://www.cccb.ca/wp-content/uploads/2024/10/2026-2027.pdf");
@@ -675,9 +681,20 @@ describe("LiturgicalCalendarBrowser — the country", () => {
       within(country()).getByRole("option", { name: "United Kingdom: Wales" }),
     ).toBeInTheDocument();
     expect(within(country()).queryByRole("option", { name: "United Kingdom" })).toBeNull();
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Wales/);
     pick("2027-03-01");
     expect(dayStatus()).toHaveTextContent(/Saint David, Bishop, Patron of Wales/);
-    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Wales/);
+    // Another nation is a new calendar: said again.
+    fireEvent.change(country(), { target: { value: "GB-NIR" } });
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Ireland/);
+  });
+
+  it("keeps a saved United Kingdom choice in the menu, with England's holy days for England and Wales", () => {
+    show({ initialCountry: "GB" });
+    expect(country()).toHaveValue("GB");
+    expect(dayStatus()).toHaveTextContent(/Wales, Scotland and Northern Ireland keep their own/);
+    pick("2027-05-06");
+    expect(screen.getByText(/Holy day of obligation in England and Wales/)).toBeInTheDocument();
   });
 
   it("says nothing of moved solemnities in the United States", () => {

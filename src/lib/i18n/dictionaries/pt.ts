@@ -499,9 +499,12 @@ export const pt: Dict = {
   "api.calendar.name.romanIe": "Calendário romano para a Irlanda",
   "api.calendar.name.romanAu": "Calendário romano para a Austrália",
   "api.calendar.name.romanPh": "Calendário romano para as Filipinas",
-  "api.calendar.phPropersNote": "As celebrações próprias das Filipinas ainda não estão incluídas.",
+  "api.calendar.phPropersNote":
+    "Algumas celebrações próprias das Filipinas ainda não estão incluídas.",
   "api.calendar.gbNationNote":
-    "Este é o calendário da Inglaterra. O País de Gales, a Escócia e a Irlanda do Norte têm o seu: escolha o seu em País.",
+    "Este é o calendário da Inglaterra; o País de Gales, a Escócia e a Irlanda do Norte têm o seu próprio.",
+  "api.calendar.auPropersNote":
+    "Algumas celebrações próprias da Austrália, como o Australia Day e o Anzac Day, ainda não estão incluídas.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Bizantino designa uma família de Igrejas. Escolha a sua Igreja católica bizantina para ver o seu calendário.",

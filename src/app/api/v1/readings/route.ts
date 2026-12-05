@@ -31,6 +31,7 @@ export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, 
       variant: query.variant ?? null,
       ascensionThursday: query.ascension === "thursday",
       hawaii: isHawaiiTimeZone(query.tz),
+      englandOnly: calendar.country === "GB",
     }),
   });
 });

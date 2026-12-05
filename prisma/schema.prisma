@@ -3580,7 +3580,7 @@ model CalendarPreference {
   userId    String   @unique
   /// NULL = never chosen (only the country was).
   church    String?
-  /// ISO 3166-1 alpha-2, or NULL for automatic.
+  /// ISO 3166-1 alpha-2 (or a UK nation: GB-ENG, GB-WLS, GB-SCT, GB-NIR), or NULL for automatic.
   country   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -523,9 +523,12 @@ export const fr: Dict = {
   "api.calendar.name.romanIe": "Calendrier romain pour l’Irlande",
   "api.calendar.name.romanAu": "Calendrier romain pour l’Australie",
   "api.calendar.name.romanPh": "Calendrier romain pour les Philippines",
-  "api.calendar.phPropersNote": "Les célébrations propres aux Philippines n’y figurent pas encore.",
+  "api.calendar.phPropersNote":
+    "Certaines célébrations propres aux Philippines n’y figurent pas encore.",
   "api.calendar.gbNationNote":
-    "Ceci est le calendrier de l’Angleterre. Le pays de Galles, l’Écosse et l’Irlande du Nord ont le leur : choisissez le vôtre sous Pays.",
+    "Ceci est le calendrier de l’Angleterre ; le pays de Galles, l’Écosse et l’Irlande du Nord ont le leur.",
+  "api.calendar.auPropersNote":
+    "Certaines célébrations propres à l’Australie, comme l’Australia Day et l’Anzac Day, n’y figurent pas encore.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantin désigne une famille d'Églises. Choisissez votre Église catholique byzantine pour voir son calendrier.",

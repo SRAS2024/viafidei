@@ -663,26 +663,34 @@ calendar, carry no United States notes,
 The Latin Church's own calendar of a bishops' conference answers where Via Fidei computes it
 (`calendar.id`; `calendar.officialCalendar` names the source, also in `/api/v1/calendars`):
 
-| `country`                       | `calendar.id`  | Source                                                                       |
-| ------------------------------- | -------------- | ---------------------------------------------------------------------------- |
-| `CA`                            | `roman-ca`     | CCCB, Ordo 2026-2027 and Ordo Pastoral Notes (Proper Calendar)               |
-| `GB-ENG` (and `GB` from a `tz`) | `roman-gb-eng` | CBCEW Liturgy Office, National Calendar for England                          |
-| `GB-WLS`                        | `roman-gb-wls` | CBCEW Liturgy Office, National Calendar for Wales                            |
-| `IE`, `GB-NIR`                  | `roman-ie`     | ICBC, National Proper for Ireland (2009)                                     |
-| `AU`                            | `roman-au`     | ACBC National Liturgical Council; the calendar as Liturgy Brisbane prints it |
-| `PH`                            | `roman-ph`     | CBCP complementary norms (transfers, holy days)                              |
+| `country`                                         | `calendar.id`  | Source                                                                       |
+| ------------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `CA`                                              | `roman-ca`     | CCCB, Ordo 2026-2027 and Ordo Pastoral Notes (Proper Calendar)               |
+| `GB-ENG`, `IM`, `JE`, `GG` (and `GB` from a `tz`) | `roman-gb-eng` | CBCEW Liturgy Office, National Calendar for England                          |
+| `GB-WLS`                                          | `roman-gb-wls` | CBCEW Liturgy Office, National Calendar for Wales                            |
+| `IE`, `GB-NIR` (and `tz=Europe/Belfast`)          | `roman-ie`     | ICBC, National Proper for Ireland (2009)                                     |
+| `AU`                                              | `roman-au`     | ACBC National Liturgical Council; the calendar as Liturgy Brisbane prints it |
+| `PH`                                              | `roman-ph`     | CBCP complementary norms (transfers, holy days)                              |
 
 - `country` takes ISO 3166-1 alpha-2 codes and the United Kingdom's nations `GB-ENG`, `GB-WLS`,
   `GB-SCT`, `GB-NIR` (a time zone gives only `GB`, answered as England with a `note` saying
   Wales, Scotland and Northern Ireland keep their own). Scotland's calendar is not yet in: it
-  gets the General Roman Calendar. `roman-ph` carries a `note`: the Philippines' proper
-  celebrations are not yet included.
+  gets the General Roman Calendar. The Isle of Man, Jersey and Guernsey belong to English
+  dioceses.
 - Each keeps its conference's transfers (Epiphany, Ascension, Corpus Christi on Sunday or not;
   in England and Wales Sts Peter and Paul, the Assumption and All Saints move to the Sunday next
-  to a Saturday or Monday) and its solemnities, feasts and obligatory memorials (optional
-  memorials are not modelled, as for the United States).
+  to a Saturday or Monday, and All Souls then to Monday 3 November) and the solemnities, feasts
+  and obligatory memorials its official source ranks (optional memorials are not modelled, as for
+  the United States). Not yet complete, said in `calendar.note`: the Philippines (the Santo Niño
+  on the third Sunday of January and the Immaculate Conception as Patroness are in; its other
+  proper days are not) and Australia (Australia Day and Anzac Day are not).
 - `holyDayOfObligation` and `obligationLabel` are that country's (only the General Roman
-  Calendar has them null).
+  Calendar has them null). With `GB` from a time zone alone (the nation unknown),
+  `holyDayOfObligation` is null and `obligationLabel` reads "Holy day of obligation in England and
+  Wales" on those days. A holy day kept on another day than its own (the Immaculate Conception
+  on Monday 9 December) carries no obligation there (Dicastery for Divine Worship, Note Prot. n.
+  51/25, no. 7); this holds for every calendar, the United States' included.
+- `/api/v1/calendars` gives the Latin Church's `calendar`, `calendarName` and `calendarNote`.
 - A national solemnity or feast whose readings are proper to that country's Lectionary has
   `readings.sections: []` and `readings.massNote` "The readings of this celebration are proper to
   this country's Lectionary and are not yet in Via Fidei." Never another day's readings.

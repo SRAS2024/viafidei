@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { FactList } from "@/components/ui/FactList";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
@@ -204,9 +204,11 @@ const ENGLISH: CalendarStrings = {
   },
   calendarNotes: {
     "api.calendar.phPropersNote":
-      "The proper celebrations of the Philippines are not yet included.",
+      "Some proper celebrations of the Philippines are not yet included.",
     "api.calendar.gbNationNote":
-      "This is the calendar for England. Wales, Scotland and Northern Ireland keep their own: choose yours under Country.",
+      "This is the calendar for England; Wales, Scotland and Northern Ireland keep their own.",
+    "api.calendar.auPropersNote":
+      "Some proper celebrations of Australia, such as Australia Day and Anzac Day, are not yet included.",
   },
   nations: {
     "GB-ENG": "United Kingdom: England",
@@ -308,6 +310,14 @@ export function LiturgicalCalendarBrowser({
     [locale, strings.nations],
   );
 
+  // The calendar's own line (its name, its note) is said when the calendar changes, not
+  // again with every date: `announced` is the calendar last said, set after each render.
+  const announced = useRef<string | null>(null);
+  const shownCalendar = useRef<string | null>(null);
+  useEffect(() => {
+    announced.current = shownCalendar.current;
+  });
+
   const iso = picked ?? today;
   if (!iso) return <CalendarPanelSkeleton loadingLabel={loadingLabel} />;
 
@@ -329,9 +339,15 @@ export function LiturgicalCalendarBrowser({
   // A national calendar is named with its source; England's, reached from the time zone
   // alone, says that Wales, Scotland and Northern Ireland keep their own.
   const noteKey = calendarNoteKey(engine, latin.country);
+  // The note names the country where there is one ("This is the calendar for England…").
   const calendarLine = national
-    ? `${strings.calendarNames[engine] ?? engine}.${noteKey && strings.calendarNotes[noteKey] ? ` ${strings.calendarNotes[noteKey]}` : ""}`
+    ? noteKey && strings.calendarNotes[noteKey]
+      ? strings.calendarNotes[noteKey]
+      : `${strings.calendarNames[engine] ?? engine}.`
     : null;
+  const calendarKey = `${engine}|${latin.country ?? ""}`;
+  shownCalendar.current = calendarKey;
+  const newCalendar = announced.current !== calendarKey;
   const dateLine = longDate(date);
   const zoneName = zoneCountry
     ? (countries.find((c) => c.value === zoneCountry)?.label ?? regionName(zoneCountry, locale))
@@ -342,9 +358,14 @@ export function LiturgicalCalendarBrowser({
   const rank = liturgicalRankLabel(day);
   // Holy days are each country's to set: only the United States' are verified, and in
   // Hawaii January 1, August 15 and November 1 are not (the Diocese of Honolulu's norm).
+  // "GB" from the time zone alone: England's holy days hold in England and Wales only.
   const obligation = general
     ? null
-    : liturgicalObligationLabel(day, { hawaii: isHawaiiTimeZone(deviceTimeZone()) });
+    : latin.country === "GB"
+      ? day.isHolyDayOfObligation
+        ? "Holy day of obligation in England and Wales"
+        : null
+      : liturgicalObligationLabel(day, { hawaii: isHawaiiTimeZone(deviceTimeZone()) });
   const ascension = ascensionNote(date, calendarOpts);
   // The General Roman Calendar's weekday Epiphany, Ascension or Corpus Christi, which many
   // countries keep on a Sunday: said on both days.
@@ -357,7 +378,7 @@ export function LiturgicalCalendarBrowser({
   // is announced like any other change (a region mounted with its words is not).
   const summary = other
     ? `${dateLine}: ${churchLabel}. ${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`
-    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general ? ` ${strings.generalRomanNote}` : ""}${calendarLine ? ` ${calendarLine}` : ""}`;
+    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`;
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -447,6 +468,13 @@ export function LiturgicalCalendarBrowser({
                 ? strings.countryAutomatic.replace("{country}", zoneName)
                 : strings.countryAutomaticUnknown}
             </option>
+            {/* A choice saved before the nations were listed: the United Kingdom, answered
+                with England's calendar, kept so the menu says what the page shows. */}
+            {chosenCountry === "GB" ? (
+              <option value="GB">
+                {`${regionName("GB", locale)} (${strings.calendarNames["roman-gb-eng"] ?? "England"})`}
+              </option>
+            ) : null}
             {countries.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}

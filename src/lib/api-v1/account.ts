@@ -193,7 +193,10 @@ export const SETTINGS_PATCH = z
     country: z
       .string()
       .transform((c) => c.toUpperCase())
-      .refine((c) => isCountryCode(c), "An ISO 3166-1 alpha-2 country code.")
+      .refine(
+        (c) => isCountryCode(c),
+        "An ISO 3166-1 alpha-2 country code, or GB-ENG, GB-WLS, GB-SCT, GB-NIR.",
+      )
       .nullable(),
   })
   .partial()

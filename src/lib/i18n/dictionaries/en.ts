@@ -650,9 +650,11 @@ const common: Dict = {
   "api.calendar.name.romanIe": "Roman Calendar for Ireland",
   "api.calendar.name.romanAu": "Roman Calendar for Australia",
   "api.calendar.name.romanPh": "Roman Calendar for the Philippines",
-  "api.calendar.phPropersNote": "The proper celebrations of the Philippines are not yet included.",
+  "api.calendar.phPropersNote": "Some proper celebrations of the Philippines are not yet included.",
   "api.calendar.gbNationNote":
-    "This is the calendar for England. Wales, Scotland and Northern Ireland keep their own: choose yours under Country.",
+    "This is the calendar for England; Wales, Scotland and Northern Ireland keep their own.",
+  "api.calendar.auPropersNote":
+    "Some proper celebrations of Australia, such as Australia Day and Anzac Day, are not yet included.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
