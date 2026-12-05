@@ -642,6 +642,25 @@ jest.mock("@/api/index", () => {
 
 const APP = path.join(__dirname, "..", "app");
 
+const REACT_ELEMENTS = new Set([
+  Symbol.for("react.transitional.element"),
+  Symbol.for("react.element"),
+]);
+/**
+ * The drawn tree as text, for order checks. A React element kept in a host prop (the
+ * refreshControl of Today's and Calendar's scrollers, mounted with every tab on iOS) points
+ * back into React's own tree, so it is left out.
+ */
+function treeText(): string {
+  return JSON.stringify(screen.toJSON(), (_key, value: unknown) =>
+    value &&
+    typeof value === "object" &&
+    REACT_ELEMENTS.has((value as { $$typeof?: symbol }).$$typeof!)
+      ? undefined
+      : value,
+  );
+}
+
 beforeEach(async () => {
   calls.length = 0;
   mockNet.offline = false;
@@ -863,7 +882,7 @@ describe("Parish tab", () => {
     });
     expect(w.props.injectedJavaScriptBeforeContentLoaded).toContain("__vfGuard");
     // The card's heading comes before the host line, the toolbar and the site.
-    const order = JSON.stringify(screen.toJSON());
+    const order = treeText();
     expect(order.indexOf("my-parish-title")).toBeLessThan(order.indexOf("parish-host-line"));
     expect(order.indexOf("parish-host-line")).toBeLessThan(order.indexOf("parish-toolbar"));
     expect(order.indexOf("parish-toolbar")).toBeLessThan(order.indexOf("parish-webview"));
@@ -1057,7 +1076,7 @@ describe("Profile", () => {
   const signIn = () => act(async () => useAccount.setState({ user: EMMA, syncedUserId: "u1" }));
   /** The order the given test ids are drawn (and read) in. */
   const order = (ids: string[]) => {
-    const text = JSON.stringify(screen.toJSON());
+    const text = treeText();
     return [...ids].sort((a, b) => text.indexOf(`"${a}"`) - text.indexOf(`"${b}"`));
   };
   /** Focus and announcements as they happen, in one list. */
