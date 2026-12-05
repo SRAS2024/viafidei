@@ -662,3 +662,64 @@ describe("Google My Maps KML (Archdiocese of San Antonio, Diocese of Brooklyn)",
     });
   });
 });
+
+describe("the Archdiocese of Philadelphia (ArcGIS web map + parish pages)", () => {
+  it("takes each church's page and point from the map, and the church address, not the rectory's", async () => {
+    const { archphilaChurchLinks, parseArchphilaParish, fromWebMercator } =
+      await import("@/lib/parish-verification/archphila");
+    const webMap = {
+      operationalLayers: [
+        { title: "Parish Boundaries", featureCollection: { layers: [] } },
+        {
+          title: "Church Location (territorial)",
+          featureCollection: {
+            layers: [
+              {
+                featureSet: {
+                  features: [
+                    {
+                      attributes: {
+                        NAME: "St. Margaret",
+                        web: "http://archphila.org/parish/st-margaret-narberth/",
+                      },
+                      geometry: { x: -8378900, y: 4865600 },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const [link] = archphilaChurchLinks(webMap);
+    expect(link!.url).toBe("https://archphila.org/parish/st-margaret-narberth/");
+    expect(link!.lat).toBeCloseTo(fromWebMercator(-8378900, 4865600).lat, 6);
+    const page = `<div class="entry-content parish-content"> <h2>St. Margaret</h2>
+      <div><span><b>Address:</b></span> <span id="parishaddress">208 N Narberth Ave., Narberth, PA 19072</span></div>
+      <div><span><b>Rectory Address:</b></span> <span id="fulladdress">200 Rectory Lane, Narberth, PA 19072-1806</span></div>
+      <div><span><b>Rectory Phone:</b></span> <span>610-664-3770</span></div>
+      <div><span><b>Web Site:</b></span> <span><a rel="nofollow" href="http://www.saintmarg.org">www.saintmarg.org</a></span></div>`;
+    expect(parseArchphilaParish(page, link!)).toMatchObject({
+      name: "St. Margaret",
+      street: "208 N Narberth Ave.",
+      city: "Narberth",
+      postalCode: "19072",
+      phone: "610-664-3770",
+      website: "http://www.saintmarg.org",
+      diocese: "Archdiocese of Philadelphia",
+    });
+    // A church line without a ZIP keeps the town and leaves the postal code unstated
+    // (the rectory's ZIP is not taken for the church).
+    const noZip = page.replace(
+      "208 N Narberth Ave., Narberth, PA 19072",
+      "401 Brookline Blvd., Havertown",
+    );
+    expect(parseArchphilaParish(noZip, link!)).toMatchObject({
+      street: "401 Brookline Blvd.",
+      city: "Havertown",
+      stateCode: "PA",
+      postalCode: "",
+    });
+  });
+});

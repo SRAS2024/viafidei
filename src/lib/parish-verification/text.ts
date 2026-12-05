@@ -230,8 +230,11 @@ export function isStreetAddress(street: string): boolean {
 export function mayReplaceStreet(ours: string | null, official: string): boolean {
   if (!isStreetAddress(official)) return false;
   if (!hasHouseNumber(ours)) return true;
-  const a = streetName(ours!);
-  const b = streetName(official);
+  // A line whose every word is a type or direction ("West Street Road") folds to nothing:
+  // compare such lines whole, without the house number.
+  const whole = (line: string) => streetKey(line).replace(/^[a-z]?-?\d+[a-z]?(?:-\d+)?\s+/, "");
+  const a = streetName(ours!) || whole(ours!);
+  const b = streetName(official) || whole(official);
   // The same street, or one line a truncation of the other ("20141 de" / "Detroit Rd.").
   return a === b || (Math.min(a.length, b.length) >= 2 && (a.startsWith(b) || b.startsWith(a)));
 }

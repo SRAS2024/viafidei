@@ -1,0 +1,664 @@
+{
+  "source": {
+    "key": "us-archdiocese-philadelphia",
+    "countryCode": "US",
+    "jurisdiction": "Archdiocese of Philadelphia",
+    "kind": "diocese",
+    "listUrl": "https://www.archphila.org/find-a-parish/",
+    "termsUrl": "https://archphila.org/robots.txt",
+    "termsStatus": "ok",
+    "robotsOk": true,
+    "adapter": "src/lib/parish-verification/archphila.ts",
+    "notes": "robots.txt carries only the content-signal preamble, no directives (read 2026-12-04). The finder's ArcGIS web map and each parish page are read once, by script, one request every 2 s, to check listed facts.",
+    "readOn": "2026-12-05",
+    "recordCount": 127
+  },
+  "rows": [
+    {
+      "id": "cmvwpgvfdcf6girm6a61fcmn6",
+      "slug": "corpus-christi-catholic-church-lansdale",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "900 Sumneytown Pike",
+        "postalCode": "19446"
+      },
+      "set": {
+        "address": "900 Sumneytown Pk.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-855-1311",
+        "email": "ccpco.phpetrosky@gmail.com",
+        "website": "http://www.corpuschristilansdale.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "900 pk sumneytown 19446 pa",
+      "subtitle": "Parish · Lansdale, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/corpus-christi-lansdale/",
+      "officialId": "us-archdiocese-philadelphia:corpus-christi-lansdale"
+    },
+    {
+      "id": "cmvwny9wj6cc8irm6tghw5m4m",
+      "slug": "nativity-of-our-lord-catholic-church-warminster",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "605 West Street Road",
+        "postalCode": "18974"
+      },
+      "set": {
+        "address": "625 W. Street Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-675-1925; 215-672-7691",
+        "email": "frwatson@noolp.org",
+        "website": "http://www.noolp.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "625 rd st w 18974 pa",
+      "subtitle": "Parish · Warminster, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/nativity-of-our-lord-warminster/",
+      "officialId": "us-archdiocese-philadelphia:nativity-of-our-lord-warminster"
+    },
+    {
+      "id": "cmts2hnt10s2cjzzfwe918sfs",
+      "slug": "our-lady-help-of-christians-church-abington",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1500 Marian Road",
+        "postalCode": "19001"
+      },
+      "set": {
+        "address": "1500 Marian Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-886-3456",
+        "email": "secretary@olhc-parish.org",
+        "website": "https://olhcabington.com/"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "1500 marian rd 19001 pa",
+      "subtitle": "Parish · Abington, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/our-lady-help-of-christians-abington/",
+      "officialId": "us-archdiocese-philadelphia:our-lady-help-of-christians-abington"
+    },
+    {
+      "id": "cmvwpmlqyd26qirm6gr39yi0t",
+      "slug": "our-lady-of-good-counsel-church-upper-southampton-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "2nd Street Pike",
+        "postalCode": "19009"
+      },
+      "set": {
+        "address": "611 Knowles Ave.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-357-1300, ext. 0",
+        "email": "tcoffice@olgc.org",
+        "website": "http://www.olgc.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "611 ave knowles 19009 pennsylvania",
+      "subtitle": "Parish · Upper Southampton Township, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/our-lady-of-good-counsel-southampton/",
+      "officialId": "us-archdiocese-philadelphia:our-lady-of-good-counsel-southampton"
+    },
+    {
+      "id": "cmvwpx5hoe8agirm6jik01mkr",
+      "slug": "our-lady-of-peace-parish-folsom",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "208 Milmont Avenue",
+        "postalCode": "19033"
+      },
+      "set": {
+        "address": "208 Milmont Ave.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-532-8081",
+        "email": "olpoffice501@gmail.com",
+        "website": "http://olpparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "208 ave milmont 19033 pa",
+      "subtitle": "Parish · Folsom, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/our-lady-of-peace-milmont-park/",
+      "officialId": "us-archdiocese-philadelphia:our-lady-of-peace-milmont-park"
+    },
+    {
+      "id": "cmvwp5871b4qrirm6lis8b1w5",
+      "slug": "our-lady-of-the-sacred-heart-hilltown-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Broad Street",
+        "postalCode": "18927"
+      },
+      "set": {
+        "address": "100 Broad St.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-822-9224; 215-822-9102",
+        "email": "olsh@comcast.net",
+        "website": "https://www.olsh-hilltown.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "100 broad st 18927 pennsylvania",
+      "subtitle": "Parish · Hilltown Township, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/our-lady-of-the-sacred-heart-hilltown/",
+      "officialId": "us-archdiocese-philadelphia:our-lady-of-the-sacred-heart-hilltown"
+    },
+    {
+      "id": "cmvwn6bw738afirm6nsimt7bn",
+      "slug": "saint-agnes-church-west-chester",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "233 West Gay Street",
+        "postalCode": "19380"
+      },
+      "set": {
+        "address": "231 W. Gay St.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-692-2990; 610-692-2991",
+        "email": "clytle@saintagnesparish.org",
+        "website": "http://saintagnesparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "231 gay st w 19380 pa",
+      "subtitle": "Parish · West Chester, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-agnes-west-chester/",
+      "officialId": "us-archdiocese-philadelphia:st-agnes-west-chester"
+    },
+    {
+      "id": "cmvwonltc95gkirm6myhgj8r4",
+      "slug": "st-andrew-s-church-newtown",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "81 Swamp Road",
+        "postalCode": "18940"
+      },
+      "set": {
+        "address": "81 Swamp Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-968-2262",
+        "email": "info@stapn.org",
+        "website": "http://www.standrewnewtown.com/"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "81 rd swamp 18940 pa",
+      "subtitle": "Parish · Newtown, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-andrew-newtown/",
+      "officialId": "us-archdiocese-philadelphia:st-andrew-newtown"
+    },
+    {
+      "id": "cmvwlz6uw16ephsv0tiz58h17",
+      "slug": "saint-anthony-of-padua-roman-catholic-church-ambler",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "259 Forest Avenue",
+        "postalCode": "19002"
+      },
+      "set": {
+        "address": "259 Forest Ave.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-646-4742; 215-646-4743",
+        "website": "http://www.saintanthonyparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "addressKey": "259 ave forest 19002 pa",
+      "subtitle": "Parish · Ambler, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-anthony-of-padua-ambler/",
+      "officialId": "us-archdiocese-philadelphia:st-anthony-of-padua-ambler"
+    },
+    {
+      "id": "cmvwpdusdc353irm65wv73y7g",
+      "slug": "saint-basil-the-great-phoenixville",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "2330 Kimberton Road",
+        "postalCode": "19460"
+      },
+      "set": {
+        "address": "2340 Kimberton Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-933-2110",
+        "email": "contact@sbgparish.org",
+        "website": "https://www.sbgparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "2340 kimberton rd 19460 pa",
+      "subtitle": "Parish · Phoenixville, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-basil-the-great-kimberton/",
+      "officialId": "us-archdiocese-philadelphia:st-basil-the-great-kimberton"
+    },
+    {
+      "id": "cmvwlydxn136zhsv0x7d5v4e4",
+      "slug": "saint-bede-the-venerable-northampton-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Holland Road",
+        "postalCode": "18966"
+      },
+      "set": {
+        "address": "1071 Holland Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-357-5720",
+        "email": "email@st-bede.org",
+        "website": "https://www.St-Bede.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "1071 holland rd 18966 pennsylvania",
+      "subtitle": "Parish · Northampton Township, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-bede-the-venerable-holland/",
+      "officialId": "us-archdiocese-philadelphia:st-bede-the-venerable-holland"
+    },
+    {
+      "id": "cmvwlwusl0x3thsv0hmwkw02r",
+      "slug": "saint-cornelius-church-chadds-ford",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "160 Ridge Road",
+        "postalCode": "19339"
+      },
+      "set": {
+        "address": "160 Ridge Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-459-2502",
+        "email": "stcorn1@comcast.net",
+        "website": "http://www.saintcornelius.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "160 rd ridge 19339 pa",
+      "subtitle": "Parish · Chadds Ford, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-cornelius-chadds-ford/",
+      "officialId": "us-archdiocese-philadelphia:st-cornelius-chadds-ford"
+    },
+    {
+      "id": "cmvwmp8gw1b4eirm6miqhsg8f",
+      "slug": "saint-francis-de-sales-roman-catholic-church-aston",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "35 New Road",
+        "postalCode": "19052"
+      },
+      "set": {
+        "address": "33 New Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-459-2203",
+        "email": "parishoffice@sfdslenni.org",
+        "website": "https://sfdslenni.org/"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "33 new rd 19052 pa",
+      "subtitle": "Parish · Aston, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-francis-de-sales-lenni/",
+      "officialId": "us-archdiocese-philadelphia:st-francis-de-sales-lenni"
+    },
+    {
+      "id": "cmvwm2aib1inohsv0gqeou10m",
+      "slug": "st-gabriel-of-the-sorrowful-mother-avondale",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "8910 Gap Newport Pike",
+        "postalCode": "19311"
+      },
+      "set": {
+        "address": "8910 Gap Newport Pike",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-268-0296",
+        "email": "pastor@saintgabrielparish.org",
+        "website": "http://saintgabrielparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "8910 gap newport pike 19311 pa",
+      "subtitle": "Parish · Avondale, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-gabriel-of-the-sorrowful-mother-avondale/",
+      "officialId": "us-archdiocese-philadelphia:st-gabriel-of-the-sorrowful-mother-avondale"
+    },
+    {
+      "id": "cmvwnxdaq68nlirm6xdypkypo",
+      "slug": "saint-john-bosco-catholic-church-hatboro",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "215 East County Line Road",
+        "postalCode": "19040"
+      },
+      "set": {
+        "address": "215 East County Line Road Warminster",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-672-7280",
+        "website": "http://www.sjbhatboro.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "addressKey": "215 county e line rd warminster 19040 pennsylvania",
+      "subtitle": "Parish · Hatboro, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-john-bosco-hatboro/",
+      "officialId": "us-archdiocese-philadelphia:st-john-bosco-hatboro"
+    },
+    {
+      "id": "cmvwmvr0q21h6irm6cxzileay",
+      "slug": "saint-john-chrysostom-wallingford",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "617 South Providence Road",
+        "postalCode": "19086"
+      },
+      "set": {
+        "address": "615 S. Providence Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-874-3418",
+        "email": "phoffice@sjcparish.org",
+        "website": "http://www.sjcparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "615 providence rd s 19086 pennsylvania",
+      "subtitle": "Parish · Wallingford, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-john-chrysostom-wallingford/",
+      "officialId": "us-archdiocese-philadelphia:st-john-chrysostom-wallingford"
+    },
+    {
+      "id": "cmvwoz2onag3uirm6cxbohgv8",
+      "slug": "saint-john-neumann-catholic-haverford-township",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "Highland Lane",
+        "postalCode": "19041"
+      },
+      "set": {
+        "address": "380 Highland La.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-525-3100",
+        "email": "mainoffice@sjnparish.org",
+        "website": "http://www.sjnparish.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "380 highland la 19041 pennsylvania",
+      "subtitle": "Parish · Haverford Township, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-john-neumann-bryn-mawr/",
+      "officialId": "us-archdiocese-philadelphia:st-john-neumann-bryn-mawr"
+    },
+    {
+      "id": "cmvwlwuw80x44hsv0capqg6gb",
+      "slug": "saint-john-the-baptist-catholic-church-ottsville",
+      "signals": ["name", "town", "website", "phone"],
+      "expect": {
+        "address": "4050 Durham Road",
+        "postalCode": "18942"
+      },
+      "set": {
+        "address": "4050 Durham Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-847-5521",
+        "website": "https://www.stjohnsottsville.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "addressKey": "4050 durham rd 18942 pa",
+      "subtitle": "Parish · Ottsville, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-john-the-baptist-ottsville/",
+      "officialId": "us-archdiocese-philadelphia:st-john-the-baptist-ottsville"
+    },
+    {
+      "id": "cmvwlz6v316euhsv0idkplpz6",
+      "slug": "st-joseph-s-roman-catholic-church-ambler",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "16 South Spring Garden Street",
+        "postalCode": "19002"
+      },
+      "set": {
+        "address": "16 S. Spring Garden St.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-646-0494",
+        "email": "stjoeambler@gmail.com",
+        "website": "http://stjosephambler.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "16 garden s spring st 19002 pa",
+      "subtitle": "Parish · Ambler, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-joseph-ambler/",
+      "officialId": "us-archdiocese-philadelphia:st-joseph-ambler"
+    },
+    {
+      "id": "cmvwmgsm50cygirm6ar0u53gj",
+      "slug": "church-of-saint-kevin-springfield",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "200 West Sproul Road",
+        "postalCode": "19064"
+      },
+      "set": {
+        "address": "200 W. Sproul Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-544-8777; 610-544-8778",
+        "website": "http://www.stkevin.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "addressKey": "200 rd sproul w 19064 pa",
+      "subtitle": "Parish · Springfield, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-kevin-springfield/",
+      "officialId": "us-archdiocese-philadelphia:st-kevin-springfield"
+    },
+    {
+      "id": "cmts2i6k30sc3jzzftch46f24",
+      "slug": "saint-laurence-roman-catholic-church-upper-darby",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "8245 West Chester Pike",
+        "postalCode": "19081"
+      },
+      "set": {
+        "address": "8245 West Chester Pk.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-449-0600",
+        "website": "http://saintlaurencedelco.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "website"],
+      "addressKey": "8245 chester pk w 19081 pa",
+      "subtitle": "Parish · Upper Darby, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-laurence-upper-darby/",
+      "officialId": "us-archdiocese-philadelphia:st-laurence-upper-darby"
+    },
+    {
+      "id": "cmvwmymtb2d1eirm62b8r7d45",
+      "slug": "saint-lawrence-roman-catholic-church-riegelsville",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "345 Elmwood Lane",
+        "postalCode": "18077"
+      },
+      "set": {
+        "address": "345 Elmwood La.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-749-2684",
+        "email": "saintlawrence@verizon.net",
+        "website": "http://Saint-Lawrence-Church.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "345 elmwood la 18077 pa",
+      "subtitle": "Parish · Riegelsville, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-lawrence-riegelsville/",
+      "officialId": "us-archdiocese-philadelphia:st-lawrence-riegelsville"
+    },
+    {
+      "id": "cmvwlyijp13owhsv0vgk77r5v",
+      "slug": "saint-madeline-church-ridley-park",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "Penn Street",
+        "postalCode": "19078"
+      },
+      "set": {
+        "address": "400 Morton Ave.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-532-6880",
+        "email": "stmadeline@comcast.net",
+        "website": "http://www.stmadelineparish.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "400 ave morton 19078 pennsylvania",
+      "subtitle": "Parish · Ridley Park, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-madeline-ridley-park/",
+      "officialId": "us-archdiocese-philadelphia:st-madeline-ridley-park"
+    },
+    {
+      "id": "cmts2hvdx0s5zjzzfjy3fwd2j",
+      "slug": "st-martha-s-church-philadelphia",
+      "signals": ["name", "place"],
+      "expect": {
+        "address": "11301 Academy Road",
+        "postalCode": "19154"
+      },
+      "set": {
+        "address": "11321 Academy Road Phila.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-632-3720",
+        "email": "smprectory@gmail.com",
+        "website": "https://www.stmarthachurch.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "11321 academy phila rd 19154 pa",
+      "subtitle": "Parish · Philadelphia, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-martha-philadelphia/",
+      "officialId": "us-archdiocese-philadelphia:st-martha-philadelphia"
+    },
+    {
+      "id": "cmvwlwutt0x3xhsv0paclsgpz",
+      "slug": "saint-mary-s-church-schwenksville",
+      "signals": ["name", "website", "place"],
+      "expect": {
+        "address": "40 Spring Mount Road",
+        "postalCode": "19473"
+      },
+      "set": {
+        "address": "40 Spring Mount Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-287-8156",
+        "email": "solzinski@churchofsaintmary.org",
+        "website": "http://www.churchofsaintmary.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "40 mount rd spring 19473 pa",
+      "subtitle": "Parish · Schwenksville, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-mary-schwenksville/",
+      "officialId": "us-archdiocese-philadelphia:st-mary-schwenksville"
+    },
+    {
+      "id": "cmvwp5oreb6knirm6a8lecgi4",
+      "slug": "the-church-of-saint-michael-the-archangel-levittown",
+      "signals": ["name", "town", "phone", "place"],
+      "expect": {
+        "address": "66 Levittown Parkway",
+        "postalCode": "19054"
+      },
+      "set": {
+        "address": "66 Levittown Pkwy.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "215-945-1166",
+        "email": "church@stmichaellvt.org",
+        "website": "http://stmichaellvt.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "66 levittown pkwy 19054 pa",
+      "subtitle": "Parish · Levittown, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-michael-the-archangel-levittown/",
+      "officialId": "us-archdiocese-philadelphia:st-michael-the-archangel-levittown"
+    },
+    {
+      "id": "cmvwoukfi9xz7irm68t3cnvhk",
+      "slug": "st-patrick-church-kennett-square",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "212 Meredith Street",
+        "postalCode": "19348"
+      },
+      "set": {
+        "address": "212 Meredith St.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-444-2128",
+        "email": "stpatrickkennett@gmail.com",
+        "website": "https://www.stpatrickkennettsquare.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "212 meredith st 19348 pennsylvania",
+      "subtitle": "Parish · Kennett Square, Pennsylvania, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-patrick-kennett-square/",
+      "officialId": "us-archdiocese-philadelphia:st-patrick-kennett-square"
+    },
+    {
+      "id": "cmvwn2pdb2tlxirm6cdxumkxl",
+      "slug": "saint-patrick-roman-catholic-church-malvern",
+      "signals": ["name", "town", "website", "place"],
+      "expect": {
+        "address": "104 Channing Avenue",
+        "postalCode": "19355"
+      },
+      "set": {
+        "address": "131 Channing Ave.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-647-2345",
+        "email": "reception@stpatrickmalvern.org",
+        "website": "http://www.stpatrickmalvern.org"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "131 ave channing 19355 pa",
+      "subtitle": "Parish · Malvern, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-patrick-malvern/",
+      "officialId": "us-archdiocese-philadelphia:st-patrick-malvern"
+    },
+    {
+      "id": "cmts2gnop0rgujzzffwjasftc",
+      "slug": "saint-philip-neri-church-lafayette-hill",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "437 Ridge Pike",
+        "postalCode": "19444"
+      },
+      "set": {
+        "address": "437 Ridge Pk.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-828-5717; 610-834-1975",
+        "email": "mcpastorius@comcast.net",
+        "website": "http://www.saintphilipnerichurch.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "437 pk ridge 19444 pa",
+      "subtitle": "Parish · Lafayette Hill, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-philip-neri-lafayette-hill/",
+      "officialId": "us-archdiocese-philadelphia:st-philip-neri-lafayette-hill"
+    },
+    {
+      "id": "cmvwpb6ohbsdrirm6i2lpcdw7",
+      "slug": "saint-pius-x-church-broomall",
+      "signals": ["name", "town", "website", "phone", "place"],
+      "expect": {
+        "address": "220 Lawrence Road",
+        "postalCode": "19008"
+      },
+      "set": {
+        "address": "220 Lawrence Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-353-4880",
+        "email": "stpiusxbusinessoffice@comcast.net",
+        "website": "https://www.saintpius.net"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "220 lawrence rd 19008 pa",
+      "subtitle": "Parish · Broomall, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-pius-x-broomall/",
+      "officialId": "us-archdiocese-philadelphia:st-pius-x-broomall"
+    },
+    {
+      "id": "cmvwoxu8dab4eirm67rurs7rn",
+      "slug": "st-teresa-of-avila-parish-audubon",
+      "signals": ["name", "town", "place"],
+      "expect": {
+        "address": "1260 South Trooper Road",
+        "postalCode": "19403"
+      },
+      "set": {
+        "address": "1260 S. Trooper Rd.",
+        "diocese": "Archdiocese of Philadelphia",
+        "phone": "610-666-5820",
+        "email": "starectory@verizon.net",
+        "website": "http://www.stteresaofavilaparish.com"
+      },
+      "verifiedFields": ["address", "diocese", "phone", "email", "website"],
+      "addressKey": "1260 rd s trooper 19403 pa",
+      "subtitle": "Parish · Audubon, PA, United States · Archdiocese of Philadelphia",
+      "sourceUrl": "https://archphila.org/parish/st-teresa-of-avila-norristown/",
+      "officialId": "us-archdiocese-philadelphia:st-teresa-of-avila-norristown"
+    }
+  ]
+}
