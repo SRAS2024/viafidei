@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FactList } from "@/components/ui/FactList";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
@@ -29,8 +29,9 @@ import {
   KNOWN_COUNTRIES,
   regionFor,
 } from "@/lib/content-shared/calendar/region";
+import type { FrameDay } from "@/lib/content-shared/calendar/frame";
 import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
-import { paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
+import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
@@ -160,6 +161,23 @@ export interface CalendarStrings {
   pascha: string;
   paschaSource: string;
   officialCalendar: string;
+  /** A Byzantine Church's day frame: what is shown, and the labels of its facts. */
+  frame: {
+    only: string;
+    season: string;
+    fast: string;
+    tone: string;
+    matinsGospel: string;
+    greatFeast: string;
+    checked: string;
+    /** Season and fast labels in the page's language, by key (English names otherwise). */
+    seasons: Record<string, string>;
+    fasts: Record<string, string>;
+    /** "kept voluntarily, not an obligation" */
+    voluntary: string;
+    /** "Day of obligation" */
+    obligation: string;
+  };
   /** Each computed Latin calendar's name ("Roman Calendar for Canada"). */
   calendarNames: Record<string, string>;
   /** The note a calendar's answer carries (see calendarNoteKey), by its dictionary key. */
@@ -192,6 +210,19 @@ const ENGLISH: CalendarStrings = {
   pascha: "Pascha (Easter) {year}",
   paschaSource: "Date confirmed by",
   officialCalendar: "This Church's own calendar",
+  frame: {
+    only: "Shown here: this Church's great feasts, the movable cycle around Pascha and its fasting seasons. The saints of each day and the readings are not yet in Via Fidei.",
+    season: "Season",
+    fast: "Fasting season",
+    tone: "Tone of the week",
+    matinsGospel: "Resurrection Gospel at Matins",
+    greatFeast: "Great feast",
+    checked: "Checked against",
+    seasons: {},
+    fasts: {},
+    voluntary: "kept voluntarily, not an obligation",
+    obligation: "Day of obligation",
+  },
   calendarNames: {
     "roman-us": "Roman Calendar for the United States",
     "roman-general": "General Roman Calendar",
@@ -200,6 +231,7 @@ const ENGLISH: CalendarStrings = {
     "roman-gb-wls": "Roman Calendar for Wales",
     "roman-ie": "Roman Calendar for Ireland",
     "roman-au": "Roman Calendar for Australia",
+    "roman-nz": "Roman Calendar for New Zealand",
     "roman-ph": "Roman Calendar for the Philippines",
   },
   calendarNotes: {
@@ -207,6 +239,7 @@ const ENGLISH: CalendarStrings = {
       "Some proper celebrations of the Philippines are not yet included.",
     "api.calendar.gbNationNote":
       "This is the calendar for England; Wales, Scotland and Northern Ireland keep their own.",
+    "api.calendar.nzPropersNote": "Some proper celebrations of New Zealand are not yet included.",
     "api.calendar.auPropersNote":
       "Some proper celebrations of Australia, such as Australia Day and Anzac Day, are not yet included.",
   },
@@ -376,9 +409,17 @@ export function LiturgicalCalendarBrowser({
     : null;
   // One live region for every answer, so a change between the Latin Church and another
   // is announced like any other change (a region mounted with its words is not).
-  const summary = other
-    ? `${dateLine}: ${churchLabel}. ${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`
-    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`;
+  // English names inside it are marked lang="en", so a screen reader says them in an
+  // English voice on a page in another language.
+  const summary: ReactNode = other ? (
+    <>
+      {`${dateLine}: ${churchLabel}. `}
+      {frameSummary(other.frame, strings)}
+      {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`}
+    </>
+  ) : (
+    `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`
+  );
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -488,7 +529,8 @@ export function LiturgicalCalendarBrowser({
         {/* Changing the date, the Church or the country replaces everything below; this
             says what it became. */}
         <p className="sr-only" role="status">
-          {saveFailed ? `${summary} ${strings.saveFailed}` : summary}
+          {summary}
+          {saveFailed ? ` ${strings.saveFailed}` : null}
         </p>
         {saveFailed ? (
           <p className="vf-fineprint vf-calendar-note" aria-hidden="true">
@@ -575,6 +617,52 @@ export function LiturgicalCalendarBrowser({
   );
 }
 
+/** A frame's season and fast in the page's language, or its English names marked so. */
+function frameLabels(day: FrameDay, strings: CalendarStrings) {
+  const season = strings.frame.seasons[day.season];
+  const fast = day.fast ? strings.frame.fasts[day.fast.key] : undefined;
+  return {
+    season: season ? <>{season}</> : <span lang="en">{day.seasonLabel}</span>,
+    fast: day.fast ? (
+      <>
+        {fast ?? <span lang="en">{day.fast.name}</span>}
+        {day.fast.voluntary ? ` (${strings.frame.voluntary})` : null}
+      </>
+    ) : null,
+  };
+}
+
+/** The frame said in the live region: the day's commemorations, season and fast. */
+function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarStrings): ReactNode {
+  if (!frame) return null;
+  const { day } = frame;
+  const labels = frameLabels(day, strings);
+  return (
+    <>
+      {day.commemorations.map((c, i) => (
+        <span key={c.key}>
+          {i > 0 ? "; " : null}
+          <span lang="en">{c.name}</span>
+          {c.obligation ? ` (${strings.frame.obligation})` : null}
+        </span>
+      ))}
+      {day.commemorations.length > 0 ? ". " : null}
+      {`${strings.frame.season}: `}
+      {labels.season}
+      {". "}
+      {labels.fast ? (
+        <>
+          {`${strings.frame.fast}: `}
+          {labels.fast}
+          {". "}
+        </>
+      ) : null}
+      {day.tone !== null ? `${strings.frame.tone}: ${day.tone}. ` : null}
+      {day.matinsGospel !== null ? `${strings.frame.matinsGospel}: ${day.matinsGospel}. ` : null}
+    </>
+  );
+}
+
 /** What is verified for a Church (or the Latin Church in an Orthodox-Easter country). */
 function otherChurchInfo(
   church: ReturnType<typeof normalizeChurch>,
@@ -586,8 +674,10 @@ function otherChurchInfo(
   const spec = resolveCalendarSpec(church, country, { unknownRegion });
   const year = date.getUTCFullYear();
   const pascha = paschaOf(spec, year);
-  const message =
-    spec.reason === "choose-church"
+  const frame = frameOf(spec, date);
+  const message = frame
+    ? strings.frame.only
+    : spec.reason === "choose-church"
       ? strings.chooseChurch
       : spec.reason === "orthodox-easter-region"
         ? strings.orthodoxEaster
@@ -595,6 +685,7 @@ function otherChurchInfo(
   return {
     spec,
     pascha,
+    frame,
     message,
     paschaLabel: strings.pascha.replace("{year}", String(year)),
     paschaLine: pascha ? longDate(civilDate(pascha.date)) : null,
@@ -617,16 +708,64 @@ function OtherChurchDay({
   info: ReturnType<typeof otherChurchInfo>;
   strings: CalendarStrings;
 }) {
-  const { spec, pascha, message, paschaLabel, paschaLine } = info;
+  const { spec, pascha, frame, message, paschaLabel, paschaLine } = info;
+  const day = frame?.day ?? null;
+  const labels = day ? frameLabels(day, strings) : null;
   return (
     <>
+      {day && labels ? (
+        <div className="vf-calendar-season">
+          <p className="vf-eyebrow">{labels.season}</p>
+        </div>
+      ) : null}
       <h2 className="vf-calendar-title text-ink">{label}</h2>
       <p className="vf-calendar-date">{dateLine}</p>
+      {day && day.commemorations.length > 0 ? (
+        // role="list": Safari stops announcing a list whose bullets are styled away.
+        <ul className="vf-calendar-commemorations" role="list">
+          {day.commemorations.map((c) => (
+            <li key={c.key}>
+              <span lang="en">{c.name}</span>
+              {c.rank === "great-feast" || c.rank === "pascha" ? (
+                <>
+                  <MetaSeparator />
+                  {strings.frame.greatFeast}
+                </>
+              ) : null}
+              {c.obligation ? (
+                <>
+                  <MetaSeparator />
+                  {strings.frame.obligation}
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {day ? (
+        <FactList
+          items={[
+            labels?.fast ? { label: strings.frame.fast, value: labels.fast } : null,
+            day.tone !== null ? { label: strings.frame.tone, value: String(day.tone) } : null,
+            day.matinsGospel !== null
+              ? { label: strings.frame.matinsGospel, value: String(day.matinsGospel) }
+              : null,
+          ]}
+        />
+      ) : null}
       <p className="vf-panel-text vf-calendar-church-note">{message}</p>
+      {frame ? (
+        <p className="vf-fineprint vf-calendar-note">
+          {strings.frame.checked}:{" "}
+          <a href={frame.source.url} rel="noopener" lang="en">
+            {frame.source.publisher}, {frame.source.title}
+          </a>
+        </p>
+      ) : null}
       {pascha && paschaLine ? (
         <>
           <FactList items={[{ label: paschaLabel, value: paschaLine }]} />
-          {pascha.source ? (
+          {pascha.source && pascha.source.publisher !== frame?.source.publisher ? (
             <p className="vf-fineprint vf-calendar-note">
               {strings.paschaSource}:{" "}
               <a href={pascha.source.url} rel="noopener">
@@ -637,7 +776,8 @@ function OtherChurchDay({
         </>
       ) : null}
       {/* Once is enough when the Church's own calendar is the source just named. */}
-      {spec.officialCalendar && spec.officialCalendar.url !== pascha?.source?.url ? (
+      {/* Once is enough: a frame already links the Church's own calendar of that year. */}
+      {spec.officialCalendar && !frame && spec.officialCalendar.url !== pascha?.source?.url ? (
         <p className="vf-fineprint vf-calendar-note">
           <a href={spec.officialCalendar.url} rel="noopener">
             {strings.officialCalendar}

@@ -164,7 +164,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
         - heading "Delete your Via Fidei account" [level=1]
         - paragraph: /You can delete your Via Fidei account/
         - heading "How to delete it" [level=2]
-        - paragraph: /open Profile, choose Account, then Delete account/
+        - paragraph: /open Profile, go to Account management \(called Account in version 1\.0\), choose Delete account/
         - paragraph: /On this website/
         - paragraph: /If you cannot log in/
         - link "Log in to delete your account":

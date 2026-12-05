@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { buildReadingsView, calendarFromParam } from "@/app/liturgy/readings/readings-view";
 import { resolveDayReadings } from "@/lib/content-shared/lectionary";
+import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
+import { regionFor } from "@/lib/content-shared/calendar/region";
 import { ROMAN_ENGINES } from "@/lib/content-shared/calendar/registry";
 import {
   CALENDAR_PARAMS,
@@ -140,6 +142,72 @@ describe("Ireland (ICBC National Proper, 2009)", () => {
 
   it("offers the evening Mass before Saint Patrick", () => {
     expect(eveningMass(D("2027-03-16"), { calendar: IE })?.next.celebration).toMatch(/Patrick/);
+  });
+});
+
+describe("New Zealand (NZCBC National Calendars 2024-2027; holy days statement 1998)", () => {
+  const NZ = "roman-nz";
+
+  it("keeps the Epiphany, the Ascension and the Body and Blood on Sundays", () => {
+    // Universal Norms 7: the Sunday from 2 to 8 January.
+    expect(named(NZ, "2027-01-03")).toMatch(/Epiphany/);
+    expect(named(NZ, "2027-05-09")).toMatch(/Ascension/);
+    expect(named(NZ, "2027-05-16")).toMatch(/Pentecost/);
+    expect(named(NZ, "2027-05-30")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2026-05-17")).toMatch(/Ascension/);
+    expect(named(NZ, "2026-06-07")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2025-06-22")).toMatch(/Body and Blood/);
+    expect(named(NZ, "2024-06-02")).toMatch(/Body and Blood/);
+  });
+
+  it("keeps the Assumption, its patronal feast, on the Sunday next to a Saturday or Monday", () => {
+    expect(named(NZ, "2026-08-16")).toMatch(/Assumption.*Aotearoa New Zealand/);
+    expect(named(NZ, "2026-08-15")).not.toMatch(/Assumption/);
+    expect(named(NZ, "2027-08-15")).toMatch(/Assumption/);
+    // Monday 15 August 2016 was kept on Sunday 14 August (NZCBC secretary, 2015), and
+    // Monday 15 August 2022 on Sunday 14 August (a parish bulletin relaying the NZCBC).
+    expect(named(NZ, "2016-08-14")).toMatch(/Assumption/);
+    expect(named(NZ, "2022-08-14")).toMatch(/Assumption/);
+    expect(named(NZ, "2025-08-15")).toMatch(/Assumption/);
+  });
+
+  it("kept the Assumption on its day, a holy day, before 2015 and in 2020", () => {
+    // 1998: holy days "whenever they fall, including Saturdays and Mondays".
+    expect(named(NZ, "2011-08-15")).toMatch(/Assumption/);
+    expect(day(NZ, "2011-08-15").isHolyDayOfObligation).toBe(true);
+    expect(named(NZ, "2009-08-15")).toMatch(/Assumption/);
+    // 2020: the National Liturgy Office kept it on Saturday 15 August.
+    expect(named(NZ, "2020-08-15")).toMatch(/Assumption/);
+    expect(day(NZ, "2020-08-15").isHolyDayOfObligation).toBe(true);
+    expect(named(NZ, "2020-08-16")).not.toMatch(/Assumption/);
+  });
+
+  it("has two weekday holy days of obligation", () => {
+    expect(day(NZ, "2025-08-15").isHolyDayOfObligation).toBe(true);
+    expect(day(NZ, "2026-12-25").isHolyDayOfObligation).toBe(true);
+    expect(day(NZ, "2027-01-01").isHolyDayOfObligation).toBe(false);
+    expect(day(NZ, "2027-11-01").isHolyDayOfObligation).toBe(false);
+    expect(day(NZ, "2026-12-08").isHolyDayOfObligation).toBe(false);
+  });
+
+  it("keeps Saint Peter Chanel as a feast, on the Monday when 28 April is a Sunday", () => {
+    expect(named(NZ, "2027-04-28")).toMatch(/Peter Chanel.*Patron of Oceania/);
+    expect(day(NZ, "2027-04-28").rank).toBe("FEAST");
+    expect(named(NZ, "2026-04-28")).toMatch(/Peter Chanel/);
+    // 2024: Sunday 28 April (Fifth Sunday of Easter); the National Calendar gives Monday 29.
+    expect(named(NZ, "2024-04-28")).toMatch(/Easter/);
+    expect(named(NZ, "2024-04-29")).toMatch(/Peter Chanel/);
+  });
+
+  it("moves the Annunciation out of Holy Week as the General Calendar does", () => {
+    expect(named(NZ, "2027-04-05")).toMatch(/Annunciation/);
+    expect(named(NZ, "2024-04-08")).toMatch(/Annunciation/);
+  });
+
+  it("is named by ?calendar=nz and carries its note", () => {
+    expect(calendarFromParam(undefined, "nz")).toEqual({ calendar: "roman-nz" });
+    expect(calendarNoteKey("roman-nz", "NZ")).toBe("api.calendar.nzPropersNote");
+    expect(regionFor(null, "Pacific/Chatham").country).toBe("NZ");
   });
 });
 

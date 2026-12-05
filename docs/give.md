@@ -120,13 +120,24 @@ https://*.js.stripe.com`, `frame-src https://js.stripe.com https://*.js.stripe.c
 https://hooks.stripe.com`, `connect-src 'self' https://api.stripe.com https://m.stripe.network
 https://r.stripe.com` and `Permissions-Policy: … payment=(self "https://js.stripe.com")`. The nonce
 CSP stays; every other page, admin pages included, is unchanged (`payment=()`).
+A document keeps the policy it was loaded with, so `/give` must always be loaded afresh: reached
+by a move inside the site (a Next.js `<Link>` or `router.push`) from any other page, it keeps
+that page's policy, the browser refuses Stripe.js, and the page used to say "Something went
+wrong. Please reload the page and try again." with nothing wrong (2026-12-05: the footer's Give
+link was a `<Link>`). Links to `/give` are plain `<a>` elements (`fullLoad` in
+`src/lib/footer-links.ts`, the thank-you page), and the form reloads the page once if the
+document was loaded at another page all the same (`src/lib/give/paths.ts`). The form says
+"Something went wrong" only when no gift can be made: Stripe.js refused or unreachable, no
+publishable key, or no card form; the Apple Pay / Google Pay buttons fail quietly (their group
+stays hidden and the card form takes the gift).
 `/.well-known/apple-developer-merchantid-domain-association` serves Stripe's published file (SHA-256
 pinned in `tests/give/apple-pay-and-headers.test.ts`). `scripts/stripe-register-domain.mjs`
 registers etviafidei.com and www.etviafidei.com as payment method domains.
 
 ## Links
 
-- Footer "Give" → `/give`, hidden when the page was opened from the apps: an app opens web pages
+- Footer "Give" → `/give` (a plain link that loads the page afresh, see above), hidden when the
+  page was opened from the apps: an app opens web pages
   with `?app=1`; the middleware keeps the marker in the `vf_app` session cookie and passes
   `x-vf-app: 1` to the Footer.
 - Every Via Fidei email (`src/lib/email/layout.ts`, all templates, HTML and text) ends with "Support

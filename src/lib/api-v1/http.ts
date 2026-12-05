@@ -32,6 +32,7 @@ export type V1ErrorCode =
   | "not_found"
   | "conflict"
   | "withdrawn"
+  | "too_large"
   | "unprocessable"
   | "rate_limited"
   | "server_error"
@@ -44,6 +45,7 @@ const STATUS: Record<V1ErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   withdrawn: 410,
+  too_large: 413,
   unprocessable: 422,
   rate_limited: 429,
   server_error: 500,
@@ -195,6 +197,16 @@ export function ok(
   return { kind: "ok", body, status: init.status ?? 200, headers: init.headers ?? {} };
 }
 
+/** An answer that is not JSON (a member's photo, §7.7), sent as it is with the rate-limit headers. */
+export interface V1Raw {
+  readonly kind: "raw";
+  response: Response;
+}
+
+export function raw(response: Response): V1Raw {
+  return { kind: "raw", response };
+}
+
 /**
  * The reader's language: `?lang=` when it is one of the twelve site languages, else
  * Accept-Language, else English. Cookies are never read here: an app sends what it
@@ -254,7 +266,7 @@ function errorResponse(error: V1Error, headers: Record<string, string>): Respons
   if (error.code === "unauthorized") extra["www-authenticate"] = 'Bearer realm="viafidei"';
   const hasRetryAfter = Object.keys(headers).some((key) => key.toLowerCase() === "retry-after");
   if (
-    error.code === "rate_limited" &&
+    (error.code === "rate_limited" || error.code === "unavailable") &&
     typeof error.extra.retryAfter === "number" &&
     !hasRetryAfter
   ) {
@@ -272,7 +284,7 @@ export interface V1RouteOptions {
   cache: CacheGroup;
 }
 
-type Handler<P> = (ctx: V1Context, params: P) => Promise<V1Ok>;
+type Handler<P> = (ctx: V1Context, params: P) => Promise<V1Ok | V1Raw>;
 
 /**
  * Wrap a v1 handler: rate limit, language, ETag / 304, Cache-Control, Vary and
@@ -318,6 +330,12 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
         { req, url, locale, ip, auth, bearerSent: bearer !== null },
         params,
       );
+      if (result.kind === "raw") {
+        for (const [key, value] of Object.entries(limitHeaders)) {
+          result.response.headers.set(key, value);
+        }
+        return result.response;
+      }
       // An answer to a signed-in request may be the member's own: never a shared cache's.
       const cacheControl =
         bearer !== null && CACHE[options.cache].startsWith("public")

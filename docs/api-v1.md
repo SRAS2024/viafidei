@@ -16,7 +16,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - HTTPS only, JSON (`application/json; charset=utf-8`), UTF-8, dates as ISO 8601
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
-  (`Content-Type: application/json`, at most 16 KB); anything else is a 400.
+  (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The one
+  exception is the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
+  as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -94,6 +96,7 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 | changes                                         | `no-cache` (always revalidate; ETag still applies)               |
 | pray-along playlist                             | `private, no-store`                                              |
 | clip audio with matching `?v=`                  | `public, max-age=31536000, immutable`                            |
+| a member's profile photo (`/photos/{key}`)      | `private, max-age=31536000, immutable` (§7.7)                    |
 | everything signed in (part 2)                   | `private, no-store`                                              |
 
 ### 1.5 Errors
@@ -114,7 +117,8 @@ applies to the API):
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                       |
 | 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                           |
 | 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4) |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                                        |
+| 413    | `too_large`       | the profile photo is over 350 KB, or its JSON body over 720,896 bytes; `error.limitBytes` (§7.7)                        |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                    |
 | 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                               |
 | 500    | `server_error`    | unexpected; retry with backoff                                                                                          |
 | 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                          |
@@ -143,6 +147,7 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
+| `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
 
 The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6.
@@ -645,8 +650,43 @@ Readings are English (Douay-Rheims text where it is verified, the citation alone
 
 #### Calendars (calendars lane, December 2026)
 
+**Eastern day frame (`frame`).** `/today` and each day of `/readings/week` carry `frame`: null, or,
+for an Eastern Church where `levels` has `"frame"`, the frame of that date checked against the
+Church's own calendar. It is the frame only: `saintsIncluded` and `readingsIncluded` are false, and
+`frame.message` says so in the request's language. `calendar.message` stays "not yet available"
+on every endpoint, so an app that does not show frames (and `/readings`, which carries none) never
+claims one. Shape: `{message, date, pascha` (the Pascha whose cycle the date is in)`, season,
+seasonLabel, commemorations: [{key, name, rank` (`"pascha"`, `"great-feast"`, `"feast"`,
+`"sunday"`, `"day"`)`, cycle` (`"movable"` or `"fixed"`)`, obligation` (true on a day of obligation in that Church, from its own calendar or law)`}], fast` (`{key, name, voluntary?}` or
+null)`, labels: {season, fast, voluntary}` (the season and fast in the request's language, and
+"kept voluntarily, not an obligation" where `fast.voluntary`)`, labelsLang, tone, matinsGospel`
+(Sundays, 1-8 and 1-11, or null)`, fixedStyle` (`"new"`, or `"old"` = the fixed cycle kept by the
+Julian calendar)`, fixedDate` (`{month, day}` in that style)`, source` (the Church's calendar of
+that date's own year)`, lang: "en"}`. The commemoration names, `seasonLabel` and `fast.name` are
+English (the Church's English calendar's, or the Metropolia of Pittsburgh's where the Church
+has none). A null `tone`, `matinsGospel` or `fast`, or a Sunday without its count after
+Pentecost, means Via Fidei does not give it for that Church yet (or the calendar does not
+print it that day), never that the Church has none.
+
+Byzantine seasons: `"after-pentecost"` (the Sunday of Zacchaeus included), `"triodion"` (from
+the Publican and the Pharisee), `"great-fast"`, `"lazarus-palm"` (Lazarus Saturday and Palm
+Sunday), `"holy-week"`, `"bright-week"`, `"pentecostarion"`. Byzantine fasts: `"great-fast"`
+(Clean Monday to Holy and Great Saturday), `"apostles-fast"`, `"dormition-fast"`,
+`"nativity-fast"`, `"fast-day"` (a single day of fast and abstinence).
+
+| Church           | Region                                                                                                      | Dates                    | Usage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Checked against                                                                                                                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ruthenian        | US                                                                                                          | 2005-2027                | new style, Gregorian Pascha; Zacchaeus (counted, giving way to Theophany's Sundays); tones and Matins Gospels (Thomas Sunday in Tone 1; a feast of the Lord on a Sunday takes the tone, the Gospel and the count); no count beside the fixed cycle's named Sundays but the first six Councils'; single fast days 5 January and 14 September (on the Friday when the vigil falls at the weekend); the Apostles', Dormition and Nativity Fasts voluntary; the First All-Souls' Saturday and the Great Canon moved as MCI moves them                                                                                                                                                                                                                                                                                                                                            | MCI's calendar of each year 2005-2027 (1,124 Sundays, their named Sundays, fasts and Royal Hours; 41 MCI misprints listed with reasons)                                                                                                                                     |
+| Ukrainian (UGCC) | UA                                                                                                          | 2023-2030                | new style from 1 Sep 2023 (old before), Julian Pascha; Zacchaeus (uncounted); tones and Matins Gospels kept on Sunday feasts; Thomas Sunday as Antipascha (Gospel only); vigils named on a Sunday; the count beside the fixed Sundays                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | the UGCC's calendars for Sept-Dec 2023, 2024, 2025 and 2026 (174 Sundays); the Synod's decision (February 2023) for January-August 2023 and 2027-2030, which `source` then names. The feasts of 19-31 August 2023 (old style) fell in the change of style and are on no day |
+| Hungarian        | HU                                                                                                          | 2020-09-01 to 2027-08-31 | new style, Gregorian Pascha; Zacchaeus kept beside Theophany's Sundays; the tone on every Sunday but Palm Sunday, Pascha and the Exaltation (Pentecost in Tone 7); the four penitential seasons; no Matins Gospel and no count yet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | the Hajdúdorog ordo of each liturgical year 2020/21-2026/27 (365 Sundays; season starts)                                                                                                                                                                                    |
+| Romanian         | RO                                                                                                          | 2025-2026                | new style, Julian Pascha; Zacchaeus (in 2025 a week earlier, with the Canaanite Woman before the Publican); Sundays not counted; the Great Fast to Holy Saturday; a fast beginning on a Saturday begun on the Friday; no tones or Gospels yet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | the Church's calendar of each year (bru.ro): Pascha, every fast's first and last day, 58 named Sundays                                                                                                                                                                      |
+| Syro-Malabar     | every country (in EG/ET/ER/GR/CY/JO/PS/IL/TR `reason` is `"orthodox-easter-region"`; not an unknown region) | 2025-11-30 to 2027-11-27 | East Syriac: nine seasons (`annunciation`, `nativity`, `denha`, `great-fast`, `resurrection`, `apostles`, `kaitha`, `elijah-cross-moses`, `dedication`) with their Sundays; the Feasts of Our Lord of the Table of Feasts as great feasts (Christmas, Holy Name, Denha, the Presentation, Palm Sunday, Pesaha, Passion Friday, Easter, the Ascension, Pentecost, the Holy Trinity, the Body and Blood, the Sacred Heart, the Transfiguration, the Exaltation, Christ the King); the Important Feasts that are days of obligation (Peter and Paul, Dukhrana of St Thomas, the Assumption), kept on the Saturday before when they fall on a Sunday; the days of obligation marked; fasts `three-days-fast`, `great-fast`, `fifteen-days-fast`, `eight-days-fast`, `twenty-five-days-fast` (1-25 December) ("advisable": voluntary, but the Vibhoodi Monday and Passion Friday) | the Commission for Liturgy's calendar 2025-2026 (all 57 Sundays, the fasts, Appendices I-II), then its rules and Easter table for 2026-2027                                                                                                                                 |
+| Maronite         | US                                                                                                          | 2026-11-01 to 2028-01-08 | seasons `church`, `announcement-birth`, `epiphany`, `great-lent` (to Hosanna Sunday), `passion-week`, `resurrection` (to Pentecost), `after-pentecost`, `holy-cross`; the Statute 97 holy days marked; fasts `great-lent`, `christmas-fast`, `fast-of-our-lady`, `fast-of-the-apostles` (never on a Sunday; Lent and the Apostles' not on a holy day; voluntary, but the fast of Ash Monday and Great Friday and abstinence on the Fridays of Lent) and `friday-abstinence` (every other Friday, voluntary; not at Christmastide, in the Fifty Days or on a holy day)                                                                                                                                                                                                                                                                                                        | the Eparchy of Saint Maron's Ordo 2026-2027 (its 62 Sundays, checked against these names) and Statutes 97-104                                                                                                                                                               |
+
+Every other Church and region: `frame` is null.
+
 Every calendar answer (`/today`, `/readings`, `/readings/week`) now also carries, in `calendar`:
-`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"paschal"`),
+`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"frame"`, `"paschal"`),
 `reason` (`"choose-church"` for the Byzantine family, `"orthodox-easter-region"` where the Catholic
 Church keeps Easter on the Orthodox date, `"not-yet"`), `officialCalendar` (`{publisher, title, url}`
 of the Church's own calendar, or null) and `regionSource` (`"chosen"` = `?country`, `"timeZone"` =
@@ -673,6 +713,7 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
 | `GB-WLS`                                          | `roman-gb-wls` | CBCEW Liturgy Office, National Calendar for Wales                            |
 | `IE`, `GB-NIR` (and `tz=Europe/Belfast`)          | `roman-ie`     | ICBC, National Proper for Ireland (2009)                                     |
 | `AU`                                              | `roman-au`     | ACBC National Liturgical Council; the calendar as Liturgy Brisbane prints it |
+| `NZ`                                              | `roman-nz`     | NZCBC National Calendar 2027 (rules also from 2024-2026); holy days (1998)   |
 | `PH`                                              | `roman-ph`     | CBCP complementary norms (transfers, holy days)                              |
 
 - `country` takes ISO 3166-1 alpha-2 codes and the United Kingdom's nations `GB-ENG`, `GB-WLS`,
@@ -686,7 +727,16 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
   and obligatory memorials its official source ranks (optional memorials are not modelled, as for
   the United States). Not yet complete, said in `calendar.note`: the Philippines (the Santo Niño
   on the third Sunday of January and the Immaculate Conception as Patroness are in; its other
-  proper days are not) and Australia (Australia Day and Anzac Day are not).
+  proper days are not), Australia (Australia Day and Anzac Day are not) and New Zealand (Saint
+  Peter Chanel, a feast moved to Monday when 28 April is a Sunday, and the Assumption as its
+  patronal feast are in; the rest of its proper calendar is in the NZ Ordo, not online). New
+  Zealand keeps the Epiphany on the Sunday from 2 to 8 January (Universal Norms 7), the Ascension
+  and the Body and Blood of Christ on Sundays, and two weekday holy days, Christmas and the
+  Assumption (the bishops' statement of 1998: "whenever they fall, including Saturdays and
+  Mondays"). From 2015 the Assumption on a Saturday or a Monday has been moved to the Sunday next
+  to it, announced year by year (2015, 2016 and 2022 by secondary reports of the bishops'
+  conference; 2026 in the National Calendar), except 2020, when it was kept on the Saturday; it
+  stays on 15 August before 2015 and in 2020.
 - `holyDayOfObligation` and `obligationLabel` are that country's (only the General Roman
   Calendar has them null). With `GB` from a time zone alone (the nation unknown),
   `holyDayOfObligation` is null and `obligationLabel` reads "Holy day of obligation in England and
@@ -697,8 +747,8 @@ The Latin Church's own calendar of a bishops' conference answers where Via Fidei
 - A national solemnity or feast whose readings are proper to that country's Lectionary has
   `readings.sections: []` and `readings.massNote` "The readings of this celebration are proper to
   this country's Lectionary and are not yet in Via Fidei." Never another day's readings.
-- The website's readings page names the calendar with `?calendar=ca`, `gb-eng`, `gb-wls`, `ie`,
-  `au`, `ph` (`general` for the General Roman Calendar).
+- The website's readings page names the calendar with `?calendar=ca`, `gb-eng`, `gb-wls`, `ie`, `au`,
+  `nz`, `ph` (`general` for the General Roman Calendar).
 
 In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of
 obligation (except in the Diocese of Honolulu)". With a Hawaii `tz` (`Pacific/Honolulu`,
@@ -1149,13 +1199,27 @@ disappears from every endpoint by changing that one file.
     "text": "Map data © OpenStreetMap contributors",
     "url": "https://www.openstreetmap.org/copyright",
   },
+  "website": {
+    "url": "https://www.blessedtrinity.org/",
+    "host": "www.blessedtrinity.org",
+    "secure": true,
+  }, // or null
 }
 ```
 
-The API shows what the website's parish page shows. Phone, website, diocese and Mass /
-confession times are not sent until each is confirmed against an official source (they will
-be added, additively, by the parishes lane). `attribution` is present on every parish that
-came from OpenStreetMap and must be shown.
+The API shows what the website's parish page shows. Phone, diocese and Mass / confession
+times are not sent until each is confirmed against an official source (they will be added,
+additively, by the parishes lane). `attribution` is present on every parish that came from
+OpenStreetMap and must be shown.
+
+`website` (apps 1.1, December 2026) is the parish's own website, sent only when its address
+is confirmed (`website` in the parish's `verifiedFields`, the gate of every confirmed detail;
+an unconfirmed one is `null`, as is a stored value that is not an http(s) address). `url` is
+absolute (a bare `www.parish.org` reads as https), `host` is its lowercase host (punycode for
+a name in another script), and `secure` is false for an http-only site. The apps' Parish tab
+shows the site inside the app, locked to that site, and opens an http-only one in the
+browser. Detail answers only (`/parishes/{slug}`, `/items/parish/{slug}`, offline); list,
+near-me and search rows never carry it.
 
 ---
 
@@ -1210,9 +1274,15 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
 | `GET /me/settings` 🔒                   | —                                                                                                                                                                              | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                                                                       | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                                                                                                             |
+| `PUT /me/photo` 🔒                      | the photo: its bytes as the body (`Content-Type: image/jpeg`, …), or `{ dataUrl }` (§7.7)                                                                                      | 200 `{ user }` with the new `photoUrl`; the photo it replaces is deleted                                               | 400 (`empty`, bad JSON or data URL); 403 `agreement_required`; 413 `too_large`; 422 `unsupported_type` / `heic_unsupported` / `too_many_pixels` / `invalid_image`; 429; 503 `busy` / `photo_unavailable`                                                                                        |
+| `DELETE /me/photo` 🔒                   | —                                                                                                                                                                              | 200 `{ user }`, `photoUrl: null` (also when there was none); the photo is deleted                                      | 429                                                                                                                                                                                                                                                                                             |
+| `GET /photos/{key}`                     | — (no token: the address `photoUrl` gives)                                                                                                                                     | the photo (`image/jpeg`), §7.7                                                                                         | 404                                                                                                                                                                                                                                                                                             |
 | `GET /pray-along` with 🔒               | as §4.11                                                                                                                                                                       | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                                                                                                                 |
 
-`user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt }`.
+`user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt, photoUrl }`.
+`photoUrl` is the profile photo's address (§7.7), or `null` when the member has none (show the
+initials). Every endpoint that answers `user` sends it (`/me`, `PATCH /me`, `/auth/login`,
+`/auth/verify-email`, `/auth/verify-email-link`, `/me/photo`); after `/auth/register` it is `null`.
 
 Registration: ask for a registration token when the sign-up screen opens and send it back
 with the form. It is refused sooner than 3 seconds after it was issued (`notBefore`; ask
@@ -1304,13 +1374,13 @@ it silently.
 
 `DELETE /me` (and the website's Settings → Account → Delete account) erases at once: the
 account with the name and email address, journal entries, goals and their checklists,
-milestones, favorites, settings and profile photo (unless another account uses the same
-image), every app and website session, outstanding reset and verification links, the
-member's name, address and connection details in the audit log, and the member's Via Fidei
-support conversations (on the Averentium support desk). Only a record that an account was
-deleted, by its id, is kept. The public explanation, required by Google Play, is
-`https://etviafidei.com/account-deletion`; apps must call these screens Settings, Account,
-Delete account, as that page says.
+milestones, favorites, settings and profile photo, set on the website or in an app (unless
+another account uses the same image), every app and website session, outstanding reset and
+verification links, the member's name, address and connection details in the audit log, and
+the member's Via Fidei support conversations (on the Averentium support desk). Only a record
+that an account was deleted, by its id, is kept. The public explanation, required by Google
+Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page says:
+Profile, Account management (Account in 1.0), Delete account, confirm, password.
 
 ---
 
@@ -1500,6 +1570,89 @@ included) routes `/verify-email`. Until then the link opens the website on every
 
 Still to check on a real iPhone: whether Mail's one-time-code AutoFill offers the code in the
 spaced form the email shows ("123 456").
+
+### 7.7 Profile photo
+
+The Profile tab shows and changes the account's photo, the same photo the website's profile
+shows (one account, one photo: a change in an app is on the website at once, and the other way
+round). It is kept exactly as the website keeps its own (`POST /api/profile/avatar`): one
+image, stored in the database with the account, replaced and deleted the same way, with the same
+audit records (`profile.avatar.set` and `profile.avatar.clear`, marked `via: "app:ios"` or
+`"app:android"`) and one shared limit per account.
+
+**`photoUrl`** (in `user`) is an absolute https address on the server that answered,
+`https://etviafidei.com/api/v1/photos/<id>.<signature>`, or `null`. It loads **without a token
+or cookie**, so an image view can show it directly; the signed address is the key, and only the
+member is given it, so never log it, share it or put it in a crash report. The answer is the
+image (`image/jpeg` for a photo set in an app or with the website's picker; one sent to the
+website another way may be `image/png` or `image/webp`) with
+`Cache-Control: private, max-age=31536000, immutable`, an `ETag` (send `If-None-Match`: 304)
+and `Cross-Origin-Resource-Policy: same-origin`; it counts against `apiRead` (§1.6) like any
+other request. An address always names the same image: a new photo gets a new address. A photo that
+is removed or replaced, or whose account is deleted, answers `404` at once, unless another
+account shows the very same image (two members who upload byte-for-byte the same picture share
+one stored photo, and so one address, which answers until neither shows it); drop the cached
+image when `photoUrl` changes or turns `null`. A member who chose an image from the site's own
+library on the website gets that image's own https address.
+
+**`PUT /me/photo`** 🔒 (needs the accepted Agreement, like every account write) sets the photo.
+Send either
+
+- the image itself as the body, with any `Content-Type` but JSON or multipart (`image/jpeg`,
+  `image/png`, `image/webp`, `image/heic` or `application/octet-stream`), or
+- `Content-Type: application/json` with `{ "dataUrl": "data:image/jpeg;base64,…" }`, the shape
+  the website's own picker sends. Whitespace and line breaks in the base64 are ignored and do
+  not count toward the limit, which is on the image decoded from it; the JSON body itself may
+  be up to 720,896 bytes (the website's own limit for this body), and a longer one is refused
+  without being read.
+
+The server never trusts the `Content-Type` or the data URL's label: what the photo is, is read
+from its bytes. It then
+
+1. takes **JPEG, PNG, WebP or HEIC/HEIF** of at most **350 KB** (358,400 bytes of image, the
+   website's own limit; a larger image body is refused without being read). Not AVIF: an AV1
+   picture in a HEIF file is refused before it is decoded, whatever brands the file carries;
+2. reads the picture's size from its header before decoding anything, and refuses one of more
+   than **25 megapixels**;
+3. decodes it (the first frame of an animated WebP), turns it the right way up (EXIF
+   orientation), cuts the centred square, scales it to **512 × 512** (a smaller picture is not
+   scaled up), puts any transparency on white, and
+4. writes a new sRGB **JPEG** (quality 85, lowered in steps to 50 to keep it under 200 KB) from
+   the pixels alone: **no EXIF, GPS position, camera, date, XMP, IPTC or ICC profile** of the
+   original is kept;
+5. stores it in place of the old photo, which is deleted at once (unless another account shows
+   the same image), and answers `200 { "user": { …, "photoUrl": "https://…" } }`.
+
+HEIC: the server reads HEIF, but its image library has no HEVC decoder, and an iPhone's HEIC is
+HEVC, so such a photo answers `422 heic_unsupported`. **The apps send JPEG**: pick with
+`preferredAssetRepresentationMode: "compatible"` (iOS hands over a JPEG), then make the square
+and scale it on the device as the website's picker does (expo-image-manipulator: crop the centred
+square, resize to 512 × 512, save as JPEG at 0.82 with `base64: true`, about 60–140 KB) and send
+`{ dataUrl: "data:image/jpeg;base64," + base64 }`. The server still does all of the above to it.
+
+**`DELETE /me/photo`** 🔒 removes the photo and deletes it (unless another account shows the same
+image), and answers `200 { "user": { …, "photoUrl": null } }`, also when there was no photo. It
+works before the Agreement is accepted, like deleting the account.
+
+| Status | `error.code`      | `error.reason`       | When                                                                                        |
+| ------ | ----------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | `empty`              | no photo in the body                                                                        |
+| 400    | `invalid_request` | (none; `issues`)     | the JSON is not valid, has other fields, or `dataUrl` is not a base64 data URL; multipart   |
+| 401    | `unauthorized`    | `missing_token` …    | no valid access token (§7)                                                                  |
+| 403    | `forbidden`       | `agreement_required` | `PUT` only: the current Agreement is not accepted on this platform (§7.5)                   |
+| 413    | `too_large`       | `too_large`          | an image over 350 KB, or a JSON body over 720,896 bytes; `error.limitBytes: 358400`         |
+| 422    | `unprocessable`   | `unsupported_type`   | the bytes are not JPEG, PNG, WebP or HEIC/HEIF, whatever the label (GIF, any AVIF, SVG, …)  |
+| 422    | `unprocessable`   | `heic_unsupported`   | an HEVC HEIC (send JPEG, above)                                                             |
+| 422    | `unprocessable`   | `too_many_pixels`    | more than 25 megapixels                                                                     |
+| 422    | `unprocessable`   | `invalid_image`      | the image cannot be read (cut short, damaged, or not what it begins as)                     |
+| 429    | `rate_limited`    |                      | `mediaUpload`: 10 photo changes a minute per account, the website's included; `Retry-After` |
+| 503    | `unavailable`     | `busy`               | many photos are being made at this moment; `Retry-After: 5`                                 |
+| 503    | `unavailable`     | `photo_unavailable`  | photos cannot be made on the server right now; try later                                    |
+
+The app shows its own words for these (the website's are `site:profile.avatar.saving`, `.saved`,
+`.error`, `.unsupported` for `unsupported_type`, `heic_unsupported` and `invalid_image`, and
+`.tooLarge` for 413 and `too_many_pixels`). Deleting the account (§7.4) deletes the photo with
+everything else, wherever it was set.
 
 ## 8. Versioning
 

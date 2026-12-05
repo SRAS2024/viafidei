@@ -40,6 +40,7 @@ export type LiturgicalCalendarId =
   | "roman-gb-wls"
   | "roman-ie"
   | "roman-au"
+  | "roman-nz"
   | "roman-ph";
 
 /**
@@ -51,6 +52,8 @@ export type LiturgicalCalendarId =
  *  - "roman-gb-eng" / "roman-gb-wls": England / Wales (CBCEW Liturgy Office).
  *  - "roman-ie": Ireland, Northern Ireland included (ICBC National Proper, 2009).
  *  - "roman-au": Australia (ACBC National Liturgical Council; Liturgy Brisbane).
+ *  - "roman-nz": New Zealand (NZCBC National Calendars 2024-2027; the bishops'
+ *    statement on holy days, 1998; not every proper celebration is included yet).
  *  - "roman-ph": the Philippines (CBCP complementary norms: transfers and holy days;
  *    the national proper celebrations are not yet included).
  */
@@ -60,6 +63,7 @@ export const NATIONAL_CALENDARS = [
   "roman-gb-wls",
   "roman-ie",
   "roman-au",
+  "roman-nz",
   "roman-ph",
 ] as const satisfies readonly LiturgicalCalendarId[];
 
@@ -70,6 +74,7 @@ export const NATIONAL_CALENDARS = [
  *    January, or the Sunday next to it when it falls on a Saturday or a Monday).
  *  - `satMonToSunday`: solemnities kept on the Sunday next to them when they fall on a
  *    Saturday (the Sunday after) or a Monday (the Sunday before).
+ *  - `sundayToMonday`: celebrations kept on the Monday when they fall on a Sunday.
  *  - `holyDays`: the weekday holy days of obligation (keys); the United States' are
  *    worked out by its own rules (holyDayOfObligation).
  */
@@ -77,7 +82,9 @@ interface CalendarRules {
   epiphany: "jan6" | "sunday" | "jan6-weekend";
   ascensionSunday: boolean;
   corpusChristiSunday: boolean;
-  satMonToSunday: readonly string[];
+  /** A key, or a key limited to the years it was so kept (`from`, `except`). */
+  satMonToSunday: readonly (string | { key: string; from: number; except?: readonly number[] })[];
+  sundayToMonday?: readonly string[];
   holyDays: readonly string[];
 }
 
@@ -152,6 +159,26 @@ export const CALENDAR_RULES: Readonly<Record<LiturgicalCalendarId, CalendarRules
     satMonToSunday: [],
     holyDays: ["nativity", "assumption"],
   },
+  // NZCBC, "Holy Days of Obligation in New Zealand" (1 September 1998): Christmas and the
+  // Assumption besides Sundays, holy days "whenever they fall, including Saturdays and
+  // Mondays"; the Epiphany, the Ascension and the Body and Blood of Christ on Sundays (the
+  // Epiphany on the Sunday from 2 to 8 January: Universal Norms 7). The National Calendars
+  // print Ascension and Body and Blood "Sunday" (2024-2027).
+  // The Assumption on a Saturday or a Monday has been moved to the Sunday next to it from
+  // 2015, announced year by year [S unless noted]: 2015 and 2016, the NZCBC secretary to
+  // NZ Catholic (4 August 2015; Monday 15 August 2016 → Sunday 14 August); 2022, a parish
+  // bulletin relaying the bishops' conference (Sunday 14 August); 2026, the National
+  // Calendar [R] (Saturday 15 August → Sunday 16 August). 2020 was kept on the Saturday
+  // (the National Liturgy Office's 2020 parish resource). Before 2015 the 1998 rule held.
+  // Saint Peter Chanel on a Sunday is kept on the Monday (National Calendar 2024: 29 April).
+  "roman-nz": {
+    epiphany: "sunday",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [{ key: "assumption", from: 2015, except: [2020] }],
+    sundayToMonday: ["st-peter-chanel"],
+    holyDays: ["nativity", "assumption"],
+  },
   // CBCP, Updated Complementary Norms to the 1983 Code (recognitio 1985): three holy
   // days; "Epiphany, Ascension and Corpus Christi" on the nearest Sunday (the Sunday
   // from 2 to 8 January for the Epiphany, as the Universal Norms 7 give it).
@@ -186,6 +213,7 @@ export const CALENDAR_PARAMS: Readonly<Record<LiturgicalCalendarId, string | nul
   "roman-gb-wls": "gb-wls",
   "roman-ie": "ie",
   "roman-au": "au",
+  "roman-nz": "nz",
   "roman-ph": "ph",
 };
 
@@ -1461,6 +1489,24 @@ export const NATIONAL_SANCTORAL: Readonly<
       "The Immaculate Conception of the Blessed Virgin Mary, Patroness of the Philippines",
     ),
   ],
+  // NZCBC, National Calendar 2026 and 2027: "ST PETER CHANEL (F) … Proto-Martyr of
+  // Oceania | Patron Saint of Oceania"; the Assumption, "Patronal Feast of Aotearoa New
+  // Zealand". Other proper celebrations are in the NZ Ordo, not online: not yet included.
+  "roman-nz": [
+    natFeast(
+      4,
+      28,
+      "st-peter-chanel",
+      "Saint Peter Chanel, Priest and Martyr, Proto-Martyr and Patron of Oceania",
+      "Red",
+    ),
+    sol(
+      8,
+      15,
+      "assumption",
+      "The Assumption of the Blessed Virgin Mary, Patronal Feast of Aotearoa New Zealand",
+    ),
+  ],
   "roman-au": [
     { key: "sts-timothy-and-titus", omit: true },
     natSol(3, 17, "st-patrick", "Saint Patrick, Bishop"),
@@ -1495,10 +1541,21 @@ export function sanctoralEntries(
 
 /**
  * The date a solemnity is kept: on the Sunday next to it where the calendar keeps it
- * there when it falls on a Saturday (the Sunday after) or a Monday (the Sunday before).
+ * there when it falls on a Saturday (the Sunday after) or a Monday (the Sunday before);
+ * and the Monday, for a celebration the calendar moves off a Sunday.
  */
 function keptOn(entry: SanctoralEntry, date: Date, calendar: LiturgicalCalendarId): Date {
-  if (!CALENDAR_RULES[calendar].satMonToSunday.includes(entry.key)) return date;
+  const rules = CALENDAR_RULES[calendar];
+  if (rules.sundayToMonday?.includes(entry.key) && date.getUTCDay() === 0) {
+    return addDays(date, 1);
+  }
+  const year = date.getUTCFullYear();
+  const moves = rules.satMonToSunday.some((r) =>
+    typeof r === "string"
+      ? r === entry.key
+      : r.key === entry.key && year >= r.from && !(r.except ?? []).includes(year),
+  );
+  if (!moves) return date;
   const dow = date.getUTCDay();
   return dow === 6 ? addDays(date, 1) : dow === 1 ? addDays(date, -1) : date;
 }

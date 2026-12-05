@@ -3582,6 +3582,14 @@
     text-wrap: balance;
   }
 
+  /* The Vigil's link keeps inside the part: in German at 300% text on a phone, its
+     "(Samstagabend)" is wider than the part, and the link (with its unseen touch margin)
+     pushed the whole page sideways on Saturdays. A word wider than the line breaks. */
+  .vf-home-readings-go .vf-link-action {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
   /* On a tablet the readings run across, with the prayer and saints beneath. The
      gap is what lines its second column up with the text of the part below. */
   @container vf-home (min-width: 40rem) {
@@ -5018,6 +5026,17 @@
     font-weight: 500;
     line-height: 1.4;
     color: var(--ink-soft);
+  }
+
+  /* A Byzantine day's commemorations: the movable cycle's first, then the fixed cycle's. */
+  .vf-calendar-commemorations {
+    margin-top: 0.75rem;
+    display: grid;
+    gap: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--ink);
   }
 
   .vf-calendar-links {

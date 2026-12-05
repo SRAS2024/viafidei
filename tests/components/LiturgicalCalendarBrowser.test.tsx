@@ -9,6 +9,18 @@ vi.mock("@/lib/db/client", () => ({
   prisma: { dailyReading: { findUnique: vi.fn().mockResolvedValue(null) } },
 }));
 
+/**
+ * The visitor's device time zone, from which the calendar takes their region. These tests
+ * are a visitor in New York (the United States' calendar) unless one says otherwise; the
+ * machine running them must not decide it. They read the machine's zone until 2026-12-05,
+ * and failed in CI's UTC (the General Roman Calendar) while passing on the Mac.
+ */
+const device = vi.hoisted(() => ({ timeZone: "America/New_York" as string | null }));
+vi.mock("@/lib/content-shared/calendar/region", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/content-shared/calendar/region")>()),
+  deviceTimeZone: () => device.timeZone,
+}));
+
 import { GET as readingsRoute } from "@/app/api/readings/route";
 import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalCalendarBrowser";
 import { CALENDAR_HERO } from "@/app/liturgical-calendar/hero";
@@ -31,6 +43,7 @@ let asked: string[] = [];
 
 beforeEach(() => {
   asked = [];
+  device.timeZone = "America/New_York";
   // Each test starts on a clean address: the calendar takes a Church or country it names.
   window.history.replaceState(null, "", "/liturgical-calendar");
   // The calendar's readings come from the real route, so it shows what the site would.
@@ -581,10 +594,79 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
       "href",
       expect.stringContaining("syromalabarliturgy.org"),
     );
-    // Its whole year is not in Via Fidei, and says so.
+    // Its frame is shown (the Sunday of its season); the saints and readings are not yet.
+    expect(
+      within(document.querySelector(".vf-calendar-commemorations") as HTMLElement).getByText(
+        "Second Sunday of Denha",
+      ),
+    ).toHaveAttribute("lang", "en");
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
-      /not yet available in Via Fidei/,
+      /saints of each day and the readings are not yet in Via Fidei/,
     );
+    // The Church's calendar is named once.
+    expect(screen.getAllByRole("link", { name: /Syro-Malabar Liturgical Calendar/ })).toHaveLength(
+      1,
+    );
+  });
+
+  it("shows a Byzantine Church's frame where its own calendar is checked, and says what is not", () => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ukrainian"
+        initialCountry="UA"
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-28");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Ukrainian");
+    expect(screen.getByText("Fasting season")).toBeInTheDocument();
+    // The fast's name in English, marked so (no page language given here).
+    expect(screen.getAllByText("The Nativity Fast")[0]).toHaveAttribute("lang", "en");
+    expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
+      /saints of each day and the readings are not yet in Via Fidei/,
+    );
+    expect(
+      screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
+    ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
+    expect(dayStatus()).toHaveTextContent(/Fasting season: The Nativity Fast/);
+    // In the live region too, the English names are marked so.
+    expect(within(dayStatus() as HTMLElement).getByText("The Nativity Fast")).toHaveAttribute(
+      "lang",
+      "en",
+    );
+    for (const roman of [/Liturgical colour/, /Sunday cycle/, /Rank/]) {
+      expect(screen.queryByText(roman)).not.toBeInTheDocument();
+    }
+
+    pick("2026-04-12");
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toMatch(/^Pascha: The Resurrection/);
+    expect(items[0]).toMatch(/Great feast/);
+    expect(screen.queryByText("Tone of the week")).not.toBeInTheDocument();
+  });
+
+  it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ruthenian"
+        initialCountry="US"
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-29");
+    expect(
+      within(document.querySelector(".vf-calendar-commemorations") as HTMLElement).getByText(
+        "Twenty-seventh Sunday after Pentecost",
+      ),
+    ).toBeInTheDocument();
+    // A voluntary fast says so.
+    expect(dayStatus()).toHaveTextContent(/kept voluntarily, not an obligation/);
+    expect(screen.getByText("Tone of the week")).toBeInTheDocument();
+    expect(dayStatus()).toHaveTextContent(/Tone of the week: 2\. Resurrection Gospel at Matins: 5/);
+    // The Church's calendar is named once, as the frame's source.
+    expect(screen.getAllByRole("link", { name: /Metropolitan Cantor Institute/ })).toHaveLength(1);
   });
 
   it("keeps old camelCase choices and writes the Church to the address", () => {
@@ -627,6 +709,26 @@ describe("LiturgicalCalendarBrowser — the country", () => {
       />,
     );
   const country = () => screen.getByLabelText(/^country$/i);
+
+  it("takes the region from the device's time zone when none is chosen", () => {
+    // A zone that names no country (CI's UTC): the General Roman Calendar, said so.
+    device.timeZone = "UTC";
+    show({});
+    pick("2026-01-04");
+    expect(screen.getByRole("heading", { level: 2 })).not.toHaveTextContent(/Epiphany/);
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /This is the General Roman Calendar/,
+    );
+    cleanup();
+    // A zone in the United States: its calendar, with the Epiphany on that Sunday.
+    device.timeZone = "America/Chicago";
+    show({});
+    pick("2026-01-04");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Epiphany/);
+    expect(document.querySelector(".vf-calendar-result")).not.toHaveTextContent(
+      /General Roman Calendar/,
+    );
+  });
 
   it("shows the General Roman Calendar, said so, outside the United States", () => {
     show({ initialCountry: "NG" });

@@ -569,10 +569,56 @@ describe("today and readings", () => {
     const ua = await (
       await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA"))
     ).json();
-    expect(ua.calendar).toMatchObject({ available: false, levels: ["paschal"], reason: "not-yet" });
+    expect(ua.calendar).toMatchObject({
+      available: false,
+      levels: ["frame", "paschal"],
+      reason: "not-yet",
+    });
+    // The calendar's message stays honest for clients that do not show frames; the frame
+    // says what it shows.
+    expect(ua.calendar.message).toMatch(/not yet available/);
+    expect(ua.frame.message).toMatch(/saints of each day and the readings are not yet/);
     expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
     expect(ua.pascha.source.url).toContain("ugcc.ua");
     expect(ua.day).toBeNull();
+    // The Byzantine frame of 28 November 2026 in Ukraine: the Nativity Fast, nothing more.
+    expect(ua.frame).toMatchObject({
+      date: "2026-11-28",
+      pascha: "2026-04-12",
+      season: "after-pentecost",
+      fast: { key: "nativity-fast" },
+      saintsIncluded: false,
+      readingsIncluded: false,
+      lang: "en",
+    });
+    expect(ua.frame.source.url).toContain("ugcc.ua");
+    expect(ua.frame.labels).toMatchObject({ season: "After Pentecost", fast: "The Nativity Fast" });
+    const es = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA&lang=es"))
+    ).json();
+    expect(es.frame.labels).toMatchObject({
+      season: "Después de Pentecostés",
+      fast: "El Ayuno de la Natividad",
+    });
+    expect(es.frame.labelsLang).toBe("es");
+    // A year the frame does not cover, and /readings: the not-yet message, no frame.
+    const later = await (
+      await todayGet(req("/api/v1/today?date=2031-01-01&church=ukrainian&country=UA"))
+    ).json();
+    expect(later.frame).toBeNull();
+    expect(later.calendar.message).toMatch(/not yet available/);
+    const readings = await (
+      await readingsGet(req("/api/v1/readings?date=2026-11-28&church=ukrainian&country=UA"))
+    ).json();
+    expect(readings.calendar.message).toMatch(/not yet available/);
+    const pascha = await (
+      await todayGet(req("/api/v1/today?date=2026-04-12&church=ukrainian&country=UA"))
+    ).json();
+    expect(pascha.frame.commemorations[0]).toMatchObject({ key: "pascha", rank: "pascha" });
+    const elsewhere = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=melkite&country=US"))
+    ).json();
+    expect(elsewhere.frame).toBeNull();
     const byz = await (
       await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))
     ).json();
@@ -584,6 +630,12 @@ describe("today and readings", () => {
     expect(ruth.calendar.officialCalendar.url).toBe(
       "https://mci.archpitt.org/LiturgicalCalendar.html",
     );
+    // Sunday 29 November 2026: the 27th after Pentecost, Tone 2, Gospel 5 (MCI 2026).
+    const sunday = await (
+      await todayGet(req("/api/v1/today?date=2026-11-29&church=ruthenian&country=US"))
+    ).json();
+    expect(sunday.frame).toMatchObject({ tone: 2, matinsGospel: 5 });
+    expect(sunday.frame.commemorations[0].key).toBe("after-pentecost-27");
   });
 
   it("takes the country from the phone's time zone when none is named", async () => {
@@ -714,6 +766,23 @@ describe("today and readings", () => {
     expect(roman.calendarNote).toMatch(/Australia Day/);
   });
 
+  it("answers New Zealand with its own calendar, from the country or the time zone", async () => {
+    const nz = await (
+      await todayGet(req("/api/v1/today?date=2026-08-16&tz=Pacific/Auckland"))
+    ).json();
+    expect(nz.calendar).toMatchObject({
+      id: "roman-nz",
+      country: "NZ",
+      name: "Roman Calendar for New Zealand",
+      note: "Some proper celebrations of New Zealand are not yet included.",
+    });
+    expect(nz.calendar.officialCalendar.url).toContain("catholic.org.nz");
+    expect(nz.day.celebration).toMatch(/Assumption/);
+    expect(nz.day.holyDayOfObligation).toBe(false); // a Sunday
+    const xmas = await (await todayGet(req("/api/v1/today?date=2026-12-25&country=NZ"))).json();
+    expect(xmas.day.holyDayOfObligation).toBe(true);
+  });
+
   it("lists every Church with what is verified for the region", async () => {
     const res = await calendarsGet(req("/api/v1/calendars?country=UA&lang=es"));
     expect(res.status).toBe(200);
@@ -721,7 +790,7 @@ describe("today and readings", () => {
     const all = body.traditions.flatMap((g: { churches: { church: string }[] }) => g.churches);
     expect(all).toHaveLength(25);
     const ugcc = all.find((c: { church: string }) => c.church === "ukrainian");
-    expect(ugcc).toMatchObject({ levels: ["paschal"], reason: "not-yet" });
+    expect(ugcc).toMatchObject({ levels: ["frame", "paschal"], reason: "not-yet" });
     const byz = all.find((c: { church: string }) => c.church === "byzantine");
     expect(byz.chooseFrom[0]).toBe("ukrainian");
     expect(body.traditions[0]).toMatchObject({ tradition: "latin", name: "Iglesia latina" });

@@ -74,7 +74,9 @@ describe("runMonthlyReportJobIfDue", () => {
   it("runs on the last day of a normal month (Jan 31) and records the durable month marker", async () => {
     vi.mocked(sendAdminWorkerMonthlyReport).mockClear();
     const { prisma, created } = makePrisma();
-    const out = await runMonthlyReportJobIfDue(prisma, { now: new Date(2025, 0, 31) });
+    const out = await runMonthlyReportJobIfDue(prisma, {
+      now: new Date(Date.UTC(2025, 0, 31, 12)),
+    });
     expect(out.ran).toBe(true);
     expect(out.delivery).toBe("sent");
     expect(sendAdminWorkerMonthlyReport).toHaveBeenCalledTimes(1);
@@ -87,7 +89,7 @@ describe("runMonthlyReportJobIfDue", () => {
   it("runs on Feb 28 of a non-leap year", async () => {
     vi.mocked(sendAdminWorkerMonthlyReport).mockClear();
     const out = await runMonthlyReportJobIfDue(makePrisma().prisma, {
-      now: new Date(2023, 1, 28),
+      now: new Date(Date.UTC(2023, 1, 28, 12)),
     });
     expect(out.ran).toBe(true);
     expect(sendAdminWorkerMonthlyReport).toHaveBeenCalledTimes(1);
@@ -96,7 +98,7 @@ describe("runMonthlyReportJobIfDue", () => {
   it("runs on Feb 29 of a leap year", async () => {
     vi.mocked(sendAdminWorkerMonthlyReport).mockClear();
     const out = await runMonthlyReportJobIfDue(makePrisma().prisma, {
-      now: new Date(2024, 1, 29),
+      now: new Date(Date.UTC(2024, 1, 29, 12)),
     });
     expect(out.ran).toBe(true);
     expect(sendAdminWorkerMonthlyReport).toHaveBeenCalledTimes(1);
@@ -105,9 +107,13 @@ describe("runMonthlyReportJobIfDue", () => {
   it("is IDEMPOTENT: a second pass on the same month-end never double-sends", async () => {
     vi.mocked(sendAdminWorkerMonthlyReport).mockClear();
     const { prisma } = makePrisma({
-      markers: [{ tag: "MONTH:2025-01", status: "GENERATED", generatedAt: new Date(2025, 0, 31) }],
+      markers: [
+        { tag: "MONTH:2025-01", status: "GENERATED", generatedAt: new Date(Date.UTC(2025, 0, 31)) },
+      ],
     });
-    const out = await runMonthlyReportJobIfDue(prisma, { now: new Date(2025, 0, 31) });
+    const out = await runMonthlyReportJobIfDue(prisma, {
+      now: new Date(Date.UTC(2025, 0, 31, 12)),
+    });
     expect(out.ran).toBe(false);
     expect(sendAdminWorkerMonthlyReport).not.toHaveBeenCalled();
   });
@@ -160,6 +166,31 @@ describe("runMonthlyReportJobIfDue", () => {
     const after = await runMonthlyReportJobIfDue(cooled, { now: new Date(nowMs) });
     expect(after.ran).toBe(true);
     expect(sendAdminWorkerMonthlyReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the month's last day in UTC, as its months are UTC months, in any host zone", async () => {
+    // 01:00 UTC on February 1 is still January 31 in New York: never February's report.
+    vi.mocked(sendAdminWorkerMonthlyReport).mockClear();
+    const { prisma, created } = makePrisma({
+      markers: [
+        { tag: "MONTH:2025-01", status: "GENERATED", generatedAt: new Date(Date.UTC(2025, 0, 31)) },
+      ],
+      prevMonthPasses: 100,
+    });
+    const early = await runMonthlyReportJobIfDue(prisma, {
+      now: new Date(Date.UTC(2025, 1, 1, 1, 0)),
+    });
+    expect(early.ran).toBe(false);
+    expect(sendAdminWorkerMonthlyReport).not.toHaveBeenCalled();
+    expect(created).toEqual([]);
+
+    // 23:30 UTC on January 31 is already February 1 in Auckland: January's report all the same.
+    const { prisma: late, created: lateCreated } = makePrisma();
+    const out = await runMonthlyReportJobIfDue(late, {
+      now: new Date(Date.UTC(2025, 0, 31, 23, 30)),
+    });
+    expect(out.ran).toBe(true);
+    expect(lateCreated[0]).toMatchObject({ includedSections: ["MONTH:2025-01"] });
   });
 
   it("force=true bypasses the gates entirely", async () => {

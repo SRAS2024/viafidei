@@ -1,3 +1,4 @@
+import { FRAME_FAST_KEYS, FRAME_SEASON_KEYS } from "@/lib/content-shared/calendar/frame";
 import { CALENDAR_NAME_KEYS } from "@/lib/content-shared/calendar/names";
 import { PageHero } from "@/components/ui";
 import {
@@ -65,6 +66,23 @@ export default async function LiturgicalCalendarPage({
           pascha: t("calendar.pascha"),
           paschaSource: t("calendar.paschaSource"),
           officialCalendar: t("calendar.officialCalendar"),
+          frame: {
+            only: t("api.calendar.frameOnly"),
+            season: t("calendar.frame.season"),
+            fast: t("calendar.frame.fast"),
+            tone: t("calendar.frame.tone"),
+            matinsGospel: t("calendar.frame.matinsGospel"),
+            greatFeast: t("calendar.frame.greatFeast"),
+            checked: t("calendar.frame.checked"),
+            seasons: Object.fromEntries(
+              FRAME_SEASON_KEYS.map((k) => [k, t(`calendar.frame.season.${k}`)]),
+            ),
+            fasts: Object.fromEntries(
+              FRAME_FAST_KEYS.map((k) => [k, t(`calendar.frame.fast.${k}`)]),
+            ),
+            voluntary: t("calendar.frame.voluntary"),
+            obligation: t("calendar.frame.obligation"),
+          },
           calendarNames: Object.fromEntries(
             Object.entries(CALENDAR_NAME_KEYS).map(([id, key]) => [id, t(key)]),
           ),
@@ -72,6 +90,7 @@ export default async function LiturgicalCalendarPage({
             "api.calendar.phPropersNote": t("api.calendar.phPropersNote"),
             "api.calendar.gbNationNote": t("api.calendar.gbNationNote"),
             "api.calendar.auPropersNote": t("api.calendar.auPropersNote"),
+            "api.calendar.nzPropersNote": t("api.calendar.nzPropersNote"),
           },
           nations: {
             "GB-ENG": t("calendar.region.gbEng"),

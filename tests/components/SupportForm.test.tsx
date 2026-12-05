@@ -190,6 +190,20 @@ describe("Footer", () => {
     await act(async () => {});
   });
 
+  it("loads the Give page afresh: its own security policy lets Stripe.js in", async () => {
+    // A move inside the site (Next's <Link>) keeps the policy of the page the browser
+    // loaded, which refuses Stripe.js: the Give page then said "Something went wrong"
+    // (2026-12-05). Only Give is a plain link; the others stay moves inside the site.
+    requestHeaders.delete("x-vf-app");
+    document.body.innerHTML = renderToStaticMarkup(await Footer());
+    const nav = screen.getByRole("navigation", { name: "Site information" });
+    const fullLoads = Array.from(nav.querySelectorAll("a[data-full-load]")).map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(fullLoads).toEqual(["/give"]);
+    await act(async () => {});
+  });
+
   it("leaves out Give on a page the apps opened", async () => {
     requestHeaders.set("x-vf-app", "1");
     const html = renderToStaticMarkup(await Footer());

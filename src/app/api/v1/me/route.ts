@@ -3,6 +3,7 @@ import { agreementForMe, requireAgreedAuth } from "@/lib/api-v1/agreement";
 import { CURRENT_PASSWORD_BODY, ME_PATCH } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, requireAuth, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
+import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { deleteAccount } from "@/lib/auth/account";
 import { isPlaceholderName } from "@/lib/auth/schemas";
 import { prisma } from "@/lib/db";
@@ -15,7 +16,11 @@ export const runtime = "nodejs";
 /** The signed-in member's account (docs/api-v1.md §7). */
 export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
   const { user, session } = requireAuth(ctx);
-  return ok({ user: presentUser(user), agreement: await agreementForMe(user, session) });
+  const [photoUrl, agreement] = await Promise.all([
+    photoUrlFor(user.id, photoOrigin(ctx.req)),
+    agreementForMe(user, session),
+  ]);
+  return ok({ user: presentUser(user, photoUrl), agreement });
 });
 
 /** Change the name or the interface language. */
@@ -39,7 +44,12 @@ export const PATCH = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) =
     },
   });
   if (body.language) await updateProfile(user.id, { languageOverride: body.language });
-  return ok({ user: presentUser({ ...updated, language: body.language ?? updated.language }) });
+  return ok({
+    user: presentUser(
+      { ...updated, language: body.language ?? updated.language },
+      await photoUrlFor(user.id, photoOrigin(ctx.req)),
+    ),
+  });
 });
 
 /**

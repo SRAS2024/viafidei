@@ -61,6 +61,8 @@ export const KEY_PURPOSE_LABELS = {
   "legal-email": "viafidei/v1/legal-opt-out-email",
   /** HMAC over the six-digit code sent with an email-verification link (auth/email-code). */
   "email-code": "viafidei/v1/email-verification-code",
+  /** Signature in the address of a member's profile photo for the apps (api-v1/photo). */
+  "profile-photo-url": "viafidei/v1/profile-photo-url",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

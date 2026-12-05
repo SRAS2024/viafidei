@@ -25,6 +25,9 @@ const STRIPE_STUB = `
           update(next) { window.__stripe.updates.push(next.amount); window.__stripe.amount = next.amount; },
           async submit() { return {}; },
           create(type, createOptions) {
+            if (type === "expressCheckout" && window.__expressCheckoutThrows) {
+              throw new Error("IntegrationError: the wallet buttons cannot be drawn here");
+            }
             window.__stripe.created.push({ type, options: createOptions });
             const handlers = {};
             return {
@@ -53,13 +56,31 @@ const STRIPE_STUB = `
 })();
 `;
 
+async function stubStripe(page: Page, options: { delayMs?: number } = {}) {
+  await page.route("https://js.stripe.com/**", async (route) => {
+    if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+    await route.fulfill({ status: 200, contentType: "application/javascript", body: STRIPE_STUB });
+  });
+}
+
 async function openGive(page: Page, path = "/give") {
-  await page.route("https://js.stripe.com/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/javascript", body: STRIPE_STUB }),
-  );
+  await stubStripe(page);
   await page.goto(path);
   await expect(page.getByLabel("Card number")).toBeVisible({ timeout: 15_000 });
 }
+
+/** Console lines saying the page's security policy refused something. */
+function watchPolicyRefusals(page: Page): string[] {
+  const refusals: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy|Refused to load/i.test(message.text())) {
+      refusals.push(message.text());
+    }
+  });
+  return refusals;
+}
+
+const SOMETHING_WENT_WRONG = "Something went wrong. Please reload the page and try again.";
 
 test.describe("Give", () => {
   test("names every control, and the fee line starts on", async ({ page }) => {
@@ -327,6 +348,98 @@ test.describe("Give", () => {
     expect(home.headers()["permissions-policy"]).toContain("payment=()");
   });
 });
+
+// The owner, 2026-12-05: "Something went wrong. Please reload the page and try again." on
+// /give with nothing wrong. Reached from another page by the footer's Give link (a Next.js
+// <Link>), the page kept that page's security policy, which refuses Stripe.js. The page
+// says that sentence only when no gift can be made.
+test.describe("Give: no false alarm", () => {
+  test("reached from another page by the footer's Give link, the form loads and nothing is refused", async ({
+    page,
+  }) => {
+    const refusals = watchPolicyRefusals(page);
+    await stubStripe(page);
+    await page.goto("/support");
+    const footer = page.getByRole("navigation", { name: "Site information" });
+    await footer.getByRole("link", { name: "Give" }).click();
+    await page.waitForURL(/\/give$/);
+    await expect(page.getByLabel("Card number")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Give $26.13" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(refusals).toEqual([]);
+  });
+
+  test("reached by a move inside the site all the same, the page loads itself afresh", async ({
+    page,
+  }) => {
+    const refusals = watchPolicyRefusals(page);
+    await stubStripe(page);
+    await page.goto("/support");
+    await page.waitForFunction(() => Boolean((window as unknown as WithRouter).next?.router));
+    // What any <Link href="/give"> or router.push would do: a move that keeps the document.
+    await page.evaluate(() => (window as unknown as WithRouter).next!.router!.push("/give"));
+    await page.waitForURL(/\/give$/);
+    await expect(page.getByLabel("Card number")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    // The document is now /give's own, with the policy that lets Stripe.js in.
+    const loadedAt = await page.evaluate(
+      () => (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).name,
+    );
+    expect(new URL(loadedAt).pathname).toBe("/give");
+    expect(refusals).toEqual([]);
+  });
+
+  test("a slow Stripe.js: the page waits, saying nothing but that the form is loading", async ({
+    page,
+  }) => {
+    await stubStripe(page, { delayMs: 4_000 });
+    await page.goto("/give");
+    await expect(page.getByText("Loading the secure payment form…")).toBeVisible();
+    await page.waitForTimeout(2_000);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await expect(page.getByLabel("Card number")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  });
+
+  test("the wallet buttons cannot be drawn: their group stays hidden, the card form takes the gift", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __expressCheckoutThrows: boolean }).__expressCheckoutThrows = true;
+    });
+    let sent = false;
+    await page.route("**/api/give/intent", async (route) => {
+      sent = true;
+      await route.fulfill({
+        status: 402,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, outcome: "declined", formToken: "v1.x" }),
+      });
+    });
+    await openGive(page);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Apple Pay or Google Pay" })).toBeHidden();
+    await page.getByRole("button", { name: "Give $26.13" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText(
+      "Your payment did not go through. Please check your details or use another card.",
+      { timeout: 15_000 },
+    );
+    expect(sent).toBe(true);
+  });
+
+  test("Stripe.js cannot be reached: then, and only then, the page says so", async ({ page }) => {
+    await page.route("https://js.stripe.com/**", (route) => route.abort());
+    await page.goto("/give");
+    await expect(page.locator("main").getByRole("alert")).toHaveText(SOMETHING_WENT_WRONG, {
+      timeout: 15_000,
+    });
+    await expect(page.getByText("Loading the secure payment form…")).toHaveCount(0);
+  });
+});
+
+type WithRouter = { next?: { router?: { push: (href: string) => void } } };
 
 test.describe("the Give link", () => {
   test("is in the footer, and left out on a page the apps open", async ({ page, browserName }) => {

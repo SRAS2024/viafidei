@@ -1055,3 +1055,14 @@ export function isLastDayOfMonth(d: Date): boolean {
   tomorrow.setDate(d.getDate() + 1);
   return tomorrow.getMonth() !== d.getMonth();
 }
+
+/**
+ * True when `d` falls on the last day of its month in UTC, whatever the host's time zone.
+ * The monthly report's months are UTC months (monthly-report-job.ts); asked in the host's
+ * own zone instead, a worker in New York took the evening of January 31 (already February
+ * 1 in UTC) for February's last day and sent February's report a month early.
+ */
+export function isLastDayOfMonthUtc(d: Date): boolean {
+  const tomorrow = new Date(d.getTime() + 24 * 60 * 60 * 1000);
+  return tomorrow.getUTCMonth() !== d.getUTCMonth();
+}

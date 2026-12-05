@@ -7,9 +7,9 @@
  *
  * Today it shows what the website's parish page shows: the name (transliterated
  * with the original beside it where the script is not the reader's), the
- * designation, the postal address and the coordinates for directions. Phone,
- * website, diocese and Mass / confession times are not shown on the website and
- * are withheld here until each is confirmed.
+ * designation, the postal address and the coordinates for directions, and, for the
+ * apps' Parish tab, the parish's own website once that address is confirmed. Phone,
+ * diocese and Mass / confession times are withheld until each is confirmed.
  */
 import {
   parishAddressLines,
@@ -81,6 +81,39 @@ export interface ApiParishBody {
   /** An unconfirmed listing's "Look it up in Maps": a search for "<name>, <town>". */
   mapsSearch: { query: string; appleMapsUrl: string; googleMapsUrl: string } | null;
   attribution: { text: string; url: string } | null;
+  /**
+   * The parish's own website, only when its address is confirmed (`website` in
+   * verifiedFields, parish-confirmed.ts): what the apps' Parish tab shows. `secure`
+   * is false for a site without https (the apps then open it in the browser).
+   */
+  website: ApiParishWebsite | null;
+}
+
+export interface ApiParishWebsite {
+  /** An absolute http(s) address. */
+  url: string;
+  /** Its host, lowercase (punycode for a name in another script). */
+  host: string;
+  secure: boolean;
+}
+
+/**
+ * A confirmed website as the apps receive it: an absolute http(s) address (a bare
+ * "www.parish.org" is read as https), or null when the stored value is not one.
+ */
+export function presentParishWebsite(value: string | null): ApiParishWebsite | null {
+  const raw = value?.trim();
+  if (!raw || raw.length > 2048 || /\s/.test(raw)) return null;
+  const absolute = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw.replace(/^\/+/, "")}`;
+  let u: URL;
+  try {
+    u = new URL(absolute);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (!u.hostname.includes(".") || u.username || u.password) return null;
+  return { url: u.href, host: u.hostname.toLowerCase(), secure: u.protocol === "https:" };
 }
 
 function text(value: unknown): string | null {
@@ -250,6 +283,7 @@ export async function presentParish(source: ParishSource, locale: Locale): Promi
       : null,
     mapsSearch: searchQuery ? { query: searchQuery, ...mapsSearchUrls(searchQuery) } : null,
     attribution: fromOpenStreetMap(source) ? { ...OSM_ATTRIBUTION } : null,
+    website: presentParishWebsite(shown.website),
   };
 }
 

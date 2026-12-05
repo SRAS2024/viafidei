@@ -27,7 +27,7 @@ test("Back keeps the chosen country and Church", async ({ page }) => {
   await expect(page).toHaveURL(/country=PH/);
   await expect(country).toHaveValue("PH");
   await expect(church).toHaveValue("roman");
-  await expect(page.locator(".vf-calendar-result")).toContainText(
-    "This is the General Roman Calendar",
-  );
+  // The Philippines' own calendar (since 2026-12-05; before, the General Roman Calendar),
+  // not the United States' of the page's first render.
+  await expect(page.locator(".vf-calendar-result")).toContainText("the Philippines");
 });

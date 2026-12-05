@@ -21,7 +21,11 @@ vi.mock("@/lib/data/published", async (importOriginal) => {
 });
 
 import { presentItem } from "@/lib/api-v1/present/item";
-import { presentParish, presentParishSummaries } from "@/lib/api-v1/present/parish";
+import {
+  presentParish,
+  presentParishSummaries,
+  presentParishWebsite,
+} from "@/lib/api-v1/present/parish";
 import { presentBlocks, presentVariant } from "@/lib/api-v1/present/prayer-text";
 
 const en = { locale: "en" as const, weekday: 0 };
@@ -376,5 +380,70 @@ describe("presentParish is the one parish presenter", () => {
     const body = await presentParish(F.PARISH, "en");
     expect(body.directions?.query).toBe("30.2869,-81.5389");
     expect(body.mapsSearch).toBeNull();
+  });
+});
+
+describe("a parish's website (the apps' Parish tab)", () => {
+  const withWebsite = (website: unknown, verified: string[]) => ({
+    ...F.PARISH,
+    payload: { ...F.PARISH.payload, website, verifiedFields: verified },
+  });
+
+  it("an unconfirmed website never appears, in the body or anywhere in the answer", async () => {
+    const body = await presentParish(F.PARISH, "en");
+    expect(body.website).toBeNull();
+    const d = await presentItem(F.PARISH, en);
+    expect((d.body as Record<string, unknown>).website).toBeNull();
+    expect(JSON.stringify(d)).not.toContain("example.org");
+  });
+
+  it("a confirmed one is sent with its host and whether it is https", async () => {
+    const body = await presentParish(
+      withWebsite("https://www.BlessedTrinity.org/welcome", ["address", "location", "website"]),
+      "en",
+    );
+    expect(body.website).toEqual({
+      url: "https://www.blessedtrinity.org/welcome",
+      host: "www.blessedtrinity.org",
+      secure: true,
+    });
+    const d = await presentItem(
+      withWebsite("http://blessedtrinity.org", ["website"]) as typeof F.PARISH,
+      en,
+    );
+    expect((d.body as Record<string, unknown>).website).toEqual({
+      url: "http://blessedtrinity.org/",
+      host: "blessedtrinity.org",
+      secure: false,
+    });
+  });
+
+  it("the summary rows never carry it", async () => {
+    const [summary] = await presentParishSummaries(
+      [withWebsite("https://blessedtrinity.org", ["website"])],
+      "en",
+    );
+    expect(JSON.stringify(summary)).not.toContain("blessedtrinity");
+  });
+
+  it.each([
+    ["www.blessedtrinity.org", "https://www.blessedtrinity.org/", true],
+    ["  https://blessedtrinity.org/mass  ", "https://blessedtrinity.org/mass", true],
+    ["https://münchen.de/pfarrei", "https://xn--mnchen-3ya.de/pfarrei", true],
+  ])("%s reads as %s", (stored, url, secure) => {
+    expect(presentParishWebsite(stored)).toMatchObject({ url, secure });
+  });
+
+  it.each([
+    [null],
+    [""],
+    ["mailto:office@blessedtrinity.org"],
+    ["javascript:alert(1)"],
+    ["ftp://blessedtrinity.org/"],
+    ["https://user:pass@blessedtrinity.org/"],
+    ["https://localhost/"],
+    ["blessed trinity parish"],
+  ])("%s is not a website", (stored) => {
+    expect(presentParishWebsite(stored)).toBeNull();
   });
 });

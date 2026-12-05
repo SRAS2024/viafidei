@@ -195,9 +195,13 @@ test.describe("with JavaScript", () => {
       await summary.evaluate((node) => {
         const names: string[] = [];
         (window as unknown as { __named: string[] }).__named = names;
-        node.addEventListener("focus", () =>
-          names.push((node.textContent ?? "").replace(/\s+/g, " ").trim()),
-        );
+        // What a screen reader says: the words, without those hidden from it (a count is
+        // shown as "69" for the eye and spoken as "69 events" in the reader's language).
+        node.addEventListener("focus", () => {
+          const heard = node.cloneNode(true) as HTMLElement;
+          for (const hidden of heard.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+          names.push((heard.textContent ?? "").replace(/\s+/g, " ").trim());
+        });
       });
       // Holds the new view back, as a slow connection would.
       await page.route(/_rsc=/, async (route) => {

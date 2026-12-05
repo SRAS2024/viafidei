@@ -4,6 +4,10 @@
 // needed.
 
 process.env.NODE_ENV = process.env.NODE_ENV || "test";
+
+// The suite's one time zone (vitest.config.ts), set again inside this worker: Node applies
+// a new TZ at once, so dates and Intl read it whatever the machine's zone is.
+process.env.TZ = process.env.VITEST_TZ || "UTC";
 process.env.SESSION_SECRET =
   process.env.SESSION_SECRET || "test-session-secret-must-be-at-least-32-characters-long";
 process.env.ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";

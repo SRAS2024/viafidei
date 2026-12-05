@@ -63,6 +63,24 @@ npm run verify            # typecheck + lint + format:check + test
 npm run verify:full       # verify + integration + e2e + production build
 ```
 
+## Time zone
+
+Every unit and component test runs in one time zone, whatever the machine's: UTC, as CI and
+the servers (`vitest.config.ts` sets `TZ` before the workers start; `tests/setup.ts` sets it
+again in each worker; `tests/time-zone.test.ts` fails if it is not in force). Until
+2026-12-05 the suite ran in the machine's zone, and tests that read it passed on the Mac
+(America/New_York) and failed in CI (UTC).
+
+A test that needs a visitor's zone says so itself: `tests/components/LiturgicalCalendarBrowser.test.tsx`
+is a visitor in New York (its `device.timeZone`), since the calendar takes the region from
+the device's zone. To check that no test still leans on the machine's zone, run the whole
+suite in another zone on purpose (plain `TZ=` is overridden by the pin):
+
+```
+VITEST_TZ=America/New_York npm test
+VITEST_TZ=Pacific/Auckland npm test
+```
+
 ## Worker tests
 
 The `tests/worker/` directory covers every guarantee the checklist-first

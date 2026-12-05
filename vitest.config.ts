@@ -13,6 +13,17 @@ import path from "node:path";
 
 const runIntegration = process.env.VITEST_INTEGRATION === "1";
 
+// One time zone for every test, whatever the machine's. CI runs in UTC and the Mac in
+// America/New_York, and tests that read the machine's zone (the calendar takes the
+// visitor's region from it) passed on the Mac and failed on CI, or the other way round.
+// UTC by default, as CI and the servers; VITEST_TZ=<IANA zone> runs the suite in another
+// zone on purpose, to find a test that still leans on the machine's (TESTING.md). A test
+// that needs a visitor's zone says so itself. Set here, before the workers start, so
+// every worker inherits it; tests/setup.ts sets it again inside each worker, and
+// tests/time-zone.test.ts fails if it is not in force.
+const TEST_TIME_ZONE = process.env.VITEST_TZ || "UTC";
+process.env.TZ = TEST_TIME_ZONE;
+
 export default defineConfig({
   // Vitest 4 transforms via Vite 8 (rolldown/oxc). The React plugin
   // transpiles `.tsx`/`.jsx` (automatic runtime, `react` import source) in
@@ -28,6 +39,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    env: { TZ: TEST_TIME_ZONE, VITEST_TZ: TEST_TIME_ZONE },
     // Integration tests all share ONE Postgres, and several mutate shared rows
     // (content goals, published content). Run their files SEQUENTIALLY so they
     // can't race each other — e.g. one test seeding all content goals while

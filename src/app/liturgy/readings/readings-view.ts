@@ -138,7 +138,7 @@ export function parseDateParam(raw: string | undefined): Date {
 /**
  * The calendar a page asks for: ?calendar=general is the General Roman Calendar (the
  * Latin Church where Via Fidei has no national calendar, said so on the page),
- * ?calendar=ca, gb-eng, gb-wls, ie, au or ph a national one (CALENDAR_PARAMS), and
+ * ?calendar=ca, gb-eng, gb-wls, ie, au, nz or ph a national one (CALENDAR_PARAMS), and
  * ?ascension=thursday the United States provinces that keep the Ascension on Thursday.
  * Nothing else (no cookie) changes the calendar, so a cached answer is always the
  * address's.

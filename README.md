@@ -6541,7 +6541,14 @@ npm audit --omit=dev         # what actually ships               → found 0 vul
 npm audit                    # including devDependencies         → found 0 vulnerabilities
 ```
 
-Both audit lines are clean. On 2026-10-23 they briefly were not: npm audit
+Both audit lines are clean. On 2026-12-05 CI's audit jobs were red on dev-only
+packages (critical `cross-spawn`, high `minimatch` and `ws`, moderate `glob`) and on
+`next` <=15.5.28 (moderate: GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2,
+GHSA-pc58-hwjq-p385). They were cleared without any major upgrade: `next` and
+`eslint-config-next` 15.5.29, and `npm audit fix` (no `--force`) for in-range bumps
+(cross-spawn 7.1.2, minimatch 11.0.10, ws 8.23.1, glob 14.0.7); npm 10.9.9 did both.
+
+On 2026-10-23 they briefly were not clean either: npm audit
 reported 12 findings (critical `next` image-optimizer RCE, `sharp`/librsvg,
 `zod`, `vite`, `brace-expansion`, `source-map-js`, `vitest`,
 `postcss-selector-parser`). They were cleared by `next` 15.5.28, in-range
