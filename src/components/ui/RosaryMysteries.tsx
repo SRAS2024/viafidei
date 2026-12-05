@@ -85,9 +85,11 @@ export function RosaryMysteries({
           {mysterySet(todaySet).label} are prayed.
         </p>
       ) : (
-        // The longest such line holds its room, unseen, until the day is known.
+        // The longest such line holds its room until the day is known.
         <p className="vf-detail-note" aria-hidden="true">
-          <span className="invisible">Today (Wednesday) the Sorrowful Mysteries are prayed.</span>
+          <span className="vf-skeleton-text">
+            Today (Wednesday) the Sorrowful Mysteries are prayed.
+          </span>
         </p>
       )}
 
@@ -157,8 +159,8 @@ export function RosaryMysteries({
 
 /**
  * The room a set's five mysteries take, held while the visitor's day is unknown (the
- * server's render and the first one in the browser): one set's own words, unseen, in
- * the finished block's classes. Without it the five appeared only once the page had
+ * server's render and the first one in the browser): one set's own words, drawn as
+ * placeholder bars, in the finished block's classes. Without it the five appeared only once the page had
  * woken, and everything under them (the prayers, the footer) dropped by some 700px,
  * which a reader sent straight to "Prayer texts" saw as the page running away.
  */
@@ -168,24 +170,28 @@ function MysteriesPlaceholder() {
     <div aria-hidden="true" data-testid="mysteries-placeholder">
       <div>
         <p className="vf-subhead-sm font-display font-medium tracking-[-0.005em] text-ink">
-          <span className="invisible">{set.label}</span>
+          <span className="vf-skeleton-text">{set.label}</span>
         </p>
         <p className="vf-detail-meta">
-          <span className="invisible">Prayed on {daysForMysterySet(set.key)}</span>
+          <span className="vf-skeleton-text">Prayed on {daysForMysterySet(set.key)}</span>
         </p>
       </div>
       <div className="vf-steps">
         {set.mysteries.map((m, i) => (
           <div key={m.name} className="vf-step">
             <span className="vf-step-number">
-              <span className="invisible">{i + 1}</span>
+              <span className="vf-skeleton-text">{i + 1}</span>
             </span>
             <p className="vf-step-title font-display font-medium tracking-[-0.005em] text-ink">
-              <span className="invisible">{m.name}</span>
+              <span className="vf-skeleton-text">{m.name}</span>
             </p>
             <div className="vf-step-body vf-mystery-facts">
-              <p className="invisible">Fruit: {m.fruit}</p>
-              <p className="invisible">Meditation reading: {m.scripture}</p>
+              <p>
+                <span className="vf-skeleton-text">Fruit: {m.fruit}</span>
+              </p>
+              <p>
+                <span className="vf-skeleton-text">Meditation reading: {m.scripture}</span>
+              </p>
             </div>
           </div>
         ))}

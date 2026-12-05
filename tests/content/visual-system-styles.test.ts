@@ -267,3 +267,16 @@ describe("nothing moving while a page loads", () => {
     expect(firstRule(".vf-share")).toMatch(/position: relative;/);
   });
 });
+
+describe("words not yet there", () => {
+  // The Rosary's mysteries hold their room with one set's words drawn as grey bars,
+  // a line at a time, so the block is the height its text will be and reads as loading.
+  it("are drawn as the placeholder's bars, one per line, never as readable text", () => {
+    const bars = firstRule(".vf-skeleton-text");
+    expect(bars).toMatch(/color: transparent;/);
+    expect(bars).toMatch(/box-decoration-break: clone;/);
+    expect(bars).toMatch(/0\.62em no-repeat/);
+    expect(bars).toMatch(/user-select: none;/);
+    expect(firstRule('html[data-theme="dark"] .vf-skeleton-text')).toMatch(/0\.09/);
+  });
+});

@@ -188,7 +188,9 @@ describe("RosaryMysteries before the visitor's day is known", () => {
     expect(placeholder!.querySelectorAll(".vf-mystery-facts p")).toHaveLength(10);
     const note = host.querySelector(".vf-detail-note");
     expect(note).toHaveAttribute("aria-hidden", "true");
-    expect(note!.querySelector(".invisible")).not.toBeNull();
+    // Drawn as placeholder bars in the shape of the line it holds room for.
+    expect(note!.querySelector(".vf-skeleton-text")).not.toBeNull();
+    expect(placeholder!.querySelectorAll(".vf-skeleton-text").length).toBeGreaterThanOrEqual(22);
     const button = host.querySelector(".vf-mysteries-head .vf-pray-along-button");
     expect(button).toHaveClass("vf-skeleton-control");
     expect(button!.closest('[aria-hidden="true"]')).not.toBeNull();

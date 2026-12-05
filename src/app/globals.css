@@ -4965,6 +4965,23 @@
     height: 14px;
   }
 
+  /* Words not yet there, drawn as the placeholder's grey bars in the shape of the
+     words that stand in for them: each line a bar as long as its words and 0.62em tall,
+     as the other placeholders' are, so a block holds exactly the room its text will. */
+  .vf-skeleton-text {
+    color: transparent;
+    background: linear-gradient(rgba(17, 17, 17, 0.075), rgba(17, 17, 17, 0.075)) center / 100%
+      0.62em no-repeat;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    user-select: none;
+  }
+
+  html[data-theme="dark"] .vf-skeleton-text {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09));
+  }
+
   /* A title not yet there, in the title's own type and line height. */
   .vf-skeleton-heading {
     font-family: var(--font-display);
