@@ -749,7 +749,10 @@ describe("one prayer at a time", () => {
     postMessage(data: unknown) {
       this.posted.push(data);
     }
-    close() {}
+    closed = false;
+    close() {
+      this.closed = true;
+    }
   }
 
   beforeEach(() => {
@@ -788,5 +791,19 @@ describe("one prayer at a time", () => {
     player.resumePrayAlong();
     expect(status()).toBe("playing");
     expect(channel.posted).toHaveLength(2);
+  });
+
+  // An open channel keeps Firefox (and older Chrome) from keeping the page for Back.
+  it("closes the channel as the page is left, and opens it again to pray", async () => {
+    items = [clip("/c/ave"), clip("/c/amen")];
+    await press();
+    const first = FakeChannel.all[0]!;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(first.closed).toBe(true);
+    player.stopPrayAlong();
+    await press();
+    expect(FakeChannel.all).toHaveLength(2);
+    expect(FakeChannel.all[1]!.closed).toBe(false);
+    expect(FakeChannel.all[1]!.posted).toEqual([{ type: "praying", tab: expect.any(String) }]);
   });
 });
