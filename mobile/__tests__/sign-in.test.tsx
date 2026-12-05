@@ -11,6 +11,7 @@ import { ApiError } from "@/api/errors";
 
 const mockSignIn = jest.fn(async (_email: string, _password: string) => ({ agreement: null }));
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
   useFocusEffect: () => undefined,
 }));

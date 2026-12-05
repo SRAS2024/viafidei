@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
@@ -7,6 +6,7 @@ import { useLocale, useT } from "@/i18n";
 import { downloadItem, removeDownload, useDownloads, type Download } from "@/offline/downloads";
 import { pathForItem } from "@/routes/links";
 import type { ItemType } from "@/api/types";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
@@ -28,7 +28,7 @@ export default function DownloadsScreen() {
   const t = useT();
   const { colors } = useTheme();
   const locale = useLocale();
-  const router = useRouter();
+  const router = useNav();
   const items = useDownloads((s) => s.items);
   const busy = useDownloads((s) => s.busy);
   const total = items.reduce((n, d) => n + d.bytes, 0);

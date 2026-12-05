@@ -27,6 +27,7 @@ import {
 const mockDelete = jest.fn(async (_password: string) => undefined);
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => mockRouter,
   useFocusEffect: () => undefined,
 }));

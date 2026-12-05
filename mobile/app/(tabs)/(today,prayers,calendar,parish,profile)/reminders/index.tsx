@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { AppState, Linking, View } from "react-native";
 
@@ -14,6 +13,7 @@ import {
   exactAlarmsAllowed,
   permissionGranted,
 } from "@/reminders/scheduler";
+import { useNav } from "@/routes/nav";
 import { useReminders } from "@/store/reminders";
 import { space } from "@/theme/tokens";
 
@@ -23,7 +23,7 @@ import { space } from "@/theme/tokens";
  */
 export default function RemindersScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const hoursServed = useHours((s) => s.available);
   const stored = useReminders((s) => s.items);
   const items = useMemo(() => remindersInUse(stored, hoursServed), [stored, hoursServed]);

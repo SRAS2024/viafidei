@@ -9,7 +9,10 @@ import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { setAccountApi, syncFavorites } from "@/sync/account";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  useSegments: () => [],
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
 
 const USER = { id: "u1", email: "emma@example.org", firstName: "Emma", lastName: "Dawson" };
 const HELD = new ApiError("forbidden", 403, { reason: "agreement_required" });

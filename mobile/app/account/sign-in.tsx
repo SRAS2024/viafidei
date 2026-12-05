@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { announce } from "@/a11y";
@@ -7,6 +6,7 @@ import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 
 /**
  * Sign in with email and password (docs/api-v1.md §7.2 POST /auth/login). Held sign-ins say
@@ -17,7 +17,7 @@ import { useT } from "@/i18n";
  */
 export default function SignInScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);

@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -7,6 +6,7 @@ import { deleteAccount } from "@/account";
 import { accountErrorText } from "@/account/messages";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
 /**
@@ -17,7 +17,7 @@ import { space } from "@/theme/tokens";
  */
 export default function DeleteAccountScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const [password, setPassword] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

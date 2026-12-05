@@ -1,5 +1,4 @@
 import Constants from "expo-constants";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Share, View } from "react-native";
 
@@ -15,6 +14,7 @@ import {
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
 import { remindersInUse, useHours } from "@/hours/availability";
 import { AGREEMENT_URL, openExternal } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -35,7 +35,7 @@ const DOWNLOAD_URL = "https://etviafidei.com/download";
 /** Profile: settings, favorites, what comes next, sharing the app, and Sources at the foot. */
 export default function ProfileScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const s = useSettings();
   const favorites = useFavorites((f) => f.items.length);
   const user = useAccount((a) => a.user);

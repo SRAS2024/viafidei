@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router";
 import { createContext, use, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import type { Block, Mention, PrayerText } from "@/api/types";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { PrayerView } from "./PrayerView";
@@ -24,7 +24,7 @@ export function MentionProvider({
   prayers: PrayerText[] | undefined;
   children: ReactNode;
 }) {
-  const router = useRouter();
+  const router = useNav();
   const [open, setOpen] = useState<PrayerText | null>(null);
   const value: Mentions = {
     open: (slug) => {

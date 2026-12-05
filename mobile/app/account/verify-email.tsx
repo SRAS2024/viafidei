@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, View } from "react-native";
 
@@ -12,6 +12,7 @@ import {
 } from "@/account/verify";
 import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
@@ -31,7 +32,7 @@ type Lead = "sent" | "notSent" | "expired";
  */
 export default function VerifyEmailScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const user = useAccount((s) => s.user);
   const { sent, created } = useLocalSearchParams<{ sent?: string; created?: string }>();
   const [lead, setLead] = useState<Lead>(sent === "0" ? "notSent" : "sent");

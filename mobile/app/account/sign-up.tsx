@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -20,6 +19,7 @@ import {
   TextField,
 } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
 
@@ -76,7 +76,7 @@ const NO_CHECKS: AgreementChecks = { agreement: false, faith: false, guardian: f
  */
 export default function SignUpScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const { doc, state: agreementState, reload } = useAgreementDoc();
   const [step, setStep] = useState<"details" | "agreement">("details");
   const [f, setF] = useState({ first: "", last: "", email: "", pw: "", pw2: "" });

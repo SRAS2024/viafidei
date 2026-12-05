@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 
@@ -14,6 +13,7 @@ import {
 } from "@/api/account";
 import { Button, Checkbox, FormPanel, Text } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
 export type AgreementChecks = { agreement: boolean; faith: boolean; guardian: boolean };
@@ -48,7 +48,7 @@ export function AgreementBlock({
   onSubmit: () => void;
 }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const w = doc.screen;
   const agreementRef = useRef<ComponentRef<typeof View>>(null);
   const faithRef = useRef<ComponentRef<typeof View>>(null);

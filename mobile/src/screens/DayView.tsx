@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 
@@ -19,6 +18,7 @@ import {
 } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { radius, space, type TypeRole } from "@/theme/tokens";
 
@@ -171,7 +171,7 @@ export function DayView({
   dateLabel?: string;
 }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const [mass, setMass] = useState<"vigil" | "day" | null>(null);
   const chosen = useApiResource<ReadingsResponse>(mass ? "/readings" : null, {
     query: { date: data.date, mass: mass ?? undefined, church },

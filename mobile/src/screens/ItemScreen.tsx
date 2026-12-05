@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 
@@ -37,6 +37,7 @@ import {
 } from "@/components";
 import { useT } from "@/i18n";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
@@ -289,7 +290,7 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
  */
 export function SourcesLink({ id, title }: { id: string; title: string }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const { colors } = useTheme();
   if (!/^[a-z0-9]{8,64}$/i.test(id)) return null;
   const name = title.trim().slice(0, TITLE_MAX);
@@ -324,7 +325,7 @@ const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
  */
 export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const { slug, title: passedTitle } = useLocalSearchParams<{ slug: string; title?: string }>();
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);

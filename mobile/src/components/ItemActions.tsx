@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { Share } from "react-native";
 
 import { announce } from "@/a11y";
@@ -6,6 +5,7 @@ import { promptAgreement } from "@/account/agreementPrompt";
 import type { ItemType } from "@/api/types";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
+import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useTheme } from "@/theme";
@@ -31,7 +31,7 @@ export function ItemActions({
   path: string;
 }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const key = `${item.type}:${item.slug}`;
   const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
   const working = useDownloads((s) => s.busy.includes(key));

@@ -31,6 +31,7 @@ jest.mock("@/api", () => ({
   setOnSignedOut: () => undefined,
 }));
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
   useFocusEffect: () => undefined,
 }));

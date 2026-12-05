@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 
@@ -7,12 +7,13 @@ import type { ItemDetail } from "@/api/types";
 import { Button, Notice, Screen, Skeleton } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
 /** The stable link https://etviafidei.com/i/<id>: resolves the id, then opens the item's page. */
 export default function StableLink() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useApiResource<ItemDetail>(id ? `/items/by-id/${encodeURIComponent(id)}` : null, {
     keep: true,

@@ -33,6 +33,7 @@ jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Text: RNText } = require("react-native");
   return {
+    useSegments: () => [],
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
     useFocusEffect: () => undefined,

@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
@@ -6,6 +5,7 @@ import type { Catalog } from "@/api/types";
 import { Button, ListRow, Notice, Screen, SectionHeader, Skeleton } from "@/components";
 import { useT } from "@/i18n";
 import { HUB_GROUPS } from "@/routes/hub";
+import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
 /** The guides the website names first (owner item 16). */
@@ -17,7 +17,7 @@ const FEATURED = [
 /** Prayers tab: every section of the website, grouped as its menu, with counts. */
 export default function PrayersHub() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const catalog = useApiResource<Catalog>("/catalog");
   const counts = new Map(catalog.data?.sections.map((s) => [s.key, s.count]) ?? []);
   return (

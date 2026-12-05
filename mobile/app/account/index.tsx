@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
@@ -6,6 +5,7 @@ import { signOut } from "@/account";
 import { Button, ListRow, Notice, Screen, SectionHeader, Text } from "@/components";
 import { useT } from "@/i18n";
 import { AGREEMENT_URL, openExternal } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
@@ -13,7 +13,7 @@ import { space } from "@/theme/tokens";
 /** Settings › Account: who is signed in, sign out, the Agreement, Delete account. */
 export default function AccountScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const user = useAccount((s) => s.user);
   const held = useAccount((s) => s.agreementRequired);
   const { doc } = useAgreementDoc();

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, useWindowDimensions, View } from "react-native";
 
@@ -26,6 +26,7 @@ import {
 import { pluralMessage, useT, type MessageKey, type Translate } from "@/i18n";
 import { HUB_GROUPS } from "@/routes/hub";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useListState } from "@/store/lists";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
@@ -247,7 +248,7 @@ function MoreFooter({
 
 function ItemsList({ section, title }: { section: SectionKey; title: string }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const catalog = useApiResource<Catalog>("/catalog");
   const meta = catalog.data?.sections.find((s) => s.key === section);
   const [state, setState] = useListState(section);
@@ -379,7 +380,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
 
 function HistoryRow({ e }: { e: HistoryEvent }) {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const facts = [e.dateLabel, e.kindLabel, e.location].filter(Boolean).join(" · ");
   const open = (url: string, external: boolean) => {
     if (external) {

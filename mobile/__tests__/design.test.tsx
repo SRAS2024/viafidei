@@ -34,6 +34,7 @@ import { dark, fonts, light, size, type } from "@/theme/tokens";
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
+    useSegments: () => [],
     useRouter: () => ({
       push: jest.fn(),
       back: jest.fn(),

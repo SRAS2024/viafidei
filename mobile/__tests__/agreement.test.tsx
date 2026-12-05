@@ -68,6 +68,7 @@ const doc = (sections: AgreementDoc["sections"]): AgreementDoc =>
 
 const mockAnswer: { current: AgreementCheck } = { current: { doc: null, state: "unknown" } };
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
   useFocusEffect: () => undefined,
 }));

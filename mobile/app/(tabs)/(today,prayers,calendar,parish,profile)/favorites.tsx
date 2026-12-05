@@ -1,10 +1,10 @@
-import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { announce, spoken } from "@/a11y";
 import { Button, EmptyState, ListRow, Screen, Text } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { withdrawnLine } from "@/screens/withdrawn";
 import { useAccount } from "@/store/account";
 import { useFavorites, type Favorite } from "@/store/favorites";
@@ -64,7 +64,7 @@ function WithdrawnRow({ f }: { f: Favorite }) {
  */
 export default function FavoritesScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const items = useFavorites((s) => s.items);
   const signedIn = useAccount((s) => Boolean(s.user));
   return (

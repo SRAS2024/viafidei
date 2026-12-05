@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Linking, TextInput, View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
@@ -22,6 +22,7 @@ import {
 } from "@/components";
 import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { parishDistance, usesMiles } from "@/screens/distance";
 import { checkMyParish } from "@/screens/myParish";
 import { parishNoticeText } from "@/screens/withdrawn";
@@ -146,15 +147,19 @@ async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
 /** Parish: my parish first, then the directory by name or place, and parishes near me. */
 export default function ParishScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const myParish = useSettings((s) => s.myParish);
   const miles = usesMiles(t.locale, deviceLocaleTags());
   const notice = useSettings((s) => s.parishNotice);
   const { choose } = useLocalSearchParams<{ choose?: string }>();
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
-  useEffect(() => {
-    if (myParish) void checkMyParish(myParish);
-  }, [myParish]);
+  // Checked while the tab is shown: under a parish page opened from a link, this page is
+  // mounted but hidden, and that page answers for the parish itself.
+  useFocusEffect(
+    useCallback(() => {
+      if (myParish) void checkMyParish(myParish);
+    }, [myParish]),
+  );
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [near, setNear] = useState<Near>({ state: "idle" });

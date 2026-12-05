@@ -1,6 +1,5 @@
 import {
   usePathname,
-  useRouter,
   DarkTheme,
   DefaultTheme,
   SplashScreen,
@@ -21,6 +20,7 @@ import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { startReminders } from "@/reminders/scheduler";
 import { routeForIncoming } from "@/routes/links";
+import { inOwningTab, useNav } from "@/routes/nav";
 import { holdVerifyToken } from "@/routes/verifyLink";
 import { useStackOptions } from "@/shell/stack";
 import { Button, Paper, Text } from "@/components";
@@ -57,7 +57,7 @@ const AGREEMENT_ROUTE = "/account/agreement";
  * accepting it resumes the writes that waited.
  */
 function AccountGate() {
-  const router = useRouter();
+  const router = useNav();
   const pathname = usePathname();
   const where = useRef(pathname);
   useEffect(() => {
@@ -89,7 +89,8 @@ function AccountGate() {
     handled.current = id;
     const url = tapped.notification.request.content.data?.url;
     if (typeof url !== "string") return;
-    const path = holdVerifyToken(routeForIncoming(url));
+    // It opens in the tab that owns its content (a prayer in Prayers, an Hour in Today).
+    const path = inOwningTab(holdVerifyToken(routeForIncoming(url)));
     const timer = setTimeout(() => {
       router.push(path);
       // Handled once: a later launch must not open it again.

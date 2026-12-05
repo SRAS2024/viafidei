@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
@@ -17,6 +17,7 @@ import {
 } from "@/components";
 import { useLocale, useT } from "@/i18n";
 import { openExternal, TITLE_MAX } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
@@ -69,7 +70,7 @@ function OutLink({
 export default function ItemSourcesScreen() {
   const t = useT();
   const locale = useLocale();
-  const router = useRouter();
+  const router = useNav();
   const { colors } = useTheme();
   const english = locale === "en" ? undefined : "en";
   const { id, title: passed } = useLocalSearchParams<{ id: string; title?: string }>();

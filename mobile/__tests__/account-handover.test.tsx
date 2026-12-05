@@ -93,7 +93,10 @@ const mockApi = {
   },
 } as unknown as AccountApi;
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  useSegments: () => [],
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
 jest.mock("@/api", () => ({
   getAccountApi: () => mockApi,
   getSession: () => ({ signedIn: async () => true }),

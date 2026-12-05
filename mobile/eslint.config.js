@@ -13,6 +13,26 @@ module.exports = defineConfig([
     },
   },
   {
+    // Every navigation goes through useNav (src/routes/nav.ts), so a page opens inside the
+    // current tab and the tab bar stays (DESIGN-1.1 §2.2).
+    files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+    ignores: ["src/routes/nav.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "expo-router",
+              importNames: ["useRouter", "router"],
+              message: "Use useNav() from @/routes/nav: it opens a page inside the current tab.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["scripts/**", "tools/**", "**/*.config.js", "babel.config.js"],
     rules: { "no-console": "off" },
   },

@@ -1,10 +1,10 @@
-import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { spoken } from "@/a11y";
 import type { BodySection, Disclosure, Fact, ItemBody as Body, PrayerText } from "@/api/types";
 import { useT } from "@/i18n";
 import { openExternal, pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { Accordion } from "./Accordion";
@@ -19,7 +19,7 @@ import { Text } from "./Text";
 
 /** A fact row: "Feast day, November 28" (one stop); a fact with links offers each link. */
 export function Facts({ facts }: { facts: Fact[] }) {
-  const router = useRouter();
+  const router = useNav();
   const { colors } = useTheme();
   if (!facts.length) return null;
   // The website's facts on a phone: one ruled block, each name (Inter 500, 14, faint) over

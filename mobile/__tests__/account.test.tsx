@@ -19,7 +19,10 @@ import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messag
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  useSegments: () => [],
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
 jest.mock("expo-crypto", () => ({ getRandomBytes: (n: number) => new Uint8Array(n).fill(7) }));
 jest.mock("expo-constants", () => ({
   __esModule: true,

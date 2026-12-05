@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -7,6 +6,7 @@ import { acceptAgreement, signOut } from "@/account";
 import { ApiError } from "@/api/errors";
 import { Button, Notice, Screen, Skeleton, TextActions } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
 
@@ -16,7 +16,7 @@ import { space } from "@/theme/tokens";
  */
 export default function AgreementScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const { doc, loading, reload } = useAgreementDoc();
   const [checks, setChecks] = useState<AgreementChecks>({
     agreement: false,

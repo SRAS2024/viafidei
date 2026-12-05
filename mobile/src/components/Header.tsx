@@ -1,8 +1,8 @@
-import { useRouter } from "expo-router";
 import { Image, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { size, space, tracking } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -26,7 +26,7 @@ export function Header({
 }) {
   const { colors, minTarget } = useTheme();
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const insets = useSafeAreaInsets();
   // Icons keep pace with the bar's words (up to the same cap).
   const icon = Math.round(24 * Math.min(useWindowDimensions().fontScale, 1.35));

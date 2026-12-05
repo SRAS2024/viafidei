@@ -38,6 +38,7 @@ const mockSignUp = jest.fn(
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => mockRouter,
   useFocusEffect: () => undefined,
 }));

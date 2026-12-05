@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -13,6 +13,7 @@ import {
 } from "@/account/verify";
 import { Button, Notice, Screen, Skeleton } from "@/components";
 import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
 import { holdVerifyToken, releaseVerifyToken, useVerifyLink } from "@/routes/verifyLink";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount } from "@/store/account";
@@ -31,7 +32,7 @@ type Result = { n: number; token: string; state: State };
  */
 export default function VerifyLinkScreen() {
   const t = useT();
-  const router = useRouter();
+  const router = useNav();
   const pending = useVerifyLink((s) => s.pending);
   const signedIn = useAccount((s) => Boolean(s.user));
   const [result, setResult] = useState<Result | null>(null);

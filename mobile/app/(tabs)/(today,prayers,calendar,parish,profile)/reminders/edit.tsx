@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 
@@ -18,6 +18,7 @@ import { useLocale, useT, type MessageKey } from "@/i18n";
 import { civil, type Reminder, type ReminderKind, type Weekday } from "@/reminders/model";
 import { askPermission } from "@/reminders/scheduler";
 import { downloadItem } from "@/offline/downloads";
+import { useNav } from "@/routes/nav";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
@@ -59,7 +60,7 @@ function GroupLabel({ children }: { children: string }) {
 export default function EditReminderScreen() {
   const t = useT();
   const locale = useLocale();
-  const router = useRouter();
+  const router = useNav();
   const params = useLocalSearchParams<{
     id?: string;
     type?: string;

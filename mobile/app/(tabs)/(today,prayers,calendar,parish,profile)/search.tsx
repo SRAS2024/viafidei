@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -18,12 +18,13 @@ import {
 } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
 const TYPES = /^[a-z-]+(,[a-z-]+)*$/;
 
 function ResultRow({ item }: { item: ItemSummary & { place?: string | null } }) {
-  const router = useRouter();
+  const router = useNav();
   const detail = [item.typeLabel, item.subtitle || item.place].filter(Boolean).join(" · ");
   return (
     <ListRow
