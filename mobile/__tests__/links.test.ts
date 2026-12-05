@@ -1,3 +1,4 @@
+import { sourceLabel } from "@/components/Sources";
 import { pathForItem, routeForIncoming } from "@/routes/links";
 
 describe("incoming links", () => {
@@ -57,6 +58,44 @@ describe("item paths", () => {
     );
     expect(pathForItem({ type: "prayer", slug: "x", title: "a".repeat(500) })).toBe(
       `/prayers/x?title=${"a".repeat(200)}`,
+    );
+  });
+});
+
+describe("what the apps send and say about sources", () => {
+  it("every request names the app by X-Client, the marker the server reads (never x-vf-app)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { clientHeaders } = require("@/api/index") as typeof import("@/api/index");
+    const h = clientHeaders();
+    expect(h["X-Client"]).toMatch(/^viafidei-(ios|android)\/[0-9A-Za-z.]+$/);
+    expect(Object.keys(h).map((k) => k.toLowerCase())).not.toContain("x-vf-app");
+  });
+
+  it("a source is one sentence: its site is left out when it is the title, no doubled stops", () => {
+    const base = {
+      key: "k",
+      titleLang: null,
+      author: null,
+      edition: null,
+      publisher: null,
+      year: null,
+      licence: { key: "facts", label: "Facts and references only", url: null },
+      credit: null,
+      note: null,
+    };
+    expect(sourceLabel({ ...base, title: "andina.pe", url: "https://andina.pe/" })).toBe(
+      "andina.pe",
+    );
+    expect(
+      sourceLabel({
+        ...base,
+        title: "Liturgical Calendar API",
+        author: "John Romano D'Orazio",
+        note: "Dates and ranks of celebrations.",
+        url: "https://litcal.johnromanodorazio.com/",
+      }),
+    ).toBe(
+      "Liturgical Calendar API. John Romano D'Orazio. Dates and ranks of celebrations. litcal.johnromanodorazio.com",
     );
   });
 });

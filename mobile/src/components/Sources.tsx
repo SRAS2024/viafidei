@@ -25,6 +25,27 @@ export function editionLine(s: Pick<ApiSource, "author" | "edition" | "publisher
   return [s.author, s.edition, s.publisher, s.year].filter(Boolean).join(" · ");
 }
 
+/**
+ * Pure and tested: what a screen reader says for a source, in one stop: its title, edition,
+ * note and credit, then its site (left out when it is the title itself, as "andina.pe").
+ */
+export function sourceLabel(source: ApiSource): string {
+  const host = hostOf(source.url);
+  const parts = [
+    source.title,
+    editionLine(source),
+    source.note,
+    source.credit,
+    host.toLowerCase() === source.title.trim().toLowerCase() ? null : host,
+  ];
+  return spoken(
+    parts
+      .filter((p): p is string => Boolean(p && p.trim()))
+      .map((p) => p.trim().replace(/[.\s]+$/, ""))
+      .join(". "),
+  );
+}
+
 /** "Licence: Public domain" in the reader's language; a link when the licence has a page. */
 export function LicenceLine({ source, testID }: { source: ApiSource; testID?: string }) {
   const t = useT();
@@ -71,9 +92,7 @@ export function SourceEntry({ source }: { source: ApiSource }) {
   const english = locale === "en" ? undefined : "en";
   const edition = editionLine(source);
   const host = hostOf(source.url);
-  const label = spoken(
-    [source.title, edition, source.note, source.credit, host].filter(Boolean).join(". "),
-  );
+  const label = sourceLabel(source);
   return (
     <View
       testID={`source-${source.key}`}

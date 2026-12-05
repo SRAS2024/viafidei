@@ -122,13 +122,18 @@ export function AgreementBlock({
         onChange={(v) => onChecks({ ...checks, faith: v })}
       />
       {askGuardian ? (
-        <Checkbox
-          ref={guardianRef}
-          testID="check-guardian"
-          label={t("account.age.guardian")}
-          checked={checks.guardian}
-          onChange={(v) => onChecks({ ...checks, guardian: v })}
-        />
+        <>
+          <Text variant="note" testID="guardian-note">
+            {t("account.age.parentNeeded")}
+          </Text>
+          <Checkbox
+            ref={guardianRef}
+            testID="check-guardian"
+            label={t("account.age.guardian")}
+            checked={checks.guardian}
+            onChange={(v) => onChecks({ ...checks, guardian: v })}
+          />
+        </>
       ) : null}
       <Text variant="meta" tone="faint">
         {w.englishGoverns}

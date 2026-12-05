@@ -192,8 +192,9 @@ export const it: AppDict = {
   "account.age.year": "Anno",
   "account.age.invalid": "Scegli il mese e l'anno in cui sei nato.",
   "account.age.under13":
-    "Gli account Via Fidei sono per persone dai 13 anni in su. Puoi usare Via Fidei anche senza account.",
-  "account.age.guardian": "Un mio genitore o tutore ha letto questo Accordo e lo accetta con me.",
+    "Gli account Via Fidei sono per persone dai 13 anni in su. Puoi comunque usare Via Fidei senza un account.",
+  "account.age.guardian":
+    "Un mio genitore o il mio tutore ha esaminato l’Accordo Via Fidei e lo accetta insieme a me.",
   "account.checkBoxes": "Seleziona le caselle per continuare.",
   "account.agreementChanged":
     "L'Accordo Via Fidei è appena cambiato. Leggilo e accettalo di nuovo.",
@@ -302,7 +303,7 @@ export const it: AppDict = {
   "account.age.pickHint": "Apre un elenco da cui scegliere.",
   "account.age.decade": "dal {from} al {to}",
   "account.age.guardianNeeded":
-    "Chi ha meno di 18 anni ha bisogno del consenso di un genitore o tutore. Seleziona quella casella per continuare.",
+    "Seleziona la casella per confermare che un tuo genitore o il tuo tutore è d’accordo.",
   "agreement.websiteOnly": "Si applica solo alle offerte fatte sul sito web",
   "sources.forLede":
     "Le fonti su cui si basa questa pagina, con le pagine consultate e la licenza di ciascuna.",
@@ -310,4 +311,7 @@ export const it: AppDict = {
   "sources.openLicence": "Apri la licenza",
   "reminders.readings.unavailable":
     "Le letture del giorno non sono ancora disponibili per questa Chiesa.",
+  "account.age.hint": "Servono solo a confermare la tua età e non vengono salvati.",
+  "account.age.parentNeeded":
+    "Poiché hai meno di 18 anni, anche un genitore o un tutore deve essere d’accordo. Seleziona la casella qui sotto.",
 };

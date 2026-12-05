@@ -328,13 +328,17 @@ export default function SignUpScreen() {
             yearRef={yearRef}
           />
           {minor && !doc ? (
-            <Checkbox
-              ref={guardianRef}
-              testID="check-guardian"
-              label={t("account.age.guardian")}
-              checked={checks.guardian}
-              onChange={(v) => setChecks({ ...checks, guardian: v })}
-            />
+            <>
+              {/* Said as it appears, as the website's status line does. */}
+              <Notice text={t("account.age.parentNeeded")} live testID="guardian-note" />
+              <Checkbox
+                ref={guardianRef}
+                testID="check-guardian"
+                label={t("account.age.guardian")}
+                checked={checks.guardian}
+                onChange={(v) => setChecks({ ...checks, guardian: v })}
+              />
+            </>
           ) : null}
           <Button
             label={doc ? t("account.continue") : t("site:auth.submitRegister")}

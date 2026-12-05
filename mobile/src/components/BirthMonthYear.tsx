@@ -150,6 +150,9 @@ export function BirthMonthYear({
       <Text variant="note" weight="medium" accessibilityRole="header">
         {t("account.age.legend")}
       </Text>
+      <Text variant="meta" tone="soft" testID="birth-date-hint">
+        {t("account.age.hint")}
+      </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.close }}>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
           <PickerField

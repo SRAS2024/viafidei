@@ -195,7 +195,7 @@ export const vi: AppDict = {
   "account.age.under13":
     "Tài khoản Via Fidei dành cho người từ 13 tuổi trở lên. Bạn vẫn có thể dùng Via Fidei mà không cần tài khoản.",
   "account.age.guardian":
-    "Cha mẹ hoặc người giám hộ của tôi đã xem Thỏa thuận này và cùng tôi đồng ý.",
+    "Cha mẹ hoặc người giám hộ của tôi đã xem xét Thỏa thuận Via Fidei và cùng tôi đồng ý với thỏa thuận này.",
   "account.checkBoxes": "Hãy đánh dấu các ô để tiếp tục.",
   "account.agreementChanged": "Thỏa thuận Via Fidei vừa thay đổi. Vui lòng đọc và chấp nhận lại.",
   "account.agreementNotNow": "Để sau (đăng xuất khỏi tài khoản)",
@@ -301,11 +301,14 @@ export const vi: AppDict = {
   "account.age.pickHint": "Mở danh sách để chọn.",
   "account.age.decade": "từ {from} đến {to}",
   "account.age.guardianNeeded":
-    "Người dưới 18 tuổi cần sự đồng ý của cha mẹ hoặc người giám hộ. Hãy đánh dấu ô đó để tiếp tục.",
-  "agreement.websiteOnly": "Chỉ áp dụng cho các khoản dâng tặng trên trang web",
+    "Hãy đánh dấu ô để xác nhận rằng cha mẹ hoặc người giám hộ của bạn đồng ý.",
+  "agreement.websiteOnly": "Chỉ áp dụng cho các khoản dâng tặng thực hiện trên trang web",
   "sources.forLede":
     "Các nguồn mà trang này dựa vào, cùng các trang đã đọc và giấy phép của từng nguồn.",
   "sources.none": "Trang này chưa có nguồn nào được liệt kê.",
   "sources.openLicence": "Mở giấy phép",
   "reminders.readings.unavailable": "Bài đọc hằng ngày chưa có cho Giáo hội này.",
+  "account.age.hint": "Chỉ dùng để xác nhận tuổi của bạn và không được lưu lại.",
+  "account.age.parentNeeded":
+    "Vì bạn chưa đủ 18 tuổi, cha mẹ hoặc người giám hộ cũng phải đồng ý. Hãy đánh dấu ô bên dưới.",
 };

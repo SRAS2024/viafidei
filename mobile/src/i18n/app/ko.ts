@@ -186,8 +186,9 @@ export const ko: AppDict = {
   "account.age.year": "연도",
   "account.age.invalid": "태어난 월과 연도를 선택하세요.",
   "account.age.under13":
-    "Via Fidei 계정은 13세 이상만 만들 수 있습니다. 계정 없이도 Via Fidei를 이용할 수 있습니다.",
-  "account.age.guardian": "부모님 또는 보호자가 이 약관을 검토했으며 저와 함께 동의합니다.",
+    "Via Fidei 계정은 13세 이상만 만들 수 있습니다. 계정 없이도 Via Fidei를 계속 이용할 수 있습니다.",
+  "account.age.guardian":
+    "부모 또는 보호자가 Via Fidei 약관을 검토했으며 저와 함께 이에 동의합니다.",
   "account.checkBoxes": "계속하려면 확인란을 선택하세요.",
   "account.agreementChanged": "Via Fidei 약관이 방금 변경되었습니다. 읽고 다시 동의해 주세요.",
   "account.agreementNotNow": "나중에(계정에서 로그아웃)",
@@ -291,11 +292,13 @@ export const ko: AppDict = {
   "account.age.notChosen": "선택 안 함",
   "account.age.pickHint": "선택할 목록을 엽니다.",
   "account.age.decade": "{from}년부터 {to}년까지",
-  "account.age.guardianNeeded":
-    "18세 미만은 부모님 또는 보호자의 동의가 필요합니다. 계속하려면 해당 확인란을 선택하세요.",
+  "account.age.guardianNeeded": "부모 또는 보호자가 동의했음을 확인하려면 확인란을 선택하세요.",
   "agreement.websiteOnly": "웹사이트에서 한 후원에만 적용됩니다",
   "sources.forLede": "이 페이지가 참고한 출처와 읽은 페이지, 각 출처의 라이선스입니다.",
   "sources.none": "이 페이지에 아직 등록된 출처가 없습니다.",
   "sources.openLicence": "라이선스 열기",
   "reminders.readings.unavailable": "이 교회의 매일 독서는 아직 제공되지 않습니다.",
+  "account.age.hint": "나이를 확인하는 데에만 사용되며 저장되지 않습니다.",
+  "account.age.parentNeeded":
+    "18세 미만이므로 부모 또는 보호자의 동의도 필요합니다. 아래 확인란을 선택하세요.",
 };

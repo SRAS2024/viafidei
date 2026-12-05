@@ -193,7 +193,8 @@ export const es: AppDict = {
   "account.age.invalid": "Elige el mes y el año en que naciste.",
   "account.age.under13":
     "Las cuentas de Via Fidei son para personas de 13 años o más. Puedes seguir usando Via Fidei sin una cuenta.",
-  "account.age.guardian": "Mi padre, madre o tutor ha revisado este Acuerdo y lo acepta conmigo.",
+  "account.age.guardian":
+    "Uno de mis padres o mi tutor ha revisado el Acuerdo de Via Fidei y lo acepta conmigo.",
   "account.checkBoxes": "Marca las casillas para continuar.",
   "account.agreementChanged":
     "El Acuerdo de Via Fidei acaba de cambiar. Léelo y acéptalo de nuevo.",
@@ -303,7 +304,7 @@ export const es: AppDict = {
   "account.age.pickHint": "Abre una lista para elegir.",
   "account.age.decade": "de {from} a {to}",
   "account.age.guardianNeeded":
-    "Las personas menores de 18 años necesitan el acuerdo de su padre, madre o tutor. Marca esa casilla para continuar.",
+    "Marca la casilla para confirmar que uno de tus padres o tu tutor está de acuerdo.",
   "agreement.websiteOnly": "Se aplica solo a los donativos hechos en el sitio web",
   "sources.forLede":
     "Las fuentes en las que se basa esta página, con las páginas consultadas y la licencia de cada una.",
@@ -311,4 +312,7 @@ export const es: AppDict = {
   "sources.openLicence": "Abrir la licencia",
   "reminders.readings.unavailable":
     "Las lecturas del día todavía no están disponibles para esta Iglesia.",
+  "account.age.hint": "Solo se usa para confirmar tu edad. No se guarda.",
+  "account.age.parentNeeded":
+    "Como tienes menos de 18 años, uno de tus padres o tu tutor también debe estar de acuerdo. Marca la casilla de abajo.",
 };

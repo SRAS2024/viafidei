@@ -196,7 +196,7 @@ export const de: AppDict = {
   "account.age.under13":
     "Via-Fidei-Konten sind für Personen ab 13 Jahren. Sie können Via Fidei auch ohne Konto nutzen.",
   "account.age.guardian":
-    "Ein Elternteil oder Vormund hat diese Vereinbarung gelesen und stimmt ihr mit mir zu.",
+    "Ein Elternteil oder mein Erziehungsberechtigter hat die Via-Fidei-Vereinbarung geprüft und stimmt ihr gemeinsam mit mir zu.",
   "account.checkBoxes": "Kreuzen Sie die Kästchen an, um fortzufahren.",
   "account.agreementChanged":
     "Die Via-Fidei-Vereinbarung wurde gerade geändert. Bitte lesen Sie sie und stimmen Sie erneut zu.",
@@ -307,11 +307,14 @@ export const de: AppDict = {
   "account.age.pickHint": "Öffnet eine Liste zur Auswahl.",
   "account.age.decade": "{from} bis {to}",
   "account.age.guardianNeeded":
-    "Personen unter 18 Jahren brauchen die Zustimmung eines Elternteils oder Vormunds. Kreuzen Sie dieses Kästchen an, um fortzufahren.",
-  "agreement.websiteOnly": "Gilt nur für Spenden auf der Website",
+    "Setzen Sie das Häkchen, um zu bestätigen, dass ein Elternteil oder Ihr Erziehungsberechtigter zustimmt.",
+  "agreement.websiteOnly": "Gilt nur für Spenden über die Website",
   "sources.forLede":
     "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
   "sources.none": "Für diese Seite sind noch keine Quellen angegeben.",
   "sources.openLicence": "Lizenz öffnen",
   "reminders.readings.unavailable": "Die Tageslesungen sind für diese Kirche noch nicht verfügbar.",
+  "account.age.hint": "Wird nur zur Bestätigung Ihres Alters verwendet und nicht gespeichert.",
+  "account.age.parentNeeded":
+    "Da Sie jünger als 18 Jahre sind, muss auch ein Elternteil oder Erziehungsberechtigter zustimmen. Setzen Sie unten das Häkchen.",
 };

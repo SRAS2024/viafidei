@@ -192,9 +192,9 @@ export const tl: AppDict = {
   "account.age.year": "Taon",
   "account.age.invalid": "Pakipili ang buwan at taon ng iyong kapanganakan.",
   "account.age.under13":
-    "Ang mga account sa Via Fidei ay para sa edad 13 pataas. Magagamit mo pa rin ang Via Fidei nang walang account.",
+    "Ang mga account ng Via Fidei ay para lamang sa mga 13 taong gulang pataas. Maaari mo pa ring gamitin ang Via Fidei nang walang account.",
   "account.age.guardian":
-    "Nabasa ng aking magulang o tagapag-alaga ang Kasunduang ito at sumasang-ayon dito kasama ko.",
+    "Sinuri ng aking magulang o tagapag-alaga ang Kasunduan ng Via Fidei at sumasang-ayon siya rito kasama ko.",
   "account.checkBoxes": "Lagyan ng tsek ang mga kahon para magpatuloy.",
   "account.agreementChanged":
     "Kababago lang ng Kasunduan ng Via Fidei. Pakibasa at tanggapin itong muli.",
@@ -305,7 +305,7 @@ export const tl: AppDict = {
   "account.age.pickHint": "Nagbubukas ng listahang mapagpipilian.",
   "account.age.decade": "{from} hanggang {to}",
   "account.age.guardianNeeded":
-    "Kailangan ng pahintulot ng magulang o tagapag-alaga ang mga wala pang 18 taong gulang. Lagyan ng tsek ang kahong iyon para magpatuloy.",
+    "Lagyan ng tsek ang kahon upang kumpirmahin na sumasang-ayon ang iyong magulang o tagapag-alaga.",
   "agreement.websiteOnly": "Para lamang sa mga handog na ibinigay sa website",
   "sources.forLede":
     "Ang mga pinagkunang ginamit ng pahinang ito, kasama ang mga pahinang binasa at ang lisensiya ng bawat isa.",
@@ -313,4 +313,8 @@ export const tl: AppDict = {
   "sources.openLicence": "Buksan ang lisensiya",
   "reminders.readings.unavailable":
     "Hindi pa available ang mga pagbasa sa araw-araw para sa Simbahang ito.",
+  "account.age.hint":
+    "Ginagamit lamang ito upang kumpirmahin ang iyong edad, at hindi ito itinatago.",
+  "account.age.parentNeeded":
+    "Dahil wala ka pang 18 taong gulang, kailangan ding sumang-ayon ng isang magulang o tagapag-alaga. Lagyan ng tsek ang kahon sa ibaba.",
 };

@@ -191,8 +191,8 @@ export const la: AppDict = {
   "account.age.year": "Annus",
   "account.age.invalid": "Elige mensem et annum quo natus es.",
   "account.age.under13":
-    "Rationes Via Fidei sunt iis qui annos XIII aut plures habent. Via Fidei sine ratione uti potes.",
-  "account.age.guardian": "Parens aut tutor meus hoc Pactum legit et mecum consentit.",
+    "Rationes Via Fidei iis sunt qui 13 annos aut plures nati sunt. Via Fidei tamen sine ratione uti potes.",
+  "account.age.guardian": "Parens vel tutor meus Pactum Via Fidei perlegit et ei mecum assentitur.",
   "account.checkBoxes": "Notā capsulas ut pergas.",
   "account.agreementChanged": "Pactum Via Fidei modo mutatum est. Lege et iterum accipe.",
   "account.agreementNotNow": "Non nunc (e ratione egreditur)",
@@ -298,11 +298,13 @@ export const la: AppDict = {
   "account.age.notChosen": "Non electum",
   "account.age.pickHint": "Indicem aperit ex quo eligas.",
   "account.age.decade": "ab {from} ad {to}",
-  "account.age.guardianNeeded":
-    "Qui annos XVIII nondum habent, consensu parentis aut tutoris egent. Notā illam capsulam ut pergas.",
+  "account.age.guardianNeeded": "Nota quadratum ut confirmes parentem vel tutorem tuum assentiri.",
   "agreement.websiteOnly": "Ad sola dona in situ interretiali data pertinet",
   "sources.forLede": "Fontes quibus haec pagina nititur, cum paginis lectis et licentia cuiusque.",
   "sources.none": "Nulli fontes huic paginae adhuc indicantur.",
   "sources.openLicence": "Licentiam aperi",
   "reminders.readings.unavailable": "Lectiones cotidianae huic Ecclesiae nondum praesto sunt.",
+  "account.age.hint": "Tantum ad aetatem tuam confirmandam adhibentur, nec servantur.",
+  "account.age.parentNeeded":
+    "Quia minor es 18 annis, parens quoque vel tutor assentiri debet. Nota quadratum infra.",
 };

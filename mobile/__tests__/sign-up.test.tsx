@@ -314,11 +314,15 @@ describe("the age question (month and year of birth, nothing stored)", () => {
     await fireEvent.press(screen.getByTestId("check-agreement"));
     await fireEvent.press(screen.getByTestId("check-faith"));
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
-    expect(screen.getByTestId("sign-up-error")).toHaveTextContent(/parent's or guardian's/);
+    expect(screen.getByTestId("sign-up-error")).toHaveTextContent(
+      "Check the box to confirm that your parent or guardian agrees.",
+    );
     expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
-      expect.stringContaining("parent's or guardian's agreement"),
+      "Check the box to confirm that your parent or guardian agrees.",
       expect.anything(),
     );
+    // The website's words above the box: why it is asked.
+    expect(screen.getByTestId("guardian-note")).toHaveTextContent(/under 18/);
     // The box is offered now; ticked, the account is asked for again with the consent.
     await fireEvent.press(screen.getByTestId("check-guardian"));
     await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));

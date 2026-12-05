@@ -194,8 +194,9 @@ export const fr: AppDict = {
   "account.age.year": "Année",
   "account.age.invalid": "Veuillez choisir le mois et l'année de votre naissance.",
   "account.age.under13":
-    "Les comptes Via Fidei sont réservés aux personnes de 13 ans et plus. Vous pouvez utiliser Via Fidei sans compte.",
-  "account.age.guardian": "Mon parent ou tuteur a lu ce Contrat et l'accepte avec moi.",
+    "Les comptes Via Fidei sont réservés aux personnes de 13 ans et plus. Vous pouvez tout de même utiliser Via Fidei sans compte.",
+  "account.age.guardian":
+    "Mon parent ou mon tuteur a examiné l’Accord Via Fidei et l’accepte avec moi.",
   "account.checkBoxes": "Cochez les cases pour continuer.",
   "account.agreementChanged":
     "Le Contrat Via Fidei vient de changer. Veuillez le lire et l'accepter à nouveau.",
@@ -303,12 +304,16 @@ export const fr: AppDict = {
   "account.age.pickHint": "Ouvre une liste de choix.",
   "account.age.decade": "de {from} à {to}",
   "account.age.guardianNeeded":
-    "Les personnes de moins de 18 ans ont besoin de l'accord d'un parent ou tuteur. Cochez cette case pour continuer.",
-  "agreement.websiteOnly": "S'applique uniquement aux dons faits sur le site web",
+    "Cochez la case pour confirmer que votre parent ou votre tuteur est d’accord.",
+  "agreement.websiteOnly": "S’applique uniquement aux dons faits sur le site web",
   "sources.forLede":
     "Les sources sur lesquelles s'appuie cette page, avec les pages consultées et la licence de chacune.",
   "sources.none": "Aucune source n'est encore indiquée pour cette page.",
   "sources.openLicence": "Ouvrir la licence",
   "reminders.readings.unavailable":
     "Les lectures du jour ne sont pas encore disponibles pour cette Église.",
+  "account.age.hint":
+    "Ces informations servent uniquement à confirmer votre âge et ne sont pas enregistrées.",
+  "account.age.parentNeeded":
+    "Comme vous avez moins de 18 ans, un parent ou un tuteur doit aussi donner son accord. Cochez la case ci-dessous.",
 };

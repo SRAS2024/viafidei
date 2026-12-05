@@ -189,7 +189,7 @@ export const en = {
   "account.age.under13":
     "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
   "account.age.guardian":
-    "My parent or guardian has reviewed this Agreement and agrees to it with me.",
+    "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
   "account.checkBoxes": "Check the boxes to continue.",
   "account.agreementChanged":
     "The Via Fidei Agreement has just changed. Please read it and accept it again.",
@@ -298,13 +298,15 @@ export const en = {
   "account.age.notChosen": "Not chosen",
   "account.age.pickHint": "Opens a list to choose from.",
   "account.age.decade": "{from} to {to}",
-  "account.age.guardianNeeded":
-    "People under 18 need a parent's or guardian's agreement. Please check that box to continue.",
+  "account.age.guardianNeeded": "Check the box to confirm that your parent or guardian agrees.",
   "agreement.websiteOnly": "Applies only to gifts made on the website",
   "sources.forLede": "The sources this page draws on, with the pages read and each licence.",
   "sources.none": "No sources are listed for this page yet.",
   "sources.openLicence": "Open the licence",
   "reminders.readings.unavailable": "The daily readings are not available for this Church yet.",
+  "account.age.hint": "Used only to confirm your age. It is not saved.",
+  "account.age.parentNeeded":
+    "Because you are under 18, a parent or guardian must agree too. Check the box below.",
 } as const;
 
 export type AppKey = keyof typeof en;
