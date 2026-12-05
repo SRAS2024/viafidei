@@ -77,6 +77,32 @@ const HEVC_HEIC = Buffer.from(
   "base64",
 );
 
+/** `file` (ISO BMFF) with each brand of its ftyp box, the major brand first, put through `rename`. */
+function rebrand(file: Buffer, rename: (brand: string, index: number) => string): Buffer {
+  const out = Buffer.from(file);
+  const end = out.readUInt32BE(0);
+  out.write(rename(out.toString("latin1", 8, 12), 0), 8, "latin1");
+  for (let at = 16, index = 1; at + 4 <= end; at += 4, index++) {
+    out.write(rename(out.toString("latin1", at, at + 4), index), at, "latin1");
+  }
+  return out;
+}
+
+/**
+ * An AVIF written three ways the brands alone would let through, though the image library
+ * decodes each one with its AV1 decoder: "mif1" first and "avif" after it (as many encoders
+ * write AVIF), no AVIF brand at all, and a file that says it is HEIC.
+ */
+async function disguisedAvifs(): Promise<Buffer[]> {
+  const avif = await halves(16, 16).avif().toBuffer();
+  const mif1First = rebrand(avif, (brand, index) => (index === 0 ? "mif1" : brand));
+  const unbranded = rebrand(avif, (brand) =>
+    brand === "avif" || brand === "avis" ? "mif1" : brand,
+  );
+  const saysHeic = rebrand(unbranded, (brand, index) => (index === 0 ? "heic" : brand));
+  return [mif1First, unbranded, saysHeic];
+}
+
 describe("sniffPhotoKind (what the bytes are, never what a header says)", () => {
   it("knows JPEG, PNG, WebP and HEIC by their own signatures", async () => {
     const jpeg = await halves(16, 16).jpeg().toBuffer();
@@ -97,6 +123,20 @@ describe("sniffPhotoKind (what the bytes are, never what a header says)", () => 
     expect(sniffPhotoKind(Buffer.from("<!doctype html><script>alert(1)</script>"))).toBeNull();
     expect(sniffPhotoKind(Buffer.from("%PDF-1.7\n"))).toBeNull();
     expect(sniffPhotoKind(new Uint8Array(0))).toBeNull();
+  });
+
+  it("knows AVIF by the AV1 picture inside, however the file is branded", async () => {
+    const files = await disguisedAvifs();
+    expect(files.map((file) => file.toString("latin1", 8, 12))).toEqual(["mif1", "mif1", "heic"]);
+    for (const file of files) expect(sniffPhotoKind(file)).toBeNull();
+    // Cut short, its boxes no longer add up, and the whole file is searched.
+    const cut = files[1]!.subarray(0, files[1]!.byteLength - 8);
+    expect(sniffPhotoKind(cut)).toBeNull();
+  });
+
+  it("still knows an HEVC HEIC, whole or cut short, as HEIF", () => {
+    expect(sniffPhotoKind(HEVC_HEIC)).toBe("heif");
+    expect(sniffPhotoKind(HEVC_HEIC.subarray(0, 600))).toBe("heif");
   });
 });
 
@@ -219,6 +259,12 @@ describe("processProfilePhoto", () => {
     const whole = await phoneJpeg(400, 200);
     const cut = whole.subarray(0, Math.floor(whole.byteLength / 2));
     expect(await processProfilePhoto(cut)).toEqual({ ok: false, reason: "invalid_image" });
+  });
+
+  it("refuses AVIF before decoding it, however the file is branded", async () => {
+    for (const file of await disguisedAvifs()) {
+      expect(await processProfilePhoto(file)).toEqual({ ok: false, reason: "unsupported_type" });
+    }
   });
 
   it("says so when a HEIC photo is HEVC, which this server cannot decode", async () => {

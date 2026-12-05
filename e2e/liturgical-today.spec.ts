@@ -725,7 +725,9 @@ test("the Church's note names the Byzantine Churches, each a Church", async ({ p
  * Greek", has 16) is clipped at every width, as the calendars review (d47bd942) found. Its
  * fix is a shorter name in all 12 languages, which is the owner's to choose, so it is
  * named here: any other name that stops fitting fails, and so does this one once it fits,
- * so that the line is taken out then.
+ * so that the line is taken out then. This is a known defect waiting on that choice (an
+ * open owner decision since 2026-12-05, in the calendars hand-over), not the intended
+ * state: a reader at 200% text sees the name cut off, though VoiceOver reads it whole.
  */
 const CLIPPED_CHURCH_NAMES = ["Croatian and Serbian Greek (Križevci)"];
 

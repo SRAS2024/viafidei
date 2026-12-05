@@ -6,9 +6,11 @@
  * MediaAsset holding the image as a data URL, shown by Profile.avatarMediaId. The apps get
  * an address for it instead of the image itself, so `user` stays small: an https URL that
  * loads without a token or a cookie, made unguessable by a signature over the photo's id
- * (key purpose "profile-photo-url"). Only the member is given it; a photo nobody shows any
- * more (replaced, removed, or its account deleted) is no longer served, whatever the
- * address.
+ * (key purpose "profile-photo-url"). Only a member who shows the photo is given it; a photo
+ * nobody shows any more (replaced, removed, or its account deleted) is no longer served,
+ * whatever the address. Two members who upload the very same image share one stored photo
+ * (setProfileAvatarFromDataUrl finds it by checksum), and so one address, which answers
+ * until neither shows it.
  */
 import crypto from "node:crypto";
 
@@ -110,8 +112,14 @@ export async function memberPhotoBytes(
 /** The JSON form of an upload: the photo as a data URL, as the website's own route takes it. */
 const DATA_URL_BODY = z.object({ dataUrl: z.string().min(1) }).strict();
 
-/** The largest JSON upload: the photo's limit in base64, and room for the envelope. */
-export const MAX_PHOTO_JSON_BYTES = Math.ceil(MAX_PHOTO_UPLOAD_BYTES / 3) * 4 + 1024;
+/**
+ * The largest JSON upload, the limit the website's own route sets for the same body
+ * (POST /api/profile/avatar): twice the photo's limit and 4 KB. The base64 is a third
+ * larger than the photo, and this leaves room besides for line breaks in it (MIME-style
+ * base64 has one every 76 characters) and escaped characters, which the photo's limit
+ * does not count: what counts is the photo decoded from it, held to MAX_PHOTO_UPLOAD_BYTES.
+ */
+export const MAX_PHOTO_JSON_BYTES = MAX_PHOTO_UPLOAD_BYTES * 2 + 4 * 1024;
 
 function tooLarge(): V1Error {
   return new V1Error("too_large", "The photo is larger than 350 KB.", {

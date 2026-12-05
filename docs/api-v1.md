@@ -17,8 +17,8 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The one
-  exception is the profile photo (`PUT /me/photo`, §7.7), which also takes the image itself
-  as the body, up to 350 KB.
+  exception is the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
+  as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -117,7 +117,7 @@ applies to the API):
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                       |
 | 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                           |
 | 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4) |
-| 413    | `too_large`       | the profile photo is over 350 KB; `error.limitBytes` (§7.7)                                                             |
+| 413    | `too_large`       | the profile photo is over 350 KB, or its JSON body over 720,896 bytes; `error.limitBytes` (§7.7)                        |
 | 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                    |
 | 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                               |
 | 500    | `server_error`    | unexpected; retry with backoff                                                                                          |
@@ -1575,7 +1575,9 @@ website another way may be `image/png` or `image/webp`) with
 `Cache-Control: private, max-age=31536000, immutable`, an `ETag` (send `If-None-Match`: 304)
 and `Cross-Origin-Resource-Policy: same-origin`; it counts against `apiRead` (§1.6) like any
 other request. An address always names the same image: a new photo gets a new address. A photo that
-is removed or replaced, or whose account is deleted, answers `404` at once; drop the cached
+is removed or replaced, or whose account is deleted, answers `404` at once, unless another
+account shows the very same image (two members who upload byte-for-byte the same picture share
+one stored photo, and so one address, which answers until neither shows it); drop the cached
 image when `photoUrl` changes or turns `null`. A member who chose an image from the site's own
 library on the website gets that image's own https address.
 
@@ -1585,13 +1587,17 @@ Send either
 - the image itself as the body, with any `Content-Type` but JSON or multipart (`image/jpeg`,
   `image/png`, `image/webp`, `image/heic` or `application/octet-stream`), or
 - `Content-Type: application/json` with `{ "dataUrl": "data:image/jpeg;base64,…" }`, the shape
-  the website's own picker sends (whitespace in the base64 is ignored).
+  the website's own picker sends. Whitespace and line breaks in the base64 are ignored and do
+  not count toward the limit, which is on the image decoded from it; the JSON body itself may
+  be up to 720,896 bytes (the website's own limit for this body), and a longer one is refused
+  without being read.
 
 The server never trusts the `Content-Type` or the data URL's label: what the photo is, is read
 from its bytes. It then
 
 1. takes **JPEG, PNG, WebP or HEIC/HEIF** of at most **350 KB** (358,400 bytes of image, the
-   website's own limit; a larger body is refused without being read);
+   website's own limit; a larger image body is refused without being read). Not AVIF: an AV1
+   picture in a HEIF file is refused before it is decoded, whatever brands the file carries;
 2. reads the picture's size from its header before decoding anything, and refuses one of more
    than **25 megapixels**;
 3. decodes it (the first frame of an animated WebP), turns it the right way up (EXIF
@@ -1620,8 +1626,8 @@ works before the Agreement is accepted, like deleting the account.
 | 400    | `invalid_request` | (none; `issues`)     | the JSON is not valid, has other fields, or `dataUrl` is not a base64 data URL; multipart   |
 | 401    | `unauthorized`    | `missing_token` …    | no valid access token (§7)                                                                  |
 | 403    | `forbidden`       | `agreement_required` | `PUT` only: the current Agreement is not accepted on this platform (§7.5)                   |
-| 413    | `too_large`       | `too_large`          | over 350 KB; `error.limitBytes: 358400`                                                     |
-| 422    | `unprocessable`   | `unsupported_type`   | the bytes are not JPEG, PNG, WebP or HEIC/HEIF (GIF, AVIF, SVG, …), whatever the label      |
+| 413    | `too_large`       | `too_large`          | an image over 350 KB, or a JSON body over 720,896 bytes; `error.limitBytes: 358400`         |
+| 422    | `unprocessable`   | `unsupported_type`   | the bytes are not JPEG, PNG, WebP or HEIC/HEIF, whatever the label (GIF, any AVIF, SVG, …)  |
 | 422    | `unprocessable`   | `heic_unsupported`   | an HEVC HEIC (send JPEG, above)                                                             |
 | 422    | `unprocessable`   | `too_many_pixels`    | more than 25 megapixels                                                                     |
 | 422    | `unprocessable`   | `invalid_image`      | the image cannot be read (cut short, damaged, or not what it begins as)                     |

@@ -23,6 +23,11 @@
  * HEIC is HEVC. Such a photo is refused as `heic_unsupported`; the apps send JPEG, which
  * iOS and Android make on the device (docs/api-v1.md §7.7). Should the library ever read
  * HEVC, those photos are taken with no change here.
+ *
+ * AVIF (AV1 in a HEIF file) is not taken, and is refused before anything is decoded, by
+ * its brands or by the AV1 picture its boxes name: the library decodes AV1 whatever the
+ * brands say (and then calls it "hevc", after a HEIF brand), so the brands alone would let
+ * a file written with "mif1" first reach the AV1 decoder.
  */
 import type { Metadata } from "sharp";
 
@@ -70,16 +75,71 @@ function ascii(bytes: Uint8Array, start: number, end: number): string {
   return String.fromCharCode(...bytes.subarray(start, end));
 }
 
+/** The big-endian unsigned 32-bit number at `at`. */
+function u32(bytes: Uint8Array, at: number): number {
+  return (
+    ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) >>> 0
+  );
+}
+
 /** HEIF brands that mean HEVC-coded images (Apple's HEIC among them). */
 const HEIC_BRANDS = new Set(["heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"]);
 /** Brands any HEIF image may carry as its major brand. */
 const HEIF_BRANDS = new Set(["mif1", "msf1", "mif2"]);
-/** AVIF (AV1 in HEIF) is not one of the four types taken. */
+/** AVIF (AV1 in HEIF) is not one of the four types taken: its brands, major or not. */
 const AVIF_BRANDS = new Set(["avif", "avis"]);
+/**
+ * What names an AV1 picture in a HEIF file, whatever its brands say: the picture's type
+ * (`av01`, also a sequence's samples) and its decoder settings (`av1C`).
+ */
+const AV1_NAMES = ["av01", "av1C"] as const;
+
+type Box = { type: string; start: number; end: number };
+
+/**
+ * Where each top-level box of an ISO BMFF file (as HEIF is written) begins and ends, or
+ * null when the boxes do not fill the file exactly (cut short or malformed).
+ */
+function topLevelBoxes(bytes: Uint8Array): Box[] | null {
+  const boxes: Box[] = [];
+  for (let at = 0; at < bytes.length; ) {
+    if (at + 8 > bytes.length) return null;
+    let size = u32(bytes, at);
+    let header = 8;
+    if (size === 1) {
+      // A 64-bit size follows the type.
+      if (at + 16 > bytes.length) return null;
+      size = u32(bytes, at + 8) * 2 ** 32 + u32(bytes, at + 12);
+      header = 16;
+    } else if (size === 0) {
+      size = bytes.length - at; // the last box, to the end of the file
+    }
+    if (size < header || at + size > bytes.length) return null;
+    boxes.push({ type: ascii(bytes, at + 4, at + 8), start: at, end: at + size });
+    at += size;
+  }
+  return boxes;
+}
+
+/**
+ * Whether a HEIF file names an AV1 picture anywhere but in its pictures' own data (`mdat`,
+ * where any four letters may occur by chance). When its boxes do not add up, the whole file
+ * is searched, so nothing a decoder might still find there is missed.
+ */
+function namesAv1(bytes: Uint8Array): boolean {
+  const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const searched = topLevelBoxes(bytes)?.filter((box) => box.type !== "mdat") ?? [
+    { type: "", start: 0, end: bytes.length },
+  ];
+  return searched.some((box) => {
+    const part = file.subarray(box.start, box.end);
+    return AV1_NAMES.some((name) => part.includes(name, 0, "latin1"));
+  });
+}
 
 /**
  * What the bytes are, by their own signature, or null for anything but the four types
- * taken (GIF, SVG, BMP, TIFF, AVIF, HTML, a PDF, …).
+ * taken (GIF, SVG, BMP, TIFF, AVIF however it is branded, HTML, a PDF, …).
  */
 export function sniffPhotoKind(bytes: Uint8Array): PhotoKind | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
@@ -100,13 +160,15 @@ export function sniffPhotoKind(bytes: Uint8Array): PhotoKind | null {
     return "webp";
   }
   if (bytes.length >= 16 && ascii(bytes, 4, 8) === "ftyp") {
-    const boxSize = ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0;
     const major = ascii(bytes, 8, 12);
-    if (AVIF_BRANDS.has(major)) return null;
-    const end = Math.min(bytes.length, Math.max(16, boxSize));
+    const end = Math.min(bytes.length, Math.max(16, u32(bytes, 0)));
     const brands = [major];
     for (let at = 16; at + 4 <= end; at += 4) brands.push(ascii(bytes, at, at + 4));
-    if (HEIF_BRANDS.has(major) || brands.some((brand) => HEIC_BRANDS.has(brand))) return "heif";
+    const heif = HEIF_BRANDS.has(major) || brands.some((brand) => HEIC_BRANDS.has(brand));
+    // AVIF by any of its brands (encoders often put "mif1" first and "avif" after it), or
+    // by the AV1 picture inside, which the library would decode whatever the brands say.
+    if (!heif || brands.some((brand) => AVIF_BRANDS.has(brand)) || namesAv1(bytes)) return null;
+    return "heif";
   }
   return null;
 }

@@ -180,6 +180,7 @@ import { NextRequest } from "next/server";
 import { DELETE as photoDelete, PUT as photoPut } from "@/app/api/v1/me/photo/route";
 import { DELETE as meDelete, GET as meGet } from "@/app/api/v1/me/route";
 import { GET as photoGet } from "@/app/api/v1/photos/[key]/route";
+import { MAX_PHOTO_JSON_BYTES } from "@/lib/api-v1/photo";
 import { setProfileAvatar } from "@/lib/data/profile";
 import { MAX_PHOTO_UPLOAD_BYTES } from "@/lib/media/profile-photo";
 import { MEMBER_PHOTO_ATTRIBUTION } from "@/lib/media/member-photo";
@@ -220,6 +221,22 @@ async function phoneJpeg(width = 900, height = 600) {
       IFD3: { GPSLatitudeRef: "N", GPSLatitude: "40/1 26/1 46/1" },
     })
     .toBuffer();
+}
+
+/** A real JPEG brought to about `size` bytes by application segments any decoder skips. */
+async function jpegOfSize(size: number) {
+  const jpeg = await phoneJpeg(64, 64);
+  const parts = [jpeg.subarray(0, 2)]; // the start-of-image marker
+  for (let left = size - jpeg.byteLength; left >= 4; ) {
+    const length = Math.min(0xffff, left - 2); // counts its own two bytes, not the marker
+    const segment = Buffer.alloc(2 + length, 0x20);
+    segment.writeUInt16BE(0xffef, 0); // APP15
+    segment.writeUInt16BE(length, 2);
+    parts.push(segment);
+    left -= segment.byteLength;
+  }
+  parts.push(jpeg.subarray(2));
+  return Buffer.concat(parts);
 }
 
 function storedPhotoOf(userId: string) {
@@ -355,9 +372,37 @@ describe("PUT /api/v1/me/photo", () => {
       },
     });
     expect((await photoPut(put(stream, { "content-type": "image/png" }))).status).toBe(413);
+    // As JSON, the photo decoded from it is what counts...
     const json = JSON.stringify({ dataUrl: `data:image/jpeg;base64,${big.toString("base64")}` });
+    expect(json.length).toBeLessThan(MAX_PHOTO_JSON_BYTES);
     expect((await photoPut(put(json, { "content-type": "application/json" }))).status).toBe(413);
+    // ...and a body past the website's own limit for it is refused without being read.
+    const huge = `{"dataUrl":"data:image/jpeg;base64,${"A".repeat(MAX_PHOTO_JSON_BYTES)}"}`;
+    for (const headers of [{}, { "content-length": String(huge.length) }]) {
+      const res = await photoPut(put(huge, { "content-type": "application/json", ...headers }));
+      expect(res.status).toBe(413);
+      expect((await res.json()).error).toMatchObject({ code: "too_large", reason: "too_large" });
+    }
     expect(state.assets.size).toBe(0);
+  });
+
+  it("does not count line breaks in a JSON photo's base64 toward its limit", async () => {
+    // 340 KB of image, its base64 written as MIME writes it: a CRLF every 76 characters,
+    // which JSON spells as four more characters each.
+    const jpeg = await jpegOfSize(340 * 1024);
+    expect(jpeg.byteLength).toBeGreaterThan(330 * 1024);
+    expect(jpeg.byteLength).toBeLessThanOrEqual(MAX_PHOTO_UPLOAD_BYTES);
+    const wrapped = jpeg.toString("base64").replace(/.{76}/g, "$&\r\n");
+    const json = JSON.stringify({ dataUrl: `data:image/jpeg;base64,${wrapped}` });
+    // Longer than the photo's limit in base64 with room for the envelope (the earlier cap).
+    expect(json.length).toBeGreaterThan(Math.ceil(MAX_PHOTO_UPLOAD_BYTES / 3) * 4 + 1024);
+    const res = await photoPut(
+      put(json, { "content-type": "application/json", "content-length": String(json.length) }),
+    );
+    expect(res.status).toBe(200);
+    expect(writeAudit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ newValue: expect.objectContaining({ sentAs: "jpeg" }) }),
+    );
   });
 
   it("refuses a missing photo, bad JSON, a bad data URL and multipart with 400", async () => {
@@ -488,12 +533,19 @@ describe("user.photoUrl and the photo at that address", () => {
   });
 
   it("a photo another member still shows stays served after one of them removes it", async () => {
-    await photoPut(put(await phoneJpeg(), { "content-type": "image/jpeg" }));
+    const res1 = await photoPut(put(await phoneJpeg(), { "content-type": "image/jpeg" }));
+    const key = keyOf((await res1.json()).user.photoUrl);
     const shared = state.avatarByUser.get("u1")!;
     state.avatarByUser.set("u2", shared); // the same image, uploaded by another member
     const res = await photoDelete(call("DELETE", "/api/v1/me/photo"));
     expect(res.status).toBe(200);
     expect(state.assets.has(shared)).toBe(true);
+    // One image, one address: it answers while any account shows it (docs §7.7), and 404
+    // once none does.
+    const get = () => photoGet(call("GET", `/api/v1/photos/${key}`, {}), params(key));
+    expect((await get()).status).toBe(200);
+    state.avatarByUser.set("u2", null);
+    expect((await get()).status).toBe(404);
   });
 
   it("a library image chosen on the website keeps its own https address", async () => {
