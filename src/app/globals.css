@@ -6873,13 +6873,14 @@
      words (centred, so a short line is 44px tall and a short word 44px wide). The
      focus ring still goes round the words. The header's tabs, their carets and the
      desktop "Log in" are the same, so a finger on a tablet does not have to find an
-     18px line. */
-  .vf-link-action,
+     18px line. Not "Show password": it stands 6px above its field, and a larger touch
+     there would take presses meant for the field. */
+  .vf-link-action:not(.vf-field-toggle),
   .vf-header-tabs .vf-nav-link {
     position: relative;
   }
 
-  .vf-link-action::after,
+  .vf-link-action:not(.vf-field-toggle)::after,
   .vf-header-tabs .vf-nav-link::after {
     content: "";
     position: absolute;

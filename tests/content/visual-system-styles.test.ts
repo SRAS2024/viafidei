@@ -183,10 +183,14 @@ describe("controls of one standard size (owner's item 25)", () => {
 
   // An 18px "Log in", a 24px caret and 21px action links, on a tablet's touch screen.
   it("gives a link that stands alone a 44px touch area without moving anything", () => {
-    const touch = firstRule(".vf-link-action::after,\n  .vf-header-tabs .vf-nav-link::after");
+    const touch = firstRule(
+      ".vf-link-action:not(.vf-field-toggle)::after,\n  .vf-header-tabs .vf-nav-link::after",
+    );
     expect(touch).toMatch(/position: absolute;/);
     expect(touch).toMatch(/inset-block: min\(0px, calc\(50% - 1\.375rem\)\);/);
     expect(touch).toMatch(/inset-inline: min\(-0\.25rem, calc\(50% - 1\.375rem\)\);/);
+    // Show password sits 6px above its field: a larger touch there would take the field's.
+    expect(css).not.toMatch(/\.vf-field-toggle::after/);
     // The caret's grows away from its tab's word.
     expect(firstRule(".vf-header-tabs .vf-nav-caret::after")).toMatch(
       /inset-inline: 0 min\(-0\.25rem, calc\(100% - 2\.75rem\)\);/,
