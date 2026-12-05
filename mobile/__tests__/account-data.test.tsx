@@ -108,6 +108,20 @@ describe("My parish and the account's notice", () => {
     refuse = () => null;
   });
 
+  it("two syncs asked at the same moment share one request (sign-up's and the sync's first run)", async () => {
+    let asked = 0;
+    const settings = fake.settings;
+    (fake as unknown as { settings: () => Promise<ServerSettings | null> }).settings = async () => {
+      asked++;
+      return settings();
+    };
+    await act(async () => {
+      await Promise.all([syncSettings(), syncSettings()]);
+    });
+    expect(asked).toBe(1);
+    (fake as unknown as { settings: () => Promise<ServerSettings | null> }).settings = settings;
+  });
+
   it("the account's notice is shown, and changing another setting never echoes My parish", async () => {
     await act(async () => syncSettings());
     expect(useSettings.getState().parishNotice).toEqual({ ...GONE, source: "account" });

@@ -283,7 +283,20 @@ async function pushSettings(a: AccountApi): Promise<void> {
   }
 }
 
-export async function syncSettings(): Promise<void> {
+let settingsRun: Promise<void> | null = null;
+
+/**
+ * One settings sync at a time: a sign-up or sign-in asks (syncNow) at the moment the sync
+ * starts its own first run, and both share one request.
+ */
+export function syncSettings(): Promise<void> {
+  settingsRun ??= runSettingsSync().finally(() => {
+    settingsRun = null;
+  });
+  return settingsRun;
+}
+
+async function runSettingsSync(): Promise<void> {
   if (!api || !useAccount.getState().user || useAccount.getState().agreementRequired) return;
   const userId = useAccount.getState().user?.id ?? null;
   const firstMerge = useAccount.getState().syncedUserId !== userId;

@@ -53,7 +53,8 @@ export function TextField({ ref, label, hint, error, onFocus, onBlur, ...rest }:
           backgroundColor: colors.surfaceInput,
           borderRadius: radius.control,
           borderWidth: focused ? border.focusRing : border.hairline,
-          borderColor: error ? colors.destructive : focused ? colors.focusRing : colors.ruleControl,
+          // The error colour for text: the edge keeps 3:1 against dark paper too.
+          borderColor: error ? colors.errorText : focused ? colors.focusRing : colors.ruleControl,
         }}
         {...rest}
       />

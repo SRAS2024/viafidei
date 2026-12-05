@@ -66,7 +66,8 @@ export function Checkbox({
           marginTop: 2,
           borderRadius: radius.control,
           borderWidth: border.focusRing,
-          borderColor: checked ? colors.accent : error ? colors.destructive : colors.ruleStrong,
+          // The error colour for text, so the edge keeps 3:1 against dark paper too.
+          borderColor: checked ? colors.accent : error ? colors.errorText : colors.ruleStrong,
           backgroundColor: checked ? colors.accent : "transparent",
           alignItems: "center",
           justifyContent: "center",
