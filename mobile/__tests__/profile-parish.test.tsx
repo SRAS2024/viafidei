@@ -878,7 +878,8 @@ describe("Parish tab", () => {
       geolocationEnabled: false,
       sharedCookiesEnabled: false,
       thirdPartyCookiesEnabled: false,
-      dataDetectorTypes: "none",
+      // An array, the native prop's type: Android's props parser crashed on the string.
+      dataDetectorTypes: ["none"],
     });
     expect(w.props.injectedJavaScriptBeforeContentLoaded).toContain("__vfGuard");
     // The card's heading comes before the host line, the toolbar and the site.

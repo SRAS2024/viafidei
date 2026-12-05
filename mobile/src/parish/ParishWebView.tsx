@@ -33,6 +33,12 @@ type WebRef = ComponentRef<typeof WebView>;
 /** A download the person started may answer later than a tap's second (a slow server). */
 const DOWNLOAD_AFTER_TAP_MS = 30_000;
 const TOOLBAR = 44;
+/**
+ * No data detectors (iOS). Always an array, the native prop's own type: only the iOS wrapper
+ * turns a string into one, and on Android the string reached the native props parser, which
+ * crashed the app as the web view was created. One shared array, so it never "changes".
+ */
+const NO_DATA_DETECTORS: ["none"] = ["none"];
 
 /** Pure and tested: "Website of {name}" and the host, so the host never truncates. */
 export function hostLineParts(template: string, name: string, host: string) {
@@ -415,7 +421,7 @@ export function ParishWebView({
           lackPermissionToDownloadMessage={t("parish.web.lackPermission")}
           allowsBackForwardNavigationGestures
           allowsLinkPreview={false}
-          dataDetectorTypes="none"
+          dataDetectorTypes={NO_DATA_DETECTORS}
           mediaPlaybackRequiresUserAction
           allowsInlineMediaPlayback
           allowsAirPlayForMediaPlayback
