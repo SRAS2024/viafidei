@@ -54,9 +54,10 @@ describe("the homepage's sections", () => {
       "h2 home.quickLinks.title",
       "h3 home.newcomer.title",
       expect.stringMatching(/^h2 /), // The date, once the device has been read.
-      "h3 Today's Scripture Readings",
-      "h3 Prayer of the Day",
-      "h3 Today's Feast Day Saints",
+      // The day's three parts, named from the dictionaries like everything else here.
+      "h3 home.readings.title",
+      "h3 home.prayerOfDay.title",
+      "h3 saints.today.title",
     ]);
     const rest = headings().slice(7);
     expect(rest[0]).toBe("h2 home.featured.title");

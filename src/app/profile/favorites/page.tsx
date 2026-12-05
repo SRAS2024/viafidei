@@ -114,6 +114,8 @@ export default async function FavoritesPage(props: Props) {
         filters={filters}
         initialFilter={filterKey}
         labels={{
+          filter: t("listFilter.favorites"),
+          trigger: t("common.filter"),
           remove: t("profile.saved.remove"),
           cancel: t("common.cancel"),
           removeTitle: t("profile.saved.removeTitle"),

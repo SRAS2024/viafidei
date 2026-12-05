@@ -9,7 +9,9 @@ import {
   eraRange,
   eraRangeSpoken,
   formatCount,
+  historyEraLabel,
   historyThemeLabel,
+  type HistoryFilterKey,
   type HistoryView,
 } from "./historyView";
 
@@ -96,7 +98,7 @@ function EraChoices({
     {
       key: "all",
       name: t("history.era.all"),
-      years: `${firstLabel}–today`,
+      years: t("history.era.toToday", { from: firstLabel }),
       yearsSpoken: t("history.era.spokenToToday", { from: firstLabel }),
       count: view.allErasCount,
       countSpoken: spokenCount(view.allErasCount),
@@ -105,8 +107,8 @@ function EraChoices({
     },
     ...view.eraList.map((era) => ({
       key: era.key,
-      name: era.label,
-      years: eraRange(era, maxYear),
+      name: historyEraLabel(era, t),
+      years: eraRange(era, maxYear, t),
       yearsSpoken: eraRangeSpoken(era, maxYear, t),
       count: view.eraCounts[era.key] ?? 0,
       countSpoken: spokenCount(view.eraCounts[era.key] ?? 0),
@@ -127,8 +129,8 @@ function EraChoices({
             {current.name}
           </span>
           <span className="vf-chip-count">
-            {formatCount(current.count)}
-            <span className="sr-only"> events</span>
+            <span aria-hidden="true">{formatCount(current.count)}</span>
+            <span className="sr-only"> {current.countSpoken}</span>
           </span>
         </summary>
         <nav aria-label={t("history.eras.nav")}>
@@ -149,12 +151,24 @@ function ThemeMenu({
   view,
   base,
   t,
+  locale,
 }: {
   view: HistoryView;
   base: HistoryLinkState;
   t: Translator;
+  locale: string;
 }) {
   const filtered = view.theme !== "all";
+  // Each count, as the ear hears it: "42 events" in the reader's language and its plural.
+  const count = (key: HistoryFilterKey) => (
+    <span className="vf-chip-count">
+      <span aria-hidden="true">{formatCount(view.themeCounts[key])}</span>
+      <span className="sr-only">
+        {" "}
+        {tPlural(t, locale, "history.eventCount", view.themeCounts[key])}
+      </span>
+    </span>
+  );
   return (
     <details data-history-menu className="vf-history-menu">
       <summary className={filtered ? "vf-chip vf-filter-active" : "vf-chip"}>
@@ -163,14 +177,10 @@ function ThemeMenu({
         </span>
         {filtered ? (
           <span>
-            {historyThemeLabel(view.theme, t)}{" "}
-            <span className="vf-chip-count">
-              {formatCount(view.themeCounts[view.theme])}
-              <span className="sr-only"> events</span>
-            </span>
+            {historyThemeLabel(view.theme, t)} {count(view.theme)}
           </span>
         ) : (
-          <span aria-hidden="true">Filter</span>
+          <span aria-hidden="true">{t("common.filter")}</span>
         )}
       </summary>
       {/* role="list": Safari drops the role from a list with no markers. */}
@@ -185,10 +195,7 @@ function ThemeMenu({
                 className="vf-menu-item"
               >
                 <span className="min-w-0">{historyThemeLabel(key, t)}</span>
-                <span className="vf-chip-count">
-                  {formatCount(view.themeCounts[key])}
-                  <span className="sr-only"> events</span>
-                </span>
+                {count(key)}
               </a>
             </li>
           );
@@ -265,7 +272,7 @@ export function HistoryControls({
             locale={locale}
           />
           <div className="vf-history-tools-end">
-            <ThemeMenu view={view} base={base} t={t} />
+            <ThemeMenu view={view} base={base} t={t} locale={locale} />
             <OrderChoice view={view} base={base} t={t} />
           </div>
         </div>
@@ -277,8 +284,13 @@ export function HistoryControls({
         min={view.sliderMin}
         max={view.sliderMax}
         value={view.sliderYear}
-        valueEraLabel={view.sliderEraLabel}
-        eras={view.eraList.map(({ key, label, from, to }) => ({ key, label, from, to }))}
+        valueEraLabel={view.sliderEra ? historyEraLabel(view.sliderEra, t) : null}
+        eras={view.eraList.map((era) => ({
+          key: era.key,
+          label: historyEraLabel(era, t),
+          from: era.from,
+          to: era.to,
+        }))}
         keep={{ theme, q, order }}
         labels={{
           box: t("history.yearBox"),

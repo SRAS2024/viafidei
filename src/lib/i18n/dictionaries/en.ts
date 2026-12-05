@@ -305,6 +305,17 @@ const listSearch: Dict = {
   "listSearch.churchDocuments": "Search Church documents",
   "listSearch.devotions": "Search devotions",
   "listSearch.novenas": "Search novenas",
+  // Each list's filter chips, as a group: the name a screen reader gives the group, and
+  // the folded filter's button (with common.filter). The prayers' is prayers.filter.label.
+  "listFilter.liturgy": "Filter liturgy by kind",
+  "listFilter.ourLady": "Our Lady filter",
+  "listFilter.rites": "Filter rites by family",
+  "listFilter.churchDocuments": "Filter documents by category",
+  "listFilter.guides": "Filter guides by kind",
+  "listFilter.saints": "Filter saints by category",
+  "listFilter.parishes": "Filter by classification",
+  "listFilter.spiritualLife": "Filter practices by kind",
+  "listFilter.favorites": "Filter favorites by type",
 };
 
 // The Church history timeline's year box and the rows it lands on.
@@ -791,6 +802,18 @@ const common: Dict = {
   "home.today.weekdayCycle": "Weekday cycle",
   "home.today.colour": "Liturgical colour",
   "home.today.jubileeYear": "Jubilee Year",
+  // The block's three parts: their headings and links (LiturgicalToday,
+  // HomePrayerOfTheDay, HomeToday). The saints' heading is saints.today.title.
+  "home.readings.title": "Today's Scripture Readings",
+  "home.readings.read": "Read today's Mass readings",
+  "home.readings.calendar": "Open the liturgical calendar",
+  "home.prayerOfDay.title": "Prayer of the Day",
+  "home.prayerOfDay.browse": "Browse the prayer library",
+  "home.prayerOfDay.prayInFull": "Pray it in full",
+  "home.saints.none": "No saints in our catalog match today's feast yet.",
+  "home.saints.browseAll": "Browse all saints",
+  "home.saints.seeMore": "See more saints ({count})",
+  "home.saints.fullList": "See the full feast day list",
   "mass.evening": "{vigil} ({weekday} evening)",
   "mass.vigil.sunday": "Sunday Vigil",
   "mass.vigil.all-saints": "All Saints Vigil",
@@ -885,9 +908,28 @@ const common: Dict = {
   "history.slider.input": "Go to year",
   "history.era.prefix": "Era:",
   "history.era.all": "All eras",
+  // The timeline's eras by key, as its era choices, headings, slider and spoken status
+  // name them. The English is HISTORY_ERAS in
+  // src/lib/content-shared/church-history/types.ts, word for word.
+  "history.era.apostolic": "Apostolic Age",
+  "history.era.persecution": "Persecutions & Martyrs",
+  "history.era.fathers": "Fathers & First Councils",
+  "history.era.early-medieval": "Early Middle Ages",
+  "history.era.high-medieval": "High Middle Ages",
+  "history.era.schism-renaissance": "Western Schism & Renaissance",
+  "history.era.reformation-trent": "Reformation & Trent",
+  "history.era.early-modern": "Missions & Enlightenment",
+  "history.era.revolution-19c": "Revolution to Vatican I",
+  "history.era.twentieth": "Twentieth Century",
+  "history.era.post-conciliar": "Post-Conciliar Church",
+  // The open-ended last era's years, as the eye reads them ("1965–today").
+  "history.era.toToday": "{from}–today",
   "history.showAll": "Show all events",
   "history.searchAll": "Search all events",
   "history.noEvents": "No events here.",
+  // An empty list under a theme in one era, and its way back to the whole era.
+  "history.noThemeInEra": "No {theme} events in {era}.",
+  "history.allOfEra": "All of {era}",
   "history.era.spokenRange": "from {from} to {to}",
   "history.era.spokenToToday": "from {from} to today",
   "history.status.none": "Showing no events",

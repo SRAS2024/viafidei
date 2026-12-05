@@ -128,7 +128,8 @@ export default async function ParishesPage({ searchParams }: { searchParams: Sea
         }
         filter={
           <FilterChips
-            ariaLabel="Filter by classification"
+            ariaLabel={t("listFilter.parishes")}
+            triggerLabel={t("common.filter")}
             activeKey={active}
             items={PARISH_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
               key: f.key,

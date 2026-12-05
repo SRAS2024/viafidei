@@ -133,7 +133,8 @@ export default async function SpiritualLifePage({ searchParams }: { searchParams
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter practices by kind"
+          ariaLabel={t("listFilter.spiritualLife")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={SPIRITUAL_FILTERS.filter((f) => f.key === "all" || present.has(f.key)).map(
             (f) => ({

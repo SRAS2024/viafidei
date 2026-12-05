@@ -90,6 +90,7 @@ export default async function JournalPage({
             say which view it is showing, and offer the way back. */}
         <FilterChips
           ariaLabel={t("profile.tab.journal")}
+          triggerLabel={t("common.filter")}
           activeKey={favoritesOnly ? "favorites" : "all"}
           items={[
             { key: "all", label: t("profile.tab.journal"), href: "/profile/journal" },

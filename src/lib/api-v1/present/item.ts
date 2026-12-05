@@ -483,7 +483,7 @@ function generic(
   };
 }
 
-const prayerBody: BodyBuilder = async ({ stored, item, ctx }) => {
+const prayerBody: BodyBuilder = async ({ stored, item, t, ctx }) => {
   const payload = stored.payload;
   const variants = displayPrayerVariants(item, (p) => publishedPrayerVariants(stored.slug, p));
   const storedVariants = publishedPrayerVariants(stored.slug, payload);
@@ -515,10 +515,7 @@ const prayerBody: BodyBuilder = async ({ stored, item, ctx }) => {
       isLitany: prayerType === "litany",
       category,
       // In the reader's language, as the website's prayer cards name it.
-      categoryLabel:
-        category !== "general"
-          ? prayerCategoryLabelIn(createTranslator(ctx.locale), category)
-          : null,
+      categoryLabel: category !== "general" ? prayerCategoryLabelIn(t, category) : null,
       prayer: {
         ...prayer,
         variants: prayer.variants.map((v) => ({

@@ -54,6 +54,20 @@ export function historyThemeLabel(theme: HistoryFilterKey, t?: (key: string) => 
   return label && label !== key ? label : FILTER_LABELS[theme];
 }
 
+/**
+ * An era's name in the reader's language: the dictionary's `history.era.<key>`, else
+ * the English the timeline gives it (HISTORY_ERAS). Without a translator, English.
+ */
+export function historyEraLabel(
+  era: Pick<HistoryEraSummary, "key" | "label">,
+  t?: (key: string) => string,
+): string {
+  if (!t) return era.label;
+  const key = `history.era.${era.key}`;
+  const label = t(key);
+  return label && label !== key ? label : era.label;
+}
+
 const MODERN_ERAS: ReadonlySet<HistoryEra> = new Set([
   "revolution-19c",
   "twentieth",
@@ -160,9 +174,17 @@ export function centuryLabel(year: number): string {
   return `${century}${suffix} century`;
 }
 
-/** The open-ended last era reads "1965–today". */
-export function eraRange(era: HistoryEraSummary, maxYear: number): string {
-  return era.to > maxYear ? `${era.from}–today` : `${era.from}–${era.to}`;
+/**
+ * The open-ended last era reads "1965–today", in the reader's language when the page
+ * passes its translator ("1965–hoy").
+ */
+export function eraRange(
+  era: Pick<HistoryEraSummary, "from" | "to">,
+  maxYear: number,
+  t?: (key: string, values?: Record<string, string | number>) => string,
+): string {
+  if (era.to <= maxYear) return `${era.from}–${era.to}`;
+  return t ? t("history.era.toToday", { from: era.from }) : `${era.from}–today`;
 }
 
 /**
@@ -266,7 +288,7 @@ export interface HistoryView {
   /** Where the year slider stands. */
   sliderYear: number;
   /** The era of the event it stands on, when one is shown. */
-  sliderEraLabel: string | null;
+  sliderEra: HistoryEraSummary | null;
   sliderMin: number;
   sliderMax: number;
   /** The eras before and after this one in reading order, if they hold events. */
@@ -371,9 +393,7 @@ export function buildHistoryView(timeline: HistoryTimeline, params: HistoryParam
 
   const standsOn = target ?? shown[0] ?? null;
   const sliderYear = clamp(year ?? standsOn?.year ?? era?.from ?? sliderMin, sliderMin, sliderMax);
-  const sliderEraLabel = standsOn
-    ? (eras.find((e) => e.key === standsOn.era)?.label ?? null)
-    : (era?.label ?? null);
+  const sliderEra = standsOn ? (eras.find((e) => e.key === standsOn.era) ?? null) : era;
 
   return {
     params,
@@ -394,7 +414,7 @@ export function buildHistoryView(timeline: HistoryTimeline, params: HistoryParam
     year,
     openSlug: deepLinked?.slug ?? null,
     sliderYear,
-    sliderEraLabel,
+    sliderEra,
     sliderMin,
     sliderMax,
     previousEra: eraPosition > 0 ? (reading[eraPosition - 1] ?? null) : null,
@@ -465,7 +485,10 @@ export function historyStatusSpeech(view: HistoryView, t?: Say, locale?: string)
   if (view.params.order === "newest") {
     count = t ? t("history.status.newest", { count }) : `${count}, newest first`;
   }
-  const scope = [era?.label, theme === "all" ? null : historyThemeLabel(theme, t)]
+  const scope = [
+    era ? historyEraLabel(era, t) : null,
+    theme === "all" ? null : historyThemeLabel(theme, t),
+  ]
     .filter(Boolean)
     .join(", ");
   const lowered = `${count[0]!.toLowerCase()}${count.slice(1)}`;

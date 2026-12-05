@@ -32,8 +32,13 @@ export function HomeTodaySection({ t, locale = "en" }: { t: Translator; locale?:
         <HomePrayerOfTheDay
           loadingLabel={t("common.loadingPrayer")}
           categoryLabels={prayerCategoryLabels(t)}
+          words={words}
         />
-        <HomeToday loadingLabel={t("common.loadingSaints")} errorLabel={t("home.saints.error")} />
+        <HomeToday
+          loadingLabel={t("common.loadingSaints")}
+          errorLabel={t("home.saints.error")}
+          words={words}
+        />
       </div>
     </section>
   );

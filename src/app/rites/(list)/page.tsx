@@ -103,7 +103,8 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter rites by family"
+          ariaLabel={t("listFilter.rites")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={RITE_FILTERS.filter((f) => f.key === "all" || present.has(f.key)).map((f) => ({
             key: f.key,

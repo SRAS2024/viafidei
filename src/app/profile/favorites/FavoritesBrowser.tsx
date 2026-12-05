@@ -46,6 +46,9 @@ const FILTERS: FavoriteFilter[] = [
 ];
 
 const DEFAULT_LABELS = {
+  /** The chips' group, and the folded filter's button while nothing is chosen. */
+  filter: "Filter favorites by type",
+  trigger: "Filter",
   remove: "Remove",
   cancel: "Cancel",
   removeTitle: "Remove saved item",
@@ -172,7 +175,8 @@ export function FavoritesBrowser({
     <div ref={frameRef}>
       <ListControls>
         <FilterChips
-          ariaLabel="Filter favorites by type"
+          ariaLabel={labels.filter}
+          triggerLabel={labels.trigger}
           activeKey={filter}
           resetKey="ALL"
           onSelect={(k) => choose(k as Filter)}

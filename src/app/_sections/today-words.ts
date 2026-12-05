@@ -49,6 +49,18 @@ export const TODAY_WORD_KEYS: readonly string[] = [
   "mass.ascension.thursday",
   "mass.ascension.saturdayEvening",
   "mass.ascension.sunday",
+  // The three parts' headings and links.
+  "home.readings.title",
+  "home.readings.read",
+  "home.readings.calendar",
+  "home.prayerOfDay.title",
+  "home.prayerOfDay.browse",
+  "home.prayerOfDay.prayInFull",
+  "saints.today.title",
+  "home.saints.none",
+  "home.saints.browseAll",
+  "home.saints.seeMore",
+  "home.saints.fullList",
 ];
 
 export function todayWords(t: Translator): TodayWords {

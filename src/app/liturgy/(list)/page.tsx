@@ -173,7 +173,8 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
           locale={locale}
         />
         <FilterChips
-          ariaLabel="Filter liturgy by kind"
+          ariaLabel={t("listFilter.liturgy")}
+          triggerLabel={t("common.filter")}
           activeKey={selected.key}
           items={chips.map((f) => ({
             key: f.key,

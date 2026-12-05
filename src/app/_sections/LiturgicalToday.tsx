@@ -51,7 +51,7 @@ export function LiturgicalToday({
 
   return (
     <div className="vf-card vf-home-part vf-home-part--readings">
-      <h3 className="vf-subhead">Today&apos;s Scripture Readings</h3>
+      <h3 className="vf-subhead">{word("home.readings.title", "Today's Scripture Readings")}</h3>
       <p role="status" className="sr-only">
         {day ? "" : loadingLabel}
       </p>
@@ -103,7 +103,7 @@ export function LiturgicalToday({
             href={day ? `/liturgy/readings?date=${day.date}` : "/liturgy/readings"}
             className="vf-btn vf-btn-primary"
           >
-            Read today&apos;s Mass readings
+            {word("home.readings.read", "Read today's Mass readings")}
           </Link>
           {day && date
             ? others.map((mass) => (
@@ -116,7 +116,8 @@ export function LiturgicalToday({
       </div>
       <div className="vf-home-part-actions">
         <Link href="/liturgical-calendar" className="vf-link-action">
-          Open the liturgical calendar <span aria-hidden="true">→</span>
+          {word("home.readings.calendar", "Open the liturgical calendar")}{" "}
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
     </div>

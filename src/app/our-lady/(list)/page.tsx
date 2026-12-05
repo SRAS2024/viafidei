@@ -172,11 +172,12 @@ export default async function OurLadyPage({ searchParams }: { searchParams: Sear
             one is highlighted. Only "All" shows both together. With a search
             in effect each filter keeps it. */}
         <FilterChips
-          ariaLabel="Our Lady filter"
+          ariaLabel={t("listFilter.ourLady")}
+          triggerLabel={t("common.filter")}
           activeKey={view.active}
           items={OUR_LADY_FILTERS.map((f) => ({
             key: f.key,
-            label: f.label,
+            label: t(`ourLady.filter.${f.key}`),
             href:
               f.key === "titles" && !query
                 ? "/our-lady"
