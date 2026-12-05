@@ -1,0 +1,320 @@
+/**
+ * The design pass (2026-12-05): the website's rules the app now follows in its shared parts,
+ * so every screen gets them at once. Each test fails on the code before the pass.
+ */
+import { render, screen } from "@testing-library/react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import {
+  Accordion,
+  Button,
+  ButtonRow,
+  EmptyState,
+  Eyebrow,
+  eyebrowKind,
+  FormPanel,
+  IconButton,
+  Labelled,
+  lineHeightFor,
+  ListRow,
+  Notice,
+  SegmentedControl,
+  TextActions,
+  TextField,
+  Toggle,
+} from "@/components";
+import { contrastRatio } from "@/theme/contrast";
+import { dark, light, size, type } from "@/theme/tokens";
+
+jest.mock("expo-router", () => {
+  const React = jest.requireActual("react");
+  return {
+    useRouter: () => ({
+      push: jest.fn(),
+      back: jest.fn(),
+      replace: jest.fn(),
+      canGoBack: () => false,
+    }),
+    useFocusEffect: (cb: () => void) => React.useEffect(cb, [cb]),
+  };
+});
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+const styleOf = (el: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(el.props.style as never) ?? {};
+const flat = (s: unknown) => StyleSheet.flatten(s as never) ?? {};
+const hidden = { includeHiddenElements: true } as const;
+
+/** The phone's text size (React Native's test setup starts at 2, the largest sizes). */
+function textSize(fontScale: number) {
+  const window = { width: 390, height: 844, scale: 3, fontScale };
+  Dimensions.set({ window, screen: window });
+}
+beforeEach(() => textSize(1));
+
+describe("the website's eyebrow rule", () => {
+  it("spaced capitals for a word or two, sentence case past 24 characters", () => {
+    expect(eyebrowKind("Rosary")).toBe("capitals");
+    expect(eyebrowKind("Bishop · Doctor of Church")).toBe("sentence"); // 25
+    expect(eyebrowKind("Roman calendar for the United States")).toBe("sentence");
+  });
+
+  it("draws a short label in capitals, a long one as written, both read as written", async () => {
+    await render(
+      <>
+        <Eyebrow testID="short">Cathedral</Eyebrow>
+        <Eyebrow testID="long">Roman calendar for the United States</Eyebrow>
+      </>,
+    );
+    const short = screen.getByTestId("short");
+    const long = screen.getByTestId("long");
+    expect(flat(short.props.style).textTransform).toBe("uppercase");
+    expect(flat(long.props.style).textTransform).toBeUndefined();
+    expect(flat(long.props.style).fontSize).toBe(type.eyebrowLong.size);
+    // The words themselves are never changed (the screen reader never spells out capitals).
+    expect(short.props.children).toBe("Cathedral");
+  });
+});
+
+describe("buttons", () => {
+  it("a quiet button is the website's text action: sentence case in the link colour", async () => {
+    await render(
+      <Button variant="quiet" label="Forgot password?" onPress={jest.fn()} testID="q" />,
+    );
+    const label = screen.getByText("Forgot password?");
+    expect(flat(label.props.style).textTransform).toBeUndefined();
+    expect(flat(label.props.style).color).toBe(light.link);
+    expect(flat(label.props.style).fontSize).toBe(type.action.size);
+  });
+
+  it("danger is the website's red, with white words at 4.5:1 in both themes", async () => {
+    await render(<Button variant="danger" label="Delete account" onPress={jest.fn()} testID="d" />);
+    const style = styleOf(screen.getByTestId("d"));
+    expect(style.backgroundColor).toBe(light.destructive);
+    expect(contrastRatio(light.onAccent, light.destructive)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.onAccent, dark.destructive)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("every outlined and filled button has the same 1 pt edge, so all are the same height", async () => {
+    await render(
+      <>
+        <Button label="A" onPress={jest.fn()} testID="p" />
+        <Button variant="secondary" label="B" onPress={jest.fn()} testID="s" />
+      </>,
+    );
+    expect(styleOf(screen.getByTestId("p")).borderWidth).toBe(1);
+    expect(styleOf(screen.getByTestId("s")).borderWidth).toBe(1);
+  });
+
+  it("a row shares its width equally, two to a line, an odd last one alone", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ButtonRow testID="row">
+          <Button variant="secondary" label="Share" onPress={jest.fn()} testID="b1" />
+          <Button
+            variant="secondary"
+            label="Download for offline"
+            onPress={jest.fn()}
+            testID="b2"
+          />
+          <Button variant="secondary" label="Favorite" onPress={jest.fn()} testID="b3" />
+        </ButtonRow>
+      </SafeAreaProvider>,
+    );
+    const row = screen.getByTestId("row");
+    const lines = (row.children as unknown as { props: { children: unknown[] } }[]).length;
+    expect(lines).toBe(2);
+    // Each button fills its slot (equal widths, equal heights).
+    for (const id of ["b1", "b2", "b3"]) {
+      const s = styleOf(screen.getByTestId(id));
+      expect(s.alignSelf).toBe("stretch");
+      expect(s.flexGrow).toBe(1);
+    }
+  });
+
+  it("with large text the buttons stack, one to a line", async () => {
+    textSize(2);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ButtonRow testID="row">
+          <Button variant="secondary" label="Share" onPress={jest.fn()} />
+          <Button variant="secondary" label="Favorite" onPress={jest.fn()} />
+        </ButtonRow>
+      </SafeAreaProvider>,
+    );
+    expect((screen.getByTestId("row").children as unknown[]).length).toBe(2);
+  });
+
+  it("an icon button is a named 44 pt square", async () => {
+    await render(
+      <IconButton icon="chevronLeft" label="Previous day" onPress={jest.fn()} testID="i" />,
+    );
+    const el = screen.getByRole("button", { name: "Previous day" });
+    expect(styleOf(el).width).toBeGreaterThanOrEqual(44);
+    expect(styleOf(el).height).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe("rows, labels and choices", () => {
+  it("a list row's name is set at the website's link-row size", async () => {
+    await render(<ListRow title="Litanies" onPress={jest.fn()} />);
+    expect(flat(screen.getByText("Litanies").props.style).fontSize).toBe(type.rowTitle.size);
+  });
+
+  it("a chosen row shows a drawn tick, not a text glyph", async () => {
+    await render(<ListRow title="English" role="radio" selected onPress={jest.fn()} />);
+    expect(screen.queryByText("✓")).toBeNull();
+    expect(screen.getByRole("radio", { name: "English" }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it("segments are choices: sentence case, as the website's chips", async () => {
+    await render(
+      <SegmentedControl
+        label="Appearance"
+        value="system"
+        onChange={jest.fn()}
+        options={[
+          { key: "light", label: "Light" },
+          { key: "system", label: "Same as phone" },
+        ]}
+      />,
+    );
+    expect(flat(screen.getByText("Same as phone").props.style).textTransform).toBeUndefined();
+  });
+
+  it("a field's name is the website's label (Inter 500, 14, sentence case), not read twice", async () => {
+    await render(<TextField label="Email" value="" onChangeText={jest.fn()} />);
+    const drawn = screen.getByText("Email", hidden);
+    expect(flat(drawn.props.style).fontSize).toBe(type.fieldLabel.size);
+    expect(flat(drawn.props.style).textTransform).toBeUndefined();
+    expect(drawn.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+  });
+
+  it("an action on the label's line comes after the field for the screen reader", async () => {
+    await render(
+      <TextField
+        label="Password"
+        value=""
+        onChangeText={jest.fn()}
+        testID="pw"
+        labelAction={<Button variant="quiet" label="Show password" onPress={jest.fn()} />}
+      />,
+    );
+    const field = screen.getByTestId("pw");
+    const action = screen.getByRole("button", { name: "Show password" });
+    // Tree order is the reading order: the field first, the action next.
+    const order: string[] = [];
+    const walk = (n: {
+      props?: { testID?: string; accessibilityLabel?: string };
+      children?: unknown[];
+    }) => {
+      if (n === field || n === action) order.push(n === field ? "field" : "action");
+      for (const c of (n.children ?? []) as never[]) if (typeof c === "object") walk(c);
+    };
+    walk(screen.root as never);
+    expect(order).toEqual(["field", "action"]);
+  });
+
+  it("a labelled control keeps its name close and hidden from the screen reader", async () => {
+    await render(
+      <Labelled label="Speed">
+        <View testID="ctl" />
+      </Labelled>,
+    );
+    expect(screen.getByText("Speed", hidden).props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it("a switch's off track holds 3:1 against the page in both themes", () => {
+    expect(contrastRatio(light.switchTrackOff, light.paper)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(dark.switchTrackOff, dark.paper)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the switch row stays one stop that says its state", async () => {
+    await render(<Toggle label="Daily reading reminder" value={false} onChange={jest.fn()} />);
+    const sw = screen.getByRole("switch", { name: "Daily reading reminder" });
+    expect(sw.props.accessibilityState).toMatchObject({ checked: false });
+  });
+});
+
+describe("disclosure cards", () => {
+  it("a novena day reads 'Day 1: …' with the eyebrow drawn over the title", async () => {
+    await render(
+      <Accordion title="All mankind, especially sinners" eyebrow="Day 1" testID="d1">
+        <View />
+      </Accordion>,
+    );
+    const trigger = screen.getByTestId("d1");
+    expect(trigger.props.accessibilityLabel).toBe("Day 1: All mankind, especially sinners");
+    expect(trigger.props.accessibilityState).toMatchObject({ expanded: false });
+  });
+
+  it("is drawn as the website's card: fill, hairline edge, 3 pt corners", async () => {
+    await render(
+      <Accordion title="Hail Mary" testID="h">
+        <View />
+      </Accordion>,
+    );
+    const s = styleOf(screen.getByTestId("h-card"));
+    expect(s.borderWidth).toBe(1);
+    expect(s.borderRadius).toBe(3);
+    expect(s.backgroundColor).toBe(light.surfaceCard);
+  });
+});
+
+describe("loading shapes", () => {
+  it("a skeleton line is as tall as the real line it stands for, at every text size", () => {
+    expect(lineHeightFor("rowTitle", 1)).toBe(Math.round(20 * 1.3));
+    expect(lineHeightFor("body", 2)).toBe(Math.round(19 * 2 * 1.62));
+    // Capped roles stop where the text stops.
+    expect(lineHeightFor("pageTitle", 3)).toBe(Math.round(36 * 2 * 1.16));
+  });
+
+  it("a list skeleton row is at least a real row tall", () => {
+    const row = 12 + lineHeightFor("rowTitle") + 2 + lineHeightFor("meta") + 12;
+    expect(row).toBeGreaterThanOrEqual(size.linkRow);
+  });
+});
+
+describe("empty pages and forms", () => {
+  it("an empty list says so, centred under the website's short rule", async () => {
+    await render(<EmptyState text="Nothing yet." testID="e" />);
+    expect(flat(screen.getByText("Nothing yet.").props.style).textAlign).toBe("center");
+  });
+
+  it("a form sits on the website's card", async () => {
+    await render(
+      <FormPanel testID="f">
+        <View />
+      </FormPanel>,
+    );
+    const s = styleOf(screen.getByTestId("f"));
+    expect(s.backgroundColor).toBe(light.surfaceCard);
+    expect(s.borderRadius).toBe(3);
+  });
+
+  it("two text actions sit at the two ends of one line", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <TextActions testID="ta">
+          <Button variant="quiet" label="Forgot password?" onPress={jest.fn()} />
+          <Button variant="quiet" label="Create account" onPress={jest.fn()} />
+        </TextActions>
+      </SafeAreaProvider>,
+    );
+    expect(styleOf(screen.getByTestId("ta")).justifyContent).toBe("space-between");
+  });
+
+  it("a notice's bar is the link colour (the light blue in dark), its words Inter", async () => {
+    await render(<Notice text="Saved." testID="n" />);
+    expect(styleOf(screen.getByTestId("n")).borderLeftColor).toBe(light.link);
+    expect(contrastRatio(dark.link, dark.paperWarm)).toBeGreaterThanOrEqual(3);
+    expect(flat(screen.getByText("Saved.").props.style).fontSize).toBe(type.meta.size);
+  });
+});

@@ -177,13 +177,20 @@ export function PageNumbers({
   const { colors, minTarget } = useTheme();
   if (pages <= 1) return null;
   return (
+    // Centred under the list, as the website's pagination.
     <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.tight }}>
-      <Text variant="meta" tone="faint" accessibilityRole="header">
+      <Text variant="meta" tone="faint" accessibilityRole="header" style={{ textAlign: "center" }}>
         {t("site:sources.pages")}
       </Text>
       <View
         testID="page-numbers"
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight, alignItems: "center" }}
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: space.tight,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
         {pageList(page, pages).map((p, i) =>
           p === "gap" ? (

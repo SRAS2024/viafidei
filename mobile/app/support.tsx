@@ -4,7 +4,7 @@ import { Linking, Platform, View } from "react-native";
 import { announce } from "@/a11y";
 import { locale as appLocale } from "@/account";
 import { apiBase, getSession } from "@/api";
-import { Button, Focusable, Notice, Screen, Text, TextField } from "@/components";
+import { Button, Focusable, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { useT } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
@@ -144,7 +144,7 @@ export default function SupportScreen() {
             />
           </View>
         ) : (
-          <>
+          <FormPanel inset={false}>
             {error ? <Notice tone="error" text={error} testID="support-error" /> : null}
             {user ? (
               <Text variant="note" tone="soft">
@@ -207,11 +207,15 @@ export default function SupportScreen() {
               }
               style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
+              <Text
+                variant="meta"
+                tone="link"
+                style={{ textDecorationLine: "underline", textAlign: "center" }}
+              >
                 {`${t("site:support.emailInstead")} ${SUPPORT_ADDRESS}`}
               </Text>
             </Focusable>
-          </>
+          </FormPanel>
         )}
       </View>
     </Screen>

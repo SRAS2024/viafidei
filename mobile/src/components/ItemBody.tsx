@@ -12,6 +12,7 @@ import { PrayAlongPlayer } from "./PrayAlongPlayer";
 import { AnchorHeading } from "./anchors";
 import { Blocks } from "./Blocks";
 import { Button } from "./Button";
+import { Eyebrow, FieldLabel } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { PrayerView } from "./PrayerView";
 import { Text } from "./Text";
@@ -21,23 +22,26 @@ export function Facts({ facts }: { facts: Fact[] }) {
   const router = useRouter();
   const { colors } = useTheme();
   if (!facts.length) return null;
+  // The website's facts on a phone: one ruled block, each name (Inter 500, 14, faint) over
+  // its value (Cormorant 19), a little air between facts.
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: colors.rule }} testID="facts">
+    <View
+      style={{
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: colors.rule,
+        paddingVertical: space.close,
+        gap: space.close,
+      }}
+      testID="facts"
+    >
       {facts.map((f, i) => (
-        <View
-          key={i}
-          style={{
-            paddingVertical: space.close,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.rule,
-            gap: space.hair,
-          }}
-        >
-          <View accessible accessibilityLabel={spoken(`${f.label}: ${f.value}`)}>
-            <Text variant="label" weight="strong" uppercase tone="faint">
+        <View key={i} style={{ gap: space.hair }}>
+          <View accessible accessibilityLabel={spoken(`${f.label}: ${f.value}`)} style={{ gap: 2 }}>
+            <FieldLabel tone="faint" hidden={false}>
               {f.label}
-            </Text>
-            <Text variant="note" lang={f.valueLang}>
+            </FieldLabel>
+            <Text variant="factValue" lang={f.valueLang}>
               {f.value}
             </Text>
           </View>
@@ -91,31 +95,35 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
   const t = useT();
   const title = [d.eyebrow, d.title].filter(Boolean).join(": ");
   const intention = d.intention ?? (intentions ? d.title : null);
+  // The website's novena day: a card with "Day 1" over the day's title and the authorized
+  // text linked inside the card, under the title, open or closed.
+  const authorized = d.authorizedTextUrl ? (
+    <Focusable
+      accessibilityRole="link"
+      accessibilityLabel={t("novena.authorizedText", { day: d.eyebrow ?? d.title })}
+      accessibilityHint={t("common.opensBrowser")}
+      onPress={() => openExternal(d.authorizedTextUrl)}
+      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+    >
+      <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
+        {t("novena.authorizedTextShort")}
+      </Text>
+    </Focusable>
+  ) : null;
   return (
     <View>
-      <Accordion title={title} testID={`day-${d.eyebrow ?? d.title}`}>
+      <Accordion
+        title={d.eyebrow ? d.title : title}
+        eyebrow={d.eyebrow || null}
+        footer={authorized}
+        testID={`day-${d.eyebrow ?? d.title}`}
+      >
         <View style={{ gap: space.close }}>
           {intention ? (
             <>
-              <Text
-                variant="label"
-                weight="strong"
-                uppercase
-                tone="faint"
-                accessibilityRole="header"
-              >
-                {t("novena.intention")}
-              </Text>
+              <Eyebrow accessibilityRole="header">{t("novena.intention")}</Eyebrow>
               <Text variant="body">{intention}</Text>
-              <Text
-                variant="label"
-                weight="strong"
-                uppercase
-                tone="faint"
-                accessibilityRole="header"
-              >
-                {t("novena.prayersOfDay")}
-              </Text>
+              <Eyebrow accessibilityRole="header">{t("novena.prayersOfDay")}</Eyebrow>
             </>
           ) : null}
           <Blocks blocks={d.body} />
@@ -129,21 +137,6 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
           ) : null}
         </View>
       </Accordion>
-      {d.authorizedTextUrl ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
-          <Focusable
-            accessibilityRole="link"
-            accessibilityLabel={t("novena.authorizedText", { day: d.eyebrow ?? d.title })}
-            accessibilityHint={t("common.opensBrowser")}
-            onPress={() => openExternal(d.authorizedTextUrl)}
-            style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
-          >
-            <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
-              {t("novena.authorizedTextShort")}
-            </Text>
-          </Focusable>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -160,10 +153,15 @@ export function SectionBody({ section }: { section: BodySection }) {
       return (
         <View style={{ gap: space.close }}>
           {c.pairs.map((p, i) => (
-            <View key={i} accessible accessibilityLabel={`${p.label}: ${p.value}`}>
-              <Text variant="label" weight="strong" uppercase tone="faint">
+            <View
+              key={i}
+              accessible
+              accessibilityLabel={`${p.label}: ${p.value}`}
+              style={{ gap: 2 }}
+            >
+              <FieldLabel tone="faint" hidden={false}>
                 {p.label}
-              </Text>
+              </FieldLabel>
               <Text variant="body">{p.value}</Text>
             </View>
           ))}
@@ -171,7 +169,7 @@ export function SectionBody({ section }: { section: BodySection }) {
       );
     case "disclosures":
       return (
-        <View style={{ marginHorizontal: -space.gutter }}>
+        <View style={{ gap: space.close }}>
           {c.items.map((d, i) => (
             <DayDisclosure key={i} d={d} intentions={Boolean(c.dayTitlesAreIntentions)} />
           ))}
@@ -221,7 +219,7 @@ export function PrayerAccordions({
       <View style={{ paddingHorizontal: space.gutter }}>
         <AnchorHeading id={anchorId} title={heading} />
       </View>
-      <View>
+      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {prayers.map((p) => (
           <Accordion key={p.slug} title={p.title} testID={`prayer-${p.slug}`}>
             <PrayerView prayer={p} />
@@ -242,11 +240,7 @@ export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
   return (
     <View>
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {body.eyebrow ? (
-          <Text variant="label" weight="strong" uppercase tone="faint">
-            {body.eyebrow}
-          </Text>
-        ) : null}
+        {body.eyebrow ? <Eyebrow>{body.eyebrow}</Eyebrow> : null}
         {body.lede ? (
           <Text variant="lede" tone="soft">
             {body.lede}

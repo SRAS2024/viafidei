@@ -3,7 +3,15 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Share, View } from "react-native";
 
-import { ListRow, Screen, SectionHeader, SegmentedControl, Sheet, Text } from "@/components";
+import {
+  Labelled,
+  ListRow,
+  Screen,
+  SectionHeader,
+  SegmentedControl,
+  Sheet,
+  Text,
+} from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
@@ -47,21 +55,20 @@ export default function ProfileScreen() {
   return (
     <Screen title={t("site:nav.profile")} testID="screen-profile">
       <SectionHeader title={t("site:nav.settings")} />
-      <View style={{ padding: space.gutter, gap: space.close }}>
-        <Text variant="note" weight="medium" aria-hidden>
-          {t("site:profile.settings.section.appearance")}
-        </Text>
-        <SegmentedControl<Appearance>
-          testID="appearance"
-          label={t("site:profile.settings.section.appearance")}
-          value={s.appearance}
-          onChange={s.setAppearance}
-          options={[
-            { key: "light", label: t("appearance.light") },
-            { key: "dark", label: t("appearance.dark") },
-            { key: "system", label: t("appearance.system") },
-          ]}
-        />
+      <View style={{ padding: space.gutter }}>
+        <Labelled label={t("site:profile.settings.section.appearance")}>
+          <SegmentedControl<Appearance>
+            testID="appearance"
+            label={t("site:profile.settings.section.appearance")}
+            value={s.appearance}
+            onChange={s.setAppearance}
+            options={[
+              { key: "light", label: t("appearance.light") },
+              { key: "dark", label: t("appearance.dark") },
+              { key: "system", label: t("appearance.system") },
+            ]}
+          />
+        </Labelled>
       </View>
       <ListRow
         testID="language-row"
@@ -77,33 +84,31 @@ export default function ProfileScreen() {
         role="button"
         onPress={() => setSheet("prayer")}
       />
-      <View style={{ padding: space.gutter, gap: space.close }}>
-        <Text variant="note" weight="medium" aria-hidden>
-          {t("site:profile.settings.audio.voice")}
-        </Text>
-        <SegmentedControl<Voice>
-          testID="voice"
-          label={t("site:profile.settings.audio.voice")}
-          value={s.voice}
-          onChange={s.setVoice}
-          options={[
-            { key: "female", label: t("site:profile.settings.audio.female") },
-            { key: "male", label: t("site:profile.settings.audio.male") },
-          ]}
-        />
-        <Text variant="note" weight="medium" aria-hidden>
-          {t("profile.speed")}
-        </Text>
-        <SegmentedControl<"1" | "1.25" | "1.5">
-          testID="speed"
-          label={t("profile.speed")}
-          value={String(s.rate) as "1" | "1.25" | "1.5"}
-          onChange={(k) => s.setRate(Number(k) as Rate)}
-          options={(["1", "1.25", "1.5"] as const).map((k) => ({
-            key: k,
-            label: t("profile.rate", { rate: k }),
-          }))}
-        />
+      <View style={{ padding: space.gutter, gap: space.gutter }}>
+        <Labelled label={t("site:profile.settings.audio.voice")}>
+          <SegmentedControl<Voice>
+            testID="voice"
+            label={t("site:profile.settings.audio.voice")}
+            value={s.voice}
+            onChange={s.setVoice}
+            options={[
+              { key: "female", label: t("site:profile.settings.audio.female") },
+              { key: "male", label: t("site:profile.settings.audio.male") },
+            ]}
+          />
+        </Labelled>
+        <Labelled label={t("profile.speed")}>
+          <SegmentedControl<"1" | "1.25" | "1.5">
+            testID="speed"
+            label={t("profile.speed")}
+            value={String(s.rate) as "1" | "1.25" | "1.5"}
+            onChange={(k) => s.setRate(Number(k) as Rate)}
+            options={(["1", "1.25", "1.5"] as const).map((k) => ({
+              key: k,
+              label: t("profile.rate", { rate: k }),
+            }))}
+          />
+        </Labelled>
         <Text variant="meta" tone="faint">
           {t("profile.audioNoteLive")}
         </Text>
@@ -175,8 +180,9 @@ export default function ProfileScreen() {
           onPress={() => router.push("/sources")}
         />
       </View>
-      <View style={{ padding: space.gutter }}>
-        <Text variant="meta" tone="faint">
+      {/* Centred at the foot, as the website's fine print. */}
+      <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+        <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
           Via Fidei {Constants.expoConfig?.version ?? ""}
         </Text>
       </View>

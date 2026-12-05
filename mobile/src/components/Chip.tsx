@@ -16,18 +16,26 @@ export function ChipGroup<K extends string>({
   options,
   value,
   onChange,
+  align = "start",
 }: {
   label: string;
   options: ChipOption<K>[];
   value: K | null;
   onChange: (key: K) => void;
+  /** "center" under a list's centred title (the website's list controls). */
+  align?: "start" | "center";
 }) {
   const { colors, minTarget } = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: space.tight,
+        justifyContent: align === "center" ? "center" : "flex-start",
+      }}
     >
       {options.map((o) => {
         const selected = o.key === value;

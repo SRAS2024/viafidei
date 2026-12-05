@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { announce, announceAfterClosing } from "@/a11y";
 import { acceptAgreement, signOut } from "@/account";
 import { ApiError } from "@/api/errors";
-import { Button, Notice, Screen, Skeleton } from "@/components";
+import { Button, Notice, Screen, Skeleton, TextActions } from "@/components";
 import { useT } from "@/i18n";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
@@ -80,26 +80,28 @@ export default function AgreementScreen() {
           <Notice tone="offline" text={t("offline.nothingSaved")} />
         </View>
       ) : null}
-      <View style={{ padding: space.gutter, gap: space.tight }}>
-        <Button
-          variant="quiet"
-          label={t("account.agreementNotNow")}
-          testID="agreement-not-now"
-          onPress={() => {
-            void signOut().then(() => {
-              router.back();
-              announceAfterClosing(t("account.agreementHeldSignedOut"));
-            });
-          }}
-        />
-        {/* Deleting the account never waits for the Agreement (Apple and Google ask that it
+      <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+        <TextActions>
+          <Button
+            variant="quiet"
+            label={t("account.agreementNotNow")}
+            testID="agreement-not-now"
+            onPress={() => {
+              void signOut().then(() => {
+                router.back();
+                announceAfterClosing(t("account.agreementHeldSignedOut"));
+              });
+            }}
+          />
+          {/* Deleting the account never waits for the Agreement (Apple and Google ask that it
             is always within reach). */}
-        <Button
-          variant="quiet"
-          label={t("site:agreement.deleteInstead")}
-          testID="agreement-delete-instead"
-          onPress={() => router.push("/account/delete")}
-        />
+          <Button
+            variant="quiet"
+            label={t("site:agreement.deleteInstead")}
+            testID="agreement-delete-instead"
+            onPress={() => router.push("/account/delete")}
+          />
+        </TextActions>
       </View>
     </Screen>
   );

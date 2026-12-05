@@ -2,13 +2,17 @@ import { View } from "react-native";
 
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { Text } from "./Text";
+import { Eyebrow } from "./Eyebrow";
 
-/** A small uppercase eyebrow over a hairline (the website's section label). A heading for VoiceOver. */
-export function SectionHeader({ title }: { title: string }) {
+/**
+ * The website's section label over a hairline: a small eyebrow (spaced capitals for a word
+ * or two, sentence case for a phrase). A heading for the screen reader.
+ */
+export function SectionHeader({ title, testID }: { title: string; testID?: string }) {
   const { colors } = useTheme();
   return (
     <View
+      testID={testID}
       style={{
         paddingHorizontal: space.gutter,
         paddingTop: space.related,
@@ -17,16 +21,7 @@ export function SectionHeader({ title }: { title: string }) {
         borderBottomColor: colors.ruleStrong,
       }}
     >
-      <Text
-        accessibilityRole="header"
-        variant="label"
-        weight="strong"
-        uppercase
-        tone="faint"
-        style={{ letterSpacing: 12 * 0.08 }}
-      >
-        {title}
-      </Text>
+      <Eyebrow accessibilityRole="header">{title}</Eyebrow>
     </View>
   );
 }

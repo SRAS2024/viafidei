@@ -1,6 +1,14 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
-import { ScrollView, View, type ScrollViewProps } from "react-native";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentRef,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { FlatList, ScrollView, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focusScreenReaderOn, useReduceMotion, type ViewRef } from "@/a11y";
@@ -11,22 +19,45 @@ import { Paper } from "./Paper";
 import { Text } from "./Text";
 
 /**
+ * A long list drawn by the screen itself (virtualized: only the rows near the screen are
+ * kept drawn), under the screen's title and whatever `children` put above it.
+ */
+export type ScreenList<T> = {
+  data: readonly T[];
+  renderItem: (item: T, index: number) => ReactElement | null;
+  keyExtractor: (item: T, index: number) => string;
+  /** Drawn after the last row (counts, Show more). */
+  footer?: ReactNode;
+  /** Space between rows (cards); rows between hairlines need none. */
+  gap?: number;
+};
+
+/**
  * Every screen: the paper ground, the header, a large serif title that is the screen's
  * heading (the screen reader lands on it whenever the screen appears), then content.
+ *
+ * Hubs, lists and forms centre their title and lede, as the website's page openings do
+ * (.vf-page-hero); a page to read (a prayer, a saint, the Agreement) sets them to the left,
+ * as the website's detail pages (.vf-detail-header).
  */
-export function Screen({
+export function Screen<T = unknown>({
   title,
   lede,
   header = "tab",
+  align = "center",
   scroll = true,
   children,
   titleLang,
   titlePending = false,
   refreshControl,
   scrollTopKey,
+  list,
+  ledeTestID,
   testID,
 }: {
   title: string;
+  /** A test id for the lede (a sentence other code or tests look for). */
+  ledeTestID?: string;
   /** When this changes (another page of a list), the screen scrolls back to its top. */
   scrollTopKey?: string | number;
   /**
@@ -36,14 +67,18 @@ export function Screen({
   titlePending?: boolean;
   lede?: string;
   header?: "tab" | "stack" | "none";
+  /** "center" for hubs, lists and forms; "start" for a page to read. */
+  align?: "center" | "start";
   scroll?: boolean;
   children?: ReactNode;
   titleLang?: string;
   refreshControl?: ScrollViewProps["refreshControl"];
+  list?: ScreenList<T>;
   testID?: string;
 }) {
   const titleRef = useRef<ViewRef>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listRef = useRef<FlatList<T>>(null);
   const contentRef = useRef<ViewRef>(null);
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -63,6 +98,7 @@ export function Screen({
     if (lastTopKey.current === scrollTopKey) return;
     lastTopKey.current = scrollTopKey;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [scrollTopKey]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
@@ -103,6 +139,16 @@ export function Screen({
     };
   }, [reduceMotion]);
 
+  const centred = align === "center";
+  // Centred lines are balanced, so a last line of one word does not look like a mistake
+  // (Android balances; iOS pushes a lone word back to the line before).
+  const balance = centred
+    ? ({
+        textAlign: "center",
+        textBreakStrategy: "balanced",
+        lineBreakStrategyIOS: "push-out",
+      } as const)
+    : null;
   const heading = (
     <View
       style={{
@@ -119,32 +165,73 @@ export function Screen({
         accessibilityLabel={title}
         testID="screen-title"
       >
-        <Text variant="pageTitle" lang={titleLang}>
+        <Text
+          variant="pageTitle"
+          lang={titleLang}
+          style={balance ? { textAlign: balance.textAlign } : undefined}
+          textBreakStrategy={balance?.textBreakStrategy}
+          lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
+        >
           {title}
         </Text>
       </View>
       {lede ? (
-        <Text variant="lede" tone="soft">
+        <Text
+          variant="lede"
+          tone="soft"
+          testID={ledeTestID}
+          style={balance ? { textAlign: balance.textAlign } : undefined}
+          textBreakStrategy={balance?.textBreakStrategy}
+          lineBreakStrategyIOS={balance?.lineBreakStrategyIOS}
+        >
           {lede}
         </Text>
       ) : null}
     </View>
   );
 
+  const gap = list?.gap ?? 0;
+  const separator = useMemo(
+    () => (gap ? () => <View style={{ height: gap }} /> : undefined),
+    [gap],
+  );
+
+  const scrollProps = {
+    contentContainerStyle: { paddingBottom: insets.bottom + space.section },
+    keyboardShouldPersistTaps: "handled" as const,
+    keyboardDismissMode: "on-drag" as const,
+    automaticallyAdjustKeyboardInsets: true,
+    refreshControl,
+  };
+
   return (
     <AnchorContext value={anchors}>
       <View style={{ flex: 1 }} testID={testID}>
         <Paper />
         {header !== "none" ? <Header mode={header} /> : null}
-        {scroll ? (
-          <ScrollView
-            ref={scrollRef}
-            contentContainerStyle={{ paddingBottom: insets.bottom + space.section }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            automaticallyAdjustKeyboardInsets
-            refreshControl={refreshControl}
-          >
+        {list ? (
+          <FlatList
+            ref={listRef}
+            {...scrollProps}
+            data={list.data}
+            keyExtractor={list.keyExtractor}
+            renderItem={({ item, index }) => list.renderItem(item, index)}
+            ListHeaderComponent={
+              <View ref={contentRef} collapsable={false}>
+                {heading}
+                {children}
+              </View>
+            }
+            ListFooterComponent={list.footer ? <>{list.footer}</> : undefined}
+            ItemSeparatorComponent={separator}
+            // Several screens' worth stay drawn, so the screen reader's next swipe always
+            // has a row to land on (clipped subviews would hide rows from TalkBack).
+            initialNumToRender={14}
+            maxToRenderPerBatch={14}
+            windowSize={15}
+          />
+        ) : scroll ? (
+          <ScrollView ref={scrollRef} {...scrollProps}>
             <View ref={contentRef} collapsable={false}>
               {heading}
               {children}

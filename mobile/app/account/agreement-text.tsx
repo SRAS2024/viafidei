@@ -122,9 +122,21 @@ function Blocks({ blocks, lang }: { blocks: AgreementTextBlock[]; lang?: string 
             {b.text}
           </Text>
         ) : b.kind === "li" ? (
-          <Text key={i} variant="body" accessibilityLabel={b.text} lang={lang}>
-            {`•  ${b.text}`}
-          </Text>
+          // A hanging bullet: every line of a point starts at the same edge.
+          <View
+            key={i}
+            accessible
+            accessibilityLabel={b.text}
+            accessibilityLanguage={lang}
+            style={{ flexDirection: "row", gap: space.tight }}
+          >
+            <Text variant="body" tone="faint" aria-hidden style={{ width: 12 }}>
+              •
+            </Text>
+            <Text variant="body" lang={lang} style={{ flex: 1 }}>
+              {b.text}
+            </Text>
+          </View>
         ) : b.kind === "row" ? (
           <View
             key={i}
@@ -181,6 +193,7 @@ export default function AgreementTextScreen() {
   return (
     <Screen
       header="stack"
+      align="start"
       title={doc?.title ?? t("profile.agreement")}
       titlePending={loading}
       testID="screen-agreement-text"
@@ -201,7 +214,10 @@ export default function AgreementTextScreen() {
           : { folded: false, note: null };
         if (fold.folded) {
           return (
-            <View key={`${i}:${p.heading}`} style={{ paddingTop: space.close }}>
+            <View
+              key={`${i}:${p.heading}`}
+              style={{ paddingTop: space.close, paddingHorizontal: space.gutter }}
+            >
               <Accordion
                 title={p.heading}
                 note={fold.note}

@@ -24,7 +24,7 @@ export default function StableLink() {
     }
   }, [item.data, router]);
   return (
-    <Screen header="stack" title={t("site:common.loading")}>
+    <Screen header="stack" align="start" title={t("site:common.loading")}>
       {item.status === "error" ? (
         <View style={{ padding: space.gutter }}>
           <Notice

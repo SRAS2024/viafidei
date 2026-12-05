@@ -1,14 +1,12 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { signIn } from "@/account";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
-import { Button, Notice, Screen, TextField } from "@/components";
+import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { useT } from "@/i18n";
-import { space } from "@/theme/tokens";
 
 /**
  * Sign in with email and password (docs/api-v1.md §7.2 POST /auth/login). Held sign-ins say
@@ -66,7 +64,9 @@ export default function SignInScreen() {
       lede={t("site:auth.signInSubtitle")}
       testID="screen-sign-in"
     >
-      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+      {/* The website's log-in: the form on its card, Show password on the label's line,
+          Forgot password and Create account at the two ends of the line under it. */}
+      <FormPanel>
         {error ? <Notice tone="error" text={error} testID="sign-in-error" /> : null}
         <TextField
           testID="sign-in-email"
@@ -92,12 +92,14 @@ export default function SignInScreen() {
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
           maxLength={200}
-        />
-        <Button
-          variant="quiet"
-          label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
-          onPress={() => setShow((v) => !v)}
-          testID="sign-in-show"
+          labelAction={
+            <Button
+              variant="quiet"
+              label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
+              onPress={() => setShow((v) => !v)}
+              testID="sign-in-show"
+            />
+          }
         />
         <Button
           label={t("site:auth.submitLogin")}
@@ -105,19 +107,32 @@ export default function SignInScreen() {
           onPress={() => void submit()}
           testID="sign-in-submit"
         />
-        <Button
-          variant={held ? "secondary" : "quiet"}
-          label={t("site:auth.forgot")}
-          onPress={() => router.push("/account/forgot-password")}
-          testID="sign-in-forgot"
-        />
-        <Button
-          variant="quiet"
-          label={t("site:auth.toRegister")}
-          onPress={() => router.replace("/account/sign-up")}
-          testID="sign-in-to-register"
-        />
-      </View>
+        {held ? (
+          // Logging in is paused for this network: resetting the password is the way in now.
+          <Button
+            variant="secondary"
+            label={t("site:auth.forgot")}
+            onPress={() => router.push("/account/forgot-password")}
+            testID="sign-in-forgot"
+          />
+        ) : null}
+        <TextActions>
+          {held ? null : (
+            <Button
+              variant="quiet"
+              label={t("site:auth.forgot")}
+              onPress={() => router.push("/account/forgot-password")}
+              testID="sign-in-forgot"
+            />
+          )}
+          <Button
+            variant="quiet"
+            label={t("site:auth.toRegister")}
+            onPress={() => router.replace("/account/sign-up")}
+            testID="sign-in-to-register"
+          />
+        </TextActions>
+      </FormPanel>
     </Screen>
   );
 }

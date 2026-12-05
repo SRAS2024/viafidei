@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshControl, View } from "react-native";
+import { RefreshControl } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
-import { Screen, Text } from "@/components";
+import { Screen } from "@/components";
 import { useT } from "@/i18n";
 import { DayState } from "@/screens/DayView";
 import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
-import { space } from "@/theme/tokens";
 
 /** Today: the liturgical day, its readings in full, the saints and the prayer of the day. */
 export default function TodayScreen() {
@@ -58,12 +57,13 @@ export default function TodayScreen() {
         />
       }
     >
-      <View style={{ paddingHorizontal: space.gutter }}>
-        <Text variant="meta" tone="faint" weight="medium" uppercase testID="today-date">
-          {formatDate(date, t.locale)}
-        </Text>
-      </View>
-      <DayState day={today} date={date} church={church} what={t("tabs.today")} />
+      <DayState
+        day={today}
+        date={date}
+        church={church}
+        what={t("tabs.today")}
+        dateLabel={formatDate(date, t.locale)}
+      />
     </Screen>
   );
 }

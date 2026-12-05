@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { getAccountApi } from "@/api";
 import { ApiError } from "@/api/errors";
-import { Button, Notice, Screen, Text, TextField } from "@/components";
+import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { useT } from "@/i18n";
-import { space } from "@/theme/tokens";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -58,7 +56,7 @@ export default function ForgotPasswordScreen() {
       lede={t("site:auth.forgot.subtitle")}
       testID="screen-forgot"
     >
-      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+      <FormPanel>
         {sent ? (
           <>
             <Notice text={sent} testID="forgot-sent" />
@@ -87,7 +85,7 @@ export default function ForgotPasswordScreen() {
             />
           </>
         )}
-      </View>
+      </FormPanel>
     </Screen>
   );
 }

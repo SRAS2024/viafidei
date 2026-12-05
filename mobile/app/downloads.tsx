@@ -2,11 +2,12 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
-import { Button, ListRow, Notice, Screen, Text } from "@/components";
+import { Button, ButtonRow, EmptyState, ListRow, Notice, Screen, Text } from "@/components";
 import { useLocale, useT } from "@/i18n";
 import { downloadItem, removeDownload, useDownloads, type Download } from "@/offline/downloads";
 import { pathForItem } from "@/routes/links";
 import type { ItemType } from "@/api/types";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
 /** Pure and tested: a size people can picture ("1.2 MB", "350 KB"). */
@@ -25,6 +26,7 @@ export function sizeLabel(bytes: number, locale: string): string {
 /** Profile › Downloads: what is kept on this phone for offline use, its size, Update, Remove. */
 export default function DownloadsScreen() {
   const t = useT();
+  const { colors } = useTheme();
   const locale = useLocale();
   const router = useRouter();
   const items = useDownloads((s) => s.items);
@@ -48,11 +50,7 @@ export default function DownloadsScreen() {
       testID="screen-downloads"
     >
       {!items.length ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
-          <Text variant="note" tone="soft">
-            {t("downloads.empty")}
-          </Text>
-        </View>
+        <EmptyState text={t("downloads.empty")} testID="downloads-empty" />
       ) : (
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
           <Text variant="meta" tone="faint" testID="downloads-total">
@@ -66,6 +64,7 @@ export default function DownloadsScreen() {
         return (
           <View key={`${d.type}:${d.slug}`} testID={`download-${d.slug}`}>
             <ListRow
+              divider={false}
               title={d.title}
               detail={[
                 sizeLabel(d.bytes, locale),
@@ -75,27 +74,29 @@ export default function DownloadsScreen() {
             />
             <View
               style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: space.tight,
                 paddingHorizontal: space.gutter,
-                paddingVertical: space.tight,
+                paddingTop: space.tight,
+                paddingBottom: space.close,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.rule,
               }}
             >
-              <Button
-                variant="secondary"
-                label={t("downloads.update", { title: d.title })}
-                busy={working}
-                onPress={() => void refresh(d)}
-              />
-              <Button
-                variant="quiet"
-                label={t("downloads.remove", { title: d.title })}
-                onPress={() => {
-                  removeDownload(d.type, d.slug);
-                  announce(t("downloads.removed", { title: d.title }));
-                }}
-              />
+              <ButtonRow>
+                <Button
+                  variant="secondary"
+                  label={t("downloads.update", { title: d.title })}
+                  busy={working}
+                  onPress={() => void refresh(d)}
+                />
+                <Button
+                  variant="secondary"
+                  label={t("downloads.remove", { title: d.title })}
+                  onPress={() => {
+                    removeDownload(d.type, d.slug);
+                    announce(t("downloads.removed", { title: d.title }));
+                  }}
+                />
+              </ButtonRow>
             </View>
           </View>
         );

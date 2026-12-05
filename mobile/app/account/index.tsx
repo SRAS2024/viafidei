@@ -19,9 +19,15 @@ export default function AccountScreen() {
 
   if (!user) {
     return (
-      <Screen header="stack" title={t("account.title")} testID="screen-account">
-        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-          <Text variant="note">{t("account.syncNote")}</Text>
+      <Screen
+        header="stack"
+        title={t("account.title")}
+        lede={t("account.syncNote")}
+        testID="screen-account"
+      >
+        <View
+          style={{ paddingHorizontal: space.gutter, paddingTop: space.tight, gap: space.close }}
+        >
           <Button
             label={t("site:auth.signIn")}
             testID="account-sign-in"

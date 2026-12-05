@@ -1,8 +1,10 @@
-import { ActivityIndicator, View } from "react-native";
+import { Children, createContext, use, type ReactNode } from "react";
+import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
 export type ButtonProps = {
@@ -10,16 +12,33 @@ export type ButtonProps = {
   /** What the screen reader says when the drawn label alone is too short ("Remove Hail Mary from favorites"). */
   spokenLabel?: string;
   onPress: () => void;
-  variant?: "primary" | "secondary" | "quiet";
+  /**
+   * The website's three treatments plus its red: primary (blue fill, affirmative), secondary
+   * (outlined, neutral), quiet (a text action in sentence case, as "Forgot password?") and
+   * danger (red fill: only for what deletes).
+   */
+  variant?: "primary" | "secondary" | "quiet" | "danger";
   hint?: string;
   disabled?: boolean;
   /** Said instead of a silent dim: why the button can't be used now. */
   disabledHint?: string;
   busy?: boolean;
+  /** As wide as what holds it (forms, sheets, players), so stacked controls line up. */
+  block?: boolean;
+  /** A line icon before the words (decorative: the words are the name). */
+  icon?: IconName;
+  /** A line icon after the words ("Next day ›"). */
+  iconAfter?: IconName;
   testID?: string;
 };
 
-/** The website's button: Inter, uppercase, .06em tracking, 3 px corners, at least 44 pt / 48 dp. */
+/** Inside a ButtonRow each button fills its share of the row, top to bottom too. */
+const RowContext = createContext(false);
+
+/**
+ * The website's button: Inter, uppercase, .06em tracking, 3 px corners, at least 44 pt / 48 dp.
+ * A quiet button is the website's text action: sentence case, the link colour.
+ */
 export function Button({
   label,
   spokenLabel,
@@ -29,11 +48,21 @@ export function Button({
   disabled,
   disabledHint,
   busy,
+  block,
+  icon,
+  iconAfter,
   testID,
 }: ButtonProps) {
   const { colors, minTarget } = useTheme();
+  const inRow = use(RowContext);
   const inactive = Boolean(disabled || busy);
-  const fill = variant === "primary";
+  const filled = variant === "primary" || variant === "danger";
+  const quiet = variant === "quiet";
+  const fill =
+    variant === "danger"
+      ? { rest: colors.destructive, pressed: colors.destructivePressed }
+      : { rest: colors.accent, pressed: colors.accentPressed };
+  const ink = filled ? colors.onAccent : quiet ? colors.link : colors.ink;
   return (
     <Focusable
       testID={testID}
@@ -47,43 +76,139 @@ export function Button({
       style={({ pressed }) => ({
         minHeight: minTarget,
         minWidth: minTarget,
-        paddingHorizontal: variant === "quiet" ? space.tight : space.gutter + 4,
+        alignSelf: block || inRow ? "stretch" : undefined,
+        flexGrow: inRow ? 1 : undefined,
+        paddingHorizontal: quiet ? space.tight : space.gutter + 4,
         paddingVertical: space.tight,
         borderRadius: radius.control,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
+        gap: space.tight,
         opacity: inactive ? 0.55 : 1,
-        backgroundColor: fill
+        backgroundColor: filled
           ? pressed
-            ? colors.accentPressed
-            : colors.accent
+            ? fill.pressed
+            : fill.rest
           : pressed
             ? colors.surfacePressed
             : "transparent",
-        borderWidth: variant === "secondary" ? 1 : fill && colors.accentEdge ? 1 : 0,
+        borderWidth: quiet ? 0 : 1,
         borderColor:
-          variant === "secondary" ? colors.ruleControl : (colors.accentEdge ?? "transparent"),
+          variant === "secondary"
+            ? colors.ruleControl
+            : variant === "primary"
+              ? (colors.accentEdge ?? fill.rest)
+              : fill.rest,
       })}
     >
       {busy ? (
-        <View
-          style={{ marginRight: space.tight }}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        >
-          <ActivityIndicator color={fill ? colors.onAccent : colors.accent} />
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <ActivityIndicator color={filled ? colors.onAccent : colors.link} />
         </View>
+      ) : icon ? (
+        <Icon name={icon} size={18} color={ink} />
       ) : null}
       <Text
-        variant="button"
+        variant={quiet ? "action" : "button"}
         weight="medium"
-        uppercase
-        tone={fill ? "onAccent" : variant === "quiet" ? "link" : "ink"}
-        style={{ textAlign: "center" }}
+        uppercase={!quiet}
+        style={{ textAlign: "center", color: ink, flexShrink: 1 }}
       >
         {label}
       </Text>
+      {iconAfter ? <Icon name={iconAfter} size={18} color={ink} /> : null}
+    </Focusable>
+  );
+}
+
+/**
+ * Buttons side by side at equal widths and equal heights, so a row is symmetrical whatever
+ * its words: two to a row (an odd last one takes the whole row). With large text, or when
+ * asked, they stack one under another, each the full width. Order (and so the screen
+ * reader's order) is the order given.
+ */
+export function ButtonRow({
+  children,
+  columns = 2,
+  testID,
+}: {
+  children: ReactNode;
+  columns?: 1 | 2;
+  testID?: string;
+}) {
+  const { fontScale } = useWindowDimensions();
+  const items = Children.toArray(children).filter(Boolean);
+  const perRow = fontScale > 1.3 ? 1 : columns;
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
+  return (
+    <RowContext value>
+      <View style={{ gap: space.tight }} testID={testID}>
+        {rows.map((row, r) => (
+          <View key={r} style={{ flexDirection: "row", gap: space.tight }}>
+            {row.map((child, c) => (
+              <View key={c} style={{ flex: 1, flexDirection: "column" }}>
+                {child}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </RowContext>
+  );
+}
+
+/** For controls drawn like a button but not a Button (the Favorite toggle): fill a row's share. */
+export function useInButtonRow(): boolean {
+  return use(RowContext);
+}
+
+/**
+ * A square button that shows only a line icon (‹ and › around a date): outlined as the
+ * website's secondary button, at least 44 pt / 48 dp each way. Its name is spoken (and is
+ * what Voice Control answers to).
+ */
+export function IconButton({
+  label,
+  icon,
+  onPress,
+  hint,
+  disabled,
+  disabledHint,
+  testID,
+}: {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  hint?: string;
+  disabled?: boolean;
+  disabledHint?: string;
+  testID?: string;
+}) {
+  const { colors, minTarget } = useTheme();
+  return (
+    <Focusable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={disabled && disabledHint ? disabledHint : hint}
+      aria-disabled={Boolean(disabled)}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: minTarget,
+        height: minTarget,
+        borderRadius: radius.control,
+        borderWidth: 1,
+        borderColor: colors.ruleControl,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.55 : 1,
+        backgroundColor: pressed ? colors.surfacePressed : "transparent",
+      })}
+    >
+      <Icon name={icon} size={22} color={colors.ink} />
     </Focusable>
   );
 }

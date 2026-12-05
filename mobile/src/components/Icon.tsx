@@ -12,6 +12,14 @@ export type IconName =
   | "back"
   | "chevronRight"
   | "chevronDown"
+  | "chevronLeft"
+  | "check"
+  | "megaphone"
+  | "pause"
+  | "play"
+  | "stop"
+  | "minus"
+  | "plus"
   | "close";
 
 /**
@@ -106,6 +114,30 @@ export function Icon({
       {name === "back" && <Path d="M15 5l-7 7 7 7" {...p} />}
       {name === "chevronRight" && <Path d="M9 5l7 7-7 7" {...p} />}
       {name === "chevronDown" && <Path d="M5 9l7 7 7-7" {...p} />}
+      {name === "chevronLeft" && <Path d="M15 5l-7 7 7 7" {...p} />}
+      {name === "check" && <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} strokeWidth={2} />}
+      {name === "megaphone" && (
+        <>
+          <Path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z" {...p} />
+          <Path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" {...p} />
+          <Path d="M18 7a7 7 0 0 1 0 10" {...p} />
+        </>
+      )}
+      {name === "play" && <Path d="M8 5.5v13l10.5-6.5z" {...p} />}
+      {name === "pause" && (
+        <>
+          <Line x1="9" y1="6" x2="9" y2="18" {...p} strokeWidth={2} />
+          <Line x1="15" y1="6" x2="15" y2="18" {...p} strokeWidth={2} />
+        </>
+      )}
+      {name === "stop" && <Rect x="6.5" y="6.5" width="11" height="11" rx="1" {...p} />}
+      {name === "minus" && <Line x1="6" y1="12" x2="18" y2="12" {...p} strokeWidth={2} />}
+      {name === "plus" && (
+        <>
+          <Line x1="6" y1="12" x2="18" y2="12" {...p} strokeWidth={2} />
+          <Line x1="12" y1="6" x2="12" y2="18" {...p} strokeWidth={2} />
+        </>
+      )}
       {name === "close" && (
         <>
           <Line x1="6" y1="6" x2="18" y2="18" {...p} />

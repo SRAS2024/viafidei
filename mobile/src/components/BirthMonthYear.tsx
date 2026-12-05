@@ -4,7 +4,8 @@ import { Keyboard, View } from "react-native";
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { fonts, radius, space, type } from "@/theme/tokens";
+import { FieldLabel } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { ListRow } from "./ListRow";
@@ -79,10 +80,8 @@ function PickerField({
   const { colors, minTarget } = useTheme();
   const shown = value ?? t("account.age.notChosen");
   return (
-    <View style={{ gap: space.hair }}>
-      <Text variant="note" weight="medium" aria-hidden>
-        {label}
-      </Text>
+    <View style={{ gap: space.hair + 2 }}>
+      <FieldLabel>{label}</FieldLabel>
       <Focusable
         ref={ref}
         testID={testID}
@@ -90,19 +89,30 @@ function PickerField({
         accessibilityLabel={spoken(`${spokenLabel}, ${shown}`)}
         accessibilityHint={t("account.age.pickHint")}
         onPress={onPress}
+        // Drawn as the form's text fields (the same fill, edge, padding and type), with a
+        // chevron for the list it opens.
         style={({ pressed }) => ({
           minHeight: minTarget,
           flexDirection: "row",
           alignItems: "center",
           gap: space.tight,
-          paddingHorizontal: space.close,
+          paddingHorizontal: space.close + 2,
+          paddingVertical: space.tight,
           borderWidth: 1,
           borderColor: colors.ruleControl,
           borderRadius: radius.control,
-          backgroundColor: pressed ? colors.surfacePressed : "transparent",
+          backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
         })}
       >
-        <Text variant="body" tone={value ? "ink" : "faint"} style={{ flex: 1 }}>
+        <Text
+          style={{
+            flex: 1,
+            fontFamily: fonts.sans,
+            fontSize: type.input.size,
+            lineHeight: Math.round(type.input.size * type.input.line),
+            color: value ? colors.ink : colors.inkFaint,
+          }}
+        >
           {shown}
         </Text>
         <Icon name="chevronDown" size={18} color={colors.inkFaint} />
@@ -154,12 +164,14 @@ export function BirthMonthYear({
   };
   return (
     <View style={{ gap: space.close }} testID="birth-date">
-      <Text variant="note" weight="medium" accessibilityRole="header">
-        {t("site:auth.birthDate.legend")}
-      </Text>
-      <Text variant="meta" tone="soft" testID="birth-date-hint">
-        {t("site:auth.birthDate.hint")}
-      </Text>
+      <View style={{ gap: 2 }}>
+        <Text variant="fieldLabel" weight="medium" tone="ink" accessibilityRole="header">
+          {t("site:auth.birthDate.legend")}
+        </Text>
+        <Text variant="meta" tone="faint" testID="birth-date-hint">
+          {t("site:auth.birthDate.hint")}
+        </Text>
+      </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.close }}>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
           <PickerField

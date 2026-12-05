@@ -83,7 +83,13 @@ export default function ItemSourcesScreen() {
     ? t("site:sources.for.title", { title: itemTitle })
     : t("site:sources.title");
   return (
-    <Screen header="stack" title={title} lede={t("sources.forLede")} testID="screen-item-sources">
+    <Screen
+      header="stack"
+      align="start"
+      title={title}
+      lede={t("sources.forLede")}
+      testID="screen-item-sources"
+    >
       {!validId ? (
         <View style={{ padding: space.gutter }}>
           <Notice live tone="error" text={t("notFound.body")} />

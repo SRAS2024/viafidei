@@ -7,7 +7,8 @@ import { useT, type MessageKey } from "@/i18n";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
 import { space } from "@/theme/tokens";
 import { AnchorHeading } from "./anchors";
-import { Button } from "./Button";
+import { Button, ButtonRow } from "./Button";
+import { Labelled } from "./Layout";
 import { SegmentedControl } from "./SegmentedControl";
 import { Text } from "./Text";
 
@@ -77,33 +78,65 @@ export function PrayAlongPlayer({
   }, [mine, state, status, snap.error, t, title, voiceNote]);
 
   const active = state === "playing" || state === "waiting";
+  // The buttons show the verb alone ("Pause"), the website's words without the title; the
+  // screen reader hears the whole name ("Pause praying along: Hail Mary"), which begins
+  // with what is drawn, so Voice Control finds it by the drawn words too.
+  const drawn = (key: MessageKey) => t(key, { title: "" }).replace(/[\s:：]+$/u, "");
   // While preparing nothing plays yet, so there is nothing to pause: the button stops it.
   const main =
     state === "preparing"
-      ? { label: t("site:prayAlong.stop", { title }), run: () => getPlayer().stop() }
+      ? {
+          key: "site:prayAlong.stop" as const,
+          icon: "stop" as const,
+          run: () => getPlayer().stop(),
+        }
       : state === "paused"
-        ? { label: t("site:prayAlong.resume", { title }), run: () => getPlayer().resume() }
+        ? {
+            key: "site:prayAlong.resume" as const,
+            icon: "play" as const,
+            run: () => getPlayer().resume(),
+          }
         : active
-          ? { label: t("site:prayAlong.pause", { title }), run: () => getPlayer().pause() }
+          ? {
+              key: "site:prayAlong.pause" as const,
+              icon: "pause" as const,
+              run: () => getPlayer().pause(),
+            }
           : {
-              label: t("site:prayAlong.play", { title }),
+              key: "site:prayAlong.play" as const,
+              icon: "megaphone" as const,
               run: () => void getPlayer().start(target, title, rate),
             };
+  const withStop = mine && (active || state === "paused");
+  const mainButton = (
+    <Button
+      label={drawn(main.key)}
+      spokenLabel={t(main.key, { title })}
+      icon={main.icon}
+      onPress={main.run}
+      testID={`${testID}-main`}
+    />
+  );
 
   return (
-    <View style={{ gap: space.close }} testID={testID}>
+    <View style={{ gap: space.gutter }} testID={testID}>
       {heading ? <AnchorHeading id="pray-along" title={t("prayAlong.heading")} /> : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
-        <Button label={main.label} onPress={main.run} testID={`${testID}-main`} />
-        {mine && (active || state === "paused") ? (
+      {/* One full-width button, or two equal halves while it plays: the row never moves. */}
+      {withStop ? (
+        <ButtonRow>
+          {mainButton}
           <Button
             variant="secondary"
-            label={t("site:prayAlong.stop", { title })}
+            label={drawn("site:prayAlong.stop")}
+            spokenLabel={t("site:prayAlong.stop", { title })}
+            icon="stop"
             onPress={() => getPlayer().stop()}
             testID={`${testID}-stop`}
           />
-        ) : null}
-      </View>
+        </ButtonRow>
+      ) : (
+        mainButton
+      )}
       {status ? (
         <Text
           variant="note"
@@ -118,36 +151,34 @@ export function PrayAlongPlayer({
           {voiceNote}
         </Text>
       ) : null}
-      <Text variant="note" weight="medium" aria-hidden>
-        {t("profile.speed")}
-      </Text>
-      <SegmentedControl<"1" | "1.25" | "1.5">
-        testID={`${testID}-speed`}
-        label={t("profile.speed")}
-        value={String(rate) as "1" | "1.25" | "1.5"}
-        onChange={(k) => {
-          const r = Number(k) as Rate;
-          setRate(r);
-          if (mine) getPlayer().setRate(r);
-        }}
-        options={(["1", "1.25", "1.5"] as const).map((k) => ({
-          key: k,
-          label: t("profile.rate", { rate: k }),
-        }))}
-      />
-      <Text variant="note" weight="medium" aria-hidden>
-        {t("site:profile.settings.audio.voice")}
-      </Text>
-      <SegmentedControl<Voice>
-        testID={`${testID}-voice`}
-        label={t("site:profile.settings.audio.voice")}
-        value={voice}
-        onChange={setVoice}
-        options={[
-          { key: "female", label: t("site:profile.settings.audio.female") },
-          { key: "male", label: t("site:profile.settings.audio.male") },
-        ]}
-      />
+      <Labelled label={t("profile.speed")}>
+        <SegmentedControl<"1" | "1.25" | "1.5">
+          testID={`${testID}-speed`}
+          label={t("profile.speed")}
+          value={String(rate) as "1" | "1.25" | "1.5"}
+          onChange={(k) => {
+            const r = Number(k) as Rate;
+            setRate(r);
+            if (mine) getPlayer().setRate(r);
+          }}
+          options={(["1", "1.25", "1.5"] as const).map((k) => ({
+            key: k,
+            label: t("profile.rate", { rate: k }),
+          }))}
+        />
+      </Labelled>
+      <Labelled label={t("site:profile.settings.audio.voice")}>
+        <SegmentedControl<Voice>
+          testID={`${testID}-voice`}
+          label={t("site:profile.settings.audio.voice")}
+          value={voice}
+          onChange={setVoice}
+          options={[
+            { key: "female", label: t("site:profile.settings.audio.female") },
+            { key: "male", label: t("site:profile.settings.audio.male") },
+          ]}
+        />
+      </Labelled>
     </View>
   );
 }

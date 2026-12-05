@@ -1,8 +1,10 @@
 import { View } from "react-native";
 
 import { useLocale, useT } from "@/i18n";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { Button } from "./Button";
+import { IconButton } from "./Button";
+import { FieldLabel } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
@@ -36,6 +38,7 @@ export function TimeStepper({
 }) {
   const t = useT();
   const locale = useLocale();
+  const { colors } = useTheme();
   const time = formatTime(hour, minute, locale);
   const step = (part: "hour" | "minute", dir: 1 | -1) => {
     if (part === "hour") onChange((hour + dir + 24) % 24, minute);
@@ -44,9 +47,18 @@ export function TimeStepper({
       onChange(m >= 60 ? (hour + 1) % 24 : m < 0 ? (hour + 23) % 24 : hour, ((m % 60) + 60) % 60);
     }
   };
+  // Each part: its name at the left (the adjustable stop for the screen reader), the
+  // visible earlier / later buttons together at the right.
   const part = (which: "hour" | "minute") => (
     <View
-      style={{ flexDirection: "row", alignItems: "center", gap: space.tight, flexWrap: "wrap" }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.close,
+        borderTopWidth: 1,
+        borderTopColor: colors.rule,
+        paddingVertical: space.tight,
+      }}
     >
       <Focusable
         testID={testID ? `${testID}-${which}` : undefined}
@@ -57,29 +69,34 @@ export function TimeStepper({
         onAccessibilityAction={(e) =>
           step(which, e.nativeEvent.actionName === "increment" ? 1 : -1)
         }
-        style={{ minHeight: 44, minWidth: 120, justifyContent: "center" }}
+        style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
       >
-        <Text variant="note" weight="medium">
-          {which === "hour" ? t("time.hour") : t("time.minutes")}
-        </Text>
+        <Text variant="rowTitle">{which === "hour" ? t("time.hour") : t("time.minutes")}</Text>
       </Focusable>
       <View
         aria-hidden
         importantForAccessibility="no-hide-descendants"
         style={{ flexDirection: "row", gap: space.tight }}
       >
-        <Button variant="secondary" label="−" onPress={() => step(which, -1)} />
-        <Button variant="secondary" label="+" onPress={() => step(which, 1)} />
+        <IconButton icon="minus" label="−" onPress={() => step(which, -1)} />
+        <IconButton icon="plus" label="+" onPress={() => step(which, 1)} />
       </View>
     </View>
   );
   return (
-    <View style={{ gap: space.tight }} testID={testID}>
-      <Text variant="cardTitle" aria-hidden>
+    <View style={{ gap: space.hair }} testID={testID}>
+      <FieldLabel>{label}</FieldLabel>
+      <Text
+        variant="section"
+        aria-hidden
+        style={{ fontVariant: ["lining-nums", "tabular-nums"], paddingBottom: space.tight }}
+      >
         {time}
       </Text>
-      {part("hour")}
-      {part("minute")}
+      <View style={{ borderBottomWidth: 1, borderBottomColor: colors.rule }}>
+        {part("hour")}
+        {part("minute")}
+      </View>
     </View>
   );
 }

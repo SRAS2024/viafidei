@@ -128,7 +128,7 @@ export default function RemindersScreen() {
 
       <SectionHeader title={t("reminders.prayers.section")} />
       {prayers.length === 0 ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
           <Text variant="note" tone="soft">
             {t("reminders.prayers.empty")}
           </Text>
@@ -152,7 +152,13 @@ export default function RemindersScreen() {
       </View>
 
       <SectionHeader title={t("site:label.guide.liturgyOfTheHours")} />
-      <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
+      <View
+        style={{
+          paddingHorizontal: space.gutter,
+          paddingTop: space.close,
+          paddingBottom: space.tight,
+        }}
+      >
         <Text variant="meta" tone="faint">
           {t("reminders.hours.note")}
         </Text>

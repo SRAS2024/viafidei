@@ -4,6 +4,7 @@ import { Platform, View } from "react-native";
 import { useTheme } from "@/theme";
 import { border, radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 /**
@@ -66,18 +67,20 @@ export function Checkbox({
           marginTop: 2,
           borderRadius: radius.control,
           borderWidth: border.focusRing,
-          // The error colour for text, so the edge keeps 3:1 against dark paper too.
-          borderColor: checked ? colors.accent : error ? colors.errorText : colors.ruleStrong,
-          backgroundColor: checked ? colors.accent : "transparent",
+          // Unticked, the control edge colour (3:1 on the page); in error, the error colour
+          // for text, so the edge keeps 3:1 against dark paper too; ticked, the blue fill
+          // (with the light edge in dark).
+          borderColor: checked
+            ? (colors.accentEdge ?? colors.accent)
+            : error
+              ? colors.errorText
+              : colors.ruleControl,
+          backgroundColor: checked ? colors.accent : colors.surfaceInput,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {checked ? (
-          <Text variant="note" weight="strong" tone="onAccent">
-            ✓
-          </Text>
-        ) : null}
+        {checked ? <Icon name="check" size={18} color={colors.onAccent} /> : null}
       </View>
       <View style={{ flex: 1, gap: space.hair }}>
         <Text variant="note">{label}</Text>

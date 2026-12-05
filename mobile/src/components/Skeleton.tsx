@@ -1,12 +1,22 @@
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { radius, space, type } from "@/theme/tokens";
+import { radius, size, space, type, type TypeRole } from "@/theme/tokens";
+import { MAX_SCALE } from "./Text";
+
+/** Pure and tested: the height one line of a type role takes at a text size, as Text draws it. */
+export function lineHeightFor(role: TypeRole, fontScale = 1): number {
+  const spec = type[role];
+  const scale = Math.min(fontScale, MAX_SCALE[role] ?? Infinity);
+  return Math.round(spec.size * scale * spec.line);
+}
 
 /**
- * Grey blocks in the shape of the page that is coming (title, lines, rows), so nothing jumps
- * when it arrives. One stop for the screen reader: "Loading prayers". Never animated.
+ * Grey bars in the shape of the page that is coming, so nothing jumps when it arrives: each
+ * bar sits in a box the height of the real line it stands for (the website's 0.62 em bars in
+ * real line boxes), and the boxes grow with the text size as the text will. One stop for the
+ * screen reader: "Loading prayers". Never animated.
  */
 export function Skeleton({
   what,
@@ -20,18 +30,27 @@ export function Skeleton({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const t = useT();
-  const block = (w: number | `${number}%`, h: number, mt = 0) => (
-    <View
-      style={{
-        width: w,
-        height: h,
-        marginTop: mt,
-        backgroundColor: colors.skeleton,
-        borderRadius: radius.small,
-      }}
-    />
-  );
+  const line = (w: number | `${number}%`, role: TypeRole, key?: string | number) => {
+    const h = lineHeightFor(role, fontScale);
+    const bar = Math.max(
+      6,
+      Math.round(type[role].size * Math.min(fontScale, MAX_SCALE[role] ?? Infinity) * 0.62),
+    );
+    return (
+      <View key={key} style={{ height: h, justifyContent: "center" }}>
+        <View
+          style={{
+            width: w,
+            height: bar,
+            backgroundColor: colors.skeleton,
+            borderRadius: radius.small,
+          }}
+        />
+      </View>
+    );
+  };
   return (
     <View
       testID={testID}
@@ -39,51 +58,69 @@ export function Skeleton({
       accessibilityRole="progressbar"
       accessibilityLabel={t("loading.what", { what })}
       aria-busy
-      style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}
     >
       {layout === "detail" ? (
-        <>
-          {block("80%", type.pageTitle.size)}
-          {block("45%", type.meta.size, space.close)}
-          {Array.from({ length: rows }, (_, i) => (
-            <View key={i}>
-              {block(
-                i % 4 === 3 ? "60%" : "100%",
-                type.body.size,
-                i === 0 ? space.related : space.tight,
-              )}
-            </View>
-          ))}
-        </>
-      ) : layout === "cards" ? (
-        Array.from({ length: rows }, (_, i) => (
+        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+          {line("38%", "label")}
+          <View>
+            {line("100%", "lede", "l1")}
+            {line("72%", "lede", "l2")}
+          </View>
           <View
-            key={i}
             style={{
-              borderWidth: 1,
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
               borderColor: colors.rule,
-              borderRadius: radius.control,
-              padding: space.gutter,
-              marginBottom: space.close,
+              paddingVertical: space.close,
+              gap: space.tight,
             }}
           >
-            {block("70%", type.cardTitle.size)}
-            {block("40%", type.meta.size, space.tight)}
-            {block("95%", type.note.size, space.tight)}
+            {line("24%", "fieldLabel", "f1")}
+            {line("46%", "factValue", "f2")}
           </View>
-        ))
+          <View style={{ paddingTop: space.tight }}>
+            {Array.from({ length: rows }, (_, i) => line(i % 4 === 3 ? "62%" : "100%", "body", i))}
+          </View>
+        </View>
+      ) : layout === "cards" ? (
+        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+          {Array.from({ length: rows }, (_, i) => (
+            <View
+              key={i}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.rule,
+                borderRadius: radius.control,
+                backgroundColor: colors.surfaceCard,
+                padding: space.card,
+                gap: space.hair,
+              }}
+            >
+              {line(i % 2 ? "58%" : "72%", "cardTitle")}
+              {line("40%", "meta")}
+              <View style={{ marginTop: space.tight }}>
+                {line("96%", "note", "e1")}
+                {line("64%", "note", "e2")}
+              </View>
+            </View>
+          ))}
+        </View>
       ) : (
         Array.from({ length: rows }, (_, i) => (
           <View
             key={i}
             style={{
-              minHeight: 52,
+              minHeight: size.linkRow,
               justifyContent: "center",
+              paddingHorizontal: space.gutter,
+              paddingVertical: space.close,
+              gap: 2,
               borderBottomWidth: 1,
               borderBottomColor: colors.rule,
             }}
           >
-            {block(i % 3 === 2 ? "55%" : "75%", type.note.size)}
+            {line(i % 3 === 2 ? "52%" : "70%", "rowTitle")}
+            {line(i % 3 === 1 ? "58%" : "44%", "meta")}
           </View>
         ))
       )}

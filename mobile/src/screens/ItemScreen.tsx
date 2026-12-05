@@ -16,7 +16,10 @@ import type {
 import {
   AnchorHeading,
   Button,
+  ButtonRow,
   ChipGroup,
+  Eyebrow,
+  FieldLabel,
   Focusable,
   ItemActions,
   ItemBody,
@@ -54,9 +57,7 @@ export function JumpLinks({ links }: { links: { id: string; title: string }[] })
       style={{ gap: space.hair }}
       testID="jump-links"
     >
-      <Text variant="label" weight="strong" uppercase tone="faint" aria-hidden>
-        {t("item.onThisPage")}
-      </Text>
+      <Eyebrow hidden>{t("item.onThisPage")}</Eyebrow>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.close }}>
         {links.map((l) => (
           <Focusable
@@ -171,11 +172,7 @@ function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
   return (
     <View>
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {b.eyebrow ? (
-          <Text variant="label" weight="strong" uppercase tone="faint">
-            {b.eyebrow}
-          </Text>
-        ) : null}
+        {b.eyebrow ? <Eyebrow>{b.eyebrow}</Eyebrow> : null}
         {b.lede ? (
           <Text variant="lede" tone="soft">
             {b.lede}
@@ -208,6 +205,7 @@ function GuideView({ d }: { d: ItemDetail<GuideBody> }) {
 
 function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
   const t = useT();
+  const { colors } = useTheme();
   const b = d.body;
   const myParish = useSettings((s) => s.myParish);
   const setMyParish = useSettings((s) => s.setMyParish);
@@ -223,25 +221,28 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
           {b.nameOriginal}
         </Text>
       ) : null}
-      {b.designationLabel ? (
-        <Text variant="label" weight="strong" uppercase tone="faint">
-          {b.designationLabel}
-        </Text>
-      ) : null}
+      {b.designationLabel ? <Eyebrow>{b.designationLabel}</Eyebrow> : null}
       {b.addressLines?.length ? (
         <View
           accessible
           accessibilityLabel={`${t("parish.address")}: ${b.addressLines.join(", ")}`}
+          style={{
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+            borderColor: colors.rule,
+            paddingVertical: space.close,
+            gap: 2,
+          }}
         >
-          <Text variant="label" weight="strong" uppercase tone="faint">
+          <FieldLabel tone="faint" hidden={false}>
             {t("parish.address")}
-          </Text>
-          <Text variant="body" lang={b.addressLang ?? undefined}>
+          </FieldLabel>
+          <Text variant="factValue" lang={b.addressLang ?? undefined}>
             {b.addressLines.join("\n")}
           </Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+      <ButtonRow>
         {maps ? (
           <Button
             label={t("parish.directions")}
@@ -257,7 +258,7 @@ function ParishView({ d }: { d: ItemDetail<ParishBody> }) {
           hint={pinned ? undefined : t("parish.pinHint")}
           onPress={() => setMyParish(pinned ? null : myParishFrom(d))}
         />
-      </View>
+      </ButtonRow>
       {pinned ? (
         <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
           {t("parish.pinned")}
@@ -412,6 +413,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   return (
     <Screen
       header="stack"
+      align="start"
       title={title}
       titlePending={titlePending}
       testID={`screen-item-${segment}`}
@@ -453,7 +455,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             }
             action={
               wasMine || isFavorite ? (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+                <ButtonRow>
                   {wasMine ? (
                     <Button
                       variant="secondary"
@@ -474,7 +476,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                       }}
                     />
                   ) : null}
-                </View>
+                </ButtonRow>
               ) : undefined
             }
           />
@@ -494,7 +496,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           ) : null}
           {showSubtitle ? (
             <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Text variant="lede" tone="soft">
+              {/* The website's detail subtitle: Cormorant italic, a lede's size. */}
+              <Text variant="lede" tone="soft" italic>
                 {d.subtitle}
               </Text>
             </View>

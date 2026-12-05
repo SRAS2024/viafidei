@@ -7,7 +7,10 @@ import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
 
-/** A row between hairlines: serif title, sans detail, chevron when it opens a page. One stop. */
+/**
+ * A row between hairlines (the website's link rows): serif title, sans detail, a value at the
+ * right, a chevron when it opens a page, a tick when it is the chosen one. One stop.
+ */
 export function ListRow({
   title,
   detail,
@@ -17,9 +20,12 @@ export function ListRow({
   hint,
   selected,
   lang,
+  divider = true,
   testID,
 }: {
   title: string;
+  /** The hairline under the row; off when what follows still belongs to it. */
+  divider?: boolean;
   detail?: string;
   value?: string;
   onPress?: () => void;
@@ -35,8 +41,8 @@ export function ListRow({
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
   const content = (
     <>
-      <View style={{ flex: 1, paddingVertical: space.close }}>
-        <Text variant="note" lang={lang} weight="regular">
+      <View style={{ flex: 1, paddingVertical: space.close, gap: 2 }}>
+        <Text variant="rowTitle" lang={lang}>
           {title}
         </Text>
         {detail ? (
@@ -54,22 +60,21 @@ export function ListRow({
         <Text
           variant="meta"
           tone="faint"
-          style={{ marginLeft: space.close, flexShrink: 1, textAlign: "right" }}
+          style={{
+            marginLeft: space.close,
+            flexShrink: 1,
+            textAlign: "right",
+            fontVariant: ["lining-nums", "tabular-nums"],
+          }}
         >
           {value}
         </Text>
       ) : null}
 
       {role === "radio" && selected ? (
-        <Text
-          variant="meta"
-          tone="accent"
-          weight="strong"
-          style={{ marginLeft: space.close }}
-          aria-hidden
-        >
-          ✓
-        </Text>
+        <View style={{ marginLeft: space.close }} aria-hidden>
+          <Icon name="check" size={22} color={colors.link} />
+        </View>
       ) : null}
       {onPress && role === "link" ? (
         <Icon name="chevronRight" size={20} color={colors.inkFaint} />
@@ -82,7 +87,7 @@ export function ListRow({
     alignItems: "center" as const,
     gap: space.tight,
     paddingHorizontal: space.gutter,
-    borderBottomWidth: 1,
+    borderBottomWidth: divider ? 1 : 0,
     borderBottomColor: colors.rule,
   };
   if (!onPress) {

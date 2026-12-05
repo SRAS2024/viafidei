@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { announce, spoken } from "@/a11y";
-import { Button, ListRow, Screen, Text } from "@/components";
+import { Button, EmptyState, ListRow, Screen, Text } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { withdrawnLine } from "@/screens/withdrawn";
@@ -36,7 +36,7 @@ function WithdrawnRow({ f }: { f: Favorite }) {
         accessibilityLabel={spoken(`${f.title}. ${line}`)}
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, paddingVertical: space.close }}
       >
-        <Text variant="note" tone="soft">
+        <Text variant="rowTitle" tone="soft">
           {f.title}
         </Text>
         <Text variant="meta" tone="faint">
@@ -68,19 +68,15 @@ export default function FavoritesScreen() {
   const items = useFavorites((s) => s.items);
   const signedIn = useAccount((s) => Boolean(s.user));
   return (
-    <Screen header="stack" title={t("site:profile.section.favorites")} testID="screen-favorites">
-      <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-        <Text variant="meta" tone="faint" testID="favorites-where">
-          {signedIn ? t("favorites.synced") : t("favorites.onThisPhone")}
-        </Text>
-      </View>
-      {!items.length ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
-          <Text variant="note" tone="soft">
-            {t("favorites.empty")}
-          </Text>
-        </View>
-      ) : null}
+    <Screen
+      header="stack"
+      title={t("site:profile.section.favorites")}
+      lede={signedIn ? t("favorites.synced") : t("favorites.onThisPhone")}
+      ledeTestID="favorites-where"
+      testID="screen-favorites"
+    >
+      {!items.length ? <EmptyState text={t("favorites.empty")} testID="favorites-empty" /> : null}
+      {items.length ? <View style={{ height: space.tight }} /> : null}
       {items.map((f) => {
         if (f.withdrawn) return <WithdrawnRow key={`${f.type}:${f.slug}`} f={f} />;
         const p = pathForItem(f);

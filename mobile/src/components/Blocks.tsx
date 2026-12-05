@@ -109,14 +109,26 @@ function TextBlock({
 
 /** Reading text (§3.4): instructions as prose, words to say set as prayer. */
 export function Blocks({ blocks, lang }: { blocks: Block[]; lang?: string }) {
+  const { colors } = useTheme();
   return (
     <View style={{ gap: space.close }}>
       {blocks.map((b, i) => {
         if (b.kind === "spoken" && Array.isArray(b.lines)) {
+          // The website's .vf-spoken: words to say, set off by a 2 pt rule at the left.
           return (
-            <Text key={i} variant="prayer" lang={lang} style={{ paddingLeft: space.close }}>
-              {b.lines.join("\n")}
-            </Text>
+            <View
+              key={i}
+              style={{
+                borderLeftWidth: 2,
+                borderLeftColor: colors.ruleStrong,
+                paddingLeft: space.close + 2,
+                paddingVertical: 2,
+              }}
+            >
+              <Text variant="prayer" lang={lang}>
+                {b.lines.join("\n")}
+              </Text>
+            </View>
           );
         }
         if (typeof b.text === "string" && b.text) {

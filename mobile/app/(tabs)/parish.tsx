@@ -10,6 +10,7 @@ import { usePagedList } from "@/api/paged";
 import type { NearPage, ParishSummary } from "@/api/types";
 import {
   Button,
+  ButtonRow,
   ListRow,
   Notice,
   Screen,
@@ -60,7 +61,7 @@ function WithdrawnNotice({
         text={parishNoticeText(t, notice)}
         testID="parish-withdrawn"
         action={
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+          <ButtonRow>
             <Button
               variant="secondary"
               label={t("parish.withdrawn.choose")}
@@ -69,7 +70,7 @@ function WithdrawnNotice({
               onPress={choose}
             />
             <Button
-              variant="quiet"
+              variant="secondary"
               label={t("parish.withdrawn.dismiss")}
               hint={t("parish.withdrawn.dismissHint")}
               testID="parish-withdrawn-dismiss"
@@ -78,7 +79,7 @@ function WithdrawnNotice({
                 announce(t("parish.withdrawn.dismissed"));
               }}
             />
-          </View>
+          </ButtonRow>
         }
       />
     </View>
@@ -214,7 +215,7 @@ export default function ParishScreen() {
           onPress={() => open(myParish)}
         />
       ) : !notice ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
           <Text variant="note" tone="soft">
             {t("parish.mineEmpty")}
           </Text>
@@ -226,14 +227,12 @@ export default function ParishScreen() {
         <Text variant="note" tone="soft">
           {t("parish.nearExplain")}
         </Text>
-        <View style={{ flexDirection: "row" }}>
-          <Button
-            testID="near-me"
-            label={t("site:parishes.locate.button")}
-            busy={near.state === "asking"}
-            onPress={locate}
-          />
-        </View>
+        <Button
+          testID="near-me"
+          label={t("site:parishes.locate.button")}
+          busy={near.state === "asking"}
+          onPress={locate}
+        />
         {near.state === "asking" ? (
           <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
             {t("site:parishes.locate.locating")}
@@ -323,7 +322,7 @@ export default function ParishScreen() {
         <ListRow key={p.id} title={p.title} detail={parishDetail(p, t)} onPress={() => open(p)} />
       ))}
       {list.hasMore ? (
-        <View style={{ padding: space.gutter, flexDirection: "row" }}>
+        <View style={{ padding: space.gutter }}>
           <Button
             variant="secondary"
             label={t("list.showMore")}

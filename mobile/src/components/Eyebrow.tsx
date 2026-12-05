@@ -1,0 +1,98 @@
+import type { TextProps } from "react-native";
+
+import { EYEBROW_CAPITALS_MAX, tracking, type } from "@/theme/tokens";
+import { Text, type Tone } from "./Text";
+
+/**
+ * Pure and tested: the website's eyebrow rule (eyebrow.ts). Spaced capitals suit a word or
+ * two ("Rosary", "Cathedral"); at the length of a phrase ("Roman calendar for the United
+ * States") they become a line nobody reads, so a label longer than 24 characters keeps its
+ * own case, a little larger.
+ */
+export function eyebrowKind(text: string): "capitals" | "sentence" {
+  return text.trim().length > EYEBROW_CAPITALS_MAX ? "sentence" : "capitals";
+}
+
+/**
+ * The small label over (or under) a title: Inter 500, faint ink. Its words are read as they
+ * are written (capitals are only drawn, so the screen reader never spells them out).
+ */
+export function Eyebrow({
+  children,
+  tone = "faint",
+  align,
+  lang,
+  testID,
+  accessibilityRole,
+  accessibilityLabel,
+  hidden = false,
+  style,
+}: {
+  children: string;
+  /** Only drawn: something else already says it to the screen reader. */
+  hidden?: boolean;
+  tone?: Tone;
+  align?: "left" | "center";
+  lang?: string;
+  testID?: string;
+  accessibilityRole?: TextProps["accessibilityRole"];
+  accessibilityLabel?: string;
+  style?: TextProps["style"];
+}) {
+  const capitals = eyebrowKind(children) === "capitals";
+  return (
+    <Text
+      variant={capitals ? "label" : "eyebrowLong"}
+      weight="medium"
+      tone={tone}
+      lang={lang}
+      testID={testID}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      aria-hidden={hidden || undefined}
+      style={[
+        capitals
+          ? {
+              textTransform: "uppercase",
+              letterSpacing: type.label.size * tracking.eyebrow,
+            }
+          : { letterSpacing: type.eyebrowLong.size * 0.01 },
+        align === "center" ? { textAlign: "center" } : null,
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * A field's or a fact's name, drawn above it (the website's .vf-label: Inter 500, 14,
+ * sentence case). Hidden from the screen reader when the control already says it.
+ */
+export function FieldLabel({
+  children,
+  hidden = true,
+  tone = "soft",
+  testID,
+}: {
+  children: string;
+  /** The control it names carries the same words (the usual case). */
+  hidden?: boolean;
+  tone?: Tone;
+  testID?: string;
+}) {
+  return (
+    <Text
+      variant="fieldLabel"
+      weight="medium"
+      tone={tone}
+      testID={testID}
+      {...(hidden
+        ? { importantForAccessibility: "no" as const, accessibilityElementsHidden: true }
+        : null)}
+    >
+      {children}
+    </Text>
+  );
+}

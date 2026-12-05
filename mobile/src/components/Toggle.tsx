@@ -1,4 +1,4 @@
-import { Switch, View } from "react-native";
+import { Platform, Switch, useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
@@ -22,6 +22,27 @@ export function Toggle({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // With large text the switch moves under its words (the row stays one stop), so a long
+  // name never has to share a line with it.
+  const stacked = fontScale > 1.3;
+  const knob = (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={stacked ? { alignSelf: "flex-start", paddingBottom: space.close } : undefined}
+    >
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        // Off, the track is the control edge colour, so the switch holds 3:1 on the page.
+        trackColor={{ true: colors.accent, false: colors.switchTrackOff }}
+        ios_backgroundColor={colors.switchTrackOff}
+        thumbColor={Platform.OS === "android" ? colors.onAccent : undefined}
+      />
+    </View>
+  );
   return (
     <Focusable
       testID={testID}
@@ -33,31 +54,23 @@ export function Toggle({
       onPress={() => onChange(!value)}
       style={{
         minHeight: size.linkRow,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.close,
+        flexDirection: stacked ? "column" : "row",
+        alignItems: stacked ? "stretch" : "center",
+        gap: stacked ? 0 : space.close,
         paddingHorizontal: space.gutter,
         borderBottomWidth: 1,
         borderBottomColor: colors.rule,
       }}
     >
-      <View style={{ flex: 1, paddingVertical: space.close }}>
-        <Text variant="note">{label}</Text>
+      <View style={{ flex: stacked ? undefined : 1, paddingVertical: space.close, gap: 2 }}>
+        <Text variant="rowTitle">{label}</Text>
         {detail ? (
           <Text variant="meta" tone="faint">
             {detail}
           </Text>
         ) : null}
       </View>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          disabled={disabled}
-          trackColor={{ true: colors.accent, false: colors.ruleStrong }}
-          ios_backgroundColor={colors.ruleStrong}
-        />
-      </View>
+      {knob}
     </Focusable>
   );
 }

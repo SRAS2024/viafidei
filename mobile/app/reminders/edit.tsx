@@ -3,13 +3,24 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
-import { Button, ListRow, Notice, Screen, SegmentedControl, Text, TimeStepper } from "@/components";
+import {
+  Button,
+  FieldLabel,
+  Labelled,
+  ListRow,
+  Notice,
+  Screen,
+  SegmentedControl,
+  Text,
+  TimeStepper,
+} from "@/components";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { civil, type Reminder, type ReminderKind, type Weekday } from "@/reminders/model";
 import { askPermission } from "@/reminders/scheduler";
 import { downloadItem } from "@/offline/downloads";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { reminderTitle, weekdayName } from "@/reminders/text";
 
@@ -27,6 +38,24 @@ export function nextOn(weekday: Weekday, from = new Date()): string {
  * prayer), how often (daily, weekly, every two weeks on a chosen day) and when. A prayer
  * reminder favorites the prayer and downloads everything it needs for offline use.
  */
+/** A list's drawn name over its rows (the group itself carries the name for the screen reader). */
+function GroupLabel({ children }: { children: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        paddingHorizontal: space.gutter,
+        paddingTop: space.wide,
+        paddingBottom: space.tight,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.ruleStrong,
+      }}
+    >
+      <FieldLabel>{children}</FieldLabel>
+    </View>
+  );
+}
+
 export default function EditReminderScreen() {
   const t = useT();
   const locale = useLocale();
@@ -100,103 +129,104 @@ export default function EditReminderScreen() {
       title={existing ? reminderTitle(r, t) : t("reminders.add")}
       testID="screen-reminder-edit"
     >
-      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {error ? <Notice tone="error" text={error} /> : null}
-        {!isHour && !existing ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.what")}>
-            <Text variant="note" weight="medium" aria-hidden>
-              {t("reminders.what")}
-            </Text>
-            {kinds.map((k) => (
-              <ListRow
-                key={k}
-                testID={`kind-${k}`}
-                role="radio"
-                selected={r.kind === k}
-                title={
-                  k === "prayer" && r.prayer
-                    ? r.prayer.title
-                    : t(`reminders.kind.${k}` as MessageKey)
-                }
-                onPress={() => setR({ ...r, kind: k })}
-              />
-            ))}
-          </View>
-        ) : null}
-        {r.kind === "prayer" && !existing && !preset ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
-            <Text variant="note" weight="medium" aria-hidden>
-              {t("reminders.choosePrayer")}
-            </Text>
-            {favoritePrayers.map((f) => (
-              <ListRow
-                key={f.slug}
-                role="radio"
-                selected={r.prayer?.slug === f.slug}
-                title={f.title}
-                onPress={() =>
-                  setR({ ...r, prayer: { type: "prayer", slug: f.slug, title: f.title } })
-                }
-              />
-            ))}
+      {error ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+          <Notice tone="error" text={error} />
+        </View>
+      ) : null}
+      {/* Choices are full-width rows under their name (as Profile's lists); the controls sit
+          in the page's gutters. */}
+      {!isHour && !existing ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.what")}>
+          <GroupLabel>{t("reminders.what")}</GroupLabel>
+          {kinds.map((k) => (
+            <ListRow
+              key={k}
+              testID={`kind-${k}`}
+              role="radio"
+              selected={r.kind === k}
+              title={
+                k === "prayer" && r.prayer ? r.prayer.title : t(`reminders.kind.${k}` as MessageKey)
+              }
+              onPress={() => setR({ ...r, kind: k })}
+            />
+          ))}
+        </View>
+      ) : null}
+      {r.kind === "prayer" && !existing && !preset ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
+          <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
+          {favoritePrayers.map((f) => (
+            <ListRow
+              key={f.slug}
+              role="radio"
+              selected={r.prayer?.slug === f.slug}
+              title={f.title}
+              onPress={() =>
+                setR({ ...r, prayer: { type: "prayer", slug: f.slug, title: f.title } })
+              }
+            />
+          ))}
+          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
             <Text variant="meta" tone="faint">
               {t("reminders.prayerFromPage")}
             </Text>
           </View>
-        ) : null}
-        {!isHour ? (
-          <>
-            <Text variant="note" weight="medium" aria-hidden>
-              {t("reminders.howOften")}
-            </Text>
-            <SegmentedControl<"daily" | "weekly" | "biweekly">
-              testID="repeat"
-              label={t("reminders.howOften")}
-              value={r.repeat.kind}
-              onChange={(k) =>
-                setR({
-                  ...r,
-                  repeat:
-                    k === "daily"
-                      ? { kind: "daily" }
-                      : k === "weekly"
-                        ? { kind: "weekly", weekday }
-                        : { kind: "biweekly", weekday, anchor: nextOn(weekday) },
-                })
-              }
-              options={[
-                { key: "daily", label: t("reminders.daily") },
-                { key: "weekly", label: t("reminders.weekly") },
-                { key: "biweekly", label: t("reminders.biweekly") },
-              ]}
-            />
-            {r.repeat.kind !== "daily" ? (
-              <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.onDay")}>
-                <Text variant="note" weight="medium" aria-hidden>
-                  {t("reminders.onDay")}
-                </Text>
-                {([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((w) => (
-                  <ListRow
-                    key={w}
-                    testID={`weekday-${w}`}
-                    role="radio"
-                    selected={weekday === w}
-                    title={weekdayName(w, locale)}
-                    onPress={() =>
-                      setR({
-                        ...r,
-                        repeat:
-                          r.repeat.kind === "weekly"
-                            ? { kind: "weekly", weekday: w }
-                            : { kind: "biweekly", weekday: w, anchor: nextOn(w) },
-                      })
-                    }
-                  />
-                ))}
-              </View>
-            ) : null}
-          </>
-        ) : null}
+        </View>
+      ) : null}
+      {!isHour ? (
+        <>
+          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide }}>
+            <Labelled label={t("reminders.howOften")}>
+              <SegmentedControl<"daily" | "weekly" | "biweekly">
+                testID="repeat"
+                label={t("reminders.howOften")}
+                value={r.repeat.kind}
+                onChange={(k) =>
+                  setR({
+                    ...r,
+                    repeat:
+                      k === "daily"
+                        ? { kind: "daily" }
+                        : k === "weekly"
+                          ? { kind: "weekly", weekday }
+                          : { kind: "biweekly", weekday, anchor: nextOn(weekday) },
+                  })
+                }
+                options={[
+                  { key: "daily", label: t("reminders.daily") },
+                  { key: "weekly", label: t("reminders.weekly") },
+                  { key: "biweekly", label: t("reminders.biweekly") },
+                ]}
+              />
+            </Labelled>
+          </View>
+          {r.repeat.kind !== "daily" ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.onDay")}>
+              <GroupLabel>{t("reminders.onDay")}</GroupLabel>
+              {([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((w) => (
+                <ListRow
+                  key={w}
+                  testID={`weekday-${w}`}
+                  role="radio"
+                  selected={weekday === w}
+                  title={weekdayName(w, locale)}
+                  onPress={() =>
+                    setR({
+                      ...r,
+                      repeat:
+                        r.repeat.kind === "weekly"
+                          ? { kind: "weekly", weekday: w }
+                          : { kind: "biweekly", weekday: w, anchor: nextOn(w) },
+                    })
+                  }
+                />
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+      <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide, gap: space.wide }}>
         <TimeStepper
           testID="time"
           label={t("reminders.time")}
@@ -204,19 +234,25 @@ export default function EditReminderScreen() {
           minute={r.minute}
           onChange={(hour, minute) => setR({ ...r, hour, minute })}
         />
-        <Button label={t("reminders.save")} testID="reminder-save" onPress={() => void onSave()} />
-        {existing && !isHour ? (
+        <View style={{ gap: space.close }}>
           <Button
-            variant="secondary"
-            label={t("reminders.delete")}
-            testID="reminder-delete"
-            onPress={() => {
-              remove(r.id);
-              router.back();
-              announceAfterClosing(t("reminders.deleted"));
-            }}
+            label={t("reminders.save")}
+            testID="reminder-save"
+            onPress={() => void onSave()}
           />
-        ) : null}
+          {existing && !isHour ? (
+            <Button
+              variant="secondary"
+              label={t("reminders.delete")}
+              testID="reminder-delete"
+              onPress={() => {
+                remove(r.id);
+                router.back();
+                announceAfterClosing(t("reminders.deleted"));
+              }}
+            />
+          ) : null}
+        </View>
       </View>
     </Screen>
   );

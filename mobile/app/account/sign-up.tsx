@@ -9,7 +9,16 @@ import { AGE_ADULT, AGE_MIN, accountErrorText } from "@/account/messages";
 import { getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { BirthMonthYear, Button, Checkbox, Notice, Screen, TextField } from "@/components";
+import {
+  BirthMonthYear,
+  Button,
+  Checkbox,
+  FormPanel,
+  Notice,
+  Screen,
+  TextActions,
+  TextField,
+} from "@/components";
 import { useT } from "@/i18n";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
@@ -271,7 +280,8 @@ export default function SignUpScreen() {
         </View>
       ) : null}
       {step === "details" ? (
-        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+        // The website's register form on its card; Show password on the password's line.
+        <FormPanel>
           <TextField
             testID="sign-up-first"
             label={t("site:auth.firstName")}
@@ -312,6 +322,13 @@ export default function SignUpScreen() {
             autoComplete="new-password"
             textContentType="newPassword"
             maxLength={200}
+            labelAction={
+              <Button
+                variant="quiet"
+                label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
+                onPress={() => setShow((v) => !v)}
+              />
+            }
           />
           <TextField
             testID="sign-up-password2"
@@ -323,11 +340,6 @@ export default function SignUpScreen() {
             autoComplete="new-password"
             textContentType="newPassword"
             maxLength={200}
-          />
-          <Button
-            variant="quiet"
-            label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
-            onPress={() => setShow((v) => !v)}
           />
           <BirthMonthYear
             month={birth.month}
@@ -363,12 +375,14 @@ export default function SignUpScreen() {
             testID="sign-up-submit"
             onPress={() => void next()}
           />
-          <Button
-            variant="quiet"
-            label={t("site:auth.toLogin")}
-            onPress={() => router.replace("/account/sign-in")}
-          />
-        </View>
+          <TextActions>
+            <Button
+              variant="quiet"
+              label={t("site:auth.toLogin")}
+              onPress={() => router.replace("/account/sign-in")}
+            />
+          </TextActions>
+        </FormPanel>
       ) : doc ? (
         <AgreementBlock
           doc={doc}

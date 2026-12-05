@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import { addDays, civilDate, formatDate, fromCivil, inRange } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
-import { Button } from "./Button";
+import { Button, IconButton } from "./Button";
 import { Focusable } from "./Focusable";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
@@ -63,23 +63,28 @@ export function DatePicker({
       testID="date-picker"
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        <View
-          style={{ flexDirection: "row", alignItems: "center", gap: space.tight, flexWrap: "wrap" }}
-        >
-          <Button
-            variant="secondary"
+        {/* The month between its arrows, centred (as the calendar's day). */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
+          <IconButton
+            icon="chevronLeft"
             label={t("calendar.previousMonth")}
+            testID="previous-month"
             onPress={() => step(-1)}
           />
           <Text
             variant="subsection"
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
-            style={{ flex: 1, textAlign: "center", fontSize: 21, minWidth: 140 }}
+            style={{ flex: 1, textAlign: "center", fontSize: 21, lineHeight: 27 }}
           >
             {monthLabel}
           </Text>
-          <Button variant="secondary" label={t("calendar.nextMonth")} onPress={() => step(1)} />
+          <IconButton
+            icon="chevronRight"
+            label={t("calendar.nextMonth")}
+            testID="next-month"
+            onPress={() => step(1)}
+          />
         </View>
         <View
           style={{ flexDirection: "row" }}
@@ -118,34 +123,51 @@ export function DatePicker({
                   onChange(c);
                   onClose();
                 }}
-                style={({ pressed }) => ({
+                style={{
                   width: `${100 / 7}%`,
                   minHeight: minTarget,
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: radius.control,
-                  borderWidth: isToday && !selected ? 1 : 0,
-                  borderColor: colors.ruleControl,
-                  backgroundColor: selected
-                    ? colors.accent
-                    : pressed
-                      ? colors.surfacePressed
-                      : "transparent",
-                })}
+                }}
               >
-                <Text
-                  variant="meta"
-                  weight={selected ? "strong" : "regular"}
-                  tone={selected ? "onAccent" : "ink"}
-                  maxFontSizeMultiplier={1.6}
-                >
-                  {String(fromCivil(c).getDate())}
-                </Text>
+                {({ pressed }) => (
+                  // A square mark centred in the day's column: the chosen day filled blue
+                  // (with the light edge in dark), today outlined.
+                  <View
+                    style={{
+                      minWidth: minTarget,
+                      minHeight: minTarget,
+                      paddingHorizontal: 2,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: radius.control,
+                      borderWidth: selected || isToday ? 1 : 0,
+                      borderColor: selected
+                        ? (colors.accentEdge ?? colors.accent)
+                        : colors.ruleControl,
+                      backgroundColor: selected
+                        ? colors.accent
+                        : pressed
+                          ? colors.surfacePressed
+                          : "transparent",
+                    }}
+                  >
+                    <Text
+                      variant="meta"
+                      weight={selected ? "strong" : "regular"}
+                      tone={selected ? "onAccent" : "ink"}
+                      maxFontSizeMultiplier={1.6}
+                      style={{ fontVariant: ["lining-nums", "tabular-nums"] }}
+                    >
+                      {String(fromCivil(c).getDate())}
+                    </Text>
+                  </View>
+                )}
               </Focusable>
             );
           })}
         </View>
-        <View style={{ flexDirection: "row" }}>
+        <View style={{ alignItems: "center" }}>
           <Button
             variant="quiet"
             label={t("calendar.goToToday")}

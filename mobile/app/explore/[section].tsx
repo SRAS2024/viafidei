@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, useWindowDimensions, View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   ChipGroup,
+  EmptyState,
   Focusable,
   Icon,
   ListRow,
@@ -102,6 +103,7 @@ function FilterControl({
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   if (!filters.length) return null;
   const options: FilterOption[] = allowAll
@@ -110,7 +112,9 @@ function FilterControl({
   const chosen = value ?? (allowAll ? ALL : null);
   const pick = (k: string) => onChange(k === ALL ? null : k);
   if (filters.length <= COLLAPSE_AFTER) {
-    return <ChipGroup label={label} options={options} value={chosen} onChange={pick} />;
+    return (
+      <ChipGroup label={label} options={options} value={chosen} onChange={pick} align="center" />
+    );
   }
   const active = options.find((o) => o.key === chosen) ?? null;
   const filtered = active !== null && active.key !== ALL;
@@ -119,8 +123,9 @@ function FilterControl({
       ? `${active.label}, ${active.count}`
       : active.label
     : t("list.filter");
+  // Centred under the search field, as the website's list controls.
   return (
-    <View style={{ flexDirection: "row" }}>
+    <View style={{ flexDirection: "row", justifyContent: "center" }}>
       <Focusable
         testID="filter-trigger"
         accessibilityRole="button"
@@ -153,7 +158,11 @@ function FilterControl({
               : active.label
             : t("list.filter")}
         </Text>
-        <Icon name="chevronDown" size={14} color={filtered ? colors.onAccent : colors.ink} />
+        <Icon
+          name="chevronDown"
+          size={Math.round(16 * Math.min(fontScale, 2))}
+          color={filtered ? colors.onAccent : colors.ink}
+        />
       </Focusable>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)} testID="filter-sheet">
         <View accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -210,9 +219,10 @@ function MoreFooter({
 }) {
   const t = useT();
   if (!total) return null;
+  // Centred count, then Show more across the width: the list ends symmetrically.
   return (
-    <View style={{ padding: space.gutter, gap: space.close, alignItems: "flex-start" }}>
-      <Text variant="meta" tone="faint" testID="list-count">
+    <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
+      <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
         {t("list.shownOf", {
           shown: shown.toLocaleString(t.locale),
           total: total.toLocaleString(t.locale),
@@ -264,8 +274,52 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
   const filters = meta?.filters ?? [];
   const labelKey = SEARCH_LABEL[section];
   const searchLabel = labelKey ? t(`site:listSearch.${labelKey}`) : t("search.label");
+  const cards = CARD_SECTIONS.has(section);
+  const openItem = (item: ItemSummary) => {
+    const p = pathForItem(item);
+    if (p) router.push(p);
+  };
+  // The rows are drawn by the screen's own list (only those near the screen stay drawn), so
+  // a long list scrolls smoothly however far "Show more" has gone.
   return (
-    <>
+    <Screen<ItemSummary>
+      header="stack"
+      title={title}
+      testID={`screen-section-${section}`}
+      list={{
+        data: list.items,
+        keyExtractor: (item) => `${item.type}:${item.id}`,
+        gap: cards ? space.close : 0,
+        renderItem: (item) =>
+          cards ? (
+            <View style={{ paddingHorizontal: space.gutter }}>
+              <Card
+                title={item.title}
+                subtitle={item.subtitle || undefined}
+                meta={item.meta}
+                excerpt={item.excerpt}
+                onPress={() => openItem(item)}
+              />
+            </View>
+          ) : (
+            <ListRow
+              title={item.title}
+              detail={item.subtitle || undefined}
+              onPress={() => openItem(item)}
+            />
+          ),
+        footer: (
+          <MoreFooter
+            hasMore={list.hasMore}
+            loadingMore={list.loadingMore}
+            moreFailed={Boolean(list.moreError)}
+            onMore={list.loadMore}
+            shown={list.items.length}
+            total={total}
+          />
+        ),
+      }}
+    >
       <View
         style={{ paddingHorizontal: space.gutter, gap: space.close, paddingBottom: space.close }}
       >
@@ -299,12 +353,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
         </View>
       ) : null}
       {list.status === "loading" ? (
-        <Skeleton
-          what={title}
-          layout={CARD_SECTIONS.has(section) ? "cards" : "list"}
-          rows={8}
-          testID="list-skeleton"
-        />
+        <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
       ) : null}
       {list.status === "error" && list.error ? (
         <View style={{ padding: space.gutter }}>
@@ -317,55 +366,14 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
         </View>
       ) : null}
       {list.status === "ready" && !list.items.length ? (
-        <View style={{ paddingHorizontal: space.gutter, gap: space.tight }}>
-          <Text variant="note" tone="soft">
-            {state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
-          </Text>
-          {state.q ? (
-            <Text variant="meta" tone="faint">
-              {t("site:listSearch.noneHint")}
-            </Text>
-          ) : null}
-        </View>
+        <EmptyState
+          text={state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
+          detail={state.q ? t("site:listSearch.noneHint") : undefined}
+          testID="list-empty"
+        />
       ) : null}
-      {CARD_SECTIONS.has(section) ? (
-        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-          {list.items.map((item) => (
-            <Card
-              key={`${item.type}:${item.id}`}
-              title={item.title}
-              subtitle={item.subtitle || undefined}
-              meta={item.meta}
-              excerpt={item.excerpt}
-              onPress={() => {
-                const p = pathForItem(item);
-                if (p) router.push(p);
-              }}
-            />
-          ))}
-        </View>
-      ) : (
-        list.items.map((item) => (
-          <ListRow
-            key={`${item.type}:${item.id}`}
-            title={item.title}
-            detail={item.subtitle || undefined}
-            onPress={() => {
-              const p = pathForItem(item);
-              if (p) router.push(p);
-            }}
-          />
-        ))
-      )}
-      <MoreFooter
-        hasMore={list.hasMore}
-        loadingMore={list.loadingMore}
-        moreFailed={Boolean(list.moreError)}
-        onMore={list.loadMore}
-        shown={list.items.length}
-        total={total}
-      />
-    </>
+      {cards && list.items.length ? <View style={{ height: space.tight }} /> : null}
+    </Screen>
   );
 }
 
@@ -382,7 +390,7 @@ function HistoryRow({ e }: { e: HistoryEvent }) {
     if (route !== "/") router.push(route as never);
   };
   return (
-    <Accordion title={`${e.dateLabel}: ${e.title}`} testID={`event-${e.slug}`}>
+    <Accordion look="row" title={`${e.dateLabel}: ${e.title}`} testID={`event-${e.slug}`}>
       <View style={{ gap: space.tight }}>
         <Text variant="meta" tone="faint">
           {[facts, e.eraLabel].filter(Boolean).join(" · ")}
@@ -448,7 +456,26 @@ function HistoryList({ title }: { title: string }) {
   const filters = catalog.data?.sections.find((s) => s.key === "history")?.filters ?? [];
   const total = list.page?.total ?? 0;
   return (
-    <>
+    <Screen<HistoryEvent>
+      header="stack"
+      title={title}
+      testID="screen-section-history"
+      list={{
+        data: list.items,
+        keyExtractor: (e) => `${e.type}:${e.slug}`,
+        renderItem: (e) => <HistoryRow e={e} />,
+        footer: (
+          <MoreFooter
+            hasMore={list.hasMore}
+            loadingMore={list.loadingMore}
+            moreFailed={Boolean(list.moreError)}
+            onMore={list.loadMore}
+            shown={list.items.length}
+            total={total}
+          />
+        ),
+      }}
+    >
       <View
         style={{ paddingHorizontal: space.gutter, gap: space.close, paddingBottom: space.close }}
       >
@@ -494,24 +521,12 @@ function HistoryList({ title }: { title: string }) {
         </View>
       ) : null}
       {list.status === "ready" && !list.items.length ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
-          <Text variant="note" tone="soft">
-            {state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
-          </Text>
-        </View>
+        <EmptyState
+          text={state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
+          testID="list-empty"
+        />
       ) : null}
-      {list.items.map((e) => (
-        <HistoryRow key={`${e.type}:${e.slug}`} e={e} />
-      ))}
-      <MoreFooter
-        hasMore={list.hasMore}
-        loadingMore={list.loadingMore}
-        moreFailed={Boolean(list.moreError)}
-        onMore={list.loadMore}
-        shown={list.items.length}
-        total={total}
-      />
-    </>
+    </Screen>
   );
 }
 
@@ -523,17 +538,18 @@ export default function SectionScreen() {
   const known = SECTIONS.has(key);
   const entry = HUB_GROUPS.flatMap((g) => g.sections).find((s) => s.key === key);
   const title = entry ? t(entry.title) : t("notFound.title");
-  return (
-    <Screen header="stack" title={title} testID={`screen-section-${section}`}>
-      {!known ? (
+  if (!known) {
+    return (
+      <Screen header="stack" title={title} testID={`screen-section-${section}`}>
         <View style={{ padding: space.gutter }}>
           <Notice text={t("notFound.body")} />
         </View>
-      ) : key === "history" ? (
-        <HistoryList title={title} />
-      ) : (
-        <ItemsList section={key} title={title} />
-      )}
-    </Screen>
+      </Screen>
+    );
+  }
+  return key === "history" ? (
+    <HistoryList title={title} />
+  ) : (
+    <ItemsList key={key} section={key} title={title} />
   );
 }

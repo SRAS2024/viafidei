@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
-import { Blocks, Focusable, Notice, Screen, Skeleton, Text } from "@/components";
+import { Blocks, Eyebrow, Focusable, Notice, Screen, Skeleton, Text } from "@/components";
 import type { Block } from "@/api/types";
 import { useT, type MessageKey } from "@/i18n";
 import { openExternal } from "@/routes/links";
@@ -36,7 +36,7 @@ export default function HourScreen() {
   });
   const d = res.data;
   return (
-    <Screen header="stack" title={name} testID="screen-hour">
+    <Screen header="stack" align="start" title={name} testID="screen-hour">
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {res.status === "loading" && !d ? <Skeleton what={name} layout="detail" /> : null}
         {!d && res.status === "error" ? (
@@ -55,9 +55,7 @@ export default function HourScreen() {
         ))}
         {d?.fullText ? (
           <View style={{ paddingTop: space.related, gap: space.tight }} testID="hour-full-text">
-            <Text variant="label" weight="strong" uppercase tone="faint" accessibilityRole="header">
-              {t("hours.fullText")}
-            </Text>
+            <Eyebrow accessibilityRole="header">{t("hours.fullText")}</Eyebrow>
             <Text variant="note">
               {[d.fullText.title, d.fullText.reference].filter(Boolean).join(", ")}
             </Text>

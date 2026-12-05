@@ -76,7 +76,8 @@ function Section({
         />
       ) : null}
       {section.response?.body ? (
-        <Text variant="prayer" tone="accent" lang="en">
+        // The people's response: blue italic, as the website sets it.
+        <Text variant="prayer" tone="accent" italic lang="en">
           {section.response.body}
         </Text>
       ) : null}

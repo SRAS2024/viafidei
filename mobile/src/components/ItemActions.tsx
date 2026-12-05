@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Share, View } from "react-native";
+import { Share } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
@@ -10,7 +10,7 @@ import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
-import { Button } from "./Button";
+import { Button, ButtonRow, useInButtonRow } from "./Button";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
@@ -32,15 +32,15 @@ export function ItemActions({
 }) {
   const t = useT();
   const router = useRouter();
-  const { colors, minTarget } = useTheme();
   const key = `${item.type}:${item.slug}`;
   const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
   const working = useDownloads((s) => s.busy.includes(key));
   const fav = useIsFavorite(item.type, item.slug);
   const toggle = useFavorites((s) => s.toggle);
   const link = shareUrl(url, path);
+  // Equal widths, two to a row (an odd last one takes the row), stacked with large text.
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
+    <ButtonRow testID="item-actions">
       <Button
         variant="secondary"
         label={t("common.share")}
@@ -80,12 +80,11 @@ export function ItemActions({
           }}
         />
       ) : null}
-      <Focusable
-        testID="favorite"
-        accessibilityRole="togglebutton"
-        accessibilityLabel={t("site:save.favorite")}
-        accessibilityState={{ checked: fav }}
-        accessibilityHint={t("item.favoriteHint")}
+      <FavoriteToggle
+        fav={fav}
+        label={t("site:save.favorite")}
+        drawn={fav ? t("site:save.favorited") : t("site:save.favorite")}
+        hint={t("item.favoriteHint")}
         onPress={() => {
           const on = toggle({
             id: item.id,
@@ -104,21 +103,61 @@ export function ItemActions({
           const account = useAccount.getState();
           if (on && account.user && account.agreementRequired) promptAgreement("favorite");
         }}
-        style={({ pressed }) => ({
-          minHeight: minTarget,
-          paddingHorizontal: space.gutter + 4,
-          borderRadius: radius.control,
-          borderWidth: 1,
-          borderColor: fav ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
-          backgroundColor: fav ? colors.accent : pressed ? colors.surfacePressed : "transparent",
-          alignItems: "center",
-          justifyContent: "center",
-        })}
+      />
+    </ButtonRow>
+  );
+}
+
+/**
+ * Favorite: a toggle button drawn as the website's save button (outlined; the blue fill of
+ * "selected" once favorited). Spoken "Favorite, toggle button, checked".
+ */
+function FavoriteToggle({
+  fav,
+  label,
+  drawn,
+  hint,
+  onPress,
+}: {
+  fav: boolean;
+  label: string;
+  drawn: string;
+  hint: string;
+  onPress: () => void;
+}) {
+  const { colors, minTarget } = useTheme();
+  const inRow = useInButtonRow();
+  return (
+    <Focusable
+      testID="favorite"
+      accessibilityRole="togglebutton"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: fav }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: minTarget,
+        alignSelf: inRow ? "stretch" : undefined,
+        flexGrow: inRow ? 1 : undefined,
+        paddingHorizontal: space.gutter + 4,
+        paddingVertical: space.tight,
+        borderRadius: radius.control,
+        borderWidth: 1,
+        borderColor: fav ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
+        backgroundColor: fav ? colors.accent : pressed ? colors.surfacePressed : "transparent",
+        alignItems: "center",
+        justifyContent: "center",
+      })}
+    >
+      <Text
+        variant="button"
+        weight="medium"
+        uppercase
+        tone={fav ? "onAccent" : "ink"}
+        style={{ textAlign: "center" }}
       >
-        <Text variant="button" weight="medium" uppercase tone={fav ? "onAccent" : "ink"}>
-          {fav ? t("site:save.favorited") : t("site:save.favorite")}
-        </Text>
-      </Focusable>
-    </View>
+        {drawn}
+      </Text>
+    </Focusable>
   );
 }

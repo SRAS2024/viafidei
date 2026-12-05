@@ -4,7 +4,16 @@ import { View } from "react-native";
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
-import { Button, DatePicker, ListRow, Screen, Sheet, Text } from "@/components";
+import {
+  Button,
+  ButtonRow,
+  DatePicker,
+  IconButton,
+  ListRow,
+  Screen,
+  Sheet,
+  Text,
+} from "@/components";
 import { useT, type MessageKey } from "@/i18n";
 import { DayState } from "@/screens/DayView";
 import { addDays, civilDate, deviceTimeZone, formatDate, inRange } from "@/screens/time";
@@ -37,23 +46,32 @@ export default function CalendarScreen() {
         hint={t("calendar.churchHint")}
         onPress={() => setChoosingChurch(true)}
       />
-      <View style={{ padding: space.gutter, gap: space.close }}>
-        <Text variant="subsection" testID="calendar-date">
-          {formatDate(date, t.locale)}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.tight }}>
-          <Button
-            variant="secondary"
+      {/* The day between its arrows, centred; then the two ways to jump, side by side. */}
+      <View style={{ padding: space.gutter, gap: space.gutter }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
+          <IconButton
+            icon="chevronLeft"
             label={t("calendar.previousDay")}
             testID="previous-day"
             onPress={() => go(addDays(date, -1))}
           />
-          <Button
-            variant="secondary"
+          <Text
+            variant="subsection"
+            testID="calendar-date"
+            style={{ flex: 1, textAlign: "center" }}
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+          >
+            {formatDate(date, t.locale)}
+          </Text>
+          <IconButton
+            icon="chevronRight"
             label={t("calendar.nextDay")}
             testID="next-day"
             onPress={() => go(addDays(date, 1))}
           />
+        </View>
+        <ButtonRow>
           <Button
             variant="secondary"
             label={t("calendar.chooseDate")}
@@ -62,14 +80,14 @@ export default function CalendarScreen() {
           />
           {/* Always mounted, so pressing it never leaves the screen reader on nothing. */}
           <Button
-            variant="quiet"
+            variant="secondary"
             label={t("calendar.goToToday")}
             testID="go-to-today"
             disabled={date === civilDate(new Date())}
             disabledHint={t("calendar.alreadyToday")}
             onPress={() => go(civilDate(new Date()))}
           />
-        </View>
+        </ButtonRow>
       </View>
       <DayState day={day} date={date} church={church} what={t("tabs.calendar")} />
       <DatePicker

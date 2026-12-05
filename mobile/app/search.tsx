@@ -7,6 +7,7 @@ import { usePagedList } from "@/api/paged";
 import type { ItemSummary, SearchPage } from "@/api/types";
 import {
   Button,
+  EmptyState,
   ListRow,
   Notice,
   Screen,
@@ -68,8 +69,42 @@ export default function SearchScreen() {
     }
   }, [q, results.status, data, count, t]);
 
+  // One list for the screen's own (virtualized) list: the exact matches under their
+  // heading, then the rest under theirs.
+  type Entry = { kind: "heading"; title: string } | { kind: "item"; item: (typeof exact)[0] };
+  const entries: Entry[] =
+    exact.length && rest.length
+      ? [
+          { kind: "heading", title: t("search.exact") },
+          ...exact.map((item) => ({ kind: "item" as const, item })),
+          { kind: "heading", title: t("search.more") },
+          ...rest.map((item) => ({ kind: "item" as const, item })),
+        ]
+      : [...exact, ...rest].map((item) => ({ kind: "item" as const, item }));
   return (
-    <Screen header="stack" title={t("site:search.title")} testID="screen-search">
+    <Screen<Entry>
+      header="stack"
+      title={t("site:search.title")}
+      testID="screen-search"
+      list={{
+        data: entries,
+        keyExtractor: (e) =>
+          e.kind === "heading" ? `h:${e.title}` : `${e.item.type}:${e.item.id}`,
+        renderItem: (e) =>
+          e.kind === "heading" ? <SectionHeader title={e.title} /> : <ResultRow item={e.item} />,
+        footer: results.hasMore ? (
+          <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+            <Button
+              variant="secondary"
+              label={t("list.showMore")}
+              busy={results.loadingMore}
+              onPress={results.loadMore}
+              testID="show-more"
+            />
+          </View>
+        ) : null,
+      }}
+    >
       <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
         <TextField
           testID="search-field"
@@ -85,8 +120,8 @@ export default function SearchScreen() {
         />
       </View>
       {!q ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
-          <Text variant="note" tone="soft">
+        <View style={{ paddingHorizontal: space.wide, paddingTop: space.tight }}>
+          <Text variant="note" tone="soft" style={{ textAlign: "center" }}>
             {t("site:search.prompt")}
           </Text>
         </View>
@@ -110,32 +145,7 @@ export default function SearchScreen() {
           />
         </View>
       ) : null}
-      {q && data && !count ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
-          <Text variant="note" tone="soft">
-            {t("site:search.noResults")}
-          </Text>
-        </View>
-      ) : null}
-      {exact.length && rest.length ? <SectionHeader title={t("search.exact")} /> : null}
-      {exact.map((item) => (
-        <ResultRow key={`${item.type}:${item.id}`} item={item} />
-      ))}
-      {exact.length && rest.length ? <SectionHeader title={t("search.more")} /> : null}
-      {rest.map((item) => (
-        <ResultRow key={`${item.type}:${item.id}`} item={item} />
-      ))}
-      {results.hasMore ? (
-        <View style={{ padding: space.gutter, flexDirection: "row" }}>
-          <Button
-            variant="secondary"
-            label={t("list.showMore")}
-            busy={results.loadingMore}
-            onPress={results.loadMore}
-            testID="show-more"
-          />
-        </View>
-      ) : null}
+      {q && data && !count ? <EmptyState text={t("site:search.noResults")} /> : null}
     </Screen>
   );
 }

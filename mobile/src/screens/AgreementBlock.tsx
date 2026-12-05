@@ -12,7 +12,7 @@ import {
   type AgreementCheck,
   type AgreementDoc,
 } from "@/api/account";
-import { Button, Checkbox, Text } from "@/components";
+import { Button, Checkbox, FormPanel, Text } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
@@ -86,7 +86,7 @@ export function AgreementBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nudge]);
   return (
-    <View style={{ paddingHorizontal: space.gutter, gap: space.close }} testID="agreement-block">
+    <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }} testID="agreement-block">
       <Text variant="lede">{w.lead}</Text>
       {doc.material && doc.changeSummary ? (
         <Text variant="note" testID="agreement-changes">
@@ -98,9 +98,20 @@ export function AgreementBlock({
       </Text>
       <View accessibilityRole="list" style={{ gap: space.tight }} testID="agreement-key-points">
         {visibleKeyPoints(w).map((p, i) => (
-          <Text key={p.id ?? `${i}:${p.text}`} variant="note" accessibilityLabel={p.text}>
-            {`•  ${p.text}`}
-          </Text>
+          // A hanging bullet: every line of a point starts at the same edge.
+          <View
+            key={p.id ?? `${i}:${p.text}`}
+            accessible
+            accessibilityLabel={p.text}
+            style={{ flexDirection: "row", gap: space.tight }}
+          >
+            <Text variant="note" tone="faint" aria-hidden style={{ width: 12 }}>
+              •
+            </Text>
+            <Text variant="note" style={{ flex: 1 }}>
+              {p.text}
+            </Text>
+          </View>
         ))}
       </View>
       <Button
@@ -114,46 +125,48 @@ export function AgreementBlock({
           {englishShownNote(doc)}
         </Text>
       ) : null}
-      <Checkbox
-        ref={agreementRef}
-        testID="check-agreement"
-        label={w.agreementCheckbox}
-        checked={checks.agreement}
-        error={tried && !checks.agreement ? t("account.checkThisBox") : null}
-        onChange={(v) => onChecks({ ...checks, agreement: v })}
-      />
-      <Checkbox
-        ref={faithRef}
-        testID="check-faith"
-        label={w.faithCheckbox}
-        checked={checks.faith}
-        error={tried && !checks.faith ? t("account.checkThisBox") : null}
-        onChange={(v) => onChecks({ ...checks, faith: v })}
-      />
-      {askGuardian ? (
-        <>
-          <Text variant="note" testID="guardian-note">
-            {t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
-          </Text>
-          <Checkbox
-            ref={guardianRef}
-            testID="check-guardian"
-            label={t("site:auth.age.parentConsent")}
-            checked={checks.guardian}
-            error={tried && !checks.guardian ? t("site:auth.age.parentMissing") : null}
-            onChange={(v) => onChecks({ ...checks, guardian: v })}
-          />
-        </>
-      ) : null}
-      <Text variant="meta" tone="faint">
-        {w.englishGoverns}
-      </Text>
-      <Button
-        label={submitLabel ?? w.submit}
-        busy={busy}
-        testID="agreement-submit"
-        onPress={press}
-      />
+      <FormPanel inset={false}>
+        <Checkbox
+          ref={agreementRef}
+          testID="check-agreement"
+          label={w.agreementCheckbox}
+          checked={checks.agreement}
+          error={tried && !checks.agreement ? t("account.checkThisBox") : null}
+          onChange={(v) => onChecks({ ...checks, agreement: v })}
+        />
+        <Checkbox
+          ref={faithRef}
+          testID="check-faith"
+          label={w.faithCheckbox}
+          checked={checks.faith}
+          error={tried && !checks.faith ? t("account.checkThisBox") : null}
+          onChange={(v) => onChecks({ ...checks, faith: v })}
+        />
+        {askGuardian ? (
+          <>
+            <Text variant="note" testID="guardian-note">
+              {t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
+            </Text>
+            <Checkbox
+              ref={guardianRef}
+              testID="check-guardian"
+              label={t("site:auth.age.parentConsent")}
+              checked={checks.guardian}
+              error={tried && !checks.guardian ? t("site:auth.age.parentMissing") : null}
+              onChange={(v) => onChecks({ ...checks, guardian: v })}
+            />
+          </>
+        ) : null}
+        <Text variant="meta" tone="faint">
+          {w.englishGoverns}
+        </Text>
+        <Button
+          label={submitLabel ?? w.submit}
+          busy={busy}
+          testID="agreement-submit"
+          onPress={press}
+        />
+      </FormPanel>
     </View>
   );
 }

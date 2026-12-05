@@ -5,7 +5,10 @@ import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
-/** One choice among a few (Light / Dark / Same as phone): a radio group, "Dark, 2 of 3, selected". */
+/**
+ * One choice among a few (Light / Dark / Same as phone): a radio group, "Dark, 2 of 3,
+ * selected". The segments share the width equally; with large text they stack.
+ */
 export function SegmentedControl<K extends string>({
   label,
   options,
@@ -52,7 +55,7 @@ export function SegmentedControl<K extends string>({
               minHeight: minTarget,
               justifyContent: "center",
               alignItems: "center",
-              paddingHorizontal: space.close,
+              paddingHorizontal: space.tight,
               paddingVertical: space.tight,
               borderLeftWidth: !stacked && i > 0 ? 1 : 0,
               borderTopWidth: stacked && i > 0 ? 1 : 0,
@@ -68,10 +71,10 @@ export function SegmentedControl<K extends string>({
                   : "transparent",
             })}
           >
+            {/* A choice, not an action: sentence case, as the website's chips. */}
             <Text
-              variant="button"
+              variant="chip"
               weight="medium"
-              uppercase
               tone={selected ? "onAccent" : "ink"}
               style={{ textAlign: "center" }}
             >

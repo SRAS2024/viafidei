@@ -2,7 +2,7 @@
 // existing Via Fidei crucifix logo. The logo itself is never redrawn, recoloured or cut out:
 // every output is the logo's own pixels, scaled, on the logo's own ivory ground (#FBF8F1).
 //
-//   swift tools/make-icons.swift <AppIcon-1024.png> <icon-512.png> <out dir>
+//   swift tools/make-icons.swift <AppIcon-1024.png> <crucifix-logo.png> <out dir>
 //
 // Outputs (out dir):
 //   icon.png                 1024x1024, opaque: the iOS/App Store icon (the logo file as it is).
@@ -11,14 +11,16 @@
 //                            safe-zone circle. The background layer is the same ivory colour
 //                            (app.config.ts), so the square's edge is invisible.
 //   splash-icon.png          1024x1024, the logo as it is (shown on the ivory splash ground).
-//   header-mark.png / @2x / @3x  32pt mark for the app header.
+//   header-mark.png / @2x / @3x  26 x 36 pt mark for the app header: the website header's own
+//                            logo file (public/crucifix-logo.png, transparent), scaled, so it
+//                            sits on the page colour in both themes as the website's does.
 import AppKit
 import CoreGraphics
 import Foundation
 
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 let args = CommandLine.arguments
-guard args.count == 4 else { fail("usage: make-icons.swift <AppIcon-1024.png> <icon-512.png> <out dir>") }
+guard args.count == 4 else { fail("usage: make-icons.swift <AppIcon-1024.png> <crucifix-logo.png> <out dir>") }
 let outDir = URL(fileURLWithPath: args[3], isDirectory: true)
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
@@ -83,11 +85,18 @@ fg.draw(logo, in: CGRect(x: (canvas - side) / 2, y: (canvas - side) / 2, width: 
 save(fg.makeImage()!, "adaptive-foreground.png")
 print(String(format: "artwork reach %.0f px; foreground scale %.3f", reach, scale))
 
-// 3. Header mark (32 pt): the logo square, scaled.
+// 3. Header mark (26 x 36 pt): the website header's logo file, scaled, transparent around it.
+let headerLogo = load(args[2])
+guard headerLogo.width == 360, headerLogo.height == 491 else { fail("expected public/crucifix-logo.png (360x491)") }
 for (mult, suffix) in [(1, ""), (2, "@2x"), (3, "@3x")] {
-  let s = 32 * mult
-  let c = context(s, opaque: true)
-  c.draw(logo, in: CGRect(x: 0, y: 0, width: s, height: s))
+  let w = 26 * mult, h = 36 * mult
+  let info = CGImageAlphaInfo.premultipliedLast.rawValue
+  guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info) else { fail("context") }
+  c.interpolationQuality = .high
+  c.clear(CGRect(x: 0, y: 0, width: w, height: h))
+  // Fit by height, centred: the logo's own proportion (360:491) is kept.
+  let drawH = Double(h), drawW = drawH * 360.0 / 491.0
+  c.draw(headerLogo, in: CGRect(x: (Double(w) - drawW) / 2, y: 0, width: drawW, height: drawH))
   save(c.makeImage()!, "header-mark\(suffix).png")
 }
-_ = args[2]  // icon-512.png: kept as an argument so the source of truth is named; not needed today.

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
@@ -8,6 +8,8 @@ import type { Readings, ReadingsResponse, Today } from "@/api/types";
 import {
   Button,
   Card,
+  Eyebrow,
+  lineHeightFor,
   LiturgicalColorBar,
   ListRow,
   Notice,
@@ -18,7 +20,7 @@ import {
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useTheme } from "@/theme";
-import { radius, space, type } from "@/theme/tokens";
+import { radius, space, type TypeRole } from "@/theme/tokens";
 
 /** Which Mass a readings choice is (the website's ?mass=vigil|day). */
 export function massOf(url: string): "vigil" | "day" | null {
@@ -37,11 +39,14 @@ export function DayState({
   date,
   church,
   what,
+  dateLabel,
 }: {
   day: ResourceState<Today>;
   date: string;
   church: string;
   what: string;
+  /** The date in words, drawn under the celebration as the website's readings page does. */
+  dateLabel?: string;
 }) {
   const t = useT();
   const data = day.data;
@@ -58,7 +63,7 @@ export function DayState({
         : null;
   return (
     <>
-      {day.status === "loading" ? <DaySkeleton what={what} /> : null}
+      {day.status === "loading" ? <DaySkeleton what={what} dateLabel={dateLabel} /> : null}
       {failed ? (
         <View style={{ padding: space.gutter }}>
           <Notice
@@ -74,48 +79,80 @@ export function DayState({
           <Notice tone="offline" text={t("offline.showingSaved")} testID="day-offline" />
         </View>
       ) : null}
-      {shown ? <DayView key={`${date}|${church}`} data={shown} church={church} /> : null}
+      {shown ? (
+        <DayView key={`${date}|${church}`} data={shown} church={church} dateLabel={dateLabel} />
+      ) : null}
     </>
   );
 }
 
-/** The shape of the day that is coming: heading, colour, the readings' blocks, saints' rows. */
-export function DaySkeleton({ what }: { what: string }) {
+/**
+ * The shape of the day that is coming, line for line as DayView draws it (eyebrow,
+ * celebration, the date in words, season, colour, cycles, then the readings), so nothing
+ * moves when it arrives. The date is known already, so it is drawn for real.
+ */
+export function DaySkeleton({ what, dateLabel }: { what: string; dateLabel?: string }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const t = useT();
-  const block = (w: `${number}%`, h: number, mt = 0) => (
-    <View
-      style={{
-        width: w,
-        height: h,
-        marginTop: mt,
-        backgroundColor: colors.skeleton,
-        borderRadius: radius.small,
-      }}
-    />
-  );
+  const line = (w: `${number}%`, role: TypeRole, key?: number | string) => {
+    const h = lineHeightFor(role, fontScale);
+    return (
+      <View key={key} style={{ height: h, justifyContent: "center" }}>
+        <View
+          style={{
+            width: w,
+            height: Math.max(6, Math.round(h * 0.42)),
+            backgroundColor: colors.skeleton,
+            borderRadius: radius.small,
+          }}
+        />
+      </View>
+    );
+  };
   return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t("loading.what", { what })}
-      aria-busy
-      style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}
-      testID="day-skeleton"
-    >
-      {block("85%", type.section.size)}
-      {block("50%", type.meta.size, space.close)}
-      {block("100%", 3, space.close)}
-      {block("35%", type.meta.size, space.tight)}
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ marginTop: space.wide }}>
-          {block("40%", type.subsection.size)}
-          {block("30%", type.meta.size, space.tight)}
-          {block("100%", type.body.size, space.close)}
-          {block("100%", type.body.size, space.tight)}
-          {block("70%", type.body.size, space.tight)}
+    <View testID="day-skeleton">
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t("loading.what", { what })}
+        aria-busy
+        style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.tight }}
+      >
+        {line("46%", "label")}
+        {line("88%", "section")}
+        {dateLabel ? (
+          <Text variant="lede" italic tone="soft" aria-hidden>
+            {dateLabel}
+          </Text>
+        ) : null}
+        {line("40%", "meta")}
+        <View style={{ paddingTop: space.hair, gap: space.tight }}>
+          <View style={{ height: 3, backgroundColor: colors.skeleton, borderRadius: 1 }} />
+          {line("44%", "meta")}
         </View>
-      ))}
+        {line("52%", "meta")}
+      </View>
+      <View style={{ paddingTop: space.wide }} aria-hidden>
+        <View
+          style={{
+            paddingHorizontal: space.gutter,
+            paddingTop: space.related,
+            paddingBottom: space.tight,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.ruleStrong,
+          }}
+        >
+          {line("24%", "label")}
+        </View>
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.gutter }}>
+          {line("42%", "subsection")}
+          {line("30%", "meta")}
+          <View style={{ paddingTop: space.tight }}>
+            {Array.from({ length: 6 }, (_, i) => line(i % 3 === 2 ? "68%" : "100%", "body", i))}
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -124,7 +161,15 @@ export function DaySkeleton({ what }: { what: string }) {
  * One day in the Church, as the website's home and readings pages show it: the celebration,
  * season, rank and colour (in words), the readings in full, the saints and the prayer of the day.
  */
-export function DayView({ data, church }: { data: Today; church: string }) {
+export function DayView({
+  data,
+  church,
+  dateLabel,
+}: {
+  data: Today;
+  church: string;
+  dateLabel?: string;
+}) {
   const t = useT();
   const router = useRouter();
   const [mass, setMass] = useState<"vigil" | "day" | null>(null);
@@ -149,17 +194,20 @@ export function DayView({ data, church }: { data: Today; church: string }) {
         </View>
       ) : null}
       {day ? (
+        // The website's readings header: the calendar as an eyebrow, the celebration, the
+        // date in italic, then season and rank, the colour and the cycles.
         <View
-          style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.close }}
+          style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.tight }}
         >
-          {cal.name ? (
-            <Text variant="label" weight="strong" uppercase tone="faint">
-              {cal.name}
-            </Text>
-          ) : null}
+          {cal.name ? <Eyebrow>{cal.name}</Eyebrow> : null}
           <Text variant="section" accessibilityRole="header" lang={day.lang} testID="celebration">
             {day.celebration}
           </Text>
+          {dateLabel ? (
+            <Text variant="lede" italic tone="soft" testID="today-date">
+              {dateLabel}
+            </Text>
+          ) : null}
           {day.seasonLabel || day.rankLabel ? (
             <Text
               variant="meta"
@@ -172,7 +220,9 @@ export function DayView({ data, church }: { data: Today; church: string }) {
               {[day.seasonLabel, day.rankLabel].filter(Boolean).join(" · ")}
             </Text>
           ) : null}
-          <LiturgicalColorBar color={day.color} testID="day-colour" />
+          <View style={{ paddingTop: space.hair }}>
+            <LiturgicalColorBar color={day.color} testID="day-colour" />
+          </View>
           {day.holyDayOfObligation && day.obligationLabel ? (
             <Text variant="note" weight="medium">
               {day.obligationLabel}

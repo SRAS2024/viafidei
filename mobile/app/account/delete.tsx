@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { announce, announceAfterClosing } from "@/a11y";
 import { deleteAccount } from "@/account";
 import { accountErrorText } from "@/account/messages";
-import { Button, Notice, Screen, Text, TextField } from "@/components";
+import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
@@ -52,7 +52,7 @@ export default function DeleteAccountScreen() {
         </Text>
         {error ? <Notice tone="error" text={error} testID="delete-error" /> : null}
         {!confirming ? (
-          <>
+          <FormPanel inset={false}>
             <TextField
               testID="delete-password"
               label={t("site:account.delete.password")}
@@ -64,7 +64,9 @@ export default function DeleteAccountScreen() {
               textContentType="password"
               maxLength={200}
             />
+            {/* Red: the website's colour for what deletes. */}
             <Button
+              variant="danger"
               label={t("site:account.delete.submit")}
               testID="delete-submit"
               onPress={() => {
@@ -80,7 +82,7 @@ export default function DeleteAccountScreen() {
                 );
               }}
             />
-          </>
+          </FormPanel>
         ) : (
           <View style={{ gap: space.close }} testID="delete-confirm">
             <Text variant="subsection" accessibilityRole="header">
@@ -88,6 +90,7 @@ export default function DeleteAccountScreen() {
             </Text>
             <Text variant="body">{t("site:account.delete.confirmBody")}</Text>
             <Button
+              variant="danger"
               label={t("site:account.delete.confirm")}
               busy={busy}
               testID="delete-confirm-button"

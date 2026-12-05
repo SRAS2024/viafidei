@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useTheme } from "@/theme";
-import { border, space } from "@/theme/tokens";
+import { border, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 /**
@@ -30,8 +30,10 @@ export function Notice({
   useEffect(() => {
     if (live) announce(spokenText ?? text);
   }, [live, spokenText, text]);
+  // The website's bar: the link colour (light blue in dark, where the blue fill is too dim),
+  // red for an error, the control grey for offline.
   const bar =
-    tone === "error" ? colors.destructive : tone === "offline" ? colors.ruleControl : colors.accent;
+    tone === "error" ? colors.errorText : tone === "offline" ? colors.ruleControl : colors.link;
   return (
     <View
       testID={testID}
@@ -39,6 +41,7 @@ export function Notice({
       style={{
         borderLeftWidth: border.noticeBar,
         borderLeftColor: bar,
+        borderRadius: radius.small,
         backgroundColor: colors.paperWarm,
         paddingVertical: space.close,
         paddingHorizontal: space.gutter,
@@ -46,8 +49,8 @@ export function Notice({
       }}
     >
       <Text
-        variant="note"
-        tone={tone === "error" ? "error" : "ink"}
+        variant="meta"
+        tone={tone === "error" ? "error" : "soft"}
         accessibilityLabel={spokenText}
       >
         {text}
