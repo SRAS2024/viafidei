@@ -85,12 +85,7 @@ export default async function GivePage() {
     <AccountPage
       title={t("give.heading")}
       subtitle={t("give.message")}
-      note={
-        <>
-          <span className="vf-give-recipient">{t("give.recipient")}</span>{" "}
-          <span>{t("give.secure")}</span>
-        </>
-      }
+      note={<span>{t("give.secure")}</span>}
     >
       <GiveForm
         labels={labels}

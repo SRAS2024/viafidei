@@ -1995,31 +1995,6 @@
   .vf-osm-notice {
     margin-top: 1rem;
   }
-  .vf-letter-index ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    list-style: none;
-    margin: 1rem 0;
-    padding: 0;
-  }
-  .vf-letter-index a,
-  .vf-letter-empty {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 0.5rem;
-  }
-  .vf-letter-index a[aria-current="page"] {
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .vf-letter-empty {
-    opacity: 0.55;
-  }
   .vf-source-list {
     list-style: none;
     margin: 1.5rem 0;
@@ -6707,10 +6682,6 @@
     font-size: 1.0625rem;
     line-height: 1.5;
     color: var(--ink);
-  }
-
-  .vf-give-recipient {
-    font-weight: 500;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -184,10 +184,9 @@ describe("Footer", () => {
       ["Agreement", "/agreement"],
       ["Privacy", "/privacy"],
     ]);
-    // Some texts are still adapted from CC BY-SA articles (credited on Sources).
-    expect(html).toContain(
-      `© ${new Date().getFullYear()} Via Fidei. All rights reserved, except where noted.`,
-    );
+    // The owner's wording (2026-12-04); licences of adapted texts are on each item's Sources page.
+    expect(html).toContain(`© ${new Date().getFullYear()} Via Fidei. All rights reserved.`);
+    expect(html).not.toContain("except where noted");
     await act(async () => {});
   });
 

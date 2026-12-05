@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { SOME_TEXT_LICENSED_ELSEWHERE } from "@/lib/content-shared/sources/catalogue";
 import { visibleFooterLinks } from "@/lib/footer-links";
 import { getTranslator } from "@/lib/i18n/server";
 
@@ -32,11 +31,7 @@ export async function Footer() {
             </ul>
           </nav>
         ) : null}
-        <p className="vf-fineprint">
-          {t(SOME_TEXT_LICENSED_ELSEWHERE ? "footer.copyrightNoted" : "footer.copyright", {
-            year: new Date().getFullYear(),
-          })}
-        </p>
+        <p className="vf-fineprint">{t("footer.copyright", { year: new Date().getFullYear() })}</p>
       </div>
     </footer>
   );

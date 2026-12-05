@@ -38,15 +38,22 @@ describe("Give page words", () => {
     }
   });
 
-  it("keeps the owner's message and the recipient line exactly", () => {
+  it("keeps the owner's message exactly, names no company, and says 'not available' nowhere", () => {
     expect(ENGLISH["give.message"]).toBe(
       "We thank you for considering supporting our mission. Via Fidei is a free resource for people and thus only funded by donations.",
     );
-    expect(ENGLISH["give.recipient"]).toBe(
-      "Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible.",
+    // The owner (2026-12-04): no Averentium LLC on the Give screens; the not-tax-deductible
+    // note sits in small print after a gift and on Stripe's receipt.
+    expect(ENGLISH["give.notDeductible"]).toBe("Gifts are not tax-deductible.");
+    expect(ENGLISH["give.error.unavailable"]).toBe(
+      "Something went wrong. Please reload the page and try again.",
     );
-    for (const dict of Object.values(GIVE_DICTIONARIES)) {
-      expect(dict["give.recipient"]).toContain("Averentium LLC");
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      expect(dict["give.recipient"], locale).toBeUndefined();
+      expect(dict["give.notDeductible"], locale).toBeTruthy();
+      for (const [key, value] of Object.entries(dict)) {
+        expect(value, `${locale} ${key}`).not.toContain("Averentium");
+      }
     }
   });
 

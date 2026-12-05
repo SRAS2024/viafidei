@@ -52,6 +52,9 @@ export default async function GiveThankYouPage({
       <div className="vf-support-done">
         <p className="vf-give-thanks">{body}</p>
         {receipt ? <p className="vf-form-note">{receipt}</p> : null}
+        {gift?.status === "succeeded" || gift?.status === "processing" ? (
+          <p className="vf-fineprint">{t("give.notDeductible")}</p>
+        ) : null}
         <Link href="/give" className="vf-link-action">
           {t("give.thanks.again")}
         </Link>

@@ -92,7 +92,7 @@ describe("starting a gift", () => {
     expect(p.get("payment_method_types[0]")).toBe("card");
     expect(p.has("payment_method_types[1]")).toBe(false);
     expect([...p.keys()].some((k) => k.startsWith("automatic_payment_methods"))).toBe(false);
-    expect(p.get("description")).toBe("Gift to Via Fidei");
+    expect(p.get("description")).toBe("Gift to Via Fidei (not tax-deductible)");
     // The Via Fidei account's descriptor is already VIA FIDEI (owner): no suffix at all.
     expect([...p.keys()].some((k) => k.startsWith("statement_descriptor"))).toBe(false);
     expect(p.get("receipt_email")).toBe("Emma.Dawson+give@gmail.com");

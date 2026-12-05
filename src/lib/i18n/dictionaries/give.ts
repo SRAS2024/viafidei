@@ -5,7 +5,7 @@ import type { Dict } from "./types";
  * The words of the Give page and its thank-you page, in all 12 languages, merged over
  * each language's dictionary in ./index. English is the source; "give.message" is the
  * owner's own message, word for word, and each language carries its meaning. "Via Fidei",
- * "Averentium LLC", "Stripe", "Apple Pay" and "Google Pay" are names and stay as they are.
+ * "Stripe", "Apple Pay" and "Google Pay" are names and stay as they are.
  * tests/i18n/give-dictionaries.test.ts holds every key and {placeholder} to that.
  */
 
@@ -32,7 +32,7 @@ const en: Dict = {
   "give.submit": "Give {total}",
   "give.processing": "Processing your gift…",
   "give.loading": "Loading the secure payment form…",
-  "give.recipient": "Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible.",
+  "give.notDeductible": "Gifts are not tax-deductible.",
   "give.secure":
     "Payments are processed securely by Stripe. Via Fidei never sees your card number.",
   "give.needsScript":
@@ -44,7 +44,7 @@ const en: Dict = {
   "give.error.retry": "Your gift was not started. Please try again.",
   "give.error.rate": "Too many gifts have been tried from here. Please try again later.",
   "give.error.paused": "Giving is paused for a short while. Please try again later.",
-  "give.error.unavailable": "Giving is not available right now. Please try again later.",
+  "give.error.unavailable": "Something went wrong. Please reload the page and try again.",
   "give.error.offline": "Your gift could not be sent. Please check your connection and try again.",
   "give.error.form": "Please complete your payment details.",
   "give.thanks.title": "Thank you",
@@ -83,8 +83,7 @@ const es: Dict = {
   "give.submit": "Donar {total}",
   "give.processing": "Procesando tu donativo…",
   "give.loading": "Cargando el formulario de pago seguro…",
-  "give.recipient":
-    "Via Fidei es un servicio de Averentium LLC. Los donativos no son deducibles de impuestos.",
+  "give.notDeductible": "Los donativos no son deducibles de impuestos.",
   "give.secure":
     "Stripe procesa los pagos de forma segura. Via Fidei nunca ve el número de tu tarjeta.",
   "give.needsScript":
@@ -96,7 +95,7 @@ const es: Dict = {
   "give.error.rate":
     "Se han intentado demasiados donativos desde aquí. Inténtalo de nuevo más tarde.",
   "give.error.paused": "Los donativos están en pausa por un rato. Inténtalo de nuevo más tarde.",
-  "give.error.unavailable": "Ahora no se puede donar. Inténtalo de nuevo más tarde.",
+  "give.error.unavailable": "Algo salió mal. Vuelve a cargar la página e inténtalo de nuevo.",
   "give.error.offline": "No se pudo enviar tu donativo. Revisa tu conexión e inténtalo de nuevo.",
   "give.error.form": "Completa los datos del pago.",
   "give.thanks.title": "Gracias",
@@ -136,8 +135,7 @@ const fr: Dict = {
   "give.submit": "Donner {total}",
   "give.processing": "Traitement de votre don…",
   "give.loading": "Chargement du formulaire de paiement sécurisé…",
-  "give.recipient":
-    "Via Fidei est proposé par Averentium LLC. Les dons ne sont pas déductibles des impôts.",
+  "give.notDeductible": "Les dons ne sont pas déductibles des impôts.",
   "give.secure":
     "Les paiements sont traités en toute sécurité par Stripe. Via Fidei ne voit jamais le numéro de votre carte.",
   "give.needsScript":
@@ -150,8 +148,7 @@ const fr: Dict = {
   "give.error.rate":
     "Trop de dons ont été tentés depuis cet endroit. Veuillez réessayer plus tard.",
   "give.error.paused": "Les dons sont suspendus pour un moment. Veuillez réessayer plus tard.",
-  "give.error.unavailable":
-    "Il n’est pas possible de faire un don pour le moment. Veuillez réessayer plus tard.",
+  "give.error.unavailable": "Un problème est survenu. Veuillez recharger la page et réessayer.",
   "give.error.offline": "Votre don n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
   "give.error.form": "Veuillez compléter vos informations de paiement.",
   "give.thanks.title": "Merci",
@@ -191,8 +188,7 @@ const it: Dict = {
   "give.submit": "Dona {total}",
   "give.processing": "Elaborazione della donazione…",
   "give.loading": "Caricamento del modulo di pagamento sicuro…",
-  "give.recipient":
-    "Via Fidei è offerto da Averentium LLC. Le donazioni non sono deducibili dalle tasse.",
+  "give.notDeductible": "Le donazioni non sono deducibili dalle tasse.",
   "give.secure":
     "I pagamenti sono elaborati in modo sicuro da Stripe. Via Fidei non vede mai il numero della tua carta.",
   "give.needsScript":
@@ -204,7 +200,7 @@ const it: Dict = {
   "give.error.retry": "La donazione non è stata avviata. Riprova.",
   "give.error.rate": "Da qui sono state tentate troppe donazioni. Riprova più tardi.",
   "give.error.paused": "Le donazioni sono sospese per un po’. Riprova più tardi.",
-  "give.error.unavailable": "Al momento non è possibile donare. Riprova più tardi.",
+  "give.error.unavailable": "Qualcosa è andato storto. Ricarica la pagina e riprova.",
   "give.error.offline":
     "Non è stato possibile inviare la donazione. Controlla la connessione e riprova.",
   "give.error.form": "Completa i dati del pagamento.",
@@ -244,8 +240,7 @@ const de: Dict = {
   "give.submit": "{total} spenden",
   "give.processing": "Ihre Spende wird verarbeitet…",
   "give.loading": "Das sichere Zahlungsformular wird geladen…",
-  "give.recipient":
-    "Via Fidei wird von Averentium LLC bereitgestellt. Spenden sind nicht steuerlich absetzbar.",
+  "give.notDeductible": "Spenden sind nicht steuerlich absetzbar.",
   "give.secure":
     "Zahlungen werden von Stripe sicher abgewickelt. Via Fidei sieht Ihre Kartennummer nie.",
   "give.needsScript":
@@ -261,7 +256,7 @@ const de: Dict = {
   "give.error.paused":
     "Spenden sind für kurze Zeit pausiert. Bitte versuchen Sie es später erneut.",
   "give.error.unavailable":
-    "Spenden ist gerade nicht möglich. Bitte versuchen Sie es später erneut.",
+    "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
   "give.error.offline":
     "Ihre Spende konnte nicht gesendet werden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "give.error.form": "Bitte vervollständigen Sie Ihre Zahlungsangaben.",
@@ -302,8 +297,7 @@ const pt: Dict = {
   "give.submit": "Doar {total}",
   "give.processing": "Processando a sua doação…",
   "give.loading": "Carregando o formulário de pagamento seguro…",
-  "give.recipient":
-    "A Via Fidei é oferecida pela Averentium LLC. As doações não são dedutíveis de impostos.",
+  "give.notDeductible": "As doações não são dedutíveis de impostos.",
   "give.secure":
     "Os pagamentos são processados com segurança pela Stripe. A Via Fidei nunca vê o número do seu cartão.",
   "give.needsScript":
@@ -315,7 +309,7 @@ const pt: Dict = {
   "give.error.retry": "A sua doação não foi iniciada. Tente novamente.",
   "give.error.rate": "Foram tentadas doações demais a partir daqui. Tente novamente mais tarde.",
   "give.error.paused": "As doações estão pausadas por um tempo. Tente novamente mais tarde.",
-  "give.error.unavailable": "Não é possível doar agora. Tente novamente mais tarde.",
+  "give.error.unavailable": "Algo deu errado. Recarregue a página e tente novamente.",
   "give.error.offline":
     "Não foi possível enviar a sua doação. Verifique a sua conexão e tente novamente.",
   "give.error.form": "Preencha os dados do pagamento.",
@@ -354,7 +348,7 @@ const pl: Dict = {
   "give.submit": "Przekaż {total}",
   "give.processing": "Przetwarzanie darowizny…",
   "give.loading": "Wczytywanie bezpiecznego formularza płatności…",
-  "give.recipient": "Via Fidei udostępnia Averentium LLC. Darowizn nie można odliczyć od podatku.",
+  "give.notDeductible": "Darowizn nie można odliczyć od podatku.",
   "give.secure":
     "Płatności bezpiecznie obsługuje Stripe. Via Fidei nigdy nie widzi numeru Twojej karty.",
   "give.needsScript":
@@ -365,7 +359,7 @@ const pl: Dict = {
   "give.error.retry": "Darowizna nie została rozpoczęta. Spróbuj ponownie.",
   "give.error.rate": "Z tego miejsca próbowano zbyt wielu darowizn. Spróbuj ponownie później.",
   "give.error.paused": "Darowizny są na chwilę wstrzymane. Spróbuj ponownie później.",
-  "give.error.unavailable": "Teraz nie można przekazać darowizny. Spróbuj ponownie później.",
+  "give.error.unavailable": "Coś poszło nie tak. Odśwież stronę i spróbuj ponownie.",
   "give.error.offline": "Nie udało się wysłać darowizny. Sprawdź połączenie i spróbuj ponownie.",
   "give.error.form": "Uzupełnij dane płatności.",
   "give.thanks.title": "Dziękujemy",
@@ -403,7 +397,7 @@ const la: Dict = {
   "give.submit": "Dona {total}",
   "give.processing": "Donum tuum tractatur…",
   "give.loading": "Forma solutionis tuta oneratur…",
-  "give.recipient": "Via Fidei ab Averentium LLC praebetur. Dona a tributis deduci non possunt.",
+  "give.notDeductible": "Dona a tributis deduci non possunt.",
   "give.secure":
     "Solutiones a Stripe tuto tractantur. Via Fidei numerum chartae tuae numquam videt.",
   "give.needsScript":
@@ -414,7 +408,7 @@ const la: Dict = {
   "give.error.retry": "Donum tuum inceptum non est. Iterum conare.",
   "give.error.rate": "Nimis multa dona hinc temptata sunt. Postea iterum conare.",
   "give.error.paused": "Dona paulisper suspensa sunt. Postea iterum conare.",
-  "give.error.unavailable": "Nunc donare non licet. Postea iterum conare.",
+  "give.error.unavailable": "Aliquid perperam evenit. Paginam renova et iterum conare.",
   "give.error.offline": "Donum tuum mitti non potuit. Conexionem inspice et iterum conare.",
   "give.error.form": "Data solutionis comple.",
   "give.thanks.title": "Gratias tibi",
@@ -455,8 +449,7 @@ const tl: Dict = {
   "give.submit": "Magbigay ng {total}",
   "give.processing": "Pinoproseso ang iyong donasyon…",
   "give.loading": "Nilo-load ang ligtas na form ng pagbabayad…",
-  "give.recipient":
-    "Ang Via Fidei ay ibinibigay ng Averentium LLC. Hindi maibabawas sa buwis ang mga donasyon.",
+  "give.notDeductible": "Hindi maibabawas sa buwis ang mga donasyon.",
   "give.secure":
     "Ligtas na pinoproseso ng Stripe ang mga bayad. Hindi kailanman nakikita ng Via Fidei ang numero ng iyong card.",
   "give.needsScript":
@@ -469,7 +462,7 @@ const tl: Dict = {
   "give.error.rate":
     "Masyadong maraming donasyon na ang sinubukan mula rito. Pakisubukang muli mamaya.",
   "give.error.paused": "Pansamantalang nakahinto ang pagbibigay. Pakisubukang muli mamaya.",
-  "give.error.unavailable": "Hindi pa maaaring magbigay ngayon. Pakisubukang muli mamaya.",
+  "give.error.unavailable": "Nagkaproblema. Paki-reload ang pahina at subukang muli.",
   "give.error.offline":
     "Hindi naipadala ang iyong donasyon. Pakisuri ang iyong koneksyon at subukang muli.",
   "give.error.form": "Pakikumpleto ang detalye ng pagbabayad.",
@@ -510,8 +503,7 @@ const vi: Dict = {
   "give.submit": "Dâng {total}",
   "give.processing": "Đang xử lý khoản dâng cúng của bạn…",
   "give.loading": "Đang tải biểu mẫu thanh toán an toàn…",
-  "give.recipient":
-    "Via Fidei do Averentium LLC cung cấp. Tiền dâng cúng không được khấu trừ thuế.",
+  "give.notDeductible": "Tiền dâng cúng không được khấu trừ thuế.",
   "give.secure":
     "Các khoản thanh toán được Stripe xử lý an toàn. Via Fidei không bao giờ thấy số thẻ của bạn.",
   "give.needsScript":
@@ -523,7 +515,7 @@ const vi: Dict = {
   "give.error.retry": "Khoản dâng cúng của bạn chưa được bắt đầu. Vui lòng thử lại.",
   "give.error.rate": "Đã có quá nhiều lần dâng cúng được thử từ đây. Vui lòng thử lại sau.",
   "give.error.paused": "Việc dâng cúng tạm dừng trong ít phút. Vui lòng thử lại sau.",
-  "give.error.unavailable": "Hiện chưa thể dâng cúng. Vui lòng thử lại sau.",
+  "give.error.unavailable": "Đã xảy ra lỗi. Vui lòng tải lại trang và thử lại.",
   "give.error.offline":
     "Không gửi được khoản dâng cúng của bạn. Vui lòng kiểm tra kết nối và thử lại.",
   "give.error.form": "Vui lòng điền đầy đủ thông tin thanh toán.",
@@ -562,7 +554,7 @@ const ko: Dict = {
   "give.submit": "{total} 후원하기",
   "give.processing": "후원을 처리하는 중입니다…",
   "give.loading": "안전한 결제 양식을 불러오는 중입니다…",
-  "give.recipient": "Via Fidei는 Averentium LLC가 제공합니다. 후원금은 세금 공제 대상이 아닙니다.",
+  "give.notDeductible": "후원금은 세금 공제 대상이 아닙니다.",
   "give.secure": "결제는 Stripe가 안전하게 처리합니다. Via Fidei는 카드 번호를 절대 보지 않습니다.",
   "give.needsScript":
     "후원하려면 JavaScript가 필요한데 이 브라우저에서 꺼져 있습니다. JavaScript를 켠 다음 이 페이지를 새로 고치세요.",
@@ -573,7 +565,7 @@ const ko: Dict = {
   "give.error.retry": "후원이 시작되지 않았습니다. 다시 시도하세요.",
   "give.error.rate": "이곳에서 너무 많은 후원이 시도되었습니다. 나중에 다시 시도하세요.",
   "give.error.paused": "후원이 잠시 중단되었습니다. 나중에 다시 시도하세요.",
-  "give.error.unavailable": "지금은 후원할 수 없습니다. 나중에 다시 시도하세요.",
+  "give.error.unavailable": "문제가 발생했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
   "give.error.offline": "후원을 보내지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "give.error.form": "결제 정보를 모두 입력하세요.",
   "give.thanks.title": "감사합니다",
@@ -610,7 +602,7 @@ const zh: Dict = {
   "give.submit": "奉献 {total}",
   "give.processing": "正在处理您的奉献…",
   "give.loading": "正在加载安全支付表单…",
-  "give.recipient": "Via Fidei 由 Averentium LLC 提供。捐款不可抵税。",
+  "give.notDeductible": "捐款不可抵税。",
   "give.secure": "付款由 Stripe 安全处理。Via Fidei 从不会看到您的卡号。",
   "give.needsScript":
     "奉献需要 JavaScript，而此浏览器已将其关闭。请开启 JavaScript，然后重新加载此页面。",
@@ -620,7 +612,7 @@ const zh: Dict = {
   "give.error.retry": "您的奉献未能开始。请重试。",
   "give.error.rate": "此处尝试的奉献次数过多。请稍后再试。",
   "give.error.paused": "奉献暂时暂停。请稍后再试。",
-  "give.error.unavailable": "目前无法奉献。请稍后再试。",
+  "give.error.unavailable": "出了点问题。请刷新页面后重试。",
   "give.error.offline": "您的奉献未能发送。请检查网络连接后重试。",
   "give.error.form": "请填写完整的付款信息。",
   "give.thanks.title": "谢谢您",

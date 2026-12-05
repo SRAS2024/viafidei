@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { Pagination } from "@/components/ui/Pagination";
 import { SourceEntry } from "@/components/ui/SourceEntry";
@@ -18,9 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Sources: every source Via Fidei draws on, alphabetically, 50 to a page, with a letter
- * index. Letters with no source are plain text, not links. The current letter and page
- * are marked for VoiceOver (aria-current).
+ * Sources: every source Via Fidei draws on, in one alphabetical list, 50 to a page, with
+ * the page numbers at the bottom (the owner's wish, 2026-12-04: no letter index and no
+ * labels). The current page is marked for VoiceOver (aria-current) in the page numbers.
  */
 export default async function SourcesPage({
   searchParams,
@@ -31,9 +30,9 @@ export default async function SourcesPage({
   const { t, locale } = await getTranslator();
   const english = locale === "en" ? undefined : ("en" as const);
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const { letter, page } = parseSourceQuery(first(query.letter), first(query.page));
+  const { page } = parseSourceQuery(undefined, first(query.page));
   const all = await listAllSources();
-  const result = pageOfSources(all, letter, page);
+  const result = pageOfSources(all, null, page);
 
   return (
     <article className="vf-detail vf-sources">
@@ -41,36 +40,6 @@ export default async function SourcesPage({
         <h1 className="vf-detail-title text-ink">{t("sources.title")}</h1>
         <p className="vf-lede">{t("sources.lede")}</p>
       </header>
-
-      <nav aria-label={t("sources.byLetter")} className="vf-letter-index">
-        <ul>
-          <li>
-            <Link href="/sources" aria-current={letter === null ? "page" : undefined}>
-              {t("sources.allLetters")}
-            </Link>
-          </li>
-          {result.letters.map(({ letter: l, count }) => (
-            <li key={l}>
-              {count > 0 ? (
-                <Link
-                  href={`/sources?letter=${encodeURIComponent(l)}`}
-                  aria-current={letter === l ? "page" : undefined}
-                >
-                  {l}
-                </Link>
-              ) : (
-                <span className="vf-letter-empty">{l}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {result.pages > 1 ? (
-        <p className="vf-fineprint">
-          {t("sources.pageOf", { page: result.page, pages: result.pages })}
-        </p>
-      ) : null}
 
       {result.items.length > 0 ? (
         <ul className="vf-source-list">
@@ -88,7 +57,6 @@ export default async function SourcesPage({
           basePath="/sources"
           page={result.page}
           totalPages={result.pages}
-          searchParams={{ letter: letter ?? undefined }}
           label={t("sources.pages")}
         />
       ) : null}

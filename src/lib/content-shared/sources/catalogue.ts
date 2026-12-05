@@ -759,13 +759,6 @@ const SITES: Source[] = [
   },
 ];
 
-/**
- * True while some text on the site is still adapted from a CC BY-SA source (the
- * reworded Wikipedia texts of migration 0086): the footer then says "except where
- * noted". Set to false when the last of them is replaced by original writing.
- */
-export const SOME_TEXT_LICENSED_ELSEWHERE = true;
-
 export const CATALOGUE: readonly Source[] = [...BOOKS, ...WORKS, ...SITES];
 
 /** Sources every reader of the readings and calendar pages relies on. */

@@ -30,7 +30,9 @@ export const CARD_FEE = { rateThousandths: 29, fixedCents: 30, radarCents: 7 } a
 /** What every gift's PaymentIntent carries in its metadata. */
 export const GIFT_PRODUCT = "viafidei";
 export const GIFT_KIND = "donation";
-export const GIFT_DESCRIPTION = "Gift to Via Fidei";
+/** The payment's description, which Stripe shows on its receipt: the owner wanted the
+ * not-tax-deductible note in the confirmation rather than on the Give page. */
+export const GIFT_DESCRIPTION = "Gift to Via Fidei (not tax-deductible)";
 /*
  * No statement_descriptor_suffix: the Via Fidei account's own descriptor is "VIA FIDEI"
  * (owner, 2026-11-28), so a suffix would print "VIA FIDEI* VIA FIDEI".
