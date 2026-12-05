@@ -20,8 +20,9 @@ import {
   TextField,
   useAnchors,
 } from "@/components";
-import { useT, type Translate } from "@/i18n";
+import { deviceLocaleTags, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
+import { parishDistance, usesMiles } from "@/screens/distance";
 import { checkMyParish } from "@/screens/myParish";
 import { parishNoticeText } from "@/screens/withdrawn";
 import { useSettings, type ParishNotice } from "@/store/settings";
@@ -100,19 +101,18 @@ function SearchAnchor({
   return null;
 }
 
-function parishDetail(p: ParishSummary, t: Translate): string {
+/** Kind · place · distance, the distance in the reader's one unit (usesMiles). */
+function parishDetail(p: ParishSummary, t: Translate, miles: boolean): string {
   const where = [p.place, p.country].filter(Boolean).join(", ");
-  const distance =
-    p.distanceKm != null
-      ? t("site:parishes.distanceAway", {
-          distance:
-            p.countryCode === "US" || p.countryCode === "GB"
-              ? t("parish.miles", {
-                  n: p.distanceMiles ?? Math.round(p.distanceKm * 0.621 * 10) / 10,
-                })
-              : t("parish.km", { n: p.distanceKm }),
-        })
-      : null;
+  const d = parishDistance(p, miles);
+  const distance = d
+    ? t("site:parishes.distanceAway", {
+        // In the reader's figures ("0,4 km" in German), as the website words it.
+        distance: t(d.unit === "mi" ? "parish.miles" : "parish.km", {
+          n: d.n.toLocaleString(t.locale, { maximumFractionDigits: 1 }),
+        }),
+      })
+    : null;
   return [p.designationLabel, where, distance].filter(Boolean).join(" · ");
 }
 
@@ -148,6 +148,7 @@ export default function ParishScreen() {
   const t = useT();
   const router = useRouter();
   const myParish = useSettings((s) => s.myParish);
+  const miles = usesMiles(t.locale, deviceLocaleTags());
   const notice = useSettings((s) => s.parishNotice);
   const { choose } = useLocalSearchParams<{ choose?: string }>();
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -278,7 +279,7 @@ export default function ParishScreen() {
             <ListRow
               key={`near-${p.id}`}
               title={p.title}
-              detail={parishDetail(p, t)}
+              detail={parishDetail(p, t, miles)}
               onPress={() => open(p)}
             />
           ))
@@ -319,7 +320,12 @@ export default function ParishScreen() {
         </View>
       ) : null}
       {list.items.map((p) => (
-        <ListRow key={p.id} title={p.title} detail={parishDetail(p, t)} onPress={() => open(p)} />
+        <ListRow
+          key={p.id}
+          title={p.title}
+          detail={parishDetail(p, t, miles)}
+          onPress={() => open(p)}
+        />
       ))}
       {list.hasMore ? (
         <View style={{ padding: space.gutter }}>
