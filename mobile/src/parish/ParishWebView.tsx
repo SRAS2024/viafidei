@@ -15,7 +15,7 @@ import { useWindowClass } from "@/theme/layout";
 import { space } from "@/theme/tokens";
 import { Glyph, type GlyphName } from "./glyphs";
 import { useOpenOutside } from "./openOutside";
-import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
+import { FIRST_LOAD_TIMEOUT_MS, FIRST_PAGE_SHOWN_PROGRESS } from "./web/config";
 import { buildGuardJs, readGuardMessage } from "./web/guard";
 import {
   decide,
@@ -139,6 +139,8 @@ export function ParishWebView({
   const openOutside = useOpenOutside();
   const scopes = useRef<Scope[]>([scope]);
   const loadedOnce = useRef(false);
+  /** The first page is on screen, though a part of it may still be loading. */
+  const shown = useRef(false);
   const lastGestureAt = useRef(0);
   const lastUserLoadAt = useRef(0);
   const upgraded = useRef(new Set<string>());
@@ -161,10 +163,11 @@ export function ParishWebView({
     onCantShow();
   };
 
-  // A first page that has not loaded in 20 s is "can't show" (state D).
+  // A first page that has not shown in 20 s is "can't show" (state D); one on screen stays.
   useEffect(() => {
+    shown.current = false;
     const id = setTimeout(() => {
-      if (!loadedOnce.current) cantShow();
+      if (!loadedOnce.current && !shown.current) cantShow();
     }, FIRST_LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -438,7 +441,11 @@ export function ParishWebView({
           contentInsetAdjustmentBehavior="automatic"
           onLoadStart={(e) => postCheck(e.nativeEvent.url)}
           onNavigationStateChange={onNavigation}
-          onLoadProgress={(e) => setProgress(e.nativeEvent.progress)}
+          onLoadProgress={(e) => {
+            const p = e.nativeEvent.progress;
+            setProgress(p);
+            if (p >= FIRST_PAGE_SHOWN_PROGRESS) shown.current = true;
+          }}
           onLoadEnd={onLoadEnd}
           onError={() => {
             if (!loadedOnce.current) cantShow();

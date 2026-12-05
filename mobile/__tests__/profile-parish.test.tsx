@@ -945,6 +945,29 @@ describe("Parish tab", () => {
     expect(await screen.findByTestId("parish-webview")).toBeTruthy();
   });
 
+  it("B: a first page on screen but still loading at 20 s keeps its place; one not shown is D", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    // Seen on a cold Android web view: the site was on screen at 10 s, a part still loading at 20.
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.8 } }));
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    expect(webview()).toBeTruthy();
+    await act(async () => useSettings.getState().setMyParish(null));
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await screen.findByTestId("parish-webview");
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.2 } }));
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(
+      await screen.findByText("This parish's website can't be shown in the app."),
+    ).toBeTruthy();
+  });
+
   it("C: no website listed: the card, the sentence and Change parish", async () => {
     await keep("saint-no-site", "Saint No Site");
     await renderRouter(APP, { initialUrl: "/parish" });
