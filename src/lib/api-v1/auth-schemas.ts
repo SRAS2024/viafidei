@@ -68,7 +68,15 @@ export const REGISTER_BODY = z
   .strict();
 
 export const REFRESH_BODY = z.object({ refreshToken: z.string().min(1).max(200) }).strict();
-export const FORGOT_BODY = z.object({ email: zEmail }).strict();
+/**
+ * `device` is optional, and so is each of its fields: the apps send the same device
+ * object as at sign-in, and an install that has signed in to the account before
+ * (`installId`) is never held by the account's cap on reset emails. `{ email }` alone
+ * still works.
+ */
+export const FORGOT_BODY = z
+  .object({ email: zEmail, device: zDevice.partial().optional() })
+  .strict();
 export const PASSWORD_BODY = z
   .object({ currentPassword: zPasswordInput, newPassword: zPasswordInput })
   .strict();

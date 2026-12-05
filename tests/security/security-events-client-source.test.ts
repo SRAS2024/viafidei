@@ -130,3 +130,30 @@ describe("events the server itself saw are unchanged", () => {
     expect(sent.banDeviceUrl).toMatch(/\/api\/security\/ban-device\//);
   });
 });
+
+// The site-wide wrong-password alarm (src/lib/auth/login-guard.ts) can be raised every 15
+// minutes through a long credential-stuffing run; it names an allowance of its own.
+describe("server events that name an allowance of their own", () => {
+  const alarm = () => ({
+    kind: "member_sign_in_failures_site_wide",
+    summary: "50 wrong passwords at member accounts across the site within 15 minutes.",
+    route: "/api/auth/login",
+    emailAllowance: { key: "security-alerts:login-site", policy: "loginSiteAlarmEmails" as const },
+  });
+
+  it("take each email from that allowance", async () => {
+    await reportSuspiciousActivity(alarm());
+    expect(rateLimitMock).toHaveBeenCalledWith(
+      "security-alerts:login-site",
+      RATE_POLICIES.loginSiteAlarmEmails,
+    );
+    expect(sendSuspiciousActivityAlertMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("are still recorded once it is used, but not mailed", async () => {
+    allowance(false);
+    await reportSuspiciousActivity(alarm());
+    expect(prismaMock.securityEvent.create).toHaveBeenCalledTimes(1);
+    expect(sendSuspiciousActivityAlertMock).not.toHaveBeenCalled();
+  });
+});

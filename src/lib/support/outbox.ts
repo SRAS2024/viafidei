@@ -3,8 +3,10 @@ import { isIP } from "node:net";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { recordError } from "@/lib/data/error-log";
+import { sendCriticalFailureAlert } from "@/lib/email/admin-send";
 import { logger } from "@/lib/observability";
 import { decryptAtRest, encryptAtRest } from "@/lib/security/crypto";
+import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { postToDesk, readDeskConfig, type DeskAnswer, type DeskConfig } from "./desk";
 import type { SupportChannel } from "./fields";
 
@@ -17,9 +19,11 @@ import type { SupportChannel } from "./fields";
  *
  * Retries keep the row's id (the webhook-id) and its body byte for byte, so the desk
  * files a request once however many times it arrives. A request that has not gone
- * through after MAX_AGE_MS is given up, deleted and reported in the error log, so no
- * message stays here indefinitely. An erase is never given up (it holds only an account
- * id, and the Agreement promises it): see queueSupportErase.
+ * through after MAX_AGE_MS is given up, deleted, recorded in the error log and emailed to
+ * the administrator (a Critical Failure email, at most RATE_POLICIES.supportLostAlerts a
+ * day), so no message stays here indefinitely and none is lost unseen. An erase is never
+ * given up (it holds only an account id, and the Agreement promises it): see
+ * queueSupportErase; one that is stuck is emailed to the administrator once per member.
  */
 
 export const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
@@ -375,43 +379,158 @@ export async function drainSupportOutbox(
 }
 
 /**
+ * Emails the administrator about a request that will not reach the desk (a Critical
+ * Failure email; nothing else sends one for these: the error log is read only in the
+ * monthly report). Answers whether the email was handed over, or there is nowhere to send
+ * it (no ADMIN_EMAIL or email service on this server): only a failed send is worth trying
+ * again. Never throws.
+ */
+async function emailAdministrator(alert: {
+  kind: string;
+  message: string;
+  context: Record<string, string>;
+}): Promise<boolean> {
+  try {
+    const outcome = await sendCriticalFailureAlert(alert);
+    return outcome.ok;
+  } catch (error) {
+    logger.error("support.outbox.alert_failed", {
+      kind: alert.kind,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
+}
+
+/**
+ * Whether another of this member's erase rows has already been reported: a deletion
+ * writes two (queueSupportErase), and the administrator is told about a member once.
+ */
+async function eraseAlreadyReported(userId: string, exceptId: string): Promise<boolean> {
+  try {
+    const reported = await prisma.supportOutbox.count({
+      where: {
+        kind: "erase",
+        userId,
+        id: { not: exceptId },
+        lastOutcome: { startsWith: REPORTED },
+      },
+    });
+    return reported > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * An erase the desk did not take: tried again later, always. The first time it is a day
- * overdue, or the desk refuses it outright, the administrator is told (a critical error,
- * which the notification scheduler emails); the row is then marked, so once only.
+ * overdue, or the desk refuses it outright, the administrator is emailed (a Critical
+ * Failure email, with the account id to erase by hand at the desk) and a critical error is
+ * recorded; the row is then marked, so this happens once per member. An email that could
+ * not be sent is tried again with the row's next attempt.
  */
 async function keepErase(row: OutboxRow, now: Date, reason: string): Promise<void> {
-  const reported = row.lastOutcome?.startsWith(REPORTED) ?? false;
+  let reported = row.lastOutcome?.startsWith(REPORTED) ?? false;
   const overdue = now.getTime() - row.createdAt.getTime() > ERASE_OVERDUE_MS;
   const refused = reason.startsWith("invalid");
   if (!reported && (overdue || refused)) {
-    logger.error("support.erase.overdue", { id: row.id, reason, attempts: row.attempts });
-    await recordError({
-      source: "scheduler",
-      kind: "support_erase_overdue",
-      message: refused
-        ? "The support desk refuses a request to erase a deleted member's support conversations. The request is kept and sent again, at least once an hour."
-        : "A deleted member's support conversations have still not been erased at the support desk a day after the deletion. The request is kept and sent again, at least once an hour.",
-      severity: "critical",
-      context: { id: row.id, reason, attempts: row.attempts },
-    });
+    if (row.userId && (await eraseAlreadyReported(row.userId, row.id))) {
+      reported = true;
+    } else {
+      const message = refused
+        ? "The support desk refuses a request to erase the support conversations of a deleted Via Fidei account (it answers that the request is invalid). Via Fidei keeps the request and sends it again at least once an hour, and never gives it up. Check the support desk's settings, or erase that account's conversations at the desk by hand."
+        : "The support conversations of a deleted Via Fidei account have still not been erased at the support desk, a day after the deletion. Via Fidei keeps the request and sends it again at least once an hour, and never gives it up. If the desk stays unreachable, erase that account's conversations at the desk by hand.";
+      logger.error("support.erase.overdue", { id: row.id, reason, attempts: row.attempts });
+      await recordError({
+        source: "scheduler",
+        kind: "support_erase_overdue",
+        message,
+        severity: "critical",
+        context: { id: row.id, reason, attempts: row.attempts },
+      });
+      reported = await emailAdministrator({
+        kind: refused
+          ? "The support desk refuses to erase a deleted account's conversations"
+          : "A deleted account's support conversations are not yet erased",
+        message,
+        context: {
+          "Deleted account id": row.userId ?? "unknown",
+          "Deleted at": row.createdAt.toISOString(),
+          "The desk's last answer": reason,
+          "Attempts so far": String(row.attempts + 1),
+        },
+      });
+    }
   }
-  const mark = reported || overdue || refused ? REPORTED : "";
-  await postpone(row.id, row.attempts + 1, `${mark}${reason}`);
+  await postpone(row.id, row.attempts + 1, `${reported ? REPORTED : ""}${reason}`);
 }
 
+/** Why a request was given up, in words for the administrator. */
+function givenUpWords(reason: string): string {
+  if (reason === "too_old") return "it could not reach the support desk for 30 days";
+  if (reason === "unreadable") {
+    return "it could no longer be read after the server's secret key changed";
+  }
+  return "the support desk refused it as invalid";
+}
+
+/**
+ * A request the desk will never take: deleted, recorded in the error log, and emailed to
+ * the administrator. Its content is never copied anywhere. Emails about lost requests
+ * share a daily allowance (RATE_POLICIES.supportLostAlerts), so a burst (a changed secret
+ * strands every waiting request at once) cannot flood the inbox; an erase is always mailed.
+ */
 async function giveUp(row: OutboxRow, reason: string): Promise<void> {
   await forget(row.id);
   logger.error("support.outbox.given_up", { id: row.id, kind: row.kind, reason });
+  const erase = row.kind === "erase";
+  const message = erase
+    ? `A request to erase a deleted account's support conversations never reached the support desk: ${givenUpWords(reason)}. Erase that account's conversations at the desk by hand.`
+    : `A support request was removed without reaching the support desk: ${givenUpWords(reason)}. The person who sent it was told it was received, so they may still be waiting for an answer.`;
   await recordError({
     source: "scheduler",
     kind: "support_request_not_delivered",
-    message:
-      row.kind === "erase"
-        ? "A request to erase a member's support conversations never reached the support desk."
-        : "A support request never reached the support desk and was removed.",
+    message,
     severity: "error",
     context: { id: row.id, kind: row.kind, reason, attempts: row.attempts },
   });
+  if (erase) {
+    await emailAdministrator({
+      kind: "A support erase never reached the desk",
+      message,
+      context: {
+        "Deleted account id": row.userId ?? "unknown",
+        "Deleted at": row.createdAt.toISOString(),
+        Reason: reason,
+        Attempts: String(row.attempts),
+      },
+    });
+    return;
+  }
+  if (!(await mayEmailLostRequest())) return;
+  await emailAdministrator({
+    kind: "A support request was lost",
+    message,
+    context: {
+      "Member account id": row.userId ?? "none (sent by a visitor)",
+      "Sent at": row.createdAt.toISOString(),
+      Reason: reason,
+      Attempts: String(row.attempts),
+      "Emails like this": `at most ${RATE_POLICIES.supportLostAlerts.max} a day; any more are in the error log`,
+    },
+  });
+}
+
+/** Takes one from the daily allowance of lost-request emails; when it cannot say, none. */
+async function mayEmailLostRequest(): Promise<boolean> {
+  try {
+    const allowance = await rateLimit("support-alerts:lost", RATE_POLICIES.supportLostAlerts);
+    if (allowance.ok) return true;
+  } catch {
+    // Fall through: recorded, not mailed.
+  }
+  logger.warn("support.outbox.lost_alert_withheld", {});
+  return false;
 }
 
 /** How many are waiting, for the cleanup route's report. */

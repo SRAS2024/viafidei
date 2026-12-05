@@ -12,6 +12,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db/client";
 import { pruneUnusedMemberPhotos, scrubAuditRowsOfDeletedAccounts } from "@/lib/data/retention";
 import { setProfileAvatar, setProfileAvatarFromDataUrl } from "@/lib/data/profile";
+import { LIBRARY_MEDIA_ONLY } from "@/lib/media/member-photo";
 
 const PREFIX = `int-privacy-${randomBytes(3).toString("hex")}`;
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,6 +91,43 @@ describe("a member's photos", () => {
       select: { id: true },
     });
     expect(left.map((a) => a.id).sort()).toEqual([fresh.id, shown.id, library.id].sort());
+  });
+
+  // POST /api/admin/media takes any attribution: the words alone must not make a library
+  // image a member's photo, to be swept or hidden from the admin's list.
+  it("are known by both marks, so a linked image an admin attributed 'User upload' stays", async () => {
+    const linked = await prisma.mediaAsset.create({
+      data: {
+        url: `https://upload.wikimedia.org/${PREFIX}-attributed.jpg`,
+        kind: "PHOTO",
+        attribution: "User upload",
+        createdAt: new Date(Date.now() - 2 * DAY),
+      },
+    });
+    const unmarked = await prisma.mediaAsset.create({
+      data: {
+        url: `data:image/png;base64,${Buffer.from(`${PREFIX}-unmarked`).toString("base64")}`,
+        kind: "ICON",
+        // For the clean-up after the tests (the URL holds the prefix only base64-encoded).
+        checksum: `${PREFIX}-unmarked`,
+        createdAt: new Date(Date.now() - 2 * DAY),
+      },
+    });
+    const orphan = await photo("orphan-2");
+    await pruneUnusedMemberPhotos();
+    const left = await prisma.mediaAsset.findMany({
+      where: { id: { in: [linked.id, unmarked.id, orphan.id] } },
+      select: { id: true },
+    });
+    expect(left.map((a) => a.id).sort()).toEqual([linked.id, unmarked.id].sort());
+
+    // The admin's list shows both library rows, and no member's photo.
+    const member = await photo("listed");
+    const listed = await prisma.mediaAsset.findMany({
+      where: { AND: [LIBRARY_MEDIA_ONLY, { id: { in: [linked.id, unmarked.id, member.id] } }] },
+      select: { id: true },
+    });
+    expect(listed.map((a) => a.id).sort()).toEqual([linked.id, unmarked.id].sort());
   });
 });
 

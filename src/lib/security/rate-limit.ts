@@ -20,14 +20,19 @@ export const RATE_POLICIES = {
   // Wrong passwords from one connection at any accounts together (an IPv6 /64 counts as
   // one connection). Trying one breached password at each of many accounts never fills
   // `loginAccount`, nor `login` (one connection and one address), so the connection is
-  // counted as well. As with `loginAccount`, only wrong passwords count and a full bucket
-  // still lets in the browsers and app installs that have signed in to the account
-  // before (src/lib/auth/login-guard.ts).
+  // counted as well. Each attempt takes its place before the password is checked, so a
+  // burst sent all at once cannot slip past, and gives it back unless the password was
+  // wrong: in the end only wrong passwords count. A full bucket still lets in the
+  // browsers and app installs that have signed in to the account before
+  // (src/lib/auth/login-guard.ts). There is no daily cap: a parish hall's Wi-Fi or a
+  // phone carrier's shared address must never be held for a whole day.
   loginNetwork: { windowMs: 15 * 60_000, max: 20 },
-  loginNetworkDaily: { windowMs: 24 * 60 * 60_000, max: 100 },
   // Wrong passwords on the whole site: the administrator is warned once a window when
   // they reach this many (many connections guessing together). Nothing is refused by it.
   loginSiteAlarm: { windowMs: 15 * 60_000, max: 50 },
+  // Emails about `loginSiteAlarm`, on the whole site: a long run could otherwise warn
+  // every 15 minutes. Past these the warning is still recorded, not mailed.
+  loginSiteAlarmEmails: { windowMs: 24 * 60 * 60_000, max: 4 },
   register: { windowMs: 60 * 60_000, max: 5 },
   // Accounts made in a day: from one connection, and on the whole site. Each new account
   // sends a welcome email, so these bound what a bot that gets past the form's other
@@ -56,16 +61,18 @@ export const RATE_POLICIES = {
   // One account per copy of the sign-up form: a copy's note is spent once used. The
   // window covers the note's whole life (SIGNUP_FORM_MAX_AGE_MS).
   signupFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
-  // 5 password-reset attempts per hour per IP. Tight enough to slow
-  // enumeration attacks (the form already returns a different shape for
-  // existing vs. unknown emails), loose enough that testing the flow once
-  // or twice during setup doesn't immediately lock the operator out.
-  passwordReset: { windowMs: 60 * 60_000, max: 5 },
+  // Password-reset requests (`forgot:<ip>`) and reset forms sent (`reset:<ip>`), per
+  // connection, an hour. Room for the many people behind one shared address (a parish
+  // hall's Wi-Fi, a phone carrier): a reset is the way back in for a member whose
+  // connection is held after someone else's wrong passwords. Reset emails to one account
+  // have their own cap (`passwordResetAddress`), so this does not need to be tight.
+  passwordReset: { windowMs: 60 * 60_000, max: 20 },
   // Reset emails to one account, from every connection together, so nobody can fill a
-  // member's inbox (or spend the site's sending allowance) from many connections.
+  // member's inbox (or spend the site's sending allowance) from many connections. The
+  // window is a reset link's 15-minute life, and a request is held only while a link that
+  // still works is already in the member's inbox (src/lib/auth/password-reset-request.ts).
   // Counted off the response path, so the answer is the same for every address.
-  passwordResetAddress: { windowMs: 60 * 60_000, max: 3 },
-  passwordResetAddressDaily: { windowMs: 24 * 60 * 60_000, max: 6 },
+  passwordResetAddress: { windowMs: 15 * 60_000, max: 3 },
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },
@@ -98,6 +105,10 @@ export const RATE_POLICIES = {
   supportSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
   // One request per copy of the form; the window covers the note's life.
   supportFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
+  // Emails telling the administrator that a support request never reached the desk and
+  // was removed (src/lib/support/outbox.ts), on the whole site. Past these it is still
+  // recorded in the error log. A stuck erase is always mailed, once per member.
+  supportLostAlerts: { windowMs: 24 * 60 * 60_000, max: 10 },
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;
@@ -266,6 +277,31 @@ export async function rateLimitFull(
     const bucket = memoryBuckets.get(key);
     if (!bucket || bucket.resetAt < now) return { full: false, resetAt: 0 };
     return { full: bucket.count >= policy.max, resetAt: bucket.resetAt };
+  }
+}
+
+/**
+ * Gives back one taken from a bucket by rateLimit() (never below zero). For limits that
+ * take a place before the outcome is known and keep it only for some outcomes: a sign-in
+ * takes one from its connection's count before the password is checked, and gives it
+ * back unless the password was wrong (src/lib/auth/login-guard.ts). Best-effort, like the
+ * count itself.
+ *
+ * The window is not part of the condition: rateLimit() starts an ended window again at 1
+ * whatever its count, so taking one from an ended window changes nothing, and comparing
+ * `resetAt` here (written by rateLimit's raw SQL in the database session's time zone)
+ * would miss every row on a database whose session is not on UTC.
+ */
+export async function releaseRateLimit(key: string): Promise<void> {
+  try {
+    await prisma.rateLimitBucket.updateMany({
+      where: { bucketKey: key, count: { gt: 0 } },
+      data: { count: { decrement: 1 } },
+    });
+  } catch {
+    // The database could not be reached, so the place was taken in memory (rateLimit).
+    const bucket = memoryBuckets.get(key);
+    if (bucket && bucket.count > 0) bucket.count -= 1;
   }
 }
 

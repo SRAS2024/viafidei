@@ -230,6 +230,28 @@ describe("resolveAdminSession — only a completed-2FA session is valid", () => 
     await resolveAdminSession("sid");
     expect(calls.some((s) => s.includes('UPDATE "AdminSession"'))).toBe(false);
   });
+
+  it("never slides it for a request the administrator did not make (touch: false)", async () => {
+    const calls: string[] = [];
+    prismaMock.$queryRaw.mockImplementation(async (arg: unknown) => {
+      const q = arg as Prisma.Sql;
+      calls.push(q.sql);
+      if (q.sql.includes("UPDATE")) return [{ id: "stored-id" }];
+      return [authenticatedRow({ lastActivityAt: new Date(Date.now() - 10 * 60_000) })];
+    });
+    const r = await resolveAdminSession("sid", { touch: false });
+    expect(r.valid).toBe(true);
+    expect(calls.some((s) => s.includes('UPDATE "AdminSession"'))).toBe(false);
+  });
+
+  it("still refuses an idle-expired session when it does not slide the window", async () => {
+    prismaMock.$queryRaw.mockResolvedValue([
+      authenticatedRow({ idleExpiresAt: new Date(Date.now() - 1_000) }),
+    ]);
+    const r = await resolveAdminSession("sid", { touch: false });
+    expect(r.valid).toBe(false);
+    if (!r.valid) expect(r.reason).toBe("expired_idle");
+  });
 });
 
 describe("promoteAdminSession — rotation after password + 2FA", () => {

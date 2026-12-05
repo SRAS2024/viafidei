@@ -2,9 +2,15 @@ import type { Locale } from "../locales";
 import type { Dict } from "./types";
 
 /**
- * Account settings (change password, delete account) and the public account-deletion
- * page, in all twelve site languages. Kept in one file and merged over each locale in
+ * Account settings (change password, delete account), the public account-deletion page
+ * and the sign-in page's holds (an account, or a network, after many wrong passwords), in
+ * all twelve site languages. Kept in one file and merged over each locale in
  * ./index.ts, so other lanes' edits to the locale files never conflict with these.
+ *
+ * "auth.error.networkHeld" takes {duration}, which is
+ * "auth.error.networkHeld.duration.<plural category>" with {count} minutes (tPlural):
+ * each language has exactly the categories its grammar uses, and the phrase carries its
+ * own preposition, so the number agrees with it ("na 1 minutę", "na 5 minut").
  *
  * The apps' path to deletion is named here ("Settings, Account, Delete account"); the
  * apps must use the same words for those screens.
@@ -13,6 +19,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   en: {
     "auth.error.accountLocked":
       "After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.",
+    "auth.error.networkHeld":
+      "Too many wrong passwords have come from this network, so logging in from it is paused {duration}. Your account is not locked. To log in now, reset your password in this browser, or try again on another network, such as mobile data.",
+    "auth.error.networkHeld.duration.one": "for {count} minute",
+    "auth.error.networkHeld.duration.other": "for {count} minutes",
     "account.section": "Account",
     "account.password.heading": "Change password",
     "account.password.current": "Current password",
@@ -54,6 +64,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   es: {
     "auth.error.accountLocked":
       "Tras muchas contraseñas incorrectas, esta cuenta queda bloqueada hasta 15 minutos. Vuelve a intentarlo más tarde o restablece tu contraseña para iniciar sesión ahora.",
+    "auth.error.networkHeld":
+      "Desde esta red se han escrito demasiadas contraseñas incorrectas, así que el inicio de sesión desde ella está en pausa {duration}. Tu cuenta no está bloqueada. Para iniciar sesión ahora, restablece tu contraseña en este navegador o vuelve a intentarlo desde otra red, como los datos móviles.",
+    "auth.error.networkHeld.duration.one": "durante {count} minuto",
+    "auth.error.networkHeld.duration.many": "durante {count} de minutos",
+    "auth.error.networkHeld.duration.other": "durante {count} minutos",
     "account.section": "Cuenta",
     "account.password.heading": "Cambiar la contraseña",
     "account.password.current": "Contraseña actual",
@@ -97,6 +112,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   fr: {
     "auth.error.accountLocked":
       "Après de nombreux mots de passe erronés, ce compte est bloqué jusqu’à 15 minutes. Réessayez plus tard, ou réinitialisez votre mot de passe pour vous connecter maintenant.",
+    "auth.error.networkHeld":
+      "Trop de mots de passe erronés ont été saisis depuis ce réseau, donc la connexion depuis ce réseau est suspendue {duration}. Votre compte n’est pas bloqué. Pour vous connecter maintenant, réinitialisez votre mot de passe dans ce navigateur, ou réessayez depuis un autre réseau, comme les données mobiles.",
+    "auth.error.networkHeld.duration.one": "pendant {count} minute",
+    "auth.error.networkHeld.duration.many": "pendant {count} de minutes",
+    "auth.error.networkHeld.duration.other": "pendant {count} minutes",
     "account.section": "Compte",
     "account.password.heading": "Changer le mot de passe",
     "account.password.current": "Mot de passe actuel",
@@ -141,6 +161,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   it: {
     "auth.error.accountLocked":
       "Dopo molte password errate, questo account viene bloccato fino a 15 minuti. Riprova più tardi, oppure reimposta la password per accedere subito.",
+    "auth.error.networkHeld":
+      "Da questa rete sono arrivate troppe password errate, quindi l’accesso da questa rete è sospeso {duration}. Il tuo account non è bloccato. Per accedere subito, reimposta la password in questo browser, oppure riprova da un’altra rete, come i dati mobili.",
+    "auth.error.networkHeld.duration.one": "per {count} minuto",
+    "auth.error.networkHeld.duration.many": "per {count} di minuti",
+    "auth.error.networkHeld.duration.other": "per {count} minuti",
     "account.section": "Account",
     "account.password.heading": "Cambia la password",
     "account.password.current": "Password attuale",
@@ -185,6 +210,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   de: {
     "auth.error.accountLocked":
       "Nach vielen falschen Passwörtern ist dieses Konto bis zu 15 Minuten gesperrt. Versuchen Sie es später erneut, oder setzen Sie Ihr Passwort zurück, um sich jetzt anzumelden.",
+    "auth.error.networkHeld":
+      "Aus diesem Netzwerk kamen zu viele falsche Passwörter, daher ist die Anmeldung aus diesem Netzwerk {duration} angehalten. Ihr Konto ist nicht gesperrt. Um sich jetzt anzumelden, setzen Sie Ihr Passwort in diesem Browser zurück, oder versuchen Sie es über ein anderes Netzwerk erneut, etwa über mobile Daten.",
+    "auth.error.networkHeld.duration.one": "für {count} Minute",
+    "auth.error.networkHeld.duration.other": "für {count} Minuten",
     "account.section": "Konto",
     "account.password.heading": "Passwort ändern",
     "account.password.current": "Aktuelles Passwort",
@@ -229,6 +258,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   pt: {
     "auth.error.accountLocked":
       "Após muitas senhas erradas, esta conta fica bloqueada por até 15 minutos. Tente novamente mais tarde ou redefina sua senha para entrar agora.",
+    "auth.error.networkHeld":
+      "Foram digitadas senhas erradas demais nesta rede, por isso o acesso a partir dela está pausado {duration}. Sua conta não está bloqueada. Para entrar agora, redefina sua senha neste navegador ou tente novamente em outra rede, como os dados móveis.",
+    "auth.error.networkHeld.duration.one": "por {count} minuto",
+    "auth.error.networkHeld.duration.many": "por {count} de minutos",
+    "auth.error.networkHeld.duration.other": "por {count} minutos",
     "account.section": "Conta",
     "account.password.heading": "Alterar a senha",
     "account.password.current": "Senha atual",
@@ -272,6 +306,12 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   pl: {
     "auth.error.accountLocked":
       "Po wielu błędnych hasłach to konto jest zablokowane na maksymalnie 15 minut. Spróbuj ponownie później albo zresetuj hasło, aby zalogować się teraz.",
+    "auth.error.networkHeld":
+      "Z tej sieci wpisano zbyt wiele błędnych haseł, dlatego logowanie z niej jest wstrzymane {duration}. Twoje konto nie jest zablokowane. Aby zalogować się teraz, zresetuj hasło w tej przeglądarce albo spróbuj ponownie w innej sieci, na przykład korzystając z danych mobilnych.",
+    "auth.error.networkHeld.duration.one": "na {count} minutę",
+    "auth.error.networkHeld.duration.few": "na {count} minuty",
+    "auth.error.networkHeld.duration.many": "na {count} minut",
+    "auth.error.networkHeld.duration.other": "na {count} minuty",
     "account.section": "Konto",
     "account.password.heading": "Zmień hasło",
     "account.password.current": "Obecne hasło",
@@ -314,6 +354,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   la: {
     "auth.error.accountLocked":
       "Post multas tesseras falsas haec ratio usque ad quindecim minuta tenetur. Postea iterum conare, aut tesseram tuam renova ut nunc intres.",
+    "auth.error.networkHeld":
+      "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo intrare non licet. Ratio tua non tenetur. Ut nunc intres, tesseram tuam in hoc navigatro renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
+    "auth.error.networkHeld.duration.one": "per {count} minutum",
+    "auth.error.networkHeld.duration.other": "per {count} minuta",
     "account.section": "Ratio",
     "account.password.heading": "Tesseram muta",
     "account.password.current": "Tessera praesens",
@@ -356,6 +400,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   tl: {
     "auth.error.accountLocked":
       "Dahil sa maraming maling password, naka-hold ang account na ito nang hanggang 15 minuto. Subukang muli mamaya, o i-reset ang iyong password para makapag-log in ngayon.",
+    "auth.error.networkHeld":
+      "Napakaraming maling password ang nanggaling sa network na ito, kaya naka-pause ang pag-log in mula rito {duration}. Hindi naka-lock ang iyong account. Para makapag-log in ngayon, i-reset ang iyong password sa browser na ito, o subukang muli sa ibang network, tulad ng mobile data.",
+    "auth.error.networkHeld.duration.one": "nang {count} minuto",
+    "auth.error.networkHeld.duration.other": "nang {count} minuto",
     "account.section": "Account",
     "account.password.heading": "Palitan ang password",
     "account.password.current": "Kasalukuyang password",
@@ -400,6 +448,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   vi: {
     "auth.error.accountLocked":
       "Sau nhiều lần nhập sai mật khẩu, tài khoản này bị tạm khóa tối đa 15 phút. Hãy thử lại sau, hoặc đặt lại mật khẩu để đăng nhập ngay.",
+    "auth.error.networkHeld":
+      "Có quá nhiều mật khẩu sai được nhập từ mạng này, nên việc đăng nhập từ mạng này tạm dừng {duration}. Tài khoản của bạn không bị khóa. Để đăng nhập ngay, hãy đặt lại mật khẩu trong trình duyệt này, hoặc thử lại bằng một mạng khác, chẳng hạn như dữ liệu di động.",
+    "auth.error.networkHeld.duration.other": "trong {count} phút",
     "account.section": "Tài khoản",
     "account.password.heading": "Đổi mật khẩu",
     "account.password.current": "Mật khẩu hiện tại",
@@ -442,6 +493,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   ko: {
     "auth.error.accountLocked":
       "잘못된 비밀번호가 여러 번 입력되어 이 계정이 최대 15분 동안 잠겼습니다. 나중에 다시 시도하거나, 지금 로그인하려면 비밀번호를 재설정하세요.",
+    "auth.error.networkHeld":
+      "이 네트워크에서 잘못된 비밀번호가 너무 많이 입력되어 이 네트워크에서의 로그인이 {duration} 일시 중지되었습니다. 계정이 잠긴 것은 아닙니다. 지금 로그인하려면 이 브라우저에서 비밀번호를 재설정하거나, 모바일 데이터 같은 다른 네트워크에서 다시 시도하세요.",
+    "auth.error.networkHeld.duration.other": "{count}분 동안",
     "account.section": "계정",
     "account.password.heading": "비밀번호 변경",
     "account.password.current": "현재 비밀번호",
@@ -481,6 +535,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   zh: {
     "auth.error.accountLocked":
       "由于多次输入错误密码，此账户将被锁定最多 15 分钟。请稍后再试，或立即重置密码以登录。",
+    "auth.error.networkHeld":
+      "此网络输入的错误密码过多，因此从此网络登录已暂停 {duration}。您的账户并未被锁定。如需立即登录，请在此浏览器中重置密码，或改用其他网络（例如移动数据）重试。",
+    "auth.error.networkHeld.duration.other": "{count} 分钟",
     "account.section": "账户",
     "account.password.heading": "更改密码",
     "account.password.current": "当前密码",

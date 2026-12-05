@@ -31,6 +31,9 @@ export {
 export { verifyAdminCredentials, requireAdmin, type AdminPrincipal } from "./admin";
 export {
   issuePasswordResetToken,
+  hasWorkingPasswordResetLink,
+  withdrawPasswordResetToken,
+  RESET_LINK_MIN_LIFE_MS,
   consumePasswordResetToken,
   issueEmailVerificationToken,
   consumeEmailVerificationToken,

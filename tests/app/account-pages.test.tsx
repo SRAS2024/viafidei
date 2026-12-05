@@ -279,4 +279,43 @@ describe("/login", () => {
     await showLogin({});
     expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("");
   });
+
+  // A connection held after many wrong passwords from it (someone else's, on a shared
+  // Wi-Fi or phone network) was told "Too many requests. Please wait a moment" until
+  // 2026-12-05, for a hold of up to 15 minutes, with no word of the ways in that work now.
+  it("says a held network is the network, for how long, and what lets the member in now", async () => {
+    await keepFormFields("/login", { email: "maria@example.test" });
+    await showLogin({ error: "network_held", minutes: "12", next: "/prayers/hail-mary" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Too many wrong passwords have come from this network, so logging in from it is paused for 12 minutes. Your account is not locked. To log in now, reset your password in this browser, or try again on another network, such as mobile data.",
+    );
+    expect(alert).not.toHaveTextContent(EN["auth.error.rateLimited"]!);
+    // VoiceOver reads the field with the reason; the address typed comes back.
+    const email = screen.getByLabelText(EN["auth.email"]!);
+    expect(email).toHaveFocus();
+    expect(email).toHaveAttribute("aria-describedby", alert.id);
+    expect(email).toHaveValue("maria@example.test");
+    expect(hiddenNext()).toBe("/prayers/hail-mary");
+    // The way back in is one step away.
+    expect(screen.getByRole("link", { name: EN["auth.forgot"]! })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
+  it("says one minute, not one minutes", async () => {
+    await showLogin({ error: "network_held", minutes: "1" });
+    expect(screen.getByRole("alert")).toHaveTextContent("is paused for 1 minute.");
+  });
+
+  it("says the whole window when the minutes in the URL make no sense", async () => {
+    await showLogin({ error: "network_held", minutes: "999" });
+    expect(screen.getByRole("alert")).toHaveTextContent("is paused for 15 minutes.");
+  });
+
+  it("keeps the account's own hold apart from the network's", async () => {
+    await showLogin({ error: "account_locked" });
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.accountLocked"]!);
+  });
 });

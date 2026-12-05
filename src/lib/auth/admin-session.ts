@@ -271,10 +271,14 @@ export async function createPendingAdminSession(
  * missing row all deny. Only a row that is AUTHENTICATED, carries a 2FA
  * timestamp, is unrevoked and sits inside BOTH the absolute and idle windows
  * is valid.
+ *
+ * A valid session's idle window slides (it is activity), unless `touch` is
+ * false: a request the administrator did not make, such as the admin pages'
+ * own background tamper reports, must not keep an idle session alive.
  */
 export async function resolveAdminSession(
   sessionId: string,
-  options: { now?: Date } = {},
+  options: { now?: Date; touch?: boolean } = {},
 ): Promise<AdminSessionResolution> {
   const now = options.now ?? new Date();
   let storedId: string;
@@ -320,7 +324,7 @@ export async function resolveAdminSession(
     return { valid: false, reason: "pending_two_factor" };
   }
 
-  await touchAdminSession(record, now);
+  if (options.touch !== false) await touchAdminSession(record, now);
   return { valid: true, record };
 }
 

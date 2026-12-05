@@ -46,4 +46,21 @@ describe("evaluateAdminTrust", () => {
     expect(result.trusted).toBe(false);
     if (!result.trusted) expect(result.reason).toBe("no_admin_session");
   });
+
+  it("slides the session's idle window for the administrator's own requests", async () => {
+    requireAdminMock.mockResolvedValue({ username: "admin", signedInAt: Date.now() });
+    await evaluateAdminTrust(fakeReq("/api/admin/media"));
+    expect(requireAdminMock).toHaveBeenCalledWith({});
+  });
+
+  // The admin pages' tamper detector reports on its own while devtools look open; before
+  // 2026-12-05 each report kept an idle administrator signed in.
+  it("checks a background report the same way without sliding the idle window", async () => {
+    requireAdminMock.mockResolvedValue({ username: "admin", signedInAt: Date.now() });
+    const result = await evaluateAdminTrust(fakeReq("/api/internal/security-event"), {
+      slideIdleWindow: false,
+    });
+    expect(result.trusted).toBe(true);
+    expect(requireAdminMock).toHaveBeenCalledWith({ touch: false });
+  });
 });

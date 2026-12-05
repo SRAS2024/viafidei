@@ -169,6 +169,13 @@ describe("only a signed-in administrator may report", () => {
     expect(reportSuspiciousActivityMock).not.toHaveBeenCalled();
   });
 
+  it("never lets a report keep an idle administrator signed in", async () => {
+    await callRoute({ kind: "client_devtools_open", summary: "s", route: "/admin" });
+    expect(evaluateAdminTrustMock).toHaveBeenCalledWith(expect.anything(), {
+      slideIdleWindow: false,
+    });
+  });
+
   it("limits reports per administrator session, not per address", async () => {
     await callRoute({ kind: "client_dom_tamper", summary: "s", route: "/admin" });
     expect(rateLimitMock).toHaveBeenCalledWith(

@@ -8,6 +8,7 @@ import { agreementForMe } from "@/lib/api-v1/agreement";
 import {
   recordSignInFailure,
   recordSignInSuccess,
+  releaseSignInSlot,
   signInGate,
   type SignInDevice,
 } from "@/lib/auth/login-guard";
@@ -24,6 +25,12 @@ export const runtime = "nodejs";
  * connection at every account together (one breached password tried at many accounts);
  * while either is at its limit only installs that have signed in to the account before
  * may try (src/lib/auth/login-guard.ts), so guessing can never lock a member out.
+ *
+ * Held, the answer is 429 `rate_limited` with Retry-After and a `reason`: `account_locked`
+ * (many wrong passwords at this account: say so and offer "Forgot password") or
+ * `network_held` (many wrong passwords from this connection at any accounts: say for how
+ * many minutes, and that a password reset, or another network such as mobile data, lets
+ * the member in now).
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const body = await readBody(ctx, LOGIN_BODY);
@@ -40,18 +47,28 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     });
   }
   if (!gate.open) {
-    // The connection, not the account: the app says to wait, as for any other 429.
-    throw new V1Error("rate_limited", "Too many requests; wait and try again.", {
-      retryAfter: gate.retryAfterSeconds,
-    });
+    throw new V1Error(
+      "rate_limited",
+      "Too many wrong passwords from this network; sign-ins from it are paused.",
+      { reason: "network_held", retryAfter: gate.retryAfterSeconds },
+    );
   }
-  const user = await authenticate(body.email, body.password);
+  // The gate took this attempt's place in the connection's count; only a wrong password
+  // keeps it.
+  let user: Awaited<ReturnType<typeof authenticate>>;
+  try {
+    user = await authenticate(body.email, body.password);
+  } catch (error) {
+    await releaseSignInSlot(ip);
+    throw error;
+  }
   if (!user) {
     await recordSignInFailure(body.email, ip);
     throw new V1Error("unauthorized", "The email or password is not right.", {
       reason: "invalid_credentials",
     });
   }
+  await releaseSignInSlot(ip);
   await recordSignInSuccess(user.id, device);
   const { tokens, session } = await createAppSession(user.id, body.device);
   // The app shows the Agreement screen when `agreement.required` (once per platform).

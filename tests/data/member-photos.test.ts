@@ -6,6 +6,10 @@
  * printed members' photos as text; and a member could show another member's photo by its
  * id, keeping it alive after its owner removed it. The Agreement keeps a profile photo
  * only until the member deletes it or the account (section 37).
+ *
+ * A photo is a member's only with both marks: the attribution and an image written out
+ * as a data URL. POST /api/admin/media takes any attribution, so the words alone could
+ * mark a library image (a link to an image elsewhere) as a member's photo.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +18,7 @@ import type { NextRequest } from "next/server";
 // A small in-memory store with the parts of Prisma these functions use. Hoisted, because
 // the module mocks below hand it out before the test's own statements run.
 const { state, prismaStub } = vi.hoisted(() => {
-  type Row = { id: string; attribution: string | null; checksum?: string | null };
+  type Row = { id: string; attribution: string | null; url: string; checksum?: string | null };
   const state = {
     avatarByUser: new Map<string, string | null>(),
     assets: new Map<string, Row>(),
@@ -71,13 +75,20 @@ const { state, prismaStub } = vi.hoisted(() => {
         state.assets.set(row.id, row);
         return row;
       }),
-      deleteMany: vi.fn(async ({ where }: { where: { id: string; attribution: string } }) => {
-        const row = state.assets.get(where.id);
-        if (!row || row.attribution !== where.attribution) return { count: 0 };
-        state.assets.delete(where.id);
-        state.deleted.push(where.id);
-        return { count: 1 };
-      }),
+      deleteMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { id: string; attribution: string; url: { startsWith: string } };
+        }) => {
+          const row = state.assets.get(where.id);
+          if (!row || row.attribution !== where.attribution) return { count: 0 };
+          if (!row.url.startsWith(where.url.startsWith)) return { count: 0 };
+          state.assets.delete(where.id);
+          state.deleted.push(where.id);
+          return { count: 1 };
+        },
+      ),
     },
   };
   const prismaStub = {
@@ -105,12 +116,19 @@ vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn().mockResolvedValue(undefined)
 import { setProfileAvatar, setProfileAvatarFromDataUrl } from "@/lib/data/profile";
 import { listRecentMedia } from "@/lib/data/media";
 import { pruneUnusedMemberPhotos } from "@/lib/data/retention";
-import { LIBRARY_MEDIA_ONLY, MEMBER_PHOTO_ATTRIBUTION } from "@/lib/media/member-photo";
+import {
+  isMemberPhoto,
+  LIBRARY_MEDIA_ONLY,
+  MEMBER_PHOTO_ATTRIBUTION,
+  MEMBER_PHOTO_URL_PREFIX,
+} from "@/lib/media/member-photo";
 
 const PHOTO = "User upload";
+const DATA_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ";
+const LINK = "https://upload.wikimedia.org/wikipedia/commons/a/a1/Saint.jpg";
 
-function upload(id: string, attribution: string | null = PHOTO) {
-  state.assets.set(id, { id, attribution });
+function upload(id: string, attribution: string | null = PHOTO, url = DATA_URL) {
+  state.assets.set(id, { id, attribution, url });
 }
 
 function dataUrl(fill: string) {
@@ -195,6 +213,7 @@ describe("photos left behind before this fix", () => {
     expect(deleteMany).toHaveBeenCalledWith({
       where: {
         attribution: PHOTO,
+        url: { startsWith: "data:image/" },
         profiles: { none: {} },
         entityLinks: { none: {} },
         createdAt: { lt: new Date("2026-12-04T12:00:00Z") },
@@ -211,10 +230,34 @@ describe("the admin media list", () => {
       orderBy: { createdAt: "desc" },
       take: 10,
     });
-    // Library rows with no attribution at all still show (SQL `<>` alone would drop NULLs).
+    // Library rows with no attribution at all still show (SQL `<>` alone would drop NULLs),
+    // and so does a linked image whatever its attribution.
     expect(LIBRARY_MEDIA_ONLY).toEqual({
-      OR: [{ attribution: null }, { attribution: { not: PHOTO } }],
+      OR: [
+        { attribution: null },
+        { attribution: { not: PHOTO } },
+        { NOT: { url: { startsWith: "data:image/" } } },
+      ],
     });
+  });
+});
+
+describe("what makes a photo a member's", () => {
+  it("is both marks: the attribution and an image written out as a data URL", () => {
+    expect(MEMBER_PHOTO_URL_PREFIX).toBe("data:image/");
+    expect(isMemberPhoto({ attribution: PHOTO, url: DATA_URL })).toBe(true);
+    // An admin may attribute a library image "User upload" (POST /api/admin/media).
+    expect(isMemberPhoto({ attribution: PHOTO, url: LINK })).toBe(false);
+    expect(isMemberPhoto({ attribution: "Wikimedia Commons", url: DATA_URL })).toBe(false);
+    expect(isMemberPhoto({ attribution: null, url: DATA_URL })).toBe(false);
+  });
+
+  it("keeps a library image an admin attributed 'User upload' when a profile lets it go", async () => {
+    upload("lib", PHOTO, LINK);
+    state.avatarByUser.set("u1", "lib");
+    await setProfileAvatar("u1", null);
+    expect(state.deleted).toEqual([]);
+    expect(state.assets.has("lib")).toBe(true);
   });
 });
 
@@ -248,6 +291,13 @@ describe("choosing a photo by id (POST /api/profile/avatar)", () => {
     state.avatarByUser.set("u1", null);
     const res = await choose("missing");
     expect(res.status).toBe(404);
+  });
+
+  it("accepts a library image whatever its attribution says", async () => {
+    upload("lib", PHOTO, LINK);
+    state.avatarByUser.set("u1", null);
+    expect((await choose("lib")).status).toBe(200);
+    expect(state.avatarByUser.get("u1")).toBe("lib");
   });
 
   it("accepts an image from the site's library, and the member's own current photo", async () => {

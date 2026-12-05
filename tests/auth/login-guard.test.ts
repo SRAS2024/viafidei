@@ -16,6 +16,7 @@ import {
   isKnownDeviceForUser,
   recordSignInFailure,
   recordSignInSuccess,
+  releaseSignInSlot,
   signInDeviceHash,
   signInGate,
   signInNetwork,
@@ -26,69 +27,89 @@ const EMAIL = "Emma.Dawson@example.com";
 const KEY = `login-account:${privateKeyPart(EMAIL)}`;
 const IP = "203.0.113.9";
 const NETWORK_KEY = `login-network:${IP}`;
-const NETWORK_DAY_KEY = `login-network-day:${IP}`;
+const SITE_KEY = "login-site-failures";
 const WEB = { kind: "web", credential: "dev-credential-1234567890" } as const;
 const APP = { kind: "app", installId: "install-0123456789abcdef" } as const;
 
-/** Bucket counts by key (absent keys are empty), each ending 10 minutes from now. */
-function buckets(counts: Record<string, number>) {
-  prismaMock.rateLimitBucket.findUnique.mockImplementation(
-    async ({ where }: { where: { bucketKey: string } }) =>
-      where.bucketKey in counts
-        ? { count: counts[where.bucketKey], resetAt: new Date(Date.now() + 10 * 60_000) }
-        : null,
-  );
-}
-
-/** The bucket each counted failure lands in, and the count the database answers with. */
-function counting(counts: Record<string, number> = {}) {
-  const keys: string[] = [];
+/**
+ * The rate-limit table as the database keeps it: a count per key, each window ending 10
+ * minutes from now. rateLimit() adds one in a single statement (as the real upsert does),
+ * rateLimitFull() reads, releaseRateLimit() takes one away (never below zero).
+ */
+function table(initial: Record<string, number> = {}) {
+  const counts = new Map<string, number>(Object.entries(initial));
+  const resetAt = () => new Date(Date.now() + 10 * 60_000);
   prismaMock.$queryRaw.mockImplementation(async (sql: { values: unknown[] }) => {
     const key = String(sql.values[1]);
-    keys.push(key);
-    return [{ count: counts[key] ?? 1, resetAt: new Date(Date.now() + 10 * 60_000) }];
+    const count = (counts.get(key) ?? 0) + 1;
+    counts.set(key, count);
+    return [{ count, resetAt: resetAt() }];
   });
-  return keys;
+  prismaMock.rateLimitBucket.findUnique.mockImplementation(
+    async ({ where }: { where: { bucketKey: string } }) =>
+      counts.has(where.bucketKey)
+        ? { count: counts.get(where.bucketKey), resetAt: resetAt() }
+        : null,
+  );
+  prismaMock.rateLimitBucket.updateMany.mockImplementation(
+    async ({ where }: { where: { bucketKey: string } }) => {
+      const count = counts.get(where.bucketKey) ?? 0;
+      if (count <= 0) return { count: 0 };
+      counts.set(where.bucketKey, count - 1);
+      return { count: 1 };
+    },
+  );
+  return counts;
+}
+
+/** The keys rateLimit() added one to, in order. */
+function takenKeys(): string[] {
+  return prismaMock.$queryRaw.mock.calls.map((call) =>
+    String((call[0] as { values: unknown[] }).values[1]),
+  );
 }
 
 beforeEach(() => {
   resetPrismaMock();
   reportSuspiciousActivityMock.mockClear();
+  prismaMock.knownSignInDevice.findFirst.mockResolvedValue(null);
 });
 
 describe("wrong passwords at one account", () => {
-  it("leave the account open below the limit, without counting the attempt itself", async () => {
-    buckets({ [KEY]: RATE_POLICIES.loginAccount.max - 1 });
+  it("leave the account open below the limit; the account itself is only read", async () => {
+    table({ [KEY]: RATE_POLICIES.loginAccount.max - 1 });
     expect(await signInGate(EMAIL, WEB, IP)).toEqual({ open: true });
-    expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
+    expect(takenKeys()).toEqual([NETWORK_KEY]);
     expect(prismaMock.rateLimitBucket.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { bucketKey: KEY } }),
     );
   });
 
-  it("are counted only when one is recorded, against the account and the connection", async () => {
-    const keys = counting();
+  it("are counted when one is recorded, against the account and the whole site", async () => {
+    const counts = table();
+    await signInGate(EMAIL, WEB, IP);
     await recordSignInFailure(EMAIL, IP);
-    expect(keys).toEqual(
-      expect.arrayContaining([KEY, NETWORK_KEY, NETWORK_DAY_KEY, "login-site-failures"]),
-    );
-    expect(keys).toHaveLength(4);
+    // The connection is counted first, at the gate; the account and the site after the check.
+    expect(takenKeys()).toEqual([NETWORK_KEY, KEY, SITE_KEY]);
+    // The connection counted the attempt once, at the gate, and keeps it.
+    expect(counts.get(NETWORK_KEY)).toBe(1);
+    expect(prismaMock.rateLimitBucket.updateMany).not.toHaveBeenCalled();
     expect(JSON.stringify(prismaMock.$queryRaw.mock.calls)).not.toContain("Emma");
   });
 
-  it("at the limit keep out a device that never signed in here", async () => {
-    buckets({ [KEY]: RATE_POLICIES.loginAccount.max });
-    prismaMock.knownSignInDevice.findFirst.mockResolvedValue(null);
+  it("at the limit keep out a device that never signed in here, giving its place back", async () => {
+    const counts = table({ [KEY]: RATE_POLICIES.loginAccount.max });
     const gate = await signInGate(EMAIL, WEB, IP);
     expect(gate.open).toBe(false);
     if (!gate.open) {
       expect(gate.reason).toBe("account");
       expect(gate.retryAfterSeconds).toBeGreaterThan(0);
     }
+    expect(counts.get(NETWORK_KEY)).toBe(0);
   });
 
   it("at the limit still let in a browser or an app install that signed in before", async () => {
-    buckets({ [KEY]: RATE_POLICIES.loginAccount.max + 5 });
+    table({ [KEY]: RATE_POLICIES.loginAccount.max + 5 });
     prismaMock.knownSignInDevice.findFirst.mockResolvedValue({ id: "k1" });
     expect(await signInGate(EMAIL, WEB, IP)).toEqual({ open: true });
     expect(prismaMock.knownSignInDevice.findFirst).toHaveBeenCalledWith(
@@ -100,12 +121,13 @@ describe("wrong passwords at one account", () => {
   });
 
   it("at the limit keep out a request with no device at all", async () => {
-    buckets({ [KEY]: RATE_POLICIES.loginAccount.max });
+    table({ [KEY]: RATE_POLICIES.loginAccount.max });
     expect((await signInGate(EMAIL, { kind: "app", installId: undefined }, IP)).open).toBe(false);
     expect(prismaMock.knownSignInDevice.findFirst).not.toHaveBeenCalled();
   });
 
   it("are forgotten once the window ends", async () => {
+    table();
     prismaMock.rateLimitBucket.findUnique.mockResolvedValue({
       count: 999,
       resetAt: new Date(Date.now() - 1),
@@ -126,45 +148,69 @@ describe("wrong passwords at one account", () => {
 // 2026-12-05 nothing else counted, so one connection could try a whole breach list.
 describe("wrong passwords from one connection, at any accounts", () => {
   it("are capped per connection, so one guess at each of many accounts runs out", async () => {
-    buckets({ [NETWORK_KEY]: RATE_POLICIES.loginNetwork.max });
-    prismaMock.knownSignInDevice.findFirst.mockResolvedValue(null);
+    const counts = table({ [NETWORK_KEY]: RATE_POLICIES.loginNetwork.max });
     const gate = await signInGate("someone-else@example.com", WEB, IP);
     expect(gate).toEqual({ open: false, reason: "network", retryAfterSeconds: expect.any(Number) });
     expect(RATE_POLICIES.loginNetwork).toEqual({ windowMs: 15 * 60_000, max: 20 });
+    // The refused attempt was not a wrong password: its place is given back.
+    expect(counts.get(NETWORK_KEY)).toBe(RATE_POLICIES.loginNetwork.max);
   });
 
-  it("are capped per day as well", async () => {
-    buckets({ [NETWORK_DAY_KEY]: RATE_POLICIES.loginNetworkDaily.max });
-    prismaMock.knownSignInDevice.findFirst.mockResolvedValue(null);
-    const gate = await signInGate(EMAIL, APP, IP);
-    expect(gate.open).toBe(false);
-    if (!gate.open) expect(gate.reason).toBe("network");
-    expect(RATE_POLICIES.loginNetworkDaily).toEqual({ windowMs: 24 * 60 * 60_000, max: 100 });
+  it("let exactly the limit through when a burst arrives all at once", async () => {
+    // Before the fix the gate only read the count, and counted after the password check:
+    // thirty attempts sent together all read 15 and all went through.
+    const counts = table({ [NETWORK_KEY]: 15 });
+    const gates = await Promise.all(
+      Array.from({ length: 30 }, (_, i) => signInGate(`member-${i}@example.com`, WEB, IP)),
+    );
+    expect(gates.filter((g) => g.open)).toHaveLength(RATE_POLICIES.loginNetwork.max - 15);
+    expect(gates.filter((g) => !g.open && g.reason === "network")).toHaveLength(25);
+    // The 25 refused gave their places back; the 5 let through hold theirs.
+    expect(counts.get(NETWORK_KEY)).toBe(RATE_POLICIES.loginNetwork.max);
+  });
+
+  it("count a right password not at all: its place is given back", async () => {
+    const counts = table();
+    expect(await signInGate(EMAIL, WEB, IP)).toEqual({ open: true });
+    expect(counts.get(NETWORK_KEY)).toBe(1);
+    await releaseSignInSlot(IP);
+    expect(counts.get(NETWORK_KEY)).toBe(0);
+    expect(prismaMock.rateLimitBucket.updateMany).toHaveBeenCalledWith({
+      where: { bucketKey: NETWORK_KEY, count: { gt: 0 } },
+      data: { count: { decrement: 1 } },
+    });
+  });
+
+  it("are held for at most the 15-minute window: there is no daily count", async () => {
+    table();
+    await signInGate(EMAIL, WEB, IP);
+    await recordSignInFailure(EMAIL, IP);
+    expect(takenKeys().some((key) => key.includes("day"))).toBe(false);
+    expect(RATE_POLICIES).not.toHaveProperty("loginNetworkDaily");
   });
 
   it("never keep out the member's own browser or app on a shared connection", async () => {
-    buckets({ [NETWORK_KEY]: 500, [NETWORK_DAY_KEY]: 500 });
+    table({ [NETWORK_KEY]: 500 });
     prismaMock.knownSignInDevice.findFirst.mockResolvedValue({ id: "k1" });
     expect(await signInGate(EMAIL, WEB, IP)).toEqual({ open: true });
   });
 
   it("leave other connections open", async () => {
-    buckets({ [NETWORK_KEY]: 500, [NETWORK_DAY_KEY]: 500 });
+    table({ [NETWORK_KEY]: 500 });
     expect(await signInGate(EMAIL, WEB, "198.51.100.7")).toEqual({ open: true });
   });
 
   it("say the account is held, not the connection, when both are full", async () => {
-    buckets({ [KEY]: 999, [NETWORK_KEY]: 999 });
-    prismaMock.knownSignInDevice.findFirst.mockResolvedValue(null);
+    table({ [KEY]: 999, [NETWORK_KEY]: 999 });
     const gate = await signInGate(EMAIL, WEB, IP);
     expect(gate.open).toBe(false);
     if (!gate.open) expect(gate.reason).toBe("account");
   });
 
   it("count an unknown address in one shared bucket rather than none", async () => {
-    const keys = counting();
-    await recordSignInFailure(EMAIL, null);
-    expect(keys).toContain("login-network:unknown");
+    table();
+    await signInGate(EMAIL, WEB, null);
+    expect(takenKeys()).toContain("login-network:unknown");
   });
 });
 
@@ -193,7 +239,7 @@ describe("the connection a sign-in counts against", () => {
 
 describe("wrong passwords across the whole site", () => {
   it("warn the administrator once, at the failure that reaches the limit", async () => {
-    counting({ "login-site-failures": RATE_POLICIES.loginSiteAlarm.max });
+    table({ [SITE_KEY]: RATE_POLICIES.loginSiteAlarm.max - 1 });
     await recordSignInFailure(EMAIL, IP);
     expect(reportSuspiciousActivityMock).toHaveBeenCalledTimes(1);
     const event = reportSuspiciousActivityMock.mock.calls[0]![0] as {
@@ -205,11 +251,27 @@ describe("wrong passwords across the whole site", () => {
   });
 
   it("do not warn below the limit, nor again after it in the same window", async () => {
-    counting({ "login-site-failures": RATE_POLICIES.loginSiteAlarm.max - 1 });
+    table({ [SITE_KEY]: RATE_POLICIES.loginSiteAlarm.max - 2 });
     await recordSignInFailure(EMAIL, IP);
-    counting({ "login-site-failures": RATE_POLICIES.loginSiteAlarm.max + 1 });
+    table({ [SITE_KEY]: RATE_POLICIES.loginSiteAlarm.max });
     await recordSignInFailure(EMAIL, IP);
     expect(reportSuspiciousActivityMock).not.toHaveBeenCalled();
+  });
+
+  // A long run reaches the alarm every 15 minutes: 96 emails a day before 2026-12-05.
+  it("email at most four times a day; later warnings are recorded, not mailed", async () => {
+    table({ [SITE_KEY]: RATE_POLICIES.loginSiteAlarm.max - 1 });
+    await recordSignInFailure(EMAIL, IP);
+    const event = reportSuspiciousActivityMock.mock.calls[0]![0] as {
+      emailAllowance?: { key: string; policy: string };
+      recommendedAction: string;
+    };
+    expect(event.emailAllowance).toEqual({
+      key: "security-alerts:login-site",
+      policy: "loginSiteAlarmEmails",
+    });
+    expect(RATE_POLICIES.loginSiteAlarmEmails).toEqual({ windowMs: 24 * 60 * 60_000, max: 4 });
+    expect(event.recommendedAction).toContain("At most 4 of these warnings are emailed a day");
   });
 });
 

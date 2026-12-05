@@ -12,11 +12,14 @@ vi.mock("@/lib/startup/ensure-email-tables", () => ({
 import {
   consumeEmailVerificationToken,
   consumePasswordResetToken,
+  hasWorkingPasswordResetLink,
   hashRawToken,
   issueEmailVerificationToken,
   issuePasswordResetToken,
   pruneExpiredTokens,
+  RESET_LINK_MIN_LIFE_MS,
   verifyCurrentPassword,
+  withdrawPasswordResetToken,
 } from "@/lib/auth/tokens";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 
@@ -82,6 +85,50 @@ describe("issuePasswordResetToken", () => {
     // The stored hash must match sha256(token) and never the raw token.
     expect(writeArgs.data.tokenHash).toBe(sha256Hex(issued.token));
     expect(writeArgs.data.tokenHash).not.toBe(issued.token);
+  });
+});
+
+// A reset request is held only while a link that still works is already in the member's
+// inbox (src/lib/auth/password-reset-request.ts).
+describe("hasWorkingPasswordResetLink", () => {
+  it("looks for an unused link with at least five minutes left", async () => {
+    prismaMock.passwordResetToken.findFirst.mockResolvedValue({ id: "t1" });
+    const now = new Date("2026-12-05T12:00:00Z");
+    expect(await hasWorkingPasswordResetLink("u1", now)).toBe(true);
+    expect(RESET_LINK_MIN_LIFE_MS).toBe(5 * 60_000);
+    expect(prismaMock.passwordResetToken.findFirst).toHaveBeenCalledWith({
+      where: {
+        userId: "u1",
+        usedAt: null,
+        expiresAt: { gt: new Date("2026-12-05T12:05:00Z") },
+      },
+      select: { id: true },
+    });
+  });
+
+  it("answers no when there is none", async () => {
+    prismaMock.passwordResetToken.findFirst.mockResolvedValue(null);
+    expect(await hasWorkingPasswordResetLink("u1")).toBe(false);
+  });
+
+  it("answers no when the database cannot say, so nobody is held on a guess", async () => {
+    prismaMock.passwordResetToken.findFirst.mockRejectedValue(new Error("db down"));
+    expect(await hasWorkingPasswordResetLink("u1")).toBe(false);
+  });
+});
+
+describe("withdrawPasswordResetToken", () => {
+  it("deletes the link by its hash, never by the raw value", async () => {
+    prismaMock.passwordResetToken.deleteMany.mockResolvedValue({ count: 1 });
+    await withdrawPasswordResetToken("raw-link-token");
+    expect(prismaMock.passwordResetToken.deleteMany).toHaveBeenCalledWith({
+      where: { tokenHash: sha256Hex("raw-link-token") },
+    });
+  });
+
+  it("never throws", async () => {
+    prismaMock.passwordResetToken.deleteMany.mockRejectedValue(new Error("db down"));
+    await expect(withdrawPasswordResetToken("raw-link-token")).resolves.toBeUndefined();
   });
 });
 

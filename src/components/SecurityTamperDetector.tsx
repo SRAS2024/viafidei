@@ -3,15 +3,25 @@
 import { useEffect } from "react";
 
 /**
+ * The administrator's sign-in page (password, then the emailed code) sits inside the
+ * admin chrome too, but nobody there is signed in yet: the endpoint would answer 401 and
+ * the browser would log an error. Nothing is reported from it.
+ */
+export function reportsFromHere(pathname: string): boolean {
+  return pathname !== "/admin/login" && !pathname.startsWith("/admin/login/");
+}
+
+/**
  * Client-side tamper detector. Sits in the admin chrome and watches
  * for browser-inspector / devtools abuse and other unauthorised
  * client-side state mutation. Each detected event is reported to
  * `/api/internal/security-event`, which accepts reports only from a
- * signed-in administrator (on the sign-in page itself they get 401 and
- * nothing happens), records them, and (deduplicated by kind, within a
- * small hourly allowance) sends a Suspicious Activity email to
- * ADMIN_EMAIL. A browser's report cannot be confirmed by the server, so
- * it is never a Security Breach and never carries a ban link.
+ * signed-in administrator (none are sent from the sign-in page, where
+ * nobody is signed in yet: reportsFromHere), records them, and
+ * (deduplicated by kind, within a small hourly allowance) sends a
+ * Suspicious Activity email to ADMIN_EMAIL. A report never keeps an idle
+ * admin session alive. A browser's report cannot be confirmed by the
+ * server, so it is never a Security Breach and never carries a ban link.
  *
  * What we look for:
  *   1. **Devtools open on an admin surface.** We measure the difference
@@ -41,6 +51,8 @@ export function SecurityTamperDetector() {
       summary: string;
       detail?: Record<string, string>;
     }) {
+      // Read at the moment of the report: the chrome stays mounted while the page changes.
+      if (!reportsFromHere(window.location.pathname)) return;
       try {
         void fetch("/api/internal/security-event", {
           method: "POST",

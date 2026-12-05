@@ -6,7 +6,13 @@ import { logger } from "@/lib/observability";
 import { sendPasswordResetEmail } from "@/lib/email";
 
 // Through the package index, as the route always did (tests stub it there).
-import { findUserByEmail, issuePasswordResetToken } from "@/lib/auth";
+import {
+  findUserByEmail,
+  hasWorkingPasswordResetLink,
+  issuePasswordResetToken,
+  withdrawPasswordResetToken,
+  type IssuedToken,
+} from "@/lib/auth";
 import { isKnownDeviceForUser, type SignInDevice } from "./login-guard";
 
 /**
@@ -59,30 +65,29 @@ function classifyFlowError(message: string): string {
 }
 
 /**
- * Whether this account may be sent another reset email now: at most
- * RATE_POLICIES.passwordResetAddress an hour and passwordResetAddressDaily a day, from
- * every connection together. The per-connection limit in the routes alone let anyone send
- * a member dozens of genuine reset emails an hour from many connections, each also a new
- * token row, and spend the sending allowance that admin sign-in codes share. Counted here,
- * off the response path and only for real accounts, so it never changes the answer.
+ * Whether this account may be sent another reset email now. The per-connection limit in
+ * the routes alone let anyone send a member dozens of genuine reset emails an hour from
+ * many connections, each also a new token row, and spend the sending allowance that admin
+ * sign-in codes share; so reset emails to one account, from every connection together,
+ * take from RATE_POLICIES.passwordResetAddress (3 in 15 minutes, a link's life). Counted
+ * here, off the response path and only for real accounts, so it never changes the answer.
  *
- * The day counts only emails the hour let through, so a burst cannot use up a whole day
- * at once; and a browser that has signed in to the account before is the member's own,
- * so it may always ask (it is not counted): nobody else can keep a member from a link.
+ * Holding a request must never keep a member from a link: someone else asking again and
+ * again would otherwise use up the allowance while the member's own links expire. So a
+ * request is held only while a link that still works is already in the member's inbox
+ * (hasWorkingPasswordResetLink: unused, with at least 5 minutes left; a link whose email
+ * never went out is withdrawn); and a browser or app install that has signed in to the
+ * account before is the member's own, so it may always ask (it is not counted).
  */
 async function mayEmailAccount(user: RecoveryUser, device?: SignInDevice): Promise<boolean> {
   if (device && (await isKnownDeviceForUser(user.id, device))) return true;
-  const address = privateKeyPart(user.email);
-  const hour = await rateLimit(`forgot-address:${address}`, RATE_POLICIES.passwordResetAddress, {
-    userId: user.id,
-  });
-  if (!hour.ok) return false;
-  const day = await rateLimit(
-    `forgot-address-day:${address}`,
-    RATE_POLICIES.passwordResetAddressDaily,
+  const linkWaiting = await hasWorkingPasswordResetLink(user.id);
+  const allowance = await rateLimit(
+    `forgot-address:${privateKeyPart(user.email)}`,
+    RATE_POLICIES.passwordResetAddress,
     { userId: user.id },
   );
-  return day.ok;
+  return allowance.ok || !linkWaiting;
 }
 
 /**
@@ -97,7 +102,8 @@ export async function deliverPasswordReset(
   device?: SignInDevice,
 ) {
   if (!(await mayEmailAccount(user, device))) {
-    // The member already has recent links in their inbox; nothing more is issued or sent.
+    // A link that still works is already in the member's inbox; nothing more is issued
+    // or sent.
     logger.warn("auth.password_reset.address_limited", { userId: user.id, requestId });
     return;
   }
@@ -119,8 +125,9 @@ export async function deliverPasswordReset(
     return;
   }
 
+  let issued: IssuedToken | null = null;
   try {
-    const issued = await issuePasswordResetToken(user.id);
+    issued = await issuePasswordResetToken(user.id);
     logger.info("auth.password_reset.requested", {
       userId: user.id,
       requestId,
@@ -133,6 +140,9 @@ export async function deliverPasswordReset(
       expiresAt: issued.expiresAt,
     });
     if (!delivery.ok) {
+      // The link never reached the inbox, so it must not count as waiting there
+      // (mayEmailAccount): the next request sends a new one.
+      await withdrawPasswordResetToken(issued.token);
       // Resend rejected the send. The structured fields (errorName /
       // errorMessage — never the API key, never the email body) are what
       // the admin diagnostic renders.
@@ -162,6 +172,8 @@ export async function deliverPasswordReset(
       delivery: delivery.delivery,
     });
   } catch (error) {
+    // A token issued before the failure never reached the inbox either.
+    if (issued) await withdrawPasswordResetToken(issued.token);
     const message = error instanceof Error ? error.message : "unknown_error";
     logger.error("auth.password_reset.flow_failed", {
       userId: user.id,
@@ -175,7 +187,8 @@ export async function deliverPasswordReset(
 /**
  * Look the address up and start the email when it is an account's. Never throws and
  * never says which: the caller answers the same either way. `device` is the browser
- * asking (the website form), when there is one.
+ * asking (the website form) or the app install (the apps' `device.installId`), when
+ * there is one: one that has signed in to the account before is never held.
  */
 export async function startPasswordReset(
   email: string,

@@ -92,8 +92,13 @@ function isFrameworkControlFlow(error: unknown): boolean {
  * store — denies and is recorded through the existing diagnostics. That means
  * a database outage locks the human administrator out; it does not affect
  * ordinary users, and the Admin Worker does not call this at all.
+ *
+ * `touch: false` checks the session without sliding its idle window, for a
+ * request the administrator did not make themselves (resolveAdminSession).
  */
-export async function resolveAdminPrincipal(): Promise<AdminAuthOutcome> {
+export async function resolveAdminPrincipal(
+  options: { touch?: boolean } = {},
+): Promise<AdminAuthOutcome> {
   let session: Awaited<ReturnType<typeof getSession>>;
   try {
     session = await getSession();
@@ -128,7 +133,7 @@ export async function resolveAdminPrincipal(): Promise<AdminAuthOutcome> {
     return { ok: false, reason: "pending_two_factor" };
   }
 
-  const resolved = await resolveAdminSession(sessionId);
+  const resolved = await resolveAdminSession(sessionId, { touch: options.touch });
   if (!resolved.valid) {
     return { ok: false, reason: SESSION_REASONS[resolved.reason] };
   }
@@ -166,8 +171,13 @@ export async function resolveAdminPrincipal(): Promise<AdminAuthOutcome> {
  *
  * Never throws — a thrown guard is a guard that callers forget to handle, and
  * `catch`-less callers would then serve admin pages on an error boundary.
+ *
+ * `touch: false`: the request is not the administrator's own activity, so the
+ * session's idle window does not slide (see resolveAdminSession).
  */
-export async function requireAdmin(): Promise<AdminPrincipal | null> {
-  const outcome = await resolveAdminPrincipal();
+export async function requireAdmin(
+  options: { touch?: boolean } = {},
+): Promise<AdminPrincipal | null> {
+  const outcome = await resolveAdminPrincipal(options);
   return outcome.ok ? outcome.admin : null;
 }

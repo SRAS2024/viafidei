@@ -84,8 +84,9 @@ describe("eraseAccountRecords (shared by the member's and the admin's deletion)"
   it("removes a profile photo nobody else uses, and keeps one still in use", async () => {
     const unused = fakeTx();
     await eraseAccountRecords(unused.tx, { id: "u1", email: "a@b.c", avatarMediaId: "m1" });
+    // A member's photo only: the attribution and an image written out as a data URL.
     expect(unused.raw.mediaAsset.deleteMany).toHaveBeenCalledWith({
-      where: { id: "m1", attribution: "User upload" },
+      where: { id: "m1", attribution: "User upload", url: { startsWith: "data:image/" } },
     });
     const used = fakeTx({ profile: 1 });
     await eraseAccountRecords(used.tx, { id: "u1", email: "a@b.c", avatarMediaId: "m1" });

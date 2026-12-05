@@ -8,17 +8,39 @@ import type { Prisma } from "@prisma/client";
  * (src/lib/data/profile.ts), when the account is deleted (src/lib/auth/account.ts), and,
  * for photos left behind before that, in the daily retention sweep
  * (src/lib/data/retention.ts).
+ *
+ * A member photo is known by BOTH marks: the attribution and an image written out as a
+ * data URL (MEMBER_PHOTO_URL_PREFIX). POST /api/admin/media takes any attribution, so
+ * the words alone could mark a library image (a link to an image elsewhere) as a member's
+ * photo: the sweep would delete it, and the admin media list would hide it. Only member
+ * uploads are data URLs (validateAvatarDataUrl writes `data:image/<type>;base64,…`).
  */
 export const MEMBER_PHOTO_ATTRIBUTION = "User upload";
+export const MEMBER_PHOTO_URL_PREFIX = "data:image/";
 
 /** Whether a stored image is a member's own upload rather than a library image. */
-export function isMemberPhoto(asset: { attribution: string | null }): boolean {
-  return asset.attribution === MEMBER_PHOTO_ATTRIBUTION;
+export function isMemberPhoto(asset: { attribution: string | null; url: string }): boolean {
+  return (
+    asset.attribution === MEMBER_PHOTO_ATTRIBUTION && asset.url.startsWith(MEMBER_PHOTO_URL_PREFIX)
+  );
 }
 
-/** Library images only: a Prisma filter that leaves members' photos out. */
+/** Members' photos only: a Prisma filter with both marks. */
+export const MEMBER_PHOTOS_ONLY: Prisma.MediaAssetWhereInput = {
+  attribution: MEMBER_PHOTO_ATTRIBUTION,
+  url: { startsWith: MEMBER_PHOTO_URL_PREFIX },
+};
+
+/**
+ * Library images only: a Prisma filter that leaves members' photos out. Spelled out as
+ * an OR because SQL's `<>` and NOT drop a row whose attribution is NULL.
+ */
 export const LIBRARY_MEDIA_ONLY: Prisma.MediaAssetWhereInput = {
-  OR: [{ attribution: null }, { attribution: { not: MEMBER_PHOTO_ATTRIBUTION } }],
+  OR: [
+    { attribution: null },
+    { attribution: { not: MEMBER_PHOTO_ATTRIBUTION } },
+    { NOT: { url: { startsWith: MEMBER_PHOTO_URL_PREFIX } } },
+  ],
 };
 
 /**
@@ -34,5 +56,5 @@ export async function removeUnusedMemberPhoto(
   if (shownBy > 0) return;
   const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: assetId } });
   if (linked > 0) return;
-  await tx.mediaAsset.deleteMany({ where: { id: assetId, attribution: MEMBER_PHOTO_ATTRIBUTION } });
+  await tx.mediaAsset.deleteMany({ where: { id: assetId, ...MEMBER_PHOTOS_ONLY } });
 }

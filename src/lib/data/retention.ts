@@ -10,7 +10,7 @@ import { pruneExpiredAppSessions } from "../auth/app-session";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
 import { purgeExpiredOptOuts } from "../legal/opt-out";
-import { MEMBER_PHOTO_ATTRIBUTION } from "../media/member-photo";
+import { MEMBER_PHOTOS_ONLY } from "../media/member-photo";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -59,12 +59,14 @@ export async function pruneOldGiftRecords(now: Date = new Date()): Promise<numbe
  * removed before that began deleting them at once (src/lib/data/profile.ts), which
  * then survived even the account's deletion. The Agreement keeps a profile photo only
  * until the member deletes it or the account (section 37). A day's grace keeps the
- * sweep clear of an upload still being saved.
+ * sweep clear of an upload still being saved. A photo is a member's only with both marks
+ * (the attribution and a data URL: MEMBER_PHOTOS_ONLY), so a library image an admin
+ * happened to attribute "User upload" is never swept.
  */
 export async function pruneUnusedMemberPhotos(now: Date = new Date()): Promise<number> {
   const result = await prisma.mediaAsset.deleteMany({
     where: {
-      attribution: MEMBER_PHOTO_ATTRIBUTION,
+      ...MEMBER_PHOTOS_ONLY,
       profiles: { none: {} },
       entityLinks: { none: {} },
       createdAt: { lt: new Date(now.getTime() - DAY_MS) },

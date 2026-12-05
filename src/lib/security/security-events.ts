@@ -1,4 +1,5 @@
 import { logger } from "../observability/logger";
+import type { RatePolicyName } from "./rate-limit";
 
 /**
  * Centralised reporting hooks for the two-tier security model:
@@ -55,6 +56,13 @@ export type SecurityEventInput = {
    * event is still recorded), and it never carries a ban link.
    */
   source?: "server" | "client";
+  /**
+   * A site-wide allowance this kind of server event's emails share (a warning that a
+   * long run can raise again and again, such as the site-wide wrong-password alarm):
+   * each email takes one from the bucket `key` under RATE_POLICIES[policy]; past it the
+   * event is still recorded, not mailed.
+   */
+  emailAllowance?: { key: string; policy: RatePolicyName };
 };
 
 let recentDedup = new Map<string, number>();
@@ -96,20 +104,28 @@ export function _resetSecurityEventDedupForTests(): void {
 }
 
 /**
- * Whether an event may email the administrator. Server-seen events always may; a
+ * Whether an event may email the administrator. Server-seen events may, unless they
+ * name an allowance of their own (emailAllowance), which each email takes one from; a
  * browser's report takes one from the site-wide hourly allowance, so however many
  * arrive, only a few reach the inbox. An allowance that cannot be read sends nothing.
  */
 async function mayEmail(ev: SecurityEventInput): Promise<boolean> {
-  if (ev.source !== "client") return true;
+  const allowance =
+    ev.source === "client"
+      ? { key: "security-alerts:client", policy: "clientSecurityAlerts" as const }
+      : ev.emailAllowance;
+  if (!allowance) return true;
   try {
     const { rateLimit, RATE_POLICIES } = await import("./rate-limit");
-    const allowance = await rateLimit("security-alerts:client", RATE_POLICIES.clientSecurityAlerts);
-    if (allowance.ok) return true;
+    const taken = await rateLimit(allowance.key, RATE_POLICIES[allowance.policy]);
+    if (taken.ok) return true;
   } catch {
     // Fall through: recorded, not mailed.
   }
-  logger.warn("security.client_alert_withheld", { kind: ev.kind });
+  logger.warn(
+    ev.source === "client" ? "security.client_alert_withheld" : "security.alert_withheld",
+    { kind: ev.kind },
+  );
   return false;
 }
 
