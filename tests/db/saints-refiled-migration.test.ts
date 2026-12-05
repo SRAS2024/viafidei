@@ -38,7 +38,7 @@ const REFILED: ReadonlyArray<readonly [string, string, string]> = [
   ["saint-leucius-of-brindisi", "martyr", "bishop"],
   ["saint-felix-of-nola", "martyr", "confessor"],
   ["saint-natalia-of-nicomedia", "martyr", "other"],
-  ["saint-libertine", "martyr", "bishop"],
+  ["saint-libertine", "martyr", "other"],
   ["saint-savina-of-milan", "martyr", "other"],
   ["saint-cassian-of-tangier", "other", "martyr"],
   ["saint-edward-colman", "other", "martyr"],
@@ -59,6 +59,8 @@ const REFILED: ReadonlyArray<readonly [string, string, string]> = [
   ["saint-filippo-smaldone", "religious", "founder"],
   ["saint-aemilianus", "martyr", "confessor"],
   ["saint-gamelbert-of-michaelsbuch", "founder", "religious"],
+  ["saint-bruna-pellesi", "missionary", "religious"],
+  ["saint-pablo-de-anda-padilla", "religious", "founder"],
 ] as const;
 
 describe("migration 0148_saints_filed_by_the_role_their_sources_give", () => {

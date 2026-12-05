@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ado, a Benedictine monk and bishop of Vienne in France, was born about 800 in the diocese of Sens and was trained at the abbey of Ferrières. He taught at Prüm, spent five years in Rome, and at Ravenna found an old Roman martyrology that became the basis of his own, published in 858. He also wrote a chronicle of the world to 874 and lives of Saints Desiderius and Theuderius. Named archbishop of Vienne in 860, he received the pallium from Pope Nicholas I, worked to reform the clergy and to have priests teach the people, and lived humbly. He died on 16 December 875. The Roman Martyrology names him on that day.'::text,
+        'biography', 'Ado, a Benedictine monk and bishop of Vienne in France, was born about 800 in the diocese of Sens and was trained at the abbey of Ferrières. He taught at Prüm, spent five years in Rome, and at Ravenna found an old Roman martyrology that became the basis of his own, published in 858. He also wrote a chronicle of the world to 874 and lives of Saints Desiderius and Theuderius. Named archbishop of Vienne in 860, he received the pallium from Pope Nicholas I, worked to reform the clergy and to have priests teach the people, and lived humbly. He died on 16 December 875. The 1916 Roman Martyrology names him on that day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

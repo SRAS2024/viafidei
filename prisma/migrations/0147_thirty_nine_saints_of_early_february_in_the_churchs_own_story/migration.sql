@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Juventius was a bishop of Pavia in northern Italy, whom the Roman Martyrology praises for his zeal in preaching the Gospel. The Diocese of Pavia''s own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The list shows him in office in 381; when his episcopate began is not known.'::text,
+        'biography', 'Juventius was a bishop of Pavia in northern Italy, whom the 1916 Roman Martyrology praises for his zeal in preaching the Gospel. The Diocese of Pavia''s own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The list shows him in office in 381; when his episcopate began is not known.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

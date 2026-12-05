@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Conval, a holy man of the Glasgow region in Scotland, is described in late medieval tradition as a disciple of Saint Kentigern. Kentigern established the see of Glasgow. The Aberdeen Breviary says he came to Kentigern and became his disciple. His cult centred on Inchinnan, near Glasgow, where a stone said to have sailed with him from Ireland was venerated, and on Cumnock, where a church and altar of Saint Conval are recorded in 1384. Dedications to him cluster in the south-west of Scotland, within the medieval archdiocese of Glasgow. His feast is kept on 28 September. Scholars note that almost nothing certain is known of him.'::text,
+        'biography', 'Conval, a holy man of the Glasgow region in Scotland, is described in late medieval tradition as a disciple of Saint Kentigern. Twelfth-century lives present Kentigern as the founding bishop of Glasgow. The Aberdeen Breviary says he came to Kentigern and became his disciple. His cult centred on Inchinnan, near Glasgow, where a stone said to have sailed with him from Ireland was venerated, and on Cumnock, where a church and altar of Saint Conval are recorded in 1384. Dedications to him cluster in the south-west of Scotland, within the medieval archdiocese of Glasgow. His feast is kept on 28 September. Scholars note that almost nothing certain is known of him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -309,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dorcas, also called Tabitha, a woman disciple living at Joppa in the first years of the Church, was known for her good works and almsgiving. The Acts of the Apostles tells that she fell ill and died, and her body was washed and laid in an upper room. Two disciples sent from Joppa to Lydda asked the apostle Peter to come to her. The widows stood weeping and showed him the tunics and garments she had made for them. Peter knelt and prayed, then said, Tabitha, arise. She opened her eyes and sat up, and Peter presented her alive to the saints and widows. The news spread through Joppa, and many believed in the Lord.'::text,
+        'biography', 'Dorcas, also called Tabitha, a woman disciple living at Joppa in the first years of the Church, was known for her good works and almsgiving. The Acts of the Apostles tells that she fell ill and died, and her body was washed and laid in an upper room. The disciples at Joppa sent two men to Lydda to ask the apostle Peter to come to her. The widows stood weeping and showed him the tunics and garments she had made for them. Peter knelt and prayed, then said, Tabitha, arise. She opened her eyes and sat up, and Peter presented her alive to the saints and widows. The news spread through Joppa, and many believed in the Lord.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Flora, a virgin and martyr of Córdoba in Spain, lived in the ninth century under Muslim rule. She was the daughter of a Christian mother and a Muslim father, and her mother raised her in love of Christ. Her brother denounced her as a Christian, and she was scourged but would not renounce her faith. She and Saint Mary then professed Christ openly before the judge and were long imprisoned. The Roman Martyrology records that they were killed by the sword in the Arab persecution. Saint Eulogius encouraged them. Their bodies were thrown into the Guadalquivir, and their heads were placed in the church of San Acisclo. The Church keeps their feast on 24 November.'::text,
+        'biography', 'Flora, a virgin and martyr of Córdoba in Spain, lived in the ninth century under Muslim rule. She was the daughter of a Christian mother and a Muslim father, and her mother raised her in love of Christ. Her brother denounced her as a Christian, and she was scourged but would not renounce her faith. She and Saint Mary then professed Christ openly before the judge and were long imprisoned. The 1916 Roman Martyrology records that they were killed by the sword in the Arab persecution. Saint Eulogius encouraged them. Their bodies were thrown into the Guadalquivir, and their heads were placed in the church of San Acisclo. The Church keeps their feast on 24 November.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -366,7 +366,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Germanus, a bishop of Auxerre, was born about 380 into a noble family of Gaul. He studied law at Rome, practised before the prefect''s court, and was later made a duke over Gallic provinces. After Bishop Amator ordained him deacon, he gave his goods to the poor, and on 7 July 418 he was consecrated bishop of Auxerre. In 429 he went to Britain with Lupus of Troyes to oppose the Pelagian heresy, and he returned about 447. He died at Ravenna on 31 July, in 448 according to one reckoning, while pleading for the Armoricans. His body was brought home to Auxerre. The Roman Martyrology keeps his feast on 31 July.'::text,
+        'biography', 'Germanus, a bishop of Auxerre, was born about 380 into a noble family of Gaul. He studied law at Rome, practised before the prefect''s court, and was later made a duke over Gallic provinces. Bishop Amator ordained him deacon, and on 7 July 418 he was consecrated bishop of Auxerre, after which he gave his goods to the poor. In 429 he went to Britain with Lupus of Troyes to oppose the Pelagian heresy, and he went there a second time in 447. He died at Ravenna on 31 July, in 448 according to one reckoning, while pleading for the Armoricans. His body was brought home to Auxerre. The 1916 Roman Martyrology keeps his feast on 31 July.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition links him with Cazorla and calls the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
+        'biography', 'Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Honorata, a virgin consecrated to God at Pavia in Italy, was the sister of Saint Epiphanius, the bishop of that city. The Roman Martyrology of 1916 names her simply as a holy virgin of Pavia on 11 January. The modern Roman Martyrology gives the fuller entry for that day: the translation, or solemn moving, of the relics of Saint Honorata, virgin consecrated to God and sister of the holy bishop Epiphanius, at Pavia. Epiphanius held the see of Pavia from 466, according to the Catholic Encyclopedia. Beyond her virginity, her family tie to the bishop and the honour paid to her relics, the Church''s own books record nothing more about her.'::text,
+        'biography', 'Honorata, a virgin consecrated to God at Pavia in Italy, was the sister of Saint Epiphanius, the bishop of that city. The Roman Martyrology of 1916 names her simply as a holy virgin of Pavia on 11 January. The modern Roman Martyrology gives the fuller entry for that day: the translation, or solemn moving, of the relics of Saint Honorata, virgin consecrated to God and sister of the holy bishop Epiphanius, at Pavia. Epiphanius held the see of Pavia from 466, according to the Catholic Encyclopedia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ælfheah, also called Alphege, a monk, abbot, bishop and archbishop of Canterbury, was born about 954. He left his widowed mother and inheritance for the monastery of Deerhurst, lived as a hermit near Bath, and became abbot there. In 984 he was made bishop of Winchester, and in 1006 archbishop of Canterbury, travelling to Rome for the pallium. When the Danes sacked Canterbury in 1011 they took him prisoner. He would not let his people be taxed to pay a ransom. At Greenwich, on 19 April 1012, his captors, drunk and angry, pelted him with bones and stones until a man named Thurm killed him with an axe. King Canute moved his body to Canterbury. The Roman Martyrology names him bishop and martyr on 19 April.'::text,
+        'biography', 'Ælfheah, also called Alphege, a monk, abbot, bishop and archbishop of Canterbury, was born about 954. He left his widowed mother and inheritance for the monastery of Deerhurst, lived as a hermit near Bath, and became abbot there. In 984 he was made bishop of Winchester, and in 1006 archbishop of Canterbury, travelling to Rome for the pallium. When the Danes sacked Canterbury in 1011 they took him prisoner. He would not let his people be taxed to pay a ransom. At Greenwich, on 19 April 1012, his captors, drunk and angry, pelted him with bones and stones until a man named Thurm killed him with an axe. King Canute moved his body to Canterbury. The 1916 Roman Martyrology names him bishop and martyr on 19 April.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Libertine, a bishop honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. The Catholic Encyclopedia reports only this tradition. It does not give his dates, the manner of his death or a martyrdom, and it names a later bishop, Potamius, as the earliest one whose date is certain. His veneration belongs to the Church of Agrigento, where he is remembered as the founder of the local Christian community.'::text,
+        'biography', 'Libertine, honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates or of how he died, and the earliest bishop of the city whose date is certain is the later Saint Potamius.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3).'::text,
+        'biography', 'Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the 1916 Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3).'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -575,7 +575,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Monegundis, a recluse of the sixth century, was a wife from Chartres who turned from the world to serve God. She lived as a recluse, first at Chartres and then at Tours, and was devoted to Saint Martin. Her life was written by Gregory of Tours, who tells of miracles at her tomb after her death. The Roman Martyrology marks her death at Tours on 2 July and calls her a pious woman.'::text,
+        'biography', 'Monegundis, a recluse of the sixth century, was a wife from Chartres who turned from the world to serve God. She lived as a recluse, first at Chartres and then at Tours, and was devoted to Saint Martin. Her life was written by Gregory of Tours, who tells of miracles at her tomb after her death. The 1916 Roman Martyrology marks her death at Tours on 2 July and calls her a pious woman.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs, and their cult dates from that century.'::text,
+        'biography', 'Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -632,7 +632,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Oda, known as Odo, a bishop of Ramsbury who became archbishop of Canterbury, was born of a Danish father and was adopted and educated by a nobleman named Æthelhelm. He became bishop of Ramsbury in 927. When Wulfhelm died in 942, he accepted Canterbury only after receiving the Benedictine habit from Fleury, since he was not yet a monk. He repaired his cathedral, issued constitutions for clergy and monks, consecrated Dunstan as bishop and crowned the kings Eadwig and Eadgar. He died in 959. Dunstan venerated his tomb and called him the Good.'::text,
+        'biography', 'Oda, known as Odo, a bishop of Ramsbury who became archbishop of Canterbury, was born of a Danish father and was adopted and educated by a nobleman named Æthelhelm. By 927 he was bishop of Ramsbury. When Wulfhelm died in 942, he accepted Canterbury only after receiving the Benedictine habit from Fleury, since he was not yet a monk. He repaired his cathedral, issued constitutions for clergy and monks, consecrated Dunstan as bishop and crowned the kings Eadwig and Eadgar. He died in 959. Dunstan venerated his tomb and called him the Good.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -670,7 +670,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pablo de Anda Padilla, a diocesan priest of León in Mexico, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. He was born at San Juan de los Lagos on 5 July 1830 and died at León on 29 June 1904. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.'::text,
+        'biography', 'Pablo de Anda Padilla, a Mexican diocesan priest who died at León, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. He was born at San Juan de los Lagos on 5 July 1830 and died at León on 29 June 1904. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Papias of Hierapolis, a bishop of that city in Phrygia, near Laodicea and Colossae, is counted among the Apostolic Fathers. Irenaeus called him a hearer of John and a companion of Polycarp. He wrote a work in five books explaining the sayings of the Lord, of which only fragments survive, perhaps in his old age between 115 and 140. Nothing certain is known of his life, and no date of his death is given. The Roman Martyrology names him on 22 February as blessed Papias, bishop of Hierapolis, a disciple of Saint John.'::text,
+        'biography', 'Papias of Hierapolis, a bishop of that city in Phrygia, near Laodicea and Colossae, is counted among the Apostolic Fathers. Irenaeus called him a hearer of John and a companion of Polycarp. He wrote a work in five books of interpretations of the oracles of the Lord, of which only fragments survive. The 1916 Roman Martyrology names him on 22 February as blessed Papias, bishop of Hierapolis, a disciple of Saint John.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter of Sebaste, a bishop of Sebaste in Armenia, was the youngest child of Basil and Emmelia of Caesarea in Cappadocia and the brother of Macrina, Basil the Great and Gregory of Nyssa. Born about 340, he lived as a solitary ascetic and supported the monastic community of his mother and sister. His brother Basil ordained him a priest. With his brothers he opposed the Arian heresy. Raised to the see of Sebaste around 380 to 381, he attended the Council of Constantinople in 381 as a bishop. He died in 391 and was afterward honoured as a saint. The Roman Martyrology names him on 9 January as a bishop and brother of Saint Basil the Great.'::text,
+        'biography', 'Peter of Sebaste, a bishop of Sebaste in Armenia, was the youngest child of Basil and Emmelia of Caesarea in Cappadocia and the brother of Macrina, Basil the Great and Gregory of Nyssa. Born about 340, he lived as a solitary ascetic and supported the monastic community of his mother and sister. His brother Basil ordained him a priest. With his brothers he opposed the Arian heresy. Raised to the see of Sebaste around 380 to 381, he attended the Council of Constantinople in 381 as a bishop. He died in 391 and was afterward honoured as a saint. The 1916 Roman Martyrology names him on 9 January as a bishop and brother of Saint Basil the Great.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.'::text,
+        'biography', 'Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -765,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler''s Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.'::text,
+        'biography', 'Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler''s Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Quirinus of Malmedy, a martyr, is venerated at Malmedy, in the Ardennes region. According to the legend preserved in the Catholic Encyclopedia, he was put to death with a companion, Nicasius, in the Vexin, the district around the Seine northwest of Paris. The same article states plainly that no trustworthy historical reports of him exist, so the date and circumstances of his death are unknown. His relics were carried to the abbey church of Malmedy at the beginning of the ninth century, and his cult there grew from that translation. His feast is kept on 11 October, when the Roman Martyrology names the martyrs of the Vexin, among them Nicasius and the priest Quirinus.'::text,
+        'biography', 'Quirinus of Malmedy, a martyr, is venerated at Malmedy. According to the legend preserved in the Catholic Encyclopedia, he was put to death with a companion, Nicasius, in the Vexin. No trustworthy historical account of him survives. His relics were carried to the abbey church of Malmedy at the beginning of the ninth century. His feast is kept on 11 October, when the 1916 Roman Martyrology names the martyrs of the Vexin, among them Nicasius and the priest Quirinus.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -822,7 +822,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, during the great persecution at the start of the fourth century, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion''s name as Carponius.'::text,
+        'biography', 'Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The 1916 Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion''s name as Carponius.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -841,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Salonius, a bishop of Geneva, was a son of Saint Eucherius, who became bishop of Lyon and dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.'::text,
+        'biography', 'Salonius, a bishop of Geneva, was a son of Saint Eucherius, who dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

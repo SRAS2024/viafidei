@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.'::text,
+        'biography', 'Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ansanus, a martyr of Siena, is honored as that city''s first apostle of the faith. According to the Roman Martyrology, he confessed Christ at Rome and was imprisoned there in the time of the emperor Diocletian. He was afterwards taken to Siena in Tuscany, where he completed his martyrdom by beheading. The Catholic Encyclopedia notes that Siena venerates him as the first herald of the Gospel in the city and as a sufferer under Diocletian. His memorial in the Roman Martyrology is 1 December.'::text,
+        'biography', 'Ansanus, a martyr of Siena, is honored as that city''s first apostle of the faith. According to the 1916 Roman Martyrology, he confessed Christ at Rome and was imprisoned there in the time of the emperor Diocletian. He was afterwards taken to Siena in Tuscany, where he completed his martyrdom by beheading. The Catholic Encyclopedia notes that Siena venerates him as the first herald of the Gospel in the city and as a sufferer under Diocletian. His memorial in the 1916 Roman Martyrology is 1 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Castritian, a bishop of Milan, is commemorated on 1 December. The Church''s own summary remembers him as a man of notable virtue and devout works who governed the church of Milan during a troubled time for Christians. Beyond this the sources available give almost no secure detail about his life, his dates or his death, so the length of his episcopate and the circumstances of his end should be treated with caution.'::text,
+        'biography', 'Castritian, a bishop of Milan, is commemorated on 1 December. The 1916 Roman Martyrology remembers him as a man of notable virtue and devout works who governed the church of Milan during a troubled time for Christians.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -176,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Grwst, a hermit of Wales, is remembered as a holy man from a well-born family who lived in solitude and was sought out for spiritual advice, which earned him the name Grwst the Confessor. He is honoured at Llanrwst in Denbighshire. The French bishops'' saint calendar places him in the seventh century and gives his feast as 1 December. Very little else about his life is known with certainty.'::text,
+        'biography', 'Grwst, a hermit of Wales, is remembered as a holy man from a well-born family who lived in solitude and was sought out for spiritual advice, which earned him the name Grwst the Confessor. He is honoured at Llanrwst in Denbighshire. The French bishops'' saint calendar places him in the seventh century and gives his feast as 1 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Leontius, a bishop of Fréjus in Provence, lived in the fifth century and was probably born near Nîmes. He was ordained bishop at some point between 400 and 419, and may have been the brother of Saint Castor of Apt. He was closely tied to Honoratus, the founder of the monastery of Lérins, who called him his father, and John Cassian addressed the greater part of his Conferences to him. The Catholic Encyclopedia says that the old title of confessor is the correct one, since a later tradition of martyrdom is not credible. The year of his death is uncertain.'::text,
+        'biography', 'Leontius, a bishop of Fréjus in Provence, lived in the fifth century and was probably born at Nîmes. He was ordained bishop at some point between 400 and 419, and may have been the brother of Saint Castor of Apt. He was closely tied to Honoratus, the founder of the monastery of Lérins, who called him his father, and John Cassian addressed the greater part of his Conferences to him. The Catholic Encyclopedia says that the old title of confessor is the correct one, since a later tradition of martyrdom is not credible. The year of his death is uncertain.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Maria Clara of the Child Jesus, a Portuguese founder of a religious congregation, was born on 15 June 1843 at Quinta do Bosque, in Amadora near Lisbon. Devoting herself to the poor, the sick, the elderly and abandoned children, she co-founded with Fr Raimundo Beirão, on 3 May 1871, the Franciscan Hospitaller Sisters of the Immaculate Conception, and she led the sisters for twenty-eight years. She died on 1 December 1899. Her heroic virtues were recognised by Pope Benedict XVI in December 2008. She was beatified at Lisbon''s Restelo Stadium on 21 May 2011 under Pope Benedict XVI.'::text,
+        'biography', 'Maria Clara of the Child Jesus, a Portuguese founder of a religious congregation, was born on 15 June 1843 at Quinta do Bosque, in Amadora near Lisbon. Devoting herself to the poor, the sick, the elderly and abandoned children, she co-founded with Fr Raimundo Beirão, on 3 May 1871, the Franciscan Hospitaller Sisters of the Immaculate Conception, and she led the sisters for twenty-eight years. She died on 1 December 1899. Her heroic virtues were recognised by Pope Benedict XVI in December 2008. She was beatified at Lisbon on 21 May 2011 under Pope Benedict XVI.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -271,7 +271,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Natalia, a holy woman of Nicomedia, lived in the time of the emperor Diocletian. She was the wife of Adrian, who gave his life for the faith there. The Roman Martyrology says that for a long while she served the holy martyrs held in prison at Nicomedia. When their struggles were over she went to Constantinople and died there peacefully in the Lord. The Catholic Encyclopedia adds, with reserve, that she had secretly become a Christian herself, comforted her husband in prison, and is supposed to have carried his remains to Constantinople; it calls the surviving accounts legendary. She is remembered on 1 December.'::text,
+        'biography', 'Natalia, a holy woman of Nicomedia, lived in the time of the emperor Diocletian. She was the wife of Adrian, who gave his life for the faith there. The 1916 Roman Martyrology says that for a long while she served the holy martyrs held in prison at Nicomedia. When their struggles were over she went to Constantinople and died there peacefully in the Lord. The Catholic Encyclopedia adds, with reserve, that she had secretly become a Christian herself, comforted her husband in prison, and is supposed to have carried his remains to Constantinople; it calls the surviving accounts legendary. She is remembered on 1 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Tudwal, also called Tugdual or Tudual, a monk, abbot and bishop of Tréguier in Brittany, came from the Brittonic kingdom of Domnonée and was a disciple of Saint Maudez. According to a biography written after the middle of the ninth century, he founded the monastery of Tréguier, where his uncle Saint Brieuc made him superior, and King Childebert had him consecrated bishop. He worked as an evangelizer in Cornouaille during the sixth century and is counted among the great saints of Brittany. Churches across the region bear his name.'::text,
+        'biography', 'Tudwal, also called Tugdual or Tudual, a monk, abbot and bishop of Tréguier in Brittany, came from the Brittonic kingdom of Domnonée and was a disciple of Saint Maudez. According to a biography written after the middle of the ninth century, he founded the monastery of Tréguier, where his uncle Saint Brieuc made him superior, and King Childebert had him consecrated bishop. He worked as an evangelizer in Cornouaille during the sixth century and is counted among the great saints of the present diocese of Quimper and Léon. Churches across the region bear his name.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ursicinus, a bishop of Brescia in northern Italy, is honoured as a saint. The Roman Martyrology marks him on 1 December with a single line recording him as bishop at Brescia, and no further account of his life is given there. The Catholic Encyclopedia notes that many of the bishops who governed the church of Brescia between the fourth and seventh centuries are counted among the saints, and Brescia''s faith is said to have come early, probably through Milan.'::text,
+        'biography', 'Ursicinus, a bishop of Brescia in northern Italy, is honoured as a saint. The 1916 Roman Martyrology marks him on 1 December as bishop at Brescia. The Catholic Encyclopedia notes that many of the bishops who governed the church of Brescia between the fourth and seventh centuries are counted among the saints, and Brescia''s faith is said to have come early, probably through Milan.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -366,7 +366,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bibiana, a virgin and martyr of Rome, is recalled in the Roman Martyrology on 2 December, which records her martyrdom at Rome under the emperor Julian, scourged with leaded whips for the sake of Christ until she died. The earliest firm evidence of her cult is the Liber Pontificalis, which says Pope Simplicius (468 to 483) consecrated a basilica holding her body, a church that still stands. The Catholic Encyclopedia says nothing more is known about her death for certain, and treats the later story making her a prefect''s daughter as legend without historical foundation.'::text,
+        'biography', 'Bibiana, a virgin and martyr of Rome, is recalled in the 1916 Roman Martyrology on 2 December, which records her martyrdom at Rome under the emperor Julian, scourged with leaded whips for the sake of Christ until she died. The earliest firm evidence of her cult is the Liber Pontificalis, which says Pope Simplicius (468 to 483) consecrated a basilica holding her body, a church that still stands. The Catholic Encyclopedia says nothing more is known about her death for certain, and treats the later story making her a prefect''s daughter as legend without historical foundation.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He most probably died around 407 at Grado, in exile before invading barbarians. The Roman Martyrology honours him on 2 December as bishop and confessor.'::text,
+        'biography', 'Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He died about 406 or 407. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Habakkuk, a prophet of Israel, is the eighth of the twelve Minor Prophets and probably lived toward the end of the seventh century before Christ. His short book consists of a dialogue between the prophet and God, followed by a prayer in the form of a lyric ode, and it teaches that the wicked carry in themselves the seeds of their ruin while the faithful one lives. Nothing sure is known of his family or birthplace, and later Jewish and Christian traditions about him conflict. The Roman Martyrology names the holy prophets Habacuc and Michaeas, whose bodies were found by divine revelation under Theodosius the Elder.'::text,
+        'biography', 'Habakkuk, a prophet of Israel, is the eighth of the twelve Minor Prophets and probably lived toward the end of the seventh century before Christ. His short book consists of a dialogue between the prophet and God, followed by a prayer in the form of a lyric ode, and it teaches that the wicked carry in themselves the seeds of their ruin while the faithful one lives. Nothing sure is known of his family or birthplace, and later Jewish and Christian traditions about him conflict. The 1916 Roman Martyrology names the holy prophets Habacuc and Michaeas, whose bodies were found by divine revelation under Theodosius the Elder.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Jan Franciszek Macha, a priest and martyr of the Archdiocese of Katowice in Silesia, was born on 18 January 1914 at Chorzów. During the Nazi occupation of Poland he was condemned and killed in hatred of the faith at Katowice on 3 December 1942. Pope Francis approved the recognition of his martyrdom on 29 November 2019. The Pope later said that in prison Macha had found in God the strength and gentleness to bear his suffering. He was beatified at Katowice on 20 November 2021 under Pope Francis, and the Pope spoke of the new blessed at the Angelus the next day.'::text,
+        'biography', 'Jan Franciszek Macha, a Polish diocesan priest and martyr, was born on 18 January 1914 at Chorzów. During the Nazi occupation of Poland he was killed in hatred of the faith at Katowice on 3 December 1942. Pope Francis approved the recognition of his martyrdom on 29 November 2019. The Pope later said that in prison Macha had found in God the strength and gentleness to bear his suffering. He was beatified at Katowice on 20 November 2021 under Pope Francis, and the Pope spoke of the new blessed at the Angelus the next day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he suffered under the emperor Julian the Apostate, who had him thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.'::text,
+        'biography', 'Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Abbo, a monk and abbot of the abbey of Saint-Germain at Auxerre in Burgundy, was elected bishop of Auxerre in the ninth century. The faithful held him in high esteem for his merit, but he died in 860, before he could carry out the office for long. His feast is kept locally on 3 December. He should not be confused with Abbo of Fleury, a Benedictine abbot who died in 1004, nor with Abbo, a bishop of Metz.'::text,
+        'biography', 'Abbo, a monk and abbot of the abbey of Saint-Germain at Auxerre, was elected bishop of Auxerre in the ninth century. The faithful held him in high esteem for his merit, but he died in 860, before he could carry out the office for long. His feast is kept locally on 3 December. He should not be confused with Abbo of Fleury, a Benedictine abbot who died in 1004, nor with Abbo, a bishop of Metz.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Birinus, a bishop and missionary, was the first bishop of Dorchester in Oxfordshire and is called the apostle of Wessex. According to Bede, he was consecrated at Genoa and came to Britain on the advice of Pope Honorius I, arriving in 634. Finding the West Saxons still pagan, he stayed to preach to them. He baptized their king Cynegils in 635, with Oswald of Northumbria as sponsor, and later Cynegils'' son Cwichelm and grandson Cuthred. The kings gave him Dorchester as his see. He died there on 3 December 650 and was buried in his church; about 680 his remains were taken to Winchester. The Roman Martyrology keeps his feast on 3 December.'::text,
+        'biography', 'Birinus, a bishop and missionary, was the first bishop of Dorchester in Oxfordshire and is called the apostle of Wessex. According to Bede, he was consecrated at Genoa and came to Britain on the advice of Pope Honorius I, arriving in 634. Finding the West Saxons still pagan, he stayed to preach to them. He baptized their king Cynegils in 635, with Oswald of Northumbria as sponsor, and later Cynegils'' son Cwichelm and grandson Cuthred. The kings gave him Dorchester as his see. He died there on 3 December 650 and was buried in his church; about 680 his remains were taken to Winchester. The 1916 Roman Martyrology keeps his feast on 3 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -537,13 +537,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Cassian, a martyr of Tangier in Roman Mauritania, was an official recorder of the court there. When Christians were being condemned in a persecution, he refused to take part, openly declared his own faith in Christ, and was put to death for it. The Roman Martyrology names him under 3 December, as does the Holy See''s martyrology of the Pontifical Committee for the study of martyrdom, which lists him as a martyr at Tangier. He is honoured as a martyr.'::text,
+        'biography', 'Cassian, a martyr of Tangier in Roman Mauritania, was an official recorder of the court there. When Christians were being condemned in a persecution, he refused to take part, openly declared his own faith in Christ, and was put to death for it. The 1916 Roman Martyrology names him under 3 December, as does the index of martyrs on the Vatican website, which lists him as a martyr at Tangier. He is honoured as a martyr.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/12-03.html","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
+        ) || '["https://roman-martyrology.brandt.id.au/martyrs/12-03.html","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/index.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -556,7 +556,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Edward Colman, an English martyr, was the son of a Suffolk clergyman and studied at Cambridge, where he became a Catholic. He served as secretary to the Duchess of York and corresponded with churchmen on the Continent. After Titus Oates raised his invented Popish Plot in 1678, Colman was accused and tried on 28 November 1678; he denied any design against the king. He was found guilty and executed at Tyburn on 3 December 1678, on testimony the Catholic Encyclopedia calls false. The Holy See''s martyrology lists him as Blessed on 3 December and describes him as a martyr for the Catholic faith.'::text,
+        'biography', 'Edward Colman, also spelled Coleman, an English martyr, was the son of a Suffolk clergyman and after studying at Cambridge became a Catholic. He served as secretary to the Duchess of York and corresponded with statesmen and churchmen on the Continent. After Titus Oates raised his invented Popish Plot in 1678, Colman was accused and tried on 28 November 1678; he denied any design against the king. He was found guilty and executed at Tyburn on 3 December 1678, on testimony the Catholic Encyclopedia calls false. The Holy See''s martyrology lists him as Blessed on 3 December and describes him as a martyr for the Catholic faith.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as an auxiliary bishop at Brixen. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.'::text,
+        'biography', 'Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -632,7 +632,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bernard degli Uberti, a Benedictine monk and bishop of Parma, was born in Florence and joined the Vallombrosan congregation. He became abbot general of his order and was made a cardinal in 1097 before being raised to the see of Parma. His loyalty to the pope brought trouble: in 1104 he was driven from his see, he returned in peace in 1106, and he fled again after opposing the coronation of Conrad in 1127. He died in 1133 and was buried in the crypt of Parma Cathedral. The Roman Martyrology names him on 4 December as a saint, cardinal and bishop of Parma.'::text,
+        'biography', 'Bernard degli Uberti, a Benedictine monk and bishop of Parma, was born in Florence and joined the Vallombrosan congregation. He became abbot general of his order and was made a cardinal in 1097 before being raised to the see of Parma. His loyalty to the pope brought trouble: in 1104 he was driven from his see, he returned in peace in 1106, and he fled again after opposing the coronation of Conrad in 1127. He died in 1133 and was buried in the crypt of Parma Cathedral. The 1916 Roman Martyrology names him on 4 December as a saint, cardinal and bishop of Parma.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Clement of Alexandria, a Greek Christian theologian and teacher, was born in an unknown year, probably at Athens. After his conversion he travelled widely to learn from many masters before finding his teacher Pantaenus at Alexandria, whom he assisted and succeeded as head of the catechetical school around 190. Origen was among his pupils. When persecution struck Egypt in 202 he left the city and later cared for the church of Caesarea in Cappadocia; he was dead by about 215. His works include the Exhortation to the Greeks, the Tutor and the Miscellanies. His name was long in the martyrologies with a feast on 4 December, but Benedict XIV upheld its removal from the Roman Martyrology.'::text,
+        'biography', 'Clement of Alexandria, a Greek Christian theologian and teacher, was born in an unknown year, probably at Athens. After his conversion he travelled widely to learn from many masters before finding his teacher Pantaenus at Alexandria, whom he assisted and succeeded as head of the catechetical school around 190. He had a personal influence on the young Origen, who later succeeded him at Alexandria. When persecution struck Egypt in 202 he left the city and later cared for the church of Caesarea in Cappadocia; he was dead by about 215. His works include the Exhortation to the Greeks, the Tutor and the Miscellanies. His name was long in the martyrologies with a feast on 4 December, but Benedict XIV upheld its removal from the Roman Martyrology.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -670,7 +670,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he was ordained priest by John V, Patriarch of Jerusalem, and entered the monastery of Saint Sabas, some eighteen miles from Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.'::text,
+        'biography', 'John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and was ordained priest there by John V, Patriarch of Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

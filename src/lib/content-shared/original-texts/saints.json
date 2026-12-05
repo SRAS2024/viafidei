@@ -679,7 +679,7 @@
   },
   {
     "slug": "saint-conval",
-    "biography": "Conval, a holy man of the Glasgow region in Scotland, is described in late medieval tradition as a disciple of Saint Kentigern. Kentigern established the see of Glasgow. The Aberdeen Breviary says he came to Kentigern and became his disciple. His cult centred on Inchinnan, near Glasgow, where a stone said to have sailed with him from Ireland was venerated, and on Cumnock, where a church and altar of Saint Conval are recorded in 1384. Dedications to him cluster in the south-west of Scotland, within the medieval archdiocese of Glasgow. His feast is kept on 28 September. Scholars note that almost nothing certain is known of him.",
+    "biography": "Conval, a holy man of the Glasgow region in Scotland, is described in late medieval tradition as a disciple of Saint Kentigern. Twelfth-century lives present Kentigern as the founding bishop of Glasgow. The Aberdeen Breviary says he came to Kentigern and became his disciple. His cult centred on Inchinnan, near Glasgow, where a stone said to have sailed with him from Ireland was venerated, and on Cumnock, where a church and altar of Saint Conval are recorded in 1384. Dedications to him cluster in the south-west of Scotland, within the medieval archdiocese of Glasgow. His feast is kept on 28 September. Scholars note that almost nothing certain is known of him.",
     "citations": [
       "https://ayr-placenames.glasgow.ac.uk/cumnock-and-glasgow-conval-and-kentigern-saints-and-their-authority/"
     ],
@@ -719,7 +719,7 @@
   },
   {
     "slug": "saint-dorcas",
-    "biography": "Dorcas, also called Tabitha, a woman disciple living at Joppa in the first years of the Church, was known for her good works and almsgiving. The Acts of the Apostles tells that she fell ill and died, and her body was washed and laid in an upper room. Two disciples sent from Joppa to Lydda asked the apostle Peter to come to her. The widows stood weeping and showed him the tunics and garments she had made for them. Peter knelt and prayed, then said, Tabitha, arise. She opened her eyes and sat up, and Peter presented her alive to the saints and widows. The news spread through Joppa, and many believed in the Lord.",
+    "biography": "Dorcas, also called Tabitha, a woman disciple living at Joppa in the first years of the Church, was known for her good works and almsgiving. The Acts of the Apostles tells that she fell ill and died, and her body was washed and laid in an upper room. The disciples at Joppa sent two men to Lydda to ask the apostle Peter to come to her. The widows stood weeping and showed him the tunics and garments she had made for them. Peter knelt and prayed, then said, Tabitha, arise. She opened her eyes and sat up, and Peter presented her alive to the saints and widows. The news spread through Joppa, and many believed in the Lord.",
     "citations": ["http://www.drbo.org/chapter/51009.htm"],
     "replacesPrefix": "Dorcas, or Tabitha, was an early disciple of Jesus",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
@@ -736,7 +736,7 @@
   },
   {
     "slug": "saint-flore-de-cordoue",
-    "biography": "Flora, a virgin and martyr of Córdoba in Spain, lived in the ninth century under Muslim rule. She was the daughter of a Christian mother and a Muslim father, and her mother raised her in love of Christ. Her brother denounced her as a Christian, and she was scourged but would not renounce her faith. She and Saint Mary then professed Christ openly before the judge and were long imprisoned. The Roman Martyrology records that they were killed by the sword in the Arab persecution. Saint Eulogius encouraged them. Their bodies were thrown into the Guadalquivir, and their heads were placed in the church of San Acisclo. The Church keeps their feast on 24 November.",
+    "biography": "Flora, a virgin and martyr of Córdoba in Spain, lived in the ninth century under Muslim rule. She was the daughter of a Christian mother and a Muslim father, and her mother raised her in love of Christ. Her brother denounced her as a Christian, and she was scourged but would not renounce her faith. She and Saint Mary then professed Christ openly before the judge and were long imprisoned. The 1916 Roman Martyrology records that they were killed by the sword in the Arab persecution. Saint Eulogius encouraged them. Their bodies were thrown into the Guadalquivir, and their heads were placed in the church of San Acisclo. The Church keeps their feast on 24 November.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/11-24.html",
       "https://es.catholic.net/op/articulos/32150/flora-y-mara-santas.html"
@@ -746,7 +746,7 @@
   },
   {
     "slug": "saint-germanus-of-auxerre",
-    "biography": "Germanus, a bishop of Auxerre, was born about 380 into a noble family of Gaul. He studied law at Rome, practised before the prefect's court, and was later made a duke over Gallic provinces. After Bishop Amator ordained him deacon, he gave his goods to the poor, and on 7 July 418 he was consecrated bishop of Auxerre. In 429 he went to Britain with Lupus of Troyes to oppose the Pelagian heresy, and he returned about 447. He died at Ravenna on 31 July, in 448 according to one reckoning, while pleading for the Armoricans. His body was brought home to Auxerre. The Roman Martyrology keeps his feast on 31 July.",
+    "biography": "Germanus, a bishop of Auxerre, was born about 380 into a noble family of Gaul. He studied law at Rome, practised before the prefect's court, and was later made a duke over Gallic provinces. Bishop Amator ordained him deacon, and on 7 July 418 he was consecrated bishop of Auxerre, after which he gave his goods to the poor. In 429 he went to Britain with Lupus of Troyes to oppose the Pelagian heresy, and he went there a second time in 447. He died at Ravenna on 31 July, in 448 according to one reckoning, while pleading for the Armoricans. His body was brought home to Auxerre. The 1916 Roman Martyrology keeps his feast on 31 July.",
     "citations": [
       "https://www.newadvent.org/cathen/06472b.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/07-31.html",
@@ -757,7 +757,7 @@
   },
   {
     "slug": "saint-hesychius-of-cazorla",
-    "biography": "Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition links him with Cazorla and calls the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.",
+    "biography": "Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/05-15.html",
       "https://www.aciprensa.com/santo/446/san-torcuato-y-los-7-varones-apostolicos-ano-47"
@@ -767,7 +767,7 @@
   },
   {
     "slug": "saint-honorata-de-pavia",
-    "biography": "Honorata, a virgin consecrated to God at Pavia in Italy, was the sister of Saint Epiphanius, the bishop of that city. The Roman Martyrology of 1916 names her simply as a holy virgin of Pavia on 11 January. The modern Roman Martyrology gives the fuller entry for that day: the translation, or solemn moving, of the relics of Saint Honorata, virgin consecrated to God and sister of the holy bishop Epiphanius, at Pavia. Epiphanius held the see of Pavia from 466, according to the Catholic Encyclopedia. Beyond her virginity, her family tie to the bishop and the honour paid to her relics, the Church's own books record nothing more about her.",
+    "biography": "Honorata, a virgin consecrated to God at Pavia in Italy, was the sister of Saint Epiphanius, the bishop of that city. The Roman Martyrology of 1916 names her simply as a holy virgin of Pavia on 11 January. The modern Roman Martyrology gives the fuller entry for that day: the translation, or solemn moving, of the relics of Saint Honorata, virgin consecrated to God and sister of the holy bishop Epiphanius, at Pavia. Epiphanius held the see of Pavia from 466, according to the Catholic Encyclopedia.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/01-11.html",
       "https://gcatholic.org/saints/data/martyrology2004-1b.htm",
@@ -795,7 +795,7 @@
   },
   {
     "slug": "saint-lfheah-of-canterbury",
-    "biography": "Ælfheah, also called Alphege, a monk, abbot, bishop and archbishop of Canterbury, was born about 954. He left his widowed mother and inheritance for the monastery of Deerhurst, lived as a hermit near Bath, and became abbot there. In 984 he was made bishop of Winchester, and in 1006 archbishop of Canterbury, travelling to Rome for the pallium. When the Danes sacked Canterbury in 1011 they took him prisoner. He would not let his people be taxed to pay a ransom. At Greenwich, on 19 April 1012, his captors, drunk and angry, pelted him with bones and stones until a man named Thurm killed him with an axe. King Canute moved his body to Canterbury. The Roman Martyrology names him bishop and martyr on 19 April.",
+    "biography": "Ælfheah, also called Alphege, a monk, abbot, bishop and archbishop of Canterbury, was born about 954. He left his widowed mother and inheritance for the monastery of Deerhurst, lived as a hermit near Bath, and became abbot there. In 984 he was made bishop of Winchester, and in 1006 archbishop of Canterbury, travelling to Rome for the pallium. When the Danes sacked Canterbury in 1011 they took him prisoner. He would not let his people be taxed to pay a ransom. At Greenwich, on 19 April 1012, his captors, drunk and angry, pelted him with bones and stones until a man named Thurm killed him with an axe. King Canute moved his body to Canterbury. The 1916 Roman Martyrology names him bishop and martyr on 19 April.",
     "citations": [
       "https://www.newadvent.org/cathen/05394a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/04-19.html",
@@ -806,14 +806,14 @@
   },
   {
     "slug": "saint-libertine",
-    "biography": "Libertine, a bishop honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. The Catholic Encyclopedia reports only this tradition. It does not give his dates, the manner of his death or a martyrdom, and it names a later bishop, Potamius, as the earliest one whose date is certain. His veneration belongs to the Church of Agrigento, where he is remembered as the founder of the local Christian community.",
+    "biography": "Libertine, honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates or of how he died, and the earliest bishop of the city whose date is certain is the later Saint Potamius.",
     "citations": ["https://www.newadvent.org/cathen/06570d.htm"],
     "replacesPrefix": "Saint Libertine (or Libertinus) (Italian: San Libertino) is",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-lucius-of-cyrene",
-    "biography": "Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3).",
+    "biography": "Lucius of Cyrene, a prophet and teacher in the early Church, is named in the Acts of the Apostles among the prophets and doctors of the Church at Antioch, alongside Barnabas and Saul. He came from Cyrene in North Africa, and the 1916 Roman Martyrology calls him a bishop of that city and notes that Saint Luke mentions him. The Church commemorates him on 6 May. Scripture says nothing about his death. He was among them when the Holy Spirit set Barnabas and Saul apart for the work to which they were called (Acts 13:1–3).",
     "citations": [
       "https://www.drbo.org/chapter/51013.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/05-06.html"
@@ -847,7 +847,7 @@
   },
   {
     "slug": "saint-monegundis",
-    "biography": "Monegundis, a recluse of the sixth century, was a wife from Chartres who turned from the world to serve God. She lived as a recluse, first at Chartres and then at Tours, and was devoted to Saint Martin. Her life was written by Gregory of Tours, who tells of miracles at her tomb after her death. The Roman Martyrology marks her death at Tours on 2 July and calls her a pious woman.",
+    "biography": "Monegundis, a recluse of the sixth century, was a wife from Chartres who turned from the world to serve God. She lived as a recluse, first at Chartres and then at Tours, and was devoted to Saint Martin. Her life was written by Gregory of Tours, who tells of miracles at her tomb after her death. The 1916 Roman Martyrology marks her death at Tours on 2 July and calls her a pious woman.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/07-02.html",
       "https://portal.sds.ox.ac.uk/articles/online_resource/Monegundis_female_recluse_of_Chartres_and_Tours_mid_late_6th_c_/13729528"
@@ -868,7 +868,7 @@
   },
   {
     "slug": "saint-nunilo-and-alodia",
-    "biography": "Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs, and their cult dates from that century.",
+    "biography": "Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/10-22.html",
       "https://www.newadvent.org/cathen/11437a.htm",
@@ -879,7 +879,7 @@
   },
   {
     "slug": "saint-oda-the-severe",
-    "biography": "Oda, known as Odo, a bishop of Ramsbury who became archbishop of Canterbury, was born of a Danish father and was adopted and educated by a nobleman named Æthelhelm. He became bishop of Ramsbury in 927. When Wulfhelm died in 942, he accepted Canterbury only after receiving the Benedictine habit from Fleury, since he was not yet a monk. He repaired his cathedral, issued constitutions for clergy and monks, consecrated Dunstan as bishop and crowned the kings Eadwig and Eadgar. He died in 959. Dunstan venerated his tomb and called him the Good.",
+    "biography": "Oda, known as Odo, a bishop of Ramsbury who became archbishop of Canterbury, was born of a Danish father and was adopted and educated by a nobleman named Æthelhelm. By 927 he was bishop of Ramsbury. When Wulfhelm died in 942, he accepted Canterbury only after receiving the Benedictine habit from Fleury, since he was not yet a monk. He repaired his cathedral, issued constitutions for clergy and monks, consecrated Dunstan as bishop and crowned the kings Eadwig and Eadgar. He died in 959. Dunstan venerated his tomb and called him the Good.",
     "citations": ["https://www.newadvent.org/cathen/11209b.htm"],
     "replacesPrefix": "Oda the Good was a 10th-century Archbishop of Canterbury in",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
@@ -896,7 +896,7 @@
   },
   {
     "slug": "saint-pablo-de-anda-padilla",
-    "biography": "Pablo de Anda Padilla, a diocesan priest of León in Mexico, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. He was born at San Juan de los Lagos on 5 July 1830 and died at León on 29 June 1904. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.",
+    "biography": "Pablo de Anda Padilla, a Mexican diocesan priest who died at León, founded the Congregation of the Minim Daughters of Mary Immaculate, the Hijas Mínimas de María Inmaculada. He was born at San Juan de los Lagos on 5 July 1830 and died at León on 29 June 1904. The Church has recognised the heroic virtues of this Servant of God by a decree of 28 June 1999, which declares him Venerable. He has not yet been beatified or canonised.",
     "citations": [
       "https://www.ewtn.com/catholicism/library/decrees-promulgated-for-servants-of-god-29415"
     ],
@@ -905,7 +905,7 @@
   },
   {
     "slug": "saint-papias-of-hierapolis",
-    "biography": "Papias of Hierapolis, a bishop of that city in Phrygia, near Laodicea and Colossae, is counted among the Apostolic Fathers. Irenaeus called him a hearer of John and a companion of Polycarp. He wrote a work in five books explaining the sayings of the Lord, of which only fragments survive, perhaps in his old age between 115 and 140. Nothing certain is known of his life, and no date of his death is given. The Roman Martyrology names him on 22 February as blessed Papias, bishop of Hierapolis, a disciple of Saint John.",
+    "biography": "Papias of Hierapolis, a bishop of that city in Phrygia, near Laodicea and Colossae, is counted among the Apostolic Fathers. Irenaeus called him a hearer of John and a companion of Polycarp. He wrote a work in five books of interpretations of the oracles of the Lord, of which only fragments survive. The 1916 Roman Martyrology names him on 22 February as blessed Papias, bishop of Hierapolis, a disciple of Saint John.",
     "citations": [
       "https://www.newadvent.org/cathen/11457c.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/02-22.html"
@@ -926,7 +926,7 @@
   },
   {
     "slug": "saint-peter-of-sebaste",
-    "biography": "Peter of Sebaste, a bishop of Sebaste in Armenia, was the youngest child of Basil and Emmelia of Caesarea in Cappadocia and the brother of Macrina, Basil the Great and Gregory of Nyssa. Born about 340, he lived as a solitary ascetic and supported the monastic community of his mother and sister. His brother Basil ordained him a priest. With his brothers he opposed the Arian heresy. Raised to the see of Sebaste around 380 to 381, he attended the Council of Constantinople in 381 as a bishop. He died in 391 and was afterward honoured as a saint. The Roman Martyrology names him on 9 January as a bishop and brother of Saint Basil the Great.",
+    "biography": "Peter of Sebaste, a bishop of Sebaste in Armenia, was the youngest child of Basil and Emmelia of Caesarea in Cappadocia and the brother of Macrina, Basil the Great and Gregory of Nyssa. Born about 340, he lived as a solitary ascetic and supported the monastic community of his mother and sister. His brother Basil ordained him a priest. With his brothers he opposed the Arian heresy. Raised to the see of Sebaste around 380 to 381, he attended the Council of Constantinople in 381 as a bishop. He died in 391 and was afterward honoured as a saint. The 1916 Roman Martyrology names him on 9 January as a bishop and brother of Saint Basil the Great.",
     "citations": [
       "https://www.newadvent.org/cathen/11773c.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/01-09.html"
@@ -936,7 +936,7 @@
   },
   {
     "slug": "saint-philemon",
-    "biography": "Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.",
+    "biography": "Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.",
     "citations": [
       "https://www.drbo.org/chapter/64001.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/11-22.html"
@@ -946,7 +946,7 @@
   },
   {
     "slug": "saint-piatus",
-    "biography": "Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler's Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.",
+    "biography": "Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler's Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.",
     "citations": [
       "https://www.newadvent.org/cathen/14798a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/10-01.html",
@@ -958,7 +958,7 @@
   },
   {
     "slug": "saint-quirinus-of-malmedy",
-    "biography": "Quirinus of Malmedy, a martyr, is venerated at Malmedy, in the Ardennes region. According to the legend preserved in the Catholic Encyclopedia, he was put to death with a companion, Nicasius, in the Vexin, the district around the Seine northwest of Paris. The same article states plainly that no trustworthy historical reports of him exist, so the date and circumstances of his death are unknown. His relics were carried to the abbey church of Malmedy at the beginning of the ninth century, and his cult there grew from that translation. His feast is kept on 11 October, when the Roman Martyrology names the martyrs of the Vexin, among them Nicasius and the priest Quirinus.",
+    "biography": "Quirinus of Malmedy, a martyr, is venerated at Malmedy. According to the legend preserved in the Catholic Encyclopedia, he was put to death with a companion, Nicasius, in the Vexin. No trustworthy historical account of him survives. His relics were carried to the abbey church of Malmedy at the beginning of the ninth century. His feast is kept on 11 October, when the 1916 Roman Martyrology names the martyrs of the Vexin, among them Nicasius and the priest Quirinus.",
     "citations": [
       "https://www.newadvent.org/cathen/12615a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/10-11.html"
@@ -978,7 +978,7 @@
   },
   {
     "slug": "saint-rufus-and-carpophorus",
-    "biography": "Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, during the great persecution at the start of the fourth century, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion's name as Carponius.",
+    "biography": "Rufus and Carpophorus were Christian martyrs who suffered at Capua in Campania. The 1916 Roman Martyrology records that they were put to death under the emperors Diocletian and Maximian, and keeps their memory on 27 August. The Catholic Encyclopedia notes that the martyrs of Capua named Rufus are recorded under that date, and one of them died with a companion, it reports, in the persecution of Diocletian, though that source gives the companion's name as Carponius.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/08-27.html",
       "https://www.newadvent.org/cathen/13222b.htm"
@@ -988,7 +988,7 @@
   },
   {
     "slug": "saint-salonius",
-    "biography": "Salonius, a bishop of Geneva, was a son of Saint Eucherius, who became bishop of Lyon and dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.",
+    "biography": "Salonius, a bishop of Geneva, was a son of Saint Eucherius, who dedicated to him his Instructiones. He appears as bishop of Geneva by the year 440 and took part in the councils of Orange in 441, Vaison in 442, and Arles about 455. Two short commentaries, on the Proverbs of Solomon and on Ecclesiastes, are thought to be his; they were printed in the Patrologia Latina under the name of an otherwise unknown Salonius of Vienne. A later Salonius II, bishop of Geneva, is a different man known only from synods of 570 and 573.",
     "citations": ["https://www.newadvent.org/cathen/09040a.htm"],
     "replacesPrefix": "Salonius known as Salonius of Geneva was a confessor and",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
@@ -1017,7 +1017,7 @@
   },
   {
     "slug": "saint-agericus",
-    "biography": "Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.",
+    "biography": "Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.",
     "citations": [
       "https://nominis.cef.fr/contenus/saint/9439/Saint-Airy.html",
       "https://www.newadvent.org/cathen/15350c.htm",
@@ -1037,7 +1037,7 @@
   },
   {
     "slug": "saint-ansanus",
-    "biography": "Ansanus, a martyr of Siena, is honored as that city's first apostle of the faith. According to the Roman Martyrology, he confessed Christ at Rome and was imprisoned there in the time of the emperor Diocletian. He was afterwards taken to Siena in Tuscany, where he completed his martyrdom by beheading. The Catholic Encyclopedia notes that Siena venerates him as the first herald of the Gospel in the city and as a sufferer under Diocletian. His memorial in the Roman Martyrology is 1 December.",
+    "biography": "Ansanus, a martyr of Siena, is honored as that city's first apostle of the faith. According to the 1916 Roman Martyrology, he confessed Christ at Rome and was imprisoned there in the time of the emperor Diocletian. He was afterwards taken to Siena in Tuscany, where he completed his martyrdom by beheading. The Catholic Encyclopedia notes that Siena venerates him as the first herald of the Gospel in the city and as a sufferer under Diocletian. His memorial in the 1916 Roman Martyrology is 1 December.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-01.html",
       "https://www.ecatholic2000.com/roman-martyrology/12-dec.shtml",
@@ -1065,7 +1065,7 @@
   },
   {
     "slug": "saint-castritian",
-    "biography": "Castritian, a bishop of Milan, is commemorated on 1 December. The Church's own summary remembers him as a man of notable virtue and devout works who governed the church of Milan during a troubled time for Christians. Beyond this the sources available give almost no secure detail about his life, his dates or his death, so the length of his episcopate and the circumstances of his end should be treated with caution.",
+    "biography": "Castritian, a bishop of Milan, is commemorated on 1 December. The 1916 Roman Martyrology remembers him as a man of notable virtue and devout works who governed the church of Milan during a troubled time for Christians.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-01.html",
       "https://www.ecatholic2000.com/roman-martyrology/12-dec.shtml"
@@ -1096,14 +1096,14 @@
   },
   {
     "slug": "saint-grwst",
-    "biography": "Grwst, a hermit of Wales, is remembered as a holy man from a well-born family who lived in solitude and was sought out for spiritual advice, which earned him the name Grwst the Confessor. He is honoured at Llanrwst in Denbighshire. The French bishops' saint calendar places him in the seventh century and gives his feast as 1 December. Very little else about his life is known with certainty.",
+    "biography": "Grwst, a hermit of Wales, is remembered as a holy man from a well-born family who lived in solitude and was sought out for spiritual advice, which earned him the name Grwst the Confessor. He is honoured at Llanrwst in Denbighshire. The French bishops' saint calendar places him in the seventh century and gives his feast as 1 December.",
     "citations": ["https://nominis.cef.fr/contenus/saint/12731/Saint-Grwst.html"],
     "replacesPrefix": "Saint Grwst the Confessor was a saint who was active in the",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-leontius-of-frejus",
-    "biography": "Leontius, a bishop of Fréjus in Provence, lived in the fifth century and was probably born near Nîmes. He was ordained bishop at some point between 400 and 419, and may have been the brother of Saint Castor of Apt. He was closely tied to Honoratus, the founder of the monastery of Lérins, who called him his father, and John Cassian addressed the greater part of his Conferences to him. The Catholic Encyclopedia says that the old title of confessor is the correct one, since a later tradition of martyrdom is not credible. The year of his death is uncertain.",
+    "biography": "Leontius, a bishop of Fréjus in Provence, lived in the fifth century and was probably born at Nîmes. He was ordained bishop at some point between 400 and 419, and may have been the brother of Saint Castor of Apt. He was closely tied to Honoratus, the founder of the monastery of Lérins, who called him his father, and John Cassian addressed the greater part of his Conferences to him. The Catholic Encyclopedia says that the old title of confessor is the correct one, since a later tradition of martyrdom is not credible. The year of his death is uncertain.",
     "citations": ["https://www.newadvent.org/cathen/09179b.htm"],
     "replacesPrefix": "Fréjus, in Provence, had Leontius as one of its bishops. He",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
@@ -1121,7 +1121,7 @@
   },
   {
     "slug": "saint-maria-clara-do-menino-jesus",
-    "biography": "Maria Clara of the Child Jesus, a Portuguese founder of a religious congregation, was born on 15 June 1843 at Quinta do Bosque, in Amadora near Lisbon. Devoting herself to the poor, the sick, the elderly and abandoned children, she co-founded with Fr Raimundo Beirão, on 3 May 1871, the Franciscan Hospitaller Sisters of the Immaculate Conception, and she led the sisters for twenty-eight years. She died on 1 December 1899. Her heroic virtues were recognised by Pope Benedict XVI in December 2008. She was beatified at Lisbon's Restelo Stadium on 21 May 2011 under Pope Benedict XVI.",
+    "biography": "Maria Clara of the Child Jesus, a Portuguese founder of a religious congregation, was born on 15 June 1843 at Quinta do Bosque, in Amadora near Lisbon. Devoting herself to the poor, the sick, the elderly and abandoned children, she co-founded with Fr Raimundo Beirão, on 3 May 1871, the Franciscan Hospitaller Sisters of the Immaculate Conception, and she led the sisters for twenty-eight years. She died on 1 December 1899. Her heroic virtues were recognised by Pope Benedict XVI in December 2008. She was beatified at Lisbon on 21 May 2011 under Pope Benedict XVI.",
     "citations": [
       "https://www.vatican.va/roman_curia/secretariat_state/card-bertone/2011/documents/rc_seg-st_20110513_beata-maria-chiara-di-gesu-bambino_lt.html",
       "https://confhic.com/en/congregation/historical-landmarks"
@@ -1141,7 +1141,7 @@
   },
   {
     "slug": "saint-natalia-of-nicomedia",
-    "biography": "Natalia, a holy woman of Nicomedia, lived in the time of the emperor Diocletian. She was the wife of Adrian, who gave his life for the faith there. The Roman Martyrology says that for a long while she served the holy martyrs held in prison at Nicomedia. When their struggles were over she went to Constantinople and died there peacefully in the Lord. The Catholic Encyclopedia adds, with reserve, that she had secretly become a Christian herself, comforted her husband in prison, and is supposed to have carried his remains to Constantinople; it calls the surviving accounts legendary. She is remembered on 1 December.",
+    "biography": "Natalia, a holy woman of Nicomedia, lived in the time of the emperor Diocletian. She was the wife of Adrian, who gave his life for the faith there. The 1916 Roman Martyrology says that for a long while she served the holy martyrs held in prison at Nicomedia. When their struggles were over she went to Constantinople and died there peacefully in the Lord. The Catholic Encyclopedia adds, with reserve, that she had secretly become a Christian herself, comforted her husband in prison, and is supposed to have carried his remains to Constantinople; it calls the surviving accounts legendary. She is remembered on 1 December.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-01.html",
       "https://www.newadvent.org/cathen/07105a.htm"
@@ -1169,7 +1169,7 @@
   },
   {
     "slug": "saint-tudwal",
-    "biography": "Tudwal, also called Tugdual or Tudual, a monk, abbot and bishop of Tréguier in Brittany, came from the Brittonic kingdom of Domnonée and was a disciple of Saint Maudez. According to a biography written after the middle of the ninth century, he founded the monastery of Tréguier, where his uncle Saint Brieuc made him superior, and King Childebert had him consecrated bishop. He worked as an evangelizer in Cornouaille during the sixth century and is counted among the great saints of Brittany. Churches across the region bear his name.",
+    "biography": "Tudwal, also called Tugdual or Tudual, a monk, abbot and bishop of Tréguier in Brittany, came from the Brittonic kingdom of Domnonée and was a disciple of Saint Maudez. According to a biography written after the middle of the ninth century, he founded the monastery of Tréguier, where his uncle Saint Brieuc made him superior, and King Childebert had him consecrated bishop. He worked as an evangelizer in Cornouaille during the sixth century and is counted among the great saints of the present diocese of Quimper and Léon. Churches across the region bear his name.",
     "citations": [
       "https://www.newadvent.org/cathen/13340a.htm",
       "https://www.diocese-quimper.fr/les-saints/saint-tudual-tugdual/"
@@ -1179,7 +1179,7 @@
   },
   {
     "slug": "saint-ursicinus-of-brescia",
-    "biography": "Ursicinus, a bishop of Brescia in northern Italy, is honoured as a saint. The Roman Martyrology marks him on 1 December with a single line recording him as bishop at Brescia, and no further account of his life is given there. The Catholic Encyclopedia notes that many of the bishops who governed the church of Brescia between the fourth and seventh centuries are counted among the saints, and Brescia's faith is said to have come early, probably through Milan.",
+    "biography": "Ursicinus, a bishop of Brescia in northern Italy, is honoured as a saint. The 1916 Roman Martyrology marks him on 1 December as bishop at Brescia. The Catholic Encyclopedia notes that many of the bishops who governed the church of Brescia between the fourth and seventh centuries are counted among the saints, and Brescia's faith is said to have come early, probably through Milan.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-01.html",
       "https://www.newadvent.org/cathen/02760a.htm"
@@ -1189,7 +1189,7 @@
   },
   {
     "slug": "saint-bibiana",
-    "biography": "Bibiana, a virgin and martyr of Rome, is recalled in the Roman Martyrology on 2 December, which records her martyrdom at Rome under the emperor Julian, scourged with leaded whips for the sake of Christ until she died. The earliest firm evidence of her cult is the Liber Pontificalis, which says Pope Simplicius (468 to 483) consecrated a basilica holding her body, a church that still stands. The Catholic Encyclopedia says nothing more is known about her death for certain, and treats the later story making her a prefect's daughter as legend without historical foundation.",
+    "biography": "Bibiana, a virgin and martyr of Rome, is recalled in the 1916 Roman Martyrology on 2 December, which records her martyrdom at Rome under the emperor Julian, scourged with leaded whips for the sake of Christ until she died. The earliest firm evidence of her cult is the Liber Pontificalis, which says Pope Simplicius (468 to 483) consecrated a basilica holding her body, a church that still stands. The Catholic Encyclopedia says nothing more is known about her death for certain, and treats the later story making her a prefect's daughter as legend without historical foundation.",
     "citations": [
       "https://www.newadvent.org/cathen/02542b.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/12-02.html"
@@ -1199,7 +1199,7 @@
   },
   {
     "slug": "saint-chromatius",
-    "biography": "Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He most probably died around 407 at Grado, in exile before invading barbarians. The Roman Martyrology honours him on 2 December as bishop and confessor.",
+    "biography": "Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He died about 406 or 407. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.",
     "citations": [
       "https://www.vatican.va/content/benedict-xvi/en/audiences/2007/documents/hf_ben-xvi_aud_20071205.html",
       "https://www.newadvent.org/cathen/03730a.htm",
@@ -1210,7 +1210,7 @@
   },
   {
     "slug": "saint-habakkuk",
-    "biography": "Habakkuk, a prophet of Israel, is the eighth of the twelve Minor Prophets and probably lived toward the end of the seventh century before Christ. His short book consists of a dialogue between the prophet and God, followed by a prayer in the form of a lyric ode, and it teaches that the wicked carry in themselves the seeds of their ruin while the faithful one lives. Nothing sure is known of his family or birthplace, and later Jewish and Christian traditions about him conflict. The Roman Martyrology names the holy prophets Habacuc and Michaeas, whose bodies were found by divine revelation under Theodosius the Elder.",
+    "biography": "Habakkuk, a prophet of Israel, is the eighth of the twelve Minor Prophets and probably lived toward the end of the seventh century before Christ. His short book consists of a dialogue between the prophet and God, followed by a prayer in the form of a lyric ode, and it teaches that the wicked carry in themselves the seeds of their ruin while the faithful one lives. Nothing sure is known of his family or birthplace, and later Jewish and Christian traditions about him conflict. The 1916 Roman Martyrology names the holy prophets Habacuc and Michaeas, whose bodies were found by divine revelation under Theodosius the Elder.",
     "citations": [
       "https://www.newadvent.org/cathen/07097a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/01-15.html"
@@ -1220,7 +1220,7 @@
   },
   {
     "slug": "saint-jan-macha",
-    "biography": "Jan Franciszek Macha, a priest and martyr of the Archdiocese of Katowice in Silesia, was born on 18 January 1914 at Chorzów. During the Nazi occupation of Poland he was condemned and killed in hatred of the faith at Katowice on 3 December 1942. Pope Francis approved the recognition of his martyrdom on 29 November 2019. The Pope later said that in prison Macha had found in God the strength and gentleness to bear his suffering. He was beatified at Katowice on 20 November 2021 under Pope Francis, and the Pope spoke of the new blessed at the Angelus the next day.",
+    "biography": "Jan Franciszek Macha, a Polish diocesan priest and martyr, was born on 18 January 1914 at Chorzów. During the Nazi occupation of Poland he was killed in hatred of the faith at Katowice on 3 December 1942. Pope Francis approved the recognition of his martyrdom on 29 November 2019. The Pope later said that in prison Macha had found in God the strength and gentleness to bear his suffering. He was beatified at Katowice on 20 November 2021 under Pope Francis, and the Pope spoke of the new blessed at the Angelus the next day.",
     "citations": [
       "https://press.vatican.va/content/salastampa/en/bollettino/pubblico/2019/11/29/191129a.html",
       "https://www.vatican.va/content/francesco/en/angelus/2021/documents/papa-francesco_angelus_20211121.html"
@@ -1237,7 +1237,7 @@
   },
   {
     "slug": "saint-pigmenius-van-rome",
-    "biography": "Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he suffered under the emperor Julian the Apostate, who had him thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.",
+    "biography": "Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.",
     "citations": ["https://roman-martyrology.brandt.id.au/martyrs/03-24.html"],
     "replacesPrefix": "Saint Pimenius, who also goes by the names Pigmenius,",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
@@ -1253,14 +1253,14 @@
   },
   {
     "slug": "saint-abbo-of-auxerre",
-    "biography": "Abbo, a monk and abbot of the abbey of Saint-Germain at Auxerre in Burgundy, was elected bishop of Auxerre in the ninth century. The faithful held him in high esteem for his merit, but he died in 860, before he could carry out the office for long. His feast is kept locally on 3 December. He should not be confused with Abbo of Fleury, a Benedictine abbot who died in 1004, nor with Abbo, a bishop of Metz.",
+    "biography": "Abbo, a monk and abbot of the abbey of Saint-Germain at Auxerre, was elected bishop of Auxerre in the ninth century. The faithful held him in high esteem for his merit, but he died in 860, before he could carry out the office for long. His feast is kept locally on 3 December. He should not be confused with Abbo of Fleury, a Benedictine abbot who died in 1004, nor with Abbo, a bishop of Metz.",
     "citations": ["https://nominis.cef.fr/contenus/saint/9410/Saint-Abbon.html"],
     "replacesPrefix": "A Benedictine abbot, Abbo of Auxerre was also bishop of",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-birinus",
-    "biography": "Birinus, a bishop and missionary, was the first bishop of Dorchester in Oxfordshire and is called the apostle of Wessex. According to Bede, he was consecrated at Genoa and came to Britain on the advice of Pope Honorius I, arriving in 634. Finding the West Saxons still pagan, he stayed to preach to them. He baptized their king Cynegils in 635, with Oswald of Northumbria as sponsor, and later Cynegils' son Cwichelm and grandson Cuthred. The kings gave him Dorchester as his see. He died there on 3 December 650 and was buried in his church; about 680 his remains were taken to Winchester. The Roman Martyrology keeps his feast on 3 December.",
+    "biography": "Birinus, a bishop and missionary, was the first bishop of Dorchester in Oxfordshire and is called the apostle of Wessex. According to Bede, he was consecrated at Genoa and came to Britain on the advice of Pope Honorius I, arriving in 634. Finding the West Saxons still pagan, he stayed to preach to them. He baptized their king Cynegils in 635, with Oswald of Northumbria as sponsor, and later Cynegils' son Cwichelm and grandson Cuthred. The kings gave him Dorchester as his see. He died there on 3 December 650 and was buried in his church; about 680 his remains were taken to Winchester. The 1916 Roman Martyrology keeps his feast on 3 December.",
     "citations": [
       "https://www.newadvent.org/cathen/02578a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/12-03.html"
@@ -1270,17 +1270,18 @@
   },
   {
     "slug": "saint-cassian-of-tangier",
-    "biography": "Cassian, a martyr of Tangier in Roman Mauritania, was an official recorder of the court there. When Christians were being condemned in a persecution, he refused to take part, openly declared his own faith in Christ, and was put to death for it. The Roman Martyrology names him under 3 December, as does the Holy See's martyrology of the Pontifical Committee for the study of martyrdom, which lists him as a martyr at Tangier. He is honoured as a martyr.",
+    "biography": "Cassian, a martyr of Tangier in Roman Mauritania, was an official recorder of the court there. When Christians were being condemned in a persecution, he refused to take part, openly declared his own faith in Christ, and was put to death for it. The 1916 Roman Martyrology names him under 3 December, as does the index of martyrs on the Vatican website, which lists him as a martyr at Tangier. He is honoured as a martyr.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-03.html",
-      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/index.htm"
     ],
     "replacesPrefix": "Saint Cassian of Tangier lived in the 3rd century.",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-edward-colman",
-    "biography": "Edward Colman, an English martyr, was the son of a Suffolk clergyman and studied at Cambridge, where he became a Catholic. He served as secretary to the Duchess of York and corresponded with churchmen on the Continent. After Titus Oates raised his invented Popish Plot in 1678, Colman was accused and tried on 28 November 1678; he denied any design against the king. He was found guilty and executed at Tyburn on 3 December 1678, on testimony the Catholic Encyclopedia calls false. The Holy See's martyrology lists him as Blessed on 3 December and describes him as a martyr for the Catholic faith.",
+    "biography": "Edward Colman, also spelled Coleman, an English martyr, was the son of a Suffolk clergyman and after studying at Cambridge became a Catholic. He served as secretary to the Duchess of York and corresponded with statesmen and churchmen on the Continent. After Titus Oates raised his invented Popish Plot in 1678, Colman was accused and tried on 28 November 1678; he denied any design against the king. He was found guilty and executed at Tyburn on 3 December 1678, on testimony the Catholic Encyclopedia calls false. The Holy See's martyrology lists him as Blessed on 3 December and describes him as a martyr for the Catholic faith.",
     "citations": [
       "https://www.newadvent.org/cathen/04097b.htm",
       "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"
@@ -1300,7 +1301,7 @@
   },
   {
     "slug": "saint-johann-nepomuk-von-tschiderer-zu-gleifheim",
-    "biography": "Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as an auxiliary bishop at Brixen. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.",
+    "biography": "Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/giovanni-nepomuceno-de-tschiderer.html",
       "https://www.vatican.va/content/john-paul-ii/it/homilies/1995/documents/hf_jp-ii_hom_19950430_trento.html"
@@ -1317,7 +1318,7 @@
   },
   {
     "slug": "saint-bernard-degli-uberti",
-    "biography": "Bernard degli Uberti, a Benedictine monk and bishop of Parma, was born in Florence and joined the Vallombrosan congregation. He became abbot general of his order and was made a cardinal in 1097 before being raised to the see of Parma. His loyalty to the pope brought trouble: in 1104 he was driven from his see, he returned in peace in 1106, and he fled again after opposing the coronation of Conrad in 1127. He died in 1133 and was buried in the crypt of Parma Cathedral. The Roman Martyrology names him on 4 December as a saint, cardinal and bishop of Parma.",
+    "biography": "Bernard degli Uberti, a Benedictine monk and bishop of Parma, was born in Florence and joined the Vallombrosan congregation. He became abbot general of his order and was made a cardinal in 1097 before being raised to the see of Parma. His loyalty to the pope brought trouble: in 1104 he was driven from his see, he returned in peace in 1106, and he fled again after opposing the coronation of Conrad in 1127. He died in 1133 and was buried in the crypt of Parma Cathedral. The 1916 Roman Martyrology names him on 4 December as a saint, cardinal and bishop of Parma.",
     "citations": [
       "http://newadvent.org/cathen/11505a.htm",
       "https://nominis.cef.fr/contenus/saint/216/Saint-Bernard-de-Parme.html",
@@ -1328,14 +1329,14 @@
   },
   {
     "slug": "saint-clement-of-alexandria",
-    "biography": "Clement of Alexandria, a Greek Christian theologian and teacher, was born in an unknown year, probably at Athens. After his conversion he travelled widely to learn from many masters before finding his teacher Pantaenus at Alexandria, whom he assisted and succeeded as head of the catechetical school around 190. Origen was among his pupils. When persecution struck Egypt in 202 he left the city and later cared for the church of Caesarea in Cappadocia; he was dead by about 215. His works include the Exhortation to the Greeks, the Tutor and the Miscellanies. His name was long in the martyrologies with a feast on 4 December, but Benedict XIV upheld its removal from the Roman Martyrology.",
+    "biography": "Clement of Alexandria, a Greek Christian theologian and teacher, was born in an unknown year, probably at Athens. After his conversion he travelled widely to learn from many masters before finding his teacher Pantaenus at Alexandria, whom he assisted and succeeded as head of the catechetical school around 190. He had a personal influence on the young Origen, who later succeeded him at Alexandria. When persecution struck Egypt in 202 he left the city and later cared for the church of Caesarea in Cappadocia; he was dead by about 215. His works include the Exhortation to the Greeks, the Tutor and the Miscellanies. His name was long in the martyrologies with a feast on 4 December, but Benedict XIV upheld its removal from the Roman Martyrology.",
     "citations": ["https://www.newadvent.org/cathen/04045a.htm"],
     "replacesPrefix": "Clement of Alexandria, born Titus Flavius Clemens, was a",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-john-of-damascus",
-    "biography": "John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he was ordained priest by John V, Patriarch of Jerusalem, and entered the monastery of Saint Sabas, some eighteen miles from Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.",
+    "biography": "John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and was ordained priest there by John V, Patriarch of Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.",
     "citations": [
       "https://www.newadvent.org/cathen/08459b.htm",
       "https://nominis.cef.fr/contenus/saint/calendrier/complet/2022/12.html"
@@ -2059,7 +2060,7 @@
   },
   {
     "slug": "saint-ado-of-vienne",
-    "biography": "Ado, a Benedictine monk and bishop of Vienne in France, was born about 800 in the diocese of Sens and was trained at the abbey of Ferrières. He taught at Prüm, spent five years in Rome, and at Ravenna found an old Roman martyrology that became the basis of his own, published in 858. He also wrote a chronicle of the world to 874 and lives of Saints Desiderius and Theuderius. Named archbishop of Vienne in 860, he received the pallium from Pope Nicholas I, worked to reform the clergy and to have priests teach the people, and lived humbly. He died on 16 December 875. The Roman Martyrology names him on that day.",
+    "biography": "Ado, a Benedictine monk and bishop of Vienne in France, was born about 800 in the diocese of Sens and was trained at the abbey of Ferrières. He taught at Prüm, spent five years in Rome, and at Ravenna found an old Roman martyrology that became the basis of his own, published in 858. He also wrote a chronicle of the world to 874 and lives of Saints Desiderius and Theuderius. Named archbishop of Vienne in 860, he received the pallium from Pope Nicholas I, worked to reform the clergy and to have priests teach the people, and lived humbly. He died on 16 December 875. The 1916 Roman Martyrology names him on that day.",
     "citations": [
       "https://www.newadvent.org/cathen/01145b.htm",
       "https://archive.org/details/romanmartyrology00cathuoft"
@@ -2892,7 +2893,7 @@
   },
   {
     "slug": "saint-rigobert",
-    "biography": "Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.",
+    "biography": "Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The 1916 Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/01-04.html",
       "https://nominis.cef.fr/contenus/saint/370/Saint-Rigobert-de-Reims.html"
@@ -3464,7 +3465,7 @@
   },
   {
     "slug": "saint-veronica-of-milan",
-    "biography": "Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she received no schooling and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.",
+    "biography": "Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she received no schooling and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The 1916 Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.",
     "citations": [
       "https://agostinjani.org/en/spirituality/augustinian-saints-and-blessed/205-augustinian-blessed/939-blessed-veronica-negroni-from-binasco-13th-january.html",
       "https://www.midwestaugustinians.org/bl-veronica-of-binasco",
@@ -5227,7 +5228,7 @@
   },
   {
     "slug": "saint-juventius-of-pavia",
-    "biography": "Juventius was a bishop of Pavia in northern Italy, whom the Roman Martyrology praises for his zeal in preaching the Gospel. The Diocese of Pavia's own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The list shows him in office in 381; when his episcopate began is not known.",
+    "biography": "Juventius was a bishop of Pavia in northern Italy, whom the 1916 Roman Martyrology praises for his zeal in preaching the Gospel. The Diocese of Pavia's own list of its bishops, which begins with Saint Syrus as first bishop, includes him under the name Invenzio or Iuvenzio, marks him as a saint, and gives 397 as the end of his episcopate. The list shows him in office in 381; when his episcopate began is not known.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/02-08.html",
       "https://www.diocesi.pavia.it/serie-dei-vescovi-di-pavia/",

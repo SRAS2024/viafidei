@@ -1,6 +1,6 @@
 -- @idempotent-recoverable
 --
--- 26 saints filed by the role the Church's sources give them.
+-- 28 saints filed by the role the Church's sources give them.
 --
 -- WHY: the content review of the original biographies (0124, 0127, 0129-0137, 0139, 0141,
 -- 0143, 0145, 0147) found saints whose filed role (the saintType behind the site's filters
@@ -16,7 +16,7 @@
 --   saint-leucius-of-brindisi: Martyr -> Bishop; the Roman Martyrology calls him bishop and confessor (11 January).
 --   saint-felix-of-nola: Martyr -> Confessor; priest who suffered in the persecution and died in peace; the Roman Martyrology names him priest (14 January).
 --   saint-natalia-of-nicomedia: Martyr -> Saint; wife of the martyr Adrian; the Roman Martyrology says she died in peace at Constantinople (1 December).
---   saint-libertine: Martyr -> Bishop; bishop of Agrigento; the Catholic Encyclopedia records no martyrdom.
+--   saint-libertine: Martyr -> Saint; Agrigento venerates him as its earliest apostle; the Catholic Encyclopedia records no martyrdom and does not call him a bishop.
 --   saint-savina-of-milan: Martyr -> Saint; a devout woman who died praying at the martyrs' tomb (Roman Martyrology, 30 January).
 --   saint-cassian-of-tangier: Saint -> Martyr; martyr of Tangier (Roman Martyrology, 3 December).
 --   saint-edward-colman: Saint -> Martyr; beatified as a martyr in 1929.
@@ -37,6 +37,8 @@
 --   saint-filippo-smaldone: Religious -> Religious founder; a diocesan priest and the founder of the Salesian Sisters of the Sacred Hearts (causesanti.va).
 --   saint-aemilianus: Martyr -> Confessor; the 1916 Roman Martyrology numbers him among the confessors of the Vandal persecution (6 December).
 --   saint-gamelbert-of-michaelsbuch: Religious founder -> Religious; a priest of Bavaria; the abbey of Metten traces its origin to his bequest, and his heir Utto set up the monastery.
+--   saint-bruna-pellesi: Missionary -> Religious; a Franciscan Missionary Sister of Christ who spent twenty-seven years in a sanatorium; no source makes her a missionary.
+--   saint-pablo-de-anda-padilla: Religious -> Religious founder; a diocesan priest and the founder of the Minim Daughters of Mary Immaculate (decree of 28 June 1999).
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
 -- changes only while it still has the old type; afterwards the guard no longer matches.
@@ -93,8 +95,8 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."payload"->>'saintType' = 'martyr';
 
 UPDATE "PublishedContent" AS content
-SET "payload" = content."payload" || jsonb_build_object('saintType', 'bishop'::text),
-    "subtitle" = regexp_replace(content."subtitle", '(^|· )Martyr(?=,| ·|$)', '\1Bishop'),
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'other'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Martyr(?=,| ·|$)', '\1Saint'),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
     "updatedAt" = CURRENT_TIMESTAMP
@@ -301,3 +303,23 @@ SET "payload" = content."payload" || jsonb_build_object('saintType', 'religious'
 WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."slug" = 'saint-gamelbert-of-michaelsbuch'
   AND content."payload"->>'saintType' = 'founder';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'religious'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Missionary(?=,| ·|$)', '\1Religious'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-bruna-pellesi'
+  AND content."payload"->>'saintType' = 'missionary';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'founder'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Religious(?=,| ·|$)', '\1Religious founder'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-pablo-de-anda-padilla'
+  AND content."payload"->>'saintType' = 'religious';

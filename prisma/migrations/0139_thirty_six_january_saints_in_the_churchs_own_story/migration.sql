@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she received no schooling and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.'::text,
+        'biography', 'Veronica of Binasco, an Augustinian nun and lay sister, lived at the monastery of Santa Marta in Milan. Born to a poor farming family at Binasco, she received no schooling and received the habit only after repeated requests. She cared for sick sisters, begged alms for the community and the poor, and was reputed to have gifts of prophecy and discernment. She died on 13 January, and crowds came to venerate her. In 1517 Pope Leo X allowed her feast to be kept at Santa Marta, and in 1672 Pope Clement X extended this to all Augustinians. The 1916 Roman Martyrology lists her at Milan on 13 January, and her remains rest in the parish church of Binasco.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

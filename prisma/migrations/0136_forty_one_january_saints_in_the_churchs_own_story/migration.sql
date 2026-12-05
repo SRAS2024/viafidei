@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
+        'biography', 'Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The 1916 Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
