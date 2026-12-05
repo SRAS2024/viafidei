@@ -1,10 +1,10 @@
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken } from "@/a11y";
+import { spoken, useA11yFlag } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
-import { Focusable } from "./Focusable";
+import { Focusable, pressedLook } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
 
@@ -37,6 +37,7 @@ export function ListRow({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const highContrast = useA11yFlag("highContrast");
   // With large text a value moves under the title instead of squeezing it off the row.
   const stacked = useWindowDimensions().fontScale > 1.3;
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
@@ -89,7 +90,8 @@ export function ListRow({
     gap: space.tight,
     paddingHorizontal: space.gutter,
     borderBottomWidth: divider ? 1 : 0,
-    borderBottomColor: colors.rule,
+    // More contrast (iOS Increase Contrast, Android High contrast text): the stronger rule.
+    borderBottomColor: highContrast ? colors.ruleStrong : colors.rule,
   };
   if (!onPress) {
     return (
@@ -111,7 +113,12 @@ export function ListRow({
         if (role === "radio" && !selected) haptics.selection();
         onPress();
       }}
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.surfacePressed }]}
+      // A row only dims when pressed (a scale would pull a full-width row off its hairlines).
+      style={({ pressed }) => [
+        rowStyle,
+        pressed && { backgroundColor: colors.surfacePressed },
+        pressedLook(pressed, true),
+      ]}
     >
       {content}
     </Focusable>

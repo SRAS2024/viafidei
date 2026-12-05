@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { useA11yFlag } from "@/a11y";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
@@ -10,6 +11,7 @@ import { Eyebrow } from "./Eyebrow";
  */
 export function SectionHeader({ title, testID }: { title: string; testID?: string }) {
   const { colors } = useTheme();
+  const highContrast = useA11yFlag("highContrast");
   return (
     <View
       testID={testID}
@@ -18,7 +20,7 @@ export function SectionHeader({ title, testID }: { title: string; testID?: strin
         paddingTop: space.related,
         paddingBottom: space.tight,
         borderBottomWidth: 1,
-        borderBottomColor: colors.ruleStrong,
+        borderBottomColor: highContrast ? colors.ruleControl : colors.ruleStrong,
       }}
     >
       <Eyebrow accessibilityRole="header">{title}</Eyebrow>

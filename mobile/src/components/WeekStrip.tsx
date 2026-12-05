@@ -86,18 +86,20 @@ export function WeekStrip({
   const big = fontScale > 1.3;
   const today = civilDate(new Date());
   const days = weekDates(start);
-  const swipe = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) =>
-          Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dx <= -SWIPE) onWeek(1);
-          else if (g.dx >= SWIPE) onWeek(-1);
-        },
-      }),
-    [onWeek],
-  );
+  // A clear horizontal swipe is taken from the day under the finger (captured), so it moves
+  // the week instead of choosing a day; taps and vertical scrolls are left alone.
+  const swipe = useMemo(() => {
+    const horizontal = (g: { dx: number; dy: number }) =>
+      Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => horizontal(g),
+      onMoveShouldSetPanResponder: (_e, g) => horizontal(g),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx <= -SWIPE) onWeek(1);
+        else if (g.dx >= SWIPE) onWeek(-1);
+      },
+    });
+  }, [onWeek]);
   const cellWidth = big ? 56 : undefined;
   const cells = days.map((d) => {
     const selected = d === value;
@@ -201,7 +203,8 @@ export function WeekStrip({
         testID={testID}
         accessibilityRole="radiogroup"
         accessibilityLabel={weekLabel(t, start)}
-        {...swipe.panHandlers}
+        // With large text the strip scrolls itself; the swipe would fight the scroll.
+        {...(big ? null : swipe.panHandlers)}
       >
         {big ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>

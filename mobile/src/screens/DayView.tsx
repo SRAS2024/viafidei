@@ -456,10 +456,10 @@ export function DayPrayer({ item }: { item: ItemSummary }) {
   const t = useT();
   const router = useNav();
   const path = pathForItem(item);
-  // The prayer's own page says whether it can be prayed aloud (the same saved copy).
+  // The prayer's own page says whether it can be prayed aloud (the rolling cache: the person
+  // has not opened it, so it is not kept for offline reading until they do).
   const detail = useApiResource<ItemDetail>(
     item.type === "prayer" ? `/items/prayer/${encodeURIComponent(item.slug)}` : null,
-    { keep: true },
   );
   const pa = detail.data?.prayAlong;
   const target: PrayAlongTarget | null = pa
