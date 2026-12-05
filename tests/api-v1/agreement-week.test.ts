@@ -241,8 +241,9 @@ describe("GET /api/v1/agreement from the apps", () => {
     }
     expect(app.sha256).toBe(englishAgreement().sha256);
     expect(app.body).toBe(agreementTextFor("es")!.body);
-    const { keyPoints: _webPoints, ...webScreen } = web.screen;
-    const { keyPoints: _appPoints, ...appScreen } = app.screen;
+    // Only the key points and the lead differ (the apps never mention giving).
+    const { keyPoints: _webPoints, lead: _webLead, ...webScreen } = web.screen;
+    const { keyPoints: _appPoints, lead: _appLead, ...appScreen } = app.screen;
     expect(appScreen).toEqual(webScreen);
   });
 
