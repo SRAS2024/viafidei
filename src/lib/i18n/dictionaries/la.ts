@@ -602,11 +602,11 @@ export const la: Dict = {
   "auth.forgot.submit": "Nexum ad tesseram renovandam mitte",
   "auth.forgot.rateLimitedFallback":
     "Nimis saepe temptatum est tesseram renovare. Postea iterum conare.",
-  "auth.forgot.error": "Aliquid erravit. Iterum conare.",
+  "auth.forgot.error": "Aliquid perperam evenit. Iterum conare.",
   "auth.success.created": "Ratio creata est. Bene venisti!",
   "auth.error.rateLimited": "Nimis multae petitiones. Paulisper exspecta et iterum conare.",
   "auth.error.exists": "Ratio pro hac inscriptione electronica iam exstat.",
-  "auth.error.generic": "Aliquid erravit. Iterum conare.",
+  "auth.error.generic": "Aliquid perperam evenit. Iterum conare.",
   "profile.section.favorites": "Dilecta",
   "profile.settings.section.language": "Lingua",
   "profile.settings.section.appearance": "Species",

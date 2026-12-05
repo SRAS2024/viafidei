@@ -605,11 +605,11 @@ export const pt: Dict = {
   "auth.forgot.submit": "Enviar link de redefinição",
   "auth.forgot.rateLimitedFallback":
     "Tentativas demais de redefinir a senha. Tente novamente mais tarde.",
-  "auth.forgot.error": "Algo deu errado. Tente de novo.",
+  "auth.forgot.error": "Algo deu errado. Tente novamente.",
   "auth.success.created": "Conta criada. Boas-vindas!",
   "auth.error.rateLimited": "Muitas solicitações. Aguarde um momento e tente novamente.",
   "auth.error.exists": "Já existe uma conta com esse e-mail.",
-  "auth.error.generic": "Algo deu errado. Tente de novo.",
+  "auth.error.generic": "Algo deu errado. Tente novamente.",
   "profile.section.favorites": "Favoritos",
   "profile.settings.section.language": "Idioma",
   "profile.settings.section.appearance": "Aparência",

@@ -527,7 +527,7 @@ export const zh: Dict = {
   "nav.sacraments": "圣事",
   "nav.spiritualLife": "灵修生活",
   "nav.liturgy": "礼仪",
-  "nav.liturgicalCalendar": "礼仪日历",
+  "nav.liturgicalCalendar": "礼仪年历",
   "nav.history": "历史",
   "nav.churchDocuments": "教会文献",
   "nav.saintsTab": "圣人",

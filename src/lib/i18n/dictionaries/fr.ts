@@ -618,14 +618,14 @@ export const fr: Dict = {
   "auth.signOut": "Se déconnecter",
   "auth.forgot.title": "Mot de passe oublié",
   "auth.forgot.subtitle":
-    "Saisissez votre adresse courriel et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+    "Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
   "auth.forgot.submit": "Envoyer le lien de réinitialisation",
   "auth.forgot.rateLimitedFallback":
     "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer plus tard.",
   "auth.forgot.error": "Un problème est survenu. Veuillez réessayer.",
   "auth.success.created": "Compte créé. Bienvenue !",
   "auth.error.rateLimited": "Trop de demandes. Veuillez patienter un instant, puis réessayer.",
-  "auth.error.exists": "Un compte existe déjà pour cette adresse courriel.",
+  "auth.error.exists": "Un compte existe déjà pour cette adresse e-mail.",
   "auth.error.generic": "Un problème est survenu. Veuillez réessayer.",
   "profile.section.favorites": "Favoris",
   "profile.settings.section.language": "Langue",
