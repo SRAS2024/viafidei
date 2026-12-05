@@ -486,6 +486,8 @@ export const pl: Dict = {
   "prayAlong.status.missing":
     "Tej modlitwy nie można odmówić na głos, ponieważ nie udało się przygotować części jej nagrania.",
   "prayAlong.status.error": "Nie udało się odtworzyć nagrania.",
+  "prayAlong.status.retry": "Naciśnij „Wznów modlitwę”, aby kontynuować tam, gdzie się zatrzymała.",
+  "prayAlong.status.retryShown": "Naciśnij megafon, aby kontynuować tam, gdzie się zatrzymała.",
   "profile.settings.section.audio": "Dźwięk",
   "profile.settings.section.audio.body": "Głos, który modli się razem z Tobą.",
   "profile.settings.audio.voice": "Głos",

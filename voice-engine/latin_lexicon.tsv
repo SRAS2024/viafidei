@@ -67,6 +67,7 @@ advocat	ádvocat	own
 advola	ádvola	own	
 adytis	ádytis	own	
 aegrotos	aegrótos	own	
+aenigmate	aenígmate	own	
 aequora	áequora	own	
 aequore	áequore	own	
 aer	áër	own	
@@ -78,6 +79,7 @@ aerius	aërius	own
 aethera	áethera	own	
 aethere	áethere	own	
 affatim	áffatim	own	
+afferunt	áfferunt	own	
 afflatu	afflátu	own	
 affligi	afflígi	own	
 affuturum	affutúrum	own	
@@ -149,6 +151,7 @@ antiquum	antíquum	own
 antiquus	antíquus	own	
 antistite	antístite	own	
 antoni	antóni	own	
+aperis	áperis	own	
 apostole	apóstole	own	
 apostoli	apóstoli	own	
 apostolica	apostólica	own	
@@ -203,6 +206,7 @@ auditis	audítis	own
 auditu	audítu	own	
 auditum	audítum	own	
 auditur	audítur	own	
+auferunt	áuferunt	own	
 augustine	augústine	own	
 aurora	auróra	own	
 aurorae	aurórae	own	
@@ -212,6 +216,10 @@ azyma	ázyma	own
 babylon	Bábylon	own	
 baiulat	bájulat	own	
 balsama	bálsama	own	
+baptismata	baptísmata	own	
+baptismate	baptísmate	own	
+baptismatis	baptísmatis	own	
+baptismatum	baptísmatum	own	
 barathri	bárathri	own	
 barathro	bárathro	own	
 barbara	bárbara	own	
@@ -260,6 +268,7 @@ capietis	capiétis	own
 capite	cápite	own	
 capiti	cápiti	own	
 carceres	cárceres	own	
+carceris	cárceris	own	
 cardine	cárdine	own	
 carmelitis	Carmelítis	own	
 carnificis	carníficis	own	
@@ -285,6 +294,8 @@ cetero	cétero	own
 cherubim	Chérubim	own	
 chorea	choréa	own	
 choreis	choréis	own	
+chrismate	chrísmate	own	
+chrismatis	chrísmatis	own	
 christiadum	Christíadum	own	?
 christiana	christiána	own	
 christianae	christiánae	accent	
@@ -355,6 +366,7 @@ conditur	cónditur	own
 conditus	cónditus	own	
 condolens	cóndolens	own	
 condolere	condolére	own	
+conferunt	cónferunt	own	
 confessoris	confessóris	own	
 conficere	confícere	own	
 conflixere	conflixére	own	
@@ -457,6 +469,7 @@ dedita	dédita	own
 deditus	déditus	own	
 deducant	dedúcant	accent	
 deferens	déferens	own	
+deferunt	déferunt	own	
 deficere	defícere	own	
 deficit	déficit	own	
 degere	dégere	own	
@@ -497,6 +510,7 @@ diditur	díditur	own
 diebus	diébus	own	
 diei	diéi	own	
 dierum	diérum	own	
+diffidam	diffídam	own	
 digitus	dígitus	own	
 digneris	dignéris	accent	
 diligam	díligam	own	
@@ -518,6 +532,7 @@ discute	díscute	own
 disiice	dísjice	own	
 dispice	díspice	own	
 displicere	displicére	own	
+disponens	dispónens	own	
 dissipet	díssipet	own	
 divide	dívide	own	
 dividens	dívidens	own	
@@ -534,6 +549,8 @@ divites	dívites	own
 diviti	díviti	own	
 divitis	dívitis	own	
 doctrinae	doctrínae	own	
+dogmata	dógmata	own	
+dogmatis	dógmatis	own	
 dolere	dolére	own	
 dolore	dolóre	own	
 dolorem	dolórem	own	
@@ -765,6 +782,7 @@ illecebras	illécebras	own
 illico	íllico	own	
 illigat	ílligat	own	
 illita	íllita	own	
+illius	illíus	own	
 illuminabitur	illuminábitur	own	
 illuminans	illúminans	own	
 illuminet	illúminet	own	
@@ -820,6 +838,7 @@ inferiori	inferióri	own
 inferis	ínferis	own	
 inferos	ínferos	own	
 inferum	ínferum	own	
+inferunt	ínferunt	own	
 inficit	ínficit	own	
 infinita	infiníta	own	
 infinite	infiníte	own	
@@ -877,8 +896,13 @@ invocant	ínvocant	own
 invocat	ínvocat	own	
 involuta	involúta	own	
 ioachim	Jóachim	own	
+iordane	Iordáne	own	
+iordanem	Iordánem	own	
+iordanes	Iordánes	own	
+iordanis	Iordánis	own	
 iosephi	joséphi	own	
 iosias	Josías	own	
+ipsius	ipsíus	own	
 irriga	írriga	own	
 irriget	írriget	own	
 irrogans	írrogans	own	
@@ -888,6 +912,7 @@ isaias	Isaías	own
 ischyros	ischyrós	own	
 ismael	Ísmaël	own	
 israel	Ísraël	own	
+istius	istíus	own	
 itaque	ítaque	own	
 iterum	íterum	own	
 iubilans	júbilans	own	
@@ -1023,6 +1048,7 @@ moritur	móritur	own
 morituros	moritúros	own	
 mortificem	mortíficem	own	
 moyses	Moýses	own	
+moysi	Móysi	own	
 multiplici	multíplici	own	
 mundabitur	mundábitur	own	
 mundana	mundána	own	
@@ -1066,9 +1092,13 @@ nobilem	nóbilem	own
 nobili	nóbili	own	
 nobilis	nóbilis	own	
 noe	Nóë	own	
+nolimus	nolímus	own	
+nolite	nolíte	own	
+nolitis	nolítis	own	
 novere	novére	own	
 noverim	nóverim	own	
 nubila	núbila	own	
+nullius	nullíus	own	
 numerum	númerum	own	
 numerus	númerus	own	
 obedientissime	obedientíssime	own	
@@ -1097,6 +1127,7 @@ oderim	óderim	own
 odore	odóre	own	
 odorem	odórem	own	
 offero	óffero	own	
+offerunt	ófferunt	own	
 oliveti	olivéti	own	
 omnipotens	omnípotens	own	
 opera	ópera	own	
@@ -1214,6 +1245,8 @@ placita	plácita	own
 placuere	placuére	own	
 plangere	plángere	own	
 plangitur	plángitur	own	
+plasmate	plásmate	own	
+plasmatis	plásmatis	own	
 plateae	platéae	own	
 plaudere	pláudere	own	
 plaudite	pláudite	own	
@@ -1239,6 +1272,9 @@ posside	pósside	own
 possident	póssident	own	
 possidere	possidére	own	
 possidet	póssidet	own	
+possimus	possímus	own	
+possitis	possítis	own	
+possumus	póssumus	own	
 posteri	pósteri	own	
 postmodo	póstmodo	own	
 postmodum	póstmodum	own	
@@ -1255,6 +1291,7 @@ praeclara	praeclára	own
 praedicant	práedicant	own	
 praedicat	práedicat	own	
 praedocet	práedocet	own	
+praeferunt	práeferunt	own	
 praeibis	praeíbis	own	
 praemonet	práemonet	own	
 praenites	práenites	own	
@@ -1288,6 +1325,7 @@ proditoris	proditóris	own
 producere	prodúcere	own	
 proferens	próferens	own	
 proferet	próferet	own	
+proferunt	próferunt	own	
 proficiscere	proficíscere	own	
 proficit	próficit	own	
 profugum	prófugum	own	
@@ -1380,6 +1418,7 @@ redimeres	redímeres	own
 redimitur	redímitur	own	
 redolens	rédolens	own	
 reducas	redúcas	own	
+referunt	réferunt	own	
 reflorent	reflórent	own	
 refove	réfove	own	
 refrenans	refrénans	own	
@@ -1407,6 +1446,7 @@ requiescere	requiéscere	own
 requiris	requíris	own	
 requirunt	requírunt	own	
 reserans	réserans	own	
+residit	resídit	own	
 resonat	résonat	own	
 resonent	résonent	own	
 resonet	résonet	own	
@@ -1463,6 +1503,8 @@ scandere	scándere	own
 scatuere	scatúere	own	
 scelera	scélera	own	
 scelerum	scélerum	own	
+schismata	schísmata	own	
+schismatis	schísmatis	own	
 scinditur	scínditur	own	
 scissura	scissúra	own	
 scripturas	scriptúras	own	
@@ -1507,6 +1549,7 @@ sistitur	sístitur	own
 slavicae	slávicae	own	
 slavicas	slávicas	own	
 solita	sólita	own	
+solius	solíus	own	
 sollicita	sollícita	own	
 soluta	solúta	own	
 solutos	solútos	own	
@@ -1534,6 +1577,8 @@ stephani	Stéphani	own
 stephano	Stéphano	own	
 stephanum	Stéphanum	own	
 stephanus	Stéphanus	own	
+stigmata	stígmata	own	
+stigmatum	stígmatum	own	
 stipite	stípite	own	
 stringitur	stríngitur	own	
 subdita	súbdita	own	
@@ -1620,11 +1665,13 @@ tollite	tóllite	own
 tollitur	tóllitur	own	
 tortore	tortóre	own	
 tortoris	tortóris	own	
+totius	totíus	own	
 tradere	trádere	own	
 tradita	trádita	own	
 traditae	tráditae	own	
 traditus	tráditus	own	
 tramite	trámite	own	
+transferunt	tránsferunt	own	
 transiere	transiére	own	
 transitis	transítis	own	
 transitum	tránsitum	own	
@@ -1645,6 +1692,7 @@ ubera	úbera	own
 ubere	úbere	own	
 uberi	úberi	own	
 ulcere	úlcere	own	
+ullius	ullíus	own	
 undique	úndique	own	
 ungere	úngere	own	
 unice	únice	own	
@@ -1657,11 +1705,14 @@ unigenite	unigénite	own
 unigeniti	unigéniti	own	
 unigenitum	unigénitum	own	
 unigenitus	unigénitus	own	
+unius	uníus	own	
 ustulat	ústulat	own	
 uterum	úterum	own	
 utique	útique	own	
 utitur	útitur	own	
 valide	válide	own	
+velimus	velímus	own	
+velitis	velítis	own	
 venena	venéna	own	
 venenum	venénum	own	
 veneris	véneris	accent	

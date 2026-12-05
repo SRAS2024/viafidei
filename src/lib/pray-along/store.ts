@@ -36,10 +36,19 @@ export type DemandedClip = NeededClip & { priority?: number };
  * ready clip carries the version of its audio (clipVersion), null until it is made. A
  * line the listener's voice can never say is said in the other voice (see
  * buildManifest); a line neither voice can say is `missing`, so the player says so at
- * once instead of waiting for audio that will not come.
+ * once instead of waiting for audio that will not come. A clip carries the part of the
+ * prayer it belongs to (script.ts ScriptItem), so a player can go on at the same part in
+ * another language.
  */
 export type ManifestItem =
-  | { type: "clip"; key: string; ready: boolean; version: string | null; missing?: true }
+  | {
+      type: "clip";
+      key: string;
+      ready: boolean;
+      version: string | null;
+      missing?: true;
+      part?: number;
+    }
   | { type: "pause"; ms: number };
 
 export interface Manifest {
@@ -334,7 +343,10 @@ export async function buildManifest(script: PrayAlongScript, voice: Voice): Prom
   const items: ManifestItem[] = script.items.map((item) =>
     item.kind === "pause"
       ? { type: "pause", ms: item.ms }
-      : { ...lines.get(clipKey(item.text, item.lang, voice, item.take ?? 0))! },
+      : {
+          ...lines.get(clipKey(item.text, item.lang, voice, item.take ?? 0))!,
+          ...(item.part !== undefined ? { part: item.part } : {}),
+        },
   );
   const all = [...lines.values()];
   return {

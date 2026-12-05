@@ -168,6 +168,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     unavailable: t("prayAlong.status.unavailable"),
                     missing: t("prayAlong.status.missing"),
                     error: t("prayAlong.status.error"),
+                    retry: t("prayAlong.status.retry"),
+                    retryShown: t("prayAlong.status.retryShown"),
                     speed: t("prayAlong.speed"),
                     locale,
                   }}

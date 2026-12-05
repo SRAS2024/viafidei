@@ -35,9 +35,15 @@ import {
   type SpokenStep,
 } from "./speech-text";
 
-/** A clip to play, or a pause. `take` picks one of several recordings of a repeated prayer. */
+/**
+ * A clip to play, or a pause. `take` picks one of several recordings of a repeated prayer.
+ * `part` numbers the part of the prayer the words belong to (0, 1, 2, …: the opening Sign
+ * of the Cross, then each prayer, announcement or bead as it comes): the same parts in
+ * the same order in every language, so a player that changes language mid-prayer goes
+ * on at the start of the part it was saying (player.ts).
+ */
 export type ScriptItem =
-  | { kind: "say"; text: string; lang: AudioLang; take?: number }
+  | { kind: "say"; text: string; lang: AudioLang; take?: number; part?: number }
   | { kind: "pause"; ms: number };
 
 export interface PrayAlongScript {
@@ -86,6 +92,9 @@ class ScriptWriter {
   readonly items: ScriptItem[] = [];
   /** How many times each text has been said, to rotate the takes of a repeated prayer. */
   private readonly said = new Map<string, number>();
+  /** The part being said (see ScriptItem), and whether any of its words are said yet. */
+  private part = 0;
+  private partSaid = false;
 
   say(text: string, lang: AudioLang, takes = false): void {
     const words = normalizeForSpeech(text, lang);
@@ -93,7 +102,26 @@ class ScriptWriter {
     const key = `${lang}|${words}`;
     const n = this.said.get(key) ?? 0;
     this.said.set(key, n + 1);
-    this.items.push({ kind: "say", text: words, lang, ...(takes ? { take: n % TAKES } : {}) });
+    this.partSaid = true;
+    this.items.push({
+      kind: "say",
+      text: words,
+      lang,
+      ...(takes ? { take: n % TAKES } : {}),
+      part: this.part,
+    });
+  }
+
+  /**
+   * A new part begins here (a prayer, a repetition, an announcement, a bead). Marked only
+   * where a part starts, never where one ends, so words a language adds inside a part
+   * (the Latin Salve's versicle) never make one language's parts outnumber another's; a
+   * part with nothing said yet is not counted twice.
+   */
+  mark(): void {
+    if (!this.partSaid) return;
+    this.part += 1;
+    this.partSaid = false;
   }
 
   pause(ms: number): void {
@@ -150,10 +178,14 @@ function writePrayer(
   within: ReadonlySet<string>,
 ): void {
   if (depth > MAX_DEPTH || within.has(slug)) return;
+  // Each saying of a prayer the page itself prays is a part of its own; a prayer named
+  // inside another is part of that one.
+  const ownPart = depth <= 1;
   if (slug === "sign-of-the-cross") {
     const lang = signLang(ctx, ctx.pageLang);
     for (let i = 0; i < count; i++) {
       w.pause(PRAYER_PAUSE_MS);
+      if (ownPart) w.mark();
       w.say(SIGN_OF_THE_CROSS[lang], lang, count > 1);
     }
     w.pause(PRAYER_PAUSE_MS);
@@ -172,6 +204,7 @@ function writePrayer(
   });
   for (let i = 0; i < count; i++) {
     w.pause(PRAYER_PAUSE_MS);
+    if (ownPart) w.mark();
     if (count > 1 && steps.every((s) => s.kind !== "prayer")) {
       // A prayer said many times over: rotate its recordings.
       for (const step of steps) {
@@ -206,9 +239,11 @@ function wrapInSign(
     w.say(SIGN_OF_THE_CROSS[lang], lang);
     w.pause(PRAYER_PAUSE_MS);
   }
+  w.mark();
   body(w);
   if (!closes) {
     w.pause(PRAYER_PAUSE_MS);
+    w.mark();
     w.say(SIGN_OF_THE_CROSS[lang], lang);
   }
   return w.finish(lang);
@@ -345,18 +380,24 @@ function writeDivineMercyChaplet(
   }
   for (let decade = 0; decade < 5; decade++) {
     w.pause(DECADE_PAUSE_MS);
+    w.mark();
     w.say(prayers.eternal, prayers.lang, true);
     for (let bead = 0; bead < 10; bead++) {
       w.pause(PRAYER_PAUSE_MS);
+      w.mark();
       w.say(prayers.passion, prayers.lang, true);
     }
   }
   w.pause(DECADE_PAUSE_MS);
   for (let i = 0; i < 3; i++) {
+    w.mark();
     w.say(prayers.holy, prayers.lang, true);
     w.pause(PRAYER_PAUSE_MS);
   }
-  if (prayers.closing) w.say(prayers.closing, prayers.lang);
+  if (prayers.closing) {
+    w.mark();
+    w.say(prayers.closing, prayers.lang);
+  }
 }
 
 /** Quoted passages and whole lines: where a text may hold a chaplet prayer. */
@@ -520,6 +561,7 @@ function writeRosary(w: ScriptWriter, set: MysterySetKey, ctx: ScriptContext): v
   writePrayer(w, "glory-be", 1, ctx, 1, new Set());
   for (let m = 0; m < 5; m++) {
     w.pause(DECADE_PAUSE_MS);
+    w.mark();
     w.say(announcements[m]!, lang);
     w.pause(ANNOUNCE_PAUSE_MS);
     writePrayer(w, "our-father", 1, ctx, 1, new Set());
@@ -546,6 +588,7 @@ function writeRosary(w: ScriptWriter, set: MysterySetKey, ctx: ScriptContext): v
     w.say(texts.response, lang);
     w.pause(PRAYER_PAUSE_MS);
   }
+  w.mark();
   w.say(`${texts.letUsPray} ${texts.closingPrayer}`, lang);
 }
 
@@ -641,6 +684,7 @@ export function planScript(
         const times = Math.max(1, item.count ?? 1);
         for (let i = 0; i < times; i++) {
           w.pause(PRAYER_PAUSE_MS);
+          w.mark();
           w.say(q.text, q.lang, times > 1);
         }
         w.pause(PRAYER_PAUSE_MS);

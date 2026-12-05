@@ -477,6 +477,9 @@ export const tl: Dict = {
   "prayAlong.status.missing":
     "Hindi maaaring dasalin nang malakas ang panalanging ito, dahil hindi naihanda ang isang bahagi ng audio nito.",
   "prayAlong.status.error": "Hindi ma-play ang audio.",
+  "prayAlong.status.retry":
+    "Pindutin ang “Ituloy ang panalangin” para magpatuloy kung saan ito huminto.",
+  "prayAlong.status.retryShown": "Pindutin ang megaphone para magpatuloy kung saan ito huminto.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "Ang tinig na nananalanging kasama mo.",
   "profile.settings.audio.voice": "Tinig",

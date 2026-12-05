@@ -282,3 +282,54 @@ describe("pages prayed through in full", () => {
     ]);
   });
 });
+
+describe("the parts of a prayer (a player changing language goes on at the same part)", () => {
+  /** Each said line's part, in order. */
+  const parts = (s: PrayAlongScript) =>
+    s.items.flatMap((i) => (i.kind === "say" ? [i.part ?? -1] : []));
+  /** The part each line starts that opens one: the first line of every part. */
+  const openers = (s: PrayAlongScript) =>
+    s.items.flatMap((i, n) =>
+      i.kind === "say" && !s.items.slice(0, n).some((j) => j.kind === "say" && j.part === i.part)
+        ? [i.text]
+        : [],
+    );
+
+  it("numbers a prayer page's Sign of the Cross, prayer and Sign of the Cross 0, 1, 2", () => {
+    const s = prayerScript("hail-mary", { text: HAIL_MARY, lang: "en" }, ctx());
+    expect(parts(s)).toEqual([0, 1, 2]);
+  });
+
+  it("keeps a prayer the text names inside another in that one's part", () => {
+    const text = "O Lord, hear my prayer.\nOur Father, Hail Mary, Glory Be.\nAmen.";
+    const s = prayerScript("my-prayer", { text, lang: "en" }, ctx());
+    const p = parts(s);
+    // Never back, never skipping: one part after another.
+    p.forEach((n, i) => expect(n - (p[i - 1] ?? 0)).toBeGreaterThanOrEqual(0));
+    expect(Math.max(...p)).toBeLessThan(texts(s).length);
+  });
+
+  it("gives the Rosary the same parts in English and in Latin, in the same order", () => {
+    const english = rosaryScript("joyful", ctx());
+    const latin = rosaryScript("joyful", ctx("la"));
+    // The Latin Salve's added versicle stays inside the Salve's part.
+    expect(Math.max(...parts(latin))).toBe(Math.max(...parts(english)));
+    // Every Hail Mary is a part of its own: the third Hail Mary of the second decade is
+    // the same part in both.
+    const nth = (s: PrayAlongScript, text: string, n: number) =>
+      s.items.filter((i) => i.kind === "say" && i.text === text)[n];
+    const en = nth(english, HAIL_MARY, 3 + 10 + 2);
+    const la = nth(latin, "Ave Maria, gratia plena. Amen.", 3 + 10 + 2);
+    expect(en && en.kind === "say" ? en.part : null).toBe(la && la.kind === "say" ? la.part : null);
+    // Announcements open parts at the same places.
+    expect(openers(english).length).toBe(openers(latin).length);
+  });
+
+  it("numbers each bead of the Divine Mercy chaplet", () => {
+    const day =
+      'Pray the Chaplet of the Divine Mercy. On each Our Father bead: "Eternal Father, I offer You the Body and Blood, Soul and Divinity of Your dearly beloved Son." On each of the ten Hail Mary beads: "For the sake of His sorrowful Passion, have mercy on us and on the whole world." After the five decades, three times: "Holy God, Holy Mighty One, Holy Immortal One, have mercy on us and on the whole world."';
+    const s = novenaDayScript({ text: day, lang: "en" }, ctx());
+    const beads = s.items.filter((i) => i.kind === "say" && i.text.startsWith("For the sake"));
+    expect(new Set(beads.map((i) => (i.kind === "say" ? i.part : -1))).size).toBe(50);
+  });
+});

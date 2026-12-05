@@ -455,6 +455,8 @@ export const ko: Dict = {
     "이 기도의 오디오가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
   "prayAlong.status.missing": "오디오 일부를 준비하지 못해 이 기도를 소리 내어 바칠 수 없습니다.",
   "prayAlong.status.error": "오디오를 재생할 수 없습니다.",
+  "prayAlong.status.retry": "'기도 계속하기'를 누르면 멈춘 곳부터 이어서 들을 수 있습니다.",
+  "prayAlong.status.retryShown": "확성기를 누르면 멈춘 곳부터 이어서 들을 수 있습니다.",
   "profile.settings.section.audio": "오디오",
   "profile.settings.section.audio.body": "함께 기도하는 목소리입니다.",
   "profile.settings.audio.voice": "목소리",
