@@ -45,7 +45,7 @@ describe("CalendarPreference", () => {
     await saveCalendarChoice("u1", { country: "UA" });
     expect(db.prisma.calendarPreference.upsert).toHaveBeenLastCalledWith({
       where: { userId: "u1" },
-      create: { userId: "u1", church: "roman", country: "UA" },
+      create: { userId: "u1", church: null, country: "UA" },
       update: { country: "UA" },
     });
     await saveCalendarChoice("u1", { country: null });

@@ -3562,6 +3562,7 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
 
 // --- calendars lane (migration 0100): the member's Church and region -------------
 /// The Church (and country) whose liturgical calendar a member chose, so it follows
@@ -3572,7 +3573,8 @@ model ConsoleRequestNonce {
 model CalendarPreference {
   id        String   @id @default(cuid())
   userId    String   @unique
-  church    String
+  /// NULL = never chosen (only the country was).
+  church    String?
   /// ISO 3166-1 alpha-2, or NULL for automatic.
   country   String?
   createdAt DateTime @default(now())

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route } from "@/lib/api-v1/http";
+import { countryParam, tzParam } from "@/lib/api-v1/today";
 import {
   byzantineChurchesFor,
   CHURCH_GROUPS,
@@ -14,11 +15,8 @@ import { createTranslator } from "@/lib/i18n/translator";
 export const dynamic = "force-dynamic";
 
 const QUERY = z.object({
-  country: z
-    .string()
-    .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
-    .optional(),
-  tz: z.string().max(64).optional(),
+  country: countryParam.optional(),
+  tz: tzParam.optional(),
 });
 
 /**
@@ -39,10 +37,14 @@ export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, 
       tradition: g.tradition,
       name: t(traditionLabelKey(g.tradition)),
       churches: g.churches.map((church) => {
-        const spec = resolveCalendarSpec(church, region.country);
+        const spec = resolveCalendarSpec(church, region.country, {
+          unknownRegion: region.source === "unknown",
+        });
         return {
           church,
           name: t(churchLabelKey(church)),
+          // Which computed calendar answers (the Latin Church: "roman-us" or "roman-general").
+          calendar: spec.engine,
           levels: spec.levels,
           reason: spec.reason,
           officialCalendar: spec.officialCalendar,

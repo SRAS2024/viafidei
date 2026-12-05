@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route } from "@/lib/api-v1/http";
-import { calendarParams, dateFor, readingsFor, resolveCalendar } from "@/lib/api-v1/today";
+import { calendarParams, dateFor, readingsFor, resolveCalendar, tzParam } from "@/lib/api-v1/today";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ const QUERY = calendarParams.extend({
     .regex(/^[a-z][a-z-]{0,39}$/, "Not a formulary key.")
     .optional(),
   ascension: z.enum(["thursday"]).optional(),
-  tz: z.string().max(64).optional(),
+  tz: tzParam.optional(),
 });
 
 /** One Mass's readings for a date (docs/api-v1.md §4.7). */

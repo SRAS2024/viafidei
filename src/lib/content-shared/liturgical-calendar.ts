@@ -1526,7 +1526,9 @@ const LONG_DAY = new Intl.DateTimeFormat("en", {
  * Sunday of Easter, which is what the site shows first, so someone in the provinces
  * that keep Thursday must be told, or would miss a holy day of obligation.
  */
-export function ascensionNote(input: Date): string | null {
+export function ascensionNote(input: Date, opts?: LiturgicalCalendarOptions): string | null {
+  // The Thursday provinces are the United States': no other calendar has the note.
+  if (normaliseOptions(opts).calendar !== "roman-us") return null;
   const date = startOfUtcDay(input);
   const easter = easterDate(date.getUTCFullYear());
   if (![38, 39, 41, 42].includes(dayDiff(date, easter))) return null;
@@ -1549,14 +1551,18 @@ export interface MassOption {
  * and on the four dates the Ascension's observances differ, what the provinces that
  * keep Thursday read, as the USCCB's two columns for those dates do.
  */
-export function massOptions(input: Date): MassOption[] {
+export function massOptions(input: Date, opts?: LiturgicalCalendarOptions): MassOption[] {
   const date = startOfUtcDay(input);
   const weekday = WEEKDAY_LABELS[date.getUTCDay()];
-  const evening = eveningMass(date);
+  // The evening Mass (and its name) is the asked calendar's own; the Thursday-province
+  // alternatives exist only in the United States' calendar.
+  const options_ = normaliseOptions(opts);
+  const evening = eveningMass(date, { calendar: options_.calendar });
   const options: MassOption[] = [
     { label: `${weekday} Mass`, evening: false, ascensionOnThursday: false },
   ];
   if (evening) options.push({ label: evening.label, evening: true, ascensionOnThursday: false });
+  if (options_.calendar !== "roman-us") return options;
   const thursday = (label: string, isEvening: boolean) =>
     options.push({ label, evening: isEvening, ascensionOnThursday: true });
   switch (dayDiff(date, easterDate(date.getUTCFullYear()))) {

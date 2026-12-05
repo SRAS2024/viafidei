@@ -9,7 +9,7 @@
  *
  * Checked against printed dates: the Syro-Malabar Commission for Liturgy's table of
  * Easter 2026-2030 (Gregorian) and the Ukrainian Greek Catholic Pascha of 12 April 2026
- * (Julian); see tests/content/calendar-paschalion.test.ts.
+ * (Julian); see tests/content/calendar-registry.test.ts.
  *
  * Pure, no imports. Dates are civil dates at UTC midnight, like the rest of the engine.
  */

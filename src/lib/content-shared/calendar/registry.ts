@@ -47,6 +47,9 @@ export const ORTHODOX_EASTER_COUNTRIES: ReadonlySet<string> = new Set([
   "TR",
 ]);
 
+/** See USCCB_COUNTRIES below (the US Virgin Islands: Diocese of St. Thomas). */
+export const US_CALENDAR_COUNTRIES = ["US", "VI"] as const;
+
 export const SOURCES = {
   usccb: {
     publisher: "United States Conference of Catholic Bishops, Secretariat of Divine Worship",
@@ -155,16 +158,33 @@ export interface CalendarResolution {
   paschalSource: CalendarSource | null;
 }
 
-function appliesTo(countries: readonly string[] | null, country: string | null): boolean {
+function appliesTo(
+  countries: readonly string[] | null,
+  country: string | null,
+  unknownRegion: boolean,
+): boolean {
   if (countries) return country !== null && countries.includes(country);
+  // A whole-Church rule holds everywhere except the Orthodox-Easter places, so an
+  // unknown region (which might be one of them) does not get it.
+  if (unknownRegion) return false;
   return country === null || !ORTHODOX_EASTER_COUNTRIES.has(country);
 }
+
+/**
+ * Countries whose Latin dioceses keep the calendar of the United States Conference of
+ * Catholic Bishops. Puerto Rico has its own conference, and Guam, the Northern Mariana
+ * Islands and American Samoa belong to the Episcopal Conference of the Pacific, so
+ * they are not here.
+ */
+const USCCB_COUNTRIES: ReadonlySet<string> = new Set(US_CALENDAR_COUNTRIES);
 
 /** Resolve a Church (any stored spelling already normalized) and an ISO country code. */
 export function resolveCalendarSpec(
   church: ChurchChoice,
   country: string | null,
+  opts: { unknownRegion?: boolean } = {},
 ): CalendarResolution {
+  const unknownRegion = opts.unknownRegion === true && !country;
   const cc = country ? country.toUpperCase() : null;
   const base = { church, country: cc, officialCalendar: null, paschalSource: null };
 
@@ -176,10 +196,10 @@ export function resolveCalendarSpec(
     if (cc && ORTHODOX_EASTER_COUNTRIES.has(cc)) {
       return { ...base, engine: null, levels: [], reason: "orthodox-easter-region" };
     }
-    if (!cc || cc === "US") {
+    if ((!cc && !unknownRegion) || (cc && USCCB_COUNTRIES.has(cc))) {
       return {
         ...base,
-        country: "US",
+        country: cc ?? "US",
         engine: "roman-us",
         levels: ["day", "readings", "paschal"],
         reason: null,
@@ -197,14 +217,15 @@ export function resolveCalendarSpec(
   }
 
   const rule = PASCHAL_RULES[church];
-  const paschal = rule && appliesTo(rule.countries, cc);
+  const paschal = rule && appliesTo(rule.countries, cc, unknownRegion);
   const official = OFFICIAL_CALENDARS[church];
   return {
     ...base,
     engine: null,
     levels: paschal ? ["paschal"] : [],
     reason: "not-yet",
-    officialCalendar: official && appliesTo(official.countries, cc) ? official.source : null,
+    officialCalendar:
+      official && appliesTo(official.countries, cc, unknownRegion) ? official.source : null,
     paschalSource: paschal ? rule.source : null,
   };
 }

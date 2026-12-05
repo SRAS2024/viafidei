@@ -19,14 +19,33 @@ describe("region from the time zone", () => {
     expect(countryFromTimeZone("Europe/Kiev")).toBe("UA");
     expect(countryFromTimeZone("Asia/Manila")).toBe("PH");
     expect(countryFromTimeZone("Etc/UTC")).toBeNull();
+    // Names Chromium/ICU reports (shared link files, placed by tzdb's renames).
+    expect(countryFromTimeZone("Africa/Asmera")).toBe("ER");
+    expect(countryFromTimeZone("Asia/Rangoon")).toBe("MM");
+    expect(countryFromTimeZone("Pacific/Truk")).toBe("FM");
+    expect(countryFromTimeZone("Pacific/Ponape")).toBe("FM");
+    expect(countryFromTimeZone("America/Coral_Harbour")).toBe("CA");
+    // Names on Object.prototype are not zones.
+    for (const z of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+      expect(countryFromTimeZone(z)).toBeNull();
+    }
     expect(countryFromTimeZone("Mars/Olympus")).toBeNull();
     expect(KNOWN_COUNTRIES.length).toBeGreaterThan(230);
+  });
+
+  it("places every zone this platform's Intl knows", () => {
+    const missing = Intl.supportedValuesOf("timeZone").filter(
+      (z) => !countryFromTimeZone(z) && !/^(Etc|UTC|GMT)/.test(z) && z !== "Antarctica/Troll",
+    );
+    expect(missing).toEqual([]);
   });
 
   it("lets a chosen country win, and says where the answer came from", () => {
     expect(regionFor("ph", "America/New_York")).toEqual({ country: "PH", source: "chosen" });
     expect(regionFor(null, "Europe/Athens")).toEqual({ country: "GR", source: "timeZone" });
-    expect(regionFor("ZZ", "Etc/UTC")).toEqual({ country: null, source: "default" });
+    expect(regionFor("ZZ", "Etc/UTC")).toEqual({ country: null, source: "unknown" });
+    expect(regionFor(null, null)).toEqual({ country: null, source: "default" });
+    expect(regionFor("xk", null)).toEqual({ country: "XK", source: "chosen" });
   });
 });
 
@@ -52,6 +71,44 @@ describe("readings of the General Roman Calendar", () => {
       buildReadingsView(civilDate("2026-11-29"), { calendar: { calendar: "roman-general" } })
         .sourceUrl,
     ).toContain("usccb.org");
+  });
+
+  it("takes its evening Masses and their names from the General Roman Calendar", () => {
+    const general = (d: string) =>
+      buildReadingsView(civilDate(d), { calendar: { calendar: "roman-general" } });
+    // 3 Jan 2026: the US keeps the Epiphany next day; the General calendar a Sunday.
+    expect(general("2026-01-03").masses.map((m) => m.label)).toEqual([
+      "Saturday Mass",
+      "Sunday Vigil (Saturday evening)",
+    ]);
+    // 5 Jan 2026: the General Epiphany is Tuesday 6 January, so Monday evening is its vigil.
+    expect(general("2026-01-05").masses.map((m) => m.label)).toContain(
+      "Epiphany Vigil (Monday evening)",
+    );
+    expect(general("2026-05-13").masses.map((m) => m.label)).toContain(
+      "Ascension Vigil (Wednesday evening)",
+    );
+    expect(general("2026-06-06").masses.map((m) => m.label)).not.toContain(
+      "Corpus Christi Vigil (Saturday evening)",
+    );
+  });
+
+  it("carries no United States notes", () => {
+    const general = (d: string) =>
+      buildReadingsView(civilDate(d), { calendar: { calendar: "roman-general" } }).massNote;
+    for (const d of [
+      "2026-05-13",
+      "2026-05-14",
+      "2026-05-16",
+      "2026-05-17",
+      "2026-11-26",
+      "2026-07-04",
+    ]) {
+      expect(general(d), d).toBeNull();
+    }
+    // The United States' own keep them.
+    expect(buildReadingsView(civilDate("2026-05-14")).massNote).toMatch(/Boston, Hartford/);
+    expect(buildReadingsView(civilDate("2026-11-26")).massNote).toMatch(/Thanksgiving/);
   });
 
   it("offers no United States Thursday-provinces Mass", () => {

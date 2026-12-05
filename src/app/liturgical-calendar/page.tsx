@@ -33,9 +33,7 @@ export default async function LiturgicalCalendarPage({
   const countryParam = typeof askedCountry === "string" ? askedCountry.toUpperCase() : null;
   const country = isCountryCode(countryParam)
     ? countryParam
-    : saved
-      ? saved.country
-      : await getCountryCookieValue();
+    : (saved?.country ?? (await getCountryCookieValue()));
   const churches = CHURCH_GROUPS.map((g) => ({
     label: t(traditionLabelKey(g.tradition)),
     options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),

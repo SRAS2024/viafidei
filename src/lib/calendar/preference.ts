@@ -17,12 +17,13 @@ import {
 import { isCountryCode } from "@/lib/content-shared/calendar/region";
 
 export interface CalendarChoice {
-  church: ChurchChoice;
+  /** Null when the member chose only a country. */
+  church: ChurchChoice | null;
   country: string | null;
 }
 
 interface Row {
-  church: string;
+  church: string | null;
   country: string | null;
 }
 
@@ -33,7 +34,7 @@ interface Delegate {
   }): Promise<Row | null>;
   upsert(args: {
     where: { userId: string };
-    create: { userId: string; church: string; country: string | null };
+    create: { userId: string; church: string | null; country: string | null };
     update: { church?: string; country?: string | null };
   }): Promise<unknown>;
 }
@@ -49,7 +50,7 @@ export async function calendarChoiceFor(userId: string): Promise<CalendarChoice 
     .catch(() => null);
   if (!row) return null;
   return {
-    church: normalizeChurch(row.church),
+    church: row.church ? normalizeChurch(row.church) : null,
     country: isCountryCode(row.country) ? row.country : null,
   };
 }
@@ -69,7 +70,8 @@ export async function saveCalendarChoice(
   if (church === undefined && country === undefined) return;
   await table().upsert({
     where: { userId },
-    create: { userId, church: church ?? "roman", country: country ?? null },
+    // Only what was chosen: a first country-only save does not choose a Church.
+    create: { userId, church: church ?? null, country: country ?? null },
     update: {
       ...(church !== undefined ? { church } : {}),
       ...(country !== undefined ? { country } : {}),

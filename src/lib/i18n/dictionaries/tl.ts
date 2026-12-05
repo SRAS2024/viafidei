@@ -501,7 +501,7 @@ export const tl: Dict = {
   "calendar.church": "Simbahan",
   "calendar.country": "Bansa",
   "calendar.countryAutomatic": "Awtomatiko ({country})",
-  "calendar.countryAutomaticUnknown": "Awtomatiko",
+  "calendar.countryAutomaticUnknown": "Awtomatiko (piliin ang iyong bansa)",
   "calendar.pascha": "Pasko ng Pagkabuhay {year}",
   "calendar.paschaSource": "Petsang pinagtibay ng",
   "calendar.officialCalendar": "Sariling kalendaryo ng Simbahang ito",

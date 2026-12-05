@@ -1,20 +1,29 @@
 /**
  * The visitor's region, worked out without asking: the country of their device's time
- * zone (IANA tz database `zone.tab`, one country per zone; tz-country.json). An explicit
- * choice always wins over it, and the answer always says which it was.
+ * zone (IANA tz database `zone.tab`, one country per zone, plus the older names ICU and
+ * CLDR still report; tz-country.json). An explicit choice always wins over it, and the
+ * answer always says which it was.
+ *
+ * A time zone the table cannot place is "unknown": never the United States by default.
  *
  * Nothing leaves the device for this: the browser or the app reads its own time zone.
  */
 import table from "./tz-country.json";
 
-const ZONES: Record<string, string> = table.zones;
+const ZONES: Readonly<Record<string, string>> = table.zones;
 
 /** The tz database version the table was made from ("2026f"). */
 export const TZDB_VERSION: string = table.tzdb;
 
+/**
+ * Countries no time zone names but phones and browsers report as a region: Kosovo
+ * ("XK", the code iOS, Android and CLDR use).
+ */
+const EXTRA_COUNTRIES = ["XK"];
+
 /** ISO 3166-1 alpha-2 country of an IANA time zone, or null when unknown. */
 export function countryFromTimeZone(timeZone: string | null | undefined): string | null {
-  if (!timeZone) return null;
+  if (!timeZone || !Object.hasOwn(ZONES, timeZone)) return null;
   return ZONES[timeZone] ?? null;
 }
 
@@ -27,14 +36,33 @@ export function deviceTimeZone(): string | null {
   }
 }
 
-/** Every country the table knows, as ISO codes, once each. */
-export const KNOWN_COUNTRIES: readonly string[] = [...new Set(Object.values(ZONES))].sort();
-
-export function isCountryCode(input: unknown): input is string {
-  return typeof input === "string" && /^[A-Z]{2}$/.test(input) && KNOWN_COUNTRIES.includes(input);
+/** True for a name the platform's Intl accepts as a time zone. */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export type RegionSource = "chosen" | "timeZone" | "default";
+/** Every country the calendar knows, as ISO codes, once each. */
+export const KNOWN_COUNTRIES: readonly string[] = [
+  ...new Set([...Object.values(ZONES), ...EXTRA_COUNTRIES]),
+].sort();
+
+const KNOWN = new Set(KNOWN_COUNTRIES);
+
+export function isCountryCode(input: unknown): input is string {
+  return typeof input === "string" && KNOWN.has(input);
+}
+
+/**
+ * Where a region came from: "chosen" (the person or the address), "timeZone" (the
+ * device's), "unknown" (a time zone was given but names no country) or "default" (no
+ * information at all: the site's long-standing default, the United States).
+ */
+export type RegionSource = "chosen" | "timeZone" | "unknown" | "default";
 
 /** The country a calendar uses: the chosen one, else the time zone's, else none. */
 export function regionFor(
@@ -43,7 +71,11 @@ export function regionFor(
 ): { country: string | null; source: RegionSource } {
   const c = chosen?.toUpperCase();
   if (c && isCountryCode(c)) return { country: c, source: "chosen" };
-  const fromZone = countryFromTimeZone(timeZone);
-  if (fromZone) return { country: fromZone, source: "timeZone" };
+  if (timeZone) {
+    const fromZone = countryFromTimeZone(timeZone);
+    return fromZone
+      ? { country: fromZone, source: "timeZone" }
+      : { country: null, source: "unknown" };
+  }
   return { country: null, source: "default" };
 }

@@ -477,7 +477,7 @@ export const ko: Dict = {
   "calendar.church": "교회",
   "calendar.country": "국가",
   "calendar.countryAutomatic": "자동 ({country})",
-  "calendar.countryAutomaticUnknown": "자동",
+  "calendar.countryAutomaticUnknown": "자동 (국가를 선택하세요)",
   "calendar.pascha": "{year}년 부활절",
   "calendar.paschaSource": "날짜 확인 출처",
   "calendar.officialCalendar": "이 교회의 고유 달력",

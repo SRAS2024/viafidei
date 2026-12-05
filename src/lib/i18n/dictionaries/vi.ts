@@ -485,7 +485,7 @@ export const vi: Dict = {
   "calendar.church": "Giáo hội",
   "calendar.country": "Quốc gia",
   "calendar.countryAutomatic": "Tự động ({country})",
-  "calendar.countryAutomaticUnknown": "Tự động",
+  "calendar.countryAutomaticUnknown": "Tự động (hãy chọn quốc gia của bạn)",
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",
   "calendar.officialCalendar": "Lịch riêng của Giáo hội này",

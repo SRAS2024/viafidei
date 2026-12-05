@@ -180,6 +180,12 @@ const READINGS = {
   formularies: [],
   href: "/liturgy/readings?date=2026-11-28",
   eveningHref: null,
+  sourceUrl: "https://bible.usccb.org/bible/readings/112826.cfm",
+  sourceName: "USCCB",
+  framing: {
+    isHolyDayOfObligation: true,
+    sourceUrl: "https://bible.usccb.org/bible/readings/112826.cfm",
+  },
 };
 
 beforeEach(() => {
@@ -540,6 +546,41 @@ describe("today and readings", () => {
     expect(chosen.calendar).toMatchObject({ id: "roman-us", regionSource: "chosen" });
   });
 
+  it("refuses an unknown country or time zone instead of answering the US calendar", async () => {
+    for (const q of [
+      "country=ZZ",
+      "country=UK",
+      "tz=Not/AZone",
+      "tz=__proto__",
+      "tz=constructor",
+      "tz=toString",
+    ]) {
+      expect((await todayGet(req(`/api/v1/today?date=2026-11-28&${q}`))).status, q).toBe(400);
+      expect((await calendarsGet(req(`/api/v1/calendars?${q}`))).status, q).toBe(400);
+      expect(
+        (await readingsWeekGet(req(`/api/v1/readings/week?start=2026-11-29&${q}`))).status,
+        q,
+      ).toBe(400);
+    }
+    // Kosovo has no time zone of its own but is a country phones report.
+    const xk = await (await todayGet(req("/api/v1/today?date=2027-01-06&country=XK"))).json();
+    expect(xk.calendar).toMatchObject({ id: "roman-general", country: "XK" });
+    // A real zone that names no country: the General Roman Calendar, never the US.
+    const utc = await (await todayGet(req("/api/v1/today?date=2027-01-06&tz=Etc/UTC"))).json();
+    expect(utc.calendar).toMatchObject({ id: "roman-general", regionSource: "unknown" });
+    // The US Virgin Islands keep the USCCB calendar.
+    const vi = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&tz=America/St_Thomas"))
+    ).json();
+    expect(vi.calendar).toMatchObject({ id: "roman-us", country: "VI" });
+  });
+
+  it("gives General Roman readings no US holy day and no USCCB link for another day", async () => {
+    const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=PH"));
+    const body = await res.json();
+    expect(body.readings.framing.isHolyDayOfObligation).toBeNull();
+  });
+
   it("lists every Church with what is verified for the region", async () => {
     const res = await calendarsGet(req("/api/v1/calendars?country=UA&lang=es"));
     expect(res.status).toBe(200);
@@ -569,6 +610,9 @@ describe("today and readings", () => {
     expect(week.days[0].day.season).toBe("advent");
     expect(week.end).toBe("2026-12-05");
     expect(typeof week.complete).toBe("boolean");
+    // "From today" changes daily: never the long cache.
+    const open = await readingsWeekGet(req("/api/v1/readings/week"));
+    expect(open.headers.get("cache-control")).not.toContain("604800");
     expect((await readingsWeekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
     expect(week.days[0].readings).not.toBeNull();
     loadReadingsView.mockClear();

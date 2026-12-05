@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
+import { saveCalendarChoice } from "@/app/liturgical-calendar/save-choice";
+
 type Option = { value: string; label: string };
 type Group = { label: string; options: Option[] };
 
@@ -10,8 +13,10 @@ type Props = {
   groups: Group[];
   /** The menu's name; the section's heading already says it to the eye. */
   label: string;
-  /** Said and shown once a choice has been kept. */
+  /** Said and shown once the account has kept the choice. */
   savedLabel: string;
+  /** Said and shown when the account could not keep it. */
+  failedLabel?: string;
 };
 
 const RITE_COOKIE_NAME = "vf_rite";
@@ -22,9 +27,15 @@ function persistRiteCookie(rite: string) {
   document.cookie = `${RITE_COOKIE_NAME}=${rite}; Path=/; Max-Age=${oneYear}; SameSite=Lax`;
 }
 
-export function RitePicker({ initialRite, groups, label, savedLabel }: Props) {
+export function RitePicker({
+  initialRite,
+  groups,
+  label,
+  savedLabel,
+  failedLabel = "Your choice could not be saved. Please try again.",
+}: Props) {
   const [rite, setRite] = useState<string>(initialRite);
-  const [saved, setSaved] = useState(false);
+  const [outcome, setOutcome] = useState<"saved" | "failed" | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -32,15 +43,14 @@ export function RitePicker({ initialRite, groups, label, savedLabel }: Props) {
   const onChange = (next: string) => {
     setRite(next);
     persistRiteCookie(next);
+    setOutcome(null);
     // Settings is for members: the Church also goes to the account, so it follows them.
-    void fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ church: next }),
-    }).catch(() => {});
-    setSaved(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setSaved(false), 1800);
+    // "Saved" is said only once the account has kept it.
+    saveCalendarChoice({ church: next }, (ok) => {
+      setOutcome(ok ? "saved" : "failed");
+      window.clearTimeout(timer.current);
+      if (ok) timer.current = window.setTimeout(() => setOutcome(null), 1800);
+    });
   };
 
   return (
@@ -72,11 +82,13 @@ export function RitePicker({ initialRite, groups, label, savedLabel }: Props) {
         aria-live="polite"
         className="vf-fineprint mt-1.5 flex min-h-[1.375rem] gap-1"
       >
-        {saved ? (
+        {outcome === "saved" ? (
           <>
             <span aria-hidden="true">✓</span>
             <span>{savedLabel}</span>
           </>
+        ) : outcome === "failed" ? (
+          <span>{failedLabel}</span>
         ) : null}
       </p>
     </div>

@@ -497,7 +497,7 @@ export const la: Dict = {
   "calendar.church": "Ecclesia",
   "calendar.country": "Regio",
   "calendar.countryAutomatic": "Sponte ({country})",
-  "calendar.countryAutomaticUnknown": "Sponte",
+  "calendar.countryAutomaticUnknown": "Sponte (elige regionem tuam)",
   "calendar.pascha": "Pascha {year}",
   "calendar.paschaSource": "Diem confirmat",
   "calendar.officialCalendar": "Calendarium proprium huius Ecclesiae",

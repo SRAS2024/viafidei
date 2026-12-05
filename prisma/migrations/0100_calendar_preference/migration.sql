@@ -14,7 +14,7 @@ SET LOCAL lock_timeout = '5s';
 CREATE TABLE IF NOT EXISTS "CalendarPreference" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
-  "church" TEXT NOT NULL,
+  "church" TEXT,
   "country" TEXT,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,

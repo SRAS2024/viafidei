@@ -462,7 +462,7 @@ export const zh: Dict = {
   "calendar.church": "教会",
   "calendar.country": "国家",
   "calendar.countryAutomatic": "自动（{country}）",
-  "calendar.countryAutomaticUnknown": "自动",
+  "calendar.countryAutomaticUnknown": "自动（请选择您的国家）",
   "calendar.pascha": "{year}年复活节",
   "calendar.paschaSource": "日期确认来源",
   "calendar.officialCalendar": "该教会自己的年历",

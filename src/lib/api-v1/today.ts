@@ -34,7 +34,12 @@ import {
   type UnavailableReason,
 } from "@/lib/content-shared/calendar/registry";
 
-import { regionFor, type RegionSource } from "@/lib/content-shared/calendar/region";
+import {
+  isCountryCode,
+  isValidTimeZone,
+  regionFor,
+  type RegionSource,
+} from "@/lib/content-shared/calendar/region";
 
 import { V1Error } from "./http";
 import { presentSummaries } from "./present/summary";
@@ -48,13 +53,22 @@ export const CHURCHES = CHURCH_IDS;
 
 export type Church = (typeof CHURCHES)[number];
 
+/** An ISO 3166-1 alpha-2 country the calendar knows; anything else is a 400, never the US. */
+export const countryParam = z
+  .string()
+  .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
+  .transform((c) => c.toUpperCase())
+  .refine((c) => isCountryCode(c), "Not a country the calendar knows.");
+
+/** An IANA time zone the platform accepts; anything else is a 400. */
+export const tzParam = z
+  .string()
+  .max(64)
+  .refine((tz) => isValidTimeZone(tz), "Expected an IANA time zone such as America/New_York.");
+
 export const calendarParams = z.object({
   church: z.enum(CHURCHES).optional().default("roman"),
-  country: z
-    .string()
-    .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
-    .optional()
-    .transform((c) => c?.toUpperCase() ?? null),
+  country: countryParam.optional().transform((c) => c ?? null),
   diocese: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,119}$/, "A diocese slug.")
@@ -81,7 +95,8 @@ export interface ResolvedCalendar {
   reason: UnavailableReason | null;
   /** The Church's own official calendar, when the answer is incomplete and one is online. */
   officialCalendar: CalendarSource | null;
-  /** Where the country came from: "chosen" (?country), "timeZone" (?tz) or "default". */
+  /** Where the country came from: "chosen" (?country), "timeZone" (?tz), "unknown" (a ?tz
+   *  that names no country: the General Roman Calendar, never the US) or "default". */
   regionSource: RegionSource;
 }
 
@@ -104,7 +119,9 @@ export function resolveCalendar(
   const t = createTranslator(locale);
   // A country the app names wins; else the phone's time zone says it.
   const region = regionFor(params.country, timeZone);
-  const spec = resolveCalendarSpec(params.church, region.country);
+  const spec = resolveCalendarSpec(params.church, region.country, {
+    unknownRegion: region.source === "unknown",
+  });
   const base = {
     church: params.church,
     country: spec.country,
@@ -147,7 +164,10 @@ export function resolveCalendar(
 
 /** Pascha (Easter) of the date's year, where the Church's own source confirms it. */
 export function paschaFor(calendar: ResolvedCalendar, date: Date) {
-  return paschaOf(resolveCalendarSpec(calendar.church, calendar.country), date.getUTCFullYear());
+  const spec = resolveCalendarSpec(calendar.church, calendar.country, {
+    unknownRegion: calendar.regionSource === "unknown",
+  });
+  return paschaOf(spec, date.getUTCFullYear());
 }
 
 /** Today's civil date in an IANA time zone ("2026-11-28"). */
@@ -169,12 +189,12 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
 }
 
 /** A civil date the calendar covers, from `date`, or today in `tz`. */
-export function dateFor(raw: string | undefined, tz: string | undefined): Date {
+export function dateFor(raw: string | undefined, tz: string | undefined, path = "date"): Date {
   const iso = raw ?? todayIn(tz ?? "America/New_York");
   const date = parseCivilDate(iso);
   if (!date) {
-    throw new V1Error("invalid_request", "date is not a date the calendar covers.", {
-      issues: [{ path: "date", message: "Expected YYYY-MM-DD between 1970-01-01 and 2099-12-31." }],
+    throw new V1Error("invalid_request", `${path} is not a date the calendar covers.`, {
+      issues: [{ path, message: "Expected YYYY-MM-DD between 1970-01-01 and 2099-12-31." }],
     });
   }
   return date;
@@ -206,10 +226,23 @@ export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
 }
 
 /** The readings view with the website's page-relative links made absolute. */
-export function presentReadings(view: ReadingsView) {
+export function presentReadings(view: ReadingsView, calendar: LiturgicalCalendarId = "roman-us") {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
+  const us = calendar === "roman-us";
+  // USCCB's page is offered only when it is this day's (the view withholds it otherwise),
+  // and holy days are each country's to set: only the United States' are verified.
+  const sourceUrl = view.sourceUrl || null;
   return {
     ...view,
+    sourceUrl,
+    sourceName: sourceUrl ? view.sourceName : null,
+    framing: view.framing
+      ? {
+          ...view.framing,
+          sourceUrl: sourceUrl ? view.framing.sourceUrl : null,
+          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation : null,
+        }
+      : view.framing,
     href: undefined,
     url: absoluteUrl(view.href),
     eveningUrl: abs(view.eveningHref),
@@ -234,7 +267,7 @@ export async function readingsFor(
     variant: opts.variant ?? null,
     calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
   });
-  return presentReadings(view);
+  return presentReadings(view, calendar);
 }
 
 /**

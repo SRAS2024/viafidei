@@ -606,7 +606,10 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     const region = dayStatus();
     fireEvent.change(church(), { target: { value: "ukrainian" } });
     expect(dayStatus()).toHaveTextContent(/Ukrainian Greek\. The calendar of this Church/);
-    expect(region.isConnected || dayStatus()).toBeTruthy();
+    // The same live region, changed in place, so it is announced.
+    expect(dayStatus()).toBe(region);
+    fireEvent.change(church(), { target: { value: "roman" } });
+    expect(dayStatus()).toBe(region);
   });
 });
 

@@ -202,6 +202,7 @@ export default async function SettingsPage() {
               initialRite={initialRite}
               label={t("rite.label")}
               savedLabel={t("common.savedItem")}
+              failedLabel={t("profile.settings.audio.failed")}
               groups={CHURCH_GROUPS.map((g) => ({
                 label: t(traditionLabelKey(g.tradition)),
                 options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),

@@ -652,7 +652,7 @@ const common: Dict = {
   "calendar.church": "Church",
   "calendar.country": "Country",
   "calendar.countryAutomatic": "Automatic ({country})",
-  "calendar.countryAutomaticUnknown": "Automatic",
+  "calendar.countryAutomaticUnknown": "Automatic (choose your country)",
   "calendar.pascha": "Pascha (Easter) {year}",
   "calendar.paschaSource": "Date confirmed by",
   "calendar.officialCalendar": "This Church's own calendar",

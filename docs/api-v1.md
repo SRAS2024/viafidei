@@ -552,9 +552,10 @@ Query: `date` (civil date; default today in `tz`), `tz` (IANA zone, default
 }
 ```
 
-**Calendars other than the Roman.** Until the calendars lane extends the engine, only
-`church=roman` is computed: with `country` absent or `US`, the Roman Calendar for the
-United States; with another country, the General Roman Calendar, said so in
+**Calendars other than the Roman.** Only `church=roman` answers a whole day (see "Calendars"
+below for what other Churches get): with `country` absent (and no `tz`), `US` or `VI` (the
+Diocese of St. Thomas keeps the USCCB calendar), the Roman Calendar for the United States;
+with another country, or a `tz` that names no country, the General Roman Calendar, said so in
 `calendar.note` ("This is the General Roman Calendar; the proper celebrations of this
 country are not yet included."). Every other Church answers 200 with:
 
@@ -627,21 +628,22 @@ Every calendar answer (`/today`, `/readings`, `/readings/week`) now also carries
 `reason` (`"choose-church"` for the Byzantine family, `"orthodox-easter-region"` where the Catholic
 Church keeps Easter on the Orthodox date, `"not-yet"`), `officialCalendar` (`{publisher, title, url}`
 of the Church's own calendar, or null) and `regionSource` (`"chosen"` = `?country`, `"timeZone"` =
-from `?tz`, `"default"`). `/today` and `/readings/week` add `pascha` (`{date, paschalion, source}` or
+from `?tz`, `"unknown"` = a `?tz` that names no country (the General Roman Calendar, never the US),
+`"default"` = neither given). A `country` the calendar does not know (`ZZ`, `UK`) or a `tz` the
+platform does not know is a 400 on every calendar route; `XK` (Kosovo) is accepted. `/today` and `/readings/week` add `pascha` (`{date, paschalion, source}` or
 null): only where the Church's own source confirms that year. Another Church is never answered with
 Roman data. Outside the United States the Latin Church gets the General Roman Calendar (`note` says
-so) and `holyDayOfObligation`/`obligationLabel` are null (each country sets its own).
+so) and `holyDayOfObligation`/`obligationLabel` are null (each country sets its own); its readings
+take their evening Masses and names from the General calendar, carry no United States notes,
+`readings.framing.isHolyDayOfObligation` is null, and `sourceUrl`/`sourceName` (and
+`framing.sourceUrl`) are null when USCCB's page for that date is another day.
 
 `GET /api/v1/calendars?country=&tz=` — every Church grouped by tradition, names in `?lang`, and for
-the region its `levels`, `reason`, `officialCalendar`; the `byzantine` entry has `chooseFrom` (the 14
+the region its `calendar` (the computed calendar that answers, e.g. `"roman-general"`, or null),
+`levels`, `reason`, `officialCalendar`; the `byzantine` entry has `chooseFrom` (the 14
 Byzantine Churches, the region's most likely first). Apps read their Church list here.
 
-`GET /api/v1/readings/week?start=YYYY-MM-DD&tz=&church=&country=` — seven days
-(`days: [{date, day, readings}]`, the day's own Mass) for the daily reading reminder; `start`
-defaults to today in `tz`; the last day must be on or before 2099-12-31 (else 400). Also `end`,
-`pascha`, and `complete` (every day has its full text: the answer is then cached for a day, a week in
-shared caches, unless a token was sent). `day`/`readings` are null for a Church whose day/readings are
-not verified; `days` always lists the seven dates.
+`GET /api/v1/readings/week`: see §4.14.
 
 ### 4.8 Parishes
 
@@ -842,8 +844,9 @@ order, so an app reads the list instead of carrying its own copy.
 A week of the day's readings, for the apps' daily reading reminder (it downloads one week at a
 time while the switch is on, and keeps nothing in Saved).
 
-Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or before
-2099-12-31), `church`, `country`, `diocese` as in §4.6, `lang` (§1.2). Rate limit `apiRead`.
+Query: `start=YYYY-MM-DD` (optional; the first of 7 days; without it the week starts today in
+`tz`; the last day must be on or before 2099-12-31, else 400), `church`, `country`, `tz`,
+`diocese` as in §4.6, `lang` (§1.2). Rate limit `apiRead`.
 
 ```jsonc
 {
@@ -859,7 +862,12 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
     "message": null,
     "diocese": null,
     "dioceseApplied": false,
+    "levels": ["day", "readings", "paschal"],
+    "reason": null,
+    "officialCalendar": { "publisher": "…", "title": "…", "url": "…" },
+    "regionSource": "chosen",
   },
+  "pascha": { "date": "2027-03-28", "paschalion": "gregorian", "source": "…" },
   "days": [
     {
       "date": "2026-11-29",
@@ -867,7 +875,7 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
         /* §4.6 day: season, celebration, rank, color, isSunday, … */
       },
       "readings": {
-        /* §4.7 readings, or null when that day could not be loaded */
+        /* §4.7 readings (the day's own Mass), or null */
       },
     },
     /* … 7 days in order … */
@@ -876,18 +884,23 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
 }
 ```
 
+- `days` always lists the seven dates. `day` is null for a Church whose calendar Via Fidei has not
+  verified, and `readings` is null where its readings are not verified (`calendar.levels` lacks
+  `"readings"`) or the day could not be loaded. Another Church is never answered with Roman
+  days or readings: show `calendar.message` instead (§4.7 Calendars).
+- `pascha` is the Church's Pascha for the year of `start`, or null unless its own source confirms
+  that year (§4.7 Calendars).
 - `readings.hasText` says whether the full text is in the answer (`sections[].body`); when it is
   false the day carries the references (`sections[].citation`) and `readings.url` (the website's
   page for that day). Show the references and open the link; never invent the text.
-- `complete` is true when every day has its full text. Such a week does not change: it is sent
-  with `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800`
-  and a strong ETag (send `If-None-Match` to get `304`). Any other week is cached like today
-  (§1.4 daily group); fetch it again the next day to pick up text that has arrived.
-- Only the Roman calendars are answered today (the United States, and the General Roman Calendar
-  elsewhere, said so in `calendar.note`). For any other Church the answer is
-  `calendar.available: false`, a localized `calendar.message`, `days: null` and
-  `complete: false`: show that message, and never fall back to Roman readings. The calendars
-  lane extends this endpoint Church by Church.
+- `complete` is true when every day has its full text. A request that names `start` and gets
+  such a week is sent with
+  `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800`
+  and a strong ETag (send `If-None-Match` to get `304`). Without `start` the answer means
+  "from today" and keeps the daily cache, as does any incomplete week (§1.4 daily group); fetch
+  it again the next day to pick up text that has arrived.
+- Outside the United States the Latin Church gets the General Roman Calendar (`calendar.note`
+  says so), with the readings shaped as in §4.7 Calendars.
 - Signed-in requests (`Authorization` sent) are answered `private` as everywhere (§1.4).
 
 ## 5. Type bodies (`body` of §3.2)
@@ -1201,8 +1214,11 @@ it silently.
   points at the withdrawn parish. If the parish is restored or another takes its place, it reads
   as `myParish` again. `PATCH myParish: null` then clears it like any parish. Apps send `myParish` in a PATCH only when the
   member changed it.
-- Church, country and diocese join this object when the calendars lane ships them
-  (a separate preference record); reminders stay on the device for now.
+- `church`: the Church whose calendar the member chose (a value of `/api/v1/calendars`; the
+  old `syroMalabar`/`syroMalankara` spellings are accepted on PATCH), or `null` if never chosen.
+  `country`: the country they chose for it, or `null` for automatic (time zone / location).
+  Kept in their own record (CalendarPreference); a PATCH stores only the fields it names.
+  Reminders stay on the device for now.
 
 ### 7.4 Deleting an account
 

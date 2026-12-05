@@ -342,7 +342,7 @@ export function buildReadingsView(
   // the day's own, when there is nothing to choose between; and on the Ascension's four
   // dates, what the provinces that keep Thursday read.
   const onThursday = opts.calendar?.ascensionOnThursday === true;
-  const [ownOption, ...otherOptions] = massOptions(date);
+  const [ownOption, ...otherOptions] = massOptions(date, opts.calendar);
   const others = otherOptions.filter(
     (option) =>
       // The Thursday provinces are the United States' choice; the General Roman
@@ -430,7 +430,12 @@ export function buildReadingsView(
         : longDate(date),
     massNote: holySaturday
       ? "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter."
-      : (ascensionNote(date) ?? (isVigil ? sixthSundayNote(framing) : massNoteFor(framing, date))),
+      : (ascensionNote(date, opts.calendar) ??
+        (isVigil
+          ? general
+            ? null
+            : sixthSundayNote(framing)
+          : massNoteFor(framing, date, general))),
     lectionaryNumber: resolved?.number ?? null,
     lectionaryLabel: resolved?.label ?? null,
     sections,
@@ -459,7 +464,7 @@ export function buildReadingsView(
  * Where the calendar says something the readings alone cannot: a day with no Mass,
  * or one where the USCCB leaves the choice of readings open.
  */
-function massNoteFor(framing: ReadingFraming, date: Date): string | null {
+function massNoteFor(framing: ReadingFraming, date: Date, general = false): string | null {
   const key = framing.sanctoral?.key;
   if (framing.temporalKey === "good-friday") {
     return "No Mass is celebrated on Good Friday. These are the readings of the Celebration of the Passion of the Lord.";
@@ -470,6 +475,9 @@ function massNoteFor(framing: ReadingFraming, date: Date): string | null {
   if (key === "day-of-prayer-for-the-unborn") {
     return "These are the weekday's readings. For the Day of Prayer, any readings from the Mass For Giving Thanks to God for the Gift of Human Life or the Mass For Peace and Justice may be used.";
   }
+  // The rest are the United States' civil days and Ascension custom: not the General
+  // Roman Calendar's.
+  if (general) return null;
   const month = date.getUTCMonth() + 1;
   const dayOfMonth = date.getUTCDate();
   if (month === 11 && date.getUTCDay() === 4 && dayOfMonth >= 22 && dayOfMonth <= 28) {

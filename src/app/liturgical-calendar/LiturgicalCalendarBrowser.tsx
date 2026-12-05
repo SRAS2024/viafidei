@@ -29,6 +29,7 @@ import { paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/reg
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
+import { saveCalendarChoice } from "./save-choice";
 import { CalendarReadings } from "./CalendarReadings";
 
 function longDate(date: Date): string {
@@ -62,7 +63,9 @@ function writeToUrl(name: "church" | "country", value: string | null) {
   const url = new URL(window.location.href);
   if (!value || (name === "church" && value === "roman")) url.searchParams.delete(name);
   else url.searchParams.set(name, value);
-  window.history.replaceState(window.history.state, "", url);
+  // A null state lets Next's router adopt the new address (its own state would make it
+  // keep the old one), so Back comes back to this Church and country, not the first render's.
+  window.history.replaceState(null, "", url);
 }
 
 /** Remembers a chosen country (cleared at sign-out with the Church); none = automatic. */
@@ -71,16 +74,6 @@ function persistCountryCookie(country: string | null) {
   document.cookie = country
     ? `vf_country=${country}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`
     : "vf_country=; Path=/; Max-Age=0; SameSite=Lax";
-}
-
-/** Keeps a signed-in member's choice in their account, so it follows them everywhere. */
-function saveChoice(patch: { church?: string; calendarCountry?: string | null }) {
-  if (typeof fetch === "undefined") return;
-  void fetch("/api/profile", {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(patch),
-  }).catch(() => {});
 }
 
 /** Country names in the page's language, A to Z. */
@@ -120,7 +113,7 @@ const ENGLISH: CalendarStrings = {
   church: "Church",
   country: "Country",
   countryAutomatic: "Automatic ({country})",
-  countryAutomaticUnknown: "Automatic",
+  countryAutomaticUnknown: "Automatic (choose your country)",
   generalRomanNote:
     "This is the General Roman Calendar; the proper celebrations of this country are not yet included.",
   notYet: "The calendar of this Church is not yet available in Via Fidei.",
@@ -206,7 +199,10 @@ export function LiturgicalCalendarBrowser({
   // actually observed that day and its rank, which is what the readings are
   // keyed on.
   const region = regionFor(chosenCountry, deviceTimeZone());
-  const latin = resolveCalendarSpec("roman", region.country);
+  // A time zone that names no country is "unknown": the General Roman Calendar, said so,
+  // never the United States'.
+  const unknownRegion = region.source === "unknown";
+  const latin = resolveCalendarSpec("roman", region.country, { unknownRegion });
   const general = latin.engine === "roman-general";
   const day = resolveLiturgicalDay(date, general ? { calendar: "roman-general" } : undefined);
   const dateLine = longDate(date);
@@ -220,6 +216,15 @@ export function LiturgicalCalendarBrowser({
   // Holy days are each country's to set: only the United States' are verified.
   const obligation = general ? null : liturgicalObligationLabel(day);
   const ascension = general ? null : ascensionNote(date);
+  const isOther = church !== "roman" || !latin.engine;
+  const other = isOther
+    ? otherChurchInfo(church, region.country, unknownRegion, date, strings)
+    : null;
+  // One live region for every answer, so a change between the Latin Church and another
+  // is announced like any other change (a region mounted with its words is not).
+  const summary = other
+    ? `${dateLine}: ${churchLabel}. ${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`
+    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${general ? ` ${strings.generalRomanNote}` : ""}`;
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -270,7 +275,7 @@ export function LiturgicalCalendarBrowser({
               const next = normalizeChurch(e.target.value);
               setChurch(next);
               persistChurchCookie(next);
-              if (saveToAccount) saveChoice({ church: next });
+              if (saveToAccount) saveCalendarChoice({ church: next });
               writeToUrl("church", next);
             }}
             className="vf-input"
@@ -297,7 +302,7 @@ export function LiturgicalCalendarBrowser({
               const next = isCountryCode(e.target.value) ? e.target.value : null;
               setChosenCountry(next);
               persistCountryCookie(next);
-              if (saveToAccount) saveChoice({ calendarCountry: next });
+              if (saveToAccount) saveCalendarChoice({ calendarCountry: next });
               writeToUrl("country", next);
             }}
             className="vf-input"
@@ -316,104 +321,86 @@ export function LiturgicalCalendarBrowser({
         </div>
       </div>
 
-      {church === "roman" && latin.engine ? (
-        <div className="vf-calendar-result">
-          {/* Changing the date replaces everything below; this says what it became. */}
-          <p className="sr-only" role="status">
-            {dateLine}: {day.celebration}. {day.seasonLabel}. Liturgical colour {colors}.
-            {ascension ? ` ${ascension}` : ""}
-            {general ? ` ${strings.generalRomanNote}` : ""}
-          </p>
-          <div className="vf-calendar-season">
-            <span
-              aria-hidden="true"
-              className="vf-swatch"
-              style={{ backgroundColor: SWATCH[day.color] ?? "#cccccc" }}
+      <div className="vf-calendar-result">
+        {/* Changing the date, the Church or the country replaces everything below; this
+            says what it became. */}
+        <p className="sr-only" role="status">
+          {summary}
+        </p>
+        {other ? (
+          <OtherChurchDay label={churchLabel} dateLine={dateLine} info={other} strings={strings} />
+        ) : (
+          <>
+            <div className="vf-calendar-season">
+              <span
+                aria-hidden="true"
+                className="vf-swatch"
+                style={{ backgroundColor: SWATCH[day.color] ?? "#cccccc" }}
+              />
+              <p className="vf-eyebrow">{day.seasonLabel}</p>
+            </div>
+            <h2 className="vf-calendar-title text-ink">{day.celebration}</h2>
+            <p className="vf-calendar-date">{dateLine}</p>
+
+            <FactList
+              items={[
+                {
+                  label: "Rank",
+                  value: obligation ? (
+                    <>
+                      {rank}
+                      <MetaSeparator />
+                      {obligation}
+                    </>
+                  ) : (
+                    rank
+                  ),
+                },
+                { label: "Liturgical colour", value: colors },
+                { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
+                {
+                  label: "Weekday cycle",
+                  value: (
+                    <>
+                      Year <WeekdayCycle cycle={day.weekdayCycle} />
+                    </>
+                  ),
+                },
+                day.isJubileeYear ? { label: "Holy Year", value: "Jubilee Year" } : null,
+              ]}
             />
-            <p className="vf-eyebrow">{day.seasonLabel}</p>
-          </div>
-          <h2 className="vf-calendar-title text-ink">{day.celebration}</h2>
-          <p className="vf-calendar-date">{dateLine}</p>
 
-          <FactList
-            items={[
-              {
-                label: "Rank",
-                value: obligation ? (
-                  <>
-                    {rank}
-                    <MetaSeparator />
-                    {obligation}
-                  </>
-                ) : (
-                  rank
-                ),
-              },
-              { label: "Liturgical colour", value: colors },
-              { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
-              {
-                label: "Weekday cycle",
-                value: (
-                  <>
-                    Year <WeekdayCycle cycle={day.weekdayCycle} />
-                  </>
-                ),
-              },
-              day.isJubileeYear ? { label: "Holy Year", value: "Jubilee Year" } : null,
-            ]}
-          />
+            {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
+            {general ? (
+              <p className="vf-fineprint vf-calendar-note">{strings.generalRomanNote}</p>
+            ) : null}
 
-          {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
-          {general ? (
-            <p className="vf-fineprint vf-calendar-note">{strings.generalRomanNote}</p>
-          ) : null}
-
-          {/* The day's Mass readings, computed on the server from the Lectionary tables as
+            {/* The day's Mass readings, computed on the server from the Lectionary tables as
             its readings page computes them, with the official source on that page. */}
-          <CalendarReadings
-            key={general ? "general" : "us"}
-            general={general}
-            date={iso}
-            dateLine={dateLine}
-            preferEvening={prefersEveningMass(iso, visit)}
-            calendarNote={ascension}
-          />
-        </div>
-      ) : (
-        <OtherChurchDay
-          church={church}
-          country={region.country}
-          label={churchLabel}
-          date={date}
-          dateLine={dateLine}
-          strings={strings}
-        />
-      )}
+            <CalendarReadings
+              key={general ? "general" : "us"}
+              general={general}
+              date={iso}
+              dateLine={dateLine}
+              preferEvening={prefersEveningMass(iso, visit)}
+              calendarNote={ascension}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-/**
- * A Church whose whole day is not yet in Via Fidei: its name, what is verified for it
- * (Pascha, with the source that confirms it), and its own calendar where one is online.
- * Nothing Roman is shown here.
- */
-function OtherChurchDay({
-  church,
-  country,
-  label,
-  date,
-  dateLine,
-  strings,
-}: {
-  church: ReturnType<typeof normalizeChurch>;
-  country: string | null;
-  label: string;
-  date: Date;
-  dateLine: string;
-  strings: CalendarStrings;
-}) {
-  const spec = resolveCalendarSpec(church, country);
+/** What is verified for a Church (or the Latin Church in an Orthodox-Easter country). */
+function otherChurchInfo(
+  church: ReturnType<typeof normalizeChurch>,
+  country: string | null,
+  unknownRegion: boolean,
+  date: Date,
+  strings: CalendarStrings,
+) {
+  const spec = resolveCalendarSpec(church, country, { unknownRegion });
   const year = date.getUTCFullYear();
   const pascha = paschaOf(spec, year);
   const message =
@@ -422,16 +409,34 @@ function OtherChurchDay({
       : spec.reason === "orthodox-easter-region"
         ? strings.orthodoxEaster
         : strings.notYet;
-  const paschaLabel = strings.pascha.replace("{year}", String(year));
-  const paschaLine = pascha ? longDate(civilDate(pascha.date)) : null;
+  return {
+    spec,
+    pascha,
+    message,
+    paschaLabel: strings.pascha.replace("{year}", String(year)),
+    paschaLine: pascha ? longDate(civilDate(pascha.date)) : null,
+  };
+}
 
+/**
+ * A Church whose whole day is not yet in Via Fidei: its name, what is verified for it
+ * (Pascha, with the source that confirms it), and its own calendar where one is online.
+ * Nothing Roman is shown here.
+ */
+function OtherChurchDay({
+  label,
+  dateLine,
+  info,
+  strings,
+}: {
+  label: string;
+  dateLine: string;
+  info: ReturnType<typeof otherChurchInfo>;
+  strings: CalendarStrings;
+}) {
+  const { spec, pascha, message, paschaLabel, paschaLine } = info;
   return (
-    <div className="vf-calendar-result">
-      {/* Changing the Church or the date replaces everything below; this says what it became. */}
-      <p className="sr-only" role="status">
-        {dateLine}: {label}. {message}
-        {paschaLine ? ` ${paschaLabel}: ${paschaLine}.` : ""}
-      </p>
+    <>
       <h2 className="vf-calendar-title text-ink">{label}</h2>
       <p className="vf-calendar-date">{dateLine}</p>
       <p className="vf-panel-text vf-calendar-church-note">{message}</p>
@@ -457,6 +462,6 @@ function OtherChurchDay({
           ({spec.officialCalendar.publisher}, {spec.officialCalendar.title})
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

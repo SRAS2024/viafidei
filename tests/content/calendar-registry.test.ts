@@ -100,6 +100,15 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
     expect(resolveCalendarSpec("roman", null).engine).toBe("roman-us");
     expect(resolveCalendarSpec("roman", "us").engine).toBe("roman-us");
     expect(resolveCalendarSpec("roman", "PH").engine).toBe("roman-general");
+    // The US Virgin Islands (Diocese of St. Thomas, listed by the USCCB among its dioceses).
+    expect(resolveCalendarSpec("roman", "VI")).toMatchObject({ engine: "roman-us", country: "VI" });
+    // Puerto Rico, Guam, the Northern Marianas and American Samoa have other conferences.
+    for (const cc of ["PR", "GU", "MP", "AS"])
+      expect(resolveCalendarSpec("roman", cc).engine).toBe("roman-general");
+    // A time zone that names no country is never the United States.
+    expect(resolveCalendarSpec("roman", null, { unknownRegion: true }).engine).toBe(
+      "roman-general",
+    );
     for (const cc of ["GR", "CY", "EG", "JO"]) {
       expect(resolveCalendarSpec("roman", cc)).toMatchObject({
         engine: null,
@@ -118,5 +127,9 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
     expect(paschaOf(resolveCalendarSpec("syro-malabar", "IN"), 2027)?.date).toBe("2027-03-28");
     expect(paschaOf(resolveCalendarSpec("syro-malabar", "EG"), 2027)).toBeNull();
     expect(paschaOf(resolveCalendarSpec("maronite", "LB"), 2026)).toBeNull();
+    // An unknown region might be an Orthodox-Easter place: no whole-Church Pascha there.
+    expect(
+      paschaOf(resolveCalendarSpec("syro-malabar", null, { unknownRegion: true }), 2027),
+    ).toBeNull();
   });
 });

@@ -534,7 +534,7 @@ export const es: Dict = {
   "calendar.church": "Iglesia",
   "calendar.country": "País",
   "calendar.countryAutomatic": "Automático ({country})",
-  "calendar.countryAutomaticUnknown": "Automático",
+  "calendar.countryAutomaticUnknown": "Automático (elija su país)",
   "calendar.pascha": "Pascua {year}",
   "calendar.paschaSource": "Fecha confirmada por",
   "calendar.officialCalendar": "Calendario propio de esta Iglesia",
