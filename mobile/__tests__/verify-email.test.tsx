@@ -367,6 +367,22 @@ describe("the email's Verify email link, opened in the app", () => {
     );
   });
 
+  it("a link without a token while an old answer is shown leads on, never to the old answer", async () => {
+    mockApi.verifyEmailLink.mockRejectedValueOnce(
+      new ApiError("invalid_request", 400, { reason: "invalid_link" }),
+    );
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await show(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-result")).toBeTruthy();
+    await act(async () => {
+      expect(holdVerifyToken(routeForIncoming("https://etviafidei.com/verify-email"))).toBe(
+        "/verify-email",
+      );
+    });
+    expect(screen.getByTestId("redirect")).toHaveTextContent("/account/verify-email");
+    expect(mockApi.verifyEmailLink).toHaveBeenCalledTimes(1);
+  });
+
   it("without a token: the code screen when signed in, else Today", async () => {
     await show(<VerifyLinkScreen />);
     expect(screen.getByTestId("redirect")).toHaveTextContent("/account/verify-email");

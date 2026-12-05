@@ -7,7 +7,8 @@ import { VERIFY_TOKEN } from "./links";
  * until its screen has sent it: it never becomes part of a route, is never stored and is
  * never written to a log, since it is the proof the address is the member's.
  */
-export type PendingVerifyLink = { token: string; n: number };
+/** `token` null: a link without one (the screen then offers the code or opens Today). */
+export type PendingVerifyLink = { token: string | null; n: number };
 
 export const useVerifyLink = create<{ pending: PendingVerifyLink | null }>(() => ({
   pending: null,
@@ -21,11 +22,11 @@ let count = 0;
  */
 export function holdVerifyToken(route: string): string {
   const prefix = "/verify-email?token=";
-  if (!route.startsWith(prefix)) return route;
-  const token = route.slice(prefix.length);
-  if (!VERIFY_TOKEN.test(token)) return "/verify-email";
+  if (route !== "/verify-email" && !route.startsWith(prefix)) return route;
+  const token = route.startsWith(prefix) ? route.slice(prefix.length) : "";
   count += 1;
-  useVerifyLink.setState({ pending: { token, n: count } });
+  // Each arrival is news to an open screen, a link without a token too (it shows no old answer).
+  useVerifyLink.setState({ pending: { token: VERIFY_TOKEN.test(token) ? token : null, n: count } });
   return "/verify-email";
 }
 

@@ -4,6 +4,14 @@ Planned 2026-12-04; **made 2026-12-05** from the release build's code (branch
 `claude/vf-apps-2026-11-28` at ea86fe4b, which adds the iPad column and one distance unit to the design
 pass 6c3f61f4). Nothing has been uploaded to either store.
 
+**Taken again later on 2026-12-05** (the independent review's fixes, c94a42f4): scenes 3, 6, 7 and 8 in
+every language on every device. Scene 3's halves now draw the verb alone (Pause | Stop); scene 6's Near me
+note says the hosting provider's logs can keep the rounded position; scene 7 has no Liturgy of the Hours
+section (hidden until the website serves the Hours) and says "this device"; scene 8's buttons draw Update
+and Remove, and Android's sizes are right (Hail Mary 125 KB, 3.7 MB in all, as on iOS). Google Play's
+scene 10 caption names TalkBack ("Made for TalkBack and large text", `listings/<lang>.md` › Google Play
+captions); the App Store's keeps VoiceOver. The other scenes are unchanged.
+
 The pictures are not in the repository (about 1.6 GB with the originals). They are in the session notes:
 `viafidei-apps/store/screenshots/`, laid out as `<store>/<lang>/<set>-<NN>-<scene>.png`.
 
@@ -33,18 +41,18 @@ The pictures are not in the repository (about 1.6 GB with the originals). They a
 The app's own pages, signed out, with production content read live on 2026-12-05 (Today is Saturday of
 the 1st Week of Advent). Each language's set uses the app's own Language setting (Profile › Language).
 
-| #   | Scene                                                                                                                    | Caption (English)                 | Google Play |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------- |
-| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting     | Each day with the Church          | yes         |
-| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                     | More than 1,000 prayers           | yes         |
-| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause and Stop, "Praying along.", speed 1×, female voice           | A voice that prays with you       | yes         |
-| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                        | More than 3,700 saints            | yes         |
-| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                  | Novenas, day by day               | no          |
-| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                           | Find a parish near you            | yes         |
-| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM | Reminders when you choose         | yes         |
-| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                 | Ready in airplane mode            | yes         |
-| 9   | Account: "Signed in as Emma Dawson" and the note that favorites, settings and My parish follow the account               | Your favorites on every device    | no          |
-| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                | Made for VoiceOver and large text | yes         |
+| #   | Scene                                                                                                                    | Caption (English)                 | Google Play    |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | -------------- |
+| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting     | Each day with the Church          | yes            |
+| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                     | More than 1,000 prayers           | yes            |
+| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice     | A voice that prays with you       | yes            |
+| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                        | More than 3,700 saints            | yes            |
+| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                  | Novenas, day by day               | no             |
+| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                           | Find a parish near you            | yes            |
+| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM | Reminders when you choose         | yes            |
+| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                 | Ready in airplane mode            | yes            |
+| 9   | Account: "Signed in as Emma Dawson" and the note that favorites, settings and My parish follow the account               | Your favorites on every device    | no             |
+| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                | Made for VoiceOver and large text | yes (TalkBack) |
 
 Changed from the plan: scene 4 is the Saints list (each saint's own page holds only a short life, so it
 said less about 3,700 saints than the list does); scene 6 is in Chicago (see "Location"); the Near me

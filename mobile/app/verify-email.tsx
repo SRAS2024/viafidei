@@ -40,15 +40,18 @@ export default function VerifyLinkScreen() {
   // Each link that arrives (the screen may already be open when another comes).
   useEffect(() => {
     if (!pending) return;
+    const token = pending.token;
+    // Nothing to send: the redirect below leads on (and stays, should this screen remain).
+    if (token === null) return;
     let live = true;
     const done = (state: State) => {
       if (!live) return;
       // Kept only while asking again could help (no answer came); otherwise it is gone.
       const again = state.kind !== "verified" && linkRetryable(state.kind);
-      setResult({ n: pending.n, token: again ? pending.token : "", state });
+      setResult({ n: pending.n, token: again ? token : "", state });
       releaseVerifyToken(pending.n);
     };
-    verifyEmailLink(pending.token).then(
+    verifyEmailLink(token).then(
       () => done({ kind: "verified" }),
       (e: unknown) => done({ kind: linkRefusalOf(e) }),
     );
@@ -63,9 +66,11 @@ export default function VerifyLinkScreen() {
     return focusScreenReaderOn(resultRef, 350);
   }, [result]);
 
-  const checking = pending !== null && (!result || result.n !== pending.n);
+  // A link without a token (even while an old answer is shown): the code, or Today.
+  const plain = pending !== null && pending.token === null;
+  const checking = pending !== null && !plain && (!result || result.n !== pending.n);
   const state: State | "checking" | null = checking ? "checking" : (result?.state ?? null);
-  if (!state) return <Redirect href={signedIn ? "/account/verify-email" : "/"} />;
+  if (plain || !state) return <Redirect href={signedIn ? "/account/verify-email" : "/"} />;
 
   const title = t("site:auth.verify.title");
   if (state === "checking") {
