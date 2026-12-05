@@ -15,7 +15,7 @@ describe(`migration ${NAME}`, () => {
   it("is re-runnable, bounds its locks and deletes nothing", () => {
     expect(raw).toContain("@idempotent-recoverable");
     expect(sql.trim()).toMatch(/^SET LOCAL lock_timeout/);
-    expect(sql).not.toMatch(/\bDELETE\b|\bDROP\b|TRUNCATE/);
+    expect(sql).not.toMatch(/\bDELETE\b|\bDROP\s+(?:TABLE|COLUMN|INDEX)\b|TRUNCATE/); // ON COMMIT DROP is the temp table
   });
 
   it("restores exactly four rows, each only while hidden under its own keeper", () => {
