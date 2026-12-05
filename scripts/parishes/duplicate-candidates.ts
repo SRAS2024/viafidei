@@ -73,6 +73,7 @@ async function main() {
       : undefined,
   );
   let pairs: PairRow[];
+  let keyPairs: PairRow[] = [];
   try {
     pairs = await prisma.$transaction(
       async (tx) => {
@@ -96,6 +97,29 @@ async function main() {
          ORDER BY v."slug", o."slug"`);
       },
       { timeout: 60_000 },
+    );
+    // Pairs address maintenance compares: the same address key, the later row against the
+    // earlier. "Worker would remove" = only a likely-same pair.
+    keyPairs = await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
+        return tx.$queryRawUnsafe<PairRow[]>(`
+        SELECT v."id" AS v_id, v."slug" AS v_slug, v."title" AS v_title, v."subtype" AS v_kind,
+               v."latitude" AS v_lat, v."longitude" AS v_lon,
+               o."id" AS o_id, o."slug" AS o_slug, o."title" AS o_title, o."subtype" AS o_kind,
+               o."latitude" AS o_lat, o."longitude" AS o_lon,
+               (SELECT count(*)::int FROM "UserSavedContent" s
+                 WHERE s."contentType" = 'PARISH' AND (s."contentId" = o."id" OR s."contentSlug" = o."slug")) AS o_favorites,
+               (SELECT count(*)::int FROM "Profile" p WHERE p."myParishId" = o."id") AS o_my_parish
+          FROM "PublishedContent" v
+          JOIN "PublishedContent" o
+            ON o."contentType" = 'PARISH' AND o."isPublished" AND o."id" > v."id"
+           AND o."addressKey" = v."addressKey"
+           AND NOT (o."payload" ? 'verifiedFields')
+         WHERE v."contentType" = 'PARISH' AND v."isPublished" AND coalesce(v."addressKey", '') <> ''
+         ORDER BY v."slug", o."slug"`);
+      },
+      { timeout: 120_000 },
     );
   } finally {
     await prisma.$disconnect();
@@ -126,9 +150,36 @@ async function main() {
     };
   });
   const likely = rows.filter((r) => r.verdict === "likely-same-church");
+  const keyed = keyPairs.map((p) => {
+    const v: CandidateRow = {
+      id: p.v_id,
+      slug: p.v_slug,
+      title: p.v_title,
+      designation: p.v_kind,
+      latitude: p.v_lat,
+      longitude: p.v_lon,
+    };
+    const o: CandidateRow = {
+      id: p.o_id,
+      slug: p.o_slug,
+      title: p.o_title,
+      designation: p.o_kind,
+      latitude: p.o_lat,
+      longitude: p.o_lon,
+    };
+    const j = judgePair(v, o);
+    return {
+      verified: v,
+      other: o,
+      favorites: p.o_favorites,
+      myParish: p.o_my_parish,
+      workerWouldRemove: j.verdict === "likely-same-church",
+      ...j,
+    };
+  });
   writeFileSync(
     path.join(outDir!, "duplicate-candidates.json"),
-    JSON.stringify(rows, null, 2) + "\n",
+    JSON.stringify({ nearVerified: rows, sameAddressKey: keyed }, null, 2) + "\n",
   );
   const line = (r: (typeof rows)[number]) =>
     `| ${r.verified.title} (/parishes/${r.verified.slug}) | ${r.other.title} (/parishes/${r.other.slug}) | ${r.distanceM ?? "?"} m | ${r.reasons.join("; ") || "name, kind and rite agree"} | ${r.favorites} | ${r.myParish} |`;
@@ -151,9 +202,25 @@ async function main() {
       head,
       ...rows.filter((r) => r.verdict !== "likely-same-church").map(line),
       "",
+      "## Same address key (what address maintenance compares)",
+      "",
+      "| Earlier listing | Later listing | Apart | Why | Favorites | My parish | Worker would remove |",
+      "|---|---|---|---|---|---|---|",
+      ...keyed.map(
+        (r) =>
+          `${line(r)} ${r.workerWouldRemove ? "yes (likely the same church)" : "no (left live)"} |`,
+      ),
+      "",
     ].join("\n"),
   );
-  console.log(JSON.stringify({ pairs: rows.length, likelySame: likely.length }));
+  console.log(
+    JSON.stringify({
+      pairs: rows.length,
+      likelySame: likely.length,
+      sameAddressKey: keyed.length,
+      workerWouldRemove: keyed.filter((x) => x.workerWouldRemove).length,
+    }),
+  );
 }
 
 void main().catch((e) => {
