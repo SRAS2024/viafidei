@@ -45,6 +45,7 @@ export type PrismaMock = {
     create: Mock;
     findUnique: Mock;
     update: Mock;
+    updateMany: Mock;
     count: Mock;
   };
   passwordResetToken: {
@@ -58,7 +59,9 @@ export type PrismaMock = {
   emailVerificationToken: {
     create: Mock;
     findUnique: Mock;
+    findMany: Mock;
     update: Mock;
+    updateMany: Mock;
     deleteMany: Mock;
   };
   session: Crud;
@@ -104,6 +107,7 @@ export function createPrismaMock(): PrismaMock {
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
     passwordResetToken: {
@@ -117,7 +121,9 @@ export function createPrismaMock(): PrismaMock {
     emailVerificationToken: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     session: createCrud(),

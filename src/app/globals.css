@@ -3949,6 +3949,48 @@
     border-inline-start-color: var(--error-ink);
   }
 
+  /* /verify-email: where the email went, the code field, and Resend under a rule. */
+  .vf-verify-lead {
+    margin-bottom: 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .vf-verify-lead strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .vf-verify-lead-notice {
+    margin-bottom: 1rem;
+  }
+
+  /* The code as the email shows it: large, evenly spaced digits, easy to check against
+     the email. The indent balances the spacing the last digit carries after it. */
+  .vf-input-code {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    text-align: center;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .vf-verify-resend {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    text-align: center;
+  }
+
   /* An input's focus has to show on the charcoal page too, and its edge has to be
      visible before it is focused. */
   html[data-theme="dark"] .vf-input {

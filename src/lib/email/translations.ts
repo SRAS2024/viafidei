@@ -27,6 +27,12 @@ type EmailDictionary = {
   verify_body: string;
   verify_cta: string;
   verify_fineprint: string;
+  /** Before the button, in both emails that carry a link: names the button. */
+  verify_select: string;
+  /** The line above the six-digit code under the button. */
+  code_lead: string;
+  /** Small print: how long the link and the code work ({expiresAt}). */
+  code_expires: string;
 };
 
 const EN: EmailDictionary = {
@@ -51,9 +57,12 @@ const EN: EmailDictionary = {
   verify_intro:
     "Hello {name}, please confirm your email address to finish setting up your account.",
   verify_body: "Use the secure link below to verify your email.",
-  verify_cta: "Verify my email",
+  verify_cta: "Verify email",
   verify_fineprint:
-    "This link expires at {expiresAt}. If you did not create an account, you can ignore this email.",
+    "This link and code expire at {expiresAt}. If you did not create an account, you can ignore this email.",
+  verify_select: "To verify your email address, select Verify email below.",
+  code_lead: "Or enter this code:",
+  code_expires: "This link and code expire at {expiresAt}.",
 };
 
 const ES: EmailDictionary = {
@@ -77,9 +86,12 @@ const ES: EmailDictionary = {
   verify_heading: "Verifica tu correo",
   verify_intro: "Hola {name}, confirma tu dirección de correo para terminar de crear tu cuenta.",
   verify_body: "Usa el enlace seguro a continuación para verificar tu correo.",
-  verify_cta: "Verificar mi correo",
+  verify_cta: "Verificar correo",
   verify_fineprint:
-    "Este enlace expira el {expiresAt}. Si no creaste una cuenta, puedes ignorar este correo.",
+    "Este enlace y este código expiran el {expiresAt}. Si no creaste una cuenta, puedes ignorar este correo.",
+  verify_select: "Para verificar tu dirección de correo, selecciona Verificar correo abajo.",
+  code_lead: "O escribe este código:",
+  code_expires: "Este enlace y este código expiran el {expiresAt}.",
 };
 
 const FR: EmailDictionary = {
@@ -104,9 +116,12 @@ const FR: EmailDictionary = {
   verify_intro:
     "Bonjour {name}, veuillez confirmer votre adresse e-mail pour finaliser votre compte.",
   verify_body: "Utilisez le lien sécurisé ci-dessous pour vérifier votre e-mail.",
-  verify_cta: "Vérifier mon e-mail",
+  verify_cta: "Vérifier l’e-mail",
   verify_fineprint:
-    "Ce lien expire le {expiresAt}. Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.",
+    "Ce lien et ce code expirent le {expiresAt}. Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.",
+  verify_select: "Pour vérifier votre adresse e-mail, sélectionnez Vérifier l’e-mail ci-dessous.",
+  code_lead: "Ou saisissez ce code :",
+  code_expires: "Ce lien et ce code expirent le {expiresAt}.",
 };
 
 const IT: EmailDictionary = {
@@ -130,9 +145,12 @@ const IT: EmailDictionary = {
   verify_heading: "Verifica la tua email",
   verify_intro: "Ciao {name}, conferma il tuo indirizzo email per completare l'account.",
   verify_body: "Usa il link sicuro qui sotto per verificare la tua email.",
-  verify_cta: "Verifica la mia email",
+  verify_cta: "Verifica email",
   verify_fineprint:
-    "Questo link scade il {expiresAt}. Se non hai creato un account, puoi ignorare questa email.",
+    "Questo link e questo codice scadono il {expiresAt}. Se non hai creato un account, puoi ignorare questa email.",
+  verify_select: "Per verificare il tuo indirizzo email, seleziona Verifica email qui sotto.",
+  code_lead: "Oppure inserisci questo codice:",
+  code_expires: "Questo link e questo codice scadono il {expiresAt}.",
 };
 
 const DE: EmailDictionary = {
@@ -159,7 +177,10 @@ const DE: EmailDictionary = {
   verify_body: "Verwende den sicheren Link unten, um deine E-Mail zu bestätigen.",
   verify_cta: "E-Mail bestätigen",
   verify_fineprint:
-    "Dieser Link läuft am {expiresAt} ab. Falls du kein Konto erstellt hast, kannst du diese E-Mail ignorieren.",
+    "Dieser Link und dieser Code laufen am {expiresAt} ab. Falls du kein Konto erstellt hast, kannst du diese E-Mail ignorieren.",
+  verify_select: "Um deine E-Mail-Adresse zu bestätigen, wähle unten E-Mail bestätigen.",
+  code_lead: "Oder gib diesen Code ein:",
+  code_expires: "Dieser Link und dieser Code laufen am {expiresAt} ab.",
 };
 
 const PT: EmailDictionary = {
@@ -183,9 +204,12 @@ const PT: EmailDictionary = {
   verify_heading: "Verifique seu e-mail",
   verify_intro: "Olá {name}, confirme seu endereço de e-mail para concluir sua conta.",
   verify_body: "Use o link seguro abaixo para verificar seu e-mail.",
-  verify_cta: "Verificar meu e-mail",
+  verify_cta: "Verificar e-mail",
   verify_fineprint:
-    "Este link expira em {expiresAt}. Se não criou uma conta, pode ignorar este e-mail.",
+    "Este link e este código expiram em {expiresAt}. Se não criou uma conta, pode ignorar este e-mail.",
+  verify_select: "Para verificar seu endereço de e-mail, selecione Verificar e-mail abaixo.",
+  code_lead: "Ou digite este código:",
+  code_expires: "Este link e este código expiram em {expiresAt}.",
 };
 
 const PL: EmailDictionary = {
@@ -209,9 +233,12 @@ const PL: EmailDictionary = {
   verify_heading: "Zweryfikuj e-mail",
   verify_intro: "Cześć {name}, potwierdź swój adres e-mail, aby zakończyć konfigurację konta.",
   verify_body: "Skorzystaj z bezpiecznego linku poniżej, aby zweryfikować e-mail.",
-  verify_cta: "Zweryfikuj mój e-mail",
+  verify_cta: "Zweryfikuj e-mail",
   verify_fineprint:
-    "Ten link wygasa {expiresAt}. Jeśli nie zakładałeś konta, możesz zignorować tę wiadomość.",
+    "Ten link i ten kod wygasają {expiresAt}. Jeśli nie zakładałeś konta, możesz zignorować tę wiadomość.",
+  verify_select: "Aby zweryfikować swój adres e-mail, wybierz poniżej Zweryfikuj e-mail.",
+  code_lead: "Albo wpisz ten kod:",
+  code_expires: "Ten link i ten kod wygasają {expiresAt}.",
 };
 
 const LA: EmailDictionary = {
@@ -237,7 +264,10 @@ const LA: EmailDictionary = {
   verify_body: "Utere tuto nexu infra ad inscriptionem confirmandam.",
   verify_cta: "Inscriptionem confirma",
   verify_fineprint:
-    "Hic nexus ad {expiresAt} expirat. Si rationem non condidisti, neglegere potes.",
+    "Hic nexus et hic codex ad {expiresAt} expirant. Si rationem non condidisti, neglegere potes.",
+  verify_select: "Ut inscriptionem tuam confirmes, infra elige Inscriptionem confirma.",
+  code_lead: "Aut hunc codicem inscribe:",
+  code_expires: "Hic nexus et hic codex ad {expiresAt} expirant.",
 };
 
 const TL: EmailDictionary = {
@@ -261,9 +291,12 @@ const TL: EmailDictionary = {
   verify_heading: "I-verify ang iyong email",
   verify_intro: "Kumusta {name}, kumpirmahin ang iyong email upang matapos ang account mo.",
   verify_body: "Gamitin ang ligtas na link sa ibaba upang i-verify ang iyong email.",
-  verify_cta: "I-verify ang aking email",
+  verify_cta: "I-verify ang email",
   verify_fineprint:
-    "Ang link na ito ay magtatapos sa {expiresAt}. Kung hindi ka gumawa ng account, balewalain ang email.",
+    "Ang link at code na ito ay magtatapos sa {expiresAt}. Kung hindi ka gumawa ng account, balewalain ang email.",
+  verify_select: "Para i-verify ang iyong email address, piliin ang I-verify ang email sa ibaba.",
+  code_lead: "O ilagay ang code na ito:",
+  code_expires: "Ang link at code na ito ay magtatapos sa {expiresAt}.",
 };
 
 const VI: EmailDictionary = {
@@ -287,9 +320,12 @@ const VI: EmailDictionary = {
   verify_heading: "Xác minh email",
   verify_intro: "Chào {name}, vui lòng xác nhận địa chỉ email để hoàn tất tài khoản.",
   verify_body: "Dùng liên kết an toàn bên dưới để xác minh email.",
-  verify_cta: "Xác minh email của tôi",
+  verify_cta: "Xác minh email",
   verify_fineprint:
-    "Liên kết hết hạn lúc {expiresAt}. Nếu bạn không tạo tài khoản, có thể bỏ qua email.",
+    "Liên kết và mã này hết hạn lúc {expiresAt}. Nếu bạn không tạo tài khoản, có thể bỏ qua email.",
+  verify_select: "Để xác minh địa chỉ email của bạn, hãy chọn Xác minh email bên dưới.",
+  code_lead: "Hoặc nhập mã này:",
+  code_expires: "Liên kết và mã này hết hạn lúc {expiresAt}.",
 };
 
 const KO: EmailDictionary = {
@@ -312,9 +348,12 @@ const KO: EmailDictionary = {
   verify_heading: "이메일 인증",
   verify_intro: "{name}님, 계정을 마무리하려면 이메일 주소를 확인해 주세요.",
   verify_body: "아래의 안전한 링크로 이메일을 인증하세요.",
-  verify_cta: "내 이메일 인증",
+  verify_cta: "이메일 인증",
   verify_fineprint:
-    "이 링크는 {expiresAt}에 만료됩니다. 계정을 만들지 않으셨다면 이 이메일을 무시하세요.",
+    "이 링크와 코드는 {expiresAt}에 만료됩니다. 계정을 만들지 않으셨다면 이 이메일을 무시하세요.",
+  verify_select: "이메일 주소를 인증하려면 아래의 이메일 인증을 선택하세요.",
+  code_lead: "또는 이 코드를 입력하세요:",
+  code_expires: "이 링크와 코드는 {expiresAt}에 만료됩니다.",
 };
 
 const ZH: EmailDictionary = {
@@ -335,8 +374,11 @@ const ZH: EmailDictionary = {
   verify_heading: "验证邮箱",
   verify_intro: "{name}，您好，请确认您的电子邮箱地址以完成账户设置。",
   verify_body: "使用下面的安全链接来验证您的邮箱。",
-  verify_cta: "验证我的邮箱",
-  verify_fineprint: "此链接于 {expiresAt} 过期。如果不是您创建的账户，可忽略此邮件。",
+  verify_cta: "验证邮箱",
+  verify_fineprint: "此链接和验证码于 {expiresAt} 过期。如果不是您创建的账户，可忽略此邮件。",
+  verify_select: "要验证您的电子邮箱地址，请选择下方的“验证邮箱”。",
+  code_lead: "或输入此验证码：",
+  code_expires: "此链接和验证码于 {expiresAt} 过期。",
 };
 
 const DICT: Record<EmailLocale, EmailDictionary> = {

@@ -197,7 +197,8 @@ test("sign-up: both boxes are asked for, by name, before the account is made", a
   await expect(faith).toBeFocused();
 
   await faith.check();
-  await Promise.all([page.waitForURL("**/profile"), submit.click()]);
+  // The new account lands on the verification step (owner, 2026-12-05).
+  await Promise.all([page.waitForURL(/\/verify-email\?next=%2Fprofile$/), submit.click()]);
   // Accepted with the account: the acceptance screen has nothing to ask.
   await page.goto("/agreement/accept?next=/profile/settings");
   await expect(page).toHaveURL(/\/profile\/settings$/);

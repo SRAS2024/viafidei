@@ -11,6 +11,7 @@ vi.mock("@/lib/startup/ensure-email-tables", () => ({
 
 import {
   consumeEmailVerificationToken,
+  verifyEmailCode,
   consumePasswordResetToken,
   hasWorkingPasswordResetLink,
   hashRawToken,
@@ -22,6 +23,7 @@ import {
   withdrawPasswordResetToken,
 } from "@/lib/auth/tokens";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { EMAIL_CODE_MAX_TRIES, emailCodeHash } from "@/lib/auth/email-code";
 
 import crypto from "node:crypto";
 
@@ -241,27 +243,41 @@ describe("consumePasswordResetToken", () => {
 });
 
 describe("issueEmailVerificationToken", () => {
-  it("creates a hashed token row with a 24h TTL", async () => {
+  it("creates a hashed token row with a 24h TTL and a keyed hash of its six-digit code", async () => {
     prismaMock.emailVerificationToken.create.mockResolvedValue({});
     const before = Date.now();
     const issued = await issueEmailVerificationToken("u1");
     expect(issued.expiresAt.getTime() - before).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 5);
+    expect(issued.code).toMatch(/^[0-9]{6}$/);
 
     const writeArgs = prismaMock.emailVerificationToken.create.mock.calls[0][0] as {
-      data: { tokenHash: string };
+      data: { tokenHash: string; codeHash: string; codeAttempts: number };
     };
     expect(writeArgs.data.tokenHash).toBe(sha256Hex(issued.token));
+    // Only the HMAC of the code is stored, salted with the token's hash: never the code,
+    // and never a plain digest that a table dump could reverse.
+    expect(writeArgs.data.codeHash).toBe(emailCodeHash(writeArgs.data.tokenHash, issued.code));
+    expect(writeArgs.data.codeHash).not.toContain(issued.code);
+    expect(writeArgs.data.codeHash).not.toBe(sha256Hex(issued.code));
+    expect(writeArgs.data.codeAttempts).toBe(0);
+  });
+
+  it("draws a new code each time", async () => {
+    prismaMock.emailVerificationToken.create.mockResolvedValue({});
+    const codes = new Set<string>();
+    for (let i = 0; i < 20; i += 1) codes.add((await issueEmailVerificationToken("u1")).code);
+    expect(codes.size).toBeGreaterThan(15);
   });
 });
 
-describe("consumeEmailVerificationToken", () => {
+describe("consumeEmailVerificationToken (the link)", () => {
   it("returns not_found when the token doesn't exist", async () => {
     prismaMock.emailVerificationToken.findUnique.mockResolvedValue(null);
     const result = await consumeEmailVerificationToken("anything");
     expect(result).toEqual({ ok: false, reason: "not_found" });
   });
 
-  it("returns expired when the token is past expiry", async () => {
+  it("returns expired when the token is past expiry and the address is not verified", async () => {
     prismaMock.emailVerificationToken.findUnique.mockResolvedValue({
       id: "t1",
       userId: "u1",
@@ -269,11 +285,12 @@ describe("consumeEmailVerificationToken", () => {
       expiresAt: new Date(Date.now() - 1000),
       usedAt: null,
     });
+    prismaMock.user.findUnique.mockResolvedValue({ emailVerifiedAt: null });
     const result = await consumeEmailVerificationToken("anything");
     expect(result).toEqual({ ok: false, reason: "expired" });
   });
 
-  it("returns used when the token has already been consumed", async () => {
+  it("returns used when the token has already been consumed and the address is not verified", async () => {
     prismaMock.emailVerificationToken.findUnique.mockResolvedValue({
       id: "t1",
       userId: "u1",
@@ -281,29 +298,205 @@ describe("consumeEmailVerificationToken", () => {
       expiresAt: new Date(Date.now() + 60_000),
       usedAt: new Date(),
     });
+    prismaMock.user.findUnique.mockResolvedValue({ emailVerifiedAt: null });
     const result = await consumeEmailVerificationToken("anything");
     expect(result).toEqual({ ok: false, reason: "used" });
   });
 
-  it("marks the user emailVerifiedAt and the token used in a single transaction", async () => {
+  it("says verified for a used or run-out link when the address is verified anyway", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ emailVerifiedAt: new Date() });
+    for (const row of [
+      { expiresAt: new Date(Date.now() + 60_000), usedAt: new Date() },
+      { expiresAt: new Date(Date.now() - 1000), usedAt: null },
+    ]) {
+      prismaMock.emailVerificationToken.findUnique.mockResolvedValue({
+        id: "t1",
+        userId: "u1",
+        tokenHash: "h",
+        ...row,
+      });
+      expect(await consumeEmailVerificationToken("anything")).toEqual({
+        ok: true,
+        userId: "u1",
+        alreadyVerified: true,
+      });
+    }
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("verifies the address (keeping a first verification's time) and ends every link and code, in one transaction", async () => {
+    const now = new Date("2026-12-05T12:00:00Z");
     prismaMock.emailVerificationToken.findUnique.mockResolvedValue({
       id: "t1",
       userId: "u1",
       tokenHash: "h",
-      expiresAt: new Date(Date.now() + 60_000),
+      expiresAt: new Date(now.getTime() + 60_000),
       usedAt: null,
     });
-    prismaMock.user.update.mockResolvedValue({});
-    prismaMock.emailVerificationToken.update.mockResolvedValue({});
+    prismaMock.user.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.emailVerificationToken.updateMany.mockResolvedValue({ count: 2 });
 
-    const result = await consumeEmailVerificationToken("anything");
-    expect(result).toEqual({ ok: true, userId: "u1" });
-
-    const userUpdateArgs = prismaMock.user.update.mock.calls[0][0] as {
-      data: { emailVerifiedAt: Date };
-    };
-    expect(userUpdateArgs.data.emailVerifiedAt).toBeInstanceOf(Date);
+    const result = await consumeEmailVerificationToken("anything", now);
+    expect(result).toEqual({ ok: true, userId: "u1", alreadyVerified: false });
+    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
+      where: { id: "u1", emailVerifiedAt: null },
+      data: { emailVerifiedAt: now },
+    });
+    expect(prismaMock.emailVerificationToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", usedAt: null },
+      data: { usedAt: now },
+    });
     expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("verifyEmailCode (the six-digit code)", () => {
+  const NOW = new Date("2026-12-05T12:00:00Z");
+  const LIVE = new Date("2026-12-06T11:00:00Z");
+  const CODE = "042917";
+
+  /** A row as the database holds it: the code only as its keyed hash. */
+  function row(id: string, code: string, extra: Partial<Record<string, unknown>> = {}) {
+    const tokenHash = sha256Hex(`token-${id}`);
+    return {
+      id,
+      tokenHash,
+      codeHash: emailCodeHash(tokenHash, code),
+      codeAttempts: 0,
+      expiresAt: LIVE,
+      ...extra,
+    };
+  }
+
+  beforeEach(() => {
+    prismaMock.user.findUnique.mockResolvedValue({ emailVerifiedAt: null });
+    prismaMock.emailVerificationToken.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.user.updateMany.mockResolvedValue({ count: 1 });
+  });
+
+  it("verifies with the right code, typed as the email shows it", async () => {
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([row("t1", CODE)]);
+    expect(await verifyEmailCode("u1", "042 917", NOW)).toEqual({
+      ok: true,
+      alreadyVerified: false,
+    });
+    // The try is taken by a conditional update BEFORE the comparison.
+    expect(prismaMock.emailVerificationToken.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { id: "t1", usedAt: null, codeAttempts: { lt: EMAIL_CODE_MAX_TRIES } },
+      data: { codeAttempts: { increment: 1 } },
+    });
+    // Then the address is verified and every link and code of the account is spent.
+    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
+      where: { id: "u1", emailVerifiedAt: null },
+      data: { emailVerifiedAt: NOW },
+    });
+    expect(prismaMock.emailVerificationToken.updateMany).toHaveBeenLastCalledWith({
+      where: { userId: "u1", usedAt: null },
+      data: { usedAt: NOW },
+    });
+  });
+
+  it("looks only at the member's own unused rows that carry a code", async () => {
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([]);
+    await verifyEmailCode("u1", CODE, NOW);
+    expect(prismaMock.emailVerificationToken.findMany.mock.calls[0][0]).toMatchObject({
+      where: { userId: "u1", usedAt: null, codeHash: { not: null } },
+    });
+  });
+
+  it("accepts the code of an earlier email still within its 24 hours", async () => {
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([
+      row("t2", "111111"),
+      row("t1", CODE),
+    ]);
+    expect(await verifyEmailCode("u1", CODE, NOW)).toEqual({ ok: true, alreadyVerified: false });
+  });
+
+  it("refuses a wrong code and says how many tries are left", async () => {
+    prismaMock.emailVerificationToken.findMany
+      .mockResolvedValueOnce([row("t1", CODE, { codeAttempts: 1 })])
+      .mockResolvedValueOnce([{ codeAttempts: 2 }]);
+    expect(await verifyEmailCode("u1", "000000", NOW)).toEqual({
+      ok: false,
+      reason: "invalid_code",
+      triesLeft: 3,
+    });
+    expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("stops the code after five tries, whatever is typed", async () => {
+    prismaMock.emailVerificationToken.findMany
+      .mockResolvedValueOnce([row("t1", CODE, { codeAttempts: 4 })])
+      .mockResolvedValueOnce([{ codeAttempts: 5 }]);
+    expect(await verifyEmailCode("u1", "000000", NOW)).toEqual({
+      ok: false,
+      reason: "too_many_tries",
+    });
+    // Five spent: even the right code no longer works (the link in the email still does).
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([
+      row("t1", CODE, { codeAttempts: EMAIL_CODE_MAX_TRIES }),
+    ]);
+    prismaMock.emailVerificationToken.updateMany.mockClear();
+    expect(await verifyEmailCode("u1", CODE, NOW)).toEqual({
+      ok: false,
+      reason: "too_many_tries",
+    });
+    expect(prismaMock.emailVerificationToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("never lets requests sent together get a sixth try: a try that cannot be taken is no try", async () => {
+    // The row read shows a try left, but another request took it first.
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([
+      row("t1", CODE, { codeAttempts: 4 }),
+    ]);
+    prismaMock.emailVerificationToken.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await verifyEmailCode("u1", CODE, NOW)).toEqual({
+      ok: false,
+      reason: "too_many_tries",
+    });
+    expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("says expired when no code is within its 24 hours", async () => {
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([
+      row("t1", CODE, { expiresAt: new Date("2026-12-05T11:59:59Z") }),
+    ]);
+    expect(await verifyEmailCode("u1", CODE, NOW)).toEqual({ ok: false, reason: "expired" });
+    // An account with no code at all (links only, from before codes) is told the same:
+    // ask for a new email.
+    prismaMock.emailVerificationToken.findMany.mockResolvedValueOnce([]);
+    expect(await verifyEmailCode("u1", CODE, NOW)).toEqual({ ok: false, reason: "expired" });
+  });
+
+  it("does not count text that is not six digits as a try", async () => {
+    prismaMock.emailVerificationToken.findMany.mockResolvedValue([
+      row("t1", CODE, { codeAttempts: 2 }),
+    ]);
+    for (const typed of ["", "12345", "1234567", "abcdef", 42, null]) {
+      expect(await verifyEmailCode("u1", typed, NOW)).toEqual({
+        ok: false,
+        reason: "invalid_code",
+        triesLeft: 3,
+      });
+    }
+    expect(prismaMock.emailVerificationToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("answers ok at once for an address already verified", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ emailVerifiedAt: new Date() });
+    expect(await verifyEmailCode("u1", "000000", NOW)).toEqual({ ok: true, alreadyVerified: true });
+    expect(prismaMock.emailVerificationToken.findMany).not.toHaveBeenCalled();
+  });
+
+  it("never matches a code against another row's hash (each row is salted by its own token)", async () => {
+    const other = row("t9", CODE);
+    prismaMock.emailVerificationToken.findMany
+      .mockResolvedValueOnce([{ ...row("t1", "999999"), codeHash: other.codeHash }])
+      .mockResolvedValueOnce([{ codeAttempts: 1 }]);
+    expect(await verifyEmailCode("u1", CODE, NOW)).toMatchObject({
+      ok: false,
+      reason: "invalid_code",
+    });
   });
 });
 

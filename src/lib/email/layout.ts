@@ -81,6 +81,11 @@ export type EmailBlock =
       rows: Array<Record<string, string>>;
     }
   | { type: "button"; label: string; url: string }
+  /**
+   * A one-time code under the line that introduces it: "Or enter this code:" then
+   * "123 456", set large in a panel of its own so it is quick to find and to copy.
+   */
+  | { type: "code"; label: string; code: string }
   /** Closing lines, e.g. ["Blessings,", "The Via Fidei Team"], then the site's address as a link. */
   | { type: "signature"; lines: string[]; link?: { url: string; label: string } }
   | { type: "fineprint"; text: string };
@@ -305,6 +310,18 @@ function renderBlock(block: EmailBlock, locale: string): string {
         26,
       );
     }
+    case "code":
+      // The line first, so a screen reader names the code before reading it; then the
+      // code as plain text (it can be selected and copied), in two groups of three, which
+      // a screen reader says as two short numbers, the way it is typed.
+      return row(
+        `<p style="margin:0 0 10px 0;${BODY_TEXT}">${escapeHtml(block.label)}</p>` +
+          `<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.paperWarm}" style="background-color:${C.paperWarm};border:1px solid ${C.edge};border-radius:3px;"><tr>` +
+          `<td class="vf-sans" style="padding:12px 24px;font-family:${SANS};font-size:30px;line-height:38px;font-weight:600;letter-spacing:6px;color:${C.ink};white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;mso-line-height-rule:exactly;">${escapeHtml(block.code)}</td>` +
+          `</tr></table>`,
+        0,
+        26,
+      );
     case "signature": {
       const [first, ...rest] = block.lines;
       const tail = rest.map((l) => `<br>${escapeHtml(l)}`).join("");
@@ -497,6 +514,9 @@ export function renderEmailText(doc: EmailDocument): string {
         break;
       case "button":
         out.push(`${block.label}: ${block.url}`, "");
+        break;
+      case "code":
+        out.push(`${block.label} ${block.code}`, "");
         break;
       case "signature":
         out.push(...block.lines);

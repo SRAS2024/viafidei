@@ -62,12 +62,18 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
   claims every detail route (`/prayers/*`, `/saints/*`, `/our-lady/*`, `/devotions/*`,
   `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
-  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
-  `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
-  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill).
+  `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) and the verification email's
+  "Verify email" link (`/verify-email` with a `token` query item: the component
+  `{ "/": "/verify-email", "?": { "token": "?*" } }`; the page without a token, the website's
+  own code form, stays in the browser) for `9PS2WKDYU3.com.averentium.viafidei`, and excludes
+  `/download*`, `/api/*`, `/admin*` and `/saints/today*`; it also lists the app under
+  `webcredentials` (password AutoFill). How an app handles `/verify-email?token=…`: §7.6.
   `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
   SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
-  empty list until that is set. Both are JSON, served directly (no redirect, no cookie).
+  empty list until that is set. It has no per-path entries: the paths an Android app opens are
+  the ones its own `autoVerify` intent filter lists, so that filter lists
+  `{ scheme: "https", host: "etviafidei.com", path: "/verify-email" }` beside the detail
+  routes' `pathPrefix` entries. Both are JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
   slug, so link checkers and the apps' share sheets can rely on the status.
 
@@ -136,6 +142,8 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
+
+The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6.
 
 Back off on 429 by `Retry-After`; never retry a 4xx other than 429 unchanged.
 
@@ -1136,12 +1144,15 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | Method + path                           | Body / query                                                                                                                                                                   | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /auth/registration-token`         | —                                                                                                                                                                              | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                                                                                                             |
-| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens }`; one welcome email with the verification link, in `language`                                    | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
+| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
 | `POST /auth/login`                      | `{ email, password, device }`                                                                                                                                                  | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                                                                                                               |
 | `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                                                                                                             |
 | `POST /auth/logout` 🔒                  | —                                                                                                                                                                              | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/logout-all` 🔒              | —                                                                                                                                                                              | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/forgot-password`            | `{ email }`                                                                                                                                                                    | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
+| `POST /auth/verify-email` 🔒            | `{ code }`: the 6 digits from the email (`"123 456"` and full-width digits read the same)                                                                                      | 200 `{ user }`, `emailVerified: true` (also when verified already)                                                     | 400 `invalid_code` (+ `triesLeft`) / `expired` / `too_many_tries` (§7.6); 429                                                                                                                                                                                                                   |
+| `POST /auth/resend-verification` 🔒     | —                                                                                                                                                                              | 202 `{ sent: true, email }`: a new email (new link and code) in the account's language                                 | 409 `already_verified`; 429; 503 `email_not_sent`                                                                                                                                                                                                                                               |
+| `POST /auth/verify-email-link`          | `{ token }` from an incoming `https://etviafidei.com/verify-email?token=…` (no sign-in needed)                                                                                 | 200 `{ verified: true }` (+ `user` with a valid bearer of the same member)                                             | 400 `invalid_link` / `expired` / `used` (§7.6); 429                                                                                                                                                                                                                                             |
 | `GET /me` 🔒                            | —                                                                                                                                                                              | `{ user }`                                                                                                             |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                                                                                         | 200 `{ user }`                                                                                                         | 400; 422 `placeholder_name`                                                                                                                                                                                                                                                                     |
 | `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                                                                                             | 204; every other session (apps and browsers) ends, this one stays                                                      | 401 `wrong_password`; 422 `weak_password`; 429                                                                                                                                                                                                                                                  |
@@ -1334,6 +1345,101 @@ optional and kept on the record.
 Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
 `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`. Reading, signing out,
 removing a favorite, changing the password and deleting the account always work.
+
+### 7.6 Verifying the email address
+
+Owner, 2026-12-05: at sign-up the member is sent a verification email, and the app says so. The
+email (in the account's language, in the shared Via Fidei design) carries a **"Verify email"**
+button, the link `https://etviafidei.com/verify-email?token=…`, and under it **"Or enter this
+code: 123 456"**. Either way verifies the address. Both last **24 hours**; each email has its
+own link and code, and every email still within its 24 hours works. Verifying is **never
+required**: signing in, the content and every account feature work without it (App Review must
+never meet a verification wall). `user.emailVerified` says where the member stands.
+
+| Method + path                    | Auth   | Body        | Success                                                                              |
+| -------------------------------- | ------ | ----------- | ------------------------------------------------------------------------------------ |
+| `POST /auth/verify-email`        | Bearer | `{ code }`  | 200 `{ user }` (`emailVerified: true`), also when the address was verified already   |
+| `POST /auth/resend-verification` | Bearer | none        | 202 `{ sent: true, email }`                                                          |
+| `POST /auth/verify-email-link`   | none   | `{ token }` | 200 `{ verified: true }`, plus `user` when a valid bearer of the same member is sent |
+
+Errors are `400` with `code: "invalid_request"` and a `reason`:
+
+```json
+{ "error": { "code": "invalid_request", "message": "…", "reason": "invalid_code", "triesLeft": 3 } }
+```
+
+| Endpoint                  | `error.reason`   | When                                                                                                              |
+| ------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/auth/verify-email`      | `invalid_code`   | the code is not right, or is not six digits (that is not counted); `triesLeft` = tries the live codes still allow |
+| `/auth/verify-email`      | `expired`        | no code of the account is within its 24 hours (or the account has none: emails from before codes)                 |
+| `/auth/verify-email`      | `too_many_tries` | every live code has had its 5 tries; the code no longer works, **the link in the same email still does**          |
+| `/auth/verify-email-link` | `invalid_link`   | no such link (mistyped, cut short, or removed after its 24 hours)                                                 |
+| `/auth/verify-email-link` | `expired`        | the link is past its 24 hours and the address is not verified                                                     |
+| `/auth/verify-email-link` | `used`           | the link was used but the address is not verified (not expected; say so and offer Resend)                         |
+
+Others: `401` without a valid bearer (the code and Resend); `409 already_verified` (Resend);
+`503 email_not_sent` (Resend: the email could not be sent; try again later); `429 rate_limited`
+with `Retry-After` for each limit below. A right code from any of the account's emails still
+within its 24 hours verifies the address and ends every other link and code of the account. A
+link used before, or past its 24 hours, for an address that is verified anyway answers `200`.
+
+| Limit                                | Keyed by | Endpoints (the website's own form and page share the same counts) |
+| ------------------------------------ | -------- | ----------------------------------------------------------------- |
+| `emailCodeAccount` 10 / 15 min       | account  | `POST /auth/verify-email` (every try counts, right or wrong)      |
+| `emailCodeNetwork` 60 / 15 min       | IP       | `POST /auth/verify-email`                                         |
+| `emailVerification` 5 / hour         | account  | `POST /auth/resend-verification`                                  |
+| `emailVerificationNetwork` 30 / hour | IP       | `POST /auth/resend-verification`                                  |
+| `emailVerificationLink` 30 / hour    | IP       | `POST /auth/verify-email-link`                                    |
+
+Each code also stops after **5 tries** of its own (taken before the comparison, so requests sent
+together cannot get more); the link in the same email keeps working.
+
+**The screen after `POST /auth/register`** (201):
+
+- Title "Verify email" (`site:auth.verify.title`).
+- When `verificationEmailSent` is `true`: "We have sent a verification email to <user.email>.
+  Open it and select Verify email, or enter the 6-digit code below." (`site:auth.verify.code.sent`,
+  `{email}` = `user.email`). When it is `false` (the email could not be sent):
+  `site:auth.verify.code.notSent`, and Resend is the way on.
+- One code field: label "6-digit code" (`site:auth.verify.code.label`), number pad; in React
+  Native `textContentType="oneTimeCode"` (iOS offers the code from Mail) and
+  `autoComplete="sms-otp"` on Android; a "Verify" button (`site:auth.verify.code.submit`) sends
+  `POST /auth/verify-email { code }`. Do not submit on its own when the sixth digit is typed.
+- "Resend verification email" (`site:auth.verify.resend`) sends `POST /auth/resend-verification`;
+  on 202 say `site:auth.verify.code.resent` (`{email}` = the answer's `email`) as a polite
+  announcement (iOS `.announcement`, Android live region).
+- "Not now" (`site:auth.verify.code.later`) goes on into the app. Offer the same screen later
+  from the profile while `emailVerified` is false ("Enter the 6-digit code",
+  `site:auth.verify.code.enterCode`).
+- Success: "Your email is verified. Thank you!" (`site:auth.verify.success`), announced and
+  focused, then "Continue" (`site:auth.verify.code.continue`). Keep the answer's `user`.
+- A refusal is written under the field, tied to it (iOS accessibility hint, Android error) and
+  announced: `invalid_code` → `site:auth.verify.code.wrong` (`site:auth.verify.code.format` before
+  sending when it is not six digits); `expired` → `site:auth.verify.code.expired`;
+  `too_many_tries` → `site:auth.verify.code.tooManyTries`; 429 → `site:auth.verify.code.rateLimited`;
+  Resend 429 → `site:auth.verify.resendRateLimited`, 503 → `site:auth.verify.resendDeliveryFailed`.
+
+The words are the website's, in all twelve languages, through the apps' site-dictionary sync
+(keys `site:auth.verify.*`).
+
+**The "Verify email" link opens the app** when it is installed (universal link / App Link,
+§1.3), and the website's page otherwise, which verifies it in the browser. The app is opened
+with `https://etviafidei.com/verify-email?token=<token>`:
+
+1. Route `/verify-email` to the verification screen and keep its `token` query item (only that
+   one); a `/verify-email` link without a token opens the code screen if signed in, else Today.
+2. Send `POST /auth/verify-email-link { token }`. No sign-in is needed (the link is the proof);
+   send the bearer when signed in, and the answer then includes the member's `user`.
+3. 200 `{ verified: true }`: "Your email is verified. Thank you!" (`site:auth.verify.success`).
+4. 400: `invalid_link` → `site:auth.verify.invalidToken`; `expired` → `site:auth.verify.expiredToken`
+   (offer Resend when signed in); `used` → `site:auth.verify.usedToken`. 429 →
+   `site:auth.verify.code.rateLimited`.
+
+iOS reads the claim from the AASA (Apple's CDN refreshes it within about a day, and on install
+and update); Android needs the `/verify-email` path in the app's intent filter (§1.3). An app
+build without this handling would open on Today and verify nothing, so the handler ships in the
+first build that is sent out with the website's change live; until then the code and the
+website still verify.
 
 ## 8. Versioning
 

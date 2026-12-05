@@ -6,6 +6,8 @@ const baseParams = {
   fullName: "Maria Goretti",
   siteUrl: "https://etviafidei.com",
   verifyUrl: "https://etviafidei.com/verify-email?token=tkn",
+  code: "042917",
+  expiresAt: new Date("2099-01-01T00:00:00Z"),
 } as const;
 
 describe("renderWelcomeEmail (required wording)", () => {

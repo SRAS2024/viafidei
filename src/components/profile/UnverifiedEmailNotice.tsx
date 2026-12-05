@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 type Labels = {
   notice: string;
+  /** The link to /verify-email, where the six-digit code from the email is typed. */
+  enterCode: string;
   resend: string;
   sent: string;
   rateLimited: string;
@@ -14,7 +17,14 @@ type Labels = {
 
 type Status = "idle" | "loading" | "sent" | "rate_limited" | "delivery_failed" | "error";
 
-export function UnverifiedEmailNotice({ labels }: { labels: Labels }) {
+export function UnverifiedEmailNotice({
+  labels,
+  codeHref = "/verify-email",
+}: {
+  labels: Labels;
+  /** The code page, with `next` set to the page the notice is on. */
+  codeHref?: string;
+}) {
   const [status, setStatus] = useState<Status>("idle");
 
   async function resend() {
@@ -69,6 +79,9 @@ export function UnverifiedEmailNotice({ labels }: { labels: Labels }) {
     <div className="vf-notice">
       <p>{labels.notice}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Link href={codeHref} className="vf-btn vf-btn-sm vf-btn-ghost">
+          {labels.enterCode}
+        </Link>
         <button
           type="button"
           onClick={resend}

@@ -60,19 +60,19 @@ export async function sendAccountEmail(params: {
 
 /**
  * Send the single onboarding email that welcomes the user and embeds the
- * email-verification link as the call-to-action. This replaces the prior
- * two-email flow (welcome + separate verification). It's used:
- *   - immediately after registration in /api/auth/register
- *   - by the "Resend verification email" button on /profile (when the
- *     account is still unverified)
+ * email-verification link as the call-to-action, with the link's six-digit
+ * code under it. This replaces the prior two-email flow (welcome + separate
+ * verification). It's used immediately after registration, on the website
+ * (/api/auth/register) and in the apps (/api/v1/auth/register).
  *
- * The caller passes a freshly issued verification token; the URL is
- * built here so neither place leaks the raw token outside of email
- * delivery.
+ * The caller passes a freshly issued verification token and its code; the URL
+ * is built here so neither place leaks the raw token outside of email
+ * delivery. Neither the token nor the code is ever logged in production.
  */
 export async function sendWelcomeEmail(params: {
   user: AccountUser;
   token: string;
+  code: string;
   expiresAt: Date;
 }): Promise<SendEmailResult> {
   const link = buildEmailVerificationLink(params.token);
@@ -82,6 +82,8 @@ export async function sendWelcomeEmail(params: {
     siteUrl: getAppBaseUrl(),
     locale: localeOf(params.user),
     verifyUrl: link,
+    code: params.code,
+    expiresAt: params.expiresAt,
   });
   if (!isProduction() && !isEmailConfigured()) {
     // Dev-only convenience so local QA can click the verify link from
@@ -121,9 +123,15 @@ export async function sendPasswordResetEmail(params: {
   return sendAccountEmail({ user: params.user, rendered, flow: "password_reset" });
 }
 
+/**
+ * The verification email ("Resend verification email" on the website, POST
+ * /api/v1/auth/resend-verification in the apps): the "Verify email" button and
+ * the six-digit code of a freshly issued link.
+ */
 export async function sendEmailVerificationEmail(params: {
   user: AccountUser;
   token: string;
+  code: string;
   expiresAt: Date;
 }): Promise<SendEmailResult> {
   const link = buildEmailVerificationLink(params.token);
@@ -131,6 +139,7 @@ export async function sendEmailVerificationEmail(params: {
     firstName: params.user.firstName,
     fullName: fullNameOf(params.user),
     verifyUrl: link,
+    code: params.code,
     expiresAt: params.expiresAt,
     siteUrl: getAppBaseUrl(),
     locale: localeOf(params.user),

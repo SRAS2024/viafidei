@@ -18,6 +18,7 @@ import { GIVE_DICTIONARIES } from "./give";
 import { SOURCES_DICTIONARIES } from "./sources";
 import { AGREEMENT_DICTIONARIES } from "./agreement";
 import { SIGNUP_AGE_STRINGS } from "./signup-age";
+import { VERIFY_EMAIL_STRINGS } from "./verify-email";
 
 export type { Dict };
 
@@ -25,7 +26,8 @@ export type { Dict };
  * Each locale with the strings kept in their own files merged over it: the account
  * words (./account), the Support, download and footer-link words (./support), the
  * Give page's words (./give), the Sources pages' words (./sources), the Agreement's
- * (./agreement) and the sign-up form's age question (./signup-age).
+ * (./agreement), the sign-up form's age question (./signup-age) and verifying the email
+ * address (./verify-email).
  */
 const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...dict,
@@ -35,6 +37,7 @@ const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...SOURCES_DICTIONARIES[locale],
   ...AGREEMENT_DICTIONARIES[locale],
   ...SIGNUP_AGE_STRINGS[locale],
+  ...VERIFY_EMAIL_STRINGS[locale],
 });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

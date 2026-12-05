@@ -112,6 +112,7 @@ beforeEach(() => {
     language: "en",
   });
   issueEmailVerificationTokenMock.mockResolvedValue({
+    code: "042917",
     token: "raw-verify-token",
     expiresAt: new Date(Date.now() + 60_000),
   });
@@ -126,6 +127,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
+
+/**
+ * A new account lands on /verify-email ("We have sent a verification email to …"), with
+ * where the member was going kept in `next` for "Not now" and "Continue".
+ */
+function expectVerifyPage(res: Response, next = "/profile", sent: string | null = null) {
+  const location = new URL(res.headers.get("location") ?? "");
+  expect(location.origin).toBe("http://localhost");
+  expect(location.pathname).toBe("/verify-email");
+  expect(location.searchParams.get("next")).toBe(next);
+  expect(location.searchParams.get("sent")).toBe(sent);
+}
 
 describe("POST /api/auth/register", () => {
   const validBody = {
@@ -347,7 +360,7 @@ describe("POST /api/auth/register", () => {
 
     it("spends the form's note and the day's allowance when an account is made", async () => {
       const res = await POST(buildRequest(validBody));
-      expect(res.headers.get("location")).toContain("/profile");
+      expectVerifyPage(res);
       expect(createUserMock).toHaveBeenCalledTimes(1);
       const keys = limiterKeys();
       expect(keys[0]).toBe("register:203.0.113.5");
@@ -362,7 +375,7 @@ describe("POST /api/auth/register", () => {
   it("honours a same-site `next` field and lands the visitor back where they started", async () => {
     const res = await POST(buildRequest({ ...validBody, next: "/parishes/st-marys" }));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/parishes/st-marys");
+    expectVerifyPage(res, "/parishes/st-marys");
   });
 
   it("refuses an off-site `next` and falls back to /profile", async () => {
@@ -371,7 +384,7 @@ describe("POST /api/auth/register", () => {
       const location = res.headers.get("location") ?? "";
       // new URL("//evil.com", origin) resolves to a THIRD-PARTY origin, so a
       // bare "starts with /" check is not enough.
-      expect(location).toContain("/profile");
+      expect(new URL(location).searchParams.get("next")).toBe("/profile");
       expect(location).not.toContain("evil.com");
     }
   });
@@ -379,9 +392,7 @@ describe("POST /api/auth/register", () => {
   it("refuses a `next` the URL parser would turn into another site", async () => {
     for (const hostile of ["/\t/evil.com", "/\n/evil.com", "/\r/evil.com", "/.//evil.com"]) {
       const res = await POST(buildRequest({ ...validBody, next: hostile }));
-      const location = new URL(res.headers.get("location") ?? "");
-      expect(location.origin).toBe("http://localhost");
-      expect(location.pathname).toBe("/profile");
+      expectVerifyPage(res);
     }
   });
 
@@ -452,10 +463,10 @@ describe("POST /api/auth/register", () => {
     });
   });
 
-  it("creates the user, sends a single welcome email carrying the verify token, and redirects to /profile", async () => {
+  it("creates the user, sends a single welcome email carrying the verify token and code, and goes on to the verify page", async () => {
     const res = await POST(buildRequest(validBody));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
 
     expect(createUserMock).toHaveBeenCalledTimes(1);
     // Registration now sends ONE email — a welcome message with the
@@ -467,9 +478,11 @@ describe("POST /api/auth/register", () => {
     const welcomeCall = sendWelcomeEmailMock.mock.calls[0][0] as {
       user: { id: string };
       token: string;
+      code: string;
     };
     expect(welcomeCall.user.id).toBe("u1");
     expect(welcomeCall.token).toBe("raw-verify-token");
+    expect(welcomeCall.code).toBe("042917");
   });
 
   it("saves the requested language to the user record", async () => {
@@ -480,12 +493,30 @@ describe("POST /api/auth/register", () => {
     expect(arg.language).toBe("es");
   });
 
-  it("creates the user even when welcome email delivery fails (non-blocking)", async () => {
+  it("creates the user even when welcome email delivery fails (non-blocking), and says so", async () => {
     sendWelcomeEmailMock.mockResolvedValue({ ok: false, reason: "delivery_failed" });
     const res = await POST(buildRequest(validBody));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/profile");
+    // The page then says the email could not be sent and offers Resend.
+    expectVerifyPage(res, "/profile", "0");
     expect(createUserMock).toHaveBeenCalled();
+  });
+
+  it("says the email could not be sent when its link could not even be written", async () => {
+    issueEmailVerificationTokenMock.mockRejectedValue(new Error("db down"));
+    const res = await POST(buildRequest(validBody));
+    expectVerifyPage(res, "/profile", "0");
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("does not report a skipped send (a server with no email key) as a failure", async () => {
+    sendWelcomeEmailMock.mockResolvedValue({
+      ok: true,
+      delivery: "skipped",
+      reason: "not_configured",
+    });
+    const res = await POST(buildRequest(validBody));
+    expectVerifyPage(res);
   });
 });
 
@@ -533,7 +564,7 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
 
   it("records the acceptance inside the account's own transaction", async () => {
     const res = await POST(buildRequest(valid));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
     expect(recordAgreementAcceptanceMock).toHaveBeenCalledTimes(1);
     const [input, tx] = recordAgreementAcceptanceMock.mock.calls[0]!;
     expect(input).toMatchObject({
@@ -676,19 +707,19 @@ describe("POST /api/auth/register: the month and year of birth", () => {
 
   it("makes the account for 13 to 17 with the box ticked", async () => {
     const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(15), parentConsent: "on" }));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
     expect(createUserMock).toHaveBeenCalledTimes(1);
   });
 
   it("asks an adult for nothing more", async () => {
     const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(18) }));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
     expect(createUserMock).toHaveBeenCalledTimes(1);
   });
 
   it("reads full-width digits as the plain ones", async () => {
     const res = await POST(buildRequest({ ...valid, birthMonth: "３", birthYear: "１９８７" }));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
   });
 
   it("answers the age before the Agreement's boxes", async () => {
@@ -710,7 +741,7 @@ describe("POST /api/auth/register: the month and year of birth", () => {
 
   it("stores nothing about the age, with the account or the Agreement record", async () => {
     const res = await POST(buildRequest({ ...valid, birthMonth: "3", birthYear: "1987" }));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
     expect(Object.keys(createUserMock.mock.calls[0]![0]).sort()).toEqual([
       "email",
       "firstName",

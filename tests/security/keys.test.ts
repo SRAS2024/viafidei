@@ -33,6 +33,7 @@ describe("getPurposeKey", () => {
         "admin-2fa",
         "app-registration",
         "at-rest",
+        "email-code",
         "give-form",
         "give-risk",
         "internal-auth",

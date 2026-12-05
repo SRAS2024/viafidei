@@ -37,6 +37,7 @@ describe("sendWelcomeEmail", () => {
   const welcomeArgs = (user: typeof baseUser) => ({
     user,
     token: "verify-token",
+    code: "042917",
     expiresAt: new Date("2099-01-01T00:00:00Z"),
   });
 
@@ -98,6 +99,7 @@ describe("sendEmailVerificationEmail (helper)", () => {
     await sendEmailVerificationEmail({
       user: { ...baseUser, language: "es" },
       token: "raw-verify",
+      code: "042917",
       expiresAt: new Date("2099-01-01T00:00:00Z"),
     });
     const call = sendTransactionalEmailMock.mock.calls[0][0] as {

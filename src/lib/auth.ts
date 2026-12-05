@@ -26,6 +26,7 @@ export {
   consumePasswordResetToken,
   issueEmailVerificationToken,
   consumeEmailVerificationToken,
+  verifyEmailCode,
   pruneExpiredTokens,
   verifyCurrentPassword,
   type RegisterInput,
@@ -37,6 +38,8 @@ export {
   type SessionData,
   type UserRole,
   type IssuedToken,
+  type IssuedEmailVerification,
   type ConsumePasswordResetResult,
   type ConsumeEmailVerificationResult,
+  type VerifyEmailCodeResult,
 } from "./auth/index";

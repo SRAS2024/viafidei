@@ -37,8 +37,8 @@ const AGE_REFUSAL: Record<AgeGateError, string> = {
  * no account, 13 to 17 with a parent's or guardian's agreement), a signed registration note
  * no younger than three seconds and used once, the device's attestation, then the
  * per-connection and site-wide daily caps: the apps' own, as tight as the website's until
- * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link,
- * in the member's language, as on the website.
+ * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link
+ * and its six-digit code, in the member's language, as on the website.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { ip } = ctx;
@@ -163,12 +163,25 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     throw error;
   }
 
+  // The welcome email with the "Verify email" link and its six-digit code (§7.6). The app
+  // then shows "We have sent a verification email to …" with the code field, or, when
+  // `verificationEmailSent` is false, says it could not be sent and offers Resend.
+  let verificationEmailSent = false;
   try {
     const issued = await issueEmailVerificationToken(user.id);
-    const sent = await sendWelcomeEmail({ user, token: issued.token, expiresAt: issued.expiresAt });
+    const sent = await sendWelcomeEmail({
+      user,
+      token: issued.token,
+      code: issued.code,
+      expiresAt: issued.expiresAt,
+    });
     if (!sent.ok) {
       logger.error("auth.welcome.delivery_failed", { userId: user.id, reason: sent.reason });
+    } else if (sent.delivery === "skipped") {
+      logger.error("auth.welcome.email_not_configured", { userId: user.id });
     }
+    // A skipped send happens only on a server with no email key (development, tests).
+    verificationEmailSent = sent.ok;
   } catch (error) {
     logger.error("auth.welcome.token_creation_failed", {
       userId: user.id,
@@ -180,7 +193,12 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { tokens, session } = await createAppSession(user.id, body.device);
   logger.info("auth.app_register.created", { userId: user.id, attestation: verdict });
   return ok(
-    { user: presentUser(user), tokens, agreement: await agreementForMe(user, session) },
+    {
+      user: presentUser(user),
+      tokens,
+      agreement: await agreementForMe(user, session),
+      verificationEmailSent,
+    },
     { status: 201 },
   );
 });

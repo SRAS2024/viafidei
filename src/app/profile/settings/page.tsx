@@ -67,8 +67,10 @@ export default async function SettingsPage() {
       <div className="vf-panel-list">
         {!user.emailVerifiedAt ? (
           <UnverifiedEmailNotice
+            codeHref={`/verify-email?next=${encodeURIComponent("/profile/settings")}`}
             labels={{
               notice: t("auth.verify.unverifiedNotice"),
+              enterCode: t("auth.verify.code.enterCode"),
               resend: t("auth.verify.resend"),
               sent: t("auth.verify.resendSent"),
               rateLimited: t("auth.verify.resendRateLimited"),

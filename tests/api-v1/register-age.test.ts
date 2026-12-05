@@ -283,3 +283,30 @@ describe("POST /api/v1/auth/register: the month and year of birth", () => {
     expect(all).not.toContain(String(NOW.year - 15));
   });
 });
+
+describe("POST /api/v1/auth/register: the verification email", () => {
+  it("sends the welcome email with the link's six-digit code, and says it was sent", async () => {
+    const expiresAt = new Date(Date.now() + 86_400_000);
+    issueEmailVerificationToken.mockResolvedValue({ token: "raw", code: "042917", expiresAt });
+    const res = await post(body(bornYearsAgo(30)));
+    expect(res.status).toBe(201);
+    expect((await res.json()).verificationEmailSent).toBe(true);
+    expect(sendWelcomeEmail).toHaveBeenCalledWith({
+      user: USER,
+      token: "raw",
+      code: "042917",
+      expiresAt,
+    });
+  });
+
+  it("says when it could not be sent, and still makes the account", async () => {
+    sendWelcomeEmail.mockResolvedValue({ ok: false, reason: "delivery_failed" });
+    let res = await post(body(bornYearsAgo(30)));
+    expect(res.status).toBe(201);
+    expect((await res.json()).verificationEmailSent).toBe(false);
+    issueEmailVerificationToken.mockRejectedValue(new Error("db down"));
+    res = await post(body(bornYearsAgo(30)));
+    expect(res.status).toBe(201);
+    expect((await res.json()).verificationEmailSent).toBe(false);
+  });
+});

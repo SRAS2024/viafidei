@@ -77,7 +77,7 @@ test("an adult answers and goes on, with no parent's box to tick", async ({ brow
   await fillAccount(page, bornYearsAgo(30));
   await expect(page.getByRole("checkbox", { name: /parent or guardian/ })).toHaveCount(0);
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
-  await Promise.all([page.waitForURL("**/profile"), submit(page).click()]);
+  await Promise.all([page.waitForURL(/\/verify-email\?next=%2Fprofile$/), submit(page).click()]);
   await context.close();
 });
 
@@ -113,7 +113,7 @@ test("13 to 17: the parent's box appears, is said, and must be ticked", async ({
   await expect(box).toHaveAttribute("aria-invalid", "true");
 
   await box.check();
-  await Promise.all([page.waitForURL("**/profile"), submit(page).click()]);
+  await Promise.all([page.waitForURL(/\/verify-email\?next=%2Fprofile$/), submit(page).click()]);
   await context.close();
 });
 

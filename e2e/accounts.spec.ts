@@ -66,9 +66,15 @@ async function signUp(context: BrowserContext) {
   await page.check("#register-agreement-accept");
   await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
+  // A new account lands on the verification step ("We have sent a verification email …");
+  // "Not now" goes on to the profile.
+  await Promise.all([
+    page.waitForURL(/\/verify-email\?next=%2Fprofile$/),
+    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+  ]);
   await Promise.all([
     page.waitForURL("**/profile"),
-    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+    page.getByRole("link", { name: "Not now" }).click(),
   ]);
   return { email, password, page };
 }

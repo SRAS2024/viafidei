@@ -53,7 +53,15 @@ describe("the Support our mission link", () => {
 
   it.each([...SUPPORTED_LOCALES])("closes every member email in %s", (locale) => {
     const common = { firstName: "Emma", fullName: "Emma Dawson", siteUrl: site, locale };
-    expectLink(renderWelcomeEmail({ ...common, verifyUrl: `${site}/verify-email?t=x` }), locale);
+    expectLink(
+      renderWelcomeEmail({
+        ...common,
+        verifyUrl: `${site}/verify-email?t=x`,
+        code: "042917",
+        expiresAt: when,
+      }),
+      locale,
+    );
     expectLink(
       renderPasswordResetEmail({
         ...common,
@@ -66,6 +74,7 @@ describe("the Support our mission link", () => {
       renderEmailVerificationEmail({
         ...common,
         verifyUrl: `${site}/verify-email?t=x`,
+        code: "042917",
         expiresAt: when,
       }),
       locale,

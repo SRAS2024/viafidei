@@ -18,6 +18,7 @@ import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotic
 
 const LABELS = {
   notice: "Your email is not verified.",
+  enterCode: "Enter the 6-digit code",
   resend: "Resend verification email",
   sent: "Verification email sent.",
   rateLimited: "Too many requests. Try again later.",
@@ -37,6 +38,14 @@ afterEach(() => {
 });
 
 describe("UnverifiedEmailNotice", () => {
+  it("leads to the page where the six-digit code from the email is typed", () => {
+    render(<UnverifiedEmailNotice labels={LABELS} codeHref="/verify-email?next=%2Fprofile" />);
+    expect(screen.getByRole("link", { name: LABELS.enterCode })).toHaveAttribute(
+      "href",
+      "/verify-email?next=%2Fprofile",
+    );
+  });
+
   it("renders the notice and the resend button (the parent only renders this when emailVerifiedAt is null)", () => {
     render(<UnverifiedEmailNotice labels={LABELS} />);
     expect(screen.getByText(LABELS.notice)).toBeInTheDocument();

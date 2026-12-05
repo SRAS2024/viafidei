@@ -126,8 +126,10 @@ export default async function ProfilePage() {
       {!user.emailVerifiedAt ? (
         <div className="vf-column mb-[var(--space-related)]">
           <UnverifiedEmailNotice
+            codeHref={`/verify-email?next=${encodeURIComponent("/profile")}`}
             labels={{
               notice: t("auth.verify.unverifiedNotice"),
+              enterCode: t("auth.verify.code.enterCode"),
               resend: t("auth.verify.resend"),
               sent: t("auth.verify.resendSent"),
               rateLimited: t("auth.verify.resendRateLimited"),

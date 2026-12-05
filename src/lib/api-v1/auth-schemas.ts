@@ -88,6 +88,14 @@ export const PASSWORD_BODY = z
   .object({ currentPassword: zPasswordInput, newPassword: zPasswordInput })
   .strict();
 export const CURRENT_PASSWORD_BODY = z.object({ currentPassword: zPasswordInput }).strict();
+/**
+ * The six-digit code from the verification email (docs/api-v1.md §7.6), as typed: "123456",
+ * "123 456" or full-width digits are all read as the same six digits. Anything that is not
+ * six digits is refused as `invalid_code` without counting a try.
+ */
+export const VERIFY_CODE_BODY = z.object({ code: z.string().max(64) }).strict();
+/** The token of a "Verify email" link the app was opened with (§7.6). */
+export const VERIFY_LINK_BODY = z.object({ token: z.string().min(20).max(256) }).strict();
 export const ME_PATCH = z
   .object({ firstName: zName, lastName: zName, language: zLanguage })
   .partial()

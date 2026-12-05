@@ -37,9 +37,12 @@ export {
   consumePasswordResetToken,
   issueEmailVerificationToken,
   consumeEmailVerificationToken,
+  verifyEmailCode,
   pruneExpiredTokens,
   verifyCurrentPassword,
   type IssuedToken,
+  type IssuedEmailVerification,
   type ConsumePasswordResetResult,
   type ConsumeEmailVerificationResult,
+  type VerifyEmailCodeResult,
 } from "./tokens";

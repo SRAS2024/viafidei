@@ -1,29 +1,73 @@
 import Link from "next/link";
 import { AccountPage } from "@/components/profile/AccountPage";
+import { requireUser } from "@/lib/auth";
+import { safeNextPath } from "@/lib/auth/safe-next";
 import { getTranslator } from "@/lib/i18n/server";
+import { logPageError } from "@/lib/observability/page-errors";
+import { VerifyCodeForm, type CodeErrorKind, type VerifyCodeArrival } from "./VerifyCodeForm";
 import { VerifyEmailClient } from "./VerifyEmailClient";
 
-export const metadata = { title: "Verify email" };
+// Reads the session (cookies) and the query, so it is never prerendered.
+export const dynamic = "force-dynamic";
 
-export default async function VerifyEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
+export async function generateMetadata() {
   const { t } = await getTranslator();
-  const { token: rawToken } = await searchParams;
-  const token = typeof rawToken === "string" ? rawToken : "";
+  return { title: t("auth.verify.title") };
+}
 
-  return (
-    <AccountPage
-      title={t("auth.verify.title")}
-      links={
-        <Link href="/profile" className="vf-link-action">
-          {t("nav.profile")}
-        </Link>
-      }
-    >
-      {token ? (
+type Query = Partial<
+  Record<"token" | "next" | "sent" | "verified" | "error" | "resent" | "resend", string | string[]>
+>;
+
+const first = (value: string | string[] | undefined): string =>
+  (Array.isArray(value) ? value[0] : value) ?? "";
+
+const CODE_ERRORS: ReadonlySet<string> = new Set<Exclude<CodeErrorKind, "format">>([
+  "invalid_code",
+  "expired",
+  "too_many_tries",
+  "rate_limited",
+  "error",
+]);
+
+/** What a plain post of the page's forms came back with (src/lib/auth/verify-email-path.ts). */
+function arrivalFrom(query: Query): VerifyCodeArrival | null {
+  const error = first(query.error);
+  if (CODE_ERRORS.has(error)) {
+    return { kind: "code_error", reason: error as Exclude<CodeErrorKind, "format"> };
+  }
+  if (first(query.resent) === "1") return { kind: "resent" };
+  const resend = first(query.resend);
+  if (resend === "rate_limited" || resend === "not_sent")
+    return { kind: "resend_error", reason: resend };
+  return null;
+}
+
+/**
+ * Verify email. Three ways in:
+ *  - the email's "Verify email" link (?token=…): verified in the browser, no sign-in needed
+ *    (when the Via Fidei app is installed, the link opens the app instead: src/lib/app-links.ts);
+ *  - right after sign-up, and from the "not verified" notice: "We have sent a verification
+ *    email to <address>. Open it and select Verify email, or enter the 6-digit code below.",
+ *    the code field, Verify, Resend, and "Not now";
+ *  - signed out with no link: a word on logging in first.
+ */
+export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const { t } = await getTranslator();
+  const query = await searchParams;
+  const token = first(query.token);
+  const next = safeNextPath(first(query.next) || null) ?? "/profile";
+
+  if (token) {
+    return (
+      <AccountPage
+        title={t("auth.verify.title")}
+        links={
+          <Link href="/profile" className="vf-link-action">
+            {t("nav.profile")}
+          </Link>
+        }
+      >
         <VerifyEmailClient
           token={token}
           labels={{
@@ -32,15 +76,85 @@ export default async function VerifyEmailPage({
             invalid: t("auth.verify.invalidToken"),
             expired: t("auth.verify.expiredToken"),
             used: t("auth.verify.usedToken"),
-            rateLimited: t("auth.error.rateLimited"),
-            error: t("auth.error.generic"),
+            rateLimited: t("auth.verify.code.rateLimited"),
+            error: t("auth.verify.code.error"),
           }}
         />
-      ) : (
-        <p role="alert" className="vf-notice vf-notice-error">
-          {t("auth.verify.missingToken")}
+      </AccountPage>
+    );
+  }
+
+  let user: Awaited<ReturnType<typeof requireUser>> = null;
+  try {
+    user = await requireUser();
+  } catch (error) {
+    logPageError({ route: "/verify-email", entityType: "User", error });
+  }
+
+  if (!user) {
+    return (
+      <AccountPage
+        title={t("auth.verify.title")}
+        links={
+          <Link
+            href={`/login?next=${encodeURIComponent("/verify-email")}`}
+            className="vf-link-action"
+          >
+            {t("nav.login")}
+          </Link>
+        }
+      >
+        <p className="vf-verify-lead">{t("auth.verify.code.signIn")}</p>
+      </AccountPage>
+    );
+  }
+
+  if (user.emailVerifiedAt) {
+    return (
+      <AccountPage title={t("auth.verify.title")}>
+        <p role="status" className="vf-notice">
+          {first(query.verified) === "1"
+            ? t("auth.verify.success")
+            : t("auth.verify.alreadyVerified")}
         </p>
-      )}
+        <div className="vf-account-links">
+          <Link href={next} className="vf-link-action">
+            {t("auth.verify.code.continue")}
+          </Link>
+        </div>
+      </AccountPage>
+    );
+  }
+
+  return (
+    <AccountPage title={t("auth.verify.title")}>
+      <VerifyCodeForm
+        email={user.email}
+        next={next}
+        notSent={first(query.sent) === "0"}
+        arrival={arrivalFrom(query)}
+        labels={{
+          sent: t("auth.verify.code.sent"),
+          notSent: t("auth.verify.code.notSent"),
+          label: t("auth.verify.code.label"),
+          submit: t("auth.verify.code.submit"),
+          format: t("auth.verify.code.format"),
+          wrong: t("auth.verify.code.wrong"),
+          expired: t("auth.verify.code.expired"),
+          tooManyTries: t("auth.verify.code.tooManyTries"),
+          rateLimited: t("auth.verify.code.rateLimited"),
+          error: t("auth.verify.code.error"),
+          success: t("auth.verify.success"),
+          alreadyVerified: t("auth.verify.alreadyVerified"),
+          resend: t("auth.verify.resend"),
+          resent: t("auth.verify.code.resent"),
+          resendRateLimited: t("auth.verify.resendRateLimited"),
+          resendDeliveryFailed: t("auth.verify.resendDeliveryFailed"),
+          resendError: t("auth.verify.resendError"),
+          later: t("auth.verify.code.later"),
+          continue: t("auth.verify.code.continue"),
+        }}
+      />
     </AccountPage>
   );
 }

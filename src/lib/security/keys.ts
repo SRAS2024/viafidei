@@ -59,6 +59,8 @@ export const KEY_PURPOSE_LABELS = {
   "legal-ip": "viafidei/v1/legal-acceptance-ip",
   /** Keyed fingerprint of the email address an arbitration opt-out came from (legal/opt-out). */
   "legal-email": "viafidei/v1/legal-opt-out-email",
+  /** HMAC over the six-digit code sent with an email-verification link (auth/email-code). */
+  "email-code": "viafidei/v1/email-verification-code",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

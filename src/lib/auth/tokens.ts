@@ -1,6 +1,13 @@
 import crypto from "node:crypto";
 import { prisma } from "../db/client";
 import { ensureAccountEmailTables } from "../startup/ensure-email-tables";
+import {
+  EMAIL_CODE_MAX_TRIES,
+  emailCodeHash,
+  emailCodeHashesMatch,
+  generateEmailCode,
+  normalizeEmailCode,
+} from "./email-code";
 import { clearSignInFailures } from "./login-guard";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -183,25 +190,77 @@ export async function consumePasswordResetToken(
   return { ok: true, userId: record.userId };
 }
 
-export async function issueEmailVerificationToken(userId: string): Promise<IssuedToken> {
+/** A verification link's token and the six-digit code sent with it (src/lib/auth/email-code.ts). */
+export type IssuedEmailVerification = IssuedToken & { code: string };
+
+/**
+ * A new verification link and its six-digit code, both for 24 hours, on one row. Only the
+ * token's SHA-256 and the code's keyed HMAC are stored; the raw values go into the email
+ * and nowhere else.
+ */
+export async function issueEmailVerificationToken(
+  userId: string,
+): Promise<IssuedEmailVerification> {
   const token = generateRawToken();
   const tokenHash = hashToken(token);
+  const code = generateEmailCode();
   const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
   await ensureTablesOnce().catch(() => {});
   await withTableSelfHeal(() =>
     prisma.emailVerificationToken.create({
-      data: { userId, tokenHash, expiresAt },
+      data: {
+        userId,
+        tokenHash,
+        expiresAt,
+        codeHash: emailCodeHash(tokenHash, code),
+        codeAttempts: 0,
+      },
     }),
   );
-  return { token, expiresAt };
+  return { token, code, expiresAt };
+}
+
+/**
+ * Marks the account's address verified (keeping the first verification's time) and ends
+ * every link and code still out for it: one verification is all an account needs, so a
+ * later email's link or code has nothing left to do. Answers whether the address was
+ * already verified before this call.
+ */
+async function markEmailVerified(userId: string, now: Date): Promise<{ alreadyVerified: boolean }> {
+  const [verified] = await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: now },
+    }),
+    prisma.emailVerificationToken.updateMany({
+      where: { userId, usedAt: null },
+      data: { usedAt: now },
+    }),
+  ]);
+  return { alreadyVerified: (verified as { count?: number } | undefined)?.count === 0 };
+}
+
+async function isEmailVerified(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { emailVerifiedAt: true },
+  });
+  return Boolean(user?.emailVerifiedAt);
 }
 
 export type ConsumeEmailVerificationResult =
-  | { ok: true; userId: string }
+  | { ok: true; userId: string; alreadyVerified: boolean }
   | { ok: false; reason: "not_found" | "expired" | "used" };
 
+/**
+ * The "Verify email" link. Works without signing in (the link is the proof). A link that
+ * was used, or has run out, for an address that is verified anyway answers ok with
+ * `alreadyVerified`: the member's address is verified, which is all they need to hear (a
+ * second click, or the link of an email whose code they typed already).
+ */
 export async function consumeEmailVerificationToken(
   rawToken: string,
+  now: Date = new Date(),
 ): Promise<ConsumeEmailVerificationResult> {
   const tokenHash = hashToken(rawToken);
   await ensureTablesOnce().catch(() => {});
@@ -209,20 +268,105 @@ export async function consumeEmailVerificationToken(
     prisma.emailVerificationToken.findUnique({ where: { tokenHash } }),
   );
   if (!record) return { ok: false, reason: "not_found" };
-  if (record.usedAt) return { ok: false, reason: "used" };
-  if (record.expiresAt.getTime() < Date.now()) return { ok: false, reason: "expired" };
+  if (record.usedAt || record.expiresAt.getTime() < now.getTime()) {
+    if (await isEmailVerified(record.userId)) {
+      return { ok: true, userId: record.userId, alreadyVerified: true };
+    }
+    return { ok: false, reason: record.usedAt ? "used" : "expired" };
+  }
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      data: { emailVerifiedAt: new Date() },
-    }),
-    prisma.emailVerificationToken.update({
-      where: { id: record.id },
-      data: { usedAt: new Date() },
-    }),
-  ]);
-  return { ok: true, userId: record.userId };
+  const { alreadyVerified } = await markEmailVerified(record.userId, now);
+  return { ok: true, userId: record.userId, alreadyVerified };
+}
+
+export type VerifyEmailCodeResult =
+  | { ok: true; alreadyVerified: boolean }
+  /** No code matched; `triesLeft` (1–4) is how many more the member's newest code allows. */
+  | { ok: false; reason: "invalid_code"; triesLeft: number }
+  /** No code is live for the account (all past their 24 hours): ask for a new email. */
+  | { ok: false; reason: "expired" }
+  /** Every live code has had its five tries: use the link in the email, or ask for a new one. */
+  | { ok: false; reason: "too_many_tries" };
+
+/** Rows looked at: far more than the resend limit lets be live at once. */
+const CODE_ROWS_CHECKED = 20;
+
+const triesLeftOf = (rows: ReadonlyArray<{ codeAttempts: number | null }>): number =>
+  rows.reduce(
+    (most, row) =>
+      Math.max(most, EMAIL_CODE_MAX_TRIES - (row.codeAttempts ?? EMAIL_CODE_MAX_TRIES)),
+    0,
+  );
+
+/**
+ * The six-digit code from a verification email, typed by the signed-in member it was sent
+ * to (the website's /verify-email page, the apps' POST /api/v1/auth/verify-email). The code
+ * of any of the member's verification emails still within its 24 hours works.
+ *
+ * Every try is taken from each live code's five BEFORE the comparison, by a conditional
+ * update, so requests sent together can never get more than five tries at one code between
+ * them. A right code then verifies the address and ends every other link and code; a wrong
+ * one keeps its try spent. Text that is not six digits is not a try and counts nothing.
+ * Comparison is HMAC to HMAC, in constant time; the code is never logged or returned.
+ */
+export async function verifyEmailCode(
+  userId: string,
+  input: unknown,
+  now: Date = new Date(),
+): Promise<VerifyEmailCodeResult> {
+  if (await isEmailVerified(userId)) return { ok: true, alreadyVerified: true };
+
+  const rows = await prisma.emailVerificationToken.findMany({
+    where: { userId, usedAt: null, codeHash: { not: null } },
+    orderBy: { createdAt: "desc" },
+    take: CODE_ROWS_CHECKED,
+    select: { id: true, tokenHash: true, codeHash: true, codeAttempts: true, expiresAt: true },
+  });
+  const live = rows.filter((row) => row.expiresAt.getTime() > now.getTime());
+  if (live.length === 0) return { ok: false, reason: "expired" };
+  const open = live.filter(
+    (row) => (row.codeAttempts ?? EMAIL_CODE_MAX_TRIES) < EMAIL_CODE_MAX_TRIES,
+  );
+  if (open.length === 0) return { ok: false, reason: "too_many_tries" };
+
+  const code = normalizeEmailCode(input);
+  if (!code) return { ok: false, reason: "invalid_code", triesLeft: triesLeftOf(open) };
+
+  const tried: typeof open = [];
+  for (const row of open) {
+    const taken = await prisma.emailVerificationToken.updateMany({
+      where: { id: row.id, usedAt: null, codeAttempts: { lt: EMAIL_CODE_MAX_TRIES } },
+      data: { codeAttempts: { increment: 1 } },
+    });
+    if (taken.count === 1) tried.push(row);
+  }
+  if (tried.length === 0) {
+    // Another request took the last tries, or verified the address, meanwhile.
+    if (await isEmailVerified(userId)) return { ok: true, alreadyVerified: true };
+    return { ok: false, reason: "too_many_tries" };
+  }
+
+  // Every tried code is compared, matched or not, so the time taken does not depend on
+  // which one (if any) matched.
+  let matched = false;
+  for (const row of tried) {
+    if (emailCodeHashesMatch(emailCodeHash(row.tokenHash, code), row.codeHash ?? "")) {
+      matched = true;
+    }
+  }
+  if (matched) {
+    const { alreadyVerified } = await markEmailVerified(userId, now);
+    return { ok: true, alreadyVerified };
+  }
+
+  const after = await prisma.emailVerificationToken.findMany({
+    where: { id: { in: tried.map((row) => row.id) }, usedAt: null },
+    select: { codeAttempts: true },
+  });
+  const triesLeft = triesLeftOf(after);
+  return triesLeft > 0
+    ? { ok: false, reason: "invalid_code", triesLeft }
+    : { ok: false, reason: "too_many_tries" };
 }
 
 export async function pruneExpiredTokens(now: Date = new Date()): Promise<number> {

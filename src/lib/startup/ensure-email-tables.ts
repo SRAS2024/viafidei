@@ -118,6 +118,15 @@ const STATEMENTS: ReadonlyArray<{ name: string; sql: string }> = [
             END IF;
           END $$;`,
   },
+  // The six-digit code beside each link (migration 0094_email_verification_code).
+  {
+    name: "EmailVerificationToken.codeHash column",
+    sql: `ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeHash" TEXT;`,
+  },
+  {
+    name: "EmailVerificationToken.codeAttempts column",
+    sql: `ALTER TABLE "EmailVerificationToken" ADD COLUMN IF NOT EXISTS "codeAttempts" INTEGER;`,
+  },
 ];
 
 async function tableExists(name: string): Promise<boolean> {

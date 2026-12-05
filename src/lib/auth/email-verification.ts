@@ -1,0 +1,189 @@
+/**
+ * Verifying a member's email address, as the website and the apps both do it (owner,
+ * 2026-12-05): the email sent at sign-up and on "Resend" carries a "Verify email" button
+ * (the link) and a six-digit code. The link works without signing in; the code is typed
+ * by the signed-in member. Verification never blocks signing in or using the site.
+ *
+ * One implementation for every entrance, so the limits and answers are the same on the
+ * website (/api/auth/verify-email, /code, /resend) and in the apps (/api/v1/auth/
+ * verify-email, /resend-verification, /verify-email-link; docs/api-v1.md §7.6):
+ *  - the code: per account and per connection (getEdgeClientIp), every try counted, on
+ *    top of each code's own five tries (tokens.ts verifyEmailCode);
+ *  - the link: per connection;
+ *  - "Resend": per account (five an hour, website and apps together) and per connection.
+ */
+// Through the package indexes, as the routes always did (the route tests stub them there).
+import {
+  consumeEmailVerificationToken,
+  issueEmailVerificationToken,
+  verifyEmailCode,
+  type ConsumeEmailVerificationResult,
+  type VerifyEmailCodeResult,
+} from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { sendEmailVerificationEmail } from "@/lib/email";
+import { logger } from "@/lib/observability";
+import { rateLimit, RATE_POLICIES, type RatePolicyName } from "@/lib/security/rate-limit";
+
+/** Takes one from each bucket (all of them, so none is left untouched by a refusal). */
+async function takeAll(
+  buckets: Array<{ key: string; policy: RatePolicyName }>,
+  who: { ip: string; userId?: string },
+): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
+  let retryAt = 0;
+  for (const bucket of buckets) {
+    const limit = await rateLimit(bucket.key, RATE_POLICIES[bucket.policy], {
+      ipAddress: who.ip,
+      ...(who.userId ? { userId: who.userId } : {}),
+    });
+    if (!limit.ok) retryAt = Math.max(retryAt, limit.resetAt);
+  }
+  if (retryAt === 0) return { ok: true };
+  return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)) };
+}
+
+export type EmailCodeOutcome =
+  | VerifyEmailCodeResult
+  | { ok: false; reason: "rate_limited"; retryAfterSeconds: number };
+
+/**
+ * The signed-in member's six-digit code, from the website or an app. `ip` is the address
+ * Railway's edge saw (getEdgeClientIp).
+ */
+export async function submitEmailCode(
+  userId: string,
+  code: unknown,
+  ip: string,
+): Promise<EmailCodeOutcome> {
+  const limit = await takeAll(
+    [
+      { key: `email-code:${userId}`, policy: "emailCodeAccount" },
+      { key: `email-code-net:${ip}`, policy: "emailCodeNetwork" },
+    ],
+    { ip, userId },
+  );
+  if (!limit.ok) {
+    logger.warn("auth.email_code.rate_limited", { userId });
+    return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
+  }
+  const result = await verifyEmailCode(userId, code);
+  if (result.ok) {
+    logger.info("auth.email_code.verified", { userId, alreadyVerified: result.alreadyVerified });
+  } else if (result.reason === "too_many_tries") {
+    logger.warn("auth.email_code.refused", { userId, reason: result.reason });
+  } else {
+    logger.info("auth.email_code.refused", { userId, reason: result.reason });
+  }
+  return result;
+}
+
+export type EmailLinkOutcome =
+  | ConsumeEmailVerificationResult
+  | { ok: false; reason: "rate_limited"; retryAfterSeconds: number };
+
+/** The "Verify email" link, opened on the website or handed to an app (no sign-in needed). */
+export async function openVerificationLink(token: string, ip: string): Promise<EmailLinkOutcome> {
+  const limit = await takeAll([{ key: `verify-link:${ip}`, policy: "emailVerificationLink" }], {
+    ip,
+  });
+  if (!limit.ok) {
+    return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
+  }
+  const result = await consumeEmailVerificationToken(token);
+  if (result.ok) {
+    logger.info("auth.email_verification.success", {
+      userId: result.userId,
+      alreadyVerified: result.alreadyVerified,
+    });
+  }
+  return result;
+}
+
+export type ResendOutcome =
+  | { ok: true; email: string }
+  | { ok: false; reason: "already_verified" | "not_found" }
+  | { ok: false; reason: "rate_limited"; retryAfterSeconds: number }
+  /** The email did not go out: the token could not be written, or the sender refused it. */
+  | { ok: false; reason: "token_failed" | "delivery_failed" | "not_configured" };
+
+/**
+ * A new verification email (a new link and code; the earlier ones keep working for their
+ * own 24 hours) for the signed-in member, in the language saved on the account.
+ */
+export async function resendVerificationEmail(
+  userId: string,
+  context: { ip: string; requestId?: string },
+): Promise<ResendOutcome> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      language: true,
+      emailVerifiedAt: true,
+    },
+  });
+  if (!user) return { ok: false, reason: "not_found" };
+  if (user.emailVerifiedAt) return { ok: false, reason: "already_verified" };
+
+  const limit = await takeAll(
+    [
+      { key: `verify-email-issue:${userId}`, policy: "emailVerification" },
+      { key: `verify-email-issue-net:${context.ip}`, policy: "emailVerificationNetwork" },
+    ],
+    { ip: context.ip, userId },
+  );
+  if (!limit.ok) {
+    return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
+  }
+
+  let issued: Awaited<ReturnType<typeof issueEmailVerificationToken>>;
+  try {
+    issued = await issueEmailVerificationToken(userId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown_error";
+    logger.error("auth.email_verification.token_creation_failed", {
+      userId,
+      requestId: context.requestId,
+      kind: /relation .* does not exist/i.test(message)
+        ? "database_table_missing"
+        : /column .* does not exist/i.test(message)
+          ? "database_column_missing"
+          : "token_creation_failed",
+      message,
+    });
+    return { ok: false, reason: "token_failed" };
+  }
+  logger.info("auth.email_verification.requested", {
+    userId,
+    requestId: context.requestId,
+    expiresAt: issued.expiresAt.toISOString(),
+  });
+  const sent = await sendEmailVerificationEmail({
+    user,
+    token: issued.token,
+    code: issued.code,
+    expiresAt: issued.expiresAt,
+  });
+  if (!sent.ok) {
+    logger.error("auth.email_verification.email_failed", {
+      userId,
+      requestId: context.requestId,
+      reason: sent.reason,
+      errorName: sent.errorName,
+      errorMessage: sent.errorMessage,
+    });
+    return { ok: false, reason: "delivery_failed" };
+  }
+  if (sent.delivery === "skipped") {
+    logger.error("auth.email_verification.email_skipped", {
+      userId,
+      requestId: context.requestId,
+      reason: "not_configured",
+    });
+    return { ok: false, reason: "not_configured" };
+  }
+  return { ok: true, email: user.email };
+}
