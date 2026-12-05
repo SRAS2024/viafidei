@@ -280,3 +280,26 @@ describe("words not yet there", () => {
     expect(firstRule('html[data-theme="dark"] .vf-skeleton-text')).toMatch(/0\.09/);
   });
 });
+
+describe("a placeholder's label and row of buttons", () => {
+  // Named apart from the page's own, at the same measures, so nothing that looks for the
+  // page's label or buttons finds the placeholder's while both are in the document.
+  it("take the measures of .vf-eyebrow and .vf-detail-actions", () => {
+    const actions = firstRule(".vf-detail-actions");
+    const held = firstRule(".vf-skeleton-actions");
+    for (const declaration of [
+      "display: flex;",
+      "flex-wrap: wrap;",
+      "align-items: center;",
+      "gap: 0.5rem;",
+      "margin-top: 0.875rem;",
+    ]) {
+      expect(actions).toContain(declaration);
+      expect(held).toContain(declaration);
+    }
+    const label = firstRule(".vf-skeleton-eyebrow");
+    expect(label).toMatch(/font-size: var\(--fs-label\);/);
+    expect(label).toMatch(/line-height: var\(--lh-meta\);/);
+    expect(firstRule(".vf-skeleton-eyebrow + .vf-detail-title")).toMatch(/margin-top: 0\.5rem;/);
+  });
+});

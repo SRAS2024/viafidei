@@ -166,7 +166,7 @@ describe("DetailLoadingSkeleton", () => {
     expect(title).toHaveClass("vf-skeleton-heading");
     expect(title).toHaveAttribute("aria-hidden", "true");
 
-    const actions = container.querySelector(".vf-detail-actions");
+    const actions = container.querySelector(".vf-skeleton-actions");
     expect(actions).toHaveAttribute("aria-hidden", "true");
     const buttons = actions!.querySelectorAll(".vf-skeleton-control");
     expect(buttons).toHaveLength(3);
@@ -187,44 +187,55 @@ describe("DetailLoadingSkeleton", () => {
 
   it("holds a saint's facts and two buttons, then the biography's lines", async () => {
     const { container } = render(await detail(DETAIL_SHAPES.saint));
-    expect(container.querySelector(".vf-eyebrow")).toBeNull();
+    expect(container.querySelector(".vf-skeleton-eyebrow")).toBeNull();
     expect(container.querySelectorAll(".vf-facts dt")).toHaveLength(2);
-    expect(container.querySelectorAll(".vf-detail-actions .vf-skeleton-control")).toHaveLength(2);
+    expect(container.querySelectorAll(".vf-skeleton-actions .vf-skeleton-control")).toHaveLength(2);
     expect(container.querySelector(".vf-pray-along-button")).toBeNull();
     expect(container.querySelector(".vf-detail-section .vf-reading")).not.toBeNull();
   });
 
   it("holds a guide's label, two-line title, line of details, three buttons and sentence", async () => {
     const { container } = render(await detail(DETAIL_SHAPES.guide));
-    const eyebrow = container.querySelector(".vf-eyebrow");
+    const eyebrow = container.querySelector(".vf-skeleton-eyebrow");
     expect(eyebrow).not.toBeNull();
     // A label first, then the title: the finished page's spacing between them applies.
     expect(eyebrow!.nextElementSibling).toHaveClass("vf-detail-title");
     expect(container.querySelectorAll(".vf-detail-title > span")).toHaveLength(2);
     expect(container.querySelector(".vf-detail-meta")).not.toBeNull();
     // Every guide but the Rosary prays its prayers from the top of the page.
-    expect(container.querySelectorAll(".vf-detail-actions .vf-skeleton-control")).toHaveLength(3);
-    expect(container.querySelector(".vf-detail-actions .vf-pray-along-button")).not.toBeNull();
+    expect(container.querySelectorAll(".vf-skeleton-actions .vf-skeleton-control")).toHaveLength(3);
+    expect(container.querySelector(".vf-skeleton-actions .vf-pray-along-button")).not.toBeNull();
     expect(container.querySelectorAll(".vf-lede > span")).toHaveLength(3);
   });
 
   // A novena's title says "Novena", and its page shows no label over it.
   it("holds no label over a novena's title", async () => {
     const { container } = render(await detail(DETAIL_SHAPES.novena));
-    expect(container.querySelector(".vf-eyebrow")).toBeNull();
+    expect(container.querySelector(".vf-skeleton-eyebrow")).toBeNull();
     expect(container.querySelectorAll(".vf-detail-title > span")).toHaveLength(2);
   });
 
   it("names the buttons in the reader's language, as the buttons it stands for are", async () => {
     locale.current = "es";
     const { container } = render(await detail(DETAIL_SHAPES.saint));
-    const words = [...container.querySelectorAll(".vf-detail-actions .invisible")].map(
+    const words = [...container.querySelectorAll(".vf-skeleton-actions .invisible")].map(
       (el) => el.textContent,
     );
     expect(words).toEqual([
       createTranslator("es")("share.action"),
       createTranslator("es")("save.favorite"),
     ]);
+  });
+
+  // While a page streams in, its placeholder and the page are both in the document for a
+  // moment: a test or script asking for ".vf-detail-header .vf-eyebrow" or the actions row's
+  // buttons met two and failed in strict mode (e2e/reader-language.spec.ts).
+  it("names its label and its row of buttons apart from the page's own", async () => {
+    const { container } = render(await detail(DETAIL_SHAPES.guide));
+    expect(container.querySelector(".vf-eyebrow")).toBeNull();
+    expect(container.querySelector(".vf-detail-actions")).toBeNull();
+    expect(container.querySelector(".vf-skeleton-eyebrow")).not.toBeNull();
+    expect(container.querySelector(".vf-skeleton-actions")).not.toBeNull();
   });
 
   it("still sets a known title as the page's heading", async () => {

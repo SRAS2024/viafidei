@@ -227,7 +227,11 @@ function ControlPlaceholder({ label, glyph = false }: { label: string; glyph?: b
  * the row of buttons, the language chips and the first lines of text. It holds the rest
  * of the window too, so the footer does not stand in the middle of the screen while the
  * page is on its way and then jump away. A screen reader is told it is loading, in the
- * reader's language; the shapes are hidden from it.
+ * reader's language; the shapes are hidden from it. The label and the row of buttons go
+ * by names of their own (.vf-skeleton-eyebrow, .vf-skeleton-actions) at the page's own
+ * measures: while a page streams in, the placeholder and the page are both in the
+ * document for a moment, and whatever looks for the page's label or buttons must find
+ * the page's.
  */
 export async function DetailLoadingSkeleton({
   title,
@@ -257,7 +261,7 @@ export async function DetailLoadingSkeleton({
           ) : (
             <>
               {eyebrow ? (
-                <p className="vf-eyebrow" aria-hidden="true">
+                <p className="vf-skeleton-eyebrow" aria-hidden="true">
                   <Line width="6rem" />
                 </p>
               ) : null}
@@ -290,7 +294,7 @@ export async function DetailLoadingSkeleton({
             </dl>
           ) : null}
           {actions.length > 0 ? (
-            <div className="vf-detail-actions" aria-hidden="true">
+            <div className="vf-skeleton-actions" aria-hidden="true">
               {actions.map((action) =>
                 action === "prayAlong" ? (
                   <span key={action} className="vf-pray-along">

@@ -4982,6 +4982,37 @@
     background-image: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09));
   }
 
+  /* The label over a title and the row of buttons under it, not yet there: the
+     measures of .vf-eyebrow and .vf-detail-actions under names of their own, so a test
+     or a script looking for the page's label or buttons finds the page's while the
+     placeholder is still in the document beside it. */
+  .vf-skeleton-eyebrow {
+    font-family: var(--font-sans);
+    font-size: var(--fs-label);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+  }
+
+  .vf-skeleton-eyebrow + .vf-detail-title {
+    margin-top: 0.5rem;
+  }
+
+  .vf-skeleton-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+
+  .vf-skeleton-actions .vf-btn {
+    flex-wrap: wrap;
+  }
+
+  .vf-skeleton-actions + .vf-lede {
+    margin-top: 1.25rem;
+  }
+
   /* A title not yet there, in the title's own type and line height. */
   .vf-skeleton-heading {
     font-family: var(--font-display);
