@@ -104,7 +104,7 @@ Other App Store Connect fields:
 - Privacy Policy URL: https://etviafidei.com/privacy (renders Part 2; Part 1 and 3 at
   https://etviafidei.com/agreement).
 - User Privacy Choices URL: https://etviafidei.com/account-deletion.
-- Account deletion: in the app at Settings, then Account, then Delete account (Guideline 5.1.1(v)).
+- Account deletion: in the app at Profile, then Account, then Delete account (Guideline 5.1.1(v)).
 - Sign-in for review: a demo member account (Emma Dawson) whose credentials go in the App Review
   notes field, typed by the owner.
 - Age rating: no objectionable content; the questionnaire answers give the lowest rating. Accounts

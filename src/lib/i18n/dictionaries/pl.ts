@@ -338,6 +338,7 @@ export const pl: Dict = {
   "history.theme.all": "Wszystkie",
   "history.slider.go": "Przejdź",
   "nav.spiritualGuidance": "Matka Boża",
+  "nav.profile": "Profil",
   "history.slider.label": "Przejdź do roku w historii Kościoła",
   "history.slider.input": "Przejdź do roku",
   "history.era.prefix": "Epoka:",

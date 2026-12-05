@@ -52,6 +52,7 @@ export const pt: Dict = {
   "prayerLanguage.pl": "Polonês",
   "nav.devotions": "Devoções",
   "nav.novenas": "Novenas",
+  "nav.profile": "Perfil",
   "parishes.distanceAway": "A {distance} de distância",
   "parishes.locate.button": "Usar minha localização",
   "parishes.locate.locating": "Procurando paróquias perto de você…",

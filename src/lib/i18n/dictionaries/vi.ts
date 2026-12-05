@@ -324,6 +324,7 @@ export const vi: Dict = {
   "history.theme.all": "Tất cả",
   "history.slider.go": "Đi",
   "nav.spiritualGuidance": "Đức Mẹ",
+  "nav.profile": "Hồ sơ",
   "history.slider.label": "Đi đến một năm trong lịch sử Hội Thánh",
   "history.slider.input": "Đi đến năm",
   "history.era.prefix": "Thời kỳ:",

@@ -84,7 +84,8 @@ export function presentAgreement(
     // The screen's own words, in the reader's language (implementation.md §4).
     screen: {
       title: t("agreement.title"),
-      lead: t("agreement.lead"),
+      // The apps never mention giving (owner, 2026-11-28): their lead names only Parts 1-2.
+      lead: t(audience === "app" ? "agreement.leadApp" : "agreement.lead"),
       keyPointsHeading: t("agreement.keyPoints"),
       keyPoints: agreementKeyPoints(t, audience),
       read: t("agreement.read"),

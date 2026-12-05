@@ -331,6 +331,7 @@ export const la: Dict = {
   "history.theme.all": "Omnia",
   "history.slider.go": "Perge",
   "nav.spiritualGuidance": "Beata Maria Virgo",
+  "nav.profile": "Pagina tua",
   "history.slider.label": "Ad annum historiae Ecclesiae transi",
   "history.slider.input": "Ad annum transi",
   "history.era.prefix": "Aetas:",

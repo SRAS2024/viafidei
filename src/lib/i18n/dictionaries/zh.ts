@@ -305,6 +305,7 @@ export const zh: Dict = {
   "history.theme.all": "全部",
   "history.slider.go": "前往",
   "nav.spiritualGuidance": "圣母",
+  "nav.profile": "个人资料",
   "history.slider.label": "前往教会历史中的某一年",
   "history.slider.input": "前往年份",
   "history.era.prefix": "时代：",

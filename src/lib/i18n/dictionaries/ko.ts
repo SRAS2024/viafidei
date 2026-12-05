@@ -317,6 +317,7 @@ export const ko: Dict = {
   "history.theme.all": "전체",
   "history.slider.go": "이동",
   "nav.spiritualGuidance": "성모 마리아",
+  "nav.profile": "프로필",
   "history.slider.label": "교회 역사의 한 해로 가기",
   "history.slider.input": "연도로 가기",
   "history.era.prefix": "시대:",

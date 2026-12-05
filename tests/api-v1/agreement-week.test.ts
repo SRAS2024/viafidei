@@ -176,6 +176,24 @@ describe("GET /api/v1/agreement from the apps", () => {
     expect(JSON.stringify(app.screen.keyPoints)).not.toMatch(/gift/i);
   });
 
+  it("gives the apps a lead that names only the Terms of Use and the Privacy Policy", async () => {
+    const web = await (await agreementGet(req("/api/v1/agreement?locale=en"))).json();
+    const app = await (
+      await agreementGet(req("/api/v1/agreement?locale=en", { headers: IOS }))
+    ).json();
+    expect(web.screen.lead).toMatch(/giving/);
+    expect(app.screen.lead).toBe(
+      "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use and the Privacy Policy.",
+    );
+    for (const locale of ["es", "fr", "ko", "zh"]) {
+      const one = await (
+        await agreementGet(req(`/api/v1/agreement?locale=${locale}`, { headers: ANDROID }))
+      ).json();
+      expect(one.screen.lead, locale).toBe(DICTIONARIES[locale as "es"]!["agreement.leadApp"]);
+      expect(one.screen.lead, locale).not.toBe(DICTIONARIES[locale as "es"]!["agreement.lead"]);
+    }
+  });
+
   it("does the same in the reader's language and on Android", async () => {
     const app = await (
       await agreementGet(req("/api/v1/agreement?locale=es", { headers: ANDROID }))

@@ -36,7 +36,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "You can delete your Via Fidei account, and everything in it, at any time.",
     "account.deletion.howHeading": "How to delete it",
     "account.deletion.appSteps":
-      "In the Via Fidei app on iPhone, iPad or Android: open Settings, choose Account, then Delete account, and type your password to confirm.",
+      "In the Via Fidei app on iPhone, iPad or Android: open Profile, choose Account, then Delete account, and type your password to confirm.",
     "account.deletion.webSteps":
       "On this website: log in, open Settings from your profile, and under Delete account type your password to confirm.",
     "account.deletion.cantSignIn":
@@ -79,7 +79,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puedes eliminar tu cuenta de Via Fidei, con todo lo que contiene, en cualquier momento.",
     "account.deletion.howHeading": "Cómo eliminarla",
     "account.deletion.appSteps":
-      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Ajustes, elige Cuenta y luego Eliminar la cuenta, y escribe tu contraseña para confirmar.",
+      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Perfil, elige Cuenta y luego Eliminar la cuenta, y escribe tu contraseña para confirmar.",
     "account.deletion.webSteps":
       "En este sitio web: inicia sesión, abre Ajustes desde tu perfil y, en Eliminar la cuenta, escribe tu contraseña para confirmar.",
     "account.deletion.cantSignIn":
@@ -123,7 +123,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Vous pouvez supprimer votre compte Via Fidei, avec tout ce qu’il contient, à tout moment.",
     "account.deletion.howHeading": "Comment le supprimer",
     "account.deletion.appSteps":
-      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Paramètres, choisissez Compte, puis Supprimer le compte, et saisissez votre mot de passe pour confirmer.",
+      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Profil, choisissez Compte, puis Supprimer le compte, et saisissez votre mot de passe pour confirmer.",
     "account.deletion.webSteps":
       "Sur ce site : connectez-vous, ouvrez Paramètres depuis votre profil et, sous Supprimer le compte, saisissez votre mot de passe pour confirmer.",
     "account.deletion.cantSignIn":
@@ -166,7 +166,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puoi eliminare in qualsiasi momento il tuo account Via Fidei, con tutto ciò che contiene.",
     "account.deletion.howHeading": "Come eliminarlo",
     "account.deletion.appSteps":
-      "Nell’app Via Fidei su iPhone, iPad o Android: apri Impostazioni, scegli Account, poi Elimina l’account, e scrivi la password per confermare.",
+      "Nell’app Via Fidei su iPhone, iPad o Android: apri Profilo, scegli Account, poi Elimina l’account, e scrivi la password per confermare.",
     "account.deletion.webSteps":
       "Su questo sito: accedi, apri Impostazioni dal tuo profilo e, in Elimina l’account, scrivi la password per confermare.",
     "account.deletion.cantSignIn":
@@ -210,7 +210,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sie können Ihr Via-Fidei-Konto mit allem, was darin ist, jederzeit löschen.",
     "account.deletion.howHeading": "So löschen Sie es",
     "account.deletion.appSteps":
-      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Einstellungen, wählen Sie Konto, dann Konto löschen, und geben Sie zur Bestätigung Ihr Passwort ein.",
+      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Profil, wählen Sie Konto, dann Konto löschen, und geben Sie zur Bestätigung Ihr Passwort ein.",
     "account.deletion.webSteps":
       "Auf dieser Website: Melden Sie sich an, öffnen Sie in Ihrem Profil die Einstellungen und geben Sie unter Konto löschen zur Bestätigung Ihr Passwort ein.",
     "account.deletion.cantSignIn":
@@ -254,7 +254,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Você pode excluir sua conta do Via Fidei, com tudo o que ela contém, a qualquer momento.",
     "account.deletion.howHeading": "Como excluí-la",
     "account.deletion.appSteps":
-      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Configurações, escolha Conta e depois Excluir a conta, e digite sua senha para confirmar.",
+      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Perfil, escolha Conta e depois Excluir a conta, e digite sua senha para confirmar.",
     "account.deletion.webSteps":
       "Neste site: entre, abra Configurações a partir do seu perfil e, em Excluir a conta, digite sua senha para confirmar.",
     "account.deletion.cantSignIn":
@@ -295,7 +295,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "W każdej chwili możesz usunąć swoje konto Via Fidei wraz z całą jego zawartością.",
     "account.deletion.howHeading": "Jak je usunąć",
     "account.deletion.appSteps":
-      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Ustawienia, wybierz Konto, a potem Usuń konto, i wpisz hasło, aby potwierdzić.",
+      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Profil, wybierz Konto, a potem Usuń konto, i wpisz hasło, aby potwierdzić.",
     "account.deletion.webSteps":
       "Na tej stronie: zaloguj się, otwórz Ustawienia w swoim profilu i w sekcji Usuń konto wpisz hasło, aby potwierdzić.",
     "account.deletion.cantSignIn":
@@ -338,7 +338,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Rationem tuam Via Fidei, cum omnibus quae continet, quovis tempore delere potes.",
     "account.deletion.howHeading": "Quomodo deleatur",
     "account.deletion.appSteps":
-      "In applicatione Via Fidei in iPhone, iPad vel Android: Optiones aperi, Rationem elige, deinde Rationem dele, et tesseram tuam scribe ut confirmes.",
+      "In applicatione Via Fidei in iPhone, iPad vel Android: Paginam tuam aperi, Rationem elige, deinde Rationem dele, et tesseram tuam scribe ut confirmes.",
     "account.deletion.webSteps":
       "In hoc situ: intra, Optiones ex pagina tua aperi, et sub Rationem dele tesseram tuam scribe ut confirmes.",
     "account.deletion.cantSignIn":
@@ -381,7 +381,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Maaari mong burahin anumang oras ang iyong Via Fidei account, kasama ang lahat ng laman nito.",
     "account.deletion.howHeading": "Paano ito buburahin",
     "account.deletion.appSteps":
-      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Settings, piliin ang Account, saka ang Burahin ang account, at i-type ang iyong password para kumpirmahin.",
+      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Profile, piliin ang Account, saka ang Burahin ang account, at i-type ang iyong password para kumpirmahin.",
     "account.deletion.webSteps":
       "Sa website na ito: mag-log in, buksan ang Settings mula sa iyong profile, at sa ilalim ng Burahin ang account, i-type ang iyong password para kumpirmahin.",
     "account.deletion.cantSignIn":
@@ -423,7 +423,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Bạn có thể xóa tài khoản Via Fidei cùng mọi thứ trong đó bất cứ lúc nào.",
     "account.deletion.howHeading": "Cách xóa",
     "account.deletion.appSteps":
-      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Cài đặt, chọn Tài khoản, rồi Xóa tài khoản, và nhập mật khẩu để xác nhận.",
+      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Hồ sơ, chọn Tài khoản, rồi Xóa tài khoản, và nhập mật khẩu để xác nhận.",
     "account.deletion.webSteps":
       "Trên trang web này: đăng nhập, mở Cài đặt từ hồ sơ của bạn, và tại mục Xóa tài khoản, nhập mật khẩu để xác nhận.",
     "account.deletion.cantSignIn":
@@ -463,7 +463,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.lede": "언제든지 Via Fidei 계정과 그 안의 모든 것을 삭제할 수 있습니다.",
     "account.deletion.howHeading": "삭제 방법",
     "account.deletion.appSteps":
-      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 설정을 열고 계정을 선택한 다음 계정 삭제를 누르고, 확인을 위해 비밀번호를 입력하세요.",
+      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 프로필을 열고 계정을 선택한 다음 계정 삭제를 누르고, 확인을 위해 비밀번호를 입력하세요.",
     "account.deletion.webSteps":
       "이 웹사이트에서: 로그인한 뒤 프로필에서 설정을 열고, 계정 삭제 아래에 확인을 위해 비밀번호를 입력하세요.",
     "account.deletion.cantSignIn":
@@ -501,7 +501,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.lede": "您可以随时删除您的 Via Fidei 账户及其中的全部内容。",
     "account.deletion.howHeading": "如何删除",
     "account.deletion.appSteps":
-      "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“设置”，选择“账户”，再选择“删除账户”，然后输入密码以确认。",
+      "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“个人资料”，选择“账户”，再选择“删除账户”，然后输入密码以确认。",
     "account.deletion.webSteps":
       "在本网站上：登录后，从您的个人资料中打开“设置”，在“删除账户”下输入密码以确认。",
     "account.deletion.cantSignIn": "如果您无法登录，请先在登录页面重设密码，然后再删除账户。",

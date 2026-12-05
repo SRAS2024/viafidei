@@ -335,6 +335,7 @@ export const tl: Dict = {
   "history.theme.all": "Lahat",
   "history.slider.go": "Tumuloy",
   "nav.spiritualGuidance": "Mahal na Birhen",
+  "nav.profile": "Profile",
   "history.slider.label": "Pumunta sa isang taon sa kasaysayan ng Simbahan",
   "history.slider.input": "Pumunta sa taon",
   "history.era.prefix": "Panahon:",
