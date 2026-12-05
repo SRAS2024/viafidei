@@ -192,7 +192,7 @@ export default function AgreementTextScreen() {
   const { preamble, parts } = agreementParts(doc?.body ? agreementBlocks(doc.body) : [], outline);
   return (
     <Screen
-      header="stack"
+      header="modal"
       align="start"
       title={doc?.title ?? t("profile.agreement")}
       titlePending={loading}

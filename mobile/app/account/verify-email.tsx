@@ -97,7 +97,7 @@ export default function VerifyEmailScreen() {
 
   if (!user) {
     return (
-      <Screen header="stack" title={title} testID="screen-verify-email">
+      <Screen header="modal" title={title} testID="screen-verify-email">
         <FormPanel>
           <Notice text={t("site:auth.verify.code.signIn")} testID="verify-sign-in-note" />
           <Button
@@ -116,7 +116,7 @@ export default function VerifyEmailScreen() {
     const text =
       verified === "now" ? t("site:auth.verify.success") : t("site:auth.verify.alreadyVerified");
     return (
-      <Screen header="stack" title={title} testID="screen-verify-email">
+      <Screen header="modal" title={title} testID="screen-verify-email">
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
           <View ref={doneRef} accessible accessibilityLabel={text} testID="verify-done">
             <Notice text={text} />
@@ -136,7 +136,7 @@ export default function VerifyEmailScreen() {
   const error = refusal ? codeRefusalText(t, refusal.kind, refusal.triesLeft) : null;
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={title}
       lede={lead === "sent" ? t("site:auth.verify.code.sent", { email }) : undefined}
       ledeTestID="verify-lead"

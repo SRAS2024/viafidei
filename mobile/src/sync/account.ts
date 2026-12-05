@@ -66,6 +66,17 @@ function holdForAgreement(): void {
   if (!was) promptAgreement("held-write");
 }
 
+/**
+ * A refused account write from a screen (a photo, a name): when the server held it for the
+ * Agreement (403 agreement_required), the Agreement is shown, as for the sync's writes.
+ * True when it was such a hold.
+ */
+export function heldForAgreement(e: unknown): boolean {
+  if (!isAgreementHold(e)) return false;
+  holdForAgreement();
+  return true;
+}
+
 /** Pure and tested: the favorites after merging the account's list with this phone's. */
 export function mergeFavorites(
   local: Favorite[],

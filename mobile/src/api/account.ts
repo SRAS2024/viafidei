@@ -23,6 +23,12 @@ export type User = {
   lastName: string;
   language: string;
   createdAt: string;
+  /**
+   * The profile photo's address (docs/api-v1.md §7.7: signed, loads without a token; never
+   * logged or shared), null without a photo, absent from a server from before photos (the
+   * app then shows the initials and offers no photo actions).
+   */
+  photoUrl?: string | null;
 };
 
 export type AgreementCheck = {
@@ -415,6 +421,52 @@ export class AccountApi {
   async deleteAccount(currentPassword: string): Promise<void> {
     await this.client.send("DELETE", "/me", { currentPassword }, { auth: true });
     await this.session.signOut();
+  }
+
+  /** §7.2 PATCH /me: the member's name (the website's profile shows the same). */
+  async updateName(firstName: string, lastName: string): Promise<{ user: User }> {
+    const res = await this.client.send<{ user: User }>(
+      "PATCH",
+      "/me",
+      { firstName, lastName },
+      { auth: true },
+    );
+    if (!res?.user) throw new ApiError("server_error", 500);
+    return { user: res.user };
+  }
+
+  /** §7.2 POST /me/password: every other session ends; this one stays. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await this.client.send(
+      "POST",
+      "/me/password",
+      { currentPassword, newPassword },
+      { auth: true },
+    );
+  }
+
+  /**
+   * §7.7 PUT /me/photo: a JPEG the app made (the centred square, 512 × 512), as the data
+   * URL the website's own picker sends. Answers the member with the new `photoUrl`.
+   */
+  async setPhoto(jpegBase64: string): Promise<{ user: User }> {
+    const res = await this.client.send<{ user: User }>(
+      "PUT",
+      "/me/photo",
+      { dataUrl: `data:image/jpeg;base64,${jpegBase64}` },
+      { auth: true },
+    );
+    if (!res?.user) throw new ApiError("server_error", 500);
+    return { user: res.user };
+  }
+
+  /** §7.7 DELETE /me/photo: the photo is removed (also when there was none). */
+  async removePhoto(): Promise<{ user: User }> {
+    const res = await this.client.send<{ user: User }>("DELETE", "/me/photo", undefined, {
+      auth: true,
+    });
+    if (!res?.user) throw new ApiError("server_error", 500);
+    return { user: res.user };
   }
 
   settings(): Promise<ServerSettings | null> {

@@ -51,7 +51,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={t("site:auth.forgot.title")}
       lede={t("site:auth.forgot.subtitle")}
       testID="screen-forgot"

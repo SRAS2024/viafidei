@@ -1,44 +1,59 @@
 import Constants from "expo-constants";
-import { useState } from "react";
-import { Share, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Share, useWindowDimensions, View } from "react-native";
 
-import {
-  Labelled,
-  ListRow,
-  Screen,
-  SectionHeader,
-  SegmentedControl,
-  Sheet,
-  Text,
-} from "@/components";
-import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
+import { announceAfterClosing, type ViewRef } from "@/a11y";
+import { refreshMe, signOut } from "@/account";
+import { confirmDeleteAccount } from "@/account/forms";
+import { Button, Notice, Screen, Text } from "@/components";
+import { haptics } from "@/feedback/haptics";
 import { remindersInUse, useHours } from "@/hours/availability";
+import { useT } from "@/i18n";
+import { useDownloads } from "@/offline/downloads";
+import { Cathedral } from "@/onboarding/Cathedral";
+import { Avatar } from "@/profile/Avatar";
+import { Group, GroupRow } from "@/profile/Group";
+import { SettingsGroup } from "@/profile/Settings";
 import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
-import { useAccount } from "@/store/account";
+import { useAccount, type AccountState } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
-import { useDownloads } from "@/offline/downloads";
 import { useReminders } from "@/store/reminders";
-import {
-  PRAYER_LANGUAGES,
-  useSettings,
-  type Appearance,
-  type PrayerLanguage,
-  type Rate,
-  type Voice,
-} from "@/store/settings";
+import { useWindowClass } from "@/theme/layout";
 import { space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
+const SITE = "https://etviafidei.com";
+/** Buttons and the welcome block keep a comfortable width on a tablet. */
+const BUTTON_MAX = 400;
 
-/** Profile: settings, favorites, what comes next, sharing the app, and Sources at the foot. */
+type Member = NonNullable<AccountState["user"]>;
+
+/**
+ * Profile, "just like the website" (DESIGN-1.1 §5): the photo and name at the top, then
+ * Your faith, the website's Journal, Goals and Milestones, Settings, Account management
+ * (Delete account last), Help & about, and Log out at the very bottom. Signed out, it is the
+ * welcome made for a tab: the cathedral, Create account and Log in (§5.2).
+ */
 export default function ProfileScreen() {
+  const user = useAccount((a) => a.user);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshMe();
+    }, []),
+  );
+  // Two different screens, so signing out (or deleting the account) redraws a new one and
+  // the screen reader lands on its "Profile" heading.
+  return user ? <SignedIn key="in" user={user} /> : <SignedOut key="out" />;
+}
+
+/** Favorites, reminders and downloads, kept on this device (and with the account). */
+function YourFaith() {
   const t = useT();
   const router = useNav();
-  const s = useSettings();
   const favorites = useFavorites((f) => f.items.length);
-  const user = useAccount((a) => a.user);
   const hoursServed = useHours((h) => h.available);
   const reminders = useReminders(
     (r) =>
@@ -46,118 +61,84 @@ export default function ProfileScreen() {
       (r.readings.enabled ? 1 : 0),
   );
   const downloads = useDownloads((d) => d.items.length);
-  const { doc: agreement } = useAgreementDoc();
-  const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
-  const prayerName = (l: PrayerLanguage | null) =>
-    l ? t(`site:prayerLanguage.${l}`) : t("profile.prayerLanguageAuto");
-
   return (
-    <Screen title={t("site:nav.profile")} testID="screen-profile">
-      <SectionHeader title={t("site:nav.settings")} />
-      <View style={{ padding: space.gutter }}>
-        <Labelled label={t("site:profile.settings.section.appearance")}>
-          <SegmentedControl<Appearance>
-            testID="appearance"
-            label={t("site:profile.settings.section.appearance")}
-            value={s.appearance}
-            onChange={s.setAppearance}
-            options={[
-              { key: "light", label: t("appearance.light") },
-              { key: "dark", label: t("appearance.dark") },
-              { key: "system", label: t("appearance.system") },
-            ]}
-          />
-        </Labelled>
-      </View>
-      <ListRow
-        testID="language-row"
-        title={t("site:profile.settings.section.language")}
-        value={s.locale ? LOCALE_LABELS[s.locale] : t("language.followPhone")}
-        role="button"
-        onPress={() => setSheet("language")}
-      />
-      <ListRow
-        testID="prayer-language-row"
-        title={t("site:prayerLanguage.group")}
-        value={prayerName(s.prayerLanguage)}
-        role="button"
-        onPress={() => setSheet("prayer")}
-      />
-      <View style={{ padding: space.gutter, gap: space.gutter }}>
-        <Labelled label={t("site:profile.settings.audio.voice")}>
-          <SegmentedControl<Voice>
-            testID="voice"
-            label={t("site:profile.settings.audio.voice")}
-            value={s.voice}
-            onChange={s.setVoice}
-            options={[
-              { key: "female", label: t("site:profile.settings.audio.female") },
-              { key: "male", label: t("site:profile.settings.audio.male") },
-            ]}
-          />
-        </Labelled>
-        <Labelled label={t("profile.speed")}>
-          <SegmentedControl<"1" | "1.25" | "1.5">
-            testID="speed"
-            label={t("profile.speed")}
-            value={String(s.rate) as "1" | "1.25" | "1.5"}
-            onChange={(k) => s.setRate(Number(k) as Rate)}
-            options={(["1", "1.25", "1.5"] as const).map((k) => ({
-              key: k,
-              label: t("profile.rate", { rate: k }),
-            }))}
-          />
-        </Labelled>
-        <Text variant="meta" tone="faint">
-          {t("profile.audioNoteLive")}
-        </Text>
-      </View>
-
-      <SectionHeader title={t("site:profile.section.favorites")} />
-      <ListRow
+    <Group title={t("profile.yourFaith")} testID="group-faith">
+      <GroupRow
         testID="favorites-row"
         title={t("site:profile.section.favorites")}
         value={String(favorites)}
         hint={t("profile.favoritesHint")}
         onPress={() => router.push("/favorites")}
       />
-
-      <SectionHeader title={t("profile.account")} />
-      <ListRow
-        testID="account-row"
-        title={user ? t("account.title") : t("profile.signIn")}
-        value={user ? `${user.firstName} ${user.lastName}`.trim() || user.email : undefined}
-        onPress={() => router.push("/account")}
-      />
-      <ListRow
+      <GroupRow
         testID="reminders-row"
         title={t("profile.reminders")}
-        value={reminders ? String(reminders) : undefined}
+        value={String(reminders)}
         onPress={() => router.push("/reminders")}
       />
-      <ListRow
+      <GroupRow
         testID="downloads-row"
         title={t("profile.downloads")}
-        value={downloads ? String(downloads) : undefined}
+        value={String(downloads)}
         onPress={() => router.push("/downloads")}
       />
-      <ListRow
+    </Group>
+  );
+}
+
+/** The website's Journal, Goals and Milestones (no API yet): they open etviafidei.com. */
+function OnTheWebsite() {
+  const t = useT();
+  return (
+    <Group title={t("profile.onWebsite")} note={t("profile.onWebsiteNote")} testID="group-website">
+      <GroupRow
+        testID="journal-row"
+        title={t("site:profile.tab.journal")}
+        external
+        onPress={() => openExternal(`${SITE}/profile/journal`)}
+      />
+      <GroupRow
+        testID="goals-row"
+        title={t("site:profile.tab.goals")}
+        external
+        onPress={() => openExternal(`${SITE}/profile/goals`)}
+      />
+      <GroupRow
+        testID="milestones-row"
+        title={t("site:profile.tab.milestones")}
+        external
+        onPress={() => openExternal(`${SITE}/profile/milestones`)}
+      />
+    </Group>
+  );
+}
+
+/** The Agreement: in the app once loaded; until then (offline) the website's page. */
+function AgreementRow() {
+  const t = useT();
+  const router = useNav();
+  const { doc } = useAgreementDoc();
+  return (
+    <GroupRow
+      testID="agreement-row"
+      title={t("profile.agreement")}
+      external={!doc}
+      onPress={() => (doc ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL))}
+    />
+  );
+}
+
+function HelpAndAbout({ signedIn }: { signedIn: boolean }) {
+  const t = useT();
+  const router = useNav();
+  return (
+    <Group title={t("profile.helpAbout")} testID="group-help">
+      <GroupRow
         testID="support-row"
         title={t("profile.support")}
         onPress={() => router.push("/support")}
       />
-      {/* The text in the app once it is loaded; until then (offline) the website's page. */}
-      <ListRow
-        testID="agreement-row"
-        title={t("profile.agreement")}
-        hint={agreement ? undefined : t("common.opensBrowser")}
-        onPress={() =>
-          agreement ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL)
-        }
-      />
-
-      <SectionHeader title={t("profile.shareApp")} />
-      <ListRow
+      <GroupRow
         testID="share-app"
         title={t("profile.shareApp")}
         detail={t("profile.shareAppDetail")}
@@ -170,83 +151,270 @@ export default function ProfileScreen() {
           })
         }
       />
+      {/* Signed in, the Agreement sits under Account management; signed out, here. */}
+      {signedIn ? null : <AgreementRow />}
+      <GroupRow
+        testID="sources-row"
+        title={t("site:sources.title")}
+        onPress={() => router.push("/sources")}
+      />
+    </Group>
+  );
+}
 
-      {/* Discreet, at the very bottom (the website keeps Sources in its footer). */}
-      <View style={{ paddingTop: space.related }}>
-        <ListRow
-          testID="sources-row"
-          title={t("site:sources.title")}
-          onPress={() => router.push("/sources")}
-        />
-      </View>
-      {/* Centred at the foot, as the website's fine print. */}
-      <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-        <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
-          Via Fidei {Constants.expoConfig?.version ?? ""}
-        </Text>
-      </View>
+function Version() {
+  return (
+    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide }}>
+      <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="version">
+        Via Fidei {Constants.expoConfig?.version ?? ""}
+      </Text>
+    </View>
+  );
+}
 
-      <Sheet
-        visible={sheet === "language"}
-        title={t("site:profile.settings.section.language")}
-        onClose={() => setSheet(null)}
-        testID="language-sheet"
-      >
+function AccountManagement({ user }: { user: Member }) {
+  const t = useT();
+  const router = useNav();
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  const confirmDelete = () => confirmDeleteAccount(t, () => router.push("/account/delete"));
+  return (
+    <Group title={t("profile.accountManagement")} testID="group-account">
+      <GroupRow
+        testID="name-row"
+        title={t("account.name.title")}
+        value={name || undefined}
+        onPress={() => router.push("/account/name")}
+      />
+      <GroupRow
+        testID="password-row"
+        title={t("site:account.password.heading")}
+        onPress={() => router.push("/account/password")}
+      />
+      <GroupRow
+        testID="email-row"
+        title={t("site:auth.email")}
+        value={user.emailVerified ? t("profile.email.verified") : t("profile.email.notVerified")}
+        onPress={user.emailVerified ? undefined : () => router.push("/account/verify-email")}
+      />
+      <AgreementRow />
+      <GroupRow
+        testID="delete-row"
+        title={t("site:account.delete.heading")}
+        role="button"
+        destructive
+        onPress={confirmDelete}
+      />
+    </Group>
+  );
+}
+
+function SignedIn({ user }: { user: Member }) {
+  const t = useT();
+  const router = useNav();
+  const nameRef = useRef<ViewRef>(null);
+  const { windowClass } = useWindowClass();
+  const held = useAccount((a) => a.agreementRequired);
+  const { doc } = useAgreementDoc();
+  const [leaving, setLeaving] = useState(false);
+  const name = `${user.firstName} ${user.lastName}`.trim() || user.email;
+
+  const logOut = () => {
+    if (leaving) return;
+    setLeaving(true);
+    haptics.light();
+    void signOut().then(() => {
+      // The signed-out Profile is drawn and its heading takes the screen reader (450 ms);
+      // then the outcome is said.
+      announceAfterClosing(t("account.signedOut"));
+    });
+  };
+
+  const hero = (
+    <View
+      style={{
+        alignItems: "center",
+        paddingHorizontal: space.gutter,
+        paddingTop: space.wide,
+        gap: space.close,
+      }}
+    >
+      <Avatar member={user} size={windowClass === "compact" ? 112 : 128} />
+      <View style={{ gap: space.hair, alignItems: "center" }}>
         <View
-          accessibilityRole="radiogroup"
-          accessibilityLabel={t("site:profile.settings.section.language")}
+          ref={nameRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={name}
+          testID="profile-name"
         >
-          <ListRow
-            title={t("language.followPhone")}
-            role="radio"
-            selected={s.locale === null}
-            onPress={() => {
-              s.setLocale(null);
-              setSheet(null);
-            }}
-          />
-          {SUPPORTED_LOCALES.map((l) => (
-            <ListRow
-              key={l}
-              title={LOCALE_LABELS[l]}
-              lang={SPEECH_LANGUAGE[l]}
-              role="radio"
-              selected={s.locale === l}
-              onPress={() => {
-                s.setLocale(l);
-                setSheet(null);
-              }}
-            />
-          ))}
-        </View>
-      </Sheet>
-      <Sheet
-        visible={sheet === "prayer"}
-        title={t("site:prayerLanguage.group")}
-        onClose={() => setSheet(null)}
-        testID="prayer-language-sheet"
-      >
-        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-          <Text variant="meta" tone="faint">
-            {t("profile.prayerLanguageNote")}
+          <Text
+            variant="pageTitle"
+            style={{ textAlign: "center", fontSize: 30, lineHeight: 35 }}
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+          >
+            {name}
           </Text>
         </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("site:prayerLanguage.group")}>
-          {[null, ...PRAYER_LANGUAGES].map((l) => (
-            <ListRow
-              key={l ?? "auto"}
-              title={prayerName(l)}
-              lang={l ?? undefined}
-              role="radio"
-              selected={s.prayerLanguage === l}
-              onPress={() => {
-                s.setPrayerLanguage(l);
-                setSheet(null);
-              }}
-            />
-          ))}
+        {name !== user.email ? (
+          <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="profile-email">
+            {user.email}
+          </Text>
+        ) : null}
+      </View>
+      {/* Never required (§7.6): the code screen is offered while the address is unverified. */}
+      {!user.emailVerified ? (
+        <View style={{ alignSelf: "stretch" }}>
+          <Notice
+            text={t("site:auth.verify.unverifiedNotice")}
+            testID="account-unverified"
+            action={
+              <Button
+                variant="secondary"
+                label={t("site:auth.verify.code.enterCode")}
+                testID="account-verify-email"
+                onPress={() => router.push("/account/verify-email")}
+              />
+            }
+          />
         </View>
-      </Sheet>
-    </Screen>
+      ) : null}
+      {held && doc ? (
+        <View style={{ alignSelf: "stretch" }}>
+          <Notice
+            text={t("account.agreementHeld")}
+            action={
+              <Button
+                label={doc.screen.title}
+                onPress={() => router.push("/account/agreement")}
+                testID="account-agreement-held"
+              />
+            }
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Screen
+      title={name}
+      titleHidden
+      headingRef={nameRef}
+      testID="screen-profile"
+      columns={{
+        left: (
+          <>
+            {hero}
+            <YourFaith />
+            <OnTheWebsite />
+          </>
+        ),
+        right: (
+          <>
+            <SettingsGroup />
+            <AccountManagement user={user} />
+            <HelpAndAbout signedIn />
+          </>
+        ),
+      }}
+      footer={
+        <View style={{ paddingTop: space.related }}>
+          <View
+            style={{
+              paddingHorizontal: space.gutter,
+              width: "100%",
+              maxWidth: BUTTON_MAX + space.gutter * 2,
+              alignSelf: "center",
+            }}
+          >
+            <Button
+              variant="secondary"
+              label={t("site:auth.signOut")}
+              testID="account-sign-out"
+              busy={leaving}
+              block
+              onPress={logOut}
+            />
+          </View>
+          <Version />
+        </View>
+      }
+    />
+  );
+}
+
+/** Signed out: the welcome made for a tab (§5.2), then what works without an account. */
+function SignedOut() {
+  const t = useT();
+  const router = useNav();
+  const { fontScale } = useWindowDimensions();
+  const welcome = (
+    <View
+      style={{
+        alignItems: "center",
+        paddingHorizontal: space.gutter,
+        paddingTop: space.tight,
+        gap: space.gutter,
+      }}
+      testID="profile-welcome"
+    >
+      <Cathedral width={fontScale > 1.3 ? 180 : 220} />
+      <Text variant="lede" italic tone="soft" style={{ textAlign: "center" }}>
+        {t("site:brand.tagline")}
+      </Text>
+      <View style={{ alignSelf: "stretch", alignItems: "center" }}>
+        <View style={{ width: "100%", maxWidth: BUTTON_MAX, gap: space.tight }}>
+          <Button
+            label={t("site:auth.toRegister")}
+            testID="account-sign-up"
+            block
+            onPress={() => {
+              haptics.selection();
+              router.push("/account/sign-up");
+            }}
+          />
+          <Button
+            variant="secondary"
+            label={t("site:auth.signIn")}
+            testID="account-sign-in"
+            block
+            onPress={() => router.push("/account/sign-in")}
+          />
+        </View>
+      </View>
+      <Text
+        variant="note"
+        tone="soft"
+        style={{ textAlign: "center" }}
+        textBreakStrategy="balanced"
+        lineBreakStrategyIOS="push-out"
+        testID="sync-note"
+      >
+        {t("account.syncNote")}
+      </Text>
+    </View>
+  );
+  return (
+    <Screen
+      title={t("site:nav.profile")}
+      largeTitle
+      testID="screen-profile"
+      columns={{
+        left: (
+          <>
+            {welcome}
+            <YourFaith />
+          </>
+        ),
+        right: (
+          <>
+            <SettingsGroup />
+            <HelpAndAbout signedIn={false} />
+          </>
+        ),
+      }}
+      footer={<Version />}
+    />
   );
 }

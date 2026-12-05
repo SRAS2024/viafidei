@@ -18,6 +18,7 @@ import {
   TextActions,
   TextField,
 } from "@/components";
+import { strongPassword } from "@/account/forms";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
@@ -49,12 +50,8 @@ export function ageFrom(
   return age < 0 ? null : age;
 }
 
-/** Pure and tested: the website's password rule (12+, upper, lower, number, symbol). */
-export function strongPassword(p: string): boolean {
-  return (
-    p.length >= 12 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p)
-  );
-}
+/** The website's password rule (src/account/forms.ts), kept here for the sign-up's tests. */
+export { strongPassword };
 
 type Token = { token: string; notBefore: string };
 
@@ -258,7 +255,7 @@ export default function SignUpScreen() {
 
   if (refused) {
     return (
-      <Screen header="stack" title={t("site:auth.register")} testID="screen-sign-up">
+      <Screen header="modal" title={t("site:auth.register")} testID="screen-sign-up">
         <View style={{ paddingHorizontal: space.gutter }}>
           <Notice
             text={t("site:auth.age.tooYoung", { min: AGE_MIN })}
@@ -273,7 +270,7 @@ export default function SignUpScreen() {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={step === "agreement" && doc ? doc.screen.title : t("site:auth.register")}
       lede={step === "details" ? t("site:auth.registerSubtitle") : undefined}
       testID="screen-sign-up"

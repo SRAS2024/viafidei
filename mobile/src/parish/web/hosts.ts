@@ -34,9 +34,10 @@ export const NEVER_EMBED = [
 /**
  * Site builders: a parish's site on one of them is that ONE exact host (or, on
  * sites.google.com, the site's first two path segments), never the whole platform.
- * The last entries are the registrable domains found carrying the confirmed websites of two
- * or more parishes on different hosts (the host scan of DESIGN-1.1 §6.4, recorded in
- * lanes/apps-1.1-s2.md with its date).
+ * The last entries are registrable domains found carrying the websites of two or more
+ * parishes on different hosts (DESIGN-1.1 §6.4's host scan): weconnect.com from the parish
+ * verification reports of 2026-12-05 (six parishes, one subdomain each). The scan of the
+ * production directory is recorded in lanes/apps-1.1-s2.md.
  */
 export const HOSTING_PLATFORMS = [
   "ecatholic.com",
@@ -51,6 +52,7 @@ export const HOSTING_PLATFORMS = [
   "jimdosite.com",
   "churchcenter.com",
   "subsplash.com",
+  "weconnect.com",
 ] as const;
 
 /** Pure: `host` is `entry` or one of its subdomains ("m.facebook.com" is facebook.com). */

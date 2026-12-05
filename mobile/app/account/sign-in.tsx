@@ -59,7 +59,7 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={t("site:auth.signIn")}
       lede={t("site:auth.signInSubtitle")}
       testID="screen-sign-in"

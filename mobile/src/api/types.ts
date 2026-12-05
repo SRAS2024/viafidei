@@ -330,7 +330,16 @@ export type ParishBody = {
   location?: { lat: number; lon: number } | null;
   directions?: { query: string; appleMapsUrl?: string; googleMapsUrl?: string } | null;
   attribution?: { text: string; url: string } | null;
+  /**
+   * The parish's own website, sent only once confirmed (docs/api-v1.md §6.2, apps 1.1);
+   * null when none is listed; absent from a server from before it (the Parish tab then
+   * shows the card alone, DESIGN-1.1 §6.6).
+   */
+  website?: ParishWebsite | null;
 };
+
+/** §6.2 `website`: `secure` is false for an http-only site (it opens in the browser). */
+export type ParishWebsite = { url: string; host: string; secure: boolean };
 
 export type ParishPage = { items: ParishSummary[]; page: PageInfo; q?: string };
 export type NearPage = {

@@ -16,6 +16,9 @@ import {
   type Scope,
 } from "@/parish/web/policy";
 import { displayHost, parseUrl, punycode } from "@/parish/web/url";
+import { createOpener } from "@/parish/openOutside";
+import { hostLineParts } from "@/parish/ParishWebView";
+import { parishWebState } from "@/parish/state";
 
 const HOLY: Scope = { root: "holyname.org", exact: false, pathPrefix: "" };
 const ctx = (over: Partial<DecideContext> = {}): DecideContext => ({
@@ -371,5 +374,121 @@ describe("start redirects (before the first page loaded, nobody tapped)", () => 
     }
     expect(scopes).toHaveLength(4);
     expect(widenScopes(scopes!, "https://d.org/")).toBeNull();
+  });
+});
+
+describe("opening outside the app", () => {
+  const make = (screenReader = false) => {
+    let now = 10_000;
+    const opened: string[] = [];
+    const said: string[] = [];
+    const later: { fn: () => void; ms: number }[] = [];
+    const opener = createOpener({
+      now: () => now,
+      screenReaderOn: async () => screenReader,
+      say: (text) => said.push(text),
+      open: (url) => opened.push(url),
+      canOpen: async (url) => url.startsWith("zoommtg:"),
+      later: (fn, ms) => later.push({ fn, ms }),
+    });
+    return {
+      opener,
+      opened,
+      said,
+      later,
+      tick: (ms: number) => {
+        now += ms;
+      },
+    };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it("a web address opens in the browser at once without a screen reader", async () => {
+    const o = make();
+    o.opener("https://diocese.example/", "Opens in your browser.");
+    await settle();
+    expect(o.opened).toEqual(["https://diocese.example/"]);
+    expect(o.said).toEqual([]);
+  });
+
+  it("with a screen reader, 'Opens in your browser' is said first and the browser opens 400 ms later", async () => {
+    const o = make(true);
+    o.opener("https://diocese.example/", "Opens in your browser.");
+    await settle();
+    expect(o.said).toEqual(["Opens in your browser."]);
+    expect(o.opened).toEqual([]);
+    expect(o.later[0]!.ms).toBe(400);
+    o.later[0]!.fn();
+    expect(o.opened).toEqual(["https://diocese.example/"]);
+  });
+
+  it("at most one open a second; mail and phone at once; another app's link only when it can open", async () => {
+    const o = make();
+    o.opener("mailto:office@holyname.org", "x");
+    o.opener("tel:+15555550100", "x");
+    o.tick(1000);
+    o.opener("tel:+15555550100", "x");
+    o.tick(1000);
+    o.opener("zoommtg://zoom.us/join", "x");
+    o.tick(1000);
+    o.opener("whatsapp://send", "x");
+    o.tick(1000);
+    o.opener("not a url", "x");
+    await settle();
+    expect(o.opened).toEqual([
+      "mailto:office@holyname.org",
+      "tel:+15555550100",
+      "zoommtg://zoom.us/join",
+    ]);
+  });
+});
+
+describe("the host line and the parish's state", () => {
+  it("the name may be cut short, the host never", () => {
+    expect(
+      hostLineParts("Website of {name} · {host}", "Holy Name Cathedral", "holyname.org"),
+    ).toEqual({ lead: "Website of Holy Name Cathedral · ", host: "holyname.org" });
+    expect(hostLineParts("{name}的网站 · {host}", "圣名堂", "holyname.org")).toEqual({
+      lead: "圣名堂的网站 · ",
+      host: "holyname.org",
+    });
+  });
+
+  const state = (website: unknown, over: Record<string, unknown> = {}) =>
+    parishWebState({
+      body: website === "absent" ? {} : { website: website as never },
+      loading: false,
+      online: true,
+      failed: false,
+      inApp: true,
+      ...over,
+    });
+
+  it.each([
+    ["no field (a server from before websites)", "absent", "unknown"],
+    ["none listed", null, "none"],
+    ["an https site", { url: "https://www.holyname.org/", host: "x", secure: true }, "web"],
+    ["an http-only site", { url: "http://holyname.org/", host: "x", secure: false }, "cantShow"],
+    ["a Facebook page", { url: "https://facebook.com/x", host: "x", secure: true }, "elsewhere"],
+    ["a giving host", { url: "https://pushpay.com/g/x", host: "x", secure: true }, "elsewhere"],
+    ["not an address", { url: "javascript:alert(1)", host: "x", secure: true }, "none"],
+  ])("%s → %s", (_name, website, kind) => {
+    expect(state(website).kind).toBe(kind);
+  });
+
+  it("offline, a failed first load, and the web view turned off", () => {
+    const site = { url: "https://www.holyname.org/", host: "x", secure: true };
+    expect(state(site, { online: false }).kind).toBe("offline");
+    expect(state(site, { failed: true }).kind).toBe("cantShow");
+    expect(state(site, { inApp: false }).kind).toBe("cantShow");
+    expect(state(site)).toMatchObject({
+      kind: "web",
+      url: "https://www.holyname.org/",
+      host: "holyname.org",
+      scope: { root: "holyname.org", exact: false, pathPrefix: "" },
+    });
+    expect(
+      parishWebState({ body: null, loading: true, online: true, failed: false, inApp: true }).kind,
+    ).toBe("loading");
   });
 });

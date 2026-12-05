@@ -1,12 +1,13 @@
 /**
- * S2's tests (Profile, Parish), moved verbatim in M0 (DESIGN-1.1 §10.2-8) from screens.test.tsx
- * ("parishes that were withdrawn or moved", "Parish tab", "Profile" and the parish page case)
- * and shell.test.tsx ("Profile changes the look and the language at once"). The setup above
- * the tests is a copy of screens.test.tsx's.
+ * S2's tests (Profile, Parish; DESIGN-1.1 §5, §6, §10.6), first moved in M0 from
+ * screens.test.tsx and shell.test.tsx, then extended for 1.1: Profile's order signed in and
+ * out, Delete account (Are you sure?, then the password), Log out and their focus and
+ * announcements; the Parish tab's states A–E and D′, the locked web view's wiring, Near me
+ * only on a tap, and Make this my parish. The setup is a copy of screens.test.tsx's.
  */
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Linking, Share } from "react-native";
+import { AccessibilityInfo, Alert, Linking, Share, type AlertButton } from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -17,6 +18,10 @@ import { useLists } from "@/store/lists";
 import { useSettings } from "@/store/settings";
 import { resetParishChecks } from "@/screens/myParish";
 
+jest.mock("expo-network", () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+}));
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
   requestForegroundPermissionsAsync: jest.fn(async () => ({
@@ -331,6 +336,33 @@ const PARISH = {
   },
 };
 
+/** A parish page as the 1.1 API sends it: `website` only once confirmed (or null). */
+function withWebsite(
+  slug: string,
+  title: string,
+  website: { url: string; host: string; secure: boolean } | null,
+) {
+  return {
+    ...PARISH,
+    id: `p-${slug}`,
+    slug,
+    title,
+    url: `https://etviafidei.com/parishes/${slug}`,
+    body: { ...PARISH.body, name: title, website },
+  };
+}
+
+/** Kept as My parish (what the parish's page made it). */
+const mine = (slug: string, title: string) => ({
+  id: `p-${slug}`,
+  slug,
+  title,
+  designationLabel: "Parish",
+  place: "Chicago, Illinois",
+  country: "United States",
+  url: `https://etviafidei.com/parishes/${slug}`,
+});
+
 type Q = Record<string, unknown>;
 const page = (n: number, total: number, size = 30) => ({
   number: n,
@@ -524,6 +556,25 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
     title: "Saint Anne and Saint Joachim",
     url: "https://etviafidei.com/parishes/saint-anne-and-saint-joachim",
   }),
+  "/items/parish/holy-name-cathedral": () =>
+    withWebsite("holy-name-cathedral", "Holy Name Cathedral", {
+      url: "https://www.holynamecathedral.org/",
+      host: "www.holynamecathedral.org",
+      secure: true,
+    }),
+  "/items/parish/saint-http-parish": () =>
+    withWebsite("saint-http-parish", "Saint Http Parish", {
+      url: "http://sainthttp.org/",
+      host: "sainthttp.org",
+      secure: false,
+    }),
+  "/items/parish/saint-facebook-parish": () =>
+    withWebsite("saint-facebook-parish", "Saint Facebook Parish", {
+      url: "https://www.facebook.com/SaintFacebookParish",
+      host: "www.facebook.com",
+      secure: true,
+    }),
+  "/items/parish/saint-no-site": () => withWebsite("saint-no-site", "Saint No Site", null),
   "/parishes": () => ({ items: [PARISH_ROW], page: page(1, 1) }),
   "/search": () => ({
     q: "rosary",
@@ -553,6 +604,14 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
 };
 
 const calls: { path: string; query: Q }[] = [];
+/** The account calls Profile and its account screens make. */
+const mockAccountApi = {
+  agreement: async () => null,
+  agreementCheck: async () => ({ doc: null, state: "absent" }),
+  me: jest.fn(async () => null),
+  logout: jest.fn(async () => undefined),
+  deleteAccount: jest.fn(async (_password: string) => undefined),
+};
 /** The network switch, and what this "phone" has saved (as the real client keeps it). */
 const mockNet = { offline: false, saved: new Map<string, unknown>() };
 jest.mock("@/api/index", () => {
@@ -574,10 +633,7 @@ jest.mock("@/api/index", () => {
   };
   return {
     getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
-    getAccountApi: () => ({
-      agreement: async () => null,
-      agreementCheck: async () => ({ doc: null, state: "absent" }),
-    }),
+    getAccountApi: () => mockAccountApi,
     getSession: () => ({ signedIn: async () => false }),
     setOnSignedOut: () => undefined,
     accountErrorKey: () => "site:auth.error.generic",
@@ -607,7 +663,7 @@ beforeEach(async () => {
 });
 
 describe("Item pages", () => {
-  it("a parish: address, directions, OpenStreetMap credit, and My parish kept on the phone", async () => {
+  it("a parish: address, directions, OpenStreetMap credit; Make this my parish goes to the Parish tab", async () => {
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
@@ -624,7 +680,11 @@ describe("Item pages", () => {
     expect(useSettings.getState().myParish?.slug).toBe(
       "blessed-trinity-catholic-church-jacksonville",
     );
-    expect(screen.getByRole("button", { name: "Remove as my parish" })).toBeTruthy();
+    // The Parish tab now shows it: the card, with the parish's name as its heading.
+    expect(
+      await screen.findByRole("header", { name: "Blessed Trinity Catholic Church" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("my-parish")).toBeTruthy();
   });
 });
 
@@ -726,9 +786,8 @@ describe("parishes that were withdrawn or moved", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
     expect(useSettings.getState().parishNotice).toBeNull();
     expect(screen.queryByTestId("parish-withdrawn")).toBeNull();
-    expect(
-      screen.getByText("Open a parish and choose Make this my parish to keep it here."),
-    ).toBeTruthy();
+    // Choosing stays in front of the person (state A).
+    expect(screen.getByRole("header", { name: "Choose your parish" })).toBeTruthy();
     focus.mockRestore();
   });
 
@@ -745,33 +804,19 @@ describe("parishes that were withdrawn or moved", () => {
 });
 
 describe("Parish tab", () => {
-  it("explains location before asking, and a refusal is graceful", async () => {
+  const keep = (slug: string, title: string) =>
+    act(async () => useSettings.getState().setMyParish(mine(slug, title)));
+  const webview = () => screen.getByTestId("parish-webview");
+
+  it("A: no parish chosen: Choose your parish; Near me runs only when tapped; a refusal is graceful", async () => {
     await renderRouter(APP, { initialUrl: "/parish" });
-    expect(await screen.findByText(/approximate location/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Use my location" }));
+    expect(await screen.findByRole("header", { name: "Choose your parish" })).toBeTruthy();
+    expect(screen.getByText("Your parish's page and website, right here.")).toBeTruthy();
+    expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Parishes near me" }));
+    expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
     expect(await screen.findByText(/can't see your location/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open Settings" })).toBeTruthy();
-    expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
-  });
-
-  it("My parish is shown first; search finds parishes by name or place", async () => {
-    await act(async () =>
-      useSettings.getState().setMyParish({
-        id: "pa1",
-        slug: PARISH_ROW.slug,
-        title: PARISH_ROW.title,
-        designationLabel: "Parish",
-        place: "Jacksonville, Florida",
-        country: "United States",
-        url: PARISH_ROW.url,
-      }),
-    );
-    await renderRouter(APP, { initialUrl: "/parish" });
-    expect(
-      await screen.findByRole("link", {
-        name: "Blessed Trinity Catholic Church, Parish, Jacksonville, Florida, United States",
-      }),
-    ).toBeTruthy();
     await fireEvent.changeText(
       screen.getByLabelText("Search by name, city or postal code"),
       "blessed trinity",
@@ -779,13 +824,285 @@ describe("Parish tab", () => {
     await waitFor(() => expect(calls.some((c) => c.path === "/parishes")).toBe(true), {
       timeout: 2000,
     });
+    expect(
+      await screen.findByRole("link", { name: /^Blessed Trinity Catholic Church/ }),
+    ).toBeTruthy();
+  });
+
+  it("B: the parish's own website under its card: the host line, then the toolbar, then the site", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+    expect(
+      screen.getByLabelText("Website of Holy Name Cathedral, holynamecathedral.org"),
+    ).toBeTruthy();
+    const toolbar = screen.getByTestId("parish-toolbar");
+    expect(toolbar.props.accessibilityRole).toBe("toolbar");
+    const names = within(toolbar)
+      .getAllByRole("button")
+      .map((b) => b.props.accessibilityLabel);
+    expect(names).toEqual(["Back", "Forward", "Stop loading", "Open in browser"]);
+    expect(within(toolbar).getByRole("button", { name: "Back" })).toBeDisabled();
+    expect(
+      within(toolbar).getByRole("button", { name: "Open in browser" }).props.accessibilityHint,
+    ).toBe("Opens holynamecathedral.org outside Via Fidei.");
+    const w = webview();
+    expect(w.props.source).toEqual({ uri: "https://www.holynamecathedral.org/" });
+    // No label of its own: the screen reader enters the site's own headings and links.
+    expect(w.props.accessibilityLabel).toBeUndefined();
+    expect(w.props).toMatchObject({
+      originWhitelist: ["*"],
+      setSupportMultipleWindows: false,
+      javaScriptCanOpenWindowsAutomatically: false,
+      allowFileAccess: false,
+      mixedContentMode: "never",
+      geolocationEnabled: false,
+      sharedCookiesEnabled: false,
+      thirdPartyCookiesEnabled: false,
+      dataDetectorTypes: "none",
+    });
+    expect(w.props.injectedJavaScriptBeforeContentLoaded).toContain("__vfGuard");
+    // The card's heading comes before the host line, the toolbar and the site.
+    const order = JSON.stringify(screen.toJSON());
+    expect(order.indexOf("my-parish-title")).toBeLessThan(order.indexOf("parish-host-line"));
+    expect(order.indexOf("parish-host-line")).toBeLessThan(order.indexOf("parish-toolbar"));
+    expect(order.indexOf("parish-toolbar")).toBeLessThan(order.indexOf("parish-webview"));
+  });
+
+  it("B: the site's pages load in place; another site, a giving page and mail open outside only when tapped", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    const decide = (url: string, extra: Record<string, unknown> = {}) =>
+      webview().props.onShouldStartLoadWithRequest({
+        url,
+        isTopFrame: true,
+        navigationType: "other",
+        ...extra,
+      }) as boolean;
+    expect(decide("https://www.holynamecathedral.org/mass-times")).toBe(true);
+    expect(decide("https://media.holynamecathedral.org/bulletin.pdf")).toBe(true);
+    // Before the first page has loaded, an untapped load elsewhere is the site's own redirect
+    // (to its diocese's page, say): the site it lands on is taken in.
+    expect(decide("https://dioceseofchicago.example/holy-name")).toBe(true);
+    await act(async () =>
+      webview().props.onLoadEnd({
+        nativeEvent: { url: "https://dioceseofchicago.example/holy-name", title: "Holy Name" },
+      }),
+    );
+    // After it: nobody tapped, nothing opens by itself, and nothing loads in the app.
+    expect(decide("https://ads.example/")).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    // Tapped: outside the app.
+    expect(decide("https://www.holynamecathedral.org/give", { navigationType: "click" })).toBe(
+      false,
+    );
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith("https://www.holynamecathedral.org/give"),
+    );
+    open.mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(1100);
+    });
+    expect(decide("mailto:office@holynamecathedral.org", { navigationType: "click" })).toBe(false);
+    await waitFor(() => expect(open).toHaveBeenCalledWith("mailto:office@holynamecathedral.org"));
+    // A frame inside the page (a livestream) loads in place.
+    expect(decide("https://www.youtube.com/embed/live", { isTopFrame: false })).toBe(true);
+    open.mockRestore();
+  });
+
+  it("B → D: a first page that fails shows Open website (in the browser) and Try again", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    await act(async () => webview().props.onError({ nativeEvent: {} }));
+    expect(
+      await screen.findByText("This parish's website can't be shown in the app."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open website" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("parish-webview")).toBeTruthy();
+  });
+
+  it("C: no website listed: the card, the sentence and Change parish", async () => {
+    await keep("saint-no-site", "Saint No Site");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(await screen.findByText("No website is listed for this parish yet.")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Saint No Site" })).toBeTruthy();
+    expect(screen.queryByTestId("parish-webview")).toBeNull();
+  });
+
+  it("C without the field (a server from before websites): the card alone, no sentence", async () => {
+    await keep("blessed-trinity-catholic-church-jacksonville", "Blessed Trinity Catholic Church");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(
+      await screen.findByLabelText(
+        "Address: 10472 Beach Boulevard, Jacksonville, Florida 32246, United States",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/No website is listed/)).toBeNull();
+    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    expect(screen.queryByTestId("parish-webview")).toBeNull();
+  });
+
+  it("D: an http-only site is never shown in the app: Open website", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await keep("saint-http-parish", "Saint Http Parish");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(
+      await screen.findByText("This parish's website can't be shown in the app."),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("parish-webview")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Open website" }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("http://sainthttp.org/"));
+    open.mockRestore();
+  });
+
+  it("D′: a Facebook page as the website opens in the browser, never in the app", async () => {
+    await keep("saint-facebook-parish", "Saint Facebook Parish");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    expect(
+      await screen.findByText(
+        "This parish's website is on facebook.com, which opens in your browser.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByTestId("parish-webview")).toBeNull();
+  });
+
+  it("E: offline: the card from this device's copy and the offline notice with Try again", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Network = require("expo-network") as { getNetworkStateAsync: jest.Mock };
+    Network.getNetworkStateAsync.mockResolvedValue({
+      isConnected: false,
+      isInternetReachable: false,
+    });
+    try {
+      await keep("holy-name-cathedral", "Holy Name Cathedral");
+      await renderRouter(APP, { initialUrl: "/parish" });
+      expect(
+        await screen.findByText("You're offline. Connect to the internet and try again."),
+      ).toBeTruthy();
+      expect(screen.getByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+    } finally {
+      Network.getNetworkStateAsync.mockResolvedValue({
+        isConnected: true,
+        isInternetReachable: true,
+      });
+    }
+  });
+
+  it("the card's ⋯ menu: Parish page, Directions, Change parish, Open website in browser (also as actions)", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    const heading = await screen.findByRole("header", { name: "Holy Name Cathedral" });
+    expect(heading.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
+      "Parish page",
+      "Directions",
+      "Change parish",
+      "Open website in browser",
+    ]);
+    expect(
+      screen.getByRole("button", { name: "Parish options for Holy Name Cathedral" }),
+    ).toBeTruthy();
+    // Change parish: choosing again, with Keep my parish to go back.
+    await act(async () =>
+      fireEvent(heading, "accessibilityAction", { nativeEvent: { actionName: "change" } }),
+    );
+    expect(await screen.findByRole("header", { name: "Choose your parish" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Keep my parish" }));
+    expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+    expect(useSettings.getState().myParish?.slug).toBe("holy-name-cathedral");
+  });
+
+  it("Make this my parish: the Parish tab focuses the parish's name, then says it is now yours", async () => {
+    const log: string[] = [];
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation((node) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (id) log.push(`focus:${id}`);
+      });
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation((text) => void log.push(`said:${text}`));
+    await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Make this my parish" }));
+    expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    const at = (entry: string) => log.indexOf(entry);
+    expect(at("focus:my-parish-title")).toBeGreaterThanOrEqual(0);
+    expect(at("said:Holy Name Cathedral is now your parish.")).toBeGreaterThan(
+      at("focus:my-parish-title"),
+    );
+    focus.mockRestore();
+    said.mockRestore();
   });
 });
 
 describe("Profile", () => {
-  it("settings, favorites, the Agreement, Share Via Fidei, and Sources at the foot", async () => {
+  const EMMA = {
+    id: "u1",
+    email: "emma.dawson@example.com",
+    firstName: "Emma",
+    lastName: "Dawson",
+    emailVerified: true,
+    photoUrl: null,
+  };
+  const signIn = () => act(async () => useAccount.setState({ user: EMMA, syncedUserId: "u1" }));
+  /** The order the given test ids are drawn (and read) in. */
+  const order = (ids: string[]) => {
+    const text = JSON.stringify(screen.toJSON());
+    return [...ids].sort((a, b) => text.indexOf(`"${a}"`) - text.indexOf(`"${b}"`));
+  };
+  /** Focus and announcements as they happen, in one list. */
+  const listen = () => {
+    const log: string[] = [];
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation((node) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (id) log.push(`focus:${id}`);
+      });
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation((text) => void log.push(`said:${text}`));
+    return {
+      log,
+      restore: () => {
+        focus.mockRestore();
+        said.mockRestore();
+      },
+    };
+  };
+
+  beforeEach(() => {
+    mockAccountApi.logout.mockClear();
+    mockAccountApi.deleteAccount.mockReset();
+    mockAccountApi.deleteAccount.mockResolvedValue(undefined);
+  });
+
+  it("signed out: the 'Profile' heading, the cathedral (hidden), Create account and Log in, then what works without an account", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
     await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
+    expect(screen.queryByTestId("cathedral")).toBeNull();
+    expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("The Way of Faith")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.getByTestId("sync-note")).toHaveTextContent(
+      "With an account, your favorites, settings and My parish follow you on your other devices and on the website.",
+    );
+    // Nothing of an account's: no website group, no Account management, no Log out.
+    expect(screen.queryByTestId("group-website")).toBeNull();
+    expect(screen.queryByTestId("group-account")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
     expect(screen.getByRole("button", { name: /^Prayer language/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Female" })).toBeChecked();
@@ -793,28 +1110,25 @@ describe("Profile", () => {
     expect(useSettings.getState().rate).toBe(1.25);
     await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
     expect(useSettings.getState().voice).toBe("male");
-    expect(screen.getByTestId("account-row").props.accessibilityLabel).toMatch(
-      /^Sign in or create an account/,
-    );
-    expect(screen.getByTestId("reminders-row")).toBeTruthy();
-    expect(screen.getByTestId("downloads-row")).toBeTruthy();
-    expect(screen.getByTestId("support-row")).toBeTruthy();
-    // The Agreement could not be loaded here: the row opens the website's page, never
-    // "Coming in a later update".
+    expect(order(["group-faith", "group-settings", "group-help", "version"])).toEqual([
+      "group-faith",
+      "group-settings",
+      "group-help",
+      "version",
+    ]);
+    // The Agreement could not be loaded here: the row opens the website's page.
     const agreement = screen.getByTestId("agreement-row");
     expect(agreement.props.accessibilityLabel).toBe("The Via Fidei Agreement");
     expect(agreement.props.accessibilityHint).toBe("Opens in your browser.");
-    expect(screen.queryByText(/later update/)).toBeNull();
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await fireEvent.press(agreement);
     expect(open).toHaveBeenCalledWith("https://etviafidei.com/agreement");
     open.mockRestore();
-    // Share names no store (App Review 2.3.10): a neutral line in every language.
+    // Share names no store (App Review 2.3.10); Sources is there; no giving anywhere.
     expect(
       screen.getByRole("button", { name: "Share Via Fidei, A link to download Via Fidei" }),
     ).toBeTruthy();
     expect(screen.queryByText(/Google Play|App Store/)).toBeNull();
-    // Sources: a real row now, the last one on the screen.
     expect(screen.getByRole("link", { name: "Sources" })).toBeTruthy();
     expect(screen.queryByText(/Give|Donat/)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: /^Share Via Fidei/ }));
@@ -822,6 +1136,161 @@ describe("Profile", () => {
       expect.objectContaining({ url: "https://etviafidei.com/download" }),
     );
     spy.mockRestore();
+  });
+
+  it("signed in, just like the website: photo and name, Your faith, the website's pages, Settings, Account management (Delete last), Help, Log out", async () => {
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
+    const avatar = screen.getByRole("button", { name: "Profile photo" });
+    expect(avatar.props.accessibilityValue).toEqual({ text: "none" });
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("emma.dawson@example.com");
+    expect(
+      order([
+        "version",
+        "account-sign-out",
+        "group-help",
+        "delete-row",
+        "agreement-row",
+        "email-row",
+        "password-row",
+        "name-row",
+        "group-account",
+        "group-settings",
+        "milestones-row",
+        "goals-row",
+        "journal-row",
+        "group-website",
+        "downloads-row",
+        "reminders-row",
+        "favorites-row",
+        "profile-email",
+        "profile-name",
+        "avatar",
+      ]),
+    ).toEqual([
+      "avatar",
+      "profile-name",
+      "profile-email",
+      "favorites-row",
+      "reminders-row",
+      "downloads-row",
+      "group-website",
+      "journal-row",
+      "goals-row",
+      "milestones-row",
+      "group-settings",
+      "group-account",
+      "name-row",
+      "password-row",
+      "email-row",
+      "agreement-row",
+      "delete-row",
+      "group-help",
+      "account-sign-out",
+      "version",
+    ]);
+    const journal = screen.getByRole("link", { name: "Journal" });
+    expect(journal.props.accessibilityHint).toBe("Opens in your browser.");
+    expect(screen.getByRole("link", { name: "My Goals" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Milestones" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "These open etviafidei.com in your browser. Log in there with the same account.",
+      ),
+    ).toBeTruthy();
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await fireEvent.press(journal);
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/journal");
+    open.mockRestore();
+    expect(screen.getByRole("header", { name: "Account management" })).toBeTruthy();
+    expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
+    expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
+  });
+
+  it("Delete account: Are you sure? first, then the password; a wrong one is not announced, the field says it", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
+    expect(alert.mock.calls[0]![0]).toBe("Delete your account?");
+    expect(alert.mock.calls[0]![1]).toContain("This cannot be undone.");
+    const buttons = alert.mock.calls[0]![2] as AlertButton[];
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Delete", "destructive"],
+    ]);
+    // Nothing is deleted by the alert itself.
+    expect(mockAccountApi.deleteAccount).not.toHaveBeenCalled();
+    await act(async () => buttons[1]!.onPress?.());
+    const field = await screen.findByTestId("delete-password");
+    expect(field.props.accessibilityLabel).toBe("Type your password to confirm");
+    expect(field.props.secureTextEntry).toBe(true);
+
+    const { log, restore } = listen();
+    mockAccountApi.deleteAccount.mockRejectedValueOnce(
+      new ApiError("unauthorized", 401, { reason: "wrong_password" }),
+    );
+    await fireEvent.changeText(field, "wrong one");
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Delete my account" })),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(mockAccountApi.deleteAccount).toHaveBeenCalledWith("wrong one");
+    const after = screen.getByTestId("delete-password");
+    expect(after.props.value).toBe("");
+    expect(after.props.accessibilityLabel).toBe(
+      "Type your password to confirm, That password is not right. Your account was not deleted.",
+    );
+    expect(log).toContain("focus:delete-password");
+    expect(log.filter((e) => e.startsWith("said:") && /not right/.test(e))).toEqual([]);
+    expect(useAccount.getState().user).not.toBeNull();
+    restore();
+    alert.mockRestore();
+  });
+
+  it("Delete account with the right password: Profile signed out, its heading focused, then 'deleted' said", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
+    await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
+    const { log, restore } = listen();
+    await fireEvent.changeText(await screen.findByTestId("delete-password"), "correct horse");
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Delete my account" })),
+    );
+    expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    expect(useAccount.getState().user).toBeNull();
+    const said = log.indexOf(
+      "said:Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
+    );
+    expect(said).toBeGreaterThan(log.indexOf("focus:screen-title"));
+    expect(log.indexOf("focus:screen-title")).toBeGreaterThanOrEqual(0);
+    restore();
+    alert.mockRestore();
+  });
+
+  it("Log out: the signed-out Profile's heading is focused, then 'You're signed out' is said", async () => {
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    const logOut = await screen.findByRole("button", { name: "Log out" });
+    const { log, restore } = listen();
+    await act(async () => fireEvent.press(logOut));
+    expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    expect(mockAccountApi.logout).toHaveBeenCalled();
+    const said = log.indexOf("said:You're signed out. Your favorites stay on this device.");
+    expect(log.indexOf("focus:screen-title")).toBeGreaterThanOrEqual(0);
+    expect(said).toBeGreaterThan(log.indexOf("focus:screen-title"));
+    restore();
   });
 
   it("the prayer language opens prayers in that language where they have it", async () => {
