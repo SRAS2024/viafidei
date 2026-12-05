@@ -120,7 +120,7 @@ function FilterControl({
   const filtered = active !== null && active.key !== ALL;
   const spokenChoice = active
     ? active.count != null
-      ? `${active.label}, ${active.count}`
+      ? `${active.label}, ${active.count.toLocaleString(t.locale)}`
       : active.label
     : t("list.filter");
   // Centred under the search field, as the website's list controls.
@@ -154,7 +154,7 @@ function FilterControl({
         <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "ink"}>
           {filtered && active
             ? active.count != null
-              ? `${active.label} ${active.count}`
+              ? `${active.label} ${active.count.toLocaleString(t.locale)}`
               : active.label
             : t("list.filter")}
         </Text>
@@ -171,13 +171,15 @@ function FilterControl({
               key={o.key}
               testID={`filter-${o.key}`}
               title={o.label}
-              value={o.count != null ? String(o.count) : undefined}
+              value={o.count != null ? o.count.toLocaleString(t.locale) : undefined}
               role="radio"
               selected={o.key === chosen}
               onPress={() => {
                 pick(o.key);
                 setOpen(false);
-                announceAfterClosing(o.count != null ? `${o.label}, ${o.count}` : o.label);
+                announceAfterClosing(
+                  o.count != null ? `${o.label}, ${o.count.toLocaleString(t.locale)}` : o.label,
+                );
               }}
             />
           ))}

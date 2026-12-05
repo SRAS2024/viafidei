@@ -83,7 +83,10 @@ export function Checkbox({
         {checked ? <Icon name="check" size={18} color={colors.onAccent} /> : null}
       </View>
       <View style={{ flex: 1, gap: space.hair }}>
-        <Text variant="note">{label}</Text>
+        {/* A control's words: large, but capped where a long word would break in two. */}
+        <Text variant="note" maxFontSizeMultiplier={2.4}>
+          {label}
+        </Text>
         {error ? (
           <Text variant="meta" tone="error" testID={testID ? `${testID}-error` : undefined}>
             {error}

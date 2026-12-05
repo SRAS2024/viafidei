@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { useLocale } from "@/i18n";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -26,6 +27,7 @@ export function ChipGroup<K extends string>({
   align?: "start" | "center";
 }) {
   const { colors, minTarget } = useTheme();
+  const locale = useLocale();
   return (
     <View
       accessibilityRole="radiogroup"
@@ -39,12 +41,14 @@ export function ChipGroup<K extends string>({
     >
       {options.map((o) => {
         const selected = o.key === value;
-        const text = o.count != null ? `${o.label} ${o.count}` : o.label;
+        // Counts in the reader's own figures ("1,279"), as the hub shows them.
+        const n = o.count != null ? o.count.toLocaleString(locale) : null;
+        const text = n != null ? `${o.label} ${n}` : o.label;
         return (
           <Focusable
             key={o.key}
             accessibilityRole="radio"
-            accessibilityLabel={o.count != null ? `${o.label}, ${o.count}` : o.label}
+            accessibilityLabel={n != null ? `${o.label}, ${n}` : o.label}
             aria-checked={selected}
             onPress={() => onChange(o.key)}
             style={({ pressed }) => ({

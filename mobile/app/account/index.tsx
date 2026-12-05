@@ -48,10 +48,15 @@ export default function AccountScreen() {
   return (
     <Screen header="stack" title={t("account.title")} testID="screen-account">
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        <Text variant="cardTitle">{t("account.signedInAs", { name })}</Text>
-        <Text variant="note" tone="soft">
-          {user.email}
-        </Text>
+        {/* Who is signed in, centred under the title (the page opening), then the rest. */}
+        <View style={{ gap: space.hair, paddingBottom: space.tight }}>
+          <Text variant="cardTitle" style={{ textAlign: "center" }}>
+            {t("account.signedInAs", { name })}
+          </Text>
+          <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
+            {user.email}
+          </Text>
+        </View>
         {!user.emailVerified ? <Notice text={t("site:auth.verify.unverifiedNotice")} /> : null}
         {held && doc ? (
           <Notice

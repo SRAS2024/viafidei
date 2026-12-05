@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, useWindowDimensions, View } from "react-native";
 
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
@@ -148,6 +148,7 @@ export function BirthMonthYear({
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const ownMonthRef = useRef<ViewRef>(null);
   const ownYearRef = useRef<ViewRef>(null);
   const mRef = monthRef ?? ownMonthRef;
@@ -172,8 +173,15 @@ export function BirthMonthYear({
           {t("site:auth.birthDate.hint")}
         </Text>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.close }}>
-        <View style={{ flexGrow: 1, flexBasis: 140 }}>
+      {/* Side by side; with large text one under the other, so a month is never broken. */}
+      <View
+        style={{
+          flexDirection: fontScale > 1.3 ? "column" : "row",
+          flexWrap: "wrap",
+          gap: space.close,
+        }}
+      >
+        <View style={{ flexGrow: 1, flexBasis: fontScale > 1.3 ? "auto" : 140 }}>
           <PickerField
             ref={mRef}
             testID="sign-up-month"
@@ -183,7 +191,7 @@ export function BirthMonthYear({
             onPress={() => show("month")}
           />
         </View>
-        <View style={{ flexGrow: 1, flexBasis: 140 }}>
+        <View style={{ flexGrow: 1, flexBasis: fontScale > 1.3 ? "auto" : 140 }}>
           <PickerField
             ref={yRef}
             testID="sign-up-year"

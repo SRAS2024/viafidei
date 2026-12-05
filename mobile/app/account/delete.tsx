@@ -84,7 +84,7 @@ export default function DeleteAccountScreen() {
             />
           </FormPanel>
         ) : (
-          <View style={{ gap: space.close }} testID="delete-confirm">
+          <FormPanel inset={false} testID="delete-confirm">
             <Text variant="subsection" accessibilityRole="header">
               {t("site:account.delete.confirmTitle")}
             </Text>
@@ -101,7 +101,7 @@ export default function DeleteAccountScreen() {
               label={t("account.keepAccount")}
               onPress={() => setConfirming(false)}
             />
-          </View>
+          </FormPanel>
         )}
       </View>
     </Screen>
