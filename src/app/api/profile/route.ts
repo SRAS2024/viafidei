@@ -34,7 +34,7 @@ const patchSchema = z.object({
     .optional(),
   calendarCountry: z
     .string()
-    .max(2)
+    .max(6)
     .refine((c) => isCountryCode(c.toUpperCase()))
     .transform((c) => c.toUpperCase())
     .nullable()

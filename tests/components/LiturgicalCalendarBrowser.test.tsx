@@ -629,9 +629,9 @@ describe("LiturgicalCalendarBrowser — the country", () => {
   const country = () => screen.getByLabelText(/^country$/i);
 
   it("shows the General Roman Calendar, said so, outside the United States", () => {
-    show({ initialCountry: "PH" });
+    show({ initialCountry: "NG" });
     pick("2026-01-04");
-    expect(country()).toHaveValue("PH");
+    expect(country()).toHaveValue("NG");
     expect(screen.getByRole("heading", { level: 2 })).not.toHaveTextContent(/Epiphany/);
     expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
       /This is the General Roman Calendar/,
@@ -640,7 +640,7 @@ describe("LiturgicalCalendarBrowser — the country", () => {
   });
 
   it("says on both days that many countries keep the Ascension on Sunday", () => {
-    show({ initialCountry: "PH" });
+    show({ initialCountry: "NG" });
     pick("2027-05-06");
     expect(dayStatus()).toHaveTextContent(
       "Many countries keep the Ascension of the Lord on Sunday, May 9, 2027 instead.",
@@ -656,6 +656,47 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
   });
 
+  it("shows a country's own calendar, named with its source", () => {
+    show({ initialCountry: "CA" });
+    // Said once, when the calendar is first shown…
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Canada/);
+    pick("2027-01-03");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Epiphany/);
+    // …and not again with every date; the page keeps showing it.
+    expect(dayStatus()).not.toHaveTextContent(/Roman Calendar for Canada/);
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /Roman Calendar for Canada/,
+    );
+    expect(
+      screen.getByRole("link", { name: "Ordo 2026-2027, Liturgical Calendar" }),
+    ).toHaveAttribute("href", "https://www.cccb.ca/wp-content/uploads/2024/10/2026-2027.pdf");
+    expect(dayStatus()).not.toHaveTextContent(/General Roman Calendar/);
+    pick("2027-01-01");
+    expect(screen.getByText(/Holy day of obligation/)).toBeInTheDocument();
+  });
+
+  it("lists the United Kingdom's nations, each with its own calendar", () => {
+    show({ initialCountry: "GB-WLS" });
+    expect(
+      within(country()).getByRole("option", { name: "United Kingdom: Wales" }),
+    ).toBeInTheDocument();
+    expect(within(country()).queryByRole("option", { name: "United Kingdom" })).toBeNull();
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Wales/);
+    pick("2027-03-01");
+    expect(dayStatus()).toHaveTextContent(/Saint David, Bishop, Patron of Wales/);
+    // Another nation is a new calendar: said again.
+    fireEvent.change(country(), { target: { value: "GB-NIR" } });
+    expect(dayStatus()).toHaveTextContent(/Roman Calendar for Ireland/);
+  });
+
+  it("keeps a saved United Kingdom choice in the menu, with England's holy days for England and Wales", () => {
+    show({ initialCountry: "GB" });
+    expect(country()).toHaveValue("GB");
+    expect(dayStatus()).toHaveTextContent(/Wales, Scotland and Northern Ireland keep their own/);
+    pick("2027-05-06");
+    expect(screen.getByText(/Holy day of obligation in England and Wales/)).toBeInTheDocument();
+  });
+
   it("says nothing of moved solemnities in the United States", () => {
     show({ initialCountry: "US" });
     pick("2027-01-06");
@@ -665,12 +706,12 @@ describe("LiturgicalCalendarBrowser — the country", () => {
   it("takes the Church and country the address names over the first render's", async () => {
     // Back can restore this page from the router's cache with its first props.
     window.history.replaceState(null, "", "/liturgical-calendar?church=ukrainian&country=UA");
-    show({ initialChurch: "roman", initialCountry: "PH" });
+    show({ initialChurch: "roman", initialCountry: "NG" });
     await waitFor(() => expect(country()).toHaveValue("UA"));
     expect(screen.getByLabelText(/^church$/i)).toHaveValue("ukrainian");
     cleanup();
     window.history.replaceState(null, "", "/liturgical-calendar?country=auto");
-    show({ initialCountry: "PH" });
+    show({ initialCountry: "NG" });
     await waitFor(() => expect(country()).toHaveValue(""));
   });
 
@@ -705,7 +746,7 @@ describe("LiturgicalCalendarBrowser — the country", () => {
   });
 
   it("goes back to automatic, and keeps the choice in the address", () => {
-    show({ initialCountry: "PH" });
+    show({ initialCountry: "NG" });
     fireEvent.change(country(), { target: { value: "IE" } });
     expect(window.location.search).toContain("country=IE");
     expect(document.cookie).toContain("vf_country=IE");

@@ -565,9 +565,9 @@ Query: `date` (civil date; default today in `tz`), `tz` (IANA zone, default
 **Calendars other than the Roman.** Only `church=roman` answers a whole day (see "Calendars"
 below for what other Churches get): with `country` absent (and no `tz`), `US` or `VI` (the
 Diocese of St. Thomas keeps the USCCB calendar), the Roman Calendar for the United States;
+a country whose own calendar Via Fidei computes, that calendar (§4.7 "National calendars");
 with another country, or a `tz` that names no country, the General Roman Calendar, said so in
-`calendar.note` ("This is the General Roman Calendar; the proper celebrations of this
-country are not yet included."). Every other Church answers 200 with:
+`calendar.note`. Every other Church answers 200 with:
 
 ```jsonc
 {
@@ -651,11 +651,51 @@ from `?tz`, `"unknown"` = a `?tz` that names no country (the General Roman Calen
 `"default"` = neither given). A `country` the calendar does not know (`ZZ`, `UK`) or a `tz` the
 platform does not know is a 400 on every calendar route; `XK` (Kosovo) is accepted. `/today` and `/readings/week` add `pascha` (`{date, paschalion, source}` or
 null): only where the Church's own source confirms that year. Another Church is never answered with
-Roman data. Outside the United States the Latin Church gets the General Roman Calendar (`note` says
-so) and `holyDayOfObligation`/`obligationLabel` are null (each country sets its own); its readings
-take their evening Masses and names from the General calendar, carry no United States notes,
+Roman data. Where the Latin Church gets the General Roman Calendar (`note` says so; a country
+without its own calendar in Via Fidei, below), `holyDayOfObligation`/`obligationLabel` are null
+(each country sets its own); its readings take their evening Masses and names from the General
+calendar, carry no United States notes,
 `readings.framing.isHolyDayOfObligation` is null, and `sourceUrl`/`sourceName` (and
 `framing.sourceUrl`) are null when USCCB's page for that date is another day.
+
+#### National calendars (calendars lane, December 2026)
+
+The Latin Church's own calendar of a bishops' conference answers where Via Fidei computes it
+(`calendar.id`; `calendar.officialCalendar` names the source, also in `/api/v1/calendars`):
+
+| `country`                                         | `calendar.id`  | Source                                                                       |
+| ------------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| `CA`                                              | `roman-ca`     | CCCB, Ordo 2026-2027 and Ordo Pastoral Notes (Proper Calendar)               |
+| `GB-ENG`, `IM`, `JE`, `GG` (and `GB` from a `tz`) | `roman-gb-eng` | CBCEW Liturgy Office, National Calendar for England                          |
+| `GB-WLS`                                          | `roman-gb-wls` | CBCEW Liturgy Office, National Calendar for Wales                            |
+| `IE`, `GB-NIR` (and `tz=Europe/Belfast`)          | `roman-ie`     | ICBC, National Proper for Ireland (2009)                                     |
+| `AU`                                              | `roman-au`     | ACBC National Liturgical Council; the calendar as Liturgy Brisbane prints it |
+| `PH`                                              | `roman-ph`     | CBCP complementary norms (transfers, holy days)                              |
+
+- `country` takes ISO 3166-1 alpha-2 codes and the United Kingdom's nations `GB-ENG`, `GB-WLS`,
+  `GB-SCT`, `GB-NIR` (a time zone gives only `GB`, answered as England with a `note` saying
+  Wales, Scotland and Northern Ireland keep their own). Scotland's calendar is not yet in: it
+  gets the General Roman Calendar. The Isle of Man, Jersey and Guernsey belong to English
+  dioceses.
+- Each keeps its conference's transfers (Epiphany, Ascension, Corpus Christi on Sunday or not;
+  in England and Wales Sts Peter and Paul, the Assumption and All Saints move to the Sunday next
+  to a Saturday or Monday, and All Souls then to Monday 3 November) and the solemnities, feasts
+  and obligatory memorials its official source ranks (optional memorials are not modelled, as for
+  the United States). Not yet complete, said in `calendar.note`: the Philippines (the Santo Niño
+  on the third Sunday of January and the Immaculate Conception as Patroness are in; its other
+  proper days are not) and Australia (Australia Day and Anzac Day are not).
+- `holyDayOfObligation` and `obligationLabel` are that country's (only the General Roman
+  Calendar has them null). With `GB` from a time zone alone (the nation unknown),
+  `holyDayOfObligation` is null and `obligationLabel` reads "Holy day of obligation in England and
+  Wales" on those days. A holy day kept on another day than its own (the Immaculate Conception
+  on Monday 9 December) carries no obligation there (Dicastery for Divine Worship, Note Prot. n.
+  51/25, no. 7); this holds for every calendar, the United States' included.
+- `/api/v1/calendars` gives the Latin Church's `calendar`, `calendarName` and `calendarNote`.
+- A national solemnity or feast whose readings are proper to that country's Lectionary has
+  `readings.sections: []` and `readings.massNote` "The readings of this celebration are proper to
+  this country's Lectionary and are not yet in Via Fidei." Never another day's readings.
+- The website's readings page names the calendar with `?calendar=ca`, `gb-eng`, `gb-wls`, `ie`,
+  `au`, `ph` (`general` for the General Roman Calendar).
 
 In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of
 obligation (except in the Diocese of Honolulu)". With a Hawaii `tz` (`Pacific/Honolulu`,
@@ -932,8 +972,9 @@ Query: `start=YYYY-MM-DD` (optional; the first of 7 days; without it the week st
   and a strong ETag (send `If-None-Match` to get `304`). Without `start` the answer means
   "from today" and keeps the daily cache, as does any incomplete week (§1.4 daily group); fetch
   it again the next day to pick up text that has arrived.
-- Outside the United States the Latin Church gets the General Roman Calendar (`calendar.note`
-  says so), with the readings shaped as in §4.7 Calendars.
+- Outside the United States the Latin Church gets the country's own calendar where Via Fidei
+  computes it (§4.7 National calendars), else the General Roman Calendar (`calendar.note` says
+  so), with the readings shaped as in §4.7 Calendars.
 - Signed-in requests (`Authorization` sent) are answered `private` as everywhere (§1.4).
 
 ## 5. Type bodies (`body` of §3.2)

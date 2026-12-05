@@ -21,6 +21,7 @@ import type {
   LectionaryCycle,
   LectionaryEntry,
   LectionarySection,
+  SundayCycle,
 } from "../../src/lib/content-shared/lectionary/types";
 
 type Row = readonly [
@@ -321,8 +322,30 @@ function scrutiny(a: string, b: string, c: string): KeyMapEntry[] {
   ];
 }
 
+/**
+ * A Sunday in Ordinary Time whose dated sources (2023-2028) never reached every
+ * year of the cycle. The Lectionary numbers the 2nd-33rd Sundays in one run, three
+ * per Sunday: the Nth Sunday is #(64 + 3(N-2)) in Year A, the next in B, the next in C
+ * ("7th Sunday in Ordinary Time - B" is #80). The cycles the dates did show keep
+ * their "dates" source; the others come from those printed labels.
+ */
+function ordinarySunday(week: number, dated: readonly SundayCycle[]): KeyMapEntry[] {
+  const first = 64 + 3 * (week - 2);
+  return (["A", "B", "C"] as const).map((cycle, i) => ({
+    cycle,
+    masses: [{ number: String(first + i), variant: null }],
+    source: dated.includes(cycle) ? ("dates" as const) : ("labels" as const),
+  }));
+}
+
 /** Keys whose formularies the dated join cannot read from its sources. */
 export const KEY_MAP_CORRECTIONS: Readonly<Record<string, KeyMapEntry[]>> = {
+  "ordinary-7-sunday": ordinarySunday(7, ["A", "C"]),
+  "ordinary-8-sunday": ordinarySunday(8, ["C"]),
+  "ordinary-10-sunday": ordinarySunday(10, ["B"]),
+  "ordinary-11-sunday": ordinarySunday(11, ["A", "B"]),
+  "ordinary-13-sunday": ordinarySunday(13, ["A", "B"]),
+  "ordinary-32-sunday": ordinarySunday(32, ["A", "B"]),
   "easter-vigil": dated([{ number: "41", variant: null }]),
   "easter-sunday": dated([{ number: "42", variant: null }]),
   "lent-3-sunday": scrutiny("28", "29", "30"),

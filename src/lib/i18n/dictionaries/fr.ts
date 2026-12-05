@@ -517,6 +517,18 @@ export const fr: Dict = {
     "Ceci est le calendrier romain général. Votre pays peut célébrer l’Épiphanie, l’Ascension, la Fête-Dieu et d’autres solennités un autre jour, souvent le dimanche le plus proche, et ses célébrations propres n’y figurent pas encore : suivez le calendrier de votre diocèse.",
   "api.calendar.name.romanUs": "Calendrier romain pour les États-Unis",
   "api.calendar.name.romanGeneral": "Calendrier romain général",
+  "api.calendar.name.romanCa": "Calendrier romain pour le Canada",
+  "api.calendar.name.romanGbEng": "Calendrier romain pour l’Angleterre",
+  "api.calendar.name.romanGbWls": "Calendrier romain pour le pays de Galles",
+  "api.calendar.name.romanIe": "Calendrier romain pour l’Irlande",
+  "api.calendar.name.romanAu": "Calendrier romain pour l’Australie",
+  "api.calendar.name.romanPh": "Calendrier romain pour les Philippines",
+  "api.calendar.phPropersNote":
+    "Certaines célébrations propres aux Philippines n’y figurent pas encore.",
+  "api.calendar.gbNationNote":
+    "Ceci est le calendrier de l’Angleterre ; le pays de Galles, l’Écosse et l’Irlande du Nord ont le leur.",
+  "api.calendar.auPropersNote":
+    "Certaines célébrations propres à l’Australie, comme l’Australia Day et l’Anzac Day, n’y figurent pas encore.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
     "Byzantin désigne une famille d'Églises. Choisissez votre Église catholique byzantine pour voir son calendrier.",
@@ -529,6 +541,10 @@ export const fr: Dict = {
   "calendar.pascha": "Pâques {year}",
   "calendar.paschaSource": "Date confirmée par",
   "calendar.officialCalendar": "Le calendrier propre de cette Église",
+  "calendar.region.gbEng": "Royaume-Uni : Angleterre",
+  "calendar.region.gbWls": "Royaume-Uni : pays de Galles",
+  "calendar.region.gbSct": "Royaume-Uni : Écosse",
+  "calendar.region.gbNir": "Royaume-Uni : Irlande du Nord",
   "calendar.moved.on": "Beaucoup de pays célèbrent {feast} le {date}.",
   "calendar.moved.today": "Beaucoup de pays célèbrent {feast} aujourd’hui.",
   "calendar.feast.epiphany": "l’Épiphanie du Seigneur",
@@ -567,4 +583,51 @@ export const fr: Dict = {
   "church.syriac": "Syriaque",
   "api.prayAlong.rosaryTitle": "Le saint Rosaire",
   "api.prayAlong.novenaDay": "Jour {day}",
+  // Sections, signing in, the profile and search, which the apps show too: written
+  // out here rather than inherited from English.
+  // Guides, Litanies, Rites and Saints are the French words as well.
+  "nav.litanies": "Litanies",
+  "nav.sacraments": "Sacrements",
+  "nav.liturgy": "Liturgie",
+  "nav.liturgicalCalendar": "Calendrier liturgique",
+  "nav.history": "Histoire",
+  "nav.churchDocuments": "Documents de l'Église",
+  "nav.saintsTab": "Saints",
+  "nav.guides": "Guides",
+  "nav.popes": "Papes",
+  "nav.doctors": "Docteurs de l'Église",
+  "nav.parishes": "Paroisses",
+  "nav.rites": "Rites",
+  "saints.today.title": "Saints du jour",
+  "search.noResults": "Aucun résultat pour l'instant.",
+  "search.resultsCount": "Résultats pour « {query} » : {count}.",
+  "auth.signInSubtitle": "Retrouvez votre profil Via Fidei.",
+  "auth.registerSubtitle": "Un lieu privé et recueilli pour grandir dans votre foi.",
+  "auth.showPassword": "Afficher le mot de passe",
+  "auth.hidePassword": "Masquer le mot de passe",
+  "auth.forgot": "Mot de passe oublié ?",
+  "auth.submitLogin": "Se connecter",
+  "auth.submitRegister": "Créer un compte",
+  "auth.toRegister": "Créer un compte",
+  "auth.toLogin": "Vous avez déjà un compte ? Connectez-vous.",
+  "auth.mismatch": "Les mots de passe ne correspondent pas.",
+  "auth.weakPassword":
+    "Le mot de passe doit comporter au moins 12 caractères et inclure une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
+  "auth.passwordRequirements":
+    "Utilisez au moins 12 caractères, dont une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
+  "auth.signOut": "Se déconnecter",
+  "auth.forgot.title": "Mot de passe oublié",
+  "auth.forgot.subtitle":
+    "Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+  "auth.forgot.submit": "Envoyer le lien de réinitialisation",
+  "auth.forgot.rateLimitedFallback":
+    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer plus tard.",
+  "auth.forgot.error": "Un problème est survenu. Veuillez réessayer.",
+  "auth.success.created": "Compte créé. Bienvenue !",
+  "auth.error.rateLimited": "Trop de demandes. Veuillez patienter un instant, puis réessayer.",
+  "auth.error.exists": "Un compte existe déjà pour cette adresse e-mail.",
+  "auth.error.generic": "Un problème est survenu. Veuillez réessayer.",
+  "profile.section.favorites": "Favoris",
+  "profile.settings.section.language": "Langue",
+  "profile.settings.section.appearance": "Apparence",
 };

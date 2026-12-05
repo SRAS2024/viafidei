@@ -72,6 +72,36 @@ export const SOURCES = {
     title: "Syro-Malabar Liturgical Calendar (Second Set) 2025-2026",
     url: "https://www.syromalabarliturgy.org/assets/uploads/pdfs/beef9-2025-2026-panchangam-english-pdf-text-.pdf",
   },
+  cccbOrdo: {
+    publisher: "Canadian Conference of Catholic Bishops",
+    title: "Ordo 2026-2027, Liturgical Calendar",
+    url: "https://www.cccb.ca/wp-content/uploads/2024/10/2026-2027.pdf",
+  },
+  cbcewEngland: {
+    publisher: "Liturgy Office of the Catholic Bishops' Conference of England and Wales",
+    title: "National Calendar for England",
+    url: "https://www.liturgyoffice.org.uk/Calendar/National/England1.shtml",
+  },
+  cbcewWales: {
+    publisher: "Liturgy Office of the Catholic Bishops' Conference of England and Wales",
+    title: "National Calendar for Wales",
+    url: "https://www.liturgyoffice.org.uk/Calendar/National/Wales1.shtml",
+  },
+  icbcProper: {
+    publisher: "Irish Catholic Bishops' Conference",
+    title: "National Proper for Ireland (2009)",
+    url: "https://www.catholicbishops.ie/wp-content/uploads/2024/09/National-Proper-for-Ireland-web.pdf",
+  },
+  australia: {
+    publisher: "Liturgy Brisbane, Archdiocese of Brisbane (the Australian calendar)",
+    title: "2027 Liturgical Calendar",
+    url: "https://liturgybrisbane.net.au/resources/liturgical-calendars/2027-liturgical-calendar/",
+  },
+  cbcpNorms: {
+    publisher: "Catholic Bishops' Conference of the Philippines",
+    title: "Updated Complementary Norms to the 1983 Code of Canon Law",
+    url: "https://cbcponline.net/updated-complementary-norms-to-the-1983-canon-law-of-the-cbcp/",
+  },
   syroMalankara: {
     publisher: "Synodal Commission for Liturgy, Syro-Malankara Major Archiepiscopal Curia",
     title: "The Syro-Malankara Catholic Church: The Sacred Lectionary 2025-2026",
@@ -145,11 +175,52 @@ export type UnavailableReason =
   /** This Church's calendar is not yet in Via Fidei. */
   | "not-yet";
 
+/**
+ * The Latin Church's computed calendars (liturgical-calendar.ts `LiturgicalCalendarId`,
+ * repeated here so this folder imports nothing else; a test keeps the two the same).
+ */
+export const ROMAN_ENGINES = [
+  "roman-general",
+  "roman-us",
+  "roman-ca",
+  "roman-gb-eng",
+  "roman-gb-wls",
+  "roman-ie",
+  "roman-au",
+  "roman-ph",
+] as const;
+export type RomanEngine = (typeof ROMAN_ENGINES)[number];
+
+/**
+ * The countries (and, for the United Kingdom, the nations: ISO 3166-2 GB-ENG, GB-WLS,
+ * GB-SCT, GB-NIR) whose bishops' conference's own calendar Via Fidei computes, with its
+ * source. "GB" alone (a time zone names only the country) is England's calendar, the
+ * nation where most of the United Kingdom lives; the page says the others differ.
+ * Northern Ireland belongs to the Irish Bishops' Conference. Scotland's calendar is not
+ * yet in Via Fidei: it gets the General Roman Calendar, said so.
+ */
+const NATIONAL_ENGINES: Readonly<Record<string, { engine: RomanEngine; source: CalendarSource }>> =
+  {
+    CA: { engine: "roman-ca", source: SOURCES.cccbOrdo },
+    GB: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    "GB-ENG": { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    // The Isle of Man (Archdiocese of Liverpool), Jersey and Guernsey (Diocese of
+    // Portsmouth) belong to English dioceses.
+    IM: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    JE: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    GG: { engine: "roman-gb-eng", source: SOURCES.cbcewEngland },
+    "GB-WLS": { engine: "roman-gb-wls", source: SOURCES.cbcewWales },
+    "GB-NIR": { engine: "roman-ie", source: SOURCES.icbcProper },
+    IE: { engine: "roman-ie", source: SOURCES.icbcProper },
+    AU: { engine: "roman-au", source: SOURCES.australia },
+    PH: { engine: "roman-ph", source: SOURCES.cbcpNorms },
+  };
+
 export interface CalendarResolution {
   church: ChurchChoice;
   country: string | null;
   /** The Roman engine calendar that answers the whole day, or null. */
-  engine: "roman-us" | "roman-general" | null;
+  engine: RomanEngine | null;
   levels: CalendarLevel[];
   reason: UnavailableReason | null;
   /** The Church's own official calendar, when the answer is incomplete and one is online. */
@@ -205,6 +276,18 @@ export function resolveCalendarSpec(
         reason: null,
         officialCalendar: null,
         paschalSource: SOURCES.usccb,
+      };
+    }
+    const national = cc ? NATIONAL_ENGINES[cc] : undefined;
+    if (national) {
+      return {
+        ...base,
+        engine: national.engine,
+        levels: ["day", "readings", "paschal"],
+        reason: null,
+        // The conference's own calendar, named on the page and in the API.
+        officialCalendar: national.source,
+        paschalSource: national.source,
       };
     }
     return {

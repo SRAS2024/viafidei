@@ -99,7 +99,7 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
   it("answers the Latin Church: US, General Roman elsewhere, nothing where Easter follows the Orthodox date", () => {
     expect(resolveCalendarSpec("roman", null).engine).toBe("roman-us");
     expect(resolveCalendarSpec("roman", "us").engine).toBe("roman-us");
-    expect(resolveCalendarSpec("roman", "PH").engine).toBe("roman-general");
+    expect(resolveCalendarSpec("roman", "NG").engine).toBe("roman-general");
     // The US Virgin Islands (Diocese of St. Thomas, listed by the USCCB among its dioceses).
     expect(resolveCalendarSpec("roman", "VI")).toMatchObject({ engine: "roman-us", country: "VI" });
     // Puerto Rico, Guam, the Northern Marianas and American Samoa have other conferences.

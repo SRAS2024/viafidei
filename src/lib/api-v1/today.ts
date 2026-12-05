@@ -27,6 +27,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
 import { CHURCH_IDS } from "@/lib/content-shared/calendar/churches";
+import { CALENDAR_NAME_KEYS, calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import {
   paschaOf,
   resolveCalendarSpec,
@@ -58,7 +59,10 @@ export type Church = (typeof CHURCHES)[number];
 /** An ISO 3166-1 alpha-2 country the calendar knows; anything else is a 400, never the US. */
 export const countryParam = z
   .string()
-  .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
+  .regex(
+    /^[A-Za-z]{2}(-[A-Za-z]{3})?$/,
+    "An ISO 3166-1 alpha-2 country code (or GB-ENG, GB-WLS, GB-SCT, GB-NIR).",
+  )
   .transform((c) => c.toUpperCase())
   .refine((c) => isCountryCode(c), "Not a country the calendar knows.");
 
@@ -144,22 +148,14 @@ export function resolveCalendar(
       message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
-  if (spec.engine === "roman-us") {
-    return {
-      ...base,
-      available: true,
-      id: "roman-us",
-      name: t("api.calendar.name.romanUs"),
-      note: null,
-      message: null,
-    };
-  }
   return {
     ...base,
     available: true,
-    id: "roman-general",
-    name: t("api.calendar.name.romanGeneral"),
-    note: t("api.calendar.generalRomanNote"),
+    id: spec.engine,
+    name: t(CALENDAR_NAME_KEYS[spec.engine]),
+    note: calendarNoteKey(spec.engine, spec.country)
+      ? t(calendarNoteKey(spec.engine, spec.country)!)
+      : null,
     message: null,
   };
 }
@@ -206,9 +202,13 @@ export function dateFor(raw: string | undefined, tz: string | undefined, path = 
 export function presentDay(
   date: Date,
   calendar: LiturgicalCalendarId,
-  opts: { hawaii?: boolean } = {},
+  opts: { hawaii?: boolean; englandOnly?: boolean } = {},
 ) {
   const day = resolveLiturgicalDay(date, { calendar });
+  // "GB" from a time zone alone: England's calendar answers, but its holy days are
+  // England and Wales's (Northern Ireland and Scotland keep others), so none is stated
+  // as fact and the label says where it holds.
+  const englandOnly = opts.englandOnly === true;
   // In Hawaii, January 1, August 15 and November 1 are not holy days of obligation: the
   // Diocese of Honolulu keeps two (HONOLULU_HOLY_DAYS_SOURCE).
   const honolulu = opts.hawaii === true && isUsLocalNormHolyDay(day);
@@ -226,10 +226,18 @@ export function presentDay(
     weekdayCycle: day.weekdayCycle,
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
-    // Holy days are each country's to set: only the United States' are verified.
-    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation && !honolulu : null,
+    // Holy days are each country's to set: the General Roman Calendar answers for no
+    // country, so it has none; the United States' and the national calendars' are verified.
+    holyDayOfObligation:
+      calendar !== "roman-general" && !englandOnly ? day.isHolyDayOfObligation && !honolulu : null,
     obligationLabel:
-      calendar === "roman-us" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
+      calendar === "roman-general"
+        ? null
+        : englandOnly
+          ? day.isHolyDayOfObligation
+            ? "Holy day of obligation in England and Wales"
+            : null
+          : liturgicalObligationLabel(day, { hawaii: opts.hawaii }),
     // The engine's labels are English; they are marked so.
     lang: "en",
   };
@@ -239,10 +247,12 @@ export function presentDay(
 export function presentReadings(
   view: ReadingsView,
   calendar: LiturgicalCalendarId = "roman-us",
-  opts: { hawaii?: boolean } = {},
+  opts: { hawaii?: boolean; englandOnly?: boolean } = {},
 ) {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
   const us = calendar === "roman-us";
+  // Holy days: the General Roman Calendar answers for no country (see presentDay).
+  const verified = calendar !== "roman-general" && opts.englandOnly !== true;
   // The framing is the day the Mass belongs to (a vigil's is the next day's): in Hawaii
   // its January 1, August 15 or November 1 is not a holy day of obligation.
   const honolulu =
@@ -261,7 +271,7 @@ export function presentReadings(
       ? {
           ...view.framing,
           sourceUrl: sourceUrl ? view.framing.sourceUrl : null,
-          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation && !honolulu : null,
+          isHolyDayOfObligation: verified ? view.framing.isHolyDayOfObligation && !honolulu : null,
         }
       : view.framing,
     href: undefined,
@@ -284,6 +294,8 @@ export async function readingsFor(
     ascensionThursday?: boolean;
     /** The device is in Hawaii (see presentDay). */
     hawaii?: boolean;
+    /** England's calendar reached from "GB" alone (see presentDay). */
+    englandOnly?: boolean;
   } = {},
 ) {
   const view = await loadReadingsView(date, {
@@ -291,7 +303,7 @@ export async function readingsFor(
     variant: opts.variant ?? null,
     calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
   });
-  return presentReadings(view, calendar, { hawaii: opts.hawaii });
+  return presentReadings(view, calendar, { hawaii: opts.hawaii, englandOnly: opts.englandOnly });
 }
 
 /**
@@ -319,9 +331,10 @@ export async function todayFeed(
     prayerItem ? presentSummaries([prayerItem], locale) : Promise.resolve([]),
   ]);
   const hawaii = isHawaiiTimeZone(timeZone);
-  const day = calendar.id ? presentDay(civilDate(iso), calendar.id, { hawaii }) : null;
+  const englandOnly = calendar.country === "GB";
+  const day = calendar.id ? presentDay(civilDate(iso), calendar.id, { hawaii, englandOnly }) : null;
   const readings = calendar.id
-    ? await readingsFor(date, calendar.id, { hawaii }).catch(() => null)
+    ? await readingsFor(date, calendar.id, { hawaii, englandOnly }).catch(() => null)
     : null;
   return {
     date: iso,
@@ -368,12 +381,15 @@ export async function readingsWeek(
   const id = calendar.id;
   const withReadings = id !== null && calendar.levels.includes("readings");
   const hawaii = isHawaiiTimeZone(timeZone);
+  const englandOnly = calendar.country === "GB";
   const days = await Promise.all(
     dates.map(async (iso) => ({
       date: iso,
-      day: id ? presentDay(civilDate(iso), id, { hawaii }) : null,
+      day: id ? presentDay(civilDate(iso), id, { hawaii, englandOnly }) : null,
       readings: withReadings
-        ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii }).catch(() => null)
+        ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii, englandOnly }).catch(
+            () => null,
+          )
         : null,
     })),
   );

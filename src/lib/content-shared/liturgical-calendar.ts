@@ -32,7 +32,137 @@ export type LiturgicalSeason = "advent" | "christmas" | "ordinary" | "lent" | "t
  *    Trinity, the Baptism on Monday when Epiphany is 7/8 Jan, the US proper
  *    feasts/memorials, and the US holy-day-of-obligation rules).
  */
-export type LiturgicalCalendarId = "roman-general" | "roman-us";
+export type LiturgicalCalendarId =
+  | "roman-general"
+  | "roman-us"
+  | "roman-ca"
+  | "roman-gb-eng"
+  | "roman-gb-wls"
+  | "roman-ie"
+  | "roman-au"
+  | "roman-ph";
+
+/**
+ * The national calendars of the Latin Church this engine computes besides the General
+ * Roman Calendar and the United States' (see CALENDAR_RULES and NATIONAL_SANCTORAL for
+ * their sources). Solemnities, feasts and obligatory memorials are modelled; optional
+ * memorials are not, as for the United States.
+ *  - "roman-ca": Canada (CCCB Ordo and Ordo Pastoral Notes).
+ *  - "roman-gb-eng" / "roman-gb-wls": England / Wales (CBCEW Liturgy Office).
+ *  - "roman-ie": Ireland, Northern Ireland included (ICBC National Proper, 2009).
+ *  - "roman-au": Australia (ACBC National Liturgical Council; Liturgy Brisbane).
+ *  - "roman-ph": the Philippines (CBCP complementary norms: transfers and holy days;
+ *    the national proper celebrations are not yet included).
+ */
+export const NATIONAL_CALENDARS = [
+  "roman-ca",
+  "roman-gb-eng",
+  "roman-gb-wls",
+  "roman-ie",
+  "roman-au",
+  "roman-ph",
+] as const satisfies readonly LiturgicalCalendarId[];
+
+/**
+ * A calendar's own rules (Universal Norms on the Liturgical Year 7 lets a conference
+ * keep the Epiphany, the Ascension and Corpus Christi on a Sunday).
+ *  - `epiphany`: "jan6"; "sunday" (the Sunday from 2 to 8 January); "jan6-weekend" (6
+ *    January, or the Sunday next to it when it falls on a Saturday or a Monday).
+ *  - `satMonToSunday`: solemnities kept on the Sunday next to them when they fall on a
+ *    Saturday (the Sunday after) or a Monday (the Sunday before).
+ *  - `holyDays`: the weekday holy days of obligation (keys); the United States' are
+ *    worked out by its own rules (holyDayOfObligation).
+ */
+interface CalendarRules {
+  epiphany: "jan6" | "sunday" | "jan6-weekend";
+  ascensionSunday: boolean;
+  corpusChristiSunday: boolean;
+  satMonToSunday: readonly string[];
+  holyDays: readonly string[];
+}
+
+const ENGLAND_AND_WALES: CalendarRules = {
+  // CBCEW, "Holydays of Obligation" (liturgyoffice.org.uk/Calendar/Holydays.shtml) and
+  // the Congregation for Divine Worship's decree Prot. 180/17 (4 August 2017).
+  epiphany: "jan6-weekend",
+  ascensionSunday: false,
+  corpusChristiSunday: true,
+  satMonToSunday: ["sts-peter-and-paul", "assumption", "all-saints"],
+  holyDays: ["nativity", "epiphany", "ascension", "sts-peter-and-paul", "assumption", "all-saints"],
+};
+
+export const CALENDAR_RULES: Readonly<Record<LiturgicalCalendarId, CalendarRules>> = {
+  "roman-general": {
+    epiphany: "jan6",
+    ascensionSunday: false,
+    corpusChristiSunday: false,
+    satMonToSunday: [],
+    holyDays: [
+      "mary-mother-of-god",
+      "epiphany",
+      "st-joseph",
+      "ascension",
+      "corpus-christi",
+      "sts-peter-and-paul",
+      "assumption",
+      "all-saints",
+      "immaculate-conception",
+      "nativity",
+    ],
+  },
+  "roman-us": {
+    epiphany: "sunday",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [],
+    holyDays: [],
+  },
+  // CCCB, Ordo Pastoral Notes (2023, rev. 2025), Note 15: two holy days besides Sundays.
+  "roman-ca": {
+    epiphany: "sunday",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [],
+    holyDays: ["mary-mother-of-god", "nativity"],
+  },
+  "roman-gb-eng": ENGLAND_AND_WALES,
+  "roman-gb-wls": ENGLAND_AND_WALES,
+  // ICBC, "Catechetical Resources for Holy Days of Obligation" (14 Aug 2013); the
+  // Archdiocese of Dublin's Diocesan Diary 2026 (Epiphany 6 Jan, Ascension and Corpus
+  // Christi on Sunday).
+  "roman-ie": {
+    epiphany: "jan6",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [],
+    holyDays: [
+      "immaculate-conception",
+      "nativity",
+      "epiphany",
+      "st-patrick",
+      "assumption",
+      "all-saints",
+    ],
+  },
+  // ACBC National Liturgical Council, "Holy Days of Obligation".
+  "roman-au": {
+    epiphany: "sunday",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [],
+    holyDays: ["nativity", "assumption"],
+  },
+  // CBCP, Updated Complementary Norms to the 1983 Code (recognitio 1985): three holy
+  // days; "Epiphany, Ascension and Corpus Christi" on the nearest Sunday (the Sunday
+  // from 2 to 8 January for the Epiphany, as the Universal Norms 7 give it).
+  "roman-ph": {
+    epiphany: "sunday",
+    ascensionSunday: true,
+    corpusChristiSunday: true,
+    satMonToSunday: [],
+    holyDays: ["mary-mother-of-god", "immaculate-conception", "nativity"],
+  },
+};
 
 export interface LiturgicalCalendarOptions {
   /** Defaults to "roman-us": the site's readings source (USCCB) follows it. */
@@ -42,6 +172,30 @@ export interface LiturgicalCalendarOptions {
    * in `ASCENSION_THURSDAY_PROVINCES` do.
    */
   ascensionOnThursday?: boolean;
+}
+
+/**
+ * How an address names a calendar (?calendar=): none for the United States', the site's
+ * default; "general" for the General Roman Calendar; the country otherwise.
+ */
+export const CALENDAR_PARAMS: Readonly<Record<LiturgicalCalendarId, string | null>> = {
+  "roman-us": null,
+  "roman-general": "general",
+  "roman-ca": "ca",
+  "roman-gb-eng": "gb-eng",
+  "roman-gb-wls": "gb-wls",
+  "roman-ie": "ie",
+  "roman-au": "au",
+  "roman-ph": "ph",
+};
+
+/** The calendar an address's ?calendar= names, or null for none it knows. */
+export function calendarForParam(value: string | null | undefined): LiturgicalCalendarId | null {
+  if (!value) return null;
+  const found = (Object.keys(CALENDAR_PARAMS) as LiturgicalCalendarId[]).find(
+    (id) => CALENDAR_PARAMS[id] === value,
+  );
+  return found ?? null;
 }
 
 /** Default calendar for the whole site (the readings source is the USCCB). */
@@ -177,9 +331,15 @@ function adventStartYear(date: Date): number {
   return date.getTime() >= firstSundayOfAdvent(y).getTime() ? y : y - 1;
 }
 
-/** Epiphany: 6 January (general) or the Sunday between 2 and 8 January (US). */
+/** Epiphany by the calendar's rule (CALENDAR_RULES). */
 function epiphanyDate(year: number, calendar: LiturgicalCalendarId): Date {
-  if (calendar === "roman-general") return utc(year, 1, 6);
+  const rule = CALENDAR_RULES[calendar].epiphany;
+  const jan6 = utc(year, 1, 6);
+  if (rule === "jan6") return jan6;
+  if (rule === "jan6-weekend") {
+    const dow = jan6.getUTCDay();
+    return dow === 6 ? addDays(jan6, 1) : dow === 1 ? addDays(jan6, -1) : jan6;
+  }
   const jan2 = utc(year, 1, 2);
   return addDays(jan2, (7 - jan2.getUTCDay()) % 7);
 }
@@ -193,11 +353,10 @@ function epiphanyDate(year: number, calendar: LiturgicalCalendarId): Date {
  */
 function baptismDate(year: number, calendar: LiturgicalCalendarId): Date {
   const epiphany = epiphanyDate(year, calendar);
-  if (calendar === "roman-general") {
-    const dow = epiphany.getUTCDay();
-    return addDays(epiphany, dow === 0 ? 7 : 7 - dow);
-  }
-  return epiphany.getUTCDate() >= 7 ? addDays(epiphany, 1) : addDays(epiphany, 7);
+  const dow = epiphany.getUTCDay();
+  // A Sunday Epiphany on 7 or 8 January: the Baptism is the Monday after (UNLY 38).
+  if (dow === 0) return epiphany.getUTCDate() >= 7 ? addDays(epiphany, 1) : addDays(epiphany, 7);
+  return addDays(epiphany, 7 - dow);
 }
 
 /** Holy Family: the Sunday in the Christmas octave, or Dec 30 if Christmas is a Sunday. */
@@ -266,10 +425,13 @@ export type SanctoralRank = "SOLEMNITY" | "FEAST" | "MEMORIAL" | "COMMEMORATION"
  *    of Sorrows, Guardian Angels, Immaculate Heart).
  *  - "ferial": the weekday readings are used (`lectionaryKey === temporalKey`);
  *    the memorial only changes the celebration heading and colour.
+ *  - "national": a national celebration whose readings are proper to that country's
+ *    Lectionary, which Via Fidei does not have: no readings are shown, never another
+ *    day's (see NATIONAL_READINGS_NOTE).
  *
  * `resolveDayReadings` in lectionary.ts is what puts the two halves together.
  */
-export type SanctoralReadings = "proper" | "proper-first" | "proper-gospel" | "ferial";
+export type SanctoralReadings = "proper" | "proper-first" | "proper-gospel" | "ferial" | "national";
 
 export interface SanctoralEntry {
   month: number;
@@ -356,6 +518,16 @@ const WEEKDAY_LABELS = [
   "Saturday",
 ] as const;
 
+/** 7 to 12 January after a 6 January Epiphany, as the Lectionary names their readings. */
+const AFTER_EPIPHANY_BY_DATE: Readonly<Record<number, string>> = {
+  7: "monday",
+  8: "tuesday",
+  9: "wednesday",
+  10: "thursday",
+  11: "friday",
+  12: "saturday",
+};
+
 const OCTAVE_DAY_LABELS = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"] as const;
 
 function ordinal(n: number): string {
@@ -380,7 +552,7 @@ function ordinal(n: number): string {
  *  13  Weekdays of Advent to 16 Dec, of Christmas from 2 Jan, of Easter after
  *      the octave, and of Ordinary Time
  */
-type Precedence = 1 | 2 | 3 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13;
+type Precedence = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13;
 
 interface Temporal {
   key: string;
@@ -425,7 +597,9 @@ function yearContext(year: number, opts: Required<LiturgicalCalendarOptions>): Y
   const easter = easterDate(year);
   const advent1 = firstSundayOfAdvent(year);
   const baptism = baptismDate(year, calendar);
-  const sundayAscension = calendar === "roman-us" && !opts.ascensionOnThursday;
+  const rules = CALENDAR_RULES[calendar];
+  const sundayAscension =
+    rules.ascensionSunday && !(calendar === "roman-us" && opts.ascensionOnThursday);
   const ctx: YearContext = {
     year,
     calendar,
@@ -440,7 +614,7 @@ function yearContext(year: number, opts: Required<LiturgicalCalendarOptions>): Y
     otAnchor: sundayOnOrBefore(baptism),
     holyFamily: holyFamilyDate(year),
     ascension: addDays(easter, sundayAscension ? 42 : 39),
-    corpusChristi: addDays(easter, calendar === "roman-us" ? 63 : 60),
+    corpusChristi: addDays(easter, rules.corpusChristiSunday ? 63 : 60),
     sacredHeart: addDays(easter, 68),
     sanctoral: new Map(),
   };
@@ -662,8 +836,12 @@ function temporalCelebration(date: Date, ctx: YearContext): Temporal {
       );
     }
     if (date.getTime() > ctx.epiphany.getTime()) {
+      // Where the Epiphany is kept on 6 January the Lectionary's weekdays after it go by
+      // date (7 January reads "Monday or 7 January"), elsewhere by the day of the week
+      // (CBCEW Liturgy Office, "Weekday Lectionary: Christmas").
+      const byDate = ctx.epiphany.getUTCMonth() === 0 && ctx.epiphany.getUTCDate() === 6;
       return temporal(
-        `after-epiphany-${dowName}`,
+        `after-epiphany-${byDate ? AFTER_EPIPHANY_BY_DATE[day] : dowName}`,
         `${dowLabel} after Epiphany`,
         "WEEKDAY",
         "White",
@@ -1084,16 +1262,253 @@ const US_DAY_OF_PRAYER: SanctoralEntry = {
   proper: true,
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// National proper calendars. Each entry is the conference's own: date, title, rank.
+// An entry with the key of a General Roman one replaces it in that country (a new
+// rank or date); `omit` removes one the country keeps only as an optional memorial.
+// A national solemnity or feast reads from that country's Lectionary ("national").
+// ─────────────────────────────────────────────────────────────────────────────
+
+type NationalEntry = SanctoralEntry | { key: string; omit: true };
+
+function natSol(month: number, day: number, key: string, celebration: string, color = "White") {
+  return {
+    ...sol(month, day, key, celebration, color),
+    readings: "national",
+    proper: true,
+  } as const;
+}
+function natFeast(month: number, day: number, key: string, celebration: string, color: string) {
+  return {
+    ...feast(month, day, key, celebration, color),
+    readings: "national",
+    proper: true,
+  } as const;
+}
+function natMem(month: number, day: number, key: string, celebration: string, color: string) {
+  return { ...mem(month, day, key, celebration, color), proper: true } as const;
+}
+
+/** The patrons of Europe, Feasts in England and in Wales. */
+const PATRONS_OF_EUROPE: readonly SanctoralEntry[] = [
+  natFeast(
+    2,
+    14,
+    "sts-cyril-and-methodius",
+    "Saints Cyril, Monk, and Methodius, Bishop, Patrons of Europe",
+    "White",
+  ),
+  natFeast(
+    4,
+    29,
+    "st-catherine-of-siena",
+    "Saint Catherine of Siena, Virgin and Doctor of the Church, Patron of Europe",
+    "White",
+  ),
+  natFeast(7, 11, "st-benedict", "Saint Benedict, Abbot, Patron of Europe", "White"),
+  natFeast(7, 23, "st-bridget", "Saint Bridget, Religious, Patron of Europe", "White"),
+  natFeast(
+    8,
+    9,
+    "st-teresa-benedicta-of-the-cross",
+    "Saint Teresa Benedicta of the Cross, Virgin and Martyr, Patron of Europe",
+    "Red",
+  ),
+];
+
+/** Thursday after Pentecost, a Feast in England and in Wales (CBCEW Ordo 2027). */
+const ETERNAL_HIGH_PRIEST: SanctoralEntry = {
+  month: 0,
+  day: 0,
+  key: "jesus-christ-eternal-high-priest",
+  celebration: "Our Lord Jesus Christ, the Eternal High Priest",
+  rank: "FEAST",
+  color: "White",
+  readings: "national",
+  proper: true,
+};
+
+/**
+ * The Philippines: the Feast of the Santo Niño, the third Sunday of January, "found only
+ * in the liturgical calendar of the Catholic Church in the Philippines" (CBCP Monitor
+ * Vol. 28 No. 1, January 2026; readings Isaiah 9:1-6, Ephesians 1:3-18, Matthew 18:1-10).
+ * A feast of the Lord, so it takes the Sunday in Ordinary Time.
+ */
+const SANTO_NINO: SanctoralEntry = {
+  month: 0,
+  day: 0,
+  key: "santo-nino",
+  celebration: "The Santo Niño (the Holy Child Jesus)",
+  rank: "FEAST",
+  color: "White",
+  readings: "national",
+  ofTheLord: true,
+  proper: true,
+};
+
+export const NATIONAL_SANCTORAL: Readonly<
+  Partial<Record<LiturgicalCalendarId, readonly NationalEntry[]>>
+> = {
+  // CCCB, Ordo Pastoral Notes (2023, rev. 2025), "Proper Calendar for the Dioceses of
+  // Canada" (Prot. n. 32/16); Ordo 2026-2027 and its corrections of 22 July 2026.
+  "roman-ca": [
+    natMem(1, 7, "st-andre-bessette", "Saint André Bessette, Religious", "White"),
+    natMem(1, 12, "st-marguerite-bourgeoys", "Saint Marguerite Bourgeoys, Virgin", "White"),
+    natMem(4, 17, "st-kateri-tekakwitha", "Saint Kateri Tekakwitha, Virgin", "White"),
+    natMem(
+      4,
+      30,
+      "st-marie-of-the-incarnation",
+      "Saint Marie of the Incarnation, Religious",
+      "White",
+    ),
+    natMem(5, 6, "st-francois-de-laval", "Saint François de Laval, Bishop", "White"),
+    natFeast(
+      7,
+      26,
+      "sts-joachim-and-anne",
+      "Saint Anne and Saint Joachim, Parents of the Blessed Virgin Mary",
+      "White",
+    ),
+    natFeast(
+      9,
+      26,
+      "canadian-martyrs",
+      "Saints Jean de Brébeuf and Isaac Jogues, Priests, and Companions, Martyrs, Secondary Patrons of Canada",
+      "Red",
+    ),
+    natMem(10, 16, "st-marguerite-d-youville", "Saint Marguerite d'Youville, Religious", "White"),
+    natFeast(12, 12, "our-lady-of-guadalupe", "Our Lady of Guadalupe", "White"),
+  ],
+  // CBCEW Liturgy Office, "National Calendar for England" (I and II).
+  "roman-gb-eng": [
+    ...PATRONS_OF_EUROPE,
+    natFeast(3, 1, "st-david", "Saint David, Bishop, Patron of Wales", "White"),
+    natFeast(3, 17, "st-patrick", "Saint Patrick, Bishop, Patron of Ireland", "White"),
+    natSol(4, 23, "st-george", "Saint George, Martyr, Patron of England", "Red"),
+    natFeast(5, 4, "english-martyrs", "The English Martyrs", "Red"),
+    natMem(5, 25, "st-bede", "Saint Bede the Venerable, Priest and Doctor of the Church", "White"),
+    natFeast(5, 27, "st-augustine-of-canterbury", "Saint Augustine of Canterbury, Bishop", "White"),
+    natFeast(
+      6,
+      22,
+      "sts-john-fisher-and-thomas-more",
+      "Saints John Fisher, Bishop, and Thomas More, Martyrs",
+      "Red",
+    ),
+    natFeast(
+      9,
+      3,
+      "st-gregory-the-great",
+      "Saint Gregory the Great, Pope and Doctor of the Church",
+      "White",
+    ),
+    natFeast(9, 24, "our-lady-of-walsingham", "Our Lady of Walsingham", "White"),
+    natFeast(
+      10,
+      9,
+      "st-john-henry-newman",
+      "Saint John Henry Newman, Priest and Doctor of the Church",
+      "White",
+    ),
+    natFeast(12, 29, "st-thomas-becket", "Saint Thomas Becket, Bishop and Martyr", "Red"),
+  ],
+  // CBCEW Liturgy Office, "National Calendar for Wales".
+  "roman-gb-wls": [
+    ...PATRONS_OF_EUROPE,
+    natSol(3, 1, "st-david", "Saint David, Bishop, Patron of Wales", "White"),
+    natFeast(10, 25, "six-welsh-martyrs", "The Six Welsh Martyrs and their Companions", "Red"),
+    natFeast(11, 8, "all-saints-of-wales", "All Saints of Wales", "White"),
+  ],
+  // ICBC, "National Proper for Ireland" (2009; CDWDS Prot. 816/07/L, 10 July 2007):
+  // the celebrations it prints a rank for.
+  "roman-ie": [
+    natMem(1, 15, "st-ita", "Saint Ita, Virgin", "White"),
+    natFeast(2, 1, "st-brigid", "Saint Brigid, Abbess, Secondary Patron of Ireland", "White"),
+    natSol(3, 17, "st-patrick", "Saint Patrick, Bishop, Principal Patron of Ireland"),
+    natMem(6, 3, "st-kevin", "Saint Kevin, Abbot", "White"),
+    natMem(
+      6,
+      4,
+      "st-charles-lwanga-and-companions",
+      "Saints Charles Lwanga and Companions, Martyrs",
+      "Red",
+    ),
+    natFeast(
+      6,
+      9,
+      "st-columba",
+      "Saint Columba (Colum Cille), Abbot and Missionary, Secondary Patron of Ireland",
+      "White",
+    ),
+    natMem(6, 20, "irish-martyrs", "The Irish Martyrs", "Red"),
+    natMem(7, 1, "st-oliver-plunkett", "Saint Oliver Plunkett, Bishop and Martyr", "Red"),
+    natMem(9, 9, "st-ciaran", "Saint Ciarán, Abbot", "White"),
+    natMem(11, 3, "st-malachy", "Saint Malachy, Bishop", "White"),
+    natFeast(11, 6, "all-saints-of-ireland", "All the Saints of Ireland", "White"),
+    natMem(11, 23, "st-columban", "Saint Columban, Abbot and Missionary", "White"),
+  ],
+  // ACBC National Liturgical Council; the national calendar as Liturgy Brisbane
+  // (Archdiocese of Brisbane) prints it for 2026 and 2027: capitals = solemnities, bold =
+  // feasts, plain = memorials, italics = optional memorials.
+  // CBCP, Updated Complementary Norms (can. 1246 §2): "Immaculate Conception (Patroness
+  // of the Philippines)". The Santo Niño is placed in placeSanctoral.
+  "roman-ph": [
+    sol(
+      12,
+      8,
+      "immaculate-conception",
+      "The Immaculate Conception of the Blessed Virgin Mary, Patroness of the Philippines",
+    ),
+  ],
+  "roman-au": [
+    { key: "sts-timothy-and-titus", omit: true },
+    natSol(3, 17, "st-patrick", "Saint Patrick, Bishop"),
+    { ...feast(4, 26, "st-mark", "Saint Mark, Evangelist", "Red"), proper: true },
+    natMem(4, 28, "st-peter-chanel", "Saint Peter Chanel, Priest and Martyr", "Red"),
+    natSol(5, 24, "our-lady-help-of-christians", "Our Lady, Help of Christians"),
+    natMem(
+      6,
+      22,
+      "sts-john-fisher-and-thomas-more",
+      "Saints John Fisher, Bishop, and Thomas More, Martyrs",
+      "Red",
+    ),
+    natMem(8, 3, "st-dominic", "Saint Dominic, Priest", "White"),
+    natSol(8, 8, "st-mary-of-the-cross", "Saint Mary of the Cross (Mary MacKillop), Virgin"),
+  ],
+};
+
 /** The sanctoral entries that belong to a calendar (fixed dates only). */
 export function sanctoralEntries(
   calendar: LiturgicalCalendarId = DEFAULT_LITURGICAL_CALENDAR,
 ): readonly SanctoralEntry[] {
-  return SANCTORAL.filter((e) => !e.calendars || e.calendars.includes(calendar));
+  const national = NATIONAL_SANCTORAL[calendar] ?? [];
+  const replaced = new Set(national.map((e) => e.key));
+  return [
+    ...SANCTORAL.filter(
+      (e) => (!e.calendars || e.calendars.includes(calendar)) && !replaced.has(e.key),
+    ),
+    ...national.filter((e): e is SanctoralEntry => !("omit" in e)),
+  ];
+}
+
+/**
+ * The date a solemnity is kept: on the Sunday next to it where the calendar keeps it
+ * there when it falls on a Saturday (the Sunday after) or a Monday (the Sunday before).
+ */
+function keptOn(entry: SanctoralEntry, date: Date, calendar: LiturgicalCalendarId): Date {
+  if (!CALENDAR_RULES[calendar].satMonToSunday.includes(entry.key)) return date;
+  const dow = date.getUTCDay();
+  return dow === 6 ? addDays(date, 1) : dow === 1 ? addDays(date, -1) : date;
 }
 
 function sanctoralPrecedence(e: SanctoralEntry): Precedence {
   switch (e.rank) {
     case "SOLEMNITY":
+      // A proper (national) solemnity is rank 4 of the Table of Liturgical Days, below
+      // the General Calendar's solemnities (3).
+      return e.proper ? 4 : 3;
     case "COMMEMORATION":
       return 3;
     case "FEAST":
@@ -1109,8 +1524,20 @@ function nextFreeDay(from: Date, ctx: YearContext): Date {
   for (let guard = 0; guard < 60; guard++) {
     const t = temporalCelebration(d, ctx);
     const occupant = ctx.sanctoral.get(iso(d));
-    if (t.precedence > 3 && !(occupant && sanctoralPrecedence(occupant) <= 3)) return d;
+    if (t.precedence > 4 && !(occupant && sanctoralPrecedence(occupant) <= 4)) return d;
     d = addDays(d, 1);
+  }
+  return d;
+}
+
+/** Last day before `from` on which a transferred solemnity may be celebrated. */
+function previousFreeDay(from: Date, ctx: YearContext): Date {
+  let d = addDays(from, -1);
+  for (let guard = 0; guard < 60; guard++) {
+    const t = temporalCelebration(d, ctx);
+    const occupant = ctx.sanctoral.get(iso(d));
+    if (t.precedence > 4 && !(occupant && sanctoralPrecedence(occupant) <= 4)) return d;
+    d = addDays(d, -1);
   }
   return d;
 }
@@ -1133,7 +1560,17 @@ function transferTarget(entry: SanctoralEntry, from: Date, ctx: YearContext): Da
   if (entry.key === "nativity-of-john-the-baptist" && sameDay(from, ctx.sacredHeart)) {
     return addDays(from, -1);
   }
-  return nextFreeDay(from, ctx);
+  // On Ash Wednesday: the day before (St David in Wales, Tuesday 29 February 2028:
+  // CBCEW Liturgy Office, draft Calendar Notes for 2028).
+  if (fromEaster === -46) return addDays(from, -1);
+  const next = nextFreeDay(from, ctx);
+  // A national solemnity impeded late in Lent, whose next free day would be after Easter,
+  // is kept on the nearest day before instead (St Patrick in Ireland, 2008: Saturday
+  // 15 March, before Holy Week).
+  if (entry.proper && fromEaster < 0 && next.getTime() > ctx.easter.getTime()) {
+    return previousFreeDay(from, ctx);
+  }
+  return next;
 }
 
 function placeOne(entry: SanctoralEntry, date: Date, ctx: YearContext): void {
@@ -1150,6 +1587,15 @@ function placeOne(entry: SanctoralEntry, date: Date, ctx: YearContext): void {
     const occupantCls = sanctoralPrecedence(occupant);
     if (cls < occupantCls) {
       ctx.sanctoral.set(key, entry);
+      return;
+    }
+    if (entry.rank === "SOLEMNITY" || entry.rank === "COMMEMORATION") {
+      // A solemnity or All Souls that meets one of equal or higher rank is transferred,
+      // never omitted (Universal Norms 60): All Souls on Monday 3 November when All
+      // Saints is kept on Sunday 2 November in England and Wales (CBCEW Calendar Notes
+      // 2025); St Patrick meeting St Joseph moved out of Holy Week (Ireland, 2035).
+      const target = transferTarget(entry, date, ctx);
+      ctx.sanctoral.set(iso(target), entry);
       return;
     }
     if (cls === occupantCls && entry.rank === "MEMORIAL" && occupant.rank === "MEMORIAL") {
@@ -1178,10 +1624,18 @@ function placeSanctoral(ctx: YearContext): void {
   const entries = sanctoralEntries(ctx.calendar);
   // Higher ranks first so lower ones see the occupant.
   const ordered = [...entries].sort((a, b) => sanctoralPrecedence(a) - sanctoralPrecedence(b));
-  for (const e of ordered) placeOne(e, utc(ctx.year, e.month, e.day), ctx);
+  for (const e of ordered) placeOne(e, keptOn(e, utc(ctx.year, e.month, e.day), ctx.calendar), ctx);
 
   placeOne(MARY_MOTHER_OF_THE_CHURCH, addDays(ctx.pentecost, 1), ctx);
   placeOne(IMMACULATE_HEART, addDays(ctx.sacredHeart, 1), ctx);
+  if (ctx.calendar === "roman-gb-eng" || ctx.calendar === "roman-gb-wls") {
+    placeOne(ETERNAL_HIGH_PRIEST, addDays(ctx.pentecost, 4), ctx);
+  }
+  if (ctx.calendar === "roman-ph") {
+    // The third Sunday of January (15 to 21 January).
+    const jan15 = utc(ctx.year, 1, 15);
+    placeOne(SANTO_NINO, addDays(jan15, (7 - jan15.getUTCDay()) % 7), ctx);
+  }
 
   if (ctx.calendar === "roman-us") {
     // 22 January, or 23 January when the 22nd is a Sunday.
@@ -1194,19 +1648,6 @@ function placeSanctoral(ctx: YearContext): void {
 // Holy days of obligation
 // ─────────────────────────────────────────────────────────────────────────────
 
-const GENERAL_HOLY_DAYS = new Set([
-  "mary-mother-of-god",
-  "epiphany",
-  "st-joseph",
-  "ascension",
-  "corpus-christi",
-  "sts-peter-and-paul",
-  "assumption",
-  "all-saints",
-  "immaculate-conception",
-  "nativity",
-]);
-
 /** US holy days whose obligation is abrogated when they fall on a Saturday or Monday. */
 const US_ABROGABLE_HOLY_DAYS = new Set(["mary-mother-of-god", "assumption", "all-saints"]);
 const US_FIXED_HOLY_DAYS = new Set(["immaculate-conception", "nativity", "ascension"]);
@@ -1214,7 +1655,7 @@ const US_FIXED_HOLY_DAYS = new Set(["immaculate-conception", "nativity", "ascens
 function holyDayOfObligation(date: Date, key: string, calendar: LiturgicalCalendarId): boolean {
   const dow = date.getUTCDay();
   if (dow === 0) return false;
-  if (calendar === "roman-general") return GENERAL_HOLY_DAYS.has(key);
+  if (calendar !== "roman-us") return CALENDAR_RULES[calendar].holyDays.includes(key);
   if (US_FIXED_HOLY_DAYS.has(key)) return true;
   if (US_ABROGABLE_HOLY_DAYS.has(key)) return dow !== 6 && dow !== 1;
   return false;
@@ -1320,7 +1761,11 @@ export function resolveLiturgicalDay(
         color: s.color,
         readings: s.readings,
       },
-      isHolyDayOfObligation: holyDayOfObligation(date, s.key, options.calendar),
+      // A holy day kept on another day than its own carries no obligation there
+      // (Dicastery for Divine Worship, Note Prot. n. 51/25, no. 7).
+      isHolyDayOfObligation:
+        holyDayOfObligation(date, s.key, options.calendar) &&
+        (s.month === 0 || (s.month === date.getUTCMonth() + 1 && s.day === date.getUTCDate())),
     };
   }
 
@@ -1458,6 +1903,8 @@ const VIGIL_SHORT_NAMES: Readonly<Record<string, string>> = {
   nativity: "Christmas",
   "nativity-of-john-the-baptist": "Saint John the Baptist",
   "palm-sunday": "Palm Sunday",
+  "santo-nino": "Santo Niño",
+  "st-patrick": "Saint Patrick",
   pentecost: "Pentecost",
   "st-joseph": "Saint Joseph",
   "sts-peter-and-paul": "Saints Peter and Paul",
@@ -1514,7 +1961,9 @@ export function eveningMass(input: Date, opts?: LiturgicalCalendarOptions): Even
   if (!next.isSunday) {
     const anticipated =
       ownReadings ||
-      (options.calendar === "roman-general" ? GENERAL_HOLY_DAYS : US_ANTICIPATED_DAYS).has(key);
+      (options.calendar === "roman-us"
+        ? US_ANTICIPATED_DAYS.has(key)
+        : CALENDAR_RULES[options.calendar].holyDays.includes(key));
     if (!anticipated) return null;
     if (
       key !== "nativity" &&
@@ -1529,7 +1978,8 @@ export function eveningMass(input: Date, opts?: LiturgicalCalendarOptions): Even
     next,
     ownReadings,
     title: vigilTitle(next.celebration),
-    label: `${VIGIL_SHORT_NAMES[key] ?? "Sunday"} Vigil (${weekday} evening)`,
+    // A weekday holy day without a short name is called by its own name, never "Sunday".
+    label: `${VIGIL_SHORT_NAMES[key] ?? (next.isSunday ? "Sunday" : next.celebration)} Vigil (${weekday} evening)`,
   };
 }
 
@@ -1555,9 +2005,16 @@ const GENERAL_MOVABLE_SOLEMNITIES = new Set([
 export function eveningMassIsDefault(input: Date, opts?: LiturgicalCalendarOptions): boolean {
   const evening = eveningMass(input, opts);
   if (!evening) return false;
+  // An evening whose readings are its country's own (not in Via Fidei) is not opened on
+  // by itself: the day's own Mass has readings to show.
+  if (evening.next.sanctoral?.readings === "national") return false;
   if (normaliseOptions(opts).calendar !== "roman-general" || evening.next.isSunday) return true;
   return !GENERAL_MOVABLE_SOLEMNITIES.has(evening.next.sanctoral?.key ?? evening.next.temporalKey);
 }
+
+/** Said where a national celebration's readings are its country's own (readings "national"). */
+export const NATIONAL_READINGS_NOTE =
+  "The readings of this celebration are proper to this country's Lectionary and are not yet in Via Fidei.";
 
 /** A solemnity the General Roman Calendar keeps on a weekday and many countries on a Sunday. */
 export type MovedSolemnity = "epiphany" | "ascension" | "corpus-christi";
@@ -1693,12 +2150,13 @@ export function massHref(
     ascensionOnThursday?: boolean;
     variant?: string | null;
     day?: boolean;
-    /** The General Roman Calendar (?calendar=general) rather than the United States'. */
-    general?: boolean;
+    /** A calendar other than the United States' (?calendar=, see CALENDAR_PARAMS). */
+    calendar?: LiturgicalCalendarId;
   },
 ): string {
   const parts = [`date=${isoDate}`];
-  if (option.general) parts.push("calendar=general");
+  const calendar = option.calendar ? CALENDAR_PARAMS[option.calendar] : null;
+  if (calendar) parts.push(`calendar=${calendar}`);
   if (option.evening) parts.push("mass=vigil");
   else if (option.day) parts.push("mass=day");
   if (option.ascensionOnThursday) parts.push("ascension=thursday");

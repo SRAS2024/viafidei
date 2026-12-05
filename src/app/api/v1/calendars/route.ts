@@ -1,3 +1,4 @@
+import { CALENDAR_NAME_KEYS, calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { z } from "zod";
 
 import { ok, parseWith, queryObject, v1Route } from "@/lib/api-v1/http";
@@ -43,8 +44,14 @@ export const GET = v1Route({ policy: "apiRead", cache: "daily" }, async ({ url, 
         return {
           church,
           name: t(churchLabelKey(church)),
-          // Which computed calendar answers (the Latin Church: "roman-us" or "roman-general").
+          // Which computed calendar answers the Latin Church ("roman-us", a national one
+          // such as "roman-ca", or "roman-general"), its name and what it must say.
           calendar: spec.engine,
+          calendarName: spec.engine ? t(CALENDAR_NAME_KEYS[spec.engine]) : null,
+          calendarNote:
+            spec.engine && calendarNoteKey(spec.engine, spec.country)
+              ? t(calendarNoteKey(spec.engine, spec.country)!)
+              : null,
           levels: spec.levels,
           reason: spec.reason,
           officialCalendar: spec.officialCalendar,
