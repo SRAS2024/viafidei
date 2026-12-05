@@ -193,6 +193,9 @@ export function AppBar({
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const slot = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const };
+  // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
+  // leave an empty band above Close (React Navigation's own header drops it there too).
+  const top = mode === "modal" && Platform.OS === "ios" ? space.tight : insets.top;
 
   let glassView: ReactNode = null;
   if (useGlass) {
@@ -216,7 +219,7 @@ export function AppBar({
     <View
       testID="app-bar"
       style={{
-        paddingTop: insets.top,
+        paddingTop: top,
         paddingLeft: Math.max(insets.left, space.tight),
         paddingRight: Math.max(insets.right, 2),
       }}

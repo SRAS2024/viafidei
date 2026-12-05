@@ -175,6 +175,14 @@ describe("the bar as drawn", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("an iOS modal is a sheet below the status bar: no empty band of the window's top inset", async () => {
+    await show(<AppBar mode="modal" title="Log in" />);
+    expect(Platform.OS).toBe("ios");
+    expect(flat(screen.getByTestId("app-bar").props.style).paddingTop).toBeLessThan(47);
+    await show(<AppBar mode="stack" title="Hail Mary" />);
+    expect(flat(screen.getAllByTestId("app-bar").at(-1)!.props.style).paddingTop).toBe(47);
+  });
+
   it("transparent at the top; the paper at 0.94 with a hairline once content is under it", async () => {
     await show(<AppBar mode="tab" scrolled />);
     const ground = flat(screen.getByTestId("app-bar-ground", hidden).props.style);
