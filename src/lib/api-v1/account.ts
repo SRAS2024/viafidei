@@ -213,6 +213,11 @@ export async function applySettings(
     const profile = await getProfileForUser(user.id).catch(() => null);
     if (profile?.myParishId && (await withdrawnNotice(profile.myParishId, "en"))) {
       withdrawnParishId = profile.myParishId;
+    } else if (!profile?.myParishId) {
+      // My parish is shown from the kept withdrawn parish (restored, or a successor took its
+      // place): clearing my parish clears that too, or it would come back on every read.
+      const kept = await getWithdrawnParishId(user.id);
+      if (kept && (await liveParishFor(kept, null))) withdrawnParishId = null;
     }
   }
   const result = await updateProfile(user.id, {

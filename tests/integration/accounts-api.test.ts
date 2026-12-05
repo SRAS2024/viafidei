@@ -795,6 +795,47 @@ describe("the apps' account API (real DB)", () => {
     });
   });
 
+  it("PATCH myParish: null clears a parish shown from the kept withdrawn parish (restored or succeeded)", async () => {
+    for (const mode of ["restored", "successor"] as const) {
+      const x = await seedItem("PARISH", `${PREFIX}-st-x-${mode}`);
+      const z = await seedItem("PARISH", `${PREFIX}-st-z-${mode}`);
+      const patch = (body: unknown) =>
+        settingsPatch(call("/api/v1/me/settings", { method: "PATCH", token: access, body }));
+      const read = async () =>
+        (await (await settingsGet(call("/api/v1/me/settings", { token: access }))).json()) as {
+          myParish: { id: string } | null;
+          myParishWithdrawn: unknown;
+        };
+      await patch({ myParish: { id: x.id } });
+      await prisma.publishedContent.update({ where: { id: x.id }, data: { isPublished: false } });
+      await patch({ theme: "dark", myParish: null }); // the app's echo: the notice is kept
+      if (mode === "restored") {
+        await prisma.publishedContent.update({ where: { id: x.id }, data: { isPublished: true } });
+      } else {
+        await prisma.parishRemoval.create({
+          data: {
+            contentId: x.id,
+            slug: x.slug,
+            title: x.title,
+            reason: "closed",
+            mergedIntoId: z.id,
+            evidenceUrl: "https://example.org/",
+            backup: {},
+            removedBy: "test",
+          },
+        });
+      }
+      expect((await read()).myParish?.id).toBe(mode === "restored" ? x.id : z.id);
+      const cleared = (await (await patch({ myParish: null })).json()) as {
+        myParish: unknown;
+        myParishWithdrawn: unknown;
+      };
+      expect(cleared).toMatchObject({ myParish: null, myParishWithdrawn: null });
+      expect(await read()).toMatchObject({ myParish: null, myParishWithdrawn: null });
+      if (mode === "successor") await prisma.parishRemoval.delete({ where: { contentId: x.id } });
+    }
+  });
+
   it("sends a withdrawn parish whose removal names a live successor there (308), not 410", async () => {
     const gone = await seedItem("PARISH", `${PREFIX}-st-old`);
     const next = await seedItem("PARISH", `${PREFIX}-st-new`);
