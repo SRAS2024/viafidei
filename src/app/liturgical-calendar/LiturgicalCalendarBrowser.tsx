@@ -686,7 +686,6 @@ function OtherChurchDay({
       {day ? (
         <FactList
           items={[
-            { label: strings.frame.season, value: <span lang="en">{day.seasonLabel}</span> },
             day.fast
               ? { label: strings.frame.fast, value: <span lang="en">{day.fast.name}</span> }
               : null,
