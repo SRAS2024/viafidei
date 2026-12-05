@@ -1199,13 +1199,27 @@ disappears from every endpoint by changing that one file.
     "text": "Map data © OpenStreetMap contributors",
     "url": "https://www.openstreetmap.org/copyright",
   },
+  "website": {
+    "url": "https://www.blessedtrinity.org/",
+    "host": "www.blessedtrinity.org",
+    "secure": true,
+  }, // or null
 }
 ```
 
-The API shows what the website's parish page shows. Phone, website, diocese and Mass /
-confession times are not sent until each is confirmed against an official source (they will
-be added, additively, by the parishes lane). `attribution` is present on every parish that
-came from OpenStreetMap and must be shown.
+The API shows what the website's parish page shows. Phone, diocese and Mass / confession
+times are not sent until each is confirmed against an official source (they will be added,
+additively, by the parishes lane). `attribution` is present on every parish that came from
+OpenStreetMap and must be shown.
+
+`website` (apps 1.1, December 2026) is the parish's own website, sent only when its address
+is confirmed (`website` in the parish's `verifiedFields`, the gate of every confirmed detail;
+an unconfirmed one is `null`, as is a stored value that is not an http(s) address). `url` is
+absolute (a bare `www.parish.org` reads as https), `host` is its lowercase host (punycode for
+a name in another script), and `secure` is false for an http-only site. The apps' Parish tab
+shows the site inside the app, locked to that site, and opens an http-only one in the
+browser. Detail answers only (`/parishes/{slug}`, `/items/parish/{slug}`, offline); list,
+near-me and search rows never carry it.
 
 ---
 
@@ -1365,8 +1379,8 @@ another account uses the same image), every app and website session, outstanding
 verification links, the member's name, address and connection details in the audit log, and
 the member's Via Fidei support conversations (on the Averentium support desk). Only a record
 that an account was deleted, by its id, is kept. The public explanation, required by Google
-Play, is `https://etviafidei.com/account-deletion`; apps must call these screens Settings,
-Account, Delete account, as that page says.
+Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page says:
+Profile, Account management (Account in 1.0), Delete account, confirm, password.
 
 ---
 
