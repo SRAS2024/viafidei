@@ -1,0 +1,37 @@
+import { createContext, type RefObject } from "react";
+
+import type { ViewRef } from "./index";
+
+/**
+ * "Back returns focus to what was pressed" (DESIGN-1.1 §9.1-4). Every Focusable notes itself
+ * with the screen that holds it when it is pressed; when that screen is left within a second
+ * of the press (the press opened the next page), the screen keeps the element, and when the
+ * screen is shown again (Back, a modal closing) the screen reader lands on that element
+ * instead of the heading, so a person working down a list never starts again from the top.
+ */
+export type PressNote = { ref: RefObject<ViewRef | null>; at: number };
+
+export type ScreenFocus = {
+  /** A Focusable inside the screen was pressed. */
+  notePress: (ref: RefObject<ViewRef | null>) => void;
+  /**
+   * Puts the screen reader on the screen's heading (after `delayMs`), as after a navigation:
+   * for a redraw that removes the focused element (Log out, Delete account). Returns a cancel.
+   */
+  focusHeading: (delayMs?: number) => () => void;
+};
+
+export const ScreenFocusContext = createContext<ScreenFocus | null>(null);
+
+/** A press this long (or less) before the screen is left is what opened the next screen. */
+export const RETURN_WINDOW_MS = 1000;
+
+/** Pure and tested: the element to return to when a screen left at `leftAt` comes back. */
+export function returnTargetOnLeave(
+  last: PressNote | null,
+  leftAt: number,
+): RefObject<ViewRef | null> | null {
+  if (!last) return null;
+  const since = leftAt - last.at;
+  return since >= 0 && since <= RETURN_WINDOW_MS ? last.ref : null;
+}

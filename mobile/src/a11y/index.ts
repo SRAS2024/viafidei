@@ -84,3 +84,12 @@ export function spoken(text: string): string {
     .replace(/\s{2,}/g, " ")
     .trim();
 }
+
+export { useA11yFlag, useA11yFlags, startA11yFlags, resetA11yFlags, type A11yFlags } from "./flags";
+export {
+  ScreenFocusContext,
+  RETURN_WINDOW_MS,
+  returnTargetOnLeave,
+  type PressNote,
+  type ScreenFocus,
+} from "./returnFocus";
