@@ -2,6 +2,11 @@
 
 Draft of 2026-12-04. Not entered anywhere yet.
 
+**Updated 2026-12-05 for 1.1.0** (branch `claude/vf-apps-1.1-s2`): the Parish tab now shows the chosen
+parish's own website inside the app, locked to that site. The answers stay the same (Unrestricted Web
+Access: No; web browser: No), but their reasons change, so both are rewritten below, and Google needs the
+questionnaire answered again with the 1.1 submission.
+
 ## What the content holds, in brief (checked against the live API on 2026-12-04)
 
 - Text and a small logo only. The app shows no photos, artwork, video or animation of people.
@@ -15,7 +20,8 @@ Draft of 2026-12-04. Not entered anywhere yet.
   name sins plainly as questions, without description: adultery, pornography, masturbation,
   contraception, abortion, euthanasia, suicide, abusing alcohol or drugs.
 - No profanity, no humour, no gambling, no contests, no ads, no purchases, no chat, no posts that other
-  people see, no in-app browser.
+  people see, no open web browser (1.1: the Parish tab shows only the chosen parish's own website,
+  locked to it).
 
 ## App Store Connect: Age Rating (Apple's current questionnaire)
 
@@ -31,14 +37,14 @@ https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-
 
 ### Capabilities
 
-| Item                    | Answer | Why                                                                                                         |
-| ----------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
-| Unrestricted Web Access | No     | No in-app browser. Links to official texts, licences and maps open in the device's own browser or Maps app. |
-| User-Generated Content  | No     | Favorites and settings are private. Support requests go only to Via Fidei's support desk.                   |
-| Social Media            | No     | Nothing is shown to other people.                                                                           |
-| Messaging and Chat      | No     | People cannot write to each other.                                                                          |
-| Shared Location         | No     | Location is only sent, rounded, to find nearby parishes. It is never shown to another person.               |
-| Advertising             | No     | No ads of any kind.                                                                                         |
+| Item                    | Answer | Why                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unrestricted Web Access | No     | The Parish tab (1.1) shows only the website of the parish the person chose, locked to that site's own domain (https), with the site's name and host shown above it. Every other site, every giving page, downloads, email and phone links open outside the app. Social pages never open in the app. There is no address bar and no search. Links to official texts, licences and maps open in the device's own browser or Maps app. |
+| User-Generated Content  | No     | Favorites and settings are private. Support requests go only to Via Fidei's support desk.                                                                                                                                                                                                                                                                                                                                           |
+| Social Media            | No     | Nothing is shown to other people.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Messaging and Chat      | No     | People cannot write to each other.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Shared Location         | No     | Location is only sent, rounded, to find nearby parishes. It is never shown to another person.                                                                                                                                                                                                                                                                                                                                       |
+| Advertising             | No     | No ads of any kind.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Mature Themes
 
@@ -104,24 +110,27 @@ Play Console, so the answers below are by topic; pick the option that matches ea
 - Category: the one for reference, news or educational apps if offered; otherwise "All other app types".
   Not a game, not social or communication.
 
-| Topic                                                       | Answer | Notes                                                                                                                                                                                                |
-| ----------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Violence (depicted: images, animation, video, gameplay)     | No     | Text only. If a question asks about written references to real violence in an educational, historical or religious context, answer Yes, mild and non-graphic (martyrs' lives, the Passion, history). |
-| Fear or horror                                              | No     |                                                                                                                                                                                                      |
-| Sexuality or nudity (depicted)                              | No     | If a question asks about written references to sexual themes in an educational or religious context, answer Yes, mild (examination-of-conscience questions name sins without describing them).       |
-| Offensive language, profanity, crude humour                 | No     |                                                                                                                                                                                                      |
-| Controlled substances (alcohol, tobacco, drugs)             | No     | Nothing shows or encourages use; one-line moral questions and the wine of the Mass only.                                                                                                             |
-| Gambling, simulated gambling, contests                      | No     |                                                                                                                                                                                                      |
-| Discrimination or hate                                      | No     |                                                                                                                                                                                                      |
-| Users can interact or exchange content                      | No     | Support requests go only to Via Fidei's support desk; favorites are private.                                                                                                                         |
-| Shares the user's location with other users                 | No     | Location is sent, rounded, only to find nearby parishes.                                                                                                                                             |
-| Digital purchases                                           | No     | No purchases of any kind.                                                                                                                                                                            |
-| Unrestricted internet access, web browser or search engine  | No     | Search covers Via Fidei's own content. Outside links open in the device's browser.                                                                                                                   |
-| Primarily informational, educational or religious reference | Yes    | If asked.                                                                                                                                                                                            |
+| Topic                                                       | Answer | Notes                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Violence (depicted: images, animation, video, gameplay)     | No     | Text only. If a question asks about written references to real violence in an educational, historical or religious context, answer Yes, mild and non-graphic (martyrs' lives, the Passion, history).                                                                                                                                                                              |
+| Fear or horror                                              | No     |                                                                                                                                                                                                                                                                                                                                                                                   |
+| Sexuality or nudity (depicted)                              | No     | If a question asks about written references to sexual themes in an educational or religious context, answer Yes, mild (examination-of-conscience questions name sins without describing them).                                                                                                                                                                                    |
+| Offensive language, profanity, crude humour                 | No     |                                                                                                                                                                                                                                                                                                                                                                                   |
+| Controlled substances (alcohol, tobacco, drugs)             | No     | Nothing shows or encourages use; one-line moral questions and the wine of the Mass only.                                                                                                                                                                                                                                                                                          |
+| Gambling, simulated gambling, contests                      | No     |                                                                                                                                                                                                                                                                                                                                                                                   |
+| Discrimination or hate                                      | No     |                                                                                                                                                                                                                                                                                                                                                                                   |
+| Users can interact or exchange content                      | No     | Support requests go only to Via Fidei's support desk; favorites are private.                                                                                                                                                                                                                                                                                                      |
+| Shares the user's location with other users                 | No     | Location is sent, rounded, only to find nearby parishes.                                                                                                                                                                                                                                                                                                                          |
+| Digital purchases                                           | No     | No purchases of any kind.                                                                                                                                                                                                                                                                                                                                                         |
+| Unrestricted internet access, web browser or search engine  | No     | Search covers Via Fidei's own content. The Parish tab (1.1) shows only the website of the parish the person chose, locked to that site's own domain (https), with the site's name and host shown above it. Every other site, every giving page, downloads, email and phone links open outside the app. Social pages never open in the app. There is no address bar and no search. |
+| Primarily informational, educational or religious reference | Yes    | If asked.                                                                                                                                                                                                                                                                                                                                                                         |
 
 - Expect the lowest or nearly the lowest rating in each region. Save the certificate ID in the lane notes.
 - Answer the questionnaire again if a later version adds chat, posts that others see, ads, purchases, an
   in-app browser or images (Google requires a new questionnaire when the answers change).
+- **1.1: answer it again with the 1.1 submission.** The web-browser answer stays No, but its basis
+  changed (the parish's own website in the Parish tab, locked to it), and Google asks for a new
+  questionnaire when that happens. Give the reason in the row above.
 
 ## Google Play: target audience and content
 

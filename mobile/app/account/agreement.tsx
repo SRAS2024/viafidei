@@ -5,6 +5,7 @@ import { announce, announceAfterClosing } from "@/a11y";
 import { acceptAgreement, signOut } from "@/account";
 import { ApiError } from "@/api/errors";
 import { Button, Notice, Screen, Skeleton, TextActions } from "@/components";
+import { confirmDeleteAccount } from "@/account/forms";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
@@ -55,7 +56,7 @@ export default function AgreementScreen() {
 
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={doc?.screen.title ?? t("profile.agreement")}
       titlePending={loading}
       testID="screen-agreement"
@@ -99,7 +100,7 @@ export default function AgreementScreen() {
             variant="quiet"
             label={t("site:agreement.deleteInstead")}
             testID="agreement-delete-instead"
-            onPress={() => router.push("/account/delete")}
+            onPress={() => confirmDeleteAccount(t, () => router.push("/account/delete"))}
           />
         </TextActions>
       </View>

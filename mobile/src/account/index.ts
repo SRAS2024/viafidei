@@ -132,7 +132,10 @@ export async function signUp(input: {
   return { verificationEmailSent: res.verificationEmailSent };
 }
 
-type VerifiedUser = Pick<User, "id" | "email" | "firstName" | "lastName" | "emailVerified">;
+type VerifiedUser = Pick<
+  User,
+  "id" | "email" | "firstName" | "lastName" | "emailVerified" | "photoUrl"
+>;
 
 /** The signed-in member as the server now answers (verified): the Agreement's state stays. */
 function keepUser(user: VerifiedUser): void {
@@ -256,4 +259,57 @@ export async function clearAccountDataHere(): Promise<void> {
 export async function deleteAccount(password: string): Promise<void> {
   await getAccountApi().deleteAccount(password);
   await clearAccountDataHere();
+}
+
+/** The member as the server answered a change (name, photo): kept, the Agreement's state too. */
+function keepChanged(user: User): void {
+  const current = useAccount.getState().user;
+  if (current && current.id === user.id) useAccount.getState().setUser(user);
+}
+
+/** §7.2: the member's name, as on the website. */
+export async function saveName(firstName: string, lastName: string): Promise<void> {
+  const { user } = await getAccountApi().updateName(firstName.trim(), lastName.trim());
+  keepChanged(user);
+}
+
+/** §7.2: a new password; every other device and browser is signed out, this one stays. */
+export async function changePassword(current: string, next: string): Promise<void> {
+  await getAccountApi().changePassword(current, next);
+}
+
+/** §7.7: the profile photo (a JPEG the app made); the new address is kept at once. */
+export async function setProfilePhoto(jpegBase64: string): Promise<void> {
+  const { user } = await getAccountApi().setPhoto(jpegBase64);
+  keepChanged(user);
+}
+
+/** §7.7: the photo is removed; the initials show again. */
+export async function removeProfilePhoto(): Promise<void> {
+  const { user } = await getAccountApi().removePhoto();
+  keepChanged(user);
+}
+
+let lastRefresh = Number.NEGATIVE_INFINITY;
+/** At most once a minute: the Profile tab asks who the member is now. */
+const REFRESH_EVERY_MS = 60_000;
+
+/**
+ * When Profile is shown: the member as the server knows them now (a photo or name changed
+ * on the website shows here too). Quiet: offline or refused, the kept answer stays.
+ */
+export async function refreshMe(now = Date.now()): Promise<void> {
+  if (!useAccount.getState().user || now - lastRefresh < REFRESH_EVERY_MS) return;
+  lastRefresh = now;
+  try {
+    const me = await getAccountApi().me();
+    if (me?.user) keepChanged(me.user);
+  } catch {
+    // Offline or refused: what is kept stays (a refused token signs the device out itself).
+  }
+}
+
+/** Tests: the next refreshMe asks at once. */
+export function resetRefreshMe(): void {
+  lastRefresh = Number.NEGATIVE_INFINITY;
 }

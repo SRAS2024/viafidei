@@ -66,25 +66,47 @@ nothing has been entered in App Store Connect or Play Console.
 - Notes for the reviewer (paste; replace nothing, the credentials go in their own fields):
 
 ```text
-Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. Everything can be used without an account.
+Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. Everything can be used without an account.
 
-Account (optional): Profile tab > Sign in or create an account > Create account. Sign-up asks for month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and for acceptance of the Via Fidei Agreement. A new account is then sent a verification email; the next screen offers its 6-digit code, and verifying is optional (Not now goes on). A demo account is in the sign-in fields.
+First open: the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again. The welcome screen then offers Create account, Log in and Continue without an account.
 
-Delete account (Guideline 5.1.1(v)): Profile tab > Account > Delete account, then type the password and confirm. Also on the web: https://etviafidei.com/account-deletion
+Account (optional): Create account on the welcome screen or on the Profile tab. Sign-up asks for month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and for acceptance of the Via Fidei Agreement. A new account is then sent a verification email; the next screen offers its 6-digit code, and verifying is optional (Not now goes on). A demo account is in the sign-in fields. The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
 
-Location: asked only when the person taps Near me on the Parish tab. The approximate location is rounded to about 1 km and used only to find nearby parishes. No background location.
+Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?", then for the password, then deletes the account at once. Also on the web: https://etviafidei.com/account-deletion
+
+Parish website: the Parish tab shows only the chosen parish's own website, locked to that site, with the site's name and address above it. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Parish tab > Parishes near me or search > choose a parish > Make this my parish.
+
+Location: approximate (about 1 km), used only when the person taps Parishes near me on the Parish tab, to find nearby parishes. No background location.
 
 Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: search for Hail Mary, open it, choose Pray along, then lock the device.
 
 Notifications: reminders are scheduled on the device (Profile tab > Reminders). There is no push service.
 
-The app has no ads, no tracking, no purchases and no payments of any kind. Links to official texts, licences and maps open in the device's browser or Maps app.
+The app has no ads, no tracking, no purchases and no payments of any kind; a parish's own giving page always opens in the browser, never in the app. Links to official texts, licences and maps open in the device's browser or Maps app.
 ```
+
+### The parish website (1.1): what the app allows, and the fallback
+
+- The web view loads only the chosen parish's own site: its registrable domain (an exact host on a site
+  builder such as Wix, WordPress.com or eCatholic; the site's own path on sites.google.com), https only.
+  A parish "website" that is a Facebook, Instagram, YouTube or Linktree page, a URL shortener or a giving
+  provider never opens in the app. Rules, tests and the Android patch: `src/parish/web/`,
+  `__tests__/parish-policy.test.ts`, `parish-guard.test.ts`, `webview-patch.test.ts`.
+- Nothing leaves the app by itself: a link to another site, a giving page (by provider or by its words in
+  twelve languages), a download, email and phone open outside only when the person tapped them, with
+  "Opens in your browser" said first while VoiceOver or TalkBack runs (Guideline 3.2.2(iv): funds are
+  collected outside the app).
+- Residual risk, accepted: links inside a third-party frame that navigate only that frame are allowed
+  (embeds are what the parish itself placed on its page, such as a livestream or a map); giving frames
+  are removed; the page itself never leaves the parish's site.
+- Fallback if a reviewer objects: set `PARISH_WEB_IN_APP = false` in `src/parish/web/config.ts`; every
+  parish with a website then shows its card with Open website (in the browser), and nothing else
+  changes.
 
 ## Accessibility Nutrition Labels (App Store Connect, per device)
 
 Declare a feature only when every common task works with it: first launch, Today, a prayer with Pray
-along, Search, Parish › Near me, Reminders, sign-in and sign-up (with the age question and the
+along, Search, Parish › Parishes near me and the parish's website, Reminders, sign-in and sign-up (with the age question and the
 Agreement), Profile settings, Delete account
 (https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
 
@@ -114,7 +136,8 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 - App content:
   - Privacy policy: https://etviafidei.com/privacy
   - App access: "All or some functionality is restricted", with the demo account and the words "Sign-in
-    is optional: Profile > Sign in or create an account > Log in." (the owner types the credentials).
+    is optional: Profile > Log in." (1.0: "Profile > Sign in or create an account > Log in."; the owner
+    types the credentials).
   - Ads: **No, my app does not contain ads.**
   - Content rating: `age-ratings.md`.
   - Target audience: **13-15, 16-17, 18 and over**; not appealing to children.

@@ -1,0 +1,107 @@
+import { useRef, useState, type ComponentRef } from "react";
+import { TextInput } from "react-native";
+
+import { announceAfterClosing } from "@/a11y";
+import { saveName } from "@/account";
+import { FieldError, fieldA11y, focusField } from "@/account/forms";
+import { accountErrorText } from "@/account/messages";
+import { ApiError } from "@/api/errors";
+import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
+import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
+import { useAccount } from "@/store/account";
+import { heldForAgreement } from "@/sync/account";
+
+/**
+ * Profile → Account management → Name (PATCH /me): the first and last name the website's
+ * profile shows too. Saved, the screen closes and "Saved" is said once Profile is named.
+ */
+export default function NameScreen() {
+  const t = useT();
+  const router = useNav();
+  const user = useAccount((a) => a.user);
+  const [first, setFirst] = useState(user?.firstName ?? "");
+  const [last, setLast] = useState(user?.lastName ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [field, setField] = useState<{ which: "first" | "last"; text: string } | null>(null);
+  const firstRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const lastRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const refuse = (which: "first" | "last", text: string) => {
+    haptics.error();
+    setField({ which, text });
+    focusField(which === "first" ? firstRef : lastRef);
+  };
+
+  const save = async () => {
+    if (busy) return;
+    setError(null);
+    setField(null);
+    if (!first.trim()) return refuse("first", t("account.name.required"));
+    if (!last.trim()) return refuse("last", t("account.name.required"));
+    setBusy(true);
+    try {
+      await saveName(first, last);
+      haptics.success();
+      router.back();
+      announceAfterClosing(t("account.saved"));
+    } catch (e) {
+      if (e instanceof ApiError && e.reason === "placeholder_name") {
+        refuse("first", t("account.error.placeholderName"));
+      } else if (!heldForAgreement(e)) {
+        haptics.error();
+        setError(accountErrorText(t, e));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const firstError = field?.which === "first" ? field.text : null;
+  const lastError = field?.which === "last" ? field.text : null;
+  return (
+    <Screen header="modal" title={t("account.name.title")} testID="screen-name">
+      <FormPanel>
+        {error ? <Notice live tone="error" text={error} testID="name-error" /> : null}
+        <TextField
+          ref={firstRef}
+          testID="name-first"
+          label={t("site:auth.firstName")}
+          {...fieldA11y(t("site:auth.firstName"), firstError)}
+          value={first}
+          onChangeText={setFirst}
+          autoComplete="given-name"
+          textContentType="givenName"
+          autoCapitalize="words"
+          returnKeyType="next"
+          onSubmitEditing={() => lastRef.current?.focus()}
+          maxLength={80}
+        />
+        <FieldError text={firstError} testID="name-first-error" />
+        <TextField
+          ref={lastRef}
+          testID="name-last"
+          label={t("site:auth.lastName")}
+          {...fieldA11y(t("site:auth.lastName"), lastError)}
+          value={last}
+          onChangeText={setLast}
+          autoComplete="family-name"
+          textContentType="familyName"
+          autoCapitalize="words"
+          returnKeyType="done"
+          onSubmitEditing={() => void save()}
+          maxLength={80}
+        />
+        <FieldError text={lastError} testID="name-last-error" />
+        <Button
+          label={t("site:common.save")}
+          busy={busy}
+          testID="name-save"
+          onPress={() => void save()}
+        />
+      </FormPanel>
+    </Screen>
+  );
+}

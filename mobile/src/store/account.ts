@@ -18,7 +18,11 @@ export type PreviousAccount = { id: string; favorites: string[]; parishId: strin
  * features until the current Via Fidei Agreement is accepted in the app.
  */
 export type AccountState = {
-  user: Pick<User, "id" | "email" | "firstName" | "lastName" | "emailVerified"> | null;
+  /**
+   * `photoUrl`: the profile photo (an https address), null without one, absent when the
+   * server does not know photos yet (no photo actions are offered then).
+   */
+  user: Pick<User, "id" | "email" | "firstName" | "lastName" | "emailVerified" | "photoUrl"> | null;
   agreementRequired: boolean;
   /** The account whose favorites and settings this phone last merged (first sync = full merge). */
   syncedUserId: string | null;
@@ -46,7 +50,18 @@ function cleanUser(u: unknown): AccountState["user"] {
     firstName: typeof p.firstName === "string" ? p.firstName : "",
     lastName: typeof p.lastName === "string" ? p.lastName : "",
     emailVerified: p.emailVerified === true,
+    ...photoOf(p.photoUrl),
   };
+}
+
+/** A photo address: https, or a development server on this machine (http). */
+const PHOTO_URL = /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?\/)\S+$/i;
+
+/** The photo as kept: an https address, null for none, nothing when the server said nothing. */
+function photoOf(v: unknown): { photoUrl?: string | null } {
+  if (v === null) return { photoUrl: null };
+  if (typeof v === "string" && v.length <= 2048 && PHOTO_URL.test(v)) return { photoUrl: v };
+  return {};
 }
 
 /** A kept `previous` as it was saved, or null when it is not one. */

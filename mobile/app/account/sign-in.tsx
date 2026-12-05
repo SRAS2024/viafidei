@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { announce } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { signIn } from "@/account";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
@@ -42,8 +42,9 @@ export default function SignInScreen() {
       if (res.agreement) {
         router.replace("/account/agreement");
       } else {
-        announce(t("account.signedIn"));
+        // The account screens close; the screen beneath is named first, then this is said.
         router.back();
+        announceAfterClosing(t("account.signedIn"));
       }
     } catch (e) {
       setHeld(
@@ -59,7 +60,7 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      header="stack"
+      header="modal"
       title={t("site:auth.signIn")}
       lede={t("site:auth.signInSubtitle")}
       testID="screen-sign-in"

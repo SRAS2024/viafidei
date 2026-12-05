@@ -337,8 +337,8 @@ describe("deleting the account clears the member's data on this phone", () => {
       "On this device, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
     );
     await fireEvent.changeText(screen.getByTestId("delete-password"), "correct horse");
+    // "Are you sure?" was asked before this screen opened (Profile's alert): one press deletes.
     await act(async () => fireEvent.press(screen.getByTestId("delete-submit")));
-    await act(async () => fireEvent.press(screen.getByTestId("delete-confirm-button")));
     expect(mockDelete).toHaveBeenCalledWith("correct horse");
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/profile");
     await wait(800);

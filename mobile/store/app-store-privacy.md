@@ -4,6 +4,12 @@ Draft of 2026-12-04, reconciled on 2026-12-05 with the legal lane's
 `docs/legal/store-privacy-answers.md` (main 1728070d) and checked against the code of the build
 (branch `claude/vf-apps-2026-11-28`) and of the server (main). Not entered anywhere yet.
 
+**Updated 2026-12-05 for 1.1.0** (iOS build 3, Android versionCode 3; branch `claude/vf-apps-1.1-s2`):
+the app can now set and remove the account's profile photo, so **Photos or Videos** is collected
+(linked, App Functionality). The Parish tab shows the chosen parish's own website; that site's own
+collection is the parish's, not Via Fidei's (see "Not collected"). Nothing else changes; enter these
+answers with the 1.1 submission.
+
 Sources, and nothing else:
 
 - The Via Fidei Agreement, Part 2 (Privacy Policy, sections 29 to 45), version 2026-12-04, as published at
@@ -35,6 +41,7 @@ location, search words and page addresses count as collected.
 | Identifiers: User ID               | App Functionality | Account identifier: sign-ins, security, support, and the records of accepting the Agreement with the app version (31(e), 31(k))                                         |
 | Identifiers: Device ID             | App Functionality | A keyed fingerprint (never the value) of the app installation's random identifier, so a device used before can still sign in during a lockout; kept 400 days (31(e))    |
 | Diagnostics: Other Diagnostic Data | App Functionality | Server error records and security records tied to requests from the app, such as repeated failed sign-ins (31(f), 31(g))                                                |
+| User Content: Photos or Videos     | App Functionality | The profile photo a member chooses in the app (1.1; 31(d)), kept with the account and shown on the website too; see "The profile photo" below                           |
 
 None of these is used for tracking. None is used for advertising, marketing, analytics or personalization.
 Apple's "App Functionality" purpose includes security and fraud prevention, which is why the security
@@ -50,6 +57,18 @@ records and the device fingerprint sit under it.
 
 Public requests (pages, search, "Near me", audio) are sent without the sign-in header, so these logs are
 not tied to an account.
+
+## The profile photo (1.1)
+
+- Chosen only with the system photo picker (PHPicker on iOS; `allowsEditing: false` keeps it there, so
+  there is no editor and no camera). PHPicker needs no photo-library permission; the
+  `NSPhotoLibraryUsageDescription` string is present only for review completeness.
+- The app sends one picture: the centred square, at most 512 × 512, as a JPEG
+  (`src/profile/photo.ts`), to `PUT /api/v1/me/photo`. The server re-encodes it from its pixels alone,
+  so no location, camera, date or other metadata is kept (docs/api-v1.md §7.7).
+- It is the same photo the website shows; removing it in the app (`DELETE /api/v1/me/photo`) or
+  deleting the account deletes it at once (Agreement 37, 38).
+- Linked to the account, used only to show the member their own profile. Not tracking.
 
 ## Sent, but not collected in Apple's sense
 
@@ -68,11 +87,16 @@ not tied to an account.
 
 Phone Number, Physical Address, Other User Contact Info, Health, Fitness, Payment Info, Credit Info, Other
 Financial Info, Precise Location, Sensitive Info (see the note), Contacts, Emails or Text Messages,
-Photos or Videos, Audio Data, Gameplay Content, Browsing History, Purchases, Product Interaction,
-Advertising Data, Crash Data, Performance Data, Environment Scanning, Hands, Head, Other Data Types.
+Audio Data, Gameplay Content, Browsing History, Purchases, Product Interaction, Advertising Data,
+Crash Data, Performance Data, Environment Scanning, Hands, Head, Other Data Types.
 
-- Photos or Videos: the profile photo exists only on the website. The app build has no way to add one
-  (no photo or camera module; `CAMERA` and storage permissions are blocked in `app.config.ts`).
+- Browsing History: the Parish tab (1.1) shows the chosen parish's own website, locked to that site,
+  in a web view that shares no cookies with the app or other sites (`sharedCookiesEnabled` and
+  third-party cookies off). Via Fidei receives nothing from it: no page addresses, nothing typed there.
+  What the parish's site itself collects is the parish's, under its own policy. Every other site,
+  every giving page, downloads, email and phone links open outside the app.
+- The camera is never used: no camera module, and `CAMERA`, `RECORD_AUDIO` and every `READ_MEDIA_*`
+  permission are blocked in `app.config.ts` (the Android Photo Picker needs none of them).
 - Payment Info and Purchases: the app takes no payments of any kind (Agreement 47(b)).
 - Crash Data and Performance Data: no crash SDK. Crash reports that Apple passes on from people who chose
   to share analytics with developers are Apple's collection (Agreement 31(p)), not the app's.
@@ -92,14 +116,14 @@ reveal it; that is declared as Other User Content, and members give explicit con
 
 ## What must be true of the submitted build (checked on branch claude/vf-apps-2026-11-28, 2026-12-05)
 
-| Condition (legal lane's preconditions)                                                                       | State                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. "Near me" rounds to 2 decimals and sends no sign-in header                                                | Met: `app/(tabs)/parish.tsx` rounds with `Math.round(n * 100) / 100` and calls `/parishes/near` without `auth`. The app does not use location for the calendar region yet.                                                                                                                                                                |
-| 2. No data-collecting third-party SDK                                                                        | Met: no analytics, crash, advertising or attribution package; no expo-updates.                                                                                                                                                                                                                                                            |
-| 3. The device description is the model only                                                                  | Met: `src/api/account.ts` sends `Constants.deviceName`, which is `Build.MODEL` on Android and `UIDevice.name` on iOS; with the deployment target at iOS 16.4 and no user-assigned-device-name entitlement, iOS returns "iPhone" or "iPad". Keep it that way: expo-device's `deviceName` would send the user's own device name on Android. |
-| 4. Notifications are local only                                                                              | Met: `enableRemoteNotifications: false`; no push token is sent.                                                                                                                                                                                                                                                                           |
-| 5. `PrivacyInfo.xcprivacy` mirrors this table                                                                | Met since ea86fe4b: `app.config.ts` declares Name, Email Address, User ID, Device ID, Customer Support, Other User Content and Other Diagnostic Data (linked), Coarse Location, Search History and Other Usage Data (not linked), all App Functionality, none tracking (`__tests__/config.test.ts` holds it to this table).               |
-| The sign-up age question (month and year of birth, nothing stored) and the Agreement screen are in the build | Met: in the app since 7655463b (`src/components/BirthMonthYear.tsx`, `app/account/sign-up.tsx`); the server's check is live on main (`src/lib/auth/age-gate.ts`).                                                                                                                                                                         |
+| Condition (legal lane's preconditions)                                                                       | State                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. "Near me" rounds to 2 decimals and sends no sign-in header                                                | Met: `src/parish/ParishChooser.tsx` (1.1; `app/(tabs)/parish.tsx` in 1.0) rounds with `Math.round(n * 100) / 100` and calls `/parishes/near` without `auth`, only when Parishes near me is tapped. The app does not use location for the calendar region yet.                                                                                                                      |
+| 2. No data-collecting third-party SDK                                                                        | Met: no analytics, crash, advertising or attribution package; no expo-updates.                                                                                                                                                                                                                                                                                                     |
+| 3. The device description is the model only                                                                  | Met: `src/api/account.ts` sends `Constants.deviceName`, which is `Build.MODEL` on Android and `UIDevice.name` on iOS; with the deployment target at iOS 16.4 and no user-assigned-device-name entitlement, iOS returns "iPhone" or "iPad". Keep it that way: expo-device's `deviceName` would send the user's own device name on Android.                                          |
+| 4. Notifications are local only                                                                              | Met: `enableRemoteNotifications: false`; no push token is sent.                                                                                                                                                                                                                                                                                                                    |
+| 5. `PrivacyInfo.xcprivacy` mirrors this table                                                                | Met since ea86fe4b: `app.config.ts` declares Name, Email Address, User ID, Device ID, Customer Support, Other User Content and Other Diagnostic Data (linked), Coarse Location, Search History and Other Usage Data (not linked), all App Functionality, none tracking; 1.1 adds Photos or Videos (linked; M0 commit 1529f851; `__tests__/config.test.ts` holds it to this table). |
+| The sign-up age question (month and year of birth, nothing stored) and the Agreement screen are in the build | Met: in the app since 7655463b (`src/components/BirthMonthYear.tsx`, `app/account/sign-up.tsx`); the server's check is live on main (`src/lib/auth/age-gate.ts`).                                                                                                                                                                                                                  |
 
 ## Reconciled with docs/legal/store-privacy-answers.md (2026-12-05)
 
@@ -111,7 +135,7 @@ the legal lane added on 2026-12-04. The right answer in each, from the code:
 | 1. Device ID          | Only "if App Attest key ids or another device-level id are stored server-side"       | Collected, linked                                  | **Collected, linked.** The condition is met: the app sends its random `installId` (kept in the Keychain, `src/api/session.ts`) with every sign-in, sign-up and reset request, and the server keeps a keyed fingerprint of it with the account for 400 days (`src/lib/auth/login-guard.ts`, `KNOWN_DEVICE_TTL_MS`; `src/lib/data/retention.ts`; 31(e)).                           |
 | 2. Search History     | Not collected (search words folded into Other Usage Data)                            | Collected, not linked                              | **Collected, not linked.** Search goes as `GET /api/v1/search?q=…` without the sign-in header (`app/search.tsx`), so the words are in the request's web address and in the host's logs (31(m)); Apple has a type for exactly this. Other Usage Data stays for the page and audio addresses.                                                                                      |
 | 3. Other User Content | Journal, goals, checklists, milestones, favorites, settings                          | Favorites and the settings that follow the account | **Favorites and settings only.** The app sends favorites (`/me/favorites`) and `PATCH /me/settings` with language, prayer language, theme, pray-along voice and speed, My parish and the calendar's Church (`settingsPatchFor` in `src/sync/account.ts`). Since 845e2cb0 the calendar's Church follows the account too. Journal, goals and milestones exist only on the website. |
-| 4. Photos or Videos   | Only "if the app lets members add a profile photo"                                   | Not collected                                      | **Not collected.** The app has no photo or camera module and blocks those permissions; the profile photo is a website feature.                                                                                                                                                                                                                                                   |
+| 4. Photos or Videos   | Only "if the app lets members add a profile photo"                                   | Not collected (1.0); collected, linked (1.1)       | **1.0: not collected** (no photo module). **1.1: collected, linked, App Functionality**: the app sets the profile photo with the system picker, so the legal lane's condition is met.                                                                                                                                                                                            |
 | 5. The age question   | Not collected for Apple (no row); "Personal info: Other info", ephemeral, for Google | (not covered before)                               | **The legal lane's answer.** Month and year of birth are sent once and kept nowhere (see "Sent, but not collected" above).                                                                                                                                                                                                                                                       |
 
 The legal lane's file should take answers 1 to 4 for the apps (its rows for the website's journal,
