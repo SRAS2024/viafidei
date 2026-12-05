@@ -1,4 +1,6 @@
 import {
+  ANSWER_MAX_MS,
+  monotonicNow,
   PrayAlongEngine,
   playlistProblem,
   POLL_MAX_MS,
@@ -7,6 +9,7 @@ import {
   type AudioBackend,
   type Playlist,
   type PlaylistSource,
+  type PlayerState,
 } from "@/audio/engine";
 import { prayAlongQuery } from "@/audio";
 import { clipFileName } from "@/offline/clips";
@@ -83,17 +86,27 @@ function rig(
     tick?: () => void;
   } = {};
   const pos = { sec: 0 };
-  /** The native player: it sends updates only while it plays (a clip or the silence). */
-  const native = { playing: false, ticks: 0 };
+  /**
+   * The native player: it sends updates only while it plays (a clip or the silence), and
+   * plays only what it can (a clip that failed cannot be played).
+   */
+  const native = { playing: false, playable: false, ticks: 0 };
   const backend: AudioBackend = {
     playClip: (uri, rate, from = 0) => {
       native.playing = true;
+      native.playable = true;
       log.push(`clip ${uri.split("/").pop()} @${rate}${from ? ` from ${from}` : ""}`);
     },
     position: () => pos.sec,
     playSilence: () => {
       native.playing = true;
+      native.playable = true;
       log.push("silence");
+    },
+    cueSilence: () => {
+      native.playing = false;
+      native.playable = true;
+      log.push("cue silence");
     },
     pause: () => {
       native.playing = false;
@@ -139,32 +152,60 @@ function rig(
     native.playing = false;
     cb.ended!();
   };
-  /** The clip stops loading (the network is lost). */
+  /** The clip stops loading (the network is lost): the player holds a clip it cannot play. */
   const clipFails = () => {
     native.playing = false;
+    native.playable = false;
     cb.error!();
   };
-  /** The lock screen's (or headphones') pause and play. */
+  /**
+   * A pause the app did not make: the lock screen's or headphones' pause, or a call or
+   * another app's sound taking over (Android pauses the player itself, and plays it again
+   * when the call ends: `lockPlay`).
+   */
   const lockPause = () => {
     native.playing = false;
     cb.remote!(false);
   };
+  /** The lock screen's play (or the end of a call): the player plays, if it can, and says so. */
   const lockPlay = () => {
+    if (!native.playable) return;
     native.playing = true;
     cb.remote!(true);
   };
   let n = 0;
+  /**
+   * The network: `hang` makes a question go unanswered (a request that failed waits for its
+   * next try on a JS timer, frozen behind the lock screen on Android); `release` answers
+   * those late, as when the phone is unlocked.
+   */
+  const net = { hang: false, signals: [] as (AbortSignal | undefined)[] };
+  const hung: (() => void)[] = [];
+  const answer = () => ({
+    playlist: playlists[Math.min(n - 1, playlists.length - 1)]!,
+    fromCache: false,
+  });
   const source: PlaylistSource = {
-    load: async () => {
+    load: async (_target, signal) => {
       n++;
+      net.signals.push(signal);
+      if (net.hang) {
+        const late = answer();
+        return new Promise<typeof late>((resolve) => hung.push(() => resolve(late)));
+      }
       if (opts.loadError) throw opts.loadError;
-      return { playlist: playlists[Math.min(n - 1, playlists.length - 1)]!, fromCache: false };
+      return answer();
     },
     localClip: (u) => (opts.local?.has(u) ? `file:///clips/${u.split("/").pop()}` : null),
     isOffline: () => Boolean(opts.offline),
     ...(opts.otherVoice !== undefined ? { otherVoice: async () => opts.otherVoice ?? null } : {}),
   };
   const engine = new PrayAlongEngine(backend, source, clock);
+  /** Every state the prayer has been in, in order. */
+  const states: PlayerState[] = [];
+  engine.subscribe((s) => {
+    if (states.at(-1) !== s.state) states.push(s.state);
+  });
   return {
     engine,
     log,
@@ -173,6 +214,12 @@ function rig(
     loads: () => n,
     pos,
     native,
+    net,
+    release: async () => {
+      for (const go of hung.splice(0)) go();
+      await flush();
+    },
+    states,
     now: () => t,
     locked,
     unlock,
@@ -278,15 +325,27 @@ describe("playing", () => {
     expect(r.log.at(-1)).toBe("clip 2?v=1 @1");
   });
 
-  it("while preparing, a pause stops it (nothing is playing yet) and says Stopped", async () => {
+  it("while preparing, a pause holds it (Resume asks again), and only Stop ends it", async () => {
     const r = rig([list([clip(1, false)], { ready: 0 })]);
     void r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
     await flush();
     expect(r.engine.state.state).toBe("preparing");
     r.engine.pause();
+    expect(r.engine.state.state).toBe("paused");
+    expect(r.log.at(-1)).toBe("pause");
+    await r.advance(POLL_MS * 3); // paused: nothing is asked
+    expect(r.loads()).toBe(1);
+    r.engine.resume();
+    expect(r.engine.state.state).toBe("preparing");
+    expect(r.log.at(-1)).toBe("silence");
+    await flush();
+    expect(r.loads()).toBe(2);
+    r.engine.stop();
     expect(r.engine.state.state).toBe("stopped");
     await r.advance(POLL_MS * 3);
+    expect(r.loads()).toBe(2);
     expect(r.log.some((l) => l.startsWith("clip"))).toBe(false);
+    expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
   });
 
   it("gives up after two minutes without the network and says so", async () => {
@@ -304,6 +363,9 @@ describe("playing", () => {
     await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
     r.cb.remote!(false);
     expect(r.engine.state.state).toBe("paused");
+    // Paused already: the player is left as it is (pausing it again would stop Android from
+    // playing it again by itself after a call).
+    expect(r.log).not.toContain("pause");
     r.cb.remote!(true);
     expect(r.engine.state.state).toBe("playing");
   });
@@ -408,6 +470,7 @@ describe("behind the lock screen (no JS timers)", () => {
     await r.locked(1000);
     r.lockPause();
     expect(r.engine.state.state).toBe("paused");
+    expect(r.log).not.toContain("pause"); // the player, paused already, is left as it is
     await r.locked(60_000); // paused: no updates, nothing moves
     expect(r.native.playing).toBe(false);
     expect(r.engine.state.index).toBe(1);
@@ -476,10 +539,10 @@ describe("behind the lock screen (no JS timers)", () => {
     await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
     r.pos.sec = 7.5;
     r.clipFails();
-    r.lockPause();
+    r.lockPause(); // the silence of the wait, paused from the lock screen
     expect(r.engine.state.state).toBe("paused");
     await r.locked(10_000);
-    expect(r.log.at(-1)).toBe("pause");
+    expect(r.log.at(-1)).toBe("silence");
     r.lockPlay();
     expect(r.engine.state.state).toBe("playing");
     expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
@@ -491,15 +554,27 @@ describe("behind the lock screen (no JS timers)", () => {
     expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 6.5");
   });
 
-  it("a clip that stops loading while paused is played again on resume", async () => {
+  it("a clip that stops loading while paused is played again from the lock screen", async () => {
     const r = rig([list([clip(1), clip(2)])]);
     await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
     r.pos.sec = 4.25;
     r.lockPause();
     r.clipFails();
     expect(r.engine.state.state).toBe("paused");
+    // A failed clip cannot be played: silence takes its place, not playing, so the lock
+    // screen's play plays something, and the player says so.
+    expect(r.log.at(-1)).toBe("cue silence");
+    expect(r.native.playing).toBe(false);
     r.lockPlay();
+    expect(r.engine.state.state).toBe("playing");
     expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 3.25");
+    // The same with the app's own buttons.
+    r.pos.sec = 9;
+    r.engine.pause();
+    r.clipFails();
+    expect(r.log.at(-1)).toBe("cue silence");
+    r.engine.resume();
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 8");
   });
 
   it("preparing: silence plays, the lock screen shows the prayer, and it asks again", async () => {
@@ -535,17 +610,124 @@ describe("behind the lock screen (no JS timers)", () => {
     expect(r.native.playing).toBe(false);
   });
 
-  it("preparing, the lock screen's pause stops it, as the app's button does", async () => {
-    const r = rig([list([clip(1, false)], { ready: 0 })]);
-    void r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+  it("preparing, a call holds it (never Stopped), and when the call ends it begins", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const r = rig([notYet, list([clip(1), clip(2)])], { leaky: true });
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
     await flush();
+    expect(r.log).toEqual(["stop", "lock Hail Mary", "silence"]);
+    // A call (or a headset unplugged, or the lock screen's pause; or the silence refused at
+    // once while another app holds the sound): the player is paused, and the update says so.
     r.lockPause();
-    expect(r.engine.state.state).toBe("stopped");
-    expect(r.log.at(-1)).toBe("lock off");
-    await r.locked(10_000);
-    await r.unlock();
+    expect(r.engine.state.state).toBe("paused");
+    // Left paused as it is: Android plays it again by itself when the call ends.
+    expect(r.log).toEqual(["stop", "lock Hail Mary", "silence"]);
+    await r.locked(60_000); // the call: nothing plays, nothing is asked
+    await r.unlock(); // nor on a timer that was on its way
     expect(r.loads()).toBe(1);
-    expect(r.log.some((l) => l.startsWith("clip"))).toBe(false);
+    expect(r.engine.state.state).toBe("paused");
+    // The clips were made meanwhile. The call ends: the silence plays again, and it asks.
+    r.lockPlay();
+    expect(r.engine.state.state).toBe("preparing");
+    await flush();
+    expect(r.loads()).toBe(2);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1");
+    expect(r.states).toEqual(["preparing", "paused", "preparing", "playing"]);
+  });
+
+  it("a call while praying holds it where it is, and the prayer goes on when it ends", async () => {
+    const r = rig([list([clip(1), clip(2)])]);
+    await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
+    r.lockPause(); // Android pauses the clip itself, to play it again after the call
+    expect(r.engine.state.state).toBe("paused");
+    await r.locked(30_000);
+    r.lockPlay();
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("resume");
+    // Waiting for the network (silence plays), a call: the clip is tried again after it.
+    r.pos.sec = 2.5;
+    r.clipFails();
+    r.lockPause();
+    await r.locked(30_000);
+    r.lockPlay();
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1 from 1.5");
+    expect(r.log).not.toContain("pause");
+    expect(r.states).not.toContain("stopped");
+  });
+
+  it("preparing there, an answer that never comes is asked for again, then it says offline", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const r = rig([notYet]);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    expect(r.log).toEqual(["stop", "lock Hail Mary", "silence"]);
+    // The network is lost: a request that failed waits for its next try on a JS timer,
+    // which Android does not fire behind the lock screen, so no answer comes.
+    r.net.hang = true;
+    await r.locked(POLL_MS);
+    expect(r.loads()).toBe(2);
+    await r.locked(ANSWER_MAX_MS - 250);
+    expect(r.loads()).toBe(2);
+    await r.locked(250); // 20 s without an answer: that question is given up, and asked again
+    expect(r.loads()).toBe(3);
+    expect(r.net.signals[1]?.aborted).toBe(true);
+    expect(r.net.signals[2]?.aborted).toBe(false);
+    expect(r.engine.state.state).toBe("preparing");
+    // Two minutes without an answer: it says so, the silence stops, the lock screen clears.
+    await r.locked(POLL_MAX_MS);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "offline" });
+    expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
+    expect(r.native.playing).toBe(false);
+    expect(r.net.signals[0]?.aborted).toBe(false); // answered
+    expect(r.net.signals.slice(1).every((s) => s?.aborted)).toBe(true);
+    // The answers that come after all (the phone unlocked) change nothing.
+    const after = [...r.log];
+    await r.release();
+    await r.unlock();
+    expect(r.log).toEqual(after);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "offline" });
+  });
+
+  it("preparing there, once the network is back the question asked again begins it", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const r = rig([notYet, notYet, list([clip(1), clip(2)])]);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    r.net.hang = true;
+    await r.locked(POLL_MS); // asked again: no answer comes
+    expect(r.loads()).toBe(2);
+    r.net.hang = false; // the network is back; that request still waits on its frozen timer
+    await r.locked(ANSWER_MAX_MS);
+    expect(r.loads()).toBe(3);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1");
+    // The answer to the question given up comes when the phone is unlocked: nothing more.
+    await r.release();
+    await r.unlock();
+    expect(r.log.filter((l) => l.startsWith("clip"))).toEqual(["clip 1?v=1 @1"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", index: 0 });
+  });
+
+  it("preparing, paused while an answer is awaited: that question is given up, then asked anew", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const r = rig([notYet, notYet, list([clip(1), clip(2)])]);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    r.net.hang = true;
+    await r.locked(POLL_MS);
+    expect(r.loads()).toBe(2);
+    r.lockPause();
+    expect(r.engine.state.state).toBe("paused");
+    expect(r.net.signals[1]?.aborted).toBe(true);
+    await r.release(); // its answer comes after all: the prayer stays paused
+    expect(r.engine.state.state).toBe("paused");
+    r.net.hang = false;
+    r.lockPlay();
+    await flush();
+    expect(r.loads()).toBe(3);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.log.filter((l) => l.startsWith("clip"))).toEqual(["clip 1?v=1 @1"]);
   });
 
   it("an update or timer from the prayer before does nothing to the next one", async () => {
@@ -614,6 +796,17 @@ describe("helpers", () => {
       voice: "male",
     });
   });
+  it("the engine's clock only moves forward (performance.now)", () => {
+    const now = jest.spyOn(globalThis.performance, "now").mockReturnValue(1234.5);
+    const wall = jest.spyOn(Date, "now").mockReturnValue(9_999_999_999);
+    try {
+      expect(monotonicNow()).toBe(1234.5);
+    } finally {
+      now.mockRestore();
+      wall.mockRestore();
+    }
+  });
+
   it("an empty playlist is unavailable; clip file names are stable", () => {
     expect(playlistProblem(list([]), () => null, false)).toBe("unavailable");
     expect(clipFileName("a")).toBe(clipFileName("a"));

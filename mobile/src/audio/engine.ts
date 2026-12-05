@@ -5,20 +5,29 @@
  * - Never a partial prayer: a playlist with a missing line does not play, and a playlist is
  *   started only once every clip is ready (polled every 2.5 s, at most 120 s), and, offline,
  *   only when every clip is on the phone. While it waits for clips being made, silence plays
- *   and the lock screen shows the prayer, so a locked phone keeps asking.
+ *   and the lock screen shows the prayer, so a locked phone keeps asking. An answer that has
+ *   not come after 20 s is asked for again within those two minutes, then the prayer says it
+ *   is offline: behind the lock screen a request that failed waits for its next try on a JS
+ *   timer, which never fires there.
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - A clip that stops loading (network lost) is tried again every 3 s for up to 2 minutes,
  *   from where it stopped (a second before, so the cut word is heard whole), with silence
- *   playing meanwhile, then the prayer says it could not continue. Paused while it waits,
- *   it is tried again when resumed.
+ *   playing meanwhile, then the prayer says it could not continue. A clip paused while it
+ *   waits, or one that stops loading while paused, is tried again when resumed, from the
+ *   lock screen too.
+ * - A pause the app did not make (the lock screen, headphones, a call, another app's sound)
+ *   holds the prayer where it is, while preparing too; only Stop ends a prayer. The player,
+ *   paused already, is left as it is: Android plays it again by itself when a call ends, and
+ *   the prayer goes on with it.
  * - Nothing waits on a JS timer alone. Android runs none while the app is not in front (the
  *   screen locked, or another app open): React Native fires them on screen frames. So every
- *   wait (a pause's end, the next try, the next poll) also ends at the first update from the
- *   native player after its moment, and whichever comes first acts, once. Those updates
- *   keep coming behind the lock screen while anything plays, which is why silence plays
- *   whenever the prayer waits; there a pause ends within one update (a tenth of a second
- *   on Android) of its exact length.
+ *   wait (a pause's end, the next try, the next poll, an answer) also ends at the first
+ *   update from the native player after its moment, and whichever comes first acts, once.
+ *   Those updates keep coming behind the lock screen while anything plays, which is why
+ *   silence plays whenever the prayer waits; there a pause ends within one update (a tenth
+ *   of a second on Android) of its exact length. Time is read from a clock that only moves
+ *   forward, so setting the phone's time changes no pause.
  * - Offline, a prayer downloaded in the other voice plays in that voice (and says so)
  *   rather than not at all.
  * - States are spoken: preparing, praying, paused, finished, stopped, error.
@@ -63,6 +72,11 @@ export interface AudioBackend {
   position(): number;
   /** Plays looped silence (a pause item, or while the prayer waits). */
   playSilence(): void;
+  /**
+   * Puts looped silence in place of a clip that failed while paused, without playing it, so
+   * the lock screen's play has something to play (a failed clip does not play).
+   */
+  cueSilence(): void;
   pause(): void;
   resume(): void;
   setRate(rate: number): void;
@@ -80,8 +94,14 @@ export interface AudioBackend {
 }
 
 export interface PlaylistSource {
-  /** The playlist for a target, or throws an ApiError-like `{ code, status }`. */
-  load(target: PrayAlongTarget): Promise<{ playlist: Playlist; fromCache: boolean }>;
+  /**
+   * The playlist for a target, or throws an ApiError-like `{ code, status }`. `signal` is
+   * aborted once the prayer no longer waits for this answer (paused, stopped, or too late).
+   */
+  load(
+    target: PrayAlongTarget,
+    signal?: AbortSignal,
+  ): Promise<{ playlist: Playlist; fromCache: boolean }>;
   /** A local file for a clip when it was downloaded, else null. */
   localClip(url: string): string | null;
   isOffline(): boolean;
@@ -100,8 +120,23 @@ export type Clock = {
 
 export const POLL_MS = 2500;
 export const POLL_MAX_MS = 120_000;
+/**
+ * How long an answer about the playlist is waited for before it is asked for again. Behind
+ * the lock screen on Android a request that failed waits for its next try on a JS timer,
+ * which does not fire there, so its answer would not come until the phone was unlocked.
+ */
+export const ANSWER_MAX_MS = 20_000;
 export const RETRY_MS = 3000;
 export const RETRY_MAX_MS = 120_000;
+
+/**
+ * Milliseconds on a clock that only moves forward (performance.now(); Date.now() where there
+ * is none): setting the phone's time neither cuts short nor stretches a pause or a wait.
+ */
+export function monotonicNow(): number {
+  const perf = globalThis.performance;
+  return perf && typeof perf.now === "function" ? perf.now() : Date.now();
+}
 
 export function targetKey(t: PrayAlongTarget): string {
   return [t.kind, t.slug ?? "", t.day ?? "", t.set ?? "", t.chosen ?? ""].join("|");
@@ -141,6 +176,29 @@ export const RESUME_BACK_SEC = 1;
 /** A moment the prayer waits for (a pause's end, the next try, the next poll) and what follows. */
 type Due = { at: number; act: () => void; timer: unknown };
 
+type Lock = { title: string; album: string | null };
+
+/** A prayer being prepared: what start() was asked for, and where its asking stands. */
+type Prep = {
+  target: PrayAlongTarget;
+  title: string;
+  /** When its two minutes of asking began (again at each resume). */
+  since: number;
+  /** Counts the questions asked: the answer to an earlier one does nothing. */
+  asked: number;
+  /** Gives up the question being asked (null: none is). */
+  abort: AbortController | null;
+  /** What the lock screen shows meanwhile (null: no answer has said the clips are being made). */
+  lock: Lock | null;
+  /** The silence of the wait plays. */
+  silence: boolean;
+  /** Ends start()'s promise. */
+  done: () => void;
+};
+
+type Loaded = { playlist: Playlist; fromCache: boolean };
+type Answer = { loaded: Loaded } | { error: unknown } | { late: true };
+
 export class PrayAlongEngine {
   private snap: Snapshot = {
     key: null,
@@ -164,6 +222,8 @@ export class PrayAlongEngine {
   private resumeAt = 0;
   /** Paused after the current clip stopped loading: resuming plays it again. */
   private reload = false;
+  /** The prayer being prepared (paused while preparing included), or null. */
+  private prep: Prep | null = null;
   /** The title and album the lock screen was last given (null: nothing). */
   private shown: string | null = null;
   private listeners = new Set<(s: Snapshot) => void>();
@@ -172,7 +232,7 @@ export class PrayAlongEngine {
     private readonly backend: AudioBackend,
     private readonly source: PlaylistSource,
     private readonly clock: Clock = {
-      now: () => Date.now(),
+      now: monotonicNow,
       setTimeout: (fn, ms) => setTimeout(fn, ms),
       clearTimeout: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
     },
@@ -202,11 +262,12 @@ export class PrayAlongEngine {
    * update from the native player after the moment (behind the lock screen, where Android
    * fires no JS timers), whichever comes first. Waiting for something else cancels it.
    */
-  private after(ms: number, act: () => void) {
+  private after(ms: number, act: () => void): Due {
     this.cancelDue();
     const due: Due = { at: this.clock.now() + ms, act, timer: null };
     this.due = due;
     due.timer = this.clock.setTimeout(() => this.fire(due), ms);
+    return due;
   }
 
   private fire(due: Due) {
@@ -227,7 +288,12 @@ export class PrayAlongEngine {
     if (due && this.clock.now() >= due.at) this.fire(due);
   }
 
-  /** A play or pause the app did not make: the lock screen, headphones, a call. */
+  /**
+   * A play or pause the app did not make: the lock screen, headphones, a call, another app's
+   * sound. Its pause holds the prayer where it is, while preparing too (only Stop ends a
+   * prayer), and leaves the player as it is, paused already: pausing it again would undo what
+   * makes Android play it again by itself when a call ends, which brings the prayer back here.
+   */
   private remote(playing: boolean) {
     const state = this.snap.state;
     if (playing) {
@@ -236,71 +302,126 @@ export class PrayAlongEngine {
       else if (state === "finished" || state === "stopped" || state === "error") {
         this.backend.stop();
       }
-    } else if (state === "playing" || state === "waiting" || state === "preparing") {
-      // Preparing, only the silence of the wait plays: pausing it stops, like the app's button.
-      this.pause();
-    }
+    } else this.hold();
   }
 
   /** Sets what the lock screen shows (null: nothing), unless it shows that already. */
-  private showLock(meta: { title: string; album: string | null } | null) {
+  private showLock(meta: Lock | null) {
     const key = meta && JSON.stringify([meta.title, meta.album]);
     if (key === this.shown) return;
     this.shown = key;
     this.backend.lockScreen(meta);
   }
 
-  async start(target: PrayAlongTarget, title: string, rate: number): Promise<void> {
+  /** Prepares and plays a prayer; the promise ends when preparing does (begun, failed, stopped). */
+  start(target: PrayAlongTarget, title: string, rate: number): Promise<void> {
     this.halt();
-    const run = ++this.run;
-    this.set({
-      key: targetKey(target),
-      title,
-      state: "preparing",
-      error: null,
-      index: 0,
-      count: 0,
-      rate,
-      otherVoice: false,
+    return new Promise<void>((done) => {
+      this.prep = {
+        target,
+        title,
+        since: this.clock.now(),
+        asked: 0,
+        abort: null,
+        lock: null,
+        silence: false,
+        done,
+      };
+      this.set({
+        key: targetKey(target),
+        title,
+        state: "preparing",
+        error: null,
+        index: 0,
+        count: 0,
+        rate,
+        otherVoice: false,
+      });
+      void this.ask();
     });
-    const startedAt = this.clock.now();
-    let silence = false;
-    for (;;) {
-      let loaded: { playlist: Playlist; fromCache: boolean };
+  }
+
+  /**
+   * Asks for the playlist once and acts on the answer: begins, waits and asks again (clips
+   * are being made), or says why it cannot. An answer that has not come after ANSWER_MAX_MS
+   * is given up and asked for again, within the two minutes (the wait for it ends behind the
+   * lock screen too, see after()), then the prayer is offline.
+   */
+  private async ask(): Promise<void> {
+    const prep = this.prep;
+    if (!prep || this.snap.state !== "preparing") return;
+    const asked = ++prep.asked;
+    const live = () =>
+      this.prep === prep && prep.asked === asked && this.snap.state === "preparing";
+    const abort = typeof AbortController === "function" ? new AbortController() : null;
+    prep.abort = abort;
+    const answer = await new Promise<Answer>((resolve) => {
+      let deadline: Due | null = null;
+      let settled = false;
+      const settle = (a: Answer) => {
+        if (settled) return;
+        settled = true;
+        if (deadline && this.due === deadline) this.cancelDue();
+        resolve(a);
+      };
+      deadline = this.after(ANSWER_MAX_MS, () => settle({ late: true }));
+      let loading: Promise<Loaded>;
       try {
-        loaded = await this.source.load(target);
-      } catch (e) {
-        if (run !== this.run) return;
-        const status = (e as { status?: number }).status;
-        const code = (e as { code?: string }).code;
-        if (code === "offline" && (await this.playOtherVoice(target, title, run))) return;
-        if (run !== this.run) return;
-        return this.fail(
-          status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed",
-        );
+        loading = this.source.load(prep.target, abort?.signal);
+      } catch (error) {
+        loading = Promise.reject(error);
       }
-      if (run !== this.run) return;
-      const p = loaded.playlist;
-      const offline = this.source.isOffline() || loaded.fromCache;
-      const problem = playlistProblem(p, (u) => this.source.localClip(u), offline);
-      if (problem === null) return this.begin(p, title, false);
-      if (problem === "offline" && (await this.playOtherVoice(target, title, run))) return;
-      if (run !== this.run) return;
-      if (problem !== "notReady") return this.fail(problem);
-      if (this.clock.now() - startedAt + POLL_MS > POLL_MAX_MS) return this.fail("unavailable");
-      // Clips are being made: the lock screen shows the prayer and silence plays meanwhile,
-      // so a locked phone keeps the app awake, and asking again (see after()).
-      this.showLock({ title: p.title || title, album: p.album });
-      if (!silence) {
-        silence = true;
-        this.backend.playSilence();
-      }
-      await new Promise<void>((r) => this.after(POLL_MS, r));
-      if (run !== this.run) return;
+      loading.then(
+        (loaded) => settle({ loaded }),
+        (error: unknown) => settle({ error }),
+      );
+    });
+    if (!live()) return;
+    prep.abort = null;
+    if ("late" in answer) {
+      abort?.abort();
+      if (this.clock.now() - prep.since < POLL_MAX_MS) return this.ask();
+      return this.cannot(prep, live, { code: "offline" });
     }
+    if ("error" in answer) return this.cannot(prep, live, answer.error);
+    const p = answer.loaded.playlist;
+    const offline = this.source.isOffline() || answer.loaded.fromCache;
+    const problem = playlistProblem(p, (u) => this.source.localClip(u), offline);
+    if (problem === null) return this.begin(p, prep.title, false);
+    if (problem === "offline" && (await this.playOtherVoice(prep, live))) return;
+    if (!live()) return;
+    if (problem !== "notReady") return this.fail(problem);
+    if (this.clock.now() - prep.since + POLL_MS > POLL_MAX_MS) return this.fail("unavailable");
+    // Clips are being made: the lock screen shows the prayer and silence plays meanwhile,
+    // so a locked phone keeps the app awake, and asking again (see after()).
+    prep.lock = { title: p.title || prep.title, album: p.album };
+    this.showLock(prep.lock);
+    if (!prep.silence) {
+      prep.silence = true;
+      this.backend.playSilence();
+    }
+    this.after(POLL_MS, () => void this.ask());
+  }
+
+  /** No playlist came: offline, the copy downloaded in the other voice plays; else why not. */
+  private async cannot(prep: Prep, live: () => boolean, e: unknown) {
+    const { status, code } = (e ?? {}) as { status?: number; code?: string };
+    if (code === "offline" && (await this.playOtherVoice(prep, live))) return;
+    if (!live()) return;
+    this.fail(status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed");
+  }
+
+  /** Preparing is over (begun, failed, stopped): its question is given up, start() returns. */
+  private endPrep() {
+    const prep = this.prep;
+    if (!prep) return;
+    this.prep = null;
+    prep.abort?.abort();
+    prep.done();
   }
 
   private begin(p: Playlist, title: string, otherVoice: boolean) {
+    this.endPrep();
     this.items = p.items;
     this.album = p.album;
     this.resumeAt = 0;
@@ -316,21 +437,22 @@ export class PrayAlongEngine {
   }
 
   /** Offline: plays the copy downloaded in the other voice when every clip is on the phone. */
-  private async playOtherVoice(target: PrayAlongTarget, title: string, run: number) {
+  private async playOtherVoice(prep: Prep, live: () => boolean) {
     if (!this.source.otherVoice) return false;
     let p: Playlist | null = null;
     try {
-      p = await this.source.otherVoice(target);
+      p = await this.source.otherVoice(prep.target);
     } catch {
       p = null;
     }
-    if (run !== this.run || !p) return false;
+    if (!live() || !p) return false;
     if (playlistProblem(p, (u) => this.source.localClip(u), true) !== null) return false;
-    this.begin(p, title, true);
+    this.begin(p, prep.title, true);
     return true;
   }
 
   private fail(error: PlayerError) {
+    this.endPrep();
     this.cancelDue();
     this.backend.stop();
     this.showLock(null);
@@ -384,9 +506,12 @@ export class PrayAlongEngine {
     const state = this.snap.state;
     if (state === "paused") {
       // It stopped loading while paused: resuming plays it again from where it stopped.
+      // Silence takes its place in the player, not playing, so the lock screen's play has
+      // something to play (a failed clip does not), and the prayer resumes with it.
       if (this.items[this.snap.index]?.type === "clip") {
         this.keepPlace();
         this.reload = true;
+        this.backend.cueSilence();
       }
       return;
     }
@@ -407,23 +532,53 @@ export class PrayAlongEngine {
     });
   }
 
-  pause(): void {
-    // Nothing is playing yet while preparing: a pause then stops it (and says so).
-    if (this.snap.state === "preparing") return this.stop();
-    if (this.snap.state !== "playing" && this.snap.state !== "waiting") return;
-    const item = this.items[this.snap.index];
-    if (item?.type === "pause" && this.due) {
-      this.pauseLeft = Math.max(0, this.pauseLeft - (this.clock.now() - this.pauseStarted));
-    }
-    // Waiting, its clip could not load: resuming tries it again.
-    if (this.snap.state === "waiting") this.reload = true;
+  /**
+   * Holds the prayer where it is (false: nothing is being prayed): a pause keeps its time
+   * left, a clip that could not load is tried again on resume, and preparing gives up the
+   * question being asked and asks anew on resume.
+   */
+  private hold(): boolean {
+    const state = this.snap.state;
+    const prep = this.prep;
+    if (state === "preparing" && prep) {
+      prep.asked++;
+      prep.abort?.abort();
+      prep.abort = null;
+      prep.silence = false;
+    } else if (state === "playing" || state === "waiting") {
+      const item = this.items[this.snap.index];
+      if (item?.type === "pause" && this.due) {
+        this.pauseLeft = Math.max(0, this.pauseLeft - (this.clock.now() - this.pauseStarted));
+      }
+      // Waiting, its clip could not load: resuming tries it again.
+      if (state === "waiting") this.reload = true;
+    } else return false;
     this.cancelDue();
-    this.backend.pause();
     this.set({ state: "paused" });
+    return true;
+  }
+
+  /** The app's pause: the prayer holds where it is (preparing too) and the player pauses. */
+  pause(): void {
+    if (this.hold()) this.backend.pause();
   }
 
   resume(): void {
     if (this.snap.state !== "paused") return;
+    const prep = this.prep;
+    if (prep) {
+      // Paused while preparing: it asks again now, for up to another two minutes, with the
+      // silence of the wait playing again once an answer has said the clips are being made.
+      prep.since = this.clock.now();
+      this.set({ state: "preparing" });
+      if (prep.lock) {
+        this.showLock(prep.lock);
+        prep.silence = true;
+        this.backend.playSilence();
+      }
+      void this.ask();
+      return;
+    }
     this.set({ state: "playing" });
     const item = this.items[this.snap.index];
     if (item?.type === "pause") this.runPause();
@@ -444,6 +599,7 @@ export class PrayAlongEngine {
   private halt() {
     this.run++;
     this.cancelDue();
+    this.endPrep();
     this.items = [];
     this.retryUntil = 0;
     this.resumeAt = 0;

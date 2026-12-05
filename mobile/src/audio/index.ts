@@ -65,10 +65,11 @@ export function getPlayer(): PrayAlongEngine {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createExpoBackend } = require("./expoBackend") as typeof import("./expoBackend");
     engine = new PrayAlongEngine(createExpoBackend(), {
-      async load(target) {
+      async load(target, signal) {
         const r = await getApiClient().get<Playlist>("/pray-along", {
           query: prayAlongQuery(target, useSettings.getState().voice),
           keep: true,
+          signal,
         });
         return { playlist: r.data, fromCache: r.source === "cache" };
       },

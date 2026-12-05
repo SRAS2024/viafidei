@@ -182,6 +182,8 @@ export class ApiClient {
     let refreshed = false;
     let lastError: ApiError | null = null;
     for (let attempt = 0; attempt < this.opts.maxAttempts; attempt++) {
+      // Given up by the caller (while this waited to try again): no further try.
+      if (opts.signal?.aborted) break;
       const headers: Record<string, string> = {
         Accept: "application/json",
         "Accept-Language": this.opts.locale(),

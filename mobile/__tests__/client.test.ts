@@ -83,6 +83,19 @@ it("says offline when there is nothing saved and no network", async () => {
   expect(sleeps).toEqual([500, 1000]);
 });
 
+it("given up while it waits to try again, a request is not tried again", async () => {
+  const controller = new AbortController();
+  const { client, calls } = setup([new TypeError("x"), response(200, { ok: 1 })], {
+    sleep: async () => {
+      controller.abort(); // the caller gave up meanwhile (Pray along, after 20 s)
+    },
+  });
+  await expect(client.get("/pray-along", { signal: controller.signal })).rejects.toMatchObject({
+    code: "offline",
+  });
+  expect(calls).toHaveLength(1);
+});
+
 it("waits for Retry-After on 429 and then succeeds", async () => {
   const { client, sleeps } = setup([
     response(429, { error: { code: "rate_limited", retryAfter: 2 } }, { "Retry-After": "2" }),

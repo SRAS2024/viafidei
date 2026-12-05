@@ -17,7 +17,7 @@ import {
 } from "expo-audio";
 import { Platform } from "react-native";
 
-import type { AudioBackend } from "./engine";
+import { monotonicNow, type AudioBackend } from "./engine";
 
 const SILENCE = require("../../assets/audio/silence.m4a") as number;
 const LOAD_TIMEOUT_MS = 20_000;
@@ -29,7 +29,8 @@ const LOAD_TIMEOUT_MS = 20_000;
  */
 export const UPDATE_MS = Platform.OS === "android" ? 100 : 250;
 
-export function createExpoBackend(): AudioBackend {
+/** `now`: milliseconds on a clock that only moves forward (the tests pass their own). */
+export function createExpoBackend(now: () => number = monotonicNow): AudioBackend {
   let player: AudioPlayer | null = null;
   let ended: () => void = () => undefined;
   let failed: () => void = () => undefined;
@@ -88,10 +89,10 @@ export function createExpoBackend(): AudioBackend {
     // update may have been sent before the app's own last pause or play, so it counts only
     // when the player, asked now, still differs.
     if (s.isLoaded && !s.isBuffering && !s.didJustFinish && s.playing !== expectPlaying) {
-      const now = p.currentStatus;
-      if (now.isLoaded && !now.isBuffering && now.playing !== expectPlaying) {
-        expectPlaying = now.playing;
-        remote(now.playing);
+      const current = p.currentStatus;
+      if (current.isLoaded && !current.isBuffering && current.playing !== expectPlaying) {
+        expectPlaying = current.playing;
+        remote(current.playing);
       }
     }
   };
@@ -110,7 +111,7 @@ export function createExpoBackend(): AudioBackend {
     p.addListener("playbackStatusUpdate", (s: AudioStatus) => {
       onStatus(p, s);
       // Every update is also time passing, the only sign of it behind the lock screen.
-      if (loadBy && Date.now() >= loadBy) loadTimedOut(p);
+      if (loadBy && now() >= loadBy) loadTimedOut(p);
       tick();
     });
     player = p;
@@ -129,7 +130,7 @@ export function createExpoBackend(): AudioBackend {
       expectPlaying = true;
       p.play();
       clearLoad();
-      loadBy = Date.now() + LOAD_TIMEOUT_MS;
+      loadBy = now() + LOAD_TIMEOUT_MS;
       loadTimer = setTimeout(() => loadTimedOut(p), LOAD_TIMEOUT_MS);
     },
     position() {
@@ -146,6 +147,20 @@ export function createExpoBackend(): AudioBackend {
       p.setPlaybackRate(1);
       expectPlaying = true;
       p.play();
+    },
+    cueSilence() {
+      // In place of a clip that failed while paused, and paused itself: a failed clip does
+      // not play, so the lock screen's play would do nothing. This one plays, and the update
+      // that says so resumes the prayer (onRemote), which loads the clip again.
+      const p = ensure();
+      silent = true;
+      pendingSeek = 0;
+      lastTime = 0;
+      clearLoad();
+      expectPlaying = false;
+      p.replace(SILENCE);
+      p.loop = true;
+      p.setPlaybackRate(1);
     },
     pause() {
       expectPlaying = false;

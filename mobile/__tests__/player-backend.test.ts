@@ -60,8 +60,11 @@ const update = (s: Partial<AudioStatus> = {}) =>
     ...s,
   } as AudioStatus);
 
+/** The backend's clock (one that only moves forward): moved by hand, no timer fires. */
+const clock = { t: 0 };
+
 function backend() {
-  const b = createExpoBackend();
+  const b = createExpoBackend(() => clock.t);
   const seen = { ended: 0, failed: 0, ticks: 0, remote: [] as boolean[] };
   b.onEnded(() => seen.ended++);
   b.onError(() => seen.failed++);
@@ -74,6 +77,7 @@ const CLIP = "https://etviafidei.com/api/pray-along/clip/1?v=1";
 
 beforeEach(() => {
   Object.assign(mockNative, { listener: null, loaded: false, playing: false, calls: [] });
+  clock.t = 0;
   jest.useFakeTimers({ now: 1_000_000 });
 });
 afterEach(() => jest.useRealTimers());
@@ -106,10 +110,10 @@ describe("the expo-audio player behind the lock screen", () => {
     const { b, seen } = backend();
     b.playClip(CLIP, 1);
     update({ isLoaded: false, isBuffering: true, playing: false });
-    jest.setSystemTime(1_000_000 + 19_999); // the clock moves, no timer fires (Android, locked)
+    clock.t = 19_999; // the clock moves, no timer fires (Android, locked)
     update({ isLoaded: false, isBuffering: true, playing: false });
     expect(seen.failed).toBe(0);
-    jest.setSystemTime(1_000_000 + 20_000);
+    clock.t = 20_000;
     update({ isLoaded: false, isBuffering: true, playing: false });
     expect(seen.failed).toBe(1);
     // Back in front, the timer that was due meanwhile fires: it does nothing more.
@@ -130,7 +134,7 @@ describe("the expo-audio player behind the lock screen", () => {
     loaded.b.playClip(CLIP, 1);
     mockNative.loaded = true;
     update();
-    jest.setSystemTime(1_000_000 + 60_000);
+    clock.t = 60_000;
     update();
     jest.runOnlyPendingTimers();
     expect(loaded.seen.failed).toBe(0);
@@ -153,7 +157,7 @@ describe("the expo-audio player behind the lock screen", () => {
     expect(mockNative.calls.filter((c) => c.startsWith("seek"))).toEqual(["seek 6.5"]);
     expect(b.position()).toBe(6.75);
     // And its load guard is gone with it.
-    jest.setSystemTime(1_000_000 + 60_000);
+    clock.t = 60_000;
     update({ currentTime: 7 });
     expect(seen.failed).toBe(0);
   });
@@ -175,6 +179,52 @@ describe("the expo-audio player behind the lock screen", () => {
     mockNative.playing = false;
     update({ playing: false });
     expect(seen.remote).toEqual([true, false]);
+  });
+
+  it("the load guard ignores the phone's time being set (its clock only moves forward)", () => {
+    const { b, seen } = backend();
+    b.playClip(CLIP, 1);
+    jest.setSystemTime(1_000_000 + 3_600_000); // the phone's time set an hour on
+    update({ isLoaded: false, isBuffering: true, playing: false });
+    jest.setSystemTime(0); // and back
+    update({ isLoaded: false, isBuffering: true, playing: false });
+    expect(seen.failed).toBe(0);
+    clock.t = 20_000;
+    update({ isLoaded: false, isBuffering: true, playing: false });
+    expect(seen.failed).toBe(1);
+  });
+
+  it("a clip that failed while paused gives way to silence, cued: the lock screen's play plays it", () => {
+    const { b, seen } = backend();
+    b.playClip(CLIP, 1, 4);
+    mockNative.loaded = true;
+    mockNative.playing = true;
+    update({ currentTime: 6 });
+    b.pause();
+    mockNative.playing = false;
+    mockNative.loaded = false;
+    update({ error: "network", playing: false, isLoaded: false } as Partial<AudioStatus>);
+    expect(seen.failed).toBe(1);
+    mockNative.calls.length = 0;
+    b.cueSilence();
+    // In the player, not playing: nothing is heard, and no other app's sound is taken over.
+    expect(mockNative.calls).toEqual(["silence"]);
+    expect(b.position()).toBe(0);
+    // The failed clip's late update, and the silence loading paused, change nothing.
+    update({ error: "network", playing: false, isLoaded: false } as Partial<AudioStatus>);
+    mockNative.loaded = true;
+    update({ loop: true, playing: false });
+    expect(seen.failed).toBe(1);
+    expect(seen.remote).toEqual([]);
+    // The lock screen's play plays the silence: the update says so, and the prayer resumes.
+    mockNative.playing = true;
+    update({ loop: true, playing: true });
+    expect(seen.remote).toEqual([true]);
+    // Played again from where it stopped, the clip loads and goes to its place.
+    b.playClip(CLIP, 1, 5);
+    update({ currentTime: 0 });
+    expect(mockNative.calls.filter((c) => c.startsWith("seek"))).toEqual(["seek 5"]);
+    expect(seen.failed).toBe(1);
   });
 
   it("a clip that plays to its end or fails says so once; the silence never does", () => {

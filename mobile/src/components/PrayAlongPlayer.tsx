@@ -94,7 +94,8 @@ export function PrayAlongPlayer({
     const short = HALF_LABEL[key];
     return short ? t(short) : drawn(key);
   };
-  // While preparing nothing plays yet, so there is nothing to pause: the button stops it.
+  // While preparing nothing is prayed yet, so the button stops it (a pause from the lock
+  // screen or a call holds it instead, and Resume then goes on preparing).
   const main =
     state === "preparing"
       ? {
