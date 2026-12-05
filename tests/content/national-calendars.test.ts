@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { buildReadingsView, calendarFromParam } from "@/app/liturgy/readings/readings-view";
 import { resolveDayReadings } from "@/lib/content-shared/lectionary";
+import { ROMAN_ENGINES } from "@/lib/content-shared/calendar/registry";
 import {
+  CALENDAR_PARAMS,
   eveningMass,
   NATIONAL_READINGS_NOTE,
   resolveLiturgicalDay,
@@ -217,5 +219,11 @@ describe("readings in a national calendar", () => {
   it("knows no calendar it does not compute", () => {
     expect(calendarFromParam(undefined, "xx")).toBeUndefined();
     expect(calendarFromParam(undefined, "us")).toBeUndefined();
+  });
+});
+
+describe("the calendar ids", () => {
+  it("are the same in the registry and the engine", () => {
+    expect([...ROMAN_ENGINES].sort()).toEqual(Object.keys(CALENDAR_PARAMS).sort());
   });
 });
