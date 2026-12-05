@@ -61,6 +61,9 @@ WHERE item."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "title" = 'Blessed Teresio Olivelli',
     "subtitle" = CASE WHEN content."subtitle" = 'Venerable · Religious founder · Feast January 17' THEN 'Blessed · Martyr · Feast January 16' ELSE content."subtitle" END,
+    "subtype" = CASE WHEN content."payload"->>'saintType' = 'founder' THEN 'martyr' ELSE content."subtype" END,
+    "feastMonth" = CASE WHEN content."payload"->>'feastDay' = '01-17' THEN 1 ELSE content."feastMonth" END,
+    "feastDayOfMonth" = CASE WHEN content."payload"->>'feastDay' = '01-17' THEN 16 ELSE content."feastDayOfMonth" END,
     "payload" = content."payload"
       || jsonb_build_object('canonizationStatus', 'beatified'::text)
       || CASE WHEN content."payload"->>'saintType' = 'founder' THEN jsonb_build_object('saintType', 'martyr'::text) ELSE '{}'::jsonb END

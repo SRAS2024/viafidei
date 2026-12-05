@@ -214,7 +214,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Guillaume Repin, a priest and martyr of the diocese of Angers, was guillotined at Angers during the French Revolution, in 1794. He and his companions refused an oath that the Church judged schismatic, and he declared that the people wished to keep their faith and religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter''s Basilica on 19 February 1984. His memory is kept on 2 January.'::text,
+        'biography', 'Guillaume Repin, a priest and martyr of the diocese of Angers, was guillotined at Angers during the French Revolution, in 1794. As priests, Repin and the other clergy among them refused an oath judged schismatic; in Repin''s own phrase, the martyrs wished to keep their faith and their religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter''s Basilica on 19 February 1984. His memory is kept on 2 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Kuriakose Elias Chavara, a priest and founder from Kerala in India, was born on 10 February 1805 at Kainakary. He began a religious house at Mannanam, with the first stone laid on 11 May 1831, from which came the Carmelites of Mary Immaculate. On 13 February 1866 he and Father Leopold Boccaro founded a congregation of sisters at Koonammavu. He died there on 3 January 1871. Pope John Paul II beatified him on 8 February 1986 at Kottayam, and Pope Francis canonized him on 23 November 2014 in Saint Peter''s Square. His feast is 3 January.'::text,
+        'biography', 'Kuriakose Elias Chavara, a priest and co-founder from Kerala in India, was born on 10 February 1805 at Kainakary. With Fathers Thomas Palackal and Thomas Porukara he began a religious house at Mannanam, with the first stone laid on 11 May 1831, from which came the Carmelites of Mary Immaculate. On 13 February 1866 he and Father Leopold Boccaro played a leading part in founding the first convent of sisters at Koonammavu. He died there on 3 January 1871. Pope John Paul II beatified him on 8 February 1986 at Kottayam, and Pope Francis canonized him on 23 November 2014 in Saint Peter''s Square. His feast is 3 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -638,7 +638,7 @@ SET "payload" = (content."payload" - 'provenance')
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://gammel.katolsk.dk/katolsk-tro/dettrorkatolikkernep/helgener/danske-helgener","https://www.newadvent.org/cathen/05538b.htm"]'::jsonb
+        ) || '["https://gammel.katolsk.dk/katolsk-tro/dettrorkatolikkernep/helgener/danske-helgener","https://www.newadvent.org/cathen/05538b.htm","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'János Brenner, a priest and martyr of the diocese of Szombathely in Hungary, was born there on 27 December 1931 into a devout Catholic family. He was ordained in 1955 and served for about two and a half years, chiefly as a parish assistant at Rábakethely. On the night of 14 December 1957 he was called out to anoint a sick person, but the call was a trap. He was stabbed repeatedly and was found dead on 15 December, still clutching the pyx holding the Blessed Sacrament. The Church recognised his martyrdom, killed out of hatred for the faith, and he was beatified at Szombathely on 1 May 2018, under Pope Francis. His feast is 15 December.'::text,
+        'biography', 'János Brenner, a priest and martyr of the diocese of Szombathely in Hungary, was born there on 27 December 1931 into a devout Catholic family. He was ordained in 1955 and served for about two and a half years, chiefly as a parish assistant at Rábakethely. On the night of 14 December 1957 a boy asked him to come and anoint a sick uncle, and on the way he was attacked by several people. He was stabbed repeatedly and was found dead on 15 December, still clutching the pyx holding the Blessed Sacrament. The Church recognised his martyrdom, killed out of hatred for the faith, and he was beatified at Szombathely on 1 May 2018, under Pope Francis. His feast is 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,13 +347,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valerian, a bishop of Abbenza in Africa honoured as a martyr, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The 1916 Roman Martyrology remembers him on 15 December.'::text,
+        'biography', 'Valerian, a bishop of Abbenza in Africa and a confessor of the faith, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The 1916 Roman Martyrology remembers him on 15 December, and the present Roman Martyrology commemorates him on the same day as a true confessor of the right faith.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://archive.org/details/romanmartyrology00cathuoft","https://ewtnmission.com/dailysaint/st-valerian-of-abbenza/"]'::jsonb
+        ) || '["https://archive.org/details/romanmartyrology00cathuoft","https://ewtnmission.com/dailysaint/st-valerian-of-abbenza/","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html","https://gcatholic.org/saints/data/martyrology2004-12b.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -366,7 +366,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Virginia Centurione Bracelli, a widow and founder of charitable works in Genoa, was born there on 2 April 1587, the daughter of a doge of the Republic. She married Gaspare Grimaldi Bracelli in 1602 and was widowed in 1607, when she vowed perpetual chastity. From 1610 she felt called to serve God through the poor. She took in abandoned children, refugees and poor women, and in 1631 moved her work to Monte Calvario under Our Lady of Refuge. Her institution later divided into the Sisters of Our Lady of Refuge and the Daughters of Our Lady on Mount Calvary. She died on 15 December 1651. Pope John Paul II beatified her at Genoa on 22 September 1985 and canonized her on 18 May 2003.'::text,
+        'biography', 'Virginia Centurione Bracelli, a widow and founder of charitable works in Genoa, was born there on 2 April 1587, the daughter of a doge of the Republic. She married Gaspare Grimaldi Bracelli in 1602 and was widowed in 1607, when she vowed perpetual chastity. From 1610 she felt called to serve God through the poor. She took in abandoned children, refugees and poor women, and in 1631 moved her work to Monte Calvario under Our Lady of Refuge. Her institution later divided into the Sisters of Our Lady of Refuge in Mount Calvary and the Daughters of Our Lady on Mount Calvary. She died on 15 December 1651. Pope John Paul II beatified her at Genoa on 22 September 1985 and canonized her on 18 May 2003.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Berardo, a bishop of Teramo, was born around 1060 at the castle of Pagliara in the Abruzzo, of a noble family. He became a Benedictine monk, first at Castelli and then at Montecassino, where he was ordained a priest, and later withdrew to live as a hermit at San Giovanni in Venere. When Bishop Uberto died in 1116 the clergy and people of Teramo chose him, and he accepted only after Pope Paschal II approved. During his short episcopate he was known for prayer and for charity to the poor. He died on 19 December 1122 and was buried in his cathedral, where veneration began almost at once. He is patron of Teramo and its diocese.'::text,
+        'biography', 'Berardo, a bishop of Teramo, was probably born around 1060 at the castle of Pagliara in the Abruzzo, of a noble family. Drawn to monastic life by the Benedictines of San Salvatore near Castelli, he took the habit at Montecassino, where he was ordained a priest, and later withdrew to live as a hermit at San Giovanni in Venere. When Bishop Uberto died in 1116 the clergy and people of Teramo chose him, and he accepted only after Pope Paschal II approved. During his short episcopate he was known for prayer and for charity to the poor. He died on 19 December 1122 and was buried in his cathedral, where veneration began almost at once. He is patron of Teramo and its diocese.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

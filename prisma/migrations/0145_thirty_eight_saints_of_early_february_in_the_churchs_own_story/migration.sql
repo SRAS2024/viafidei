@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sigebert III, a king of Austrasia, was placed on the throne at Metz in 634 as the young son of King Dagobert, with Archbishop Cunibert of Cologne and Duke Adalgisil helping to govern. He kept peace, cared for ordinary people, and founded the abbey of Saint Martin outside Metz; the Acta Sanctorum credits him with building twenty monasteries. He died on 1 February 656 and was buried at Saint Martin, already venerated as a saint. His cult is old, supported by reports of miracles at his tomb, and part of his relics was later taken to Nancy.'::text,
+        'biography', 'Sigebert III, a king of Austrasia, was placed on the throne at Metz in 634 as the young son of King Dagobert, with Archbishop Cunibert of Cologne and Duke Adalgisil helping to govern. He kept peace, cared for ordinary people, and founded the abbey of Saint Martin outside Metz; later martyrologies quoted in the Acta Sanctorum credit him with twenty monasteries, though only Saint Martin, Stavelot and Malmedy are named. He died on 1 February 656 and was buried at Saint Martin, already venerated as a saint. His cult is old, supported by reports of miracles at his tomb, and about 1552 his body was moved to Nancy, where it was kept in the primatial church.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Verdiana, a virgin and recluse of Castelfiorentino in Tuscany, was born there to poor Catholic parents and managed the household of a wealthy kinsman of the Attavanti family. She made a pilgrimage to Saint James in Galicia, then entered a cell beside the church of Saint Anthony on the Elsa, where she lived walled in with a small window for decades; the sanctuary dedicated to her dates her entry to 1208. She died on 1 February 1242. The Roman Martyrology of 1916 names her a blessed virgin of the Vallombrosan Order, though the Bollandists find no proof she was professed. Pope Clement VII in 1533 allowed a Mass and Office for her.'::text,
+        'biography', 'Verdiana, also called Viridiana, a virgin and recluse of Castelfiorentino in Tuscany, was born there to poor Catholic parents and managed the household of a wealthy kinsman of the Attavanti family. She made a pilgrimage to Saint James in Galicia, then entered a cell beside the church of Saint Anthony on the Elsa, where she lived walled in with a small window for decades; the sanctuary dedicated to her dates her entry to 1208. She died on 1 February 1242. The Roman Martyrology of 1916 names her a blessed virgin of the Vallombrosan Order, though the Bollandists find no proof she was professed. Pope Clement VII in 1533 allowed a Mass and Office for her.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

@@ -410,7 +410,7 @@
   },
   {
     "slug": "saint-rafaela-porras-y-ayllon",
-    "biography": "Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and she went on to found the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until she was removed from office on unfounded grounds, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.",
+    "biography": "Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and she went on to found the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until, on unfounded grounds, she had to give up its leadership, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.",
     "citations": [
       "https://www.vatican.va/content/paul-vi/es/homilies/1977/documents/hf_p-vi_hom_19770123.html",
       "https://www.vatican.va/content/pius-xii/es/speeches/1952/documents/hf_p-xii_spe_19520519_pilgrims-rafaela.html"
@@ -430,7 +430,7 @@
   },
   {
     "slug": "saint-sancja-szymkowiak",
-    "biography": "Sancja Szymkowiak, baptized Janina and a religious sister of the Daughters of Our Lady of Sorrows, was born on 10 July 1910 at Możdżanów in Poland. She studied letters at the University of Poznań, spent a year with the Oblate Sisters of the Sacred Heart in France, and in 1936 entered the Poznań congregation. She made her first vows on 30 July 1938 and her perpetual vows on 6 July 1942. During the German occupation she cared for soldiers and foreign prisoners, who called her an angel of goodness. Tuberculosis ended her life on 29 August 1942. Pope John Paul II beatified her at Kraków on 18 August 2002.",
+    "biography": "Sancja Szymkowiak, baptized Janina and a religious sister of the Daughters of Our Lady of Sorrows, was born on 10 July 1910 at Możdżanów in Poland. She studied letters at the University of Poznań, spent a year with the Oblate Sisters of the Sacred Heart in France, and in 1936 entered the congregation at Poznań. She made her first vows on 30 July 1938 and her perpetual vows on 6 July 1942. During the German occupation she cared for soldiers and foreign prisoners, who called her an angel of goodness. Tuberculosis ended her life on 29 August 1942. Pope John Paul II beatified her at Kraków on 18 August 2002.",
     "citations": [
       "https://www.vatican.va/content/john-paul-ii/la/apost_letters/2002/documents/hf_jp-ii_apl_20020818_et-si-distribuero.html",
       "https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_20020818_szymkowiak_en.html"
@@ -588,7 +588,7 @@
   },
   {
     "slug": "saint-albert-of-vercelli",
-    "biography": "Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was assassinated during a procession on the feast of the Exaltation of the Holy Cross, 14 September 1215. The Carmelites honour him as the bishop and lawgiver of their Order.",
+    "biography": "Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was assassinated during a procession on the feast of the Exaltation of the Holy Cross, 14 September, before he could leave Palestine for the Lateran Council of 1215. The Carmelites honour him as the bishop and lawgiver of their Order.",
     "citations": [
       "https://www.newadvent.org/cathen/01261a.htm",
       "https://ocarm.org/en/item/6948-st-albert-of-jerusalem-bishop-and-lawgiver-of-carmel"
@@ -669,7 +669,7 @@
   },
   {
     "slug": "saint-celestine-i",
-    "biography": "Celestine I, a pope and bishop of Rome, was a Roman who served as deacon and was elected to succeed Boniface I in 422, reigning about ten years. A friend of Saint Augustine, he defended his memory after Augustine's death. He pursued the Pelagians, and when Nestorius spread his errors he had a Roman synod condemn them in 430 and sent legates to the Council of Ephesus. He sent Palladius to the Irish believers and commissioned Saint Patrick for Ireland shortly before his death. He restored churches at Rome, including Santa Maria in Trastevere. He died in 432. His relics were moved to the church of Santa Prassede in 820.",
+    "biography": "Celestine I, a pope and bishop of Rome, was a Roman who served as deacon and was elected to succeed Boniface I in 422, reigning nearly ten years. A friend of Saint Augustine, he defended his memory after Augustine's death. He pursued the Pelagians, and when Nestorius spread his errors he had a Roman synod condemn them in 430 and sent legates to the Council of Ephesus. He sent Palladius to the Irish believers and commissioned Saint Patrick for Ireland shortly before his death. He restored churches at Rome, including Santa Maria in Trastevere. He died in 432. His relics were moved to the church of Santa Prassede in 820.",
     "citations": [
       "https://www.newadvent.org/cathen/03477c.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/04-06.html"
@@ -806,8 +806,12 @@
   },
   {
     "slug": "saint-libertine",
-    "biography": "Libertine, honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates or of how he died, and the earliest bishop of the city whose date is certain is the later Saint Potamius.",
-    "citations": ["https://www.newadvent.org/cathen/06570d.htm"],
+    "biography": "Libertine, a bishop whom the Roman Martyrology commemorates at Agrigento as a martyr, is honoured as the first apostle of that Sicilian city, once called Girgenti, and is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates, and the earliest bishop of the city whose date is certain is the later Saint Potamius. His memorial is 3 November.",
+    "citations": [
+      "https://www.newadvent.org/cathen/06570d.htm",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html",
+      "https://gcatholic.org/saints/data/martyrology2004-11a.htm"
+    ],
     "replacesPrefix": "Saint Libertine (or Libertinus) (Italian: San Libertino) is",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
   },
@@ -868,7 +872,7 @@
   },
   {
     "slug": "saint-nunilo-and-alodia",
-    "biography": "Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.",
+    "biography": "Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and the Catholic Encyclopedia (1911) records their heads in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/10-22.html",
       "https://www.newadvent.org/cathen/11437a.htm",
@@ -886,11 +890,8 @@
   },
   {
     "slug": "saint-oswald-of-worcester",
-    "biography": "Oswald of Worcester, a monk and bishop, was of Danish parentage and was raised by his uncle Odo, archbishop of Canterbury. He was dean of the canons at Winchester, then became a monk at Fleury, where he was ordained. Saint Dunstan consecrated him bishop of Worcester in 962, and from 972 he was also archbishop of York. He led the reform of English monasteries, restoring or founding communities at Westbury, Pershore, Winchcombe, Worcester and Ripon, and founding Ramsey. He died on 29 February 992 while washing the feet of the poor, and was buried at Worcester.",
-    "citations": [
-      "https://www.newadvent.org/cathen/11348b.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/02-28.html"
-    ],
+    "biography": "Oswald of Worcester, a monk and bishop, was of Danish parentage and was raised by his uncle Odo, archbishop of Canterbury. He was dean of the canons at Winchester, then became a monk at Fleury, where he was ordained. Saint Dunstan consecrated him bishop of Worcester in 962, and from 972 he was also archbishop of York. With Saint Dunstan and King Edgar he worked for the reform of English monasteries, restoring or founding communities at Westbury, Pershore, Winchcombe, Worcester and Ripon, and founding Ramsey. He died on 29 February 992 as he knelt to wash poor men's feet, his Lenten custom, and was buried at Worcester.",
+    "citations": ["https://www.newadvent.org/cathen/11348b.htm"],
     "replacesPrefix": "Oswald of Worcester was Archbishop of York from 972 to his",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
   },
@@ -936,7 +937,7 @@
   },
   {
     "slug": "saint-philemon",
-    "biography": "Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.",
+    "biography": "Philemon, a Christian of Colossae in Phrygia, was a disciple of Saint Paul. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.",
     "citations": [
       "https://www.drbo.org/chapter/64001.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/11-22.html"
@@ -946,12 +947,13 @@
   },
   {
     "slug": "saint-piatus",
-    "biography": "Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler's Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.",
+    "biography": "Piatus, called Piat or Piaton, a missionary priest and martyr, came from Rome to Gaul with Saint Quentin (Quintinus) and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler's Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.",
     "citations": [
       "https://www.newadvent.org/cathen/14798a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/10-01.html",
       "https://www.newadvent.org/cathen/03209c.htm",
-      "https://www.ecatholic2000.com/butler/vol10/october3.shtml"
+      "https://www.ecatholic2000.com/butler/vol10/october3.shtml",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"
     ],
     "replacesPrefix": "Piatus of Tournai was a Belgian saint. He was a native of",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
@@ -1131,7 +1133,7 @@
   },
   {
     "slug": "saint-marie-clementine-anuarite-nengapeta",
-    "biography": "Marie-Clémentine Anuarite Nengapeta, a nun and martyr of Zaire (now the Democratic Republic of the Congo), spent her whole life in the upper region of the country between Wamba and Bafwabaka. Baptised as a child with her mother, she entered religious life young, joining the Congregation of the Holy Family (Jamaa Takatifu), which devoted itself mainly to education. On the night of 30 November 1964, during an attack on her community, she offered herself in place of her superior, was beaten and died, forgiving her attackers. Pope John Paul II beatified her at Kinshasa on 15 August 1985, calling her a martyr of the faith.",
+    "biography": "Marie-Clémentine Anuarite Nengapeta, a nun and martyr of Zaire (now the Democratic Republic of the Congo), spent her whole life in the upper region of the country between Wamba and Bafwabaka. Baptised as a child with her mother, she entered religious life young, joining the Congregation of the Holy Family (Jamaa Takatifu), which devoted itself mainly to education. On the night of 30 November 1964 she refused the advances of the soldiers' commander and, when her superior was threatened because of that refusal, told them to kill her alone; she was struck down and died forgiving her attacker. Pope John Paul II beatified her at Kinshasa on 15 August 1985, calling her a martyr of the faith.",
     "citations": [
       "https://www.vatican.va/content/john-paul-ii/es/homilies/1985/documents/hf_jp-ii_hom_19850815_beatificazione-kinshasa.html",
       "https://www.ewtn.com/catholicism/library/solemn-beatification-of-maria-clementina-anuarite-28003"
@@ -1151,11 +1153,12 @@
   },
   {
     "slug": "saint-ralph-sherwin",
-    "biography": "Ralph Sherwin, a priest and martyr, was born at Rodesley in Derbyshire and became a fellow of Exeter College, Oxford. Leaving England, he was ordained priest at Douai on 23 March 1577 and then spent nearly three years at the English College in Rome. Returning to England in 1580, he was imprisoned in the Marshalsea and then the Tower, where he was racked. Convicted in November 1581 of treasonable conspiracy, he was executed at Tyburn on 1 December 1581 together with Blessed Alexander Briant. Pope Paul VI canonised him on 25 October 1970 among the Forty Martyrs of England and Wales.",
+    "biography": "Ralph Sherwin, a priest and martyr, was born at Rodesley in Derbyshire and became a fellow of Exeter College, Oxford. Leaving England, he was ordained priest at Douai on 23 March 1577 and then spent nearly three years at the English College in Rome. Returning to England in 1580, he was imprisoned in the Marshalsea and then the Tower, where he was racked. Convicted in November 1581 of treasonable conspiracy, he was executed at Tyburn on 1 December 1581, the same day as Saint Edmund Campion and Saint Alexander Briant. Pope Paul VI canonised him on 25 October 1970 among the Forty Martyrs of England and Wales.",
     "citations": [
       "https://www.newadvent.org/cathen/12636b.htm",
       "https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157",
-      "https://www.vatican.va/content/paul-vi/en/homilies/1970.html"
+      "https://www.vatican.va/content/paul-vi/en/homilies/1970.html",
+      "https://www.vatican.va/content/paul-vi/la/apost_letters/documents/hf_p-vi_apl_19701025_ecclesiae-filiorum.html"
     ],
     "replacesPrefix": "Ralph Sherwin, an English Roman Catholic priest, was put to",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
@@ -1199,7 +1202,7 @@
   },
   {
     "slug": "saint-chromatius",
-    "biography": "Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He died about 406 or 407. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.",
+    "biography": "Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He most probably died in exile at Grado in 407, while fleeing the barbarian incursions. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.",
     "citations": [
       "https://www.vatican.va/content/benedict-xvi/en/audiences/2007/documents/hf_ben-xvi_aud_20071205.html",
       "https://www.newadvent.org/cathen/03730a.htm",
@@ -1237,7 +1240,7 @@
   },
   {
     "slug": "saint-pigmenius-van-rome",
-    "biography": "Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.",
+    "biography": "Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The 1916 Martyrology also has a separate entry for a Roman priest-martyr, Epigmenius, put to the sword under Diocletian, and the two should not be confused.",
     "citations": ["https://roman-martyrology.brandt.id.au/martyrs/03-24.html"],
     "replacesPrefix": "Saint Pimenius, who also goes by the names Pigmenius,",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
@@ -1301,7 +1304,7 @@
   },
   {
     "slug": "saint-johann-nepomuk-von-tschiderer-zu-gleifheim",
-    "biography": "Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.",
+    "biography": "Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations; a seminary of the diocese of Bolzano-Brixen, the Johanneum, bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/giovanni-nepomuceno-de-tschiderer.html",
       "https://www.vatican.va/content/john-paul-ii/it/homilies/1995/documents/hf_jp-ii_hom_19950430_trento.html"
@@ -1336,7 +1339,7 @@
   },
   {
     "slug": "saint-john-of-damascus",
-    "biography": "John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and was ordained priest there by John V, Patriarch of Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.",
+    "biography": "John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and after his probation John V, Patriarch of Jerusalem, ordained him priest. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.",
     "citations": [
       "https://www.newadvent.org/cathen/08459b.htm",
       "https://nominis.cef.fr/contenus/saint/calendrier/complet/2022/12.html"
@@ -1409,7 +1412,7 @@
   },
   {
     "slug": "saint-john-almond",
-    "biography": "John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was arrested in 1608 and again in 1612. In November 1612 seven priests escaped from prison, which may have made the persecutors still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.",
+    "biography": "John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was seized in 1608 and again in 1612; that November seven priests broke out of prison, which may have made the persecutors still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.",
     "citations": [
       "https://www.newadvent.org/cathen/01328d.htm",
       "https://www.causesanti.va/it/santi-e-beati/40-martiri-di-inghilterra-e-galles.html",
@@ -1471,11 +1474,12 @@
   },
   {
     "slug": "saint-aemilianus",
-    "biography": "Aemilian, a physician of Africa and a confessor of the faith, suffered under the Arian Vandal king Hunneric, who succeeded to the throne in 477 and persecuted the Catholics cruelly. After an edict of Hunneric in 484 made matters still worse, many believers were tortured. The 1916 Roman Martyrology names Aemilian on 6 December among those who confessed Christ in these sufferings, together with Dionysia, Dativa, Leontia, Tertius, Boniface and others. The young Majoricus, Dionysia's son, also died in these sufferings. The Church honours him with his companions as a witness of the faith in Vandal Africa.",
+    "biography": "Aemilian, a physician of Africa, was one of the Catholics tortured for the faith under the Arian Vandal king Hunneric, who succeeded to the throne in 477 and persecuted the Catholics cruelly. After an edict of Hunneric in 484 made matters still worse, many believers were tortured. The 1916 Roman Martyrology names Aemilian on 6 December among those who confessed Christ in these sufferings, together with Dionysia, Dativa, Leontia, Tertius, Boniface and others. The young Majoricus, Dionysia's son, also died in these sufferings. The present Roman Martyrology commemorates the whole band among the martyrs of the Vandal persecution on 6 December.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-06.html",
       "https://www.newadvent.org/cathen/15268b.htm",
-      "https://www.newadvent.org/cathen/01191a.htm"
+      "https://www.newadvent.org/cathen/01191a.htm",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"
     ],
     "replacesPrefix": "A physician, confessor and martyr, Saint Aemilianus",
     "migration": "0132_forty_five_december_saints_in_the_churchs_own_story"
@@ -1643,7 +1647,7 @@
   },
   {
     "slug": "saint-valerie-of-limoges",
-    "biography": "Valeria, a virgin of Limoges in France, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. Later medieval stories connect her with Saint Martial, the first bishop of Limoges, but those stories are not confirmed in the sources used here, so they are left aside. Her feast is kept on 9 December.",
+    "biography": "Valeria, a virgin of Limoges in France, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. Her feast is kept on 9 December.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-09.html",
       "https://www.newadvent.org/cathen/09721c.htm"
@@ -1728,7 +1732,7 @@
   },
   {
     "slug": "saint-damasus-i",
-    "biography": "Damasus I, a pope and bishop of Rome, was born around 304, probably in Rome; his father was probably a Spaniard. Chosen pope in 366, he faced a rival party that backed the deacon Ursinus, and the dispute led to violence. He held Roman synods that condemned Apollinarianism and Macedonianism, and he sent legates to the Council of Constantinople in 381. He asked Saint Jerome to revise the Latin Bible. He also restored the catacombs and set up verse inscriptions in honour of the martyrs. He died on 11 December 384, and the 1916 Roman Martyrology keeps his feast on that day.",
+    "biography": "Damasus I, a pope and bishop of Rome, was born around 304, probably in Rome; his father was probably a Spaniard. Chosen pope in 366, he faced a rival party that backed the deacon Ursinus, and the dispute led to violence. He held Roman synods that condemned Apollinarianism and Macedonianism. He asked Saint Jerome to revise the Latin Bible. He also restored the catacombs and set up verse inscriptions in honour of the martyrs. He died on 11 December 384, and the 1916 Roman Martyrology keeps his feast on that day.",
     "citations": [
       "https://www.newadvent.org/cathen/04613a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/12-11.html"
@@ -1846,7 +1850,7 @@
   },
   {
     "slug": "saint-antiochus-of-sulcis",
-    "biography": "Antiochus, a martyr of Sardinia, is named in the 1916 Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The town and island of Sant'Antioco take their name from him, and the Diocese of Iglesias honours him as a principal patron.",
+    "biography": "Antiochus, a martyr of Sardinia, is named in the 1916 Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The basilica of Sant'Antioco in the Diocese of Iglesias, a former cathedral, is dedicated to him.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/12-13.html",
       "https://gcatholic.org/churches/italy/1267.htm"
@@ -1981,7 +1985,7 @@
   },
   {
     "slug": "saint-janos-brenner",
-    "biography": "János Brenner, a priest and martyr of the diocese of Szombathely in Hungary, was born there on 27 December 1931 into a devout Catholic family. He was ordained in 1955 and served for about two and a half years, chiefly as a parish assistant at Rábakethely. On the night of 14 December 1957 he was called out to anoint a sick person, but the call was a trap. He was stabbed repeatedly and was found dead on 15 December, still clutching the pyx holding the Blessed Sacrament. The Church recognised his martyrdom, killed out of hatred for the faith, and he was beatified at Szombathely on 1 May 2018, under Pope Francis. His feast is 15 December.",
+    "biography": "János Brenner, a priest and martyr of the diocese of Szombathely in Hungary, was born there on 27 December 1931 into a devout Catholic family. He was ordained in 1955 and served for about two and a half years, chiefly as a parish assistant at Rábakethely. On the night of 14 December 1957 a boy asked him to come and anoint a sick uncle, and on the way he was attacked by several people. He was stabbed repeatedly and was found dead on 15 December, still clutching the pyx holding the Blessed Sacrament. The Church recognised his martyrdom, killed out of hatred for the faith, and he was beatified at Szombathely on 1 May 2018, under Pope Francis. His feast is 15 December.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/janos-brenner.html",
       "https://press.vatican.va/content/salastampa/en/bollettino/pubblico/2017/11/09/171109a.html",
@@ -2030,17 +2034,19 @@
   },
   {
     "slug": "saint-valerian-of-abbenza",
-    "biography": "Valerian, a bishop of Abbenza in Africa honoured as a martyr, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The 1916 Roman Martyrology remembers him on 15 December.",
+    "biography": "Valerian, a bishop of Abbenza in Africa and a confessor of the faith, was more than eighty years old when the Vandals under their Arian king Genseric persecuted the Catholic Church. He was ordered to hand over the sacred vessels of his church, and he steadfastly refused. He was driven alone out of the city, and everyone was forbidden to take him into a house or onto their land. He lay for a long time in the open on the public road, and there, defending the Catholic faith, he ended his holy life. The 1916 Roman Martyrology remembers him on 15 December, and the present Roman Martyrology commemorates him on the same day as a true confessor of the right faith.",
     "citations": [
       "https://archive.org/details/romanmartyrology00cathuoft",
-      "https://ewtnmission.com/dailysaint/st-valerian-of-abbenza/"
+      "https://ewtnmission.com/dailysaint/st-valerian-of-abbenza/",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html",
+      "https://gcatholic.org/saints/data/martyrology2004-12b.htm"
     ],
     "replacesPrefix": "Valerian (377–457) was a bishop in North Africa, at",
     "migration": "0134_forty_four_saints_of_mid_december_in_the_churchs_own_story"
   },
   {
     "slug": "saint-virginia-centurione-bracelli",
-    "biography": "Virginia Centurione Bracelli, a widow and founder of charitable works in Genoa, was born there on 2 April 1587, the daughter of a doge of the Republic. She married Gaspare Grimaldi Bracelli in 1602 and was widowed in 1607, when she vowed perpetual chastity. From 1610 she felt called to serve God through the poor. She took in abandoned children, refugees and poor women, and in 1631 moved her work to Monte Calvario under Our Lady of Refuge. Her institution later divided into the Sisters of Our Lady of Refuge and the Daughters of Our Lady on Mount Calvary. She died on 15 December 1651. Pope John Paul II beatified her at Genoa on 22 September 1985 and canonized her on 18 May 2003.",
+    "biography": "Virginia Centurione Bracelli, a widow and founder of charitable works in Genoa, was born there on 2 April 1587, the daughter of a doge of the Republic. She married Gaspare Grimaldi Bracelli in 1602 and was widowed in 1607, when she vowed perpetual chastity. From 1610 she felt called to serve God through the poor. She took in abandoned children, refugees and poor women, and in 1631 moved her work to Monte Calvario under Our Lady of Refuge. Her institution later divided into the Sisters of Our Lady of Refuge in Mount Calvary and the Daughters of Our Lady on Mount Calvary. She died on 15 December 1651. Pope John Paul II beatified her at Genoa on 22 September 1985 and canonized her on 18 May 2003.",
     "citations": [
       "https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_20030518_bracelli_en.html",
       "https://www.vatican.va/content/john-paul-ii/en/homilies/2003/documents/hf_jp-ii_hom_20030518_canoniz.html"
@@ -2233,7 +2239,7 @@
   },
   {
     "slug": "saint-berardo",
-    "biography": "Berardo, a bishop of Teramo, was born around 1060 at the castle of Pagliara in the Abruzzo, of a noble family. He became a Benedictine monk, first at Castelli and then at Montecassino, where he was ordained a priest, and later withdrew to live as a hermit at San Giovanni in Venere. When Bishop Uberto died in 1116 the clergy and people of Teramo chose him, and he accepted only after Pope Paschal II approved. During his short episcopate he was known for prayer and for charity to the poor. He died on 19 December 1122 and was buried in his cathedral, where veneration began almost at once. He is patron of Teramo and its diocese.",
+    "biography": "Berardo, a bishop of Teramo, was probably born around 1060 at the castle of Pagliara in the Abruzzo, of a noble family. Drawn to monastic life by the Benedictines of San Salvatore near Castelli, he took the habit at Montecassino, where he was ordained a priest, and later withdrew to live as a hermit at San Giovanni in Venere. When Bishop Uberto died in 1116 the clergy and people of Teramo chose him, and he accepted only after Pope Paschal II approved. During his short episcopate he was known for prayer and for charity to the poor. He died on 19 December 1122 and was buried in his cathedral, where veneration began almost at once. He is patron of Teramo and its diocese.",
     "citations": [
       "https://www.diocesiteramoatri.it/con-san-berardo-riscopriamo-la-gioia-del-vangelo-e-lesperienza-della-misericordia/"
     ],
@@ -2510,7 +2516,7 @@
   },
   {
     "slug": "saint-john-the-apostle",
-    "biography": "John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left everything to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. The 1916 Roman Martyrology keeps his feast on 27 December at Ephesus, credits him with the fourth Gospel and the Apocalypse, and says he lived until the time of Trajan and died in old age.",
+    "biography": "John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left their nets and their father to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. The 1916 Roman Martyrology keeps his feast on 27 December at Ephesus, credits him with the fourth Gospel and the Apocalypse, and says he lived until the time of Trajan and died in old age.",
     "citations": [
       "https://www.vatican.va/content/benedict-xvi/en/audiences/2006/documents/hf_ben-xvi_aud_20060705.html",
       "https://www.drbo.org/chapter/47004.htm",
@@ -2522,10 +2528,11 @@
   },
   {
     "slug": "saint-caterina-volpicelli",
-    "biography": "Caterina Volpicelli, a religious and founder of the Servants of the Sacred Heart, was born in Naples on 21 January 1839 and educated at the Royal College of San Marcelino. In 1854 she met Blessed Ludovico of Casoria, who led her to the Franciscan Secular Order and to devotion to the Sacred Heart. She became a leader in the Apostolate of Prayer and began her institute on 1 July 1874. She opened an orphanage, her sisters nursed cholera victims at Ponticelli in 1884, and she took a leading part in the 1891 Eucharistic Congress at Naples. She died in Naples on 28 December 1894. She was beatified by Pope John Paul II on 29 April 2001 and canonized by Pope Benedict XVI on 26 April 2009.",
+    "biography": "Caterina Volpicelli, a religious and founder of the Servants of the Sacred Heart, was born in Naples on 21 January 1839 and educated at the Royal College of San Marcelino. In 1854 she met Saint Ludovico of Casoria, who led her to the Franciscan Secular Order and to devotion to the Sacred Heart. She became a leader in the Apostolate of Prayer and began her institute on 1 July 1874. She opened an orphanage, her sisters nursed cholera victims at Ponticelli in 1884, and she took a leading part in the 1891 Eucharistic Congress at Naples. She died in Naples on 28 December 1894. She was beatified by Pope John Paul II on 29 April 2001 and canonized by Pope Benedict XVI on 26 April 2009.",
     "citations": [
       "https://www.vatican.va/content/dam/wss/news_services/liturgy/saints/2009/ns_lit_doc_20090426_volpicelli_sp.html",
-      "https://www.vatican.va/content/benedict-xvi/en/homilies/2009/documents/hf_ben-xvi_hom_20090426_canonizzazioni.html"
+      "https://www.vatican.va/content/benedict-xvi/en/homilies/2009/documents/hf_ben-xvi_hom_20090426_canonizzazioni.html",
+      "https://www.causesanti.va/it/santi-e-beati/ludovico-da-casoria.html"
     ],
     "replacesPrefix": "An Italian religious sister, Caterina Volpicelli, ASCV, is",
     "migration": "0135_forty_one_saints_of_late_december_in_the_churchs_own_story"
@@ -2774,7 +2781,7 @@
   },
   {
     "slug": "saint-guillaume-repin",
-    "biography": "Guillaume Repin, a priest and martyr of the diocese of Angers, was guillotined at Angers during the French Revolution, in 1794. He and his companions refused an oath that the Church judged schismatic, and he declared that the people wished to keep their faith and religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter's Basilica on 19 February 1984. His memory is kept on 2 January.",
+    "biography": "Guillaume Repin, a priest and martyr of the diocese of Angers, was guillotined at Angers during the French Revolution, in 1794. As priests, Repin and the other clergy among them refused an oath judged schismatic; in Repin's own phrase, the martyrs wished to keep their faith and their religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter's Basilica on 19 February 1984. His memory is kept on 2 January.",
     "citations": [
       "https://nominis.cef.fr/contenus/saint/5516/Bienheureux-Guillaume-Repin.html",
       "https://www.vatican.va/content/john-paul-ii/fr/homilies/1984/documents/hf_jp-ii_hom_19840219_beatificazione-repin-mazzucconi.html",
@@ -2838,7 +2845,7 @@
   },
   {
     "slug": "saint-kuriakose-elias-chavara",
-    "biography": "Kuriakose Elias Chavara, a priest and founder from Kerala in India, was born on 10 February 1805 at Kainakary. He began a religious house at Mannanam, with the first stone laid on 11 May 1831, from which came the Carmelites of Mary Immaculate. On 13 February 1866 he and Father Leopold Boccaro founded a congregation of sisters at Koonammavu. He died there on 3 January 1871. Pope John Paul II beatified him on 8 February 1986 at Kottayam, and Pope Francis canonized him on 23 November 2014 in Saint Peter's Square. His feast is 3 January.",
+    "biography": "Kuriakose Elias Chavara, a priest and co-founder from Kerala in India, was born on 10 February 1805 at Kainakary. With Fathers Thomas Palackal and Thomas Porukara he began a religious house at Mannanam, with the first stone laid on 11 May 1831, from which came the Carmelites of Mary Immaculate. On 13 February 1866 he and Father Leopold Boccaro played a leading part in founding the first convent of sisters at Koonammavu. He died there on 3 January 1871. Pope John Paul II beatified him on 8 February 1986 at Kottayam, and Pope Francis canonized him on 23 November 2014 in Saint Peter's Square. His feast is 3 January.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/kuriakose-elias-chavara-della-sacra-famiglia.html"
     ],
@@ -2977,7 +2984,8 @@
     "biography": "Canute Lavard, a Danish duke of Southern Jutland and a martyr, was appointed to that office by King Niels and became known for punishing robbers and keeping peace with the Wends, whose king he became in 1127. His kinsman Magnus killed him in Haraldsted Forest in 1131, and he was buried in the Benedictine monastery church at Ringsted. He was soon honoured as a saint, though the cult was at first disputed. Miracles at his grave led Pope Alexander III to canonize him in 1170. According to the Catholic Church in Denmark, his feast is kept on 7 January.",
     "citations": [
       "https://gammel.katolsk.dk/katolsk-tro/dettrorkatolikkernep/helgener/danske-helgener",
-      "https://www.newadvent.org/cathen/05538b.htm"
+      "https://www.newadvent.org/cathen/05538b.htm",
+      "https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"
     ],
     "replacesPrefix": "Saint Knud (Canute Lavard) was a Danish prince who later",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -3214,7 +3222,7 @@
   },
   {
     "slug": "saint-leonie-aviat",
-    "biography": "Léonie Aviat, a nun and superior general of the Oblate Sisters of St Francis de Sales, was born on 16 September 1844 at Sézanne in Champagne, France. Educated by the Visitation nuns at Troyes, she was guided by Mother Marie de Sales Chappuis and Father Louis Brisson, and in 1866 she joined Brisson's work for young textile workers. She took the habit in 1868 as Sister Françoise de Sales, was elected superior general in 1872, and again in 1893 until her death. She extended the congregation to Europe, South Africa and Ecuador, and moved its mother house to Perugia in 1903. She died there on 10 January 1914. Pope John Paul II canonised her on 25 November 2001.",
+    "biography": "Léonie Aviat, a nun who with Father Louis Brisson founded the Oblate Sisters of St Francis de Sales and later led them as superior general, was born on 16 September 1844 at Sézanne in Champagne, France. Educated by the Visitation nuns at Troyes, she was guided by Mother Marie de Sales Chappuis and Father Louis Brisson, and in 1866 she joined Brisson's work for young textile workers. She took the habit in 1868 as Sister Françoise de Sales, was elected superior general in 1872, and again in 1893 until her death. She extended the congregation to Europe, South Africa and Ecuador, and moved its mother house to Perugia in 1903. She died there on 10 January 1914. Pope John Paul II canonised her on 25 November 2001.",
     "citations": [
       "https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_20011125_de-sales-aviat_en.html",
       "https://www.vatican.va/content/john-paul-ii/en/homilies/2001/documents/hf_jp-ii_hom_20011125_canonization.html"
@@ -3494,7 +3502,7 @@
   },
   {
     "slug": "saint-devasahayam-pillai",
-    "biography": "Devasahayam, who took the baptismal name Lazarus, was a layman and martyr of Travancore in southern India. Born in 1712 to Hindu parents, he served as a treasurer in the royal palace. He was baptized on 14 May 1745, and his conversion was taken as treason. He ate with people of lower caste, spoke of the Gospel and condemned injustice. Arrested in 1749 on false charges, he was beaten, bound to a tree for months and finally shot at Kattadi Malai on 14 January 1752. Pope Benedict XVI declared him Blessed on 2 December 2012, and Pope Francis canonized him on 15 May 2022.",
+    "biography": "Lazarus, known as Devasahayam, was a layman and martyr of Travancore in southern India. Born in 1712 to Hindu parents, he served as a treasurer in the royal palace. He was baptized on 14 May 1745 and given the name Devasahayam, which corresponds to the biblical Lazarus. His conversion was taken as treason. He ate with people of lower caste, spoke of the Gospel and condemned injustice. Arrested in 1749 on false charges, he was beaten, bound to a tree for months and finally shot at Kattadi Malai on 14 January 1752. Pope Benedict XVI declared him Blessed on 2 December 2012, and Pope Francis canonized him on 15 May 2022.",
     "citations": [
       "https://www.vatican.va/news_services/liturgy/libretti/2022/20220515-libretto-canonizzazione.pdf",
       "https://www.vaticannews.va/en/pope/news/2022-05/pope-francis-at-canonization-mass.html"
@@ -3549,7 +3557,7 @@
   },
   {
     "slug": "saint-arnold-janssen",
-    "biography": "Arnold Janssen, a priest of the diocese of Münster and founder of the Divine Word Missionaries, was born on 5 November 1837 at Goch in the Rhineland, the second of ten children. Ordained on 15 August 1861, he taught science and mathematics at Bocholt and directed the Apostleship of Prayer in his diocese. In 1873 he began a missionary magazine, and on 8 September 1875 he opened a mission house at Steyl in Holland, the beginning of the Divine Word Missionaries. He also founded two congregations of sisters, the Servants of the Holy Spirit and the cloistered Servants of the Holy Spirit of Perpetual Adoration. He died on 15 January 1909. He was canonized by Pope John Paul II on 5 October 2003.",
+    "biography": "Arnold Janssen, a priest of the diocese of Münster and founder of the Divine Word Missionaries, was born on 5 November 1837 at Goch in the Rhineland, the second of ten children. Ordained on 15 August 1861, he taught science and mathematics at Bocholt and directed the Apostleship of Prayer in his diocese. In 1873 he gave up teaching, and soon afterwards he founded a missionary magazine, The Little Messenger of the Sacred Heart; on 8 September 1875 he opened a mission house at Steyl in Holland, the beginning of the Divine Word Missionaries. He also founded two congregations of sisters, the Servants of the Holy Spirit and the cloistered Servants of the Holy Spirit of Perpetual Adoration. He died on 15 January 1909. He was canonized by Pope John Paul II on 5 October 2003.",
     "citations": [
       "https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_20031005_janssen_en.html",
       "https://www.vatican.va/content/john-paul-ii/en/homilies/2003/documents/hf_jp-ii_hom_20031005_canonizations.html"
@@ -3731,7 +3739,7 @@
   },
   {
     "slug": "saint-deicolus",
-    "biography": "Deicolus, also called Desle, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The 1916 Roman Martyrology names him on that day as an abbot and disciple of Columbanus.",
+    "biography": "Deicolus, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The 1916 Roman Martyrology names him on that day as an abbot and disciple of Columbanus.",
     "citations": [
       "https://www.newadvent.org/cathen/04678b.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/01-18.html"
@@ -3975,7 +3983,7 @@
   },
   {
     "slug": "saint-fechin-of-fore",
-    "biography": "Féchín of Fore was a monk and abbot of early Christian Ireland and the founder of the Abbey of Cong. Fore, in Westmeath, is the place named with him, and the Catholic Encyclopedia dates his foundation of Cong to 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.",
+    "biography": "Féchín of Fore was a monk and abbot of early Christian Ireland and the founder of the Abbey of Cong. Fore is the place named with him, and the Catholic Encyclopedia dates his foundation of Cong to 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.",
     "citations": [
       "https://www.newadvent.org/cathen/15079d.htm",
       "https://www.newadvent.org/cathen/13180a.htm",
@@ -4154,11 +4162,12 @@
   },
   {
     "slug": "saint-parmenas",
-    "biography": "Parmenas, a deacon of the apostolic church at Jerusalem and a martyr, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The 1916 Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.",
+    "biography": "Parmenas, a deacon of the apostolic church at Jerusalem, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The 1916 Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan. The present Roman Martyrology commemorates him on 28 July with Prochorus, Nicanor, Timon and Nicholas, among the seven chosen to serve the needy, and does not call him a martyr.",
     "citations": [
       "https://www.newadvent.org/bible/act006.htm",
       "https://www.newadvent.org/cathen/13741c.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/01-23.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/01-23.html",
+      "https://gcatholic.org/saints/data/martyrology2004-7c.htm"
     ],
     "replacesPrefix": "Parmenas was among the Seven Deacons chosen for service in",
     "migration": "0141_forty_two_january_saints_in_the_churchs_own_story"
@@ -4172,14 +4181,17 @@
   },
   {
     "slug": "saint-felician-of-foligno",
-    "biography": "Felician, a bishop and martyr of Foligno in Umbria, was according to the 1916 Roman Martyrology consecrated to that city's see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January.",
-    "citations": ["https://roman-martyrology.brandt.id.au/martyrs/01-24.html"],
+    "biography": "Felician is venerated as the first bishop of Foligno in Umbria, and the present Roman Martyrology commemorates him on 24 January. According to the 1916 Roman Martyrology, he was consecrated to that city's see by Pope Victor and was martyred at Foligno in extreme old age, in the time of Emperor Decius.",
+    "citations": [
+      "https://roman-martyrology.brandt.id.au/martyrs/01-24.html",
+      "https://gcatholic.org/saints/data/martyrology2004-1c.htm"
+    ],
     "replacesPrefix": "Felicianus of Foligno (Italian: San Feliciano di Foligno),",
     "migration": "0141_forty_two_january_saints_in_the_churchs_own_story"
   },
   {
     "slug": "saint-marie-poussepin",
-    "biography": "Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was treasurer of the local Confraternity of Charity for sick poor people, and from childhood Marie was moved to serve the poor, which she did in the Dominican Third Order of Dourdan. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.",
+    "biography": "Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was a treasurer of the Confraternity of Charity, which helped the sick poor, and from childhood Marie was moved to serve the poor, which she did in the Dominican Third Order of Dourdan. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/marie-poussepin.html",
       "https://www.vatican.va/content/john-paul-ii/fr/homilies/1994/documents/hf_jp-ii_hom_19941120_nuovi-beati.html",
@@ -4249,8 +4261,8 @@
   },
   {
     "slug": "saint-alberic-of-citeaux",
-    "biography": "Alberic of Cîteaux, a monk and abbot, was the second abbot of Cîteaux. He succeeded Saint Robert, who was recalled to Molesme about a year after his election as abbot. Alberic gave the monks the white habit and placed the monastery directly under the protection of the Holy See. Saint Stephen Harding succeeded him.",
-    "citations": ["https://www.newadvent.org/cathen/03792a.htm"],
+    "biography": "Alberic of Cîteaux, a monk and abbot, is honoured by the Cistercians with Saints Robert and Stephen Harding as one of the founders of Cîteaux, and he was its second abbot. He succeeded Saint Robert, who was recalled to Molesme about a year after his election as abbot. Alberic gave the monks the white habit and placed the monastery directly under the protection of the Holy See. Saint Stephen Harding succeeded him.",
+    "citations": ["https://www.newadvent.org/cathen/03792a.htm", "https://newmelleray.org/?p=8523"],
     "replacesPrefix": "A French monk and abbot, Alberic of Cîteaux (at times",
     "migration": "0143_thirty_nine_saints_of_late_january_in_the_churchs_own_story"
   },
@@ -4498,10 +4510,11 @@
   },
   {
     "slug": "saint-hyacintha-mariscotti",
-    "biography": "Hyacintha Mariscotti, a nun of the Third Order of St. Francis, was born in 1585 at Vignanello near Viterbo and baptized Clarice. She entered the convent of St. Bernardine in Viterbo but for about ten years lived comfortably. After a grave illness she embraced real penance, wearing a worn habit, fasting, and praying devoutly to the Eucharist and the sufferings of Christ. During an epidemic at Viterbo she nursed the sick, and she started two confraternities, called the Sacconi, to help the poor, prisoners and the aged. She died at Viterbo on 30 January 1640. Pope Benedict XIII beatified her in 1726, and Pope Pius VII canonized her on 14 May 1807.",
+    "biography": "Hyacintha Mariscotti, a nun of the Third Order of St. Francis, was born in 1585 at Vignanello near Viterbo and baptized Clarice. She entered the convent of St. Bernardine in Viterbo but for about ten years lived comfortably. After a grave illness she embraced real penance, wearing a worn habit, fasting, and praying devoutly to the Eucharist and the sufferings of Christ. During an epidemic at Viterbo she nursed the sick, and she started two confraternities, called the Sacconi, to help the poor, prisoners and the aged. She died at Viterbo on 30 January 1640. Pope Benedict XIII beatified her in 1726, and Pope Pius VII canonized her on 24 May 1807.",
     "citations": [
       "https://www.newadvent.org/cathen/07591c.htm",
-      "https://roman-martyrology.brandt.id.au/martyrs/01-30.html"
+      "https://roman-martyrology.brandt.id.au/martyrs/01-30.html",
+      "https://www.causesanti.va/it/santi-e-beati/giacinta-marescotti.html"
     ],
     "replacesPrefix": "Hyacintha Mariscotti, T.O.R., also called Hyacintha of",
     "migration": "0143_thirty_nine_saints_of_late_january_in_the_churchs_own_story"
@@ -4686,7 +4699,7 @@
   },
   {
     "slug": "saint-sigebert-iii",
-    "biography": "Sigebert III, a king of Austrasia, was placed on the throne at Metz in 634 as the young son of King Dagobert, with Archbishop Cunibert of Cologne and Duke Adalgisil helping to govern. He kept peace, cared for ordinary people, and founded the abbey of Saint Martin outside Metz; the Acta Sanctorum credits him with building twenty monasteries. He died on 1 February 656 and was buried at Saint Martin, already venerated as a saint. His cult is old, supported by reports of miracles at his tomb, and part of his relics was later taken to Nancy.",
+    "biography": "Sigebert III, a king of Austrasia, was placed on the throne at Metz in 634 as the young son of King Dagobert, with Archbishop Cunibert of Cologne and Duke Adalgisil helping to govern. He kept peace, cared for ordinary people, and founded the abbey of Saint Martin outside Metz; later martyrologies quoted in the Acta Sanctorum credit him with twenty monasteries, though only Saint Martin, Stavelot and Malmedy are named. He died on 1 February 656 and was buried at Saint Martin, already venerated as a saint. His cult is old, supported by reports of miracles at his tomb, and about 1552 his body was moved to Nancy, where it was kept in the primatial church.",
     "citations": [
       "https://www.catholique-nancy.fr/saint-du-jour/01/02/saint-sigisbert-iii-roi-daustrasie/",
       "https://actasanctorum.org/february/day-01/sigebert.html"
@@ -4710,7 +4723,7 @@
   },
   {
     "slug": "saint-viridiana",
-    "biography": "Verdiana, a virgin and recluse of Castelfiorentino in Tuscany, was born there to poor Catholic parents and managed the household of a wealthy kinsman of the Attavanti family. She made a pilgrimage to Saint James in Galicia, then entered a cell beside the church of Saint Anthony on the Elsa, where she lived walled in with a small window for decades; the sanctuary dedicated to her dates her entry to 1208. She died on 1 February 1242. The Roman Martyrology of 1916 names her a blessed virgin of the Vallombrosan Order, though the Bollandists find no proof she was professed. Pope Clement VII in 1533 allowed a Mass and Office for her.",
+    "biography": "Verdiana, also called Viridiana, a virgin and recluse of Castelfiorentino in Tuscany, was born there to poor Catholic parents and managed the household of a wealthy kinsman of the Attavanti family. She made a pilgrimage to Saint James in Galicia, then entered a cell beside the church of Saint Anthony on the Elsa, where she lived walled in with a small window for decades; the sanctuary dedicated to her dates her entry to 1208. She died on 1 February 1242. The Roman Martyrology of 1916 names her a blessed virgin of the Vallombrosan Order, though the Bollandists find no proof she was professed. Pope Clement VII in 1533 allowed a Mass and Office for her.",
     "citations": [
       "https://actasanctorum.org/february/day-01/verdiana.html",
       "http://www.santaverdiana.org/arte-e-cultura/santa-verdiana-la-storia/",
@@ -4923,7 +4936,7 @@
   },
   {
     "slug": "saint-adelaide-abbess-of-vilich",
-    "biography": "Adelaide, abbess of Vilich, a Benedictine nun, was born at Cologne in the later tenth century, the daughter of Count Megingoz of Gelder. She entered the convent of St Ursula in Cologne, where the rule of St Jerome was followed. When her parents founded a convent at Vilich near Bonn, she became its first abbess and brought in the Benedictine Rule. She also had her nuns learn Latin so they could understand the Divine Office. After her sister Bertrada, she governed St Maria im Kapitol in Cologne. She was a friend and counsellor of Archbishop Heribert, died at Cologne probably in 1015 and was buried at Vilich. Her feast is 5 February.",
+    "biography": "Adelaide, abbess of Vilich, a Benedictine nun, was born at Cologne in the later tenth century, the daughter of Count Megingoz of Gelder. She entered the convent of St Ursula in Cologne, where the rule of St Jerome was followed. When her parents founded a convent at Vilich near Bonn, she became its first abbess and brought in the Benedictine Rule. She is said to have had her nuns learn Latin so they could understand the Divine Office. After her sister Bertrada, she governed St Maria im Kapitol in Cologne. She was a friend and counsellor of Archbishop Heribert, died at Cologne probably in 1015 and was buried at Vilich. Her feast is 5 February.",
     "citations": [
       "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/adelaide-vilich-st"
     ],
@@ -5041,7 +5054,7 @@
   },
   {
     "slug": "saint-francisco-blanco",
-    "biography": "Francisco Blanco, a Franciscan priest, missionary and martyr in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, the emperor ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.",
+    "biography": "Francisco Blanco, a Franciscan priest, missionary and martyr in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, Hideyoshi, then ruler of Japan, ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.",
     "citations": [
       "https://www.newadvent.org/cathen/11755b.htm",
       "https://www.roman-catholic-saints.com/martyrs-of-japan.html",
@@ -5163,7 +5176,7 @@
   },
   {
     "slug": "saint-klara-ludwika-szczesna",
-    "biography": "Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation working in secret under Russian rule, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.",
+    "biography": "Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation then working in secret under foreign rule, when new religious institutes were forbidden, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.",
     "citations": ["https://www.causesanti.va/it/santi-e-beati/clara-szczesna.html"],
     "replacesPrefix": "Klara Szczęsna, S.S.C.J., a Polish Catholic religious",
     "migration": "0147_thirty_nine_saints_of_early_february_in_the_churchs_own_story"
@@ -5191,7 +5204,7 @@
   },
   {
     "slug": "saint-rosalie-rendu",
-    "biography": "Rosalie Rendu, a nun of the Daughters of Charity of St Vincent de Paul, was born on 9 September 1786 at Confort, near Gex in France. She entered the community in Paris on 25 May 1802 and was sent to the Mouffetard district, among the poorest in the city. From 1815 she was superior of the House of Charity on the Rue des Francs Bourgeois, where she opened a clinic, a pharmacy, a school and an orphanage. Her charity moved Frédéric Ozanam to serve the poor. She died on 7 February 1856. Pope John Paul II beatified her on 9 November 2003.",
+    "biography": "Rosalie Rendu, a Daughter of Charity of St Vincent de Paul, was born on 9 September 1786 at Confort, near Gex in France. She entered the community in Paris on 25 May 1802 and was sent to the Mouffetard district, among the poorest in the city. From 1815 she was superior of the House of Charity on the Rue des Francs Bourgeois, where she opened a clinic, a pharmacy, a school and an orphanage. Her charity moved Frédéric Ozanam to serve the poor. She died on 7 February 1856. Pope John Paul II beatified her on 9 November 2003.",
     "citations": [
       "https://ewtn.com/catholicism/library/biographies-of-new-blesseds-5252",
       "https://www.vatican.va/content/john-paul-ii/en/homilies/2003/documents/hf_jp-ii_hom_20031109_beatifications.html"
@@ -5265,7 +5278,7 @@
   },
   {
     "slug": "saint-peter-igneus",
-    "biography": "Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Peter Mezzabarba, bishop of Florence, who was known as Peter of Pavia, of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089.",
+    "biography": "Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Peter Mezzobarbo, bishop of Florence, who was known as Peter of Pavia, of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089.",
     "citations": [
       "https://www.newadvent.org/cathen/11768c.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/02-08.html"

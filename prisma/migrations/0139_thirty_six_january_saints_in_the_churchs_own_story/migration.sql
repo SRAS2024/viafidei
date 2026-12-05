@@ -138,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Devasahayam, who took the baptismal name Lazarus, was a layman and martyr of Travancore in southern India. Born in 1712 to Hindu parents, he served as a treasurer in the royal palace. He was baptized on 14 May 1745, and his conversion was taken as treason. He ate with people of lower caste, spoke of the Gospel and condemned injustice. Arrested in 1749 on false charges, he was beaten, bound to a tree for months and finally shot at Kattadi Malai on 14 January 1752. Pope Benedict XVI declared him Blessed on 2 December 2012, and Pope Francis canonized him on 15 May 2022.'::text,
+        'biography', 'Lazarus, known as Devasahayam, was a layman and martyr of Travancore in southern India. Born in 1712 to Hindu parents, he served as a treasurer in the royal palace. He was baptized on 14 May 1745 and given the name Devasahayam, which corresponds to the biblical Lazarus. His conversion was taken as treason. He ate with people of lower caste, spoke of the Gospel and condemned injustice. Arrested in 1749 on false charges, he was beaten, bound to a tree for months and finally shot at Kattadi Malai on 14 January 1752. Pope Benedict XVI declared him Blessed on 2 December 2012, and Pope Francis canonized him on 15 May 2022.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Arnold Janssen, a priest of the diocese of Münster and founder of the Divine Word Missionaries, was born on 5 November 1837 at Goch in the Rhineland, the second of ten children. Ordained on 15 August 1861, he taught science and mathematics at Bocholt and directed the Apostleship of Prayer in his diocese. In 1873 he began a missionary magazine, and on 8 September 1875 he opened a mission house at Steyl in Holland, the beginning of the Divine Word Missionaries. He also founded two congregations of sisters, the Servants of the Holy Spirit and the cloistered Servants of the Holy Spirit of Perpetual Adoration. He died on 15 January 1909. He was canonized by Pope John Paul II on 5 October 2003.'::text,
+        'biography', 'Arnold Janssen, a priest of the diocese of Münster and founder of the Divine Word Missionaries, was born on 5 November 1837 at Goch in the Rhineland, the second of ten children. Ordained on 15 August 1861, he taught science and mathematics at Bocholt and directed the Apostleship of Prayer in his diocese. In 1873 he gave up teaching, and soon afterwards he founded a missionary magazine, The Little Messenger of the Sacred Heart; on 8 September 1875 he opened a mission house at Steyl in Holland, the beginning of the Divine Word Missionaries. He also founded two congregations of sisters, the Servants of the Holy Spirit and the cloistered Servants of the Holy Spirit of Perpetual Adoration. He died on 15 January 1909. He was canonized by Pope John Paul II on 5 October 2003.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Deicolus, also called Desle, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The 1916 Roman Martyrology names him on that day as an abbot and disciple of Columbanus.'::text,
+        'biography', 'Deicolus, a monk and abbot, was born in Ireland, in Leinster, around 530. He crossed to Gaul in 576 and laboured with Saint Columbanus in Austrasia and Burgundy. When King Thierry expelled Columbanus in 610, Deicolus meant to follow his master but had to give up the journey, and he settled in a deserted place called Lure. There he founded the abbey of Lure, which in time took on the Rule of Columbanus. Near the end of his life he handed the government of the house to a young monk named Columbanus and spent his last days in prayer. He died at Lure on 18 January 625. The 1916 Roman Martyrology names him on that day as an abbot and disciple of Columbanus.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

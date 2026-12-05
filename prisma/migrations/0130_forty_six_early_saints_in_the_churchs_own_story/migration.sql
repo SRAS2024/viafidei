@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was assassinated during a procession on the feast of the Exaltation of the Holy Cross, 14 September 1215. The Carmelites honour him as the bishop and lawgiver of their Order.'::text,
+        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was assassinated during a procession on the feast of the Exaltation of the Holy Cross, 14 September, before he could leave Palestine for the Lateran Council of 1215. The Carmelites honour him as the bishop and lawgiver of their Order.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -214,7 +214,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Celestine I, a pope and bishop of Rome, was a Roman who served as deacon and was elected to succeed Boniface I in 422, reigning about ten years. A friend of Saint Augustine, he defended his memory after Augustine''s death. He pursued the Pelagians, and when Nestorius spread his errors he had a Roman synod condemn them in 430 and sent legates to the Council of Ephesus. He sent Palladius to the Irish believers and commissioned Saint Patrick for Ireland shortly before his death. He restored churches at Rome, including Santa Maria in Trastevere. He died in 432. His relics were moved to the church of Santa Prassede in 820.'::text,
+        'biography', 'Celestine I, a pope and bishop of Rome, was a Roman who served as deacon and was elected to succeed Boniface I in 422, reigning nearly ten years. A friend of Saint Augustine, he defended his memory after Augustine''s death. He pursued the Pelagians, and when Nestorius spread his errors he had a Roman synod condemn them in 430 and sent legates to the Council of Ephesus. He sent Palladius to the Irish believers and commissioned Saint Patrick for Ireland shortly before his death. He restored churches at Rome, including Santa Maria in Trastevere. He died in 432. His relics were moved to the church of Santa Prassede in 820.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,13 +480,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Libertine, honoured as the first apostle of Agrigento, the Sicilian city once called Girgenti, is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates or of how he died, and the earliest bishop of the city whose date is certain is the later Saint Potamius.'::text,
+        'biography', 'Libertine, a bishop whom the Roman Martyrology commemorates at Agrigento as a martyr, is honoured as the first apostle of that Sicilian city, once called Girgenti, and is said by tradition to have been sent there by Saint Peter. Nothing is recorded of his dates, and the earliest bishop of the city whose date is certain is the later Saint Potamius. His memorial is 3 November.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/06570d.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/06570d.htm","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html","https://gcatholic.org/saints/data/martyrology2004-11a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -613,7 +613,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and their heads are kept in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.'::text,
+        'biography', 'Nunilo and Alodia, sisters and virgins and martyrs, suffered at Huesca in Spain under Muslim rule. The 1916 Roman Martyrology records that they were put to death by the Saracens for confessing the faith, and commemorates them on 22 October. The Catholic Encyclopedia places their martyrdom in the time of the emir Abd-er-Rahman II, in the ninth century. Their bodies were later carried to Leyre, in Navarre, and the Catholic Encyclopedia (1911) records their heads in the cathedral of Pamplona. The diocese of Huesca counts them among its holy martyrs.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,13 +651,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Oswald of Worcester, a monk and bishop, was of Danish parentage and was raised by his uncle Odo, archbishop of Canterbury. He was dean of the canons at Winchester, then became a monk at Fleury, where he was ordained. Saint Dunstan consecrated him bishop of Worcester in 962, and from 972 he was also archbishop of York. He led the reform of English monasteries, restoring or founding communities at Westbury, Pershore, Winchcombe, Worcester and Ripon, and founding Ramsey. He died on 29 February 992 while washing the feet of the poor, and was buried at Worcester.'::text,
+        'biography', 'Oswald of Worcester, a monk and bishop, was of Danish parentage and was raised by his uncle Odo, archbishop of Canterbury. He was dean of the canons at Winchester, then became a monk at Fleury, where he was ordained. Saint Dunstan consecrated him bishop of Worcester in 962, and from 972 he was also archbishop of York. With Saint Dunstan and King Edgar he worked for the reform of English monasteries, restoring or founding communities at Westbury, Pershore, Winchcombe, Worcester and Ripon, and founding Ramsey. He died on 29 February 992 as he knelt to wash poor men''s feet, his Lenten custom, and was buried at Worcester.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/11348b.htm","https://roman-martyrology.brandt.id.au/martyrs/02-28.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/11348b.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Philemon, a disciple of Saint Paul and a martyr, was a Christian of Colossae in Phrygia. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.'::text,
+        'biography', 'Philemon, a Christian of Colossae in Phrygia, was a disciple of Saint Paul. Paul addressed to him the short Epistle to Philemon, greeting him as a fellow worker, together with Apphia and Archippus and the church that met in his house. In it Paul pleads for Onesimus, a runaway servant whom he had won to the faith in prison, asking Philemon to receive him no longer as a servant but as a beloved brother. According to the 1916 Roman Martyrology, in the reign of Nero Philemon and Apphia were seized when pagans attacked the church during a festival of Diana, scourged, and stoned to death. Their feast is 22 November.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -765,13 +765,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Piatus, called Piat or Piaton, a priest and martyr, came from Rome to Gaul with Blessed Quintinus and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler''s Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.'::text,
+        'biography', 'Piatus, called Piat or Piaton, a missionary priest and martyr, came from Rome to Gaul with Saint Quentin (Quintinus) and their companions to preach the Gospel. The Catholic Encyclopedia says he evangelized Tournai in the later third century; some writers call him its first bishop, but this cannot be proved. He died a martyr toward the end of that century, when the emperor Maximian renewed the persecutions. Butler''s Lives records that he seems to have been tormented at Tournai and to have finished his martyrdom at Seclin. The 1916 Roman Martyrology names him on 1 October as priest and martyr at Tournai. He is patron of Tournai and Seclin.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/14798a.htm","https://roman-martyrology.brandt.id.au/martyrs/10-01.html","https://www.newadvent.org/cathen/03209c.htm","https://www.ecatholic2000.com/butler/vol10/october3.shtml"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/14798a.htm","https://roman-martyrology.brandt.id.au/martyrs/10-01.html","https://www.newadvent.org/cathen/03209c.htm","https://www.ecatholic2000.com/butler/vol10/october3.shtml","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

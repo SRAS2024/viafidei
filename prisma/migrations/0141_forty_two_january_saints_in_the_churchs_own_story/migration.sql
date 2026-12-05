@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Féchín of Fore was a monk and abbot of early Christian Ireland and the founder of the Abbey of Cong. Fore, in Westmeath, is the place named with him, and the Catholic Encyclopedia dates his foundation of Cong to 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.'::text,
+        'biography', 'Féchín of Fore was a monk and abbot of early Christian Ireland and the founder of the Abbey of Cong. Fore is the place named with him, and the Catholic Encyclopedia dates his foundation of Cong to 626. His disciple Saint Ronan is described there as a follower of the great Fechin of Fore, and a Life of him is said to have been written by Saint Aileran, who died in 664.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,13 +746,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem and a martyr, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The 1916 Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan.'::text,
+        'biography', 'Parmenas, a deacon of the apostolic church at Jerusalem, is named in the Acts of the Apostles among the seven men chosen by the community and set apart by the Apostles to care for the poor, together with Stephen and Philip. The Catholic Encyclopedia says nothing further is known about him. The 1916 Roman Martyrology, under 23 January, records that he won martyrdom at Philippi in Macedonia under Emperor Trajan. The present Roman Martyrology commemorates him on 28 July with Prochorus, Nicanor, Timon and Nicholas, among the seven chosen to serve the needy, and does not call him a martyr.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/bible/act006.htm","https://www.newadvent.org/cathen/13741c.htm","https://roman-martyrology.brandt.id.au/martyrs/01-23.html"]'::jsonb
+        ) || '["https://www.newadvent.org/bible/act006.htm","https://www.newadvent.org/cathen/13741c.htm","https://roman-martyrology.brandt.id.au/martyrs/01-23.html","https://gcatholic.org/saints/data/martyrology2004-7c.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -784,13 +784,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Felician, a bishop and martyr of Foligno in Umbria, was according to the 1916 Roman Martyrology consecrated to that city''s see by Pope Victor. He was martyred at Foligno in extreme old age, in the time of Emperor Decius, and the Martyrology commemorates him on 24 January.'::text,
+        'biography', 'Felician is venerated as the first bishop of Foligno in Umbria, and the present Roman Martyrology commemorates him on 24 January. According to the 1916 Roman Martyrology, he was consecrated to that city''s see by Pope Victor and was martyred at Foligno in extreme old age, in the time of Emperor Decius.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-24.html"]'::jsonb
+        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-24.html","https://gcatholic.org/saints/data/martyrology2004-1c.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -803,7 +803,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was treasurer of the local Confraternity of Charity for sick poor people, and from childhood Marie was moved to serve the poor, which she did in the Dominican Third Order of Dourdan. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.'::text,
+        'biography', 'Marie Poussepin, a founder of the Dominican Sisters of Charity of the Presentation of the Blessed Virgin, was born on 14 October 1653 at Dourdan in France, into a comfortable family of artisans. Her mother was a treasurer of the Confraternity of Charity, which helped the sick poor, and from childhood Marie was moved to serve the poor, which she did in the Dominican Third Order of Dourdan. She established her congregation at Sainville, and the Constitutions directed the sisters to work for the good of the parish, to teach young people and to serve the sick poor. She died on 24 January 1744. Pope John Paul II beatified her on 20 November 1994.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

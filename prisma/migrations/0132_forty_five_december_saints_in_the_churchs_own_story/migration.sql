@@ -81,13 +81,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aemilian, a physician of Africa and a confessor of the faith, suffered under the Arian Vandal king Hunneric, who succeeded to the throne in 477 and persecuted the Catholics cruelly. After an edict of Hunneric in 484 made matters still worse, many believers were tortured. The 1916 Roman Martyrology names Aemilian on 6 December among those who confessed Christ in these sufferings, together with Dionysia, Dativa, Leontia, Tertius, Boniface and others. The young Majoricus, Dionysia''s son, also died in these sufferings. The Church honours him with his companions as a witness of the faith in Vandal Africa.'::text,
+        'biography', 'Aemilian, a physician of Africa, was one of the Catholics tortured for the faith under the Arian Vandal king Hunneric, who succeeded to the throne in 477 and persecuted the Catholics cruelly. After an edict of Hunneric in 484 made matters still worse, many believers were tortured. The 1916 Roman Martyrology names Aemilian on 6 December among those who confessed Christ in these sufferings, together with Dionysia, Dativa, Leontia, Tertius, Boniface and others. The young Majoricus, Dionysia''s son, also died in these sufferings. The present Roman Martyrology commemorates the whole band among the martyrs of the Vandal persecution on 6 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/12-06.html","https://www.newadvent.org/cathen/15268b.htm","https://www.newadvent.org/cathen/01191a.htm"]'::jsonb
+        ) || '["https://roman-martyrology.brandt.id.au/martyrs/12-06.html","https://www.newadvent.org/cathen/15268b.htm","https://www.newadvent.org/cathen/01191a.htm","https://www.vatican.va/roman_curia/pontifical_academies/cult-martyrum/martiri/009.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valeria, a virgin of Limoges in France, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. Later medieval stories connect her with Saint Martial, the first bishop of Limoges, but those stories are not confirmed in the sources used here, so they are left aside. Her feast is kept on 9 December.'::text,
+        'biography', 'Valeria, a virgin of Limoges in France, is remembered by the Church as a martyr. The Roman Martyrology of 1916 gives a single short entry for 9 December: at Limoges in France, Saint Valeria, virgin and martyr. Her feast is kept on 9 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -575,7 +575,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Damasus I, a pope and bishop of Rome, was born around 304, probably in Rome; his father was probably a Spaniard. Chosen pope in 366, he faced a rival party that backed the deacon Ursinus, and the dispute led to violence. He held Roman synods that condemned Apollinarianism and Macedonianism, and he sent legates to the Council of Constantinople in 381. He asked Saint Jerome to revise the Latin Bible. He also restored the catacombs and set up verse inscriptions in honour of the martyrs. He died on 11 December 384, and the 1916 Roman Martyrology keeps his feast on that day.'::text,
+        'biography', 'Damasus I, a pope and bishop of Rome, was born around 304, probably in Rome; his father was probably a Spaniard. Chosen pope in 366, he faced a rival party that backed the deacon Ursinus, and the dispute led to violence. He held Roman synods that condemned Apollinarianism and Macedonianism. He asked Saint Jerome to revise the Latin Bible. He also restored the catacombs and set up verse inscriptions in honour of the martyrs. He died on 11 December 384, and the 1916 Roman Martyrology keeps his feast on that day.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -841,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Antiochus, a martyr of Sardinia, is named in the 1916 Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The town and island of Sant''Antioco take their name from him, and the Diocese of Iglesias honours him as a principal patron.'::text,
+        'biography', 'Antiochus, a martyr of Sardinia, is named in the 1916 Roman Martyrology on 13 December. It records that he was put to death on the island of Solta, near Sardinia, under the emperor Hadrian. The basilica of Sant''Antioco in the Diocese of Iglesias, a former cathedral, is dedicated to him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

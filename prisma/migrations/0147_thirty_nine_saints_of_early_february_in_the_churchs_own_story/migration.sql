@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Adelaide, abbess of Vilich, a Benedictine nun, was born at Cologne in the later tenth century, the daughter of Count Megingoz of Gelder. She entered the convent of St Ursula in Cologne, where the rule of St Jerome was followed. When her parents founded a convent at Vilich near Bonn, she became its first abbess and brought in the Benedictine Rule. She also had her nuns learn Latin so they could understand the Divine Office. After her sister Bertrada, she governed St Maria im Kapitol in Cologne. She was a friend and counsellor of Archbishop Heribert, died at Cologne probably in 1015 and was buried at Vilich. Her feast is 5 February.'::text,
+        'biography', 'Adelaide, abbess of Vilich, a Benedictine nun, was born at Cologne in the later tenth century, the daughter of Count Megingoz of Gelder. She entered the convent of St Ursula in Cologne, where the rule of St Jerome was followed. When her parents founded a convent at Vilich near Bonn, she became its first abbess and brought in the Benedictine Rule. She is said to have had her nuns learn Latin so they could understand the Divine Office. After her sister Bertrada, she governed St Maria im Kapitol in Cologne. She was a friend and counsellor of Archbishop Heribert, died at Cologne probably in 1015 and was buried at Vilich. Her feast is 5 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Francisco Blanco, a Franciscan priest, missionary and martyr in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, the emperor ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
+        'biography', 'Francisco Blanco, a Franciscan priest, missionary and martyr in Japan, was one of the twenty-six Christians crucified at Nagasaki on 5 February 1597. After the wreck of the Spanish ship San Felipe, Hideyoshi, then ruler of Japan, ordered the missionaries imprisoned in December 1596, and Blanco was held with Peter Baptist and the other friars. The twenty-six were six Franciscan friars, three Japanese Jesuits and seventeen Japanese Franciscan tertiaries. Pope Urban VIII beatified them on 14 September 1627, and Pope Pius IX canonized them on 8 June 1862. They are remembered together on 6 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -518,7 +518,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation working in secret under Russian rule, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.'::text,
+        'biography', 'Klara Ludwika Szczęsna, a nun and co-founder of the Servants of the Sacred Heart of Jesus, was born on 18 July 1863 at Cieszki in the diocese of Płock, Poland. After refusing an advantageous marriage and attending retreats given by Honorat Koźmiński, she joined the Servants of Jesus, a congregation then working in secret under foreign rule, when new religious institutes were forbidden, and moved to Warsaw in 1885. With Józef Sebastian Pelczar she helped found the Sacred Heart congregation. She died at Kraków on 7 February 1916. She was beatified at Kraków on 27 September 2015 under Pope Francis, and her memorial is 7 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -575,7 +575,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rosalie Rendu, a nun of the Daughters of Charity of St Vincent de Paul, was born on 9 September 1786 at Confort, near Gex in France. She entered the community in Paris on 25 May 1802 and was sent to the Mouffetard district, among the poorest in the city. From 1815 she was superior of the House of Charity on the Rue des Francs Bourgeois, where she opened a clinic, a pharmacy, a school and an orphanage. Her charity moved Frédéric Ozanam to serve the poor. She died on 7 February 1856. Pope John Paul II beatified her on 9 November 2003.'::text,
+        'biography', 'Rosalie Rendu, a Daughter of Charity of St Vincent de Paul, was born on 9 September 1786 at Confort, near Gex in France. She entered the community in Paris on 25 May 1802 and was sent to the Mouffetard district, among the poorest in the city. From 1815 she was superior of the House of Charity on the Rue des Francs Bourgeois, where she opened a clinic, a pharmacy, a school and an orphanage. Her charity moved Frédéric Ozanam to serve the poor. She died on 7 February 1856. Pope John Paul II beatified her on 9 November 2003.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Peter Mezzabarba, bishop of Florence, who was known as Peter of Pavia, of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089.'::text,
+        'biography', 'Peter Igneus, a monk of Vallombrosa and later cardinal-bishop of Albano, is also called Peter Aldobrandini. In 1068 the Vallombrosan monks accused Peter Mezzobarbo, bishop of Florence, who was known as Peter of Pavia, of buying his see, and Abbot John Gualbert chose Peter to undergo a trial by fire. He passed through unharmed, which earned him the name Igneus, and the bishop then confessed. Peter became an abbot and in 1074 was made cardinal-bishop of Albano. Under Gregory VII he went in 1079 as papal legate to Germany and in 1084 was sent with another envoy to France. He died in 1089.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

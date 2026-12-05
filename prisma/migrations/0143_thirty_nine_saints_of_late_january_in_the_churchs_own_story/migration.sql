@@ -138,13 +138,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Alberic of Cîteaux, a monk and abbot, was the second abbot of Cîteaux. He succeeded Saint Robert, who was recalled to Molesme about a year after his election as abbot. Alberic gave the monks the white habit and placed the monastery directly under the protection of the Holy See. Saint Stephen Harding succeeded him.'::text,
+        'biography', 'Alberic of Cîteaux, a monk and abbot, is honoured by the Cistercians with Saints Robert and Stephen Harding as one of the founders of Cîteaux, and he was its second abbot. He succeeded Saint Robert, who was recalled to Molesme about a year after his election as abbot. Alberic gave the monks the white habit and placed the monastery directly under the protection of the Holy See. Saint Stephen Harding succeeded him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/03792a.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/03792a.htm","https://newmelleray.org/?p=8523"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -651,13 +651,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hyacintha Mariscotti, a nun of the Third Order of St. Francis, was born in 1585 at Vignanello near Viterbo and baptized Clarice. She entered the convent of St. Bernardine in Viterbo but for about ten years lived comfortably. After a grave illness she embraced real penance, wearing a worn habit, fasting, and praying devoutly to the Eucharist and the sufferings of Christ. During an epidemic at Viterbo she nursed the sick, and she started two confraternities, called the Sacconi, to help the poor, prisoners and the aged. She died at Viterbo on 30 January 1640. Pope Benedict XIII beatified her in 1726, and Pope Pius VII canonized her on 14 May 1807.'::text,
+        'biography', 'Hyacintha Mariscotti, a nun of the Third Order of St. Francis, was born in 1585 at Vignanello near Viterbo and baptized Clarice. She entered the convent of St. Bernardine in Viterbo but for about ten years lived comfortably. After a grave illness she embraced real penance, wearing a worn habit, fasting, and praying devoutly to the Eucharist and the sufferings of Christ. During an epidemic at Viterbo she nursed the sick, and she started two confraternities, called the Sacconi, to help the poor, prisoners and the aged. She died at Viterbo on 30 January 1640. Pope Benedict XIII beatified her in 1726, and Pope Pius VII canonized her on 24 May 1807.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/07591c.htm","https://roman-martyrology.brandt.id.au/martyrs/01-30.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/07591c.htm","https://roman-martyrology.brandt.id.au/martyrs/01-30.html","https://www.causesanti.va/it/santi-e-beati/giacinta-marescotti.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

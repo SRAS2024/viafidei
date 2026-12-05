@@ -206,7 +206,7 @@ function factsSparqlFor(qids: string[]): string {
 GROUP BY ?s`;
 }
 
-/** The English Wikipedia citation of a payload, if any. */
+/** True when the saint's biography is the site's own original text. */
 function isOriginalBiography(payload: Record<string, unknown>): boolean {
   const provenance = payload.provenance as { biography?: unknown } | undefined;
   return provenance?.biography === "original";
@@ -224,6 +224,7 @@ export function frozenSaintType(payload: Record<string, unknown>): string | null
   return typeof payload.saintType === "string" && payload.saintType ? payload.saintType : null;
 }
 
+/** The English Wikipedia citation of a payload, if any. */
 function enwikiCitation(payload: Record<string, unknown>): string | null {
   const citations = Array.isArray(payload.citations) ? payload.citations : [];
   const url = citations.find(

@@ -66,8 +66,11 @@ describe("migration 0142_blessed_beatrice_d_este", () => {
   it("names her Blessed only while the old title is there, and the worker agrees", () => {
     expect(raw.startsWith("-- @idempotent-recoverable")).toBe(true);
     expect(body).not.toMatch(/\bDELETE\b|\bDROP\b|\bTRUNCATE\b|\bINSERT\b/);
-    expect(body).toContain(`SET "title" = 'Blessed Beatrice II d''Este'`);
-    expect(body).toContain(`'{"canonicalName":"Beatrice II d''Este"}'::jsonb`);
+    expect(body).toContain(`SET "title" = 'Blessed Beatrice d''Este'`);
+    expect(body).toContain(`'{"canonicalName":"Beatrice d''Este"}'::jsonb`);
+    expect(body).toContain(`SET "canonicalName" = 'Blessed Beatrice d''Este'`);
+    // Renaming her "Beatrice II" waits for the owner's yes.
+    expect(body).not.toContain("Beatrice II");
     expect(body).toContain(`AND content."title" = 'Saint Beatrice d''Este'`);
     expect(body).toContain(`"slug" = 'saint-beatrice-d-este-q3822690'`);
     expect(STAGE_CORRECTIONS.get("Q3822690")).toBe("beatified");
@@ -106,6 +109,16 @@ describe("migration 0140_three_blesseds_named_as_the_church_names_them", () => {
     );
     expect(body).toContain(
       `WHEN content."payload"->>'feastDay' = '01-17' THEN jsonb_build_object('feastDay', '01-16'::text, 'feastMonth', 1, 'feastDayOfMonth', 16)`,
+    );
+    // The indexed columns the filters and the saints-of-the-day list read move with the payload.
+    expect(body).toContain(
+      `"subtype" = CASE WHEN content."payload"->>'saintType' = 'founder' THEN 'martyr' ELSE content."subtype" END`,
+    );
+    expect(body).toContain(
+      `"feastMonth" = CASE WHEN content."payload"->>'feastDay' = '01-17' THEN 1 ELSE content."feastMonth" END`,
+    );
+    expect(body).toContain(
+      `"feastDayOfMonth" = CASE WHEN content."payload"->>'feastDay' = '01-17' THEN 16 ELSE content."feastDayOfMonth" END`,
     );
   });
 });

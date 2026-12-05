@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left everything to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. The 1916 Roman Martyrology keeps his feast on 27 December at Ephesus, credits him with the fourth Gospel and the Apocalypse, and says he lived until the time of Trajan and died in old age.'::text,
+        'biography', 'John, the apostle and evangelist, was the son of Zebedee and brother of James. Jesus called the two brothers as they mended their nets in a boat with their father, and they left their nets and their father to follow him (Matthew 4:21-22). Jesus named them Boanerges (Mark 3:17). John stood with Peter and James at the Transfiguration and in Gethsemane, and in Jerusalem Paul counted him among the pillars of the Church. Tradition identifies him as the disciple whom Jesus loved. The 1916 Roman Martyrology keeps his feast on 27 December at Ephesus, credits him with the fourth Gospel and the Apocalypse, and says he lived until the time of Trajan and died in old age.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,13 +480,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Caterina Volpicelli, a religious and founder of the Servants of the Sacred Heart, was born in Naples on 21 January 1839 and educated at the Royal College of San Marcelino. In 1854 she met Blessed Ludovico of Casoria, who led her to the Franciscan Secular Order and to devotion to the Sacred Heart. She became a leader in the Apostolate of Prayer and began her institute on 1 July 1874. She opened an orphanage, her sisters nursed cholera victims at Ponticelli in 1884, and she took a leading part in the 1891 Eucharistic Congress at Naples. She died in Naples on 28 December 1894. She was beatified by Pope John Paul II on 29 April 2001 and canonized by Pope Benedict XVI on 26 April 2009.'::text,
+        'biography', 'Caterina Volpicelli, a religious and founder of the Servants of the Sacred Heart, was born in Naples on 21 January 1839 and educated at the Royal College of San Marcelino. In 1854 she met Saint Ludovico of Casoria, who led her to the Franciscan Secular Order and to devotion to the Sacred Heart. She became a leader in the Apostolate of Prayer and began her institute on 1 July 1874. She opened an orphanage, her sisters nursed cholera victims at Ponticelli in 1884, and she took a leading part in the 1891 Eucharistic Congress at Naples. She died in Naples on 28 December 1894. She was beatified by Pope John Paul II on 29 April 2001 and canonized by Pope Benedict XVI on 26 April 2009.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.vatican.va/content/dam/wss/news_services/liturgy/saints/2009/ns_lit_doc_20090426_volpicelli_sp.html","https://www.vatican.va/content/benedict-xvi/en/homilies/2009/documents/hf_ben-xvi_hom_20090426_canonizzazioni.html"]'::jsonb
+        ) || '["https://www.vatican.va/content/dam/wss/news_services/liturgy/saints/2009/ns_lit_doc_20090426_volpicelli_sp.html","https://www.vatican.va/content/benedict-xvi/en/homilies/2009/documents/hf_ben-xvi_hom_20090426_canonizzazioni.html","https://www.causesanti.va/it/santi-e-beati/ludovico-da-casoria.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

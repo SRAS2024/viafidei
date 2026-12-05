@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and she went on to found the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until she was removed from office on unfounded grounds, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.'::text,
+        'biography', 'Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and she went on to found the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until, on unfounded grounds, she had to give up its leadership, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sancja Szymkowiak, baptized Janina and a religious sister of the Daughters of Our Lady of Sorrows, was born on 10 July 1910 at Możdżanów in Poland. She studied letters at the University of Poznań, spent a year with the Oblate Sisters of the Sacred Heart in France, and in 1936 entered the Poznań congregation. She made her first vows on 30 July 1938 and her perpetual vows on 6 July 1942. During the German occupation she cared for soldiers and foreign prisoners, who called her an angel of goodness. Tuberculosis ended her life on 29 August 1942. Pope John Paul II beatified her at Kraków on 18 August 2002.'::text,
+        'biography', 'Sancja Szymkowiak, baptized Janina and a religious sister of the Daughters of Our Lady of Sorrows, was born on 10 July 1910 at Możdżanów in Poland. She studied letters at the University of Poznań, spent a year with the Oblate Sisters of the Sacred Heart in France, and in 1936 entered the congregation at Poznań. She made her first vows on 30 July 1938 and her perpetual vows on 6 July 1942. During the German occupation she cared for soldiers and foreign prisoners, who called her an angel of goodness. Tuberculosis ended her life on 29 August 1942. Pope John Paul II beatified her at Kraków on 18 August 2002.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

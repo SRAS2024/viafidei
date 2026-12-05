@@ -252,7 +252,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Marie-Clémentine Anuarite Nengapeta, a nun and martyr of Zaire (now the Democratic Republic of the Congo), spent her whole life in the upper region of the country between Wamba and Bafwabaka. Baptised as a child with her mother, she entered religious life young, joining the Congregation of the Holy Family (Jamaa Takatifu), which devoted itself mainly to education. On the night of 30 November 1964, during an attack on her community, she offered herself in place of her superior, was beaten and died, forgiving her attackers. Pope John Paul II beatified her at Kinshasa on 15 August 1985, calling her a martyr of the faith.'::text,
+        'biography', 'Marie-Clémentine Anuarite Nengapeta, a nun and martyr of Zaire (now the Democratic Republic of the Congo), spent her whole life in the upper region of the country between Wamba and Bafwabaka. Baptised as a child with her mother, she entered religious life young, joining the Congregation of the Holy Family (Jamaa Takatifu), which devoted itself mainly to education. On the night of 30 November 1964 she refused the advances of the soldiers'' commander and, when her superior was threatened because of that refusal, told them to kill her alone; she was struck down and died forgiving her attacker. Pope John Paul II beatified her at Kinshasa on 15 August 1985, calling her a martyr of the faith.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,13 +290,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ralph Sherwin, a priest and martyr, was born at Rodesley in Derbyshire and became a fellow of Exeter College, Oxford. Leaving England, he was ordained priest at Douai on 23 March 1577 and then spent nearly three years at the English College in Rome. Returning to England in 1580, he was imprisoned in the Marshalsea and then the Tower, where he was racked. Convicted in November 1581 of treasonable conspiracy, he was executed at Tyburn on 1 December 1581 together with Blessed Alexander Briant. Pope Paul VI canonised him on 25 October 1970 among the Forty Martyrs of England and Wales.'::text,
+        'biography', 'Ralph Sherwin, a priest and martyr, was born at Rodesley in Derbyshire and became a fellow of Exeter College, Oxford. Leaving England, he was ordained priest at Douai on 23 March 1577 and then spent nearly three years at the English College in Rome. Returning to England in 1580, he was imprisoned in the Marshalsea and then the Tower, where he was racked. Convicted in November 1581 of treasonable conspiracy, he was executed at Tyburn on 1 December 1581, the same day as Saint Edmund Campion and Saint Alexander Briant. Pope Paul VI canonised him on 25 October 1970 among the Forty Martyrs of England and Wales.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/12636b.htm","https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157","https://www.vatican.va/content/paul-vi/en/homilies/1970.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/12636b.htm","https://www.ewtn.com/catholicism/library/canonization-of-40-english-and-welsh-martyrs-5157","https://www.vatican.va/content/paul-vi/en/homilies/1970.html","https://www.vatican.va/content/paul-vi/la/apost_letters/documents/hf_p-vi_apl_19701025_ecclesiae-filiorum.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He died about 406 or 407. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.'::text,
+        'biography', 'Chromatius, a bishop of Aquileia, was born at Aquileia around 345, served as deacon and priest, and as a priest took part in the Synod of Aquileia in 381. Saint Ambrose ordained him bishop in 388. He supported Jerome in revising and translating the Bible and tried to keep peace between Jerome and Rufinus in their dispute over Origen. His homilies and treatises on the Gospel of Matthew have largely been recovered in modern times. He most probably died in exile at Grado in 407, while fleeing the barbarian incursions. The 1916 Roman Martyrology honours him on 2 December as bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The same day also lists a separate Roman priest-martyr, Epigmenius, put to the sword under Diocletian, so the two entries should not be confused.'::text,
+        'biography', 'Pigmenius, a priest and martyr of Rome, is named in the 1916 Roman Martyrology. According to its entry, he was killed in the time of Julian the Apostate by being thrown into the Tiber. The Martyrology calls him blessed and records his passion in a single line; it gives no further details of his life. The 1916 Martyrology also has a separate entry for a Roman priest-martyr, Epigmenius, put to the sword under Diocletian, and the two should not be confused.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations, and the diocesan seminary known as the Johanneum bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.'::text,
+        'biography', 'Johann Nepomuk von Tschiderer zu Gleifheim, a bishop of Trent, was born at Bolzano (Bozen) on 15 April 1777 and ordained a priest there on 27 July 1800. He worked as a pastor in German-speaking parishes of the diocese of Trent and later as auxiliary bishop of Brixen for Vorarlberg. Named bishop of Trent in 1834 and confirmed by Pope Gregory XVI on 19 December 1834, he entered the city on 1 May 1835. He cared especially for priestly vocations; a seminary of the diocese of Bolzano-Brixen, the Johanneum, bears his name. He died on 3 December 1860. Pope John Paul II beatified him at Trent on 30 April 1995; his memorial is 3 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -670,7 +670,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and was ordained priest there by John V, Patriarch of Jerusalem. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.'::text,
+        'biography', 'John of Damascus, a priest, monk and Doctor of the Church of the eighth century, was born at Damascus and first served as a chief councillor in that city. Later he entered the monastery of Saint Sabas, some eighteen miles from Jerusalem, and after his probation John V, Patriarch of Jerusalem, ordained him priest. There he wrote the Fountain of Wisdom, whose third part, the Exact Exposition of the Orthodox Faith, gathered the teaching of the Greek Fathers, and he also composed homilies and hymns, among them an Easter canon. He died between 754 and 787. Pope Leo XIII enrolled him among the Doctors of the Church. His memorial is kept on 4 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -841,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was arrested in 1608 and again in 1612. In November 1612 seven priests escaped from prison, which may have made the persecutors still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.'::text,
+        'biography', 'John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was seized in 1608 and again in 1612; that November seven priests broke out of prison, which may have made the persecutors still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
