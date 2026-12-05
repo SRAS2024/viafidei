@@ -48,6 +48,7 @@ import { confirmedParishFields } from "@/lib/content-shared/parish-confirmed";
 import { SafeFetcher } from "@/lib/parish-verification/safe-fetch";
 import {
   checkParishWebsite,
+  checkWebsiteHealth,
   notReadCheck,
   type HtmlFetcher,
   type PreviousConfirmation,
@@ -90,6 +91,7 @@ const RETRY_AFTER_MS: Record<WebsiteOutcome, number> = {
   placeholder: 120 * DAY_MS,
   hijacked: 180 * DAY_MS,
   merged: 180 * DAY_MS,
+  "moved-away": 180 * DAY_MS,
   "bot-challenge": 14 * DAY_MS,
   // Small sites often serve an incomplete certificate chain; Node does not repair it, so
   // trying weekly would never succeed (verification itself always stays on).
@@ -108,6 +110,18 @@ const RETRY_AFTER_MS: Record<WebsiteOutcome, number> = {
   "blocked-address": 365 * DAY_MS,
   "bad-url": 365 * DAY_MS,
 };
+
+/**
+ * Verdicts that hide a website whoever confirmed it (official directories included): a
+ * domain taken over by spam, a parked domain, a redirect to a site that does not name the
+ * parish. The data stays; "website" leaves verifiedFields after a snapshot, the finding is
+ * recorded for the owner, and a later healthy check puts it back.
+ */
+export const SUPPRESSING: ReadonlySet<string> = new Set(["hijacked", "parked", "moved-away"]);
+
+/** Every officially confirmed website's health is looked at every 30 days. */
+const HEALTH_EVERY_MS = 30 * DAY_MS;
+const HEALTH_KEY_FIELD = "websiteHealth";
 
 /** Outcomes that say the site is down for now, not that its address is gone. */
 const PASSING: ReadonlySet<WebsiteOutcome> = new Set([
@@ -408,6 +422,46 @@ async function loadBatch(prisma: PrismaClient, cursorId: string | null, take: nu
   );
 }
 
+/** An officially confirmed website due for its health check. */
+export interface HealthRow {
+  id: string;
+  slug: string;
+  title: string;
+  website: string | null;
+  verifiedFields: unknown;
+  healthVerdict: string | null;
+  healthValue: Record<string, unknown> | null;
+}
+
+/**
+ * Officially confirmed websites due for a health check (never checked first, then the
+ * oldest), at most `take`: not walked by the cursor, so a taken-over site is found within
+ * days, not at the next lap of the catalog.
+ */
+async function loadHealthBatch(prisma: PrismaClient, now: number, take: number) {
+  return prisma.$queryRawUnsafe<HealthRow[]>(
+    `SELECT c."id", c."slug", c."title", c."payload"->>'website' AS "website",
+            c."payload"->'verifiedFields' AS "verifiedFields",
+            h."verdict" AS "healthVerdict", h."value" AS "healthValue"
+       FROM "PublishedContent" c
+       JOIN "ParishFieldVerification" w
+         ON w."contentId" = c."id" AND w."field" = 'website'
+        AND w."method" <> $3 AND w."verdict" = 'confirmed'
+       LEFT JOIN "ParishFieldVerification" h
+         ON h."contentId" = c."id" AND h."field" = '${HEALTH_KEY_FIELD}'
+      WHERE c."contentType" = 'PARISH' AND c."isPublished"
+        AND coalesce(c."payload"->>'website', '') <> ''
+        AND (h."id" IS NULL
+             OR h."checkedAt" < ($1::timestamptz AT TIME ZONE 'UTC')
+             OR coalesce(h."value"->>'url', '') <> c."payload"->>'website')
+      ORDER BY h."checkedAt" ASC NULLS FIRST, c."id"
+      LIMIT $2`,
+    new Date(now - HEALTH_EVERY_MS).toISOString(),
+    take,
+    WEBSITE_MATCH_METHOD,
+  );
+}
+
 export type RecordResult = "confirmed" | "kept" | "stale" | "unconfirmed" | "changed" | "official";
 
 /** One check's verdict and stored value, decided before anything is written. */
@@ -420,6 +474,8 @@ export interface PlannedCheck {
   confirmsListing: boolean;
   /** True when a confirmation stopped holding (a review item is logged). */
   becameStale: boolean;
+  /** True when the website must be hidden now (hijacked, parked, moved away). */
+  suppress: boolean;
   result: RecordResult;
 }
 
@@ -445,7 +501,11 @@ export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): Pl
     // confirmed listing that does not confirm is stale at once. The website stays shown
     // either way: the owner decides (the Diagnostics page lists stale checks).
     verdict =
-      sameSite && PASSING.has(check.outcome) && failures < 2 && prior!.verdict === "confirmed"
+      sameSite &&
+      PASSING.has(check.outcome) &&
+      failures < 2 &&
+      prior!.verdict === "confirmed" &&
+      !SUPPRESSING.has(check.outcome)
         ? "confirmed"
         : "stale";
   } else {
@@ -482,6 +542,7 @@ export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): Pl
     value,
     confirmsListing: confirmed && !shown.has("website"),
     becameStale: verdict === "stale" && prior?.verdict === "confirmed",
+    suppress: !confirmed && SUPPRESSING.has(check.outcome) && shown.has("website"),
     result: confirmed
       ? "confirmed"
       : verdict === "stale"
@@ -581,6 +642,15 @@ async function writeConfirmation(
         );
       }
       await upsertChecks(tx as unknown as PrismaClient, [plan], now);
+      // Confirmed again after a takeover had hidden it: the health record says so.
+      await tx.$executeRawUnsafe(
+        `UPDATE "ParishFieldVerification"
+            SET "verdict" = 'healthy', "checkedAt" = ${UTC(2)}, "updatedAt" = ${UTC(2)}
+          WHERE "contentId" = $1 AND "field" = '${HEALTH_KEY_FIELD}'
+            AND "verdict" IN ('hijacked', 'parked', 'moved-away')`,
+        live.id,
+        now.toISOString(),
+      );
       return "confirmed" as const;
     },
     { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
@@ -625,6 +695,190 @@ async function upsertChecks(
   );
 }
 
+/** The health finding kept for the owner (field "websiteHealth", method "health-check"). */
+async function writeHealth(
+  db: PrismaClient,
+  contentId: string,
+  verdict: string,
+  value: Record<string, unknown>,
+  sourceUrl: string,
+  now: Date,
+): Promise<void> {
+  await db.$executeRawUnsafe(
+    `INSERT INTO "ParishFieldVerification"
+       ("id", "contentId", "field", "value", "verdict", "sourceKind", "sourceUrl", "officialId",
+        "checkedAt", "evidenceExcerpt", "method", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4::jsonb, $5, 'parish_site', $6, NULL, ${UTC(7)}, NULL, 'health-check',
+             ${UTC(7)}, ${UTC(7)})
+     ON CONFLICT ("contentId", "field") DO UPDATE
+       SET "value" = EXCLUDED."value", "verdict" = EXCLUDED."verdict",
+           "sourceUrl" = EXCLUDED."sourceUrl", "checkedAt" = EXCLUDED."checkedAt",
+           "updatedAt" = EXCLUDED."updatedAt"`,
+    `pfv_${randomUUID()}`,
+    contentId,
+    HEALTH_KEY_FIELD,
+    JSON.stringify(value),
+    verdict,
+    sourceUrl.slice(0, 2000),
+    now.toISOString(),
+  );
+}
+
+/**
+ * Show or hide a listing's website ("website" into or out of verifiedFields) after a
+ * snapshot, only while the listing still holds the website the check read. Nothing else
+ * in the listing changes; the website value itself always stays.
+ */
+async function setWebsiteShown(
+  prisma: PrismaClient,
+  row: { id: string; website: string | null },
+  show: boolean,
+  why: string,
+  now: Date,
+  health: { verdict: string; value: Record<string, unknown>; sourceUrl: string },
+): Promise<boolean> {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT_MS}ms'`);
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT_MS}ms'`);
+      const [live] = await tx.$queryRawUnsafe<
+        Array<{
+          id: string;
+          slug: string;
+          title: string;
+          subtitle: string | null;
+          isPublished: boolean;
+          payload: Record<string, unknown> | null;
+          version: number;
+          contentChecksum: string | null;
+        }>
+      >(
+        `SELECT "id", "slug", "title", "subtitle", "isPublished", "payload", "version", "contentChecksum"
+           FROM "PublishedContent" WHERE "id" = $1 FOR UPDATE`,
+        row.id,
+      );
+      const payload = live?.payload && typeof live.payload === "object" ? live.payload : null;
+      if (!live || !payload || payload.website !== row.website) return false;
+      const shown = confirmedParishFields(payload);
+      if (shown.has("website") !== show) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO "PublishedContentVersion"
+             ("id", "publishedContentId", "contentType", "slug", "version", "title", "subtitle",
+              "payload", "contentChecksum", "changeSummary", "reason", "changeKind", "qualityScore",
+              "evidenceCount", "createdAt")
+           VALUES ($1, $2, 'PARISH', $3, $4, $5, $6, $7::jsonb, $8, $9, $10, 'replace', 1, 1, ${UTC(11)})`,
+          `pcv_${randomUUID()}`,
+          live.id,
+          live.slug,
+          live.version,
+          live.title,
+          live.subtitle,
+          JSON.stringify(payload),
+          live.contentChecksum,
+          `${show ? "show" : "hide"} website: ${why}`.slice(0, 500),
+          show ? "parish-website-restored" : "parish-website-suppressed",
+          now.toISOString(),
+        );
+        const next = show ? [...shown, "website"] : [...shown].filter((f) => f !== "website");
+        await tx.$executeRawUnsafe(
+          `UPDATE "PublishedContent"
+              SET "payload" = jsonb_set("payload", '{verifiedFields}', $2::jsonb, true),
+                  "contentChecksum" = NULL,
+                  "version" = "version" + 1,
+                  "updatedAt" = ${UTC(3)}
+            WHERE "id" = $1`,
+          live.id,
+          JSON.stringify(next),
+          now.toISOString(),
+        );
+      }
+      await writeHealth(
+        tx as unknown as PrismaClient,
+        live.id,
+        health.verdict,
+        health.value,
+        health.sourceUrl,
+        now,
+      );
+      return true;
+    },
+    { maxWait: 5000, timeout: STATEMENT_TIMEOUT_MS + 5000 },
+  );
+}
+
+/** An address-match confirmation whose re-check found the site taken over: hidden. */
+async function suppressFromCheck(
+  prisma: PrismaClient,
+  plan: PlannedCheck,
+  now: Date,
+  passId?: string,
+): Promise<void> {
+  const { row, check } = plan;
+  const hidden = await setWebsiteShown(prisma, row, false, check.detail, now, {
+    verdict: check.outcome,
+    value: {
+      url: row.website,
+      finalUrl: check.finalUrl,
+      detail: check.detail,
+      suppressedAt: now.toISOString(),
+      confirmedBy: "address-match",
+    },
+    sourceUrl: check.finalUrl ?? row.website ?? "",
+  });
+  if (hidden)
+    await recordSuppression(prisma, row, check.outcome, check.detail, "its own address", passId);
+}
+
+/** A website hidden for a hijack, parking or a move: recorded for the owner. */
+async function recordSuppression(
+  prisma: PrismaClient,
+  row: { id: string; slug: string; title: string; website: string | null },
+  verdict: string,
+  detail: string,
+  confirmedBy: string,
+  passId?: string,
+): Promise<void> {
+  const existing = await prisma.humanReviewQueue
+    .findFirst({
+      where: {
+        status: "PENDING",
+        proposedAction: "PARISH_WEBSITE_SUPPRESSED",
+        contentTitle: row.slug,
+      },
+      select: { id: true },
+    })
+    .catch(() => null);
+  if (!existing) {
+    await prisma.humanReviewQueue
+      .create({
+        data: {
+          contentType: "PARISH",
+          contentTitle: row.slug,
+          proposedAction: "PARISH_WEBSITE_SUPPRESSED",
+          reason: `"${row.title}": its website (${row.website}, confirmed by ${confirmedBy}) is hidden: ${detail}. The website value is kept; it is shown again when a later check finds the site healthy.`,
+          confidence: 0.9,
+          sourceEvidence: { website: row.website, verdict, detail, confirmedBy } as never,
+          blockingGate: "parish-website-health",
+          neededAction:
+            "Nothing, unless the parish has a new website: the owner may set it, or keep this one hidden.",
+          nextAutomatedAction: "The site is checked again in 30 days and shown again if healthy.",
+          status: "PENDING",
+        },
+      })
+      .catch(() => undefined);
+  }
+  await writeAdminWorkerLog(prisma, {
+    passId: passId ?? null,
+    category: "VALIDATION",
+    severity: "WARN",
+    eventName: "parish_website_suppressed",
+    message: `PARISH/${row.slug}: website hidden (${verdict}): ${detail}`,
+    contentType: "PARISH",
+    relatedEntityId: row.id,
+    safeMetadata: { website: row.website, verdict, confirmedBy },
+  }).catch(() => undefined);
+}
+
 /** Store one check now (the batched path is in runParishWebsiteMatch). */
 export async function recordWebsiteCheck(
   prisma: PrismaClient,
@@ -637,7 +891,8 @@ export async function recordWebsiteCheck(
   if (!plan) return "official";
   if (plan.confirmsListing) return writeConfirmation(prisma, plan, now);
   await upsertChecks(prisma, [plan], now);
-  if (plan.becameStale) await afterStale(prisma, plan, opts.passId);
+  if (plan.suppress) await suppressFromCheck(prisma, plan, now, opts.passId);
+  else if (plan.becameStale) await afterStale(prisma, plan, opts.passId);
   return plan.result;
 }
 
@@ -699,6 +954,10 @@ export interface ParishWebsiteMatchResult {
   skipped: number;
   errors: number;
   requests: number;
+  /** Officially confirmed websites checked for health, hidden and shown again. */
+  healthChecked: number;
+  suppressed: number;
+  restored: number;
   outcomes: Partial<Record<WebsiteOutcome, number>>;
   wrapped: boolean;
   /** Why the run stopped early, if it did (time, the run's or the day's request budget). */
@@ -752,6 +1011,9 @@ export async function runParishWebsiteMatch(
     skipped: 0,
     errors: 0,
     requests: 0,
+    healthChecked: 0,
+    suppressed: 0,
+    restored: 0,
     outcomes: {},
     wrapped: false,
     stoppedBy: null,
@@ -855,12 +1117,20 @@ export async function runParishWebsiteMatch(
     // Counted only when something is due (and then at most every 6 hours).
     const shared = due.length > 0 ? await sharedHosts(prisma, started, !dry) : null;
 
+    // Officially confirmed websites due for their health check (not walked by the cursor;
+    // a measuring run from a chosen start skips them).
+    const healthLimit = envNumber("PARISH_WEBSITE_CHECK_HEALTH_LIMIT", 40);
+    const healthRows = opts.startAfter ? [] : await loadHealthBatch(prisma, started, healthLimit);
+
     // One queue per host, so two parishes on one site are never read at once.
-    const byHost = new Map<string, CandidateRow[]>();
-    for (const row of due) {
-      const host = hostKey(row.website);
-      byHost.set(host, [...(byHost.get(host) ?? []), row]);
-    }
+    type Task = { kind: "match"; row: CandidateRow } | { kind: "health"; row: HealthRow };
+    const byHost = new Map<string, Task[]>();
+    const enqueue = (task: Task) => {
+      const host = hostKey(task.row.website);
+      byHost.set(host, [...(byHost.get(host) ?? []), task]);
+    };
+    for (const row of healthRows) enqueue({ kind: "health", row });
+    for (const row of due) enqueue({ kind: "match", row });
     const queues = [...byHost.values()];
     const pending: PlannedCheck[] = [];
     const flush = async () => {
@@ -885,17 +1155,92 @@ export async function runParishWebsiteMatch(
       }
       return null;
     };
+    // One officially confirmed website's health: hide it on a takeover, show it again when
+    // a site hidden for that is healthy again (never undoing an owner's own hiding).
+    const checkHealth = async (row: HealthRow): Promise<string> => {
+      const health = await checkWebsiteHealth(
+        { name: row.title, website: row.website ?? "" },
+        fetcher,
+      );
+      if (health.status === "budget") return "budget";
+      out.healthChecked += 1;
+      if (dry) return health.status;
+      const at = new Date(nowFn());
+      const shown = confirmedParishFields(row.verifiedFields).has("website");
+      const wasHidden = SUPPRESSING.has(row.healthVerdict ?? "");
+      const value = {
+        url: row.website,
+        finalUrl: health.finalUrl,
+        detail: health.detail,
+        confirmedBy: "official directory",
+        ...(wasHidden ? { suppressedAt: row.healthValue?.suppressedAt ?? null } : {}),
+      };
+      const source = health.finalUrl ?? row.website ?? "";
+      if (SUPPRESSING.has(health.status)) {
+        if (shown) {
+          const hidden = await setWebsiteShown(prisma, row, false, health.detail, at, {
+            verdict: health.status,
+            value: { ...value, suppressedAt: at.toISOString() },
+            sourceUrl: source,
+          });
+          if (hidden) {
+            out.suppressed += 1;
+            await recordSuppression(
+              prisma,
+              row,
+              health.status,
+              health.detail,
+              "an official directory",
+              opts.passId,
+            );
+          }
+        } else {
+          await writeHealth(prisma, row.id, health.status, value, source, at);
+        }
+      } else if (health.status === "healthy" && wasHidden && !shown) {
+        const back = await setWebsiteShown(prisma, row, true, "the site is healthy again", at, {
+          verdict: "healthy",
+          value: { ...value, restoredAt: at.toISOString() },
+          sourceUrl: source,
+        });
+        if (back) out.restored += 1;
+      } else {
+        // Healthy, or not readable now: recorded; a hidden website stays hidden until healthy.
+        await writeHealth(
+          prisma,
+          row.id,
+          health.status === "unknown" && wasHidden ? row.healthVerdict! : health.status,
+          value,
+          source,
+          at,
+        );
+      }
+      return health.status;
+    };
     const worker = async () => {
       for (let q = queues.shift(); q; q = queues.shift()) {
         // A site that answered with a bot check is not asked again this run: its other
         // parishes are recorded as not read (tried again in two weeks), costing no request.
         let refused: string | null = null;
-        for (const row of q) {
+        for (const task of q) {
           const why = stop();
           if (why) {
             out.stoppedBy ??= why;
             return;
           }
+          if (task.kind === "health") {
+            try {
+              if ((await checkHealth(task.row)) === "budget") {
+                out.stoppedBy ??= "run budget";
+                return;
+              }
+            } catch (err) {
+              out.errors += 1;
+              lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+            }
+            continue;
+          }
+          const row = task.row;
           try {
             const check = refused
               ? notReadCheck("bot-challenge", refused)
@@ -941,8 +1286,17 @@ export async function runParishWebsiteMatch(
               if (plan.result === "confirmed") out.confirmed += 1;
               else if (plan.result === "stale") out.stale += 1;
               else out.unconfirmed += 1;
-              pending.push(plan);
-              if (pending.length >= WRITE_BATCH) await flush();
+              if (plan.suppress) {
+                // Taken over, parked or moved away: hidden now, not with the batch.
+                out.suppressed += 1;
+                if (!dry) {
+                  await upsertChecks(prisma, [plan], new Date(nowFn()));
+                  await suppressFromCheck(prisma, plan, new Date(nowFn()), opts.passId);
+                }
+              } else {
+                pending.push(plan);
+                if (pending.length >= WRITE_BATCH) await flush();
+              }
             }
           } catch (err) {
             out.errors += 1; // fail-open per parish (a held lock, a dropped connection)
@@ -970,7 +1324,8 @@ export async function runParishWebsiteMatch(
     out.detail =
       `parish websites: ${out.checked} checked, ${out.confirmed} confirmed` +
       ` (${out.unchanged} unchanged), ${out.stale} stale, ${out.unconfirmed} not confirmed,` +
-      ` ${out.errors} errors (${fetcher.requests ?? 0} requests)` +
+      ` ${out.errors} errors; ${out.healthChecked} official websites checked,` +
+      ` ${out.suppressed} hidden, ${out.restored} shown again (${fetcher.requests ?? 0} requests)` +
       (out.stoppedBy ? `; stopped by the ${out.stoppedBy}` : "") +
       (out.wrapped ? " — catalog sweep complete" : "");
   } catch (err) {
@@ -996,6 +1351,9 @@ export async function runParishWebsiteMatch(
         stale: out.stale,
         unconfirmed: out.unconfirmed,
         errors: out.errors,
+        healthChecked: out.healthChecked,
+        suppressed: out.suppressed,
+        restored: out.restored,
         lastError,
         stoppedBy: out.stoppedBy,
         requests: out.requests,

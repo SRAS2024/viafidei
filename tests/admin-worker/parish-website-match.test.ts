@@ -119,6 +119,10 @@ const loader = require(join(process.cwd(), "scripts", "apply-parish-verification
   officiallyVerified: (payload: Record<string, unknown>) => boolean;
   keptConfirmedFields: (payload: Record<string, unknown>, fields: string[]) => string[];
   skipReason: (live: unknown, row: unknown) => string | null;
+  correctionTouchesAddress: (c: {
+    restore?: Record<string, unknown>;
+    unverify?: string[];
+  }) => boolean;
   removalSkipReason: (live: unknown, r: unknown) => string | null;
 };
 
@@ -188,5 +192,16 @@ describe("a website confirmed by its address is not an official confirmation", (
     expect(loader.removalSkipReason(live({ verifiedFields: ["address"] }), r)).toBe(
       "verified: not removed",
     );
+  });
+});
+
+describe("the loader's corrections", () => {
+  it("recompute the address key only when the address itself is corrected", () => {
+    expect(loader.correctionTouchesAddress({ restore: {}, unverify: ["website"] })).toBe(false);
+    expect(loader.correctionTouchesAddress({ restore: { title: "X" }, unverify: [] })).toBe(false);
+    expect(loader.correctionTouchesAddress({ restore: { address: "1 Road" }, unverify: [] })).toBe(
+      true,
+    );
+    expect(loader.correctionTouchesAddress({ restore: {}, unverify: ["postalCode"] })).toBe(true);
   });
 });

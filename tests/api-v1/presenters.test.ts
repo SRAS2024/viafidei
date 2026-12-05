@@ -383,6 +383,28 @@ describe("presentParish is the one parish presenter", () => {
   });
 });
 
+describe("a parish card in the reader's language", () => {
+  it("gives the designation and the country in the requested language", async () => {
+    const [es] = await presentParishSummaries([F.PARISH], "es");
+    expect(es).toMatchObject({ designationLabel: "Parroquia", country: "Estados Unidos" });
+    const [pl] = await presentParishSummaries([F.PARISH], "pl");
+    expect(pl).toMatchObject({ designationLabel: "Parafia", country: "Stany Zjednoczone" });
+    const [zh] = await presentParishSummaries([F.PARISH], "zh");
+    expect(zh).toMatchObject({ designationLabel: "堂区", country: "美国" });
+    const body = await presentParish(F.PARISH, "fr");
+    expect(body.designationLabel).toBe("Paroisse");
+    expect((await presentParish(F.PARISH, "en")).designationLabel).toBe("Parish");
+  });
+
+  it("builds the detail's subtitle in that language and says so", async () => {
+    const d = await presentItem(F.PARISH, { ...en, locale: "es" });
+    expect(d.subtitle).toBe("Parroquia · Jacksonville, Florida, Estados Unidos");
+    expect(d.language.shown).toBe("es");
+    // The name is a proper name and stays as written.
+    expect(d.title).toBe("Blessed Trinity Catholic Church");
+  });
+});
+
 describe("a parish's website (the apps' Parish tab)", () => {
   const withWebsite = (website: unknown, verified: string[]) => ({
     ...F.PARISH,

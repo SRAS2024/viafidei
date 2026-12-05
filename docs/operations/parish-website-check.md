@@ -149,6 +149,34 @@ not official, in three ways:
 The lanes that spare officially confirmed parishes (merges, address research, the
 communion check) do not spare it either (`officiallyConfirmedFields`).
 
+## Taken-over websites are hidden, whoever confirmed them
+
+Each run also looks at up to 40 websites confirmed by an official directory, every 30 days
+each (never checked first, then the oldest). This is not tied to the catalog cursor, so a
+taken-over site is found within days. Any confirmation is hidden when its site:
+
+- now carries spam (a taken-over domain: gambling, pills): `hijacked`;
+- is parked or for sale: `parked`;
+- now redirects to another site that does not name the parish: `moved-away`.
+
+The same applies when a re-check of an address-match confirmation finds any of these.
+
+**What hiding does:**
+
+- The row is snapshotted (`parish-website-suppressed`), and "website" leaves `verifiedFields`.
+- The website value and the official confirmation's record stay as they are.
+- The finding goes to ParishFieldVerification (field `websiteHealth`, method `health-check`).
+- A review item is logged (`PARISH_WEBSITE_SUPPRESSED`), and Diagnostics lists the hidden
+  websites.
+
+**When it comes back:** a later healthy check shows the website again
+(`parish-website-restored`). A site that is only down, walled off or a placeholder is
+never hidden. A website the owner hid himself is never shown again by this check.
+
+Holy Rosary, Baltimore (official website http://holyrosarypl.org/en/, which redirects to
+an Indonesian slot-spam page) was hidden at once by a correction data file on 2026-12-05,
+before the first health run.
+
 ## Safety and politeness
 
 Code: `src/lib/parish-verification/safe-fetch.ts`.

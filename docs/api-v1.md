@@ -1232,6 +1232,16 @@ confirmed website is never withdrawn by the worker on its own (a later check tha
 is put to the owner), so the apps need not expect one to disappear unannounced. See
 docs/operations/parish-website-check.md.
 
+A website whose domain is later taken over (spam), parked, or redirected to a site that does
+not name the parish is hidden again, whoever confirmed it: `website` turns back to `null`,
+with `updatedAt` moved. It comes back on its own when a later check finds the site healthy.
+
+`designationLabel` is in the requested language ("Parroquia", "Bazylika mniejsza", "堂区"),
+and `country` is the country's name in that language. A parish detail's `subtitle` is built
+in that language too: its designation, town and country, and its diocese when confirmed.
+Its `language.shown` is the requested language. The parish's name is a proper name and
+stays as written; a name in another script is transliterated, as before.
+
 ---
 
 ## 7. Accounts, sessions, favorites, settings (part 2)

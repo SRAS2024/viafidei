@@ -158,6 +158,12 @@ async function payloadOf(key: string) {
   return { row, payload: row.payload as Record<string, unknown> };
 }
 
+async function health(key: string) {
+  return prisma.parishFieldVerification.findUnique({
+    where: { contentId_field: { contentId: id(key), field: "websiteHealth" } },
+  });
+}
+
 async function check(key: string) {
   return prisma.parishFieldVerification.findUnique({
     where: { contentId_field: { contentId: id(key), field: "website" } },
@@ -177,7 +183,8 @@ describe("the website address-match lane (real DB)", () => {
     const f = fetcher(PAGES);
     const out = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50, concurrency: 2 });
     expect(out).toMatchObject({ checked: 3, confirmed: 2, unconfirmed: 1 });
-    expect(f.asked).not.toContain("https://holycross.example.org/"); // official: never re-checked
+    // An official confirmation is never re-checked by address, only looked at for its health.
+    expect(f.asked.filter((u) => u === "https://holycross.example.org/")).toHaveLength(1);
 
     const a = await payloadOf("a");
     expect(a.payload.verifiedFields).toEqual(["website"]);
@@ -213,6 +220,7 @@ describe("the website address-match lane (real DB)", () => {
 
     // Official confirmation untouched; a listing's own confirmed fields kept beside the website.
     expect(await check("c")).toMatchObject({ method: "scrape", sourceKind: "diocese" });
+    expect(await health("c")).toMatchObject({ verdict: "healthy", method: "health-check" });
     expect((await payloadOf("d")).payload.verifiedFields).toEqual([
       "address",
       "postalCode",
@@ -352,7 +360,7 @@ describe("the website address-match lane (real DB)", () => {
       checked: 3,
       confirmed: 2,
       errors: 0,
-      requests: 3,
+      requests: 4,
     });
     expect(typeof summary.lastRun?.cpuMs).toBe("number");
     expect(typeof summary.lastRun?.peakRssMb).toBe("number");
@@ -417,9 +425,9 @@ describe("the website address-match lane (real DB)", () => {
         memoryType_memoryKey: { memoryType: "GENERIC", memoryKey: "parish-website-match:day" },
       },
     });
-    expect(day?.memoryValue).toMatchObject({ requests: 3 });
+    expect(day?.memoryValue).toMatchObject({ requests: 4 });
     const f = fetcher(PAGES);
-    const capped = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50, dailyRequests: 3 });
+    const capped = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50, dailyRequests: 4 });
     expect(capped.stoppedBy).toBe("daily request budget");
     expect(f.asked).toEqual([]);
   });
@@ -461,6 +469,73 @@ describe("the website address-match lane (real DB)", () => {
     await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
     expect((await payloadOf("a")).payload).not.toHaveProperty("verifiedFields");
     expect(await check("a")).toMatchObject({ verdict: "withheld" });
+  });
+
+  it("hides an official confirmation's website when the domain is taken over, and shows it again when healthy", async () => {
+    const spam = {
+      ...PAGES,
+      "https://holycross.example.org/": "<title>Dewi11 slot gacor hari ini</title>",
+    };
+    const out = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    expect(out.suppressed).toBe(1);
+    const c = await payloadOf("c");
+    expect(c.payload.verifiedFields).toEqual(["address", "postalCode"]);
+    expect(c.payload.website).toBe("https://holycross.example.org/"); // the data stays
+    expect(await check("c")).toMatchObject({ method: "scrape", verdict: "confirmed" });
+    expect(await health("c")).toMatchObject({ verdict: "hijacked" });
+    expect(
+      await prisma.publishedContentVersion.count({
+        where: { publishedContentId: id("c"), reason: "parish-website-suppressed" },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.humanReviewQueue.count({
+        where: { contentTitle: `${CHECKLIST}-c`, proposedAction: "PARISH_WEBSITE_SUPPRESSED" },
+      }),
+    ).toBe(1);
+    const summary = await readParishWebsiteMatchSummary(prisma);
+    expect(summary.hidden.some((h) => h.slug === `${CHECKLIST}-c`)).toBe(true);
+
+    // Thirty days on, the site is the parish's again: shown again.
+    await prisma.parishFieldVerification.update({
+      where: { contentId_field: { contentId: id("c"), field: "websiteHealth" } },
+      data: { checkedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) },
+    });
+    await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
+    const back = await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    expect(back.restored).toBe(1);
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual([
+      "address",
+      "postalCode",
+      "website",
+    ]);
+    expect(await health("c")).toMatchObject({ verdict: "healthy" });
+  });
+
+  it("never shows again a website the owner hid himself, however healthy the site", async () => {
+    const { payload } = await payloadOf("c");
+    await prisma.publishedContent.update({
+      where: { id: id("c") },
+      data: { payload: { ...payload, verifiedFields: ["address", "postalCode"] } as never },
+    });
+    const out = await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    expect(out.restored).toBe(0);
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual(["address", "postalCode"]);
+  });
+
+  it("hides an address-match confirmation whose domain is taken over", async () => {
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
+    expect((await payloadOf("a")).payload.verifiedFields).toEqual(["website"]);
+    await prisma.parishFieldVerification.update({
+      where: { contentId_field: { contentId: id("a"), field: "website" } },
+      data: { checkedAt: new Date(Date.now() - 100 * 24 * 60 * 60 * 1000) },
+    });
+    await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
+    const spam = { ...PAGES, "https://stbrigid.example.org/": "<p>This domain is for sale!</p>" };
+    const out = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    expect(out.suppressed).toBe(1);
+    expect((await payloadOf("a")).payload.verifiedFields).toEqual([]);
+    expect(await health("a")).toMatchObject({ verdict: "parked" });
   });
 
   it("does nothing when switched off", async () => {

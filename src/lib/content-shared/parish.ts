@@ -165,18 +165,127 @@ export function parishDirectionsAddress(parts: ParishAddressParts): string {
  * "Basilica" rather than guess which. A designation this list does not know
  * returns null, so a raw token never reaches the card.
  */
-const DESIGNATION_LABELS: Readonly<Record<string, string>> = {
-  parish: "Parish",
-  cathedral: "Cathedral",
-  shrine: "Shrine",
-  chapel: "Chapel",
-  oratory: "Oratory",
-  "minor-basilica": "Minor Basilica",
-  "major-basilica": "Major Basilica",
-  basilica: "Basilica",
+/**
+ * A church's designation in each of the site's languages (the Church's own terms in each:
+ * "Parroquia", "Bazylika mniejsza", "주교좌성당", "宗座圣殿"). English is the default.
+ */
+const DESIGNATION_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  parish: {
+    en: "Parish",
+    es: "Parroquia",
+    fr: "Paroisse",
+    it: "Parrocchia",
+    de: "Pfarrei",
+    pt: "Paróquia",
+    pl: "Parafia",
+    la: "Paroecia",
+    tl: "Parokya",
+    vi: "Giáo xứ",
+    ko: "본당",
+    zh: "堂区",
+  },
+  cathedral: {
+    en: "Cathedral",
+    es: "Catedral",
+    fr: "Cathédrale",
+    it: "Cattedrale",
+    de: "Kathedrale",
+    pt: "Catedral",
+    pl: "Katedra",
+    la: "Ecclesia cathedralis",
+    tl: "Katedral",
+    vi: "Nhà thờ chính tòa",
+    ko: "주교좌성당",
+    zh: "主教座堂",
+  },
+  shrine: {
+    en: "Shrine",
+    es: "Santuario",
+    fr: "Sanctuaire",
+    it: "Santuario",
+    de: "Wallfahrtsort",
+    pt: "Santuário",
+    pl: "Sanktuarium",
+    la: "Sanctuarium",
+    tl: "Dambana",
+    vi: "Đền thánh",
+    ko: "성지",
+    zh: "朝圣地",
+  },
+  chapel: {
+    en: "Chapel",
+    es: "Capilla",
+    fr: "Chapelle",
+    it: "Cappella",
+    de: "Kapelle",
+    pt: "Capela",
+    pl: "Kaplica",
+    la: "Sacellum",
+    tl: "Kapilya",
+    vi: "Nhà nguyện",
+    ko: "경당",
+    zh: "小堂",
+  },
+  oratory: {
+    en: "Oratory",
+    es: "Oratorio",
+    fr: "Oratoire",
+    it: "Oratorio",
+    de: "Oratorium",
+    pt: "Oratório",
+    pl: "Oratorium",
+    la: "Oratorium",
+    tl: "Oratoryo",
+    vi: "Nguyện đường",
+    ko: "기도소",
+    zh: "祈祷所",
+  },
+  "minor-basilica": {
+    en: "Minor Basilica",
+    es: "Basílica menor",
+    fr: "Basilique mineure",
+    it: "Basilica minore",
+    de: "Basilica minor",
+    pt: "Basílica menor",
+    pl: "Bazylika mniejsza",
+    la: "Basilica minor",
+    tl: "Menor na Basilika",
+    vi: "Tiểu Vương cung thánh đường",
+    ko: "준대성전",
+    zh: "宗座圣殿",
+  },
+  "major-basilica": {
+    en: "Major Basilica",
+    es: "Basílica mayor",
+    fr: "Basilique majeure",
+    it: "Basilica maggiore",
+    de: "Basilica maior",
+    pt: "Basílica maior",
+    pl: "Bazylika większa",
+    la: "Basilica maior",
+    tl: "Mayor na Basilika",
+    vi: "Đại Vương cung thánh đường",
+    ko: "대성전",
+    zh: "特级宗座圣殿",
+  },
+  basilica: {
+    en: "Basilica",
+    es: "Basílica",
+    fr: "Basilique",
+    it: "Basilica",
+    de: "Basilika",
+    pt: "Basílica",
+    pl: "Bazylika",
+    la: "Basilica",
+    tl: "Basilika",
+    vi: "Vương cung thánh đường",
+    ko: "대성전",
+    zh: "圣殿",
+  },
 };
 
-export function parishDesignationLabel(designation: unknown): string | null {
+/** The designation as a reader reads it, in `locale` (English when there is none). */
+export function parishDesignationLabel(designation: unknown, locale = "en"): string | null {
   const key =
     typeof designation === "string"
       ? designation
@@ -184,7 +293,8 @@ export function parishDesignationLabel(designation: unknown): string | null {
           .toLowerCase()
           .replace(/[\s_]+/g, "-")
       : "";
-  return DESIGNATION_LABELS[key] ?? null;
+  const labels = DESIGNATION_LABELS[key];
+  return labels ? (labels[locale] ?? labels.en ?? null) : null;
 }
 
 /** Every part of a church's postal address a record may carry. */

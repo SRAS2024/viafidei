@@ -83,7 +83,7 @@ import { displayItem, displayOverlay, displayPrayerVariants } from "@/lib/transl
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
 
 import { apiTypeOf, itemUrl, type ApiType } from "../types";
-import { presentParish } from "./parish";
+import { presentParish, presentParishSubtitle } from "./parish";
 import {
   mentionsIn,
   presentBlocks,
@@ -1089,19 +1089,25 @@ export async function presentItem(
       ? (built.body.name as string)
       : shown.title;
   const url = itemUrl(stored.contentType, stored.slug);
+  // A parish's subtitle is built in the reader's language (its designation, town and
+  // country's name, confirmed diocese); its name is a proper name and stays as written.
+  const parish = stored.contentType === "PARISH";
+  const subtitle = parish
+    ? await presentParishSubtitle(stored, ctx.locale)
+    : (shown.subtitle ?? "");
   return {
     id: stored.id,
     type: apiTypeOf(stored.contentType),
     slug: stored.slug,
     title,
-    subtitle: shown.subtitle ?? "",
+    subtitle,
     version: stored.version,
     updatedAt: stored.updatedAt ? stored.updatedAt.toISOString() : null,
     url,
     share: { url, title },
     language: {
       requested: ctx.locale,
-      shown: overlay?.machineTranslated ? ctx.locale : "en",
+      shown: parish || overlay?.machineTranslated ? ctx.locale : "en",
       machineTranslated: overlay?.machineTranslated === true,
       pending: overlay?.pendingUnits ?? 0,
     },

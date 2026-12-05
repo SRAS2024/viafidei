@@ -16,6 +16,7 @@ const OUTCOME_LABELS: Record<string, string> = {
   placeholder: "Placeholder or default page",
   hijacked: "The domain now carries spam (taken over)",
   merged: "The site says the parish merged or closed",
+  "moved-away": "The website now leads to another site that does not name the parish",
   "tls-error": "The site's security certificate could not be verified",
   "bot-challenge": "The site answered with a bot check (tried again later)",
   "address-differs": "Site gives another house number on the street on file",
@@ -165,6 +166,37 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                   {OUTCOME_LABELS[outcome] ?? outcome}
                 </th>
                 <td className="text-right font-mono">{n(count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {summary.hidden.length > 0 && (
+        <table className="mt-4 w-full text-xs">
+          <caption className="text-left font-display text-base text-ink">
+            Websites hidden because the site was taken over, parked or moved away (the website is
+            kept and shown again when the site is healthy)
+          </caption>
+          <thead>
+            <tr className="text-left uppercase text-ink-soft">
+              <th scope="col" className="py-1">
+                Parish
+              </th>
+              <th scope="col">Website</th>
+              <th scope="col">Found</th>
+              <th scope="col">Last checked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summary.hidden.map((row) => (
+              <tr key={row.slug} className="border-t">
+                <th scope="row" className="py-1 text-left font-normal">
+                  {row.title}
+                </th>
+                <td className="break-all">{row.website}</td>
+                <td>{row.detail || (OUTCOME_LABELS[row.verdict] ?? row.verdict)}</td>
+                <td className="font-mono">{when(row.checkedAt)}</td>
               </tr>
             ))}
           </tbody>

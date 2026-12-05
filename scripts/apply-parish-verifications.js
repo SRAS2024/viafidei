@@ -316,6 +316,15 @@ async function recordSource(prisma, source, counts) {
   );
 }
 
+/** True when a correction changes or unconfirms any part of the address. */
+function correctionTouchesAddress(c) {
+  const addressFields = ["address", "postalCode", "city", "state", "country", "countryCode"];
+  return (
+    addressFields.some((f) => Object.prototype.hasOwnProperty.call(c.restore || {}, f)) ||
+    (c.unverify || []).some((f) => f === "address" || f === "postalCode")
+  );
+}
+
 /** Why a correction may not apply to the live row, or null when it may. */
 function correctionSkipReason(live, c) {
   if (!live) return "missing";
@@ -369,16 +378,24 @@ async function applyCorrection(prisma, c, { dryRun }) {
         `correct: ${c.reason}`,
       );
       const confirmed = (live.payload.verifiedFields || []).filter((f) => !c.unverify.includes(f));
+      // The address key is recomputed only when the address itself is corrected; a website
+      // or a name correction leaves it (and the listing's place) as it is.
+      const touchesAddress = correctionTouchesAddress(c);
+      // A corrected name is the row's title too ("Frances", not "Francis").
+      const title =
+        typeof c.restore.title === "string" && c.restore.title.trim() ? c.restore.title : null;
       await tx.$executeRawUnsafe(
         `UPDATE "PublishedContent"
-            SET "payload" = ("payload" - 'addressKey') || $2::jsonb,
-                "addressKey" = NULL,
+            SET "payload" = ${touchesAddress ? `("payload" - 'addressKey')` : `"payload"`} || $2::jsonb,
+                ${touchesAddress ? `"addressKey" = NULL,` : ""}
+                "title" = coalesce($3, "title"),
                 "contentChecksum" = NULL,
                 "version" = "version" + 1,
                 "updatedAt" = CURRENT_TIMESTAMP
           WHERE "id" = $1`,
         c.id,
         JSON.stringify({ ...c.restore, verifiedFields: confirmed }),
+        title,
       );
       await tx.$executeRawUnsafe(
         `UPDATE "ParishFieldVerification"
@@ -673,6 +690,7 @@ module.exports = {
   correctionSkipReason,
   removalSkipReason,
   removalLoggedReason,
+  correctionTouchesAddress,
   atOfficialAddress,
   officiallyVerified,
   keptConfirmedFields,

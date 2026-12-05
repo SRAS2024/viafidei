@@ -272,7 +272,7 @@ const PLACEHOLDER =
 
 /** Words of the spam that fills taken-over expired domains (gambling, pills, escorts). */
 const HIJACKED =
-  /\b(?:slot gacor|slot online|situs slot|judi online|judi bola|togel|casino online|online casino|sportsbook|bandar|poker online|escort service|viagra|cialis|essay writing service|replica watches|payday loans?|bitcoin casino)\b/i;
+  /\b(?:slot gacor|slot online|slot resmi|slot terpercaya|situs slot|situs judi|situs resmi|judi online|judi bola|togel|toto (?:macau|sgp|hk)|dewi\d{1,3}|gacor|maxwin|scatter hitam|mahjong ways|pragmatic play|sabung ayam|casino online|online casino|sportsbook|bandar (?:bola|togel|judi)|poker online|escort service|viagra|cialis|essay writing service|replica watches|payday loans?|bitcoin casino|buy sarms|sarms for sale|peptides for sale|anabolic steroids)\b/i;
 
 /**
  * Why a page is not a working site, or null: a domain taken over by spam (at any length),

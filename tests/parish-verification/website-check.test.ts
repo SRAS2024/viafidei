@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { FetchResult } from "@/lib/parish-verification/safe-fetch";
 import {
   checkParishWebsite,
+  checkWebsiteHealth,
   isNotAParishSite,
   type ParishForCheck,
 } from "@/lib/parish-verification/website-check";
@@ -171,7 +172,7 @@ describe("checkParishWebsite", () => {
     );
   });
 
-  it("needs the name when the website redirects to another site", async () => {
+  it("calls a redirect to another site that does not name the parish moved away", async () => {
     const f = {
       async fetchHtml(url: string): Promise<FetchResult> {
         return {
@@ -183,9 +184,7 @@ describe("checkParishWebsite", () => {
         };
       },
     };
-    expect((await checkParishWebsite(parish, f, { sharedHost: false })).outcome).toBe(
-      "name-missing",
-    );
+    expect((await checkParishWebsite(parish, f, { sharedHost: false })).outcome).toBe("moved-away");
   });
 });
 
@@ -405,4 +404,93 @@ describe("hostile pages stay fast", () => {
       expect(Date.now() - t0).toBeLessThan(2000);
     });
   }
+});
+
+describe("a confirmed website's health (any confirmation)", () => {
+  const holyRosary = {
+    name: "Holy Rosary Catholic Church",
+    website: "http://holyrosarypl.org/en/",
+  };
+  const redirectTo = (url: string, html: string) => ({
+    async fetchHtml(): Promise<FetchResult> {
+      return { ok: true, url, status: 200, html, truncated: false };
+    },
+  });
+
+  it("finds the taken-over Holy Rosary domain (Indonesian slot spam behind a redirect)", async () => {
+    const spam =
+      "<title>Dewi11 Sajikan Visual Berbeda Lewat Tema Eksotis Dan Desain Interaktif Yang Khas</title><p>Main sekarang</p>";
+    const health = await checkWebsiteHealth(
+      holyRosary,
+      redirectTo("https://www.vita-shock.com/sarm/", spam),
+    );
+    expect(health.status).toBe("hijacked");
+  });
+
+  it("calls a redirect to a site that does not name the parish moved away", async () => {
+    const health = await checkWebsiteHealth(
+      holyRosary,
+      redirectTo("https://shop.example.com/", "<h1>Best supplements</h1><p>Free shipping</p>"),
+    );
+    expect(health).toMatchObject({ status: "moved-away" });
+  });
+
+  it("keeps a parish that moved to a new domain under its own name, and a parked one is parked", async () => {
+    expect(
+      (
+        await checkWebsiteHealth(
+          holyRosary,
+          redirectTo("https://holyrosarybaltimore.org/", "<h1>Holy Rosary Parish</h1>"),
+        )
+      ).status,
+    ).toBe("healthy");
+    expect(
+      (
+        await checkWebsiteHealth(
+          holyRosary,
+          redirectTo("http://holyrosarypl.org/en/", "<p>This domain is for sale!</p>"),
+        )
+      ).status,
+    ).toBe("parked");
+  });
+
+  it("never hides a site that is only down, walled off or a placeholder", async () => {
+    const down = {
+      async fetchHtml(url: string): Promise<FetchResult> {
+        return { ok: false, reason: "unreachable", detail: "down", url };
+      },
+    };
+    expect((await checkWebsiteHealth(holyRosary, down)).status).toBe("unknown");
+    expect(
+      (
+        await checkWebsiteHealth(
+          holyRosary,
+          redirectTo(holyRosary.website, "<title>Just a moment...</title>"),
+        )
+      ).status,
+    ).toBe("unknown");
+    expect(
+      (
+        await checkWebsiteHealth(
+          holyRosary,
+          redirectTo(holyRosary.website, "<h1>Welcome to nginx!</h1>"),
+        )
+      ).status,
+    ).toBe("unknown");
+  });
+
+  it("refuses to confirm a website that now leads to a site not naming the parish", async () => {
+    const f = {
+      async fetchHtml(): Promise<FetchResult> {
+        return {
+          ok: true,
+          url: "https://other-parish.example.org/",
+          status: 200,
+          html: "<h1>St. Joseph Parish</h1><p>59 Main St, Millbury MA 01527</p>",
+          truncated: false,
+        };
+      },
+    };
+    expect((await checkParishWebsite(parish, f, { sharedHost: false })).outcome).toBe("moved-away");
+  });
 });

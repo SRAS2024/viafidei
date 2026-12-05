@@ -138,6 +138,7 @@ export type WebsiteOutcome =
   | "placeholder"
   | "hijacked"
   | "merged"
+  | "moved-away"
   | "bot-challenge"
   | "tls-error"
   | "budget"
@@ -430,6 +431,15 @@ export async function checkParishWebsite(
             : "a placeholder or default page",
     });
   }
+  // The website now leads to another site that does not even name the parish: a taken-over
+  // domain, or a parish that moved under someone else's name.
+  if (crossSite && !pages[0]!.nameInBody && !pages[0]!.nameInHeadings) {
+    return result("moved-away", {
+      ...common(),
+      negatives: ["moved-away"],
+      detail: `the website now leads to ${finalHost}, which does not name the parish`,
+    });
+  }
   const stored = new URL(parish.website);
   const landed = new URL(first.url);
   if (opts.sharedHost && stored.pathname.length > 1 && landed.pathname.length <= 1) {
@@ -592,4 +602,62 @@ export function notReadCheck(outcome: WebsiteOutcome, detail: string): WebsiteCh
     validators: null,
     unchanged: false,
   };
+}
+
+/** What a website's health check found. */
+export type WebsiteHealth = "healthy" | "hijacked" | "parked" | "moved-away" | "unknown" | "budget";
+
+/**
+ * Is a confirmed website still the parish's working site? One page (plus robots.txt): a
+ * domain taken over by spam (`hijacked`), a parked or for-sale domain (`parked`), or a
+ * redirect to another site that does not name the parish (`moved-away`) are verdicts that
+ * hide a website whoever confirmed it. A site that is down, walled off or a placeholder is
+ * `unknown`: never a reason to hide anything.
+ */
+export async function checkWebsiteHealth(
+  parish: { name: string; website: string },
+  fetcher: HtmlFetcher,
+): Promise<{ status: WebsiteHealth; finalUrl: string | null; detail: string }> {
+  if (isNotAParishSite(parish.website)) {
+    return { status: "unknown", finalUrl: null, detail: "not a parish's own site" };
+  }
+  const first = await fetcher.fetchHtml(parish.website);
+  if (!first.ok) {
+    return {
+      status: first.reason === "budget" ? "budget" : "unknown",
+      finalUrl: first.url,
+      detail: first.detail,
+    };
+  }
+  if (first.notModified || botChallenge(first.html)) {
+    return { status: "unknown", finalUrl: first.url, detail: "not read (a bot check)" };
+  }
+  const { body, structured } = pageTextParts(first.html);
+  const text = structured ? `${body} ${structured}` : body;
+  const dead = deadSiteReason(text);
+  if (dead === "hijacked" || dead === "parked") {
+    return {
+      status: dead,
+      finalUrl: first.url,
+      detail:
+        dead === "parked"
+          ? `a parked or for-sale domain at ${hostKey(first.url)}`
+          : `spam at ${hostKey(first.url)} (a taken-over domain)`,
+    };
+  }
+  const crossSite = hostKey(first.url) !== hostKey(parish.website);
+  if (
+    crossSite &&
+    !isNotAParishSite(first.url) &&
+    !pageNamesParishLoosely(text, parish.name) &&
+    !nameInHeadings(first.html, parish.name)
+  ) {
+    return {
+      status: "moved-away",
+      finalUrl: first.url,
+      detail: `now leads to ${hostKey(first.url)}, which does not name the parish`,
+    };
+  }
+  if (dead) return { status: "unknown", finalUrl: first.url, detail: "a placeholder page" };
+  return { status: "healthy", finalUrl: first.url, detail: "working" };
 }
