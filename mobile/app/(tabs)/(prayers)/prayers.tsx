@@ -148,6 +148,7 @@ export default function PrayersHub() {
                 title={t(f.title)}
                 subtitle={t("hub.featuredDetail")}
                 onPress={() => router.push(`/guides/${f.slug}`)}
+                fill={!featuredStacked}
               />
             </View>
           ))}

@@ -139,7 +139,8 @@ function ColorLine({ day }: { day: LiturgicalDay }) {
         flexWrap: "wrap",
         justifyContent: "center",
         alignItems: "center",
-        columnGap: space.tight,
+        // About one space between the colour's name and the middle dot that follows it.
+        columnGap: 5,
       }}
     >
       <View

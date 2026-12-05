@@ -113,6 +113,7 @@ export function GroupedRow({
   external,
   destructive,
   icon,
+  chevron,
   lang,
   titleVariant = "rowTitle",
   testID,
@@ -130,6 +131,8 @@ export function GroupedRow({
   destructive?: boolean;
   /** A line icon before the name (decorative). */
   icon?: IconName;
+  /** A button row that opens a choice (a sheet) shows the chevron too. */
+  chevron?: boolean;
   lang?: string;
   titleVariant?: Extract<TypeRole, "rowTitle" | "note" | "cardTitle">;
   testID?: string;
@@ -186,7 +189,7 @@ export function GroupedRow({
           <Icon name="check" size={22} color={colors.link} />
         </View>
       ) : null}
-      {onPress && role === "link" ? (
+      {onPress && (role === "link" || (role === "button" && chevron)) ? (
         <View aria-hidden>
           <Icon
             name={external ? "external" : "chevronRight"}

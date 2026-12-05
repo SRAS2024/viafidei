@@ -111,13 +111,15 @@ export default function CalendarScreen() {
         title={t("calendar.church")}
         value={t(churchName(church))}
         role="button"
+        chevron
         hint={t("calendar.churchHint")}
         onPress={() => setChoosingChurch(true)}
       />
     </GroupedList>
   );
+  // In the tablet's month pane (340 pt) the two buttons stand one under the other.
   const jumps = (
-    <ButtonRow>
+    <ButtonRow columns={twoPanes ? 1 : 2}>
       <Button
         variant="secondary"
         label={t("calendar.chooseDate")}
