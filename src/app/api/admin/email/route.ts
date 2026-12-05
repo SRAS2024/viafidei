@@ -76,6 +76,9 @@ const testSendSchema = z.object({
   template: z.enum(TEMPLATE_KINDS).optional(),
 });
 
+/** The diagnostic previews' stand-in for a verification code (no account has it). */
+const DIAGNOSTIC_CODE = "000000";
+
 function buildTestPayload(template: TemplateKind, to: string): RenderedEmail {
   switch (template) {
     case "welcome":
@@ -89,6 +92,9 @@ function buildTestPayload(template: TemplateKind, to: string): RenderedEmail {
           // welcome message so deliverability behaves the same.
           "diagnostic-token-32-characters-long-xx",
         ),
+        // A sample code, shown where a real one would be; like the link, it verifies nothing.
+        code: DIAGNOSTIC_CODE,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         locale: "en",
       });
     case "password_reset":
@@ -105,6 +111,7 @@ function buildTestPayload(template: TemplateKind, to: string): RenderedEmail {
         firstName: "Test",
         fullName: "Test Recipient",
         verifyUrl: buildEmailVerificationLink("diagnostic-token-32-characters-long-xx"),
+        code: DIAGNOSTIC_CODE,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         siteUrl: getAppBaseUrl(),
         locale: "en",
@@ -199,6 +206,7 @@ async function runFullFlow(
       const result = await sendWelcomeEmail({
         user,
         token: issued.token,
+        code: issued.code,
         expiresAt: issued.expiresAt,
       });
       return mapFlowResult(result);
@@ -229,6 +237,7 @@ async function runFullFlow(
     const result = await sendEmailVerificationEmail({
       user,
       token: issued.token,
+      code: issued.code,
       expiresAt: issued.expiresAt,
     });
     return mapFlowResult(result);

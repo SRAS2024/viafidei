@@ -10,12 +10,25 @@ import {
   type AgreementPlatform,
 } from "@/lib/legal/acceptance";
 import { AGREEMENT_PATH, currentAgreement, agreementDocument } from "@/lib/legal/agreement";
+import {
+  agreementKeyPoints,
+  WEBSITE_ONLY_PART_IDS,
+  type AgreementAudience,
+} from "@/lib/legal/key-points";
 import { agreementOutline } from "@/lib/legal/markdown";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
-import { requireAuth, V1Error, type V1Auth, type V1Context } from "./http";
+import { appClientPlatform, requireAuth, V1Error, type V1Auth, type V1Context } from "./http";
 import { absoluteUrl } from "./types";
+
+/**
+ * Who the Agreement screen is for: the apps when the request carries their X-Client marker
+ * (docs/api-v1.md §1.1), the website's answer for everyone else.
+ */
+export function agreementAudience(ctx: Pick<V1Context, "req">): AgreementAudience {
+  return appClientPlatform(ctx.req) ? "app" : "web";
+}
 
 /** `?locale=` (or `?lang=`, already read into ctx.locale) for the Agreement endpoints. */
 export function agreementLocale(ctx: V1Context): Locale {
@@ -29,10 +42,32 @@ export function agreementLocale(ctx: V1Context): Locale {
   return asked;
 }
 
-/** The current version as the Agreement screen in `locale` shows it. */
-export function presentAgreement(locale: Locale, opts: { includeBody?: boolean } = {}) {
+/**
+ * The outline for the apps: each part says whether it applies only on the website (Part 3,
+ * Giving, which the apps show folded closed under `websiteOnlyNote`). The website's outline
+ * is left exactly as it was.
+ */
+function appOutline(outline: ReturnType<typeof agreementOutline>, note: string) {
+  return outline.map((part) => {
+    const websiteOnly = WEBSITE_ONLY_PART_IDS.has(part.id);
+    return { ...part, websiteOnly, ...(websiteOnly ? { websiteOnlyNote: note } : {}) };
+  });
+}
+
+/**
+ * The current version as the Agreement screen in `locale` shows it. For the apps
+ * (`audience: "app"`) the key points leave out the one about gifts and each part of the
+ * outline carries `websiteOnly`; the words of the Agreement, its hashes and everything
+ * else are the same for both.
+ */
+export function presentAgreement(
+  locale: Locale,
+  opts: { includeBody?: boolean; audience?: AgreementAudience } = {},
+) {
   const current = currentAgreement(locale);
   const t = createTranslator(locale);
+  const audience = opts.audience ?? "web";
+  const outline = agreementOutline(agreementDocument(current.locale));
   return {
     version: current.version,
     effectiveDate: current.effectiveDate,
@@ -49,15 +84,10 @@ export function presentAgreement(locale: Locale, opts: { includeBody?: boolean }
     // The screen's own words, in the reader's language (implementation.md §4).
     screen: {
       title: t("agreement.title"),
-      lead: t("agreement.lead"),
+      // The apps never mention giving (owner, 2026-11-28): their lead names only Parts 1-2.
+      lead: t(audience === "app" ? "agreement.leadApp" : "agreement.lead"),
       keyPointsHeading: t("agreement.keyPoints"),
-      keyPoints: [
-        t("agreement.point.arbitration"),
-        t("agreement.point.notOfficial"),
-        t("agreement.point.gifts"),
-        t("agreement.point.notSold"),
-        t("agreement.point.illegalUse"),
-      ],
+      keyPoints: agreementKeyPoints(t, audience),
       read: t("agreement.read"),
       agreementCheckbox: t("agreement.check.agreement"),
       faithCheckbox: t("agreement.check.faith"),
@@ -67,7 +97,7 @@ export function presentAgreement(locale: Locale, opts: { includeBody?: boolean }
       submit: t("agreement.submit"),
       accepted: t("agreement.accepted"),
     },
-    sections: agreementOutline(agreementDocument(current.locale)),
+    sections: audience === "app" ? appOutline(outline, t("agreement.websiteOnlyNote")) : outline,
     ...(opts.includeBody === false ? {} : { body: current.body }),
   };
 }

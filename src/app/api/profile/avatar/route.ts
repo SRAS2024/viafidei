@@ -4,7 +4,13 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
-import { setProfileAvatar, setProfileAvatarFromDataUrl } from "@/lib/data/profile";
+import {
+  getProfileForUser,
+  setProfileAvatar,
+  setProfileAvatarFromDataUrl,
+} from "@/lib/data/profile";
+import { getMediaAsset } from "@/lib/data/media";
+import { isMemberPhoto } from "@/lib/media/member-photo";
 import { writeAudit } from "@/lib/audit";
 import { validateAvatarDataUrl, MAX_AVATAR_DATA_URL_BYTES } from "@/lib/media/avatar-data-url";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -13,8 +19,12 @@ import { agreementWriteRefusal } from "@/lib/legal/web-gate";
  * Two ways to set the avatar:
  *   - `dataUrl`: client-optimized image (the auto-save path used by the
  *     profile UI). The route validates and persists it as a MediaAsset.
- *   - `mediaAssetId`: link to an already-stored MediaAsset (used by the
- *     admin tools when a curated image is selected from the library).
+ *   - `mediaAssetId`: link to an already-stored image from the site's library.
+ *     Another member's uploaded photo can never be chosen this way: it is not
+ *     theirs to show, and showing it would keep it alive after its owner
+ *     removed it.
+ * Either way, the member's previous photo is deleted once nothing shows it
+ * (setProfileAvatar), and so is the one DELETE removes.
  */
 const schema = z
   .object({
@@ -61,6 +71,12 @@ export async function POST(req: NextRequest) {
       bytes: validation.byteLength,
     };
   } else if (parsed.data.mediaAssetId) {
+    const asset = await getMediaAsset(parsed.data.mediaAssetId);
+    if (!asset) return jsonError("not_found");
+    if (isMemberPhoto(asset)) {
+      const current = await getProfileForUser(user.id);
+      if (current?.avatarMediaId !== asset.id) return jsonError("invalid");
+    }
     profile = await setProfileAvatar(user.id, parsed.data.mediaAssetId);
     auditNew = { mediaAssetId: parsed.data.mediaAssetId };
   } else {

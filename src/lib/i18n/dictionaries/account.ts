@@ -2,9 +2,15 @@ import type { Locale } from "../locales";
 import type { Dict } from "./types";
 
 /**
- * Account settings (change password, delete account) and the public account-deletion
- * page, in all twelve site languages. Kept in one file and merged over each locale in
+ * Account settings (change password, delete account), the public account-deletion page
+ * and the sign-in page's holds (an account, or a network, after many wrong passwords), in
+ * all twelve site languages. Kept in one file and merged over each locale in
  * ./index.ts, so other lanes' edits to the locale files never conflict with these.
+ *
+ * "auth.error.networkHeld" takes {duration}, which is
+ * "auth.error.networkHeld.duration.<plural category>" with {count} minutes (tPlural):
+ * each language has exactly the categories its grammar uses, and the phrase carries its
+ * own preposition, so the number agrees with it ("na 1 minutę", "na 5 minut").
  *
  * The apps' path to deletion is named here ("Settings, Account, Delete account"); the
  * apps must use the same words for those screens.
@@ -13,6 +19,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   en: {
     "auth.error.accountLocked":
       "After many wrong passwords, this account is held for up to 15 minutes. Try again later, or reset your password to log in now.",
+    "auth.error.networkHeld":
+      "Too many wrong passwords have come from this network, so logging in from it is paused {duration}. Your account is not locked. To log in now, reset your password in this browser, or try again on another network, such as mobile data.",
+    "auth.error.networkHeld.duration.one": "for {count} minute",
+    "auth.error.networkHeld.duration.other": "for {count} minutes",
     "account.section": "Account",
     "account.password.heading": "Change password",
     "account.password.current": "Current password",
@@ -36,7 +46,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "You can delete your Via Fidei account, and everything in it, at any time.",
     "account.deletion.howHeading": "How to delete it",
     "account.deletion.appSteps":
-      "In the Via Fidei app on iPhone, iPad or Android: open Settings, choose Account, then Delete account, and type your password to confirm.",
+      "In the Via Fidei app on iPhone, iPad or Android: open Profile, choose Account, then Delete account, and type your password to confirm.",
     "account.deletion.webSteps":
       "On this website: log in, open Settings from your profile, and under Delete account type your password to confirm.",
     "account.deletion.cantSignIn":
@@ -54,6 +64,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   es: {
     "auth.error.accountLocked":
       "Tras muchas contraseñas incorrectas, esta cuenta queda bloqueada hasta 15 minutos. Vuelve a intentarlo más tarde o restablece tu contraseña para iniciar sesión ahora.",
+    "auth.error.networkHeld":
+      "Desde esta red se han escrito demasiadas contraseñas incorrectas, así que el inicio de sesión desde ella está en pausa {duration}. Tu cuenta no está bloqueada. Para iniciar sesión ahora, restablece tu contraseña en este navegador o vuelve a intentarlo desde otra red, como los datos móviles.",
+    "auth.error.networkHeld.duration.one": "durante {count} minuto",
+    "auth.error.networkHeld.duration.many": "durante {count} de minutos",
+    "auth.error.networkHeld.duration.other": "durante {count} minutos",
     "account.section": "Cuenta",
     "account.password.heading": "Cambiar la contraseña",
     "account.password.current": "Contraseña actual",
@@ -79,7 +94,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puedes eliminar tu cuenta de Via Fidei, con todo lo que contiene, en cualquier momento.",
     "account.deletion.howHeading": "Cómo eliminarla",
     "account.deletion.appSteps":
-      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Ajustes, elige Cuenta y luego Eliminar la cuenta, y escribe tu contraseña para confirmar.",
+      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Perfil, elige Cuenta y luego Eliminar la cuenta, y escribe tu contraseña para confirmar.",
     "account.deletion.webSteps":
       "En este sitio web: inicia sesión, abre Ajustes desde tu perfil y, en Eliminar la cuenta, escribe tu contraseña para confirmar.",
     "account.deletion.cantSignIn":
@@ -97,6 +112,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   fr: {
     "auth.error.accountLocked":
       "Après de nombreux mots de passe erronés, ce compte est bloqué jusqu’à 15 minutes. Réessayez plus tard, ou réinitialisez votre mot de passe pour vous connecter maintenant.",
+    "auth.error.networkHeld":
+      "Trop de mots de passe erronés ont été saisis depuis ce réseau, donc la connexion depuis ce réseau est suspendue {duration}. Votre compte n’est pas bloqué. Pour vous connecter maintenant, réinitialisez votre mot de passe dans ce navigateur, ou réessayez depuis un autre réseau, comme les données mobiles.",
+    "auth.error.networkHeld.duration.one": "pendant {count} minute",
+    "auth.error.networkHeld.duration.many": "pendant {count} de minutes",
+    "auth.error.networkHeld.duration.other": "pendant {count} minutes",
     "account.section": "Compte",
     "account.password.heading": "Changer le mot de passe",
     "account.password.current": "Mot de passe actuel",
@@ -123,7 +143,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Vous pouvez supprimer votre compte Via Fidei, avec tout ce qu’il contient, à tout moment.",
     "account.deletion.howHeading": "Comment le supprimer",
     "account.deletion.appSteps":
-      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Paramètres, choisissez Compte, puis Supprimer le compte, et saisissez votre mot de passe pour confirmer.",
+      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Profil, choisissez Compte, puis Supprimer le compte, et saisissez votre mot de passe pour confirmer.",
     "account.deletion.webSteps":
       "Sur ce site : connectez-vous, ouvrez Paramètres depuis votre profil et, sous Supprimer le compte, saisissez votre mot de passe pour confirmer.",
     "account.deletion.cantSignIn":
@@ -141,6 +161,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   it: {
     "auth.error.accountLocked":
       "Dopo molte password errate, questo account viene bloccato fino a 15 minuti. Riprova più tardi, oppure reimposta la password per accedere subito.",
+    "auth.error.networkHeld":
+      "Da questa rete sono arrivate troppe password errate, quindi l’accesso da questa rete è sospeso {duration}. Il tuo account non è bloccato. Per accedere subito, reimposta la password in questo browser, oppure riprova da un’altra rete, come i dati mobili.",
+    "auth.error.networkHeld.duration.one": "per {count} minuto",
+    "auth.error.networkHeld.duration.many": "per {count} di minuti",
+    "auth.error.networkHeld.duration.other": "per {count} minuti",
     "account.section": "Account",
     "account.password.heading": "Cambia la password",
     "account.password.current": "Password attuale",
@@ -166,7 +191,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puoi eliminare in qualsiasi momento il tuo account Via Fidei, con tutto ciò che contiene.",
     "account.deletion.howHeading": "Come eliminarlo",
     "account.deletion.appSteps":
-      "Nell’app Via Fidei su iPhone, iPad o Android: apri Impostazioni, scegli Account, poi Elimina l’account, e scrivi la password per confermare.",
+      "Nell’app Via Fidei su iPhone, iPad o Android: apri Profilo, scegli Account, poi Elimina l’account, e scrivi la password per confermare.",
     "account.deletion.webSteps":
       "Su questo sito: accedi, apri Impostazioni dal tuo profilo e, in Elimina l’account, scrivi la password per confermare.",
     "account.deletion.cantSignIn":
@@ -185,6 +210,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   de: {
     "auth.error.accountLocked":
       "Nach vielen falschen Passwörtern ist dieses Konto bis zu 15 Minuten gesperrt. Versuchen Sie es später erneut, oder setzen Sie Ihr Passwort zurück, um sich jetzt anzumelden.",
+    "auth.error.networkHeld":
+      "Aus diesem Netzwerk kamen zu viele falsche Passwörter, daher ist die Anmeldung aus diesem Netzwerk {duration} angehalten. Ihr Konto ist nicht gesperrt. Um sich jetzt anzumelden, setzen Sie Ihr Passwort in diesem Browser zurück, oder versuchen Sie es über ein anderes Netzwerk erneut, etwa über mobile Daten.",
+    "auth.error.networkHeld.duration.one": "für {count} Minute",
+    "auth.error.networkHeld.duration.other": "für {count} Minuten",
     "account.section": "Konto",
     "account.password.heading": "Passwort ändern",
     "account.password.current": "Aktuelles Passwort",
@@ -210,7 +239,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sie können Ihr Via-Fidei-Konto mit allem, was darin ist, jederzeit löschen.",
     "account.deletion.howHeading": "So löschen Sie es",
     "account.deletion.appSteps":
-      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Einstellungen, wählen Sie Konto, dann Konto löschen, und geben Sie zur Bestätigung Ihr Passwort ein.",
+      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Profil, wählen Sie Konto, dann Konto löschen, und geben Sie zur Bestätigung Ihr Passwort ein.",
     "account.deletion.webSteps":
       "Auf dieser Website: Melden Sie sich an, öffnen Sie in Ihrem Profil die Einstellungen und geben Sie unter Konto löschen zur Bestätigung Ihr Passwort ein.",
     "account.deletion.cantSignIn":
@@ -229,6 +258,11 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   pt: {
     "auth.error.accountLocked":
       "Após muitas senhas erradas, esta conta fica bloqueada por até 15 minutos. Tente novamente mais tarde ou redefina sua senha para entrar agora.",
+    "auth.error.networkHeld":
+      "Foram digitadas senhas erradas demais nesta rede, por isso o acesso a partir dela está pausado {duration}. Sua conta não está bloqueada. Para entrar agora, redefina sua senha neste navegador ou tente novamente em outra rede, como os dados móveis.",
+    "auth.error.networkHeld.duration.one": "por {count} minuto",
+    "auth.error.networkHeld.duration.many": "por {count} de minutos",
+    "auth.error.networkHeld.duration.other": "por {count} minutos",
     "account.section": "Conta",
     "account.password.heading": "Alterar a senha",
     "account.password.current": "Senha atual",
@@ -254,7 +288,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Você pode excluir sua conta do Via Fidei, com tudo o que ela contém, a qualquer momento.",
     "account.deletion.howHeading": "Como excluí-la",
     "account.deletion.appSteps":
-      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Configurações, escolha Conta e depois Excluir a conta, e digite sua senha para confirmar.",
+      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Perfil, escolha Conta e depois Excluir a conta, e digite sua senha para confirmar.",
     "account.deletion.webSteps":
       "Neste site: entre, abra Configurações a partir do seu perfil e, em Excluir a conta, digite sua senha para confirmar.",
     "account.deletion.cantSignIn":
@@ -272,6 +306,12 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   pl: {
     "auth.error.accountLocked":
       "Po wielu błędnych hasłach to konto jest zablokowane na maksymalnie 15 minut. Spróbuj ponownie później albo zresetuj hasło, aby zalogować się teraz.",
+    "auth.error.networkHeld":
+      "Z tej sieci wpisano zbyt wiele błędnych haseł, dlatego logowanie z niej jest wstrzymane {duration}. Twoje konto nie jest zablokowane. Aby zalogować się teraz, zresetuj hasło w tej przeglądarce albo spróbuj ponownie w innej sieci, na przykład korzystając z danych mobilnych.",
+    "auth.error.networkHeld.duration.one": "na {count} minutę",
+    "auth.error.networkHeld.duration.few": "na {count} minuty",
+    "auth.error.networkHeld.duration.many": "na {count} minut",
+    "auth.error.networkHeld.duration.other": "na {count} minuty",
     "account.section": "Konto",
     "account.password.heading": "Zmień hasło",
     "account.password.current": "Obecne hasło",
@@ -295,7 +335,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "W każdej chwili możesz usunąć swoje konto Via Fidei wraz z całą jego zawartością.",
     "account.deletion.howHeading": "Jak je usunąć",
     "account.deletion.appSteps":
-      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Ustawienia, wybierz Konto, a potem Usuń konto, i wpisz hasło, aby potwierdzić.",
+      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Profil, wybierz Konto, a potem Usuń konto, i wpisz hasło, aby potwierdzić.",
     "account.deletion.webSteps":
       "Na tej stronie: zaloguj się, otwórz Ustawienia w swoim profilu i w sekcji Usuń konto wpisz hasło, aby potwierdzić.",
     "account.deletion.cantSignIn":
@@ -314,6 +354,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   la: {
     "auth.error.accountLocked":
       "Post multas tesseras falsas haec ratio usque ad quindecim minuta tenetur. Postea iterum conare, aut tesseram tuam renova ut nunc intres.",
+    "auth.error.networkHeld":
+      "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo intrare non licet. Ratio tua non tenetur. Ut nunc intres, tesseram tuam in hoc navigatro renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
+    "auth.error.networkHeld.duration.one": "per {count} minutum",
+    "auth.error.networkHeld.duration.other": "per {count} minuta",
     "account.section": "Ratio",
     "account.password.heading": "Tesseram muta",
     "account.password.current": "Tessera praesens",
@@ -338,7 +382,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Rationem tuam Via Fidei, cum omnibus quae continet, quovis tempore delere potes.",
     "account.deletion.howHeading": "Quomodo deleatur",
     "account.deletion.appSteps":
-      "In applicatione Via Fidei in iPhone, iPad vel Android: Optiones aperi, Rationem elige, deinde Rationem dele, et tesseram tuam scribe ut confirmes.",
+      "In applicatione Via Fidei in iPhone, iPad vel Android: Paginam tuam aperi, Rationem elige, deinde Rationem dele, et tesseram tuam scribe ut confirmes.",
     "account.deletion.webSteps":
       "In hoc situ: intra, Optiones ex pagina tua aperi, et sub Rationem dele tesseram tuam scribe ut confirmes.",
     "account.deletion.cantSignIn":
@@ -356,6 +400,10 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   tl: {
     "auth.error.accountLocked":
       "Dahil sa maraming maling password, naka-hold ang account na ito nang hanggang 15 minuto. Subukang muli mamaya, o i-reset ang iyong password para makapag-log in ngayon.",
+    "auth.error.networkHeld":
+      "Napakaraming maling password ang nanggaling sa network na ito, kaya naka-pause ang pag-log in mula rito {duration}. Hindi naka-lock ang iyong account. Para makapag-log in ngayon, i-reset ang iyong password sa browser na ito, o subukang muli sa ibang network, tulad ng mobile data.",
+    "auth.error.networkHeld.duration.one": "nang {count} minuto",
+    "auth.error.networkHeld.duration.other": "nang {count} minuto",
     "account.section": "Account",
     "account.password.heading": "Palitan ang password",
     "account.password.current": "Kasalukuyang password",
@@ -381,7 +429,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Maaari mong burahin anumang oras ang iyong Via Fidei account, kasama ang lahat ng laman nito.",
     "account.deletion.howHeading": "Paano ito buburahin",
     "account.deletion.appSteps":
-      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Settings, piliin ang Account, saka ang Burahin ang account, at i-type ang iyong password para kumpirmahin.",
+      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Profile, piliin ang Account, saka ang Burahin ang account, at i-type ang iyong password para kumpirmahin.",
     "account.deletion.webSteps":
       "Sa website na ito: mag-log in, buksan ang Settings mula sa iyong profile, at sa ilalim ng Burahin ang account, i-type ang iyong password para kumpirmahin.",
     "account.deletion.cantSignIn":
@@ -400,6 +448,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   vi: {
     "auth.error.accountLocked":
       "Sau nhiều lần nhập sai mật khẩu, tài khoản này bị tạm khóa tối đa 15 phút. Hãy thử lại sau, hoặc đặt lại mật khẩu để đăng nhập ngay.",
+    "auth.error.networkHeld":
+      "Có quá nhiều mật khẩu sai được nhập từ mạng này, nên việc đăng nhập từ mạng này tạm dừng {duration}. Tài khoản của bạn không bị khóa. Để đăng nhập ngay, hãy đặt lại mật khẩu trong trình duyệt này, hoặc thử lại bằng một mạng khác, chẳng hạn như dữ liệu di động.",
+    "auth.error.networkHeld.duration.other": "trong {count} phút",
     "account.section": "Tài khoản",
     "account.password.heading": "Đổi mật khẩu",
     "account.password.current": "Mật khẩu hiện tại",
@@ -423,7 +474,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Bạn có thể xóa tài khoản Via Fidei cùng mọi thứ trong đó bất cứ lúc nào.",
     "account.deletion.howHeading": "Cách xóa",
     "account.deletion.appSteps":
-      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Cài đặt, chọn Tài khoản, rồi Xóa tài khoản, và nhập mật khẩu để xác nhận.",
+      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Hồ sơ, chọn Tài khoản, rồi Xóa tài khoản, và nhập mật khẩu để xác nhận.",
     "account.deletion.webSteps":
       "Trên trang web này: đăng nhập, mở Cài đặt từ hồ sơ của bạn, và tại mục Xóa tài khoản, nhập mật khẩu để xác nhận.",
     "account.deletion.cantSignIn":
@@ -442,6 +493,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   ko: {
     "auth.error.accountLocked":
       "잘못된 비밀번호가 여러 번 입력되어 이 계정이 최대 15분 동안 잠겼습니다. 나중에 다시 시도하거나, 지금 로그인하려면 비밀번호를 재설정하세요.",
+    "auth.error.networkHeld":
+      "이 네트워크에서 잘못된 비밀번호가 너무 많이 입력되어 이 네트워크에서의 로그인이 {duration} 일시 중지되었습니다. 계정이 잠긴 것은 아닙니다. 지금 로그인하려면 이 브라우저에서 비밀번호를 재설정하거나, 모바일 데이터 같은 다른 네트워크에서 다시 시도하세요.",
+    "auth.error.networkHeld.duration.other": "{count}분 동안",
     "account.section": "계정",
     "account.password.heading": "비밀번호 변경",
     "account.password.current": "현재 비밀번호",
@@ -463,7 +517,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.lede": "언제든지 Via Fidei 계정과 그 안의 모든 것을 삭제할 수 있습니다.",
     "account.deletion.howHeading": "삭제 방법",
     "account.deletion.appSteps":
-      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 설정을 열고 계정을 선택한 다음 계정 삭제를 누르고, 확인을 위해 비밀번호를 입력하세요.",
+      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 프로필을 열고 계정을 선택한 다음 계정 삭제를 누르고, 확인을 위해 비밀번호를 입력하세요.",
     "account.deletion.webSteps":
       "이 웹사이트에서: 로그인한 뒤 프로필에서 설정을 열고, 계정 삭제 아래에 확인을 위해 비밀번호를 입력하세요.",
     "account.deletion.cantSignIn":
@@ -481,6 +535,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   zh: {
     "auth.error.accountLocked":
       "由于多次输入错误密码，此账户将被锁定最多 15 分钟。请稍后再试，或立即重置密码以登录。",
+    "auth.error.networkHeld":
+      "此网络输入的错误密码过多，因此从此网络登录已暂停 {duration}。您的账户并未被锁定。如需立即登录，请在此浏览器中重置密码，或改用其他网络（例如移动数据）重试。",
+    "auth.error.networkHeld.duration.other": "{count} 分钟",
     "account.section": "账户",
     "account.password.heading": "更改密码",
     "account.password.current": "当前密码",
@@ -501,7 +558,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.lede": "您可以随时删除您的 Via Fidei 账户及其中的全部内容。",
     "account.deletion.howHeading": "如何删除",
     "account.deletion.appSteps":
-      "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“设置”，选择“账户”，再选择“删除账户”，然后输入密码以确认。",
+      "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“个人资料”，选择“账户”，再选择“删除账户”，然后输入密码以确认。",
     "account.deletion.webSteps":
       "在本网站上：登录后，从您的个人资料中打开“设置”，在“删除账户”下输入密码以确认。",
     "account.deletion.cantSignIn": "如果您无法登录，请先在登录页面重设密码，然后再删除账户。",

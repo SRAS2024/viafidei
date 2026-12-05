@@ -66,11 +66,18 @@ export function isAdminRoute(pathname: string): boolean {
  * helpers; the decisive check is `requireAdmin()`, which resolves the
  * iron-session cookie AND its server-side `AdminSession` row and confirms it
  * carries a completed-2FA, non-expired, non-revoked ADMIN identity.
+ *
+ * `slideIdleWindow: false` for a request the administrator did not make
+ * themselves (the admin pages' background tamper reports): it is checked the
+ * same way, but does not keep an idle session alive.
  */
-export async function evaluateAdminTrust(_req: NextRequest): Promise<AdminTrustResult> {
+export async function evaluateAdminTrust(
+  _req: NextRequest,
+  options: { slideIdleWindow?: boolean } = {},
+): Promise<AdminTrustResult> {
   let admin: AdminPrincipal | null;
   try {
-    admin = await requireAdmin();
+    admin = await requireAdmin(options.slideIdleWindow === false ? { touch: false } : {});
   } catch (error) {
     // requireAdmin() is written not to throw; if it ever does, an unknown
     // authorization state must deny, not fall through to the caller.

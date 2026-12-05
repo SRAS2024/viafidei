@@ -9,8 +9,17 @@ import {
   getSession,
   issueEmailVerificationToken,
 } from "@/lib/auth";
+import {
+  BIRTH_MONTH_FIELD,
+  BIRTH_YEAR_FIELD,
+  checkAge,
+  formBirthMonth,
+  formBirthYear,
+  PARENT_CONSENT_FIELD,
+} from "@/lib/auth/age-gate";
 import { clearKeptFields, keepFormFields, type KeptFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { verifyEmailPagePath } from "@/lib/auth/verify-email-path";
 import { recordUserSignIn } from "@/lib/auth/session";
 import { createWebSession } from "@/lib/auth/web-session";
 import {
@@ -118,6 +127,10 @@ async function readRegisterPayload(req: NextRequest): Promise<
         faithConsent: FormDataEntryValue | null;
         agreementVersion: FormDataEntryValue | null;
         agreementSha256: FormDataEntryValue | null;
+        /** Read for the age check only; never kept, logged or passed on. */
+        birthMonth: FormDataEntryValue | null;
+        birthYear: FormDataEntryValue | null;
+        parentConsent: FormDataEntryValue | null;
       };
     }
   | { ok: false }
@@ -146,6 +159,9 @@ async function readRegisterPayload(req: NextRequest): Promise<
         faithConsent: form.get(FAITH_FIELD),
         agreementVersion: form.get(AGREEMENT_VERSION_FIELD),
         agreementSha256: form.get(AGREEMENT_SHA_FIELD),
+        birthMonth: form.get(BIRTH_MONTH_FIELD),
+        birthYear: form.get(BIRTH_YEAR_FIELD),
+        parentConsent: form.get(PARENT_CONSENT_FIELD),
       },
     };
   } catch {
@@ -191,6 +207,30 @@ export async function POST(req: NextRequest) {
     if (!formCheck.ok) {
       logger.warn("auth.register.refused", { requestId, reason: formCheck.reason });
       return await redirectWithError("retry");
+    }
+
+    // The month and year of birth (Agreement section 4; owner, 2026-12-04), before anything
+    // is counted or spent: under 13 makes no account, and 13 to 17 need the parent's box.
+    // The answer is read here and nowhere else: it is not stored, not kept for the form, not
+    // logged, and the refusal itself is not logged either.
+    //
+    // The page's own script refuses each of the three in its own words before anything is
+    // sent, counting from the server's year and month, which only move forward by the time
+    // the form arrives here. So only a post that went around the page lands here, and every
+    // refusal goes back with the one code: the address it is sent back to, which the hosting
+    // provider's request log keeps, never shows which way an age was refused.
+    const age = checkAge({
+      birthMonth: formBirthMonth(payload.data.birthMonth),
+      birthYear: formBirthYear(payload.data.birthYear),
+      parentConsent: payload.data.parentConsent === "on",
+    });
+    if (!age.ok) {
+      if (age.error === "age_too_young") {
+        // Nothing a child typed is kept for the form, not even for its minute.
+        typed = {};
+        await clearKeptFields("/register");
+      }
+      return await redirectWithError("birth_date_required");
     }
 
     // The Via Fidei Agreement: both boxes ticked, on the version this server has now.
@@ -346,25 +386,30 @@ export async function POST(req: NextRequest) {
     }
 
     // One onboarding email that welcomes the user AND carries the
-    // email-verification link as its CTA — replaces the previous flow
-    // that sent two near-duplicate messages back-to-back. Failures must
-    // not block account creation, but they MUST be logged loudly enough
-    // for the operator to see — silently returning success would leave
-    // the user with no way to verify their email and no signal that
-    // anything is wrong.
+    // email-verification link as its CTA, with the link's six-digit code
+    // under it — replaces the previous flow that sent two near-duplicate
+    // messages back-to-back. Failures must not block account creation, but
+    // they MUST be logged loudly enough for the operator to see, and the
+    // page the member lands on says the email could not be sent and offers
+    // Resend, rather than claiming an email that never left.
+    let welcomeFailed = true;
     try {
       const issued = await issueEmailVerificationToken(user.id);
       logger.info("auth.email_verification.requested", {
         userId: user.id,
         requestId,
-        // Never log the raw token — only its expiration.
+        // Never log the raw token or the code — only the expiration.
         expiresAt: issued.expiresAt.toISOString(),
       });
       const welcomeResult = await sendWelcomeEmail({
         user,
         token: issued.token,
+        code: issued.code,
         expiresAt: issued.expiresAt,
       });
+      // A skipped send (no RESEND_API_KEY: only a development or test server) is not
+      // reported to the member as a failure; it is logged for the operator below.
+      welcomeFailed = !welcomeResult.ok;
       if (!welcomeResult.ok) {
         // Delivery_failed: Resend rejected the send. Surface the
         // structured error fields (name + message) so the operator
@@ -448,7 +493,13 @@ export async function POST(req: NextRequest) {
     cookieStore.set(LOCALE_COOKIE_NAME, language, LOCALE_COOKIE_OPTIONS);
 
     await clearKeptFields("/register");
-    return redirectTo(req, next ?? DEFAULT_NEXT);
+    // The member's next step: "We have sent a verification email to <address>. Open it and
+    // select Verify email, or enter the 6-digit code below." Verifying is never required:
+    // the page's "Not now" goes on to where the member was going.
+    return redirectTo(
+      req,
+      verifyEmailPagePath({ next: next ?? DEFAULT_NEXT, sent: welcomeFailed ? "0" : undefined }),
+    );
   } catch (error) {
     logApiError({
       method: "POST",

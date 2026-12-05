@@ -9,8 +9,11 @@ import { prisma } from "../db/client";
  *   - "warn"     — non-fatal, captured for the monthly report only.
  *   - "error"    — application-level error (default).
  *   - "critical" — server-level: uncaught exceptions, unhandled
- *     rejections, the global error boundary firing. The notification
- *     scheduler additionally sends a Critical Failure email for these.
+ *     rejections, the global error boundary firing. A row here emails
+ *     nobody by itself (the notification scheduler that once did was
+ *     removed in May 2026): code that must reach the administrator at
+ *     once also calls sendCriticalFailureAlert (@/lib/email/admin-send),
+ *     as the support outbox does for a stuck erase.
  */
 export type ErrorSeverity = "warn" | "error" | "critical";
 export type ErrorSource =

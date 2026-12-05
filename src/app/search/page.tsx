@@ -104,8 +104,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           <ListSearchNoResults action="/search" query={q} t={t} />
         ) : (
           <>
+            {/* The exact matches first, whatever their kinds, then one group per kind. */}
             {results.groups.map((group) => (
-              <SearchResultGroup key={group.label} group={group} query={q} t={t} locale={locale} />
+              <SearchResultGroup
+                key={group.exact ? "exact" : group.label}
+                group={group}
+                query={q}
+                t={t}
+                locale={locale}
+              />
             ))}
             <Pagination
               t={t}

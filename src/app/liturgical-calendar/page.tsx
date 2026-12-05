@@ -1,7 +1,15 @@
 import { PageHero } from "@/components/ui";
-import { CATHOLIC_RITES, RITE_LABEL_KEYS } from "@/lib/content-shared/rites";
-import { getRiteCookieValue } from "@/lib/i18n/rite-cookie";
+import {
+  CHURCH_GROUPS,
+  churchLabelKey,
+  isChurchChoice,
+  traditionLabelKey,
+} from "@/lib/content-shared/calendar/churches";
+import { isCountryCode } from "@/lib/content-shared/calendar/region";
+import { getChurchCookieValue, getCountryCookieValue } from "@/lib/i18n/rite-cookie";
 import { getTranslator } from "@/lib/i18n/server";
+import { requireUser } from "@/lib/auth";
+import { calendarChoiceFor } from "@/lib/calendar/preference";
 
 import { CALENDAR_HERO } from "./hero";
 import { LiturgicalCalendarBrowser } from "./LiturgicalCalendarBrowser";
@@ -9,17 +17,60 @@ import { LiturgicalCalendarBrowser } from "./LiturgicalCalendarBrowser";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Liturgical Calendar" };
 
-export default async function LiturgicalCalendarPage() {
-  const { t } = await getTranslator();
-  const rite = await getRiteCookieValue();
-  const rites = CATHOLIC_RITES.map((value) => ({ value, label: t(RITE_LABEL_KEYS[value]) }));
+export default async function LiturgicalCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ church?: string | string[]; country?: string | string[] }>;
+}) {
+  const { t, locale } = await getTranslator();
+  const { church: asked, country: askedCountry } = await searchParams;
+  // The address wins over the cookie, so a shared link shows the Church it names.
+  const fromUrl = typeof asked === "string" && isChurchChoice(asked) ? asked : null;
+  // A member's saved choice follows them to every browser; the address still wins.
+  const user = await requireUser().catch(() => null);
+  const saved = user ? await calendarChoiceFor(user.id) : null;
+  const church = fromUrl ?? saved?.church ?? (await getChurchCookieValue());
+  const countryParam = typeof askedCountry === "string" ? askedCountry.toUpperCase() : null;
+  // "auto" in the address is an explicit automatic choice (the browser writes it).
+  const country =
+    countryParam === "AUTO"
+      ? null
+      : isCountryCode(countryParam)
+        ? countryParam
+        : (saved?.country ?? (await getCountryCookieValue()));
+  const churches = CHURCH_GROUPS.map((g) => ({
+    label: t(traditionLabelKey(g.tradition)),
+    options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),
+  }));
 
   return (
     <div>
       <PageHero {...CALENDAR_HERO} />
       <LiturgicalCalendarBrowser
-        rites={rites}
-        initialRite={rite}
+        churches={churches}
+        initialChurch={church}
+        initialCountry={country}
+        saveToAccount={Boolean(user)}
+        locale={locale}
+        strings={{
+          church: t("calendar.church"),
+          country: t("calendar.country"),
+          countryAutomatic: t("calendar.countryAutomatic"),
+          countryAutomaticUnknown: t("calendar.countryAutomaticUnknown"),
+          generalRomanNote: t("api.calendar.generalRomanNote"),
+          notYet: t("api.calendar.notYetAvailable"),
+          chooseChurch: t("api.calendar.chooseChurch"),
+          orthodoxEaster: t("api.calendar.orthodoxEasterRegion"),
+          pascha: t("calendar.pascha"),
+          paschaSource: t("calendar.paschaSource"),
+          officialCalendar: t("calendar.officialCalendar"),
+          movedOn: t("calendar.moved.on"),
+          movedToday: t("calendar.moved.today"),
+          feastEpiphany: t("calendar.feast.epiphany"),
+          feastAscension: t("calendar.feast.ascension"),
+          feastCorpusChristi: t("calendar.feast.corpusChristi"),
+          saveFailed: t("profile.settings.audio.failed"),
+        }}
         loadingLabel={t("common.loadingCalendar")}
         outOfRangeLabel={t("calendar.outOfRange")}
       />

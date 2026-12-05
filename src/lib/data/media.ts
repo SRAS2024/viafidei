@@ -1,8 +1,18 @@
 import { prisma } from "../db/client";
 import type { MediaKind } from "@prisma/client";
+import { LIBRARY_MEDIA_ONLY } from "../media/member-photo";
 
+/**
+ * The newest images in the site's library, for /admin/media and GET /api/admin/media.
+ * Members' profile photos are theirs, not site media, and are never listed: each is the
+ * whole image written out as a data URL, which the admin page printed as text.
+ */
 export function listRecentMedia(take = 60) {
-  return prisma.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take });
+  return prisma.mediaAsset.findMany({
+    where: LIBRARY_MEDIA_ONLY,
+    orderBy: { createdAt: "desc" },
+    take,
+  });
 }
 
 export function getMediaAsset(id: string) {

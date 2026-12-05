@@ -126,6 +126,7 @@ export async function POST(req: NextRequest) {
       const r = await sendWelcomeEmail({
         user: userForEmail,
         token: verifyIssued.token,
+        code: verifyIssued.code,
         expiresAt: verifyIssued.expiresAt,
       });
       steps.push({
@@ -164,6 +165,7 @@ export async function POST(req: NextRequest) {
       const r = await sendEmailVerificationEmail({
         user: userForEmail,
         token: verifyIssued.token,
+        code: verifyIssued.code,
         expiresAt: verifyIssued.expiresAt,
       });
       steps.push({

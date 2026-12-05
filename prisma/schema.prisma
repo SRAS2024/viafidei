@@ -107,6 +107,7 @@ model User {
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   profile                 Profile?
+  calendarPreference      CalendarPreference?
   sessions                Session[]
   /// Signed-in app installs (api lane, migration 0089): one row per device.
   appSessions             AppSession[]
@@ -136,14 +137,19 @@ model PasswordResetToken {
 }
 
 model EmailVerificationToken {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  /// Keyed HMAC of the six-digit code sent with the link (migration 0094); NULL on rows
+  /// from before it, which are links only. The code itself is never stored.
+  codeHash     String?
+  /// Tries at the code; after five it stops working (the link still works). NULL with codeHash.
+  codeAttempts Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -229,29 +235,32 @@ model KnownSignInDevice {
 }
 
 model Profile {
-  id               String      @id @default(cuid())
-  userId           String      @unique
-  avatarMediaId    String?
-  languageOverride String?
-  theme            String?
+  id                String      @id @default(cuid())
+  userId            String      @unique
+  avatarMediaId     String?
+  languageOverride  String?
+  theme             String?
   /// The pray-along voice a member chose: "female" or "male". NULL is the default
   /// voice (female), which signed-out visitors always hear.
-  audioVoice       String?
+  audioVoice        String?
   /// The pray-along speed a member last chose with the speed button: 1, 1.25 or 1.5.
   /// Kept here so it follows them to every browser; NULL is the normal speed.
-  audioRate        Float?
+  audioRate         Float?
   // --- api lane (migration 0091): settings that follow a member ---------------
   /// The prayer language a member chose on a prayer ("la", "el", …) or NULL for
   /// the reader's own language (the vernacular).
-  prayerLanguage   String?
+  prayerLanguage    String?
   /// The member's parish in the apps: the PublishedContent id (survives a slug
   /// change) and the slug it had when chosen.
-  myParishId       String?
-  myParishSlug     String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  avatarMedia      MediaAsset? @relation(fields: [avatarMediaId], references: [id])
+  myParishId        String?
+  myParishSlug      String?
+  /// A withdrawn parish that was this member's parish, kept for the notice until they choose
+  /// another parish or dismiss it (src/lib/api-v1/account.ts).
+  withdrawnParishId String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarMedia       MediaAsset? @relation(fields: [avatarMediaId], references: [id])
 }
 
 model JournalEntry {
@@ -3558,6 +3567,24 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// --- calendars lane (migration 0100): the member's Church and region -------------
+/// The Church (and country) whose liturgical calendar a member chose, so it follows
+/// them to every device and app. Only explicit choices are kept: a NULL country means
+/// "from my time zone or location", never a guess stored as a choice. The ids are the
+/// calendar's (src/lib/content-shared/calendar/churches.ts): "roman", "ukrainian",
+/// "syro-malabar", … and "byzantine" (asks which Byzantine Church).
+model CalendarPreference {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  /// NULL = never chosen (only the country was).
+  church    String?
+  /// ISO 3166-1 alpha-2, or NULL for automatic.
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // --- agreement lane (migration 0187): the Via Fidei Agreement --------------------------

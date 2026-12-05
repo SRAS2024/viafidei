@@ -1,4 +1,5 @@
 import { logger } from "../observability/logger";
+import type { RatePolicyName } from "./rate-limit";
 
 /**
  * Centralised reporting hooks for the two-tier security model:
@@ -47,6 +48,21 @@ export type SecurityEventInput = {
   adminAccount?: boolean;
   requestId?: string;
   detail?: Record<string, string>;
+  /**
+   * Who says it happened. "server" (the default): this server saw it. "client": a browser
+   * reported it (the admin pages' tamper detector) and nothing here can confirm it, so it
+   * is deduplicated by kind alone (the page it names is the browser's word), its emails
+   * share one site-wide hourly allowance (RATE_POLICIES.clientSecurityAlerts; past it the
+   * event is still recorded), and it never carries a ban link.
+   */
+  source?: "server" | "client";
+  /**
+   * A site-wide allowance this kind of server event's emails share (a warning that a
+   * long run can raise again and again, such as the site-wide wrong-password alarm):
+   * each email takes one from the bucket `key` under RATE_POLICIES[policy]; past it the
+   * event is still recorded, not mailed.
+   */
+  emailAllowance?: { key: string; policy: RatePolicyName };
 };
 
 let recentDedup = new Map<string, number>();
@@ -57,7 +73,10 @@ function dedupKey(ev: SecurityEventInput, classification: string): string {
   // so a single misbehaving client doesn't flood the admin mailbox
   // during sustained probing. Suspicious and Breach events for the
   // same kind get separate dedup keys so a Suspicious -> Breach
-  // escalation still gets through.
+  // escalation still gets through. A browser's report names its own
+  // route, so a new route on every report would pass the window: those
+  // are deduplicated by kind alone.
+  if (ev.source === "client") return `${classification}|client|${ev.kind}`;
   return `${classification}|${ev.kind}|${ev.ipAddress ?? ""}|${ev.route ?? ""}`;
 }
 
@@ -82,6 +101,32 @@ function shouldDedup(ev: SecurityEventInput, classification: string): boolean {
 /** For tests — wipe the in-memory dedup window. */
 export function _resetSecurityEventDedupForTests(): void {
   recentDedup = new Map();
+}
+
+/**
+ * Whether an event may email the administrator. Server-seen events may, unless they
+ * name an allowance of their own (emailAllowance), which each email takes one from; a
+ * browser's report takes one from the site-wide hourly allowance, so however many
+ * arrive, only a few reach the inbox. An allowance that cannot be read sends nothing.
+ */
+async function mayEmail(ev: SecurityEventInput): Promise<boolean> {
+  const allowance =
+    ev.source === "client"
+      ? { key: "security-alerts:client", policy: "clientSecurityAlerts" as const }
+      : ev.emailAllowance;
+  if (!allowance) return true;
+  try {
+    const { rateLimit, RATE_POLICIES } = await import("./rate-limit");
+    const taken = await rateLimit(allowance.key, RATE_POLICIES[allowance.policy]);
+    if (taken.ok) return true;
+  } catch {
+    // Fall through: recorded, not mailed.
+  }
+  logger.warn(
+    ev.source === "client" ? "security.client_alert_withheld" : "security.alert_withheld",
+    { kind: ev.kind },
+  );
+  return false;
 }
 
 /**
@@ -140,6 +185,7 @@ export async function reportSuspiciousActivity(ev: SecurityEventInput): Promise<
         ...ev.detail,
       },
     }).catch(() => undefined);
+    if (!(await mayEmail(ev))) return;
     const sendResult = await sendSuspiciousActivityAlert({
       kind: ev.kind,
       summary: ev.summary,
@@ -220,9 +266,10 @@ export async function reportSecurityBreach(ev: SecurityEventInput): Promise<void
         ...ev.detail,
       },
     }).catch(() => undefined);
-    // Mint a signed ban link only when we have a device credential.
+    // Mint a signed ban link only when we have a device credential, and never for a
+    // browser's own report (it cannot be confirmed, and could name the admin's device).
     let banDeviceUrl: string | undefined;
-    if (ev.deviceCredential) {
+    if (ev.deviceCredential && ev.source !== "client") {
       try {
         banDeviceUrl = banTokenModule.buildSignedBanUrl({
           securityEventId: row.id,
@@ -233,6 +280,7 @@ export async function reportSecurityBreach(ev: SecurityEventInput): Promise<void
         // Fall through with no ban link.
       }
     }
+    if (!(await mayEmail(ev))) return;
     const sendResult = await sendSecurityBreachAlert({
       kind: ev.kind,
       summary: ev.summary,

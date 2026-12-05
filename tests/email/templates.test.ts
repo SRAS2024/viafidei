@@ -16,6 +16,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "Maria Goretti",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       locale: "en",
     });
     expect(out.subject).toBe("Welcome!");
@@ -33,6 +35,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "Maria Goretti",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       locale: "en",
     });
     expect(out.htmlBody).toContain(SITE_NAME);
@@ -46,6 +50,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "Pio Pietrelcina",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       locale: "en",
     });
     expect(out.htmlBody).toMatch(/<html/i);
@@ -59,6 +65,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "<script>alert(1)</script>",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       locale: "en",
     });
     expect(out.htmlBody).not.toContain("<script>alert(1)</script>");
@@ -71,6 +79,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "Maria Goretti",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       // @ts-expect-error - simulate runtime mistake
       locale: "klingon",
     });
@@ -84,6 +94,8 @@ describe("renderWelcomeEmail", () => {
       fullName: "María Goretti",
       siteUrl: "https://etviafidei.com",
       verifyUrl: "https://etviafidei.com/verify-email?token=abc",
+      code: "042917",
+      expiresAt: FUTURE,
       locale: "es",
     });
     expect(out.subject).not.toBe("Welcome!");
@@ -161,6 +173,7 @@ describe("renderEmailVerificationEmail", () => {
       firstName: "Pio",
       fullName: "Pio Pietrelcina",
       verifyUrl: url,
+      code: "042917",
       expiresAt: FUTURE,
       siteUrl: "https://etviafidei.com",
       locale: "en",
@@ -176,6 +189,7 @@ describe("renderEmailVerificationEmail", () => {
       firstName: "Maria",
       fullName: "Maria Goretti",
       verifyUrl: url,
+      code: "042917",
       expiresAt: FUTURE,
       siteUrl: "https://etviafidei.com",
       locale: "fr",
@@ -189,6 +203,7 @@ describe("renderEmailVerificationEmail", () => {
       firstName: "Maria",
       fullName: "Maria Goretti",
       verifyUrl: url,
+      code: "042917",
       expiresAt: FUTURE,
       siteUrl: "https://etviafidei.com",
       // @ts-expect-error - simulate runtime mistake
@@ -210,7 +225,12 @@ describe("account emails in every language", () => {
         locale,
       };
       const bodies = [
-        renderWelcomeEmail({ ...common, verifyUrl: "https://etviafidei.com/verify-email?token=a" }),
+        renderWelcomeEmail({
+          ...common,
+          verifyUrl: "https://etviafidei.com/verify-email?token=a",
+          code: "042917",
+          expiresAt: FUTURE,
+        }),
         renderPasswordResetEmail({
           ...common,
           resetUrl: "https://etviafidei.com/reset-password?token=a",
@@ -219,6 +239,7 @@ describe("account emails in every language", () => {
         renderEmailVerificationEmail({
           ...common,
           verifyUrl: "https://etviafidei.com/verify-email?token=a",
+          code: "042917",
           expiresAt: FUTURE,
         }),
       ];
@@ -249,6 +270,7 @@ describe("account emails in every language", () => {
       firstName: "Pio",
       fullName: "Pio Pietrelcina",
       verifyUrl: "https://etviafidei.com/verify-email?token=a",
+      code: "042917",
       expiresAt: new Date("2099-01-01T12:00:00Z"),
       siteUrl: "https://etviafidei.com",
       locale: "fr",

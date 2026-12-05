@@ -110,7 +110,16 @@ const REQUIRED_COLUMNS = {
   Profile: ["id", "userId", "createdAt", "updatedAt"],
   Session: ["id", "userId", "tokenHash", "expiresAt", "createdAt", "updatedAt"],
   PasswordResetToken: ["id", "userId", "tokenHash", "expiresAt", "createdAt", "updatedAt"],
-  EmailVerificationToken: ["id", "userId", "tokenHash", "expiresAt", "createdAt", "updatedAt"],
+  EmailVerificationToken: [
+    "id",
+    "userId",
+    "tokenHash",
+    "expiresAt",
+    "codeHash",
+    "codeAttempts",
+    "createdAt",
+    "updatedAt",
+  ],
   // Public content lives in PublishedContent (0025_drop_legacy_system); the
   // public site reads it via src/lib/data/published.ts, so pin the columns
   // those reads depend on.

@@ -107,6 +107,7 @@ const BOOKS: Source[] = [
     key: "preces-gertrudianae-1861",
     title:
       "Preces Gertrudianae: Prayers of St. Gertrude and St. Mechtilde of the Order of St. Benedict",
+    author: "Thomas Alder Pope (translator)",
     year: "1861",
     url: "https://archive.org/details/PrecesGertrudianae",
     licence: PD_SCAN,
@@ -176,7 +177,7 @@ const BOOKS: Source[] = [
     year: "1897",
     url: "https://archive.org/details/ourfavoritenoven0000revd",
     licence: PD_SCAN,
-    note: "Internet Archive scan of a later printing; only the 1897 contents are used.",
+    note: ARCHIVE,
     match: ["archive.org/details/ourfavoritenoven0000revd"],
   },
   {
@@ -293,7 +294,7 @@ const BOOKS: Source[] = [
   {
     key: "anselm-proslogium-1903",
     title: "St. Anselm: Proslogium; Monologium; Cur Deus Homo",
-    author: "Anselm of Canterbury",
+    author: "Anselm of Canterbury; Sidney Norton Deane (translator)",
     publisher: "Open Court Publishing Co. (Chicago)",
     year: "1903",
     url: "https://archive.org/details/stanselmeproslog00anseuoft",
@@ -347,10 +348,10 @@ const BOOKS: Source[] = [
   {
     key: "three-hours-agony",
     title: "The Devotion of the Three Hours' Agony on Good Friday",
-    author: "Alonso Messia, S.J.",
+    author: "Alonso Mesia, S.J.; Herbert Thurston, S.J. (translator)",
     url: "https://archive.org/details/devotion-of-the-three-hours-by-father-alonso-mesia",
     licence: PD_SCAN,
-    note: ARCHIVE,
+    note: "Internet Archive scan of the printed book: Herbert Thurston's English translation, with his historical introduction (London: Sands, 1899, per the University of Toronto copy).",
     match: ["archive.org/details/devotion-of-the-three-hours-by-father-alonso-mesia"],
   },
   {
@@ -447,7 +448,8 @@ const WORKS: Source[] = [
   {
     key: "church-fathers-newadvent",
     title: "The Fathers of the Church (Ante-Nicene and Nicene and Post-Nicene Fathers)",
-    author: "Alexander Roberts, James Donaldson, Philip Schaff and Henry Wace (editors)",
+    author:
+      "Alexander Roberts, James Donaldson, A. Cleveland Coxe, Philip Schaff and Henry Wace (editors)",
     publisher: "Christian Literature Publishing Co. (Buffalo and New York)",
     year: "1885–1900",
     url: "https://www.newadvent.org/fathers/",
@@ -486,9 +488,9 @@ const WORKS: Source[] = [
     key: "lectionary-felix-just",
     title: "Catholic Lectionary Website",
     author: "Felix Just, S.J.",
-    url: "http://catholic-resources.org/Lectionary/",
+    url: "https://catholic-resources.org/Lectionary/",
     licence: "copyright-linked",
-    credit: "Material provided by Rev. Felix Just, S.J., at http://catholic-resources.org",
+    credit: "Material provided by Rev. Felix Just, S.J., at https://catholic-resources.org",
     note: "Which readings the Lectionary assigns to each day.",
     match: ["catholic-resources.org"],
   },

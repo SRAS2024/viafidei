@@ -32,6 +32,7 @@ vi.mock("@/lib/auth/login-guard", () => ({
   signInGate: vi.fn().mockResolvedValue({ open: true }),
   recordSignInFailure: vi.fn().mockResolvedValue(undefined),
   recordSignInSuccess: vi.fn().mockResolvedValue(undefined),
+  releaseSignInSlot: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/lib/security/rate-limit", () => ({
   rateLimit: vi.fn().mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 }),

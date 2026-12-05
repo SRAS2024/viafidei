@@ -14,11 +14,14 @@
  *               READ-ONLY, through scripts/desktop-app/railway-public-db-url.mjs (in-process;
  *               the URL is never printed). Without it, DATABASE_URL is used.
  *
- * Writes <dir>/<key>-report.json (matched / ambiguous / unmatched) and
+ * Writes <dir>/<key>-report.json (matched / ambiguous / unmatched),
  * <dir>/<key>-migration.sql: guarded, re-runnable updates for the matched rows only (each
  * matched by id + slug + its current address and postal code, and only while it has no
- * verifiedFields yet), plus their ParishFieldVerification rows. Nothing is written to any
- * database by this script.
+ * verifiedFields yet), plus their ParishFieldVerification rows, and <dir>/<key>.json, the
+ * data file scripts/apply-parish-verifications.js applies at deploy. A row that gives another
+ * house number on the street we hold is written flagged ("number-changed") and left out of
+ * the SQL: the loader holds it until a person adds a second official source (`secondSource`)
+ * naming that number as the church. Nothing is written to any database by this script.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,6 +38,12 @@ import {
   parseDosaflParish,
 } from "../../src/lib/parish-verification/dosafl";
 import { DPI_GIS_SOURCES, parseDiocesanParishes } from "../../src/lib/parish-verification/dpi-gis";
+import { KML_SOURCES, kmlUrl, parseKmlPlacemarks } from "../../src/lib/parish-verification/kml";
+import {
+  ARCHPHILA_SOURCE,
+  archphilaChurchLinks,
+  parseArchphilaParish,
+} from "../../src/lib/parish-verification/archphila";
 import {
   ADW_SOURCE,
   PF_ITEMS_SOURCES,
@@ -63,8 +72,11 @@ import {
 import {
   cleanPhone,
   decodeHtmlEntities,
+  houseNumberChanged,
   isAggregatorSite,
   mayReplaceStreet,
+  pageNamesParish,
+  storedStreetLine,
 } from "../../src/lib/parish-verification/text";
 import {
   matchOfficialRecords,
@@ -105,6 +117,12 @@ const SOURCE_NOTES_BY_KEY: Record<string, string> = {
     "robots.txt read 2026-11-29 (standard Drupal paths only). The public find-a-church map page is read once, by script, to check listed facts.",
   "us-archdiocese-washington":
     "robots.txt disallows only two upload folders (read 2026-11-29). The public parish directory page is read once, by script, to check listed facts.",
+  "us-archdiocese-san-antonio":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+  "us-diocese-brooklyn":
+    "The parishes page embeds a Google My Maps map; its KML export is read once (google.com robots.txt allows /maps/d/), by script, to check listed facts.",
+  "us-archdiocese-philadelphia":
+    "robots.txt carries only the content-signal preamble, no directives (read 2026-12-04). The finder's ArcGIS web map and each parish page are read once, by script, one request every 2 s, to check listed facts.",
   "us-diocese-orlando":
     "robots.txt disallows only /wp-admin/ (read 2026-11-28). The public parish finder page is read once, by script, to check listed facts.",
 };
@@ -125,6 +143,8 @@ const psl = PSL_SOURCES[sourceKey];
 const gmw = GMW_SOURCES[sourceKey];
 const leaf = LEAFLET_SOURCES[sourceKey];
 const adw = sourceKey === ADW_SOURCE.key ? ADW_SOURCE : null;
+const kml = KML_SOURCES[sourceKey];
+const phila = sourceKey === ARCHPHILA_SOURCE.key ? ARCHPHILA_SOURCE : null;
 if (
   !dpi &&
   !wpsl &&
@@ -135,34 +155,52 @@ if (
   !gmw &&
   !leaf &&
   !adw &&
+  !kml &&
+  !phila &&
   sourceKey !== DOSAFL_SOURCE.key
 )
   throw new Error(`unknown --source=${sourceKey}`);
 const SOURCE_NOTES = SOURCE_NOTES_BY_KEY[sourceKey] ?? "terms not recorded";
-const SOURCE = adw
-  ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-  : leaf
-    ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-    : gmw
-      ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-      : psl
-        ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-        : gmp
-          ? { ...gmp, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-          : jl
-            ? { ...jl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
-            : pf
-              ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
-              : wpsl
-                ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
-                : dpi
-                  ? { ...dpi, kind: "diocese", adapter: "src/lib/parish-verification/dpi-gis.ts" }
-                  : {
-                      ...DOSAFL_SOURCE,
-                      stateCode: "FL",
-                      adapter: "src/lib/parish-verification/dosafl.ts",
-                      box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
-                    };
+const SOURCE = phila
+  ? { ...phila, kind: "diocese", adapter: "src/lib/parish-verification/archphila.ts" }
+  : kml
+    ? { ...kml, kind: "diocese", adapter: "src/lib/parish-verification/kml.ts" }
+    : adw
+      ? { ...adw, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+      : leaf
+        ? { ...leaf, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+        : gmw
+          ? { ...gmw, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+          : psl
+            ? { ...psl, kind: "diocese", adapter: "src/lib/parish-verification/json-locations.ts" }
+            : gmp
+              ? {
+                  ...gmp,
+                  kind: "diocese",
+                  adapter: "src/lib/parish-verification/json-locations.ts",
+                }
+              : jl
+                ? {
+                    ...jl,
+                    kind: "diocese",
+                    adapter: "src/lib/parish-verification/json-locations.ts",
+                  }
+                : pf
+                  ? { ...pf, kind: "diocese", adapter: "src/lib/parish-verification/pf-items.ts" }
+                  : wpsl
+                    ? { ...wpsl, kind: "diocese", adapter: "src/lib/parish-verification/wpsl.ts" }
+                    : dpi
+                      ? {
+                          ...dpi,
+                          kind: "diocese",
+                          adapter: "src/lib/parish-verification/dpi-gis.ts",
+                        }
+                      : {
+                          ...DOSAFL_SOURCE,
+                          stateCode: "FL",
+                          adapter: "src/lib/parish-verification/dosafl.ts",
+                          box: { minLat: 28.6, maxLat: 31.2, minLon: -84.0, maxLon: -80.7 },
+                        };
 mkdirSync(outDir, { recursive: true });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -174,6 +212,26 @@ async function get(url: string): Promise<string> {
 }
 
 async function fetchOfficial(): Promise<OfficialParishRecord[]> {
+  if (phila) {
+    const links = archphilaChurchLinks(JSON.parse(await get(phila.webMapUrl)));
+    const records: OfficialParishRecord[] = [];
+    for (const link of links) {
+      await sleep(2000);
+      try {
+        const rec = parseArchphilaParish(await get(link.url), link);
+        if (rec) records.push(rec);
+      } catch (e) {
+        console.log(`skipped ${link.url}: ${(e as Error).message}`);
+      }
+    }
+    console.log(`${links.length} pages, ${records.length} records`);
+    return records;
+  }
+  if (kml) {
+    const records = parseKmlPlacemarks(await get(kmlUrl(kml)), kml);
+    console.log(`${records.length} records`);
+    return records;
+  }
   if (adw) {
     const records = parseAdwListing(await get(adw.listUrl));
     console.log(`${records.length} records`);
@@ -395,9 +453,39 @@ async function main() {
     ),
   );
 
+  // A website is confirmed only when it answers and names the parish (review 2026-12-04:
+  // dead hosts, error pages and two hijacked domains were found among official listings).
+  // The address stored is where it ends up: after HTTP redirects and one meta refresh
+  // (review 2026-12-05: stmichaellvt.org → stmichaellvt.com). Null when it does not check.
+  async function websiteChecks(url: string, name: string, hops = 0): Promise<string | null> {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": UA },
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return null;
+      if (isAggregatorSite(res.url)) return null;
+      const page = await res.text();
+      const refresh =
+        /<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i.exec(
+          page,
+        )?.[1];
+      if (refresh && hops === 0) {
+        await sleep(1000);
+        return websiteChecks(new URL(refresh, res.url).toString(), name, 1);
+      }
+      return pageNamesParish(page, name) ? res.url : null;
+    } catch {
+      return null;
+    } finally {
+      await sleep(1000);
+    }
+  }
   const sql: string[] = [];
   const dataRows: unknown[] = [];
   const skippedWeak: string[] = [];
+  const needsSecondSource: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   for (const v of verdicts) {
     if (v.kind !== "matched") continue;
@@ -419,9 +507,11 @@ async function main() {
       skippedWeak.push(`${v.row.slug} (street kept: "${ours ?? ""}" vs "${o.street}")`);
       continue;
     }
+    if (o.website) o.website = await websiteChecks(o.website, o.name);
     const set: Record<string, unknown> = {
-      address: o.street,
-      postalCode: o.postalCode,
+      // Our fuller line is kept when the official one is a shortened form of it.
+      address: storedStreetLine(ours, o.street),
+      ...(o.postalCode ? { postalCode: o.postalCode } : {}),
       ...(o.diocese ? { diocese: o.diocese } : {}),
       ...(o.phone ? { phone: o.phone } : {}),
       ...(o.email ? { email: o.email } : {}),
@@ -433,10 +523,18 @@ async function main() {
     // diocese may list a post-office-box ZIP). The row waits for a stronger signal.
     const ourZip = typeof v.row.payload.postalCode === "string" ? v.row.payload.postalCode : null;
     const weak = !v.signals.some((s) => s === "town" || s === "website" || s === "phone");
-    if (weak && ourZip && ourZip.slice(0, 5) !== o.postalCode) {
+    if (weak && ourZip && o.postalCode && ourZip.slice(0, 5) !== o.postalCode) {
       skippedWeak.push(v.row.slug);
       continue;
     }
+    // Another house number on the street we hold is often the rectory, the office or the
+    // school (review 2026-12-05: 10 of 17 such rows were). The row is written, flagged, but
+    // the loader applies it only once a person has opened a second official or government
+    // source (a county or city parcel record, the parish's own site) that names the new
+    // number as the church, and added it as `secondSource: { url, excerpt, readOn }`.
+    // This script never adds one, and leaves the row out of the SQL it writes.
+    const numberChanged = houseNumberChanged(ours, o.street);
+    if (numberChanged) needsSecondSource.push(`${v.row.slug} (${ours} → ${o.street})`);
     const confirmed = ["address", "postalCode", "diocese", "phone", "email", "website"].filter(
       (k) => k in set,
     );
@@ -461,7 +559,13 @@ async function main() {
       subtitle,
       sourceUrl: o.sourceUrl,
       officialId: o.officialId,
+      ...(numberChanged ? { flags: ["number-changed"] } : {}),
     });
+    if (numberChanged) {
+      sql.push(`-- ${v.row.slug}: held, the house number changed (${ours} → ${o.street});
+-- it needs a second official source naming that number as the church.`);
+      continue;
+    }
     sql.push(
       `-- ${v.row.slug} = ${o.sourceUrl} (${v.signals.join("+")})
 UPDATE "PublishedContent" AS content
@@ -508,6 +612,7 @@ ON CONFLICT ("key") DO NOTHING;`);
       robotsOk: true,
       adapter: SOURCE.adapter,
       notes: SOURCE_NOTES,
+      rules: 2,
       readOn: today,
       recordCount: officials.length,
     },
@@ -515,7 +620,13 @@ ON CONFLICT ("key") DO NOTHING;`);
   };
   writeFileSync(path.join(outDir!, `${sourceKey}.json`), JSON.stringify(data, null, 2) + "\n");
   console.log(
-    JSON.stringify({ ...summary, written: dataRows.length, skippedWeakZip: skippedWeak }),
+    JSON.stringify({
+      ...summary,
+      written: dataRows.length,
+      skippedWeakZip: skippedWeak,
+      // Written but held by the loader until a second source is added by hand.
+      needsSecondSource,
+    }),
   );
 }
 

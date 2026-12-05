@@ -19,7 +19,7 @@ export default async function ParishesLoading() {
   return (
     <>
       <LoadingStatus>{t("common.loadingContent")}</LoadingStatus>
-      <div aria-busy="true" data-testid="tab-loading">
+      <div aria-busy="true" className="vf-loading-page" data-testid="tab-loading">
         <ParishesHero />
         <div aria-hidden="true">
           <div className="vf-locator">
@@ -63,7 +63,7 @@ export default async function ParishesLoading() {
                     ) : null}
                   </div>
                   <div className="vf-entry-action">
-                    <span className="vf-skeleton h-10 w-[9.375rem]" />
+                    <span className="vf-skeleton h-11 w-[9.375rem]" />
                   </div>
                 </div>
               </li>

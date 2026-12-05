@@ -30,7 +30,9 @@ import {
   type ReadingSection,
 } from "@/lib/content-shared/daily-readings";
 import {
+  eveningMassIsDefault,
   ascensionNote,
+  civilDate,
   eveningMass,
   massHref,
   massOptions,
@@ -92,6 +94,12 @@ export interface ReadingsView {
   href: string;
   /** The address of this date's evening Mass when it offers one beside its own; else null. */
   eveningHref: string | null;
+  /**
+   * True when the evening Mass is the one to open on from noon on the visitor's day
+   * (`eveningMassIsDefault`): not before a General Roman weekday solemnity that the
+   * visitor's country may keep on another day.
+   */
+  eveningByDefault: boolean;
   activeVariant: string | null;
   /** True when this view is the evening Mass of the next day. */
   isVigil: boolean;
@@ -123,9 +131,18 @@ export function parseDateParam(raw: string | undefined): Date {
   return parseCivilDate(raw) ?? utcMidnight(new Date());
 }
 
-/** The calendar a page asks for by ?ascension=thursday. Nothing else changes the calendar. */
-export function calendarFromParam(raw: string | undefined): LiturgicalCalendarOptions | undefined {
-  return raw === "thursday" ? { ascensionOnThursday: true } : undefined;
+/**
+ * The calendar a page asks for: ?calendar=general is the General Roman Calendar (the
+ * Latin Church outside the United States, said so on the page), and ?ascension=thursday
+ * the United States provinces that keep the Ascension on Thursday. Nothing else (no
+ * cookie) changes the calendar, so a cached answer is always the address's.
+ */
+export function calendarFromParam(
+  ascension: string | undefined,
+  calendar?: string | undefined,
+): LiturgicalCalendarOptions | undefined {
+  if (calendar === "general") return { calendar: "roman-general" };
+  return ascension === "thursday" ? { ascensionOnThursday: true } : undefined;
 }
 
 export function longDate(date: Date): string {
@@ -264,6 +281,12 @@ function resolveVigil(
  * the framing and the official source link, with no sections — never invented
  * readings, and never another day's.
  */
+/** Whether the United States keeps the same day (the same Lectionary key) as the General Roman Calendar. */
+function sameDayInUs(date: Date, generalDay: { lectionaryKey: string }, isVigil: boolean): boolean {
+  const general = isVigil ? resolveLiturgicalDay(date, { calendar: "roman-general" }) : generalDay;
+  return resolveLiturgicalDay(date).lectionaryKey === general.lectionaryKey;
+}
+
 export function buildReadingsView(
   date: Date,
   opts: {
@@ -276,6 +299,10 @@ export function buildReadingsView(
 ): ReadingsView {
   const iso = isoDate(date);
   const today = resolveLiturgicalDay(date, opts.calendar);
+  // Every address this view hands on keeps the calendar it was asked for.
+  const general = opts.calendar?.calendar === "roman-general";
+  const hrefFor = (option: Parameters<typeof massHref>[1]) =>
+    massHref(date.toISOString().slice(0, 10), general ? { ...option, general: true } : option);
   const evening = eveningMass(date, opts.calendar);
   const isVigil = opts.mass === "vigil" && evening !== null;
 
@@ -322,10 +349,13 @@ export function buildReadingsView(
   // the day's own, when there is nothing to choose between; and on the Ascension's four
   // dates, what the provinces that keep Thursday read.
   const onThursday = opts.calendar?.ascensionOnThursday === true;
-  const [ownOption, ...otherOptions] = massOptions(date);
+  const [ownOption, ...otherOptions] = massOptions(date, opts.calendar);
   const others = otherOptions.filter(
     (option) =>
-      option.ascensionOnThursday || (evening !== null && !sameCitations(principal, evening)),
+      // The Thursday provinces are the United States' choice; the General Roman
+      // Calendar keeps the Ascension on its Thursday already.
+      (option.ascensionOnThursday && !general) ||
+      (!option.ascensionOnThursday && evening !== null && !sameCitations(principal, evening)),
   );
   // With an evening Mass beside it, the day's own Mass is named when chosen (?mass=day):
   // an address without one lets the current day's afternoon open on the evening's.
@@ -339,7 +369,7 @@ export function buildReadingsView(
     .map((mass) => ({
       variant: mass.variant,
       label: massLabel(mass.variant, today.lectionaryKey, today.sundayCycle),
-      href: massHref(iso, { variant: mass.variant, day: day && !mass.variant }),
+      href: hrefFor({ variant: mass.variant, day: day && !mass.variant }),
       isActive: mass.variant === activeDayVariant,
     }));
 
@@ -354,7 +384,7 @@ export function buildReadingsView(
       masses.push({
         variant: null,
         label: ownOption.label,
-        href: massHref(iso, { day }),
+        href: hrefFor({ day }),
         isActive: chosen === null,
       });
     }
@@ -362,7 +392,7 @@ export function buildReadingsView(
       masses.push({
         variant: option.ascensionOnThursday ? "ascension-thursday" : "evening",
         label: option.label,
-        href: massHref(iso, option),
+        href: hrefFor(option),
         isActive: option === chosen,
       });
     }
@@ -378,7 +408,7 @@ export function buildReadingsView(
               variant === "vigil"
                 ? "Vigil Mass"
                 : massLabel(variant, framing.lectionaryKey, framing.sundayCycle),
-            href: massHref(iso, {
+            href: hrefFor({
               evening: true,
               ascensionOnThursday: onThursday,
               variant,
@@ -391,7 +421,7 @@ export function buildReadingsView(
   const href =
     formularies.find((f) => f.isActive)?.href ??
     masses.find((m) => m.isActive)?.href ??
-    massHref(iso, {
+    hrefFor({
       evening: isVigil,
       ascensionOnThursday: onThursday,
       variant: resolved?.variant ?? null,
@@ -407,7 +437,12 @@ export function buildReadingsView(
         : longDate(date),
     massNote: holySaturday
       ? "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter."
-      : (ascensionNote(date) ?? (isVigil ? sixthSundayNote(framing) : massNoteFor(framing, date))),
+      : (ascensionNote(date, opts.calendar) ??
+        (isVigil
+          ? general
+            ? null
+            : sixthSundayNote(framing)
+          : massNoteFor(framing, date, general))),
     lectionaryNumber: resolved?.number ?? null,
     lectionaryLabel: resolved?.label ?? null,
     sections,
@@ -415,12 +450,20 @@ export function buildReadingsView(
     formularies,
     href,
     eveningHref: masses.find((m) => m.variant === "evening")?.href ?? null,
+    eveningByDefault:
+      masses.some((m) => m.variant === "evening") && eveningMassIsDefault(date, opts.calendar),
     activeVariant: resolved?.variant ?? null,
     isVigil,
     hasText: sections.some((s) => typeof s.body === "string" && s.body.length > 0),
     sourceUrl:
       opts.row?.sourceUrl ??
-      (isVigil ? usccbReadingsUrl(new Date(`${evening.next.date}T00:00:00Z`)) : framing.sourceUrl),
+      // USCCB's page is the United States' day: for the General Roman Calendar it is
+      // named only when the two calendars keep the same day.
+      (general && !sameDayInUs(isVigil ? civilDate(evening.next.date) : date, today, isVigil)
+        ? ""
+        : isVigil
+          ? usccbReadingsUrl(new Date(`${evening.next.date}T00:00:00Z`))
+          : framing.sourceUrl),
     sourceName: opts.row?.sourceName ?? framing.sourceName,
     attribution: LECTIONARY_ATTRIBUTION,
   };
@@ -430,7 +473,7 @@ export function buildReadingsView(
  * Where the calendar says something the readings alone cannot: a day with no Mass,
  * or one where the USCCB leaves the choice of readings open.
  */
-function massNoteFor(framing: ReadingFraming, date: Date): string | null {
+function massNoteFor(framing: ReadingFraming, date: Date, general = false): string | null {
   const key = framing.sanctoral?.key;
   if (framing.temporalKey === "good-friday") {
     return "No Mass is celebrated on Good Friday. These are the readings of the Celebration of the Passion of the Lord.";
@@ -441,6 +484,9 @@ function massNoteFor(framing: ReadingFraming, date: Date): string | null {
   if (key === "day-of-prayer-for-the-unborn") {
     return "These are the weekday's readings. For the Day of Prayer, any readings from the Mass For Giving Thanks to God for the Gift of Human Life or the Mass For Peace and Justice may be used.";
   }
+  // The rest are the United States' civil days and Ascension custom: not the General
+  // Roman Calendar's.
+  if (general) return null;
   const month = date.getUTCMonth() + 1;
   const dayOfMonth = date.getUTCDate();
   if (month === 11 && date.getUTCDay() === 4 && dayOfMonth >= 22 && dayOfMonth <= 28) {

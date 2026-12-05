@@ -55,8 +55,8 @@ export const LECTIONARY_ATTRIBUTION = [
   {
     source: "catholic-resources",
     label: "Rev. Felix Just, S.J.",
-    url: "http://catholic-resources.org",
-    note: "Material provided by Rev. Felix Just, S.J., at http://catholic-resources.org",
+    url: "https://catholic-resources.org",
+    note: "Material provided by Rev. Felix Just, S.J., at https://catholic-resources.org",
   },
 ] as const;
 

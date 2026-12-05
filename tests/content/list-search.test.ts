@@ -75,23 +75,28 @@ describe("searchTier", () => {
 
   it("ranks the title before the card's facts before the prose", () => {
     expect(searchTier(fields, "St. Francis of Assisi")).toBe(0);
+    // The name without the "St." that introduces it is the name (owner's item 24).
+    expect(searchTier(fields, "francis of assisi")).toBe(0);
     expect(searchTier(fields, "st francis")).toBe(1);
-    expect(searchTier(fields, "francis of assisi")).toBe(2);
-    expect(searchTier(fields, "assisi francis")).toBe(3);
-    expect(searchTier(fields, "francis animals")).toBe(4);
-    expect(searchTier(fields, "inheritance")).toBe(5);
+    expect(searchTier(fields, "of assisi")).toBe(1);
+    expect(searchTier(fields, "assisi francis")).toBe(2);
+    expect(searchTier(fields, "francis animals")).toBe(3);
+    expect(searchTier(fields, "inheritance")).toBe(4);
   });
 
   it("reads Saint and St. as one word, either way round, while the reader types", () => {
-    expect(searchTier(fields, "Saint Francis")).toBe(3);
-    expect(searchTier(fields, "sain fran")).toBe(3);
-    expect(searchTier({ title: "Saint Joseph the Worker" }, "st joseph")).toBe(3);
+    expect(searchTier(fields, "Saint Francis")).toBe(1);
+    expect(searchTier(fields, "sain fran")).toBe(2);
+    expect(searchTier({ title: "Saint Joseph the Worker" }, "st joseph")).toBe(1);
+    // "st" on its way to "Stephen" still finds Stephen.
+    expect(searchTier({ title: "Saint Stephen" }, "st")).toBe(1);
+    expect(searchTier({ title: "Stephen of Hungary" }, "st")).toBe(1);
   });
 
   it("matches the start of a word, not any letters inside one", () => {
     expect(searchTier(fields, "ranci")).toBeNull();
     // A partial word at the start of a title word is a match in the title.
-    expect(searchTier(fields, "fran")).toBe(2);
+    expect(searchTier(fields, "fran")).toBe(1);
   });
 
   it("needs every word", () => {
@@ -99,9 +104,29 @@ describe("searchTier", () => {
   });
 
   it("ignores accents in the title and in the query alike", () => {
-    expect(searchTier({ title: "St. Thérèse of Lisieux" }, "therese")).toBe(2);
-    expect(searchTier({ title: "Our Lady of Lourdes" }, "LOURDES")).toBe(2);
-    expect(searchTier({ title: "St. Therese of Lisieux" }, "thérèse")).toBe(2);
+    expect(searchTier({ title: "St. Thérèse of Lisieux" }, "therese")).toBe(1);
+    expect(searchTier({ title: "Our Lady of Lourdes" }, "LOURDES")).toBe(1);
+    expect(searchTier({ title: "St. Therese of Lisieux" }, "thérèse")).toBe(1);
+    expect(searchTier({ title: "Our Lady of Fátima" }, "our lady of fatima")).toBe(0);
+    expect(searchTier({ title: "Our Lady of Częstochowa" }, "czestochowa")).toBe(1);
+    expect(searchTier({ title: "Łagiewniki" }, "lagiewniki")).toBe(0);
+  });
+
+  it("knows a title's name however it is written (owner's item 24)", () => {
+    expect(searchTier({ title: "The Angelus" }, "angelus")).toBe(0);
+    expect(searchTier({ title: "The Angelus" }, "the angelus")).toBe(0);
+    expect(searchTier({ title: "Apostles' Creed" }, "apostles creed")).toBe(0);
+    expect(searchTier({ title: "Hail Holy Queen (Salve Regina)" }, "hail holy queen")).toBe(0);
+    expect(searchTier({ title: "Hail Holy Queen (Salve Regina)" }, "salve regina")).toBe(0);
+    expect(searchTier({ title: "Saint John Paul II, Pope" }, "john paul ii")).toBe(0);
+    expect(searchTier({ title: "Pope Saint John Paul II" }, "john paul ii")).toBe(0);
+    expect(searchTier({ title: "The Blessed Virgin Mary" }, "virgin mary")).toBe(0);
+    // A comma ends a person's name, not any title's: Mary, Undoer of Knots is not Mary.
+    expect(searchTier({ title: "Mary, Undoer of Knots" }, "mary")).toBe(1);
+    expect(searchTier({ title: "October, Month of the Holy Rosary" }, "october")).toBe(1);
+    // A word the reader typed is never dropped: Pope Francis is not Saint Francis.
+    expect(searchTier({ title: "Saint Francis of Assisi" }, "pope francis")).toBeNull();
+    expect(searchTier({ title: "Pope Francis" }, "pope francis")).toBe(0);
   });
 });
 
@@ -131,6 +156,48 @@ describe("rankBySearch", () => {
   it("returns everything for no query and nothing for a query with no words", () => {
     expect(rankBySearch(prayers, "", fieldsOf)).toHaveLength(4);
     expect(rankBySearch(prayers, "!!!", fieldsOf)).toEqual([]);
+  });
+
+  it("puts the exact title first, then the nearest title, whatever the page's order", () => {
+    // The devotions list, alphabetical, as it was searched live for "rosary" (2026-12-04):
+    // The Holy Rosary came fourth.
+    const devotions = [
+      { title: "October, Month of the Holy Rosary" },
+      { title: "The Confraternity of the Most Holy Rosary" },
+      { title: "The Franciscan Crown (Rosary of the Seven Joys of Mary)" },
+      { title: "The Holy Rosary" },
+    ];
+    expect(rankBySearch(devotions, "rosary", (d) => d).map((d) => d.title)).toEqual([
+      "The Holy Rosary",
+      "October, Month of the Holy Rosary",
+      "The Confraternity of the Most Holy Rosary",
+      "The Franciscan Crown (Rosary of the Seven Joys of Mary)",
+    ]);
+    const saints = [{ title: "Saint Angelus of Jerusalem" }, { title: "The Angelus" }];
+    expect(rankBySearch(saints, "angelus", (d) => d).map((d) => d.title)).toEqual([
+      "The Angelus",
+      "Saint Angelus of Jerusalem",
+    ]);
+  });
+
+  // "anne" listed "Annemund" before "Anne-Marie Javouhey", "mark" "Marko Krizin" before
+  // "Mark Ki-T'ien-Siang": the shorter title won, though the word only started it.
+  it("puts a title holding the words whole before one where a word only starts a longer one", () => {
+    const saints = [{ title: "Annemund" }, { title: "Anne-Marie Javouhey" }];
+    expect(rankBySearch(saints, "anne", (d) => d).map((d) => d.title)).toEqual([
+      "Anne-Marie Javouhey",
+      "Annemund",
+    ]);
+    const marks = [{ title: "Marko Krizin" }, { title: "Mark Ki-T'ien-Siang" }];
+    expect(rankBySearch(marks, "mark", (d) => d).map((d) => d.title)).toEqual([
+      "Mark Ki-T'ien-Siang",
+      "Marko Krizin",
+    ]);
+    // While a word is still being typed, the start of a word still finds it.
+    expect(rankBySearch(marks, "mar", (d) => d).map((d) => d.title)).toEqual([
+      "Marko Krizin",
+      "Mark Ki-T'ien-Siang",
+    ]);
   });
 });
 

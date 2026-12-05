@@ -4,7 +4,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import { FavoritesBrowser, type FavoriteItem } from "@/app/profile/favorites/FavoritesBrowser";
+import {
+  FavoritesBrowser,
+  favoritesFilterHref,
+  type FavoriteItem,
+} from "@/app/profile/favorites/FavoritesBrowser";
+
+/** The address the page's router reads (`useSearchParams`); null: no router, as in a bare render. */
+const router = vi.hoisted(() => ({ address: null as URLSearchParams | null }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => router.address }));
 
 const ITEMS: FavoriteItem[] = [
   {
@@ -51,6 +59,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  router.address = null;
 });
 
 describe("FavoritesBrowser", () => {
@@ -176,5 +185,69 @@ describe("FavoritesBrowser", () => {
     fireEvent.click(filterOption(/^Parishes/));
     expect(screen.getByRole("link", { name: "St. Mary's Cathedral" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the favorites' filter in the address (owner's item 24)", () => {
+  it("writes the chosen filter into the address, in place, and takes it back for All", () => {
+    window.history.replaceState(null, "", "/profile/favorites");
+    const before = window.history.length;
+    render(<FavoritesBrowser items={ITEMS} />);
+    fireEvent.click(filterTrigger());
+    fireEvent.click(filterOption(/^Saints/));
+    expect(window.location.pathname + window.location.search).toBe("/profile/favorites?type=SAINT");
+    // No new entry: Back still leaves the page.
+    expect(window.history.length).toBe(before);
+    fireEvent.click(filterTrigger());
+    fireEvent.click(filterOption(/^All/));
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens on the filter the address names, so Back and a reload come back to it", () => {
+    render(<FavoritesBrowser items={ITEMS} initialFilter="SAINT" />);
+    expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+  });
+
+  // Next 15 restores the page Back leads to from its own cache, rendered for the address
+  // the page was first opened at: the server's filter is "All" there, while the address
+  // (rewritten by the chip) says Saints. The address decides.
+  it("shows the filter the address names when Back restores a page rendered before it", () => {
+    router.address = new URLSearchParams("type=SAINT");
+    render(<FavoritesBrowser items={ITEMS} initialFilter="ALL" />);
+    expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+    expect(filterTrigger()).toHaveAccessibleName(/Saints/);
+  });
+
+  it("shows All when the address names no filter, whatever the restored page was rendered with", () => {
+    router.address = new URLSearchParams("");
+    render(<FavoritesBrowser items={ITEMS} initialFilter="SAINT" />);
+    expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
+  });
+
+  it("follows the address when Back or Forward changes it under the page", () => {
+    router.address = new URLSearchParams("type=SAINT");
+    const { rerender } = render(<FavoritesBrowser items={ITEMS} />);
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+    router.address = new URLSearchParams("type=PRAYER");
+    rerender(<FavoritesBrowser items={ITEMS} />);
+    expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Saint Francis" })).not.toBeInTheDocument();
+  });
+
+  it("ignores a filter the member has nothing under", () => {
+    render(<FavoritesBrowser items={ITEMS} initialFilter="NOT_A_TYPE" />);
+    expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
+  });
+
+  it("keeps whatever else the address holds", () => {
+    expect(favoritesFilterHref("/profile/favorites", "?from=app", "SAINT")).toBe(
+      "/profile/favorites?from=app&type=SAINT",
+    );
+    expect(favoritesFilterHref("/profile/favorites", "?type=SAINT", "ALL")).toBe(
+      "/profile/favorites",
+    );
   });
 });

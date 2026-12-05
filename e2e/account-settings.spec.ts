@@ -37,12 +37,21 @@ async function signUp(context: BrowserContext) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  // An adult's month and year of birth (the age question, Agreement section 4).
+  await page.selectOption("#birthMonth", "3");
+  await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
   await page.check("#register-agreement-faith");
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
+  // A new account lands on the verification step ("We have sent a verification email …");
+  // "Not now" goes on to the profile.
+  await Promise.all([
+    page.waitForURL(/\/verify-email\?next=%2Fprofile$/),
+    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+  ]);
   await Promise.all([
     page.waitForURL("**/profile"),
-    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+    page.getByRole("link", { name: "Not now" }).click(),
   ]);
   return { email, password, page };
 }
@@ -155,7 +164,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
         - heading "Delete your Via Fidei account" [level=1]
         - paragraph: /You can delete your Via Fidei account/
         - heading "How to delete it" [level=2]
-        - paragraph: /open Settings, choose Account, then Delete account/
+        - paragraph: /open Profile, choose Account, then Delete account/
         - paragraph: /On this website/
         - paragraph: /If you cannot log in/
         - link "Log in to delete your account":

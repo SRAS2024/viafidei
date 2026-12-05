@@ -64,15 +64,38 @@ export const REGISTER_BODY = z
     device: zDevice,
     /** Required: the Agreement screen comes before the account is made. */
     agreement: zAgreementAcceptance,
+    // The month and year of birth and, for 13 to 17, the parent's or guardian's agreement
+    // (docs/api-v1.md §7.2). Taken as they come, so that a missing or malformed answer is
+    // refused by the age check with its own reason (src/lib/auth/age-gate.ts), not as a
+    // generic validation failure. Never stored or logged.
+    birthMonth: z.unknown().optional(),
+    birthYear: z.unknown().optional(),
+    parentConsent: z.unknown().optional(),
   })
   .strict();
 
 export const REFRESH_BODY = z.object({ refreshToken: z.string().min(1).max(200) }).strict();
-export const FORGOT_BODY = z.object({ email: zEmail }).strict();
+/**
+ * `device` is optional, and so is each of its fields: the apps send the same device
+ * object as at sign-in, and an install that has signed in to the account before
+ * (`installId`) is never held by the account's cap on reset emails. `{ email }` alone
+ * still works.
+ */
+export const FORGOT_BODY = z
+  .object({ email: zEmail, device: zDevice.partial().optional() })
+  .strict();
 export const PASSWORD_BODY = z
   .object({ currentPassword: zPasswordInput, newPassword: zPasswordInput })
   .strict();
 export const CURRENT_PASSWORD_BODY = z.object({ currentPassword: zPasswordInput }).strict();
+/**
+ * The six-digit code from the verification email (docs/api-v1.md §7.6), as typed: "123456",
+ * "123 456" or full-width digits are all read as the same six digits. Anything that is not
+ * six digits is refused as `invalid_code` without counting a try.
+ */
+export const VERIFY_CODE_BODY = z.object({ code: z.string().max(64) }).strict();
+/** The token of a "Verify email" link the app was opened with (§7.6). */
+export const VERIFY_LINK_BODY = z.object({ token: z.string().min(20).max(256) }).strict();
 export const ME_PATCH = z
   .object({ firstName: zName, lastName: zName, language: zLanguage })
   .partial()

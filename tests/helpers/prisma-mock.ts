@@ -45,11 +45,13 @@ export type PrismaMock = {
     create: Mock;
     findUnique: Mock;
     update: Mock;
+    updateMany: Mock;
     count: Mock;
   };
   passwordResetToken: {
     create: Mock;
     findUnique: Mock;
+    findFirst: Mock;
     update: Mock;
     updateMany: Mock;
     deleteMany: Mock;
@@ -57,7 +59,9 @@ export type PrismaMock = {
   emailVerificationToken: {
     create: Mock;
     findUnique: Mock;
+    findMany: Mock;
     update: Mock;
+    updateMany: Mock;
     deleteMany: Mock;
   };
   session: Crud;
@@ -68,6 +72,7 @@ export type PrismaMock = {
     deleteMany: Mock;
     count: Mock;
     findUnique: Mock;
+    updateMany: Mock;
   };
   // Content-side models. All public content lives in PublishedContent
   // since migration 0025_drop_legacy_system.
@@ -102,11 +107,13 @@ export function createPrismaMock(): PrismaMock {
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
     passwordResetToken: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
       deleteMany: vi.fn(),
@@ -114,7 +121,9 @@ export function createPrismaMock(): PrismaMock {
     emailVerificationToken: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     session: createCrud(),
@@ -128,6 +137,8 @@ export function createPrismaMock(): PrismaMock {
       // throws synchronously when a test forgets to re-arm the mock.
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       count: vi.fn().mockResolvedValue(0),
+      // A sign-in gives back its place in the connection's count (releaseRateLimit).
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     adminAuditLog: createCrud(),
     tag: createCrud(),
@@ -199,4 +210,5 @@ export function resetPrismaMock(): void {
   prismaMock.rateLimitBucket.deleteMany.mockResolvedValue({ count: 0 });
   prismaMock.rateLimitBucket.count.mockResolvedValue(0);
   prismaMock.rateLimitBucket.findUnique.mockResolvedValue(null);
+  prismaMock.rateLimitBucket.updateMany.mockResolvedValue({ count: 0 });
 }

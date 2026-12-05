@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 /** The button's words; `shareItem` carries a {title}. */
 export type ShareLabels = {
@@ -75,6 +83,28 @@ function ShareGlyph() {
   );
 }
 
+/** The page's own gutter: a note keeps this far from the window's edge. */
+const NOTE_GUTTER = 16;
+
+/**
+ * Keeps the note on the screen. It starts under the button's left edge and is at most
+ * 16rem wide; where the button stands so far right that the note would run past the
+ * window (68px in at 320 wide, after the round megaphone, German's "Der Link konnte
+ * nicht kopiert werden" reached 324 and the page scrolled sideways), it takes only the
+ * room there is, or runs back from the button's right edge when that side has more.
+ */
+function keepNoteOnScreen(note: HTMLElement) {
+  note.style.removeProperty("max-width");
+  note.removeAttribute("data-from-end");
+  const width = document.documentElement.clientWidth;
+  if (!width || note.getBoundingClientRect().right <= width - NOTE_GUTTER) return;
+  const button = (note.parentElement ?? note).getBoundingClientRect();
+  const roomAfter = width - NOTE_GUTTER - button.left;
+  const roomBefore = button.right - NOTE_GUTTER;
+  if (roomBefore > roomAfter) note.setAttribute("data-from-end", "");
+  note.style.maxWidth = `min(16rem, ${Math.max(0, Math.max(roomAfter, roomBefore))}px)`;
+}
+
 /**
  * Shares the current content card. On devices with the Web Share API
  * (`navigator.share`, i.e. most phones) this opens the native share sheet, so
@@ -92,6 +122,7 @@ export function ShareButton({ title, text, url, className }: Props) {
   const [outcome, setOutcome] = useState<"copied" | "failed" | null>(null);
   const sharing = useRef(false);
   const clearOutcome = useRef<number | undefined>(undefined);
+  const note = useRef<HTMLSpanElement>(null);
 
   useEffect(() => () => window.clearTimeout(clearOutcome.current), []);
 
@@ -144,8 +175,13 @@ export function ShareButton({ title, text, url, className }: Props) {
 
   const message = outcome === "copied" ? labels.copied : outcome === "failed" ? labels.failed : "";
 
+  // Placed before it is painted, so it never shows past the window's edge first.
+  useLayoutEffect(() => {
+    if (message && note.current) keepNoteOnScreen(note.current);
+  }, [message]);
+
   return (
-    <div className={className}>
+    <div className={`vf-share ${className ?? ""}`.trim()}>
       <button
         type="button"
         onClick={onShare}
@@ -153,9 +189,12 @@ export function ShareButton({ title, text, url, className }: Props) {
         className="vf-btn vf-btn-sm vf-btn-ghost"
       >
         <ShareGlyph />
-        <span>{message || labels.share}</span>
+        <span>{labels.share}</span>
       </button>
-      <span role="status" className="sr-only">
+      {/* The outcome shows in a note over the page under the button, not in the button's
+          own words: "Link copied" is wider than "Share", and the buttons after it moved
+          aside (or onto a new line) whenever it was said. One region speaks it and shows it. */}
+      <span ref={note} role="status" className={message ? "vf-share-note" : "sr-only"}>
         {message}
       </span>
     </div>

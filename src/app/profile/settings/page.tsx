@@ -7,8 +7,13 @@ import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
 import { LOCALE_LABELS, SUPPORTED_LOCALES, isSupportedLocale } from "@/lib/i18n/locales";
-import { CATHOLIC_RITES, RITE_LABEL_KEYS } from "@/lib/content-shared/rites";
-import { getRiteCookieValue } from "@/lib/i18n/rite-cookie";
+import {
+  CHURCH_GROUPS,
+  churchLabelKey,
+  traditionLabelKey,
+} from "@/lib/content-shared/calendar/churches";
+import { getChurchCookieValue } from "@/lib/i18n/rite-cookie";
+import { calendarChoiceFor } from "@/lib/calendar/preference";
 import { getThemeCookieValue } from "@/lib/i18n/theme-cookie";
 import { ThemeAppearancePicker } from "./ThemeAppearancePicker";
 import { RitePicker } from "./RitePicker";
@@ -42,7 +47,9 @@ export default async function SettingsPage() {
   // The theme in effect right now, which is what the two buttons must show as
   // chosen: the cookie first, as the page itself renders by it, then the profile.
   const initialTheme = await getThemeCookieValue();
-  const initialRite = await getRiteCookieValue();
+  // The account's choice first (it follows the member), then this browser's.
+  const savedCalendar = user ? await calendarChoiceFor(user.id) : null;
+  const initialRite = savedCalendar?.church ?? (await getChurchCookieValue());
   // The language the reader chose, or none: "Automatic" is a real choice, and the
   // menu has to show which of them is in effect.
   const chosenLocale = (await cookies()).get(LOCALE_COOKIE_NAME)?.value ?? "";
@@ -60,8 +67,10 @@ export default async function SettingsPage() {
       <div className="vf-panel-list">
         {!user.emailVerifiedAt ? (
           <UnverifiedEmailNotice
+            codeHref={`/verify-email?next=${encodeURIComponent("/profile/settings")}`}
             labels={{
               notice: t("auth.verify.unverifiedNotice"),
+              enterCode: t("auth.verify.code.enterCode"),
               resend: t("auth.verify.resend"),
               sent: t("auth.verify.resendSent"),
               rateLimited: t("auth.verify.resendRateLimited"),
@@ -195,9 +204,10 @@ export default async function SettingsPage() {
               initialRite={initialRite}
               label={t("rite.label")}
               savedLabel={t("common.savedItem")}
-              options={CATHOLIC_RITES.map((value) => ({
-                value,
-                label: t(RITE_LABEL_KEYS[value]),
+              failedLabel={t("profile.settings.audio.failed")}
+              groups={CHURCH_GROUPS.map((g) => ({
+                label: t(traditionLabelKey(g.tradition)),
+                options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),
               }))}
             />
           </div>

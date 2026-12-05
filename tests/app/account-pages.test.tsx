@@ -167,6 +167,58 @@ describe("/register", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.dailyLimit"]!);
     expect(EN["auth.error.dailyLimit"]).toMatch(/tomorrow/);
   });
+
+  // The month and year of birth (Agreement section 4).
+  it("asks for the month and year again when the server could not read them", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "birth_date_required" });
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.birthDate.invalid"]!);
+    const month = screen.getByLabelText(EN["auth.birthDate.month"]!);
+    expect(month).toHaveFocus();
+    expect(month).toHaveAttribute("aria-invalid", "true");
+    // The names come back; the month and year never do, as they are never kept.
+    expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveValue("María");
+    expect(month).toHaveValue("");
+    expect(screen.getByLabelText(EN["auth.birthDate.year"]!)).toHaveValue("");
+  });
+
+  it("says plainly that accounts are for people 13 and older", async () => {
+    await showRegister({ error: "age_too_young" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
+    );
+    expect(screen.getByLabelText(EN["auth.birthDate.month"]!)).toHaveFocus();
+  });
+
+  it("brings back the parent's or guardian's box the server asked for, with focus on it", async () => {
+    await showRegister({ error: "parent_consent_required" });
+    const box = screen.getByRole("checkbox", { name: EN["auth.age.parentConsent"]! });
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.age.parentMissing"]!);
+  });
+
+  it("names the twelve months, and shows no parent's box on a fresh visit", async () => {
+    await showRegister({});
+    const month = screen.getByLabelText(EN["auth.birthDate.month"]!);
+    expect([...month.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      EN["auth.birthDate.chooseMonth"],
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ]);
+    expect(screen.queryByRole("checkbox", { name: EN["auth.age.parentConsent"]! })).toBeNull();
+  });
 });
 
 describe("/forgot-password, after a plain post of its form", () => {
@@ -278,5 +330,44 @@ describe("/login", () => {
     await keepFormFields("/login", { email: "maria@example.test" });
     await showLogin({});
     expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("");
+  });
+
+  // A connection held after many wrong passwords from it (someone else's, on a shared
+  // Wi-Fi or phone network) was told "Too many requests. Please wait a moment" until
+  // 2026-12-05, for a hold of up to 15 minutes, with no word of the ways in that work now.
+  it("says a held network is the network, for how long, and what lets the member in now", async () => {
+    await keepFormFields("/login", { email: "maria@example.test" });
+    await showLogin({ error: "network_held", minutes: "12", next: "/prayers/hail-mary" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Too many wrong passwords have come from this network, so logging in from it is paused for 12 minutes. Your account is not locked. To log in now, reset your password in this browser, or try again on another network, such as mobile data.",
+    );
+    expect(alert).not.toHaveTextContent(EN["auth.error.rateLimited"]!);
+    // VoiceOver reads the field with the reason; the address typed comes back.
+    const email = screen.getByLabelText(EN["auth.email"]!);
+    expect(email).toHaveFocus();
+    expect(email).toHaveAttribute("aria-describedby", alert.id);
+    expect(email).toHaveValue("maria@example.test");
+    expect(hiddenNext()).toBe("/prayers/hail-mary");
+    // The way back in is one step away.
+    expect(screen.getByRole("link", { name: EN["auth.forgot"]! })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
+  it("says one minute, not one minutes", async () => {
+    await showLogin({ error: "network_held", minutes: "1" });
+    expect(screen.getByRole("alert")).toHaveTextContent("is paused for 1 minute.");
+  });
+
+  it("says the whole window when the minutes in the URL make no sense", async () => {
+    await showLogin({ error: "network_held", minutes: "999" });
+    expect(screen.getByRole("alert")).toHaveTextContent("is paused for 15 minutes.");
+  });
+
+  it("keeps the account's own hold apart from the network's", async () => {
+    await showLogin({ error: "account_locked" });
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.accountLocked"]!);
   });
 });

@@ -24,8 +24,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - Unknown query parameters are ignored. A parameter with an invalid value is a 400 (§1.5),
   except `page` / `pageSize`, which are clamped.
 - Send `User-Agent: ViaFidei/<version> (<ios|android>; <os version>)` and
-  `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>` (used only for diagnostics
-  and per-client rate-limit tuning).
+  `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>` (used for diagnostics,
+  per-client rate-limit tuning, and to give the apps their own Agreement screen, §7.5). An
+  answer that differs by `X-Client` names it in `Vary`.
 
 ### 1.2 Language
 
@@ -63,10 +64,18 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
   `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
   `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
-  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill).
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). Only when
+  the server's `APP_LINKS_VERIFY_EMAIL=1` (off by default; turned on once every app build that
+  can be installed routes the link, §7.6) does it also claim the verification email's "Verify
+  email" link: `/verify-email` with a `token` query item, the component
+  `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a token, the website's own
+  code form, stays in the browser), and `/verify-email` in the legacy `paths`.
   `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
   SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
-  empty list until that is set. Both are JSON, served directly (no redirect, no cookie).
+  empty list until that is set. It has no per-path entries: the paths an Android app opens are
+  the ones its own `autoVerify` intent filter lists, so that filter lists
+  `{ scheme: "https", host: "etviafidei.com", path: "/verify-email" }` beside the detail
+  routes' `pathPrefix` entries. Both are JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
   slug, so link checkers and the apps' share sheets can rely on the status.
 
@@ -96,19 +105,19 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                                                        |
-| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                              |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                          |
-| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer` |
-| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                              |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                           |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                               |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies                             |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                            |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                   |
-| 500    | `server_error`    | unexpected; retry with backoff                                                                              |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                              |
+| Status | `code`            | When                                                                                                                    |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                          |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                      |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`             |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                          |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                       |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                           |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4) |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, …)                                        |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                               |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                                          |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                          |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
@@ -135,6 +144,8 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
+
+The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6.
 
 Back off on 429 by `Retry-After`; never retry a 4xx other than 429 unchanged.
 
@@ -458,16 +469,37 @@ as /history shows it. History is not machine-translated: every row says `"lang":
 
 The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
 slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
-item that was published and withdrawn. Query: `lang`, `weekday` (0 = Sunday … 6; the
+item that was published and withdrawn. A parish withdrawn on official evidence also carries
+`error.reason`: `closed`, `not_in_communion` (e.g. a chapel of the Society of Saint Pius X),
+`not_catholic` or `duplicate`; it is absent when no reason is recorded, and an app shows a
+generic "no longer listed" for any value it does not know. A withdrawn parish whose place
+another parish took answers 308 to that parish (as a merged duplicate, §1.3), never 410.
+Query: `lang`, `weekday` (0 = Sunday … 6; the
 reader's weekday, which picks today's Rosary mysteries; default the server's UTC weekday).
 
 ### 4.5 `GET /api/v1/search`
 
 Query: `q` (required), `types` (comma list of §2.1 types; default all), `page`, `pageSize`.
-One ranked list across every type, **parishes included and ranked like everything else**:
-`tier` 0 is an exact title (ignoring case and a leading "Saint" / "St."), 1 a title that
-starts with the query, 2 a title holding the query's words as whole words, 3 any other
-match. Within a tier: full-text relevance, then title.
+One ranked list across every type, parishes included. `tier` 0 is an exact title, read
+as a name: case, accents and punctuation aside ("our lady of fatima" is "Our Lady of
+Fátima", "apostles creed" is "Apostles' Creed"), "St." and "Saint" as one word, without a
+leading "The"/"A" or "Saint"/"Blessed"/"Venerable"/"Pope" ("angelus" is "The Angelus",
+"thomas aquinas" is "Saint Thomas Aquinas"), the name before a bracket or (after an
+honorific) a comma, or the other name in a bracket ("salve regina"). The saint a name
+means counts as exact too: the first saint of the saint list whose name, as the saint is
+known, holds the words ("mark" is Saint Mark the Evangelist, "benedict" Saint Benedict of
+Nursia, "francis" Saint Francis of Assisi, "mary" the Blessed Virgin Mary); it leads the
+other exact titles ("mark": Saint Mark the Evangelist, then Pope Mark). 1 is a title that
+starts with the query (after such words), 2 a title holding the query's words, 3 any
+other match. Order, as on the website: the site's own pages first, then the parishes,
+each part with its tier-0 rows first ("st joseph" is Saint Joseph, then the Litany,
+novenas and prayers of Saint Joseph, then the churches called St Joseph, then the
+churches whose names hold the words). Within each part: the saints the saint list names
+in its order, then the nearest title (the shortest holding the words), a title opening
+with the words, full-text relevance, title. A tier-0 parish can therefore come after
+tier-1 to 3 pages of the site, on a later page of results. A query nothing matches is
+tried once more for a typo, by title likeness (`aquinas` misspelled `aquinis` finds
+Aquinas only where no title holds the word as typed).
 
 ```jsonc
 {
@@ -530,9 +562,10 @@ Query: `date` (civil date; default today in `tz`), `tz` (IANA zone, default
 }
 ```
 
-**Calendars other than the Roman.** Until the calendars lane extends the engine, only
-`church=roman` is computed: with `country` absent or `US`, the Roman Calendar for the
-United States; with another country, the General Roman Calendar, said so in
+**Calendars other than the Roman.** Only `church=roman` answers a whole day (see "Calendars"
+below for what other Churches get): with `country` absent (and no `tz`), `US` or `VI` (the
+Diocese of St. Thomas keeps the USCCB calendar), the Roman Calendar for the United States;
+with another country, or a `tz` that names no country, the General Roman Calendar, said so in
 `calendar.note` ("This is the General Roman Calendar; the proper celebrations of this
 country are not yet included."). Every other Church answers 200 with:
 
@@ -541,11 +574,20 @@ country are not yet included."). Every other Church answers 200 with:
   "date": "…",
   "calendar": {
     "church": "byzantine",
+    "country": "US",
     "available": false,
     "id": null,
     "name": null,
-    "message": "The calendar of this Church is not yet available in Via Fidei.",
+    "note": null,
+    "message": "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
+    "diocese": null,
+    "dioceseApplied": false,
+    "levels": [],
+    "reason": "choose-church", // or "not-yet", "orthodox-easter-region" (§4.7 Calendars)
+    "officialCalendar": null,
+    "regionSource": "chosen",
   },
+  "pascha": null, // a Church's own Pascha where its source confirms the year
   "day": null,
   "readings": null,
   "saints": [], // the saints of the day are kept by Roman feast dates, so none are given
@@ -567,7 +609,7 @@ the reader's language (all 12).
 ### 4.7 `GET /api/v1/readings`
 
 Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`), `ascension`
-(`thursday`), `church`, `country`, `diocese` (as §4.6).
+(`thursday`), `church`, `country`, `tz`, `diocese` (as §4.6).
 
 ```jsonc
 {
@@ -597,6 +639,39 @@ Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`),
 ```
 
 Readings are English (Douay-Rheims text where it is verified, the citation alone otherwise).
+
+#### Calendars (calendars lane, December 2026)
+
+Every calendar answer (`/today`, `/readings`, `/readings/week`) now also carries, in `calendar`:
+`levels` (what Via Fidei has verified for this Church and region: `"day"`, `"readings"`, `"paschal"`),
+`reason` (`"choose-church"` for the Byzantine family, `"orthodox-easter-region"` where the Catholic
+Church keeps Easter on the Orthodox date, `"not-yet"`), `officialCalendar` (`{publisher, title, url}`
+of the Church's own calendar, or null) and `regionSource` (`"chosen"` = `?country`, `"timeZone"` =
+from `?tz`, `"unknown"` = a `?tz` that names no country (the General Roman Calendar, never the US),
+`"default"` = neither given). A `country` the calendar does not know (`ZZ`, `UK`) or a `tz` the
+platform does not know is a 400 on every calendar route; `XK` (Kosovo) is accepted. `/today` and `/readings/week` add `pascha` (`{date, paschalion, source}` or
+null): only where the Church's own source confirms that year. Another Church is never answered with
+Roman data. Outside the United States the Latin Church gets the General Roman Calendar (`note` says
+so) and `holyDayOfObligation`/`obligationLabel` are null (each country sets its own); its readings
+take their evening Masses and names from the General calendar, carry no United States notes,
+`readings.framing.isHolyDayOfObligation` is null, and `sourceUrl`/`sourceName` (and
+`framing.sourceUrl`) are null when USCCB's page for that date is another day.
+
+In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of
+obligation (except in the Diocese of Honolulu)". With a Hawaii `tz` (`Pacific/Honolulu`,
+`US/Hawaii`) those three days have `holyDayOfObligation: false` (and
+`framing.isHolyDayOfObligation: false`, a vigil's included) and the label "Not a holy day of
+obligation in the Diocese of Honolulu": its holy days of obligation are the Immaculate
+Conception and Christmas only (Office of Worship, "2026 Liturgical Notes for the Diocese of
+Honolulu", 6 November 2025, Miscellaneous Notes 1,
+<https://www.catholichawaii.org/media/652056/2026-liturgical-notes-for-the-diocese-of-honolulu.pdf>).
+
+`GET /api/v1/calendars?country=&tz=` — every Church grouped by tradition, names in `?lang`, and for
+the region its `calendar` (the computed calendar that answers, e.g. `"roman-general"`, or null),
+`levels`, `reason`, `officialCalendar`; the `byzantine` entry has `chooseFrom` (the 14
+Byzantine Churches, the region's most likely first). Apps read their Church list here.
+
+`GET /api/v1/readings/week`: see §4.14.
 
 ### 4.8 Parishes
 
@@ -797,8 +872,9 @@ order, so an app reads the list instead of carrying its own copy.
 A week of the day's readings, for the apps' daily reading reminder (it downloads one week at a
 time while the switch is on, and keeps nothing in Saved).
 
-Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or before
-2099-12-31), `church`, `country`, `diocese` as in §4.6, `lang` (§1.2). Rate limit `apiRead`.
+Query: `start=YYYY-MM-DD` (optional; the first of 7 days; without it the week starts today in
+`tz`; the last day must be on or before 2099-12-31, else 400), `church`, `country`, `tz`,
+`diocese` as in §4.6, `lang` (§1.2). Rate limit `apiRead`.
 
 ```jsonc
 {
@@ -814,6 +890,16 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
     "message": null,
     "diocese": null,
     "dioceseApplied": false,
+    "levels": ["day", "readings", "paschal"],
+    "reason": null,
+    "officialCalendar": null,
+    "regionSource": "chosen",
+  },
+  // The Pascha of start's year; source is { publisher, title, url } or null.
+  "pascha": {
+    "date": "2026-04-05",
+    "paschalion": "gregorian",
+    "source": { "publisher": "…", "title": "…", "url": "…" },
   },
   "days": [
     {
@@ -822,7 +908,7 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
         /* §4.6 day: season, celebration, rank, color, isSunday, … */
       },
       "readings": {
-        /* §4.7 readings, or null when that day could not be loaded */
+        /* §4.7 readings (the day's own Mass), or null */
       },
     },
     /* … 7 days in order … */
@@ -831,18 +917,23 @@ Query: `start=YYYY-MM-DD` (required; the first of 7 days; the last must be on or
 }
 ```
 
+- `days` always lists the seven dates. `day` is null for a Church whose calendar Via Fidei has not
+  verified, and `readings` is null where its readings are not verified (`calendar.levels` lacks
+  `"readings"`) or the day could not be loaded. Another Church is never answered with Roman
+  days or readings: show `calendar.message` instead (§4.7 Calendars).
+- `pascha` is the Church's Pascha for the year of `start`, or null unless its own source confirms
+  that year (§4.7 Calendars).
 - `readings.hasText` says whether the full text is in the answer (`sections[].body`); when it is
   false the day carries the references (`sections[].citation`) and `readings.url` (the website's
   page for that day). Show the references and open the link; never invent the text.
-- `complete` is true when every day has its full text. Such a week does not change: it is sent
-  with `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800`
-  and a strong ETag (send `If-None-Match` to get `304`). Any other week is cached like today
-  (§1.4 daily group); fetch it again the next day to pick up text that has arrived.
-- Only the Roman calendars are answered today (the United States, and the General Roman Calendar
-  elsewhere, said so in `calendar.note`). For any other Church the answer is
-  `calendar.available: false`, a localized `calendar.message`, `days: null` and
-  `complete: false`: show that message, and never fall back to Roman readings. The calendars
-  lane extends this endpoint Church by Church.
+- `complete` is true when every day has its full text. A request that names `start` and gets
+  such a week is sent with
+  `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800`
+  and a strong ETag (send `If-None-Match` to get `304`). Without `start` the answer means
+  "from today" and keeps the daily cache, as does any incomplete week (§1.4 daily group); fetch
+  it again the next day to pick up text that has arrived.
+- Outside the United States the Latin Church gets the General Roman Calendar (`calendar.note`
+  says so), with the readings shaped as in §4.7 Calendars.
 - Signed-in requests (`Authorization` sent) are answered `private` as everywhere (§1.4).
 
 ## 5. Type bodies (`body` of §3.2)
@@ -1052,27 +1143,30 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 
 ### 7.2 Endpoints
 
-| Method + path                           | Body / query                                                                                                                 | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                    |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/registration-token`         | —                                                                                                                            | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                        |
-| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device }` | 201 `{ user, tokens }`; one welcome email with the verification link, in `language`                                    | 400; 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
-| `POST /auth/login`                      | `{ email, password, device }`                                                                                                | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                          |
-| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                           | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                        |
-| `POST /auth/logout` 🔒                  | —                                                                                                                            | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                            |
-| `POST /auth/logout-all` 🔒              | —                                                                                                                            | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                            |
-| `POST /auth/forgot-password`            | `{ email }`                                                                                                                  | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                   |
-| `GET /me` 🔒                            | —                                                                                                                            | `{ user }`                                                                                                             |                                                                                                                                                                                                            |
-| `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                                       | 200 `{ user }`                                                                                                         | 400; 422 `placeholder_name`                                                                                                                                                                                |
-| `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                                           | 204; every other session (apps and browsers) ends, this one stays                                                      | 401 `wrong_password`; 422 `weak_password`; 429                                                                                                                                                             |
-| `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                                        | 204; the account and everything that is the member's erased at once (§7.4)                                             | 401 `wrong_password`; 429                                                                                                                                                                                  |
-| `GET /me/sessions` 🔒                   | —                                                                                                                            | `{ sessions: [{ id, device, platform: "ios"\|"android"\|"web", createdAt, lastUsedAt, current }] }`, most recent first |                                                                                                                                                                                                            |
-| `DELETE /me/sessions/{id}` 🔒           | —                                                                                                                            | 204 (an app or a browser of this member's)                                                                             | 404                                                                                                                                                                                                        |
-| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                               | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                        |
-| `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                            | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                   |
-| `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                            | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                        |
-| `GET /me/settings` 🔒                   | —                                                                                                                            | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                            |
-| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`                                                                   | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                        |
-| `GET /pray-along` with 🔒               | as §4.11                                                                                                                     | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                            |
+| Method + path                           | Body / query                                                                                                                                                                   | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/registration-token`         | —                                                                                                                                                                              | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                                                                                                             |
+| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
+| `POST /auth/login`                      | `{ email, password, device }`                                                                                                                                                  | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                                                                                                               |
+| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                                                                                                             |
+| `POST /auth/logout` 🔒                  | —                                                                                                                                                                              | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                                                                                                                 |
+| `POST /auth/logout-all` 🔒              | —                                                                                                                                                                              | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                                                                                                                 |
+| `POST /auth/forgot-password`            | `{ email }`                                                                                                                                                                    | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
+| `POST /auth/verify-email` 🔒            | `{ code }`: the 6 digits from the email (`"123 456"` and full-width digits read the same)                                                                                      | 200 `{ user }`, `emailVerified: true` (also when verified already)                                                     | 400 `invalid_code` (+ `triesLeft`) / `expired` / `too_many_tries` (§7.6); 429                                                                                                                                                                                                                   |
+| `POST /auth/resend-verification` 🔒     | —                                                                                                                                                                              | 202 `{ sent: true, email }`: a new email (new link and code) in the account's language                                 | 409 `already_verified`; 429; 503 `email_not_sent`                                                                                                                                                                                                                                               |
+| `POST /auth/verify-email-link`          | `{ token }` from an incoming `https://etviafidei.com/verify-email?token=…` (no sign-in needed)                                                                                 | 200 `{ verified: true }` (+ `user` with a valid bearer of the same member)                                             | 400 `invalid_link` / `expired` / `used` (§7.6); 429                                                                                                                                                                                                                                             |
+| `GET /me` 🔒                            | —                                                                                                                                                                              | `{ user }`                                                                                                             |                                                                                                                                                                                                                                                                                                 |
+| `PATCH /me` 🔒                          | `{ firstName?, lastName?, language? }`                                                                                                                                         | 200 `{ user }`                                                                                                         | 400; 422 `placeholder_name`                                                                                                                                                                                                                                                                     |
+| `POST /me/password` 🔒                  | `{ currentPassword, newPassword }`                                                                                                                                             | 204; every other session (apps and browsers) ends, this one stays                                                      | 401 `wrong_password`; 422 `weak_password`; 429                                                                                                                                                                                                                                                  |
+| `DELETE /me` 🔒                         | `{ currentPassword }`                                                                                                                                                          | 204; the account and everything that is the member's erased at once (§7.4)                                             | 401 `wrong_password`; 429                                                                                                                                                                                                                                                                       |
+| `GET /me/sessions` 🔒                   | —                                                                                                                                                                              | `{ sessions: [{ id, device, platform: "ios"\|"android"\|"web", createdAt, lastUsedAt, current }] }`, most recent first |                                                                                                                                                                                                                                                                                                 |
+| `DELETE /me/sessions/{id}` 🔒           | —                                                                                                                                                                              | 204 (an app or a browser of this member's)                                                                             | 404                                                                                                                                                                                                                                                                                             |
+| `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                                                                                 | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                                                                                                             |
+| `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                                                                              | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                                                                                                        |
+| `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
+| `GET /me/settings` 🔒                   | —                                                                                                                                                                              | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                                                                                                                 |
+| `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                                                                       | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                                                                                                             |
+| `GET /pray-along` with 🔒               | as §4.11                                                                                                                                                                       | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                                                                                                                 |
 
 `user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt }`.
 
@@ -1085,6 +1179,30 @@ App Attest (iOS: `keyId` + attestation object as `token`) or Play Integrity (And
 have their own daily caps (§1.6), as tight as the website form's until the attestation is
 verified, and never shared with the form.
 
+Age (owner, 2026-12-04; Agreement section 4; the website's form asks the same): the
+sign-up sends `birthMonth` (an integer 1 to 12) and `birthYear` (a four-digit integer), and
+`parentConsent: true` when a parent or guardian agrees. Age is counted from the server's
+year and month in UTC, a birthday in the current month counting as not yet reached:
+`age = currentYear - birthYear - (birthMonth >= currentMonth ? 1 : 0)`. The refusals are
+`400` with `code: "invalid_request"` and their own `reason`, checked right after the body is
+read, before the Agreement, the registration note or any daily cap is spent, so the app can
+correct the answer and send the same request again:
+
+```json
+{ "error": { "code": "invalid_request", "message": "…", "reason": "age_too_young" } }
+```
+
+| `error.reason`            | When                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `birth_date_required`     | either is missing, not an integer (`"5"` is not), out of range, or a month that has not come yet |
+| `age_too_young`           | under 13 (no account, whatever else is sent)                                                     |
+| `parent_consent_required` | 13 to 17 and `parentConsent` is not exactly `true`; an adult's `parentConsent` is ignored        |
+
+The month, the year and the box are never stored (not with the account, not with the
+Agreement record) and never logged; neither is a refusal. Show the parent's box when the
+answer gives 13 to 17, and also whenever the server answers `parent_consent_required` (at the
+turn of a month the phone's date and the server's can differ).
+
 Sign-in: only wrong passwords count against an account's `loginAccount` limit. While an
 account is at it, only installs that have signed in to it before (by `device.installId`)
 may sign in; any other gets 429 `account_locked` with `Retry-After`. Say that the account is
@@ -1095,6 +1213,11 @@ Favorites cover every type of §2.1. Each is kept by the item's `id`, so a renam
 loses it (the list answers with the current slug), and a favorite of a duplicate merged into
 another item moves to the item kept.
 
+A favorite whose item was withdrawn, with nothing taking its place, stays in the list with
+`withdrawn: { reason }` (`reason` as §4.4 for a parish, else `null`) and the item's last
+summary. An app shows it as "no longer listed" and lets the member remove it; it does not drop
+it silently.
+
 ### 7.3 Settings
 
 ```json
@@ -1104,7 +1227,8 @@ another item moves to the item kept.
   "theme": "system",
   "audioVoice": "female",
   "audioRate": 1.25,
-  "myParish": { "…": "a parish Summary (§6.1)" }
+  "myParish": { "…": "a parish Summary (§6.1)" },
+  "myParishWithdrawn": null
 }
 ```
 
@@ -1116,9 +1240,21 @@ another item moves to the item kept.
   apps' "Same as phone").
 - `audioVoice`: `female` | `male`; `audioRate`: `1` | `1.25` | `1.5`.
 - `myParish`: the member's parish, kept by id (and its slug at the time), shown as a parish
-  summary, or `null`. A parish no longer published reads as `null`.
-- Church, country and diocese join this object when the calendars lane ships them
-  (a separate preference record); reminders stay on the device for now.
+  summary, or `null`. A parish no longer published reads as `null`; one whose place another
+  parish took reads as that parish.
+- `myParishWithdrawn`: `null`, or `{ id, name, nameOriginal, reason }` when the member's parish
+  was withdrawn and nothing took its place (`reason` as §4.4, or `null`). The app says "Your
+  parish, <name>, is no longer listed" and asks them to choose again. It stays until the member
+  chooses a parish (`PATCH myParish: { id }`) or dismisses it (`PATCH myParishWithdrawn: null`);
+  a `PATCH myParish: null` does not clear it. Dismissing also clears a `myParish` that still
+  points at the withdrawn parish. If the parish is restored or another takes its place, it reads
+  as `myParish` again. `PATCH myParish: null` then clears it like any parish. Apps send `myParish` in a PATCH only when the
+  member changed it.
+- `church`: the Church whose calendar the member chose (a value of `/api/v1/calendars`; the
+  old `syroMalabar`/`syroMalankara` spellings are accepted on PATCH), or `null` if never chosen.
+  `country`: the country they chose for it, or `null` for automatic (time zone / location).
+  Kept in their own record (CalendarPreference); a PATCH stores only the fields it names.
+  Reminders stay on the device for now.
 
 ### 7.4 Deleting an account
 
@@ -1163,6 +1299,32 @@ The full-text screen renders `body` with one heading per part and per section (V
 TalkBack headings), not in an external browser. The screen's words come in the reader's language
 in `screen`.
 
+**Asked by an app** (its `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>` header,
+§1.1), the answer follows the owner's rule that the apps never mention giving (2026-12-04):
+
+- `screen.keyPoints` leaves out the key point about gifts ("Gifts go to Averentium LLC, …"),
+  chosen by its stable id `gifts` where the points are defined (`src/lib/legal/key-points.ts`),
+  never by its words or its place. Four points remain, in their usual order.
+- Each top-level entry of `sections` (one per part) carries `websiteOnly: boolean`, `true` only for
+  Part 3 (`id: "giving"`), and, when `true`, `websiteOnlyNote` in the reader's language ("Applies
+  only to gifts made on the website"). Show Part 3 folded closed under its heading and that note;
+  it stays in the text, which is what an acceptance agrees to.
+
+```jsonc
+"sections": [
+  { "id": "terms-of-use", "number": 1, "heading": "Part 1. Terms of Use", "name": "Terms of Use", "sections": […], "websiteOnly": false },
+  { "id": "privacy-policy", "number": 2, …, "websiteOnly": false },
+  { "id": "giving", "number": 3, "heading": "Part 3. Giving", "name": "Giving", "sections": […],
+    "websiteOnly": true, "websiteOnlyNote": "Applies only to gifts made on the website" }
+]
+```
+
+Everything else is the same for both: the version, the effective date, `sha256`, `shownSha256`,
+`body` (the Agreement's own words, including its opening list of key points) and the rest of
+`screen`. Without the marker (the website, a browser, anyone else) the answer is exactly as above,
+with no `websiteOnly`. The answer names `X-Client` in `Vary`
+(`Vary: Accept-Language, Authorization, X-Client`), and each variant has its own `ETag`.
+
 `POST /api/v1/agreement/accept` (Bearer; `apiRead`):
 `{ "version", "sha256", "shownLocale"?: "en", "consents": { "agreement": true, "faith": true }, "appVersion"?: "1.0.0 (12)" }`
 -> `200 { "agreement": <as in /me> }`. A version or hash that is not current: `409`
@@ -1179,12 +1341,121 @@ Show the Agreement screen whenever `required` is true.
 
 `POST /api/v1/auth/register` requires `agreement: { version, sha256, shownLocale?, consents }`
 (same rules; a stale one is refused with `409 agreement_outdated` before the registration note is
-spent). The account and the acceptance are created in one transaction. `device.appVersion` is
+spent; the month and year of birth are checked just before it, §7.2 Age). The account and the acceptance are created in one transaction. `device.appVersion` is
 optional and kept on the record.
 
 Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
 `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`. Reading, signing out,
 removing a favorite, changing the password and deleting the account always work.
+
+### 7.6 Verifying the email address
+
+Owner, 2026-12-05: at sign-up the member is sent a verification email, and the app says so. The
+email (in the account's language, in the shared Via Fidei design) carries a **"Verify email"**
+button, the link `https://etviafidei.com/verify-email?token=…`, and under it **"Or enter this
+code: 123 456"**. Either way verifies the address. Both last **24 hours**; each email has its
+own link and code, and every email still within its 24 hours works. Verifying is **never
+required**: signing in, the content and every account feature work without it (App Review must
+never meet a verification wall). `user.emailVerified` says where the member stands.
+
+| Method + path                    | Auth   | Body        | Success                                                                              |
+| -------------------------------- | ------ | ----------- | ------------------------------------------------------------------------------------ |
+| `POST /auth/verify-email`        | Bearer | `{ code }`  | 200 `{ user }` (`emailVerified: true`), also when the address was verified already   |
+| `POST /auth/resend-verification` | Bearer | none        | 202 `{ sent: true, email }`                                                          |
+| `POST /auth/verify-email-link`   | none   | `{ token }` | 200 `{ verified: true }`, plus `user` when a valid bearer of the same member is sent |
+
+Errors are `400` with `code: "invalid_request"` and a `reason`:
+
+```json
+{ "error": { "code": "invalid_request", "message": "…", "reason": "invalid_code", "triesLeft": 3 } }
+```
+
+| Endpoint                  | `error.reason`   | When                                                                                                       |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/auth/verify-email`      | `invalid_code`   | the code is not right, or is not six digits (no try taken); `triesLeft` = tries the live codes still allow |
+| `/auth/verify-email`      | `expired`        | no code of the account is within its 24 hours (or the account has none: emails from before codes)          |
+| `/auth/verify-email`      | `too_many_tries` | every live code has had its 5 tries; the code no longer works, **the link in the same email still does**   |
+| `/auth/verify-email-link` | `invalid_link`   | no such link (mistyped, cut short, or removed after its 24 hours)                                          |
+| `/auth/verify-email-link` | `expired`        | the link is past its 24 hours and the address is not verified                                              |
+| `/auth/verify-email-link` | `used`           | the link was used but the address is not verified (not expected; say so and offer Resend)                  |
+
+Others: `401` without a valid bearer (the code and Resend); `409 already_verified` (Resend);
+`503 email_not_sent` (Resend: the email could not be sent; try again later); `429 rate_limited`
+with `Retry-After` for each limit below. A right code from any of the account's emails still
+within its 24 hours verifies the address and ends every other link and code of the account. A
+link used before, or past its 24 hours, for an address that is verified anyway answers `200`.
+
+| Limit                                                               | Keyed by                | Endpoints (the website's own form and page share the same counts)                             |
+| ------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `emailCodeAccount` 10 / 15 min and `emailCodeAccountDaily` 20 / day | account                 | `POST /auth/verify-email`: real tries only (six digits with a live code left), right or wrong |
+| `emailCodeNetwork` 60 / 15 min                                      | IP (an IPv6 /64 as one) | `POST /auth/verify-email`: every request, malformed ones included                             |
+| `emailVerification` 5 / hour and `emailVerificationDaily` 10 / day  | account                 | `POST /auth/resend-verification`                                                              |
+| `emailVerificationNetwork` 30 / hour                                | IP (an IPv6 /64 as one) | `POST /auth/resend-verification`                                                              |
+| `emailVerificationLink` 30 / hour                                   | IP (an IPv6 /64 as one) | `POST /auth/verify-email-link`                                                                |
+
+Each code also stops after **5 tries** of its own (taken before the comparison, so requests sent
+together cannot get more); the link in the same email keeps working. Check that the code is six
+digits before sending it, as the website does: a malformed code takes no try at a code and none
+from the account, but it does count against the connection's limit.
+
+**The screen after `POST /auth/register`** (201):
+
+- Title "Verify email" (`site:auth.verify.title`).
+- When `verificationEmailSent` is `true`: "We have sent a verification email to <user.email>.
+  Open it and select Verify email, or enter the 6-digit code below." (`site:auth.verify.code.sent`,
+  `{email}` = `user.email`). When it is `false` (the email could not be sent):
+  `site:auth.verify.code.notSent`, and Resend is the way on. Opened later (from the profile),
+  when every email has run out (the code answers `expired`), lead with
+  `site:auth.verify.code.leadExpired` instead ("Your verification email has expired. Select
+  Resend verification email to get a new link and code.").
+- One code field: label "6-digit code" (`site:auth.verify.code.label`), number pad; in React
+  Native `textContentType="oneTimeCode"` (iOS offers the code from Mail) and
+  `autoComplete="sms-otp"` on Android; a "Verify" button (`site:auth.verify.code.submit`) sends
+  `POST /auth/verify-email { code }`. Do not submit on its own when the sixth digit is typed.
+- "Resend verification email" (`site:auth.verify.resend`) sends `POST /auth/resend-verification`;
+  on 202 say `site:auth.verify.code.resent` (`{email}` = the answer's `email`) as a polite
+  announcement (iOS `.announcement`, Android live region).
+- "Not now" (`site:auth.verify.code.later`) goes on into the app. Offer the same screen later
+  from the profile while `emailVerified` is false ("Enter the 6-digit code",
+  `site:auth.verify.code.enterCode`).
+- Success: "Your email is verified. Thank you!" (`site:auth.verify.success`), announced and
+  focused, then "Continue" (`site:auth.verify.code.continue`). Keep the answer's `user`.
+- A refusal is written under the field, tied to it (iOS accessibility hint, Android error) and
+  announced: `invalid_code` → `site:auth.verify.code.wrong`, or when `triesLeft` is 2 or fewer
+  `site:auth.verify.code.wrongLeft.<plural category>` with `{count}` = `triesLeft` ("That code is
+  not right. You have 2 tries left."); `site:auth.verify.code.format` before sending when it is
+  not six digits; `expired` → `site:auth.verify.code.expired`;
+  `too_many_tries` → `site:auth.verify.code.tooManyTries`; 429 → `site:auth.verify.code.rateLimited`;
+  Resend 429 → `site:auth.verify.resendRateLimited`, 503 → `site:auth.verify.resendDeliveryFailed`.
+
+The words are the website's, in all twelve languages, through the apps' site-dictionary sync
+(keys `site:auth.verify.*`).
+
+**The "Verify email" link.** Today it opens the website's page on every device, which verifies
+it in the browser. Once the server's `APP_LINKS_VERIFY_EMAIL=1` is set (§1.3; Android: its
+intent filter), it opens the app when it is installed, and the website otherwise. The app is
+then opened with `https://etviafidei.com/verify-email?token=<token>`:
+
+1. Route `/verify-email` to the verification screen and keep its `token` query item (only that
+   one); a `/verify-email` link without a token opens the code screen if signed in, else Today.
+2. Send `POST /auth/verify-email-link { token }`. No sign-in is needed (the link is the proof);
+   send the bearer when signed in, and the answer then includes the member's `user`.
+3. 200 `{ verified: true }`: "Your email is verified. Thank you!" (`site:auth.verify.success`).
+4. 400: `invalid_link` → `site:auth.verify.invalidToken`; `expired` → `site:auth.verify.expiredToken`
+   (offer Resend when signed in); `used` → `site:auth.verify.usedToken`. 429 →
+   `site:auth.verify.code.rateLimited`.
+
+Never write the incoming URL (it holds the token) to crash reports, analytics or logs.
+
+Turning it on: iOS reads the claim from the AASA, which Apple's CDN refreshes within about a
+day, and on install and update. Android needs the `/verify-email` path in the app's intent
+filter (§1.3). An installed build without this handling would open on Today and verify nothing,
+and on that phone the link would never reach Safari. So `APP_LINKS_VERIFY_EMAIL=1` is set only
+after every app build that can be installed (TestFlight, internal testing and the stores
+included) routes `/verify-email`. Until then the link opens the website on every device.
+
+Still to check on a real iPhone: whether Mail's one-time-code AutoFill offers the code in the
+spaced form the email shows ("123 456").
 
 ## 8. Versioning
 

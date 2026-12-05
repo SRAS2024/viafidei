@@ -26,8 +26,9 @@ const SUMMARY_WIDTHS = ["100%", "92%", "100%", "75%"];
  * Shown while a public tab's data fetch is in flight. It reserves what the
  * loaded page will occupy: the same hero, the same search and filter, any section
  * heading, and the same grid of the same cards, so nothing rearranges when the
- * content arrives. Keeps the page reverent — no pulsing animation that distracts
- * from the prayer-room feeling.
+ * content arrives. It holds the rest of the window as well, so the footer waits
+ * below it rather than standing mid-screen until the cards push it away. Keeps the
+ * page reverent — no pulsing animation that distracts from the prayer-room feeling.
  */
 export async function TabLoadingSkeleton({
   title,
@@ -80,7 +81,7 @@ export async function TabLoadingSkeleton({
   return (
     <>
       <LoadingStatus>{loading}</LoadingStatus>
-      <div aria-busy="true" data-testid="tab-loading">
+      <div aria-busy="true" className="vf-loading-page" data-testid="tab-loading">
         <div className="vf-page-hero">
           {label ? <p className={eyebrowClass(label)}>{label}</p> : null}
           <h1 className="vf-page-hero-title text-ink">{title}</h1>
@@ -171,29 +172,189 @@ export async function TabLoadingSkeleton({
   );
 }
 
+/** A button of the actions row under a reading page's title. */
+export type DetailAction = "prayAlong" | "share" | "favorite";
+
 /**
- * The loading placeholder of a reading page: the same centred column, title and
- * lines of text as the finished page. A screen reader is told it is loading, in the
- * reader's language.
+ * What a reading page's placeholder holds room for: the parts its finished page opens
+ * with, in their own classes, so each lands where its placeholder stood. Only what the
+ * page shows above its text is described; the text itself is lines of its own type.
  */
-export async function DetailLoadingSkeleton({ title }: { title?: string }) {
+export interface DetailSkeletonShape {
+  /** A label over the title: a guide's "Rosary", a novena's "Novena". */
+  eyebrow?: boolean;
+  /** The lines the title usually takes. */
+  titleLines?: number;
+  /** A line of details under the title ("8 steps · About 20 minutes"). */
+  meta?: boolean;
+  /** Labelled facts under the title (patron of, feast day): how many. */
+  facts?: number;
+  /** The buttons under the title, in their order. */
+  actions?: readonly DetailAction[];
+  /** The lines of the sentence under the buttons. */
+  lede?: number;
+  /** Language chips over a prayer's text (its Latin): how many. */
+  chips?: number;
+  /** What the page then opens with: a prayer's lines or a reading's paragraphs. */
+  body?: "prayer" | "reading";
+}
+
+/** Widths for the lines of a paragraph, so a column of them does not look ruled. */
+const READING_WIDTHS = ["100%", "96%", "100%", "92%", "100%", "97%", "100%", "64%"];
+/** A prayer's lines are its own: short, and of every length. */
+const PRAYER_WIDTHS = ["88%", "72%", "94%", "58%", "84%", "90%", "66%", "80%", "92%", "48%"];
+
+/**
+ * A button that has not arrived yet: the real button's classes and its words, unseen,
+ * so it is the very size of the button that takes its place, at any text size and in
+ * any language. Wrapped as the real buttons are (ShareButton and SaveButton each sit
+ * in a box of their own), so the row takes the same height.
+ */
+function ControlPlaceholder({ label, glyph = false }: { label: string; glyph?: boolean }) {
+  return (
+    <div>
+      <span className="vf-btn vf-btn-sm vf-skeleton-control">
+        {glyph ? <span className="vf-skeleton-glyph" /> : null}
+        <span className="invisible">{label}</span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The loading placeholder of a reading page: the same centred column, and the parts its
+ * finished page opens with in the places they will take: the label, the title, the facts,
+ * the row of buttons, the language chips and the first lines of text. It holds the rest
+ * of the window too, so the footer does not stand in the middle of the screen while the
+ * page is on its way and then jump away. A screen reader is told it is loading, in the
+ * reader's language; the shapes are hidden from it. The label and the row of buttons go
+ * by names of their own (.vf-skeleton-eyebrow, .vf-skeleton-actions) at the page's own
+ * measures: while a page streams in, the placeholder and the page are both in the
+ * document for a moment, and whatever looks for the page's label or buttons must find
+ * the page's.
+ */
+export async function DetailLoadingSkeleton({
+  title,
+  eyebrow = false,
+  titleLines = 1,
+  meta = false,
+  facts = 0,
+  actions = ["share", "favorite"],
+  lede = 0,
+  chips = 0,
+  body = "reading",
+}: { title?: string } & DetailSkeletonShape) {
   const { t } = await getTranslator();
+  const labels: Record<DetailAction, string> = {
+    prayAlong: "",
+    share: t("share.action"),
+    favorite: t("save.favorite"),
+  };
+  const widths = body === "prayer" ? PRAYER_WIDTHS : READING_WIDTHS;
   return (
     <>
       <LoadingStatus>{t("common.loading")}</LoadingStatus>
-      <div aria-busy="true" className="vf-detail" data-testid="detail-loading">
+      <div aria-busy="true" className="vf-detail vf-loading-page" data-testid="detail-loading">
         <div className="vf-detail-header">
           {title ? (
             <h1 className="vf-detail-title text-ink">{title}</h1>
           ) : (
-            <span className="vf-skeleton h-12 w-3/4" aria-hidden="true" />
+            <>
+              {eyebrow ? (
+                <p className="vf-skeleton-eyebrow" aria-hidden="true">
+                  <Line width="6rem" />
+                </p>
+              ) : null}
+              <p className="vf-detail-title vf-skeleton-heading" aria-hidden="true">
+                {Array.from({ length: titleLines }).map((_, line) => (
+                  <span key={line} className="block">
+                    <Line width={line === titleLines - 1 ? "62%" : "88%"} />
+                  </span>
+                ))}
+              </p>
+            </>
           )}
-          <span className="vf-skeleton mt-3 h-5 w-1/2" aria-hidden="true" />
+          {meta ? (
+            <p className="vf-detail-meta" aria-hidden="true">
+              <Line width="11rem" />
+            </p>
+          ) : null}
+          {facts > 0 ? (
+            <dl className="vf-facts" aria-hidden="true">
+              {Array.from({ length: facts }).map((_, i) => (
+                <div key={i} className="contents">
+                  <dt>
+                    <Line width="4.5rem" />
+                  </dt>
+                  <dd>
+                    <Line width={META_WIDTHS[i % META_WIDTHS.length]!} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {actions.length > 0 ? (
+            <div className="vf-skeleton-actions" aria-hidden="true">
+              {actions.map((action) =>
+                action === "prayAlong" ? (
+                  <span key={action} className="vf-pray-along">
+                    <span className="vf-btn vf-btn-sm vf-pray-along-button vf-skeleton-control" />
+                  </span>
+                ) : (
+                  <ControlPlaceholder
+                    key={action}
+                    label={labels[action]}
+                    glyph={action === "share"}
+                  />
+                ),
+              )}
+            </div>
+          ) : null}
+          {lede > 0 ? (
+            <p className="vf-lede" aria-hidden="true">
+              {Array.from({ length: lede }).map((_, line) => (
+                <span key={line} className="block">
+                  <Line width={line === lede - 1 ? "70%" : "100%"} />
+                </span>
+              ))}
+            </p>
+          ) : null}
         </div>
-        <div className="space-y-3" aria-hidden="true">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i} className={`vf-skeleton h-5 ${i % 4 === 3 ? "w-2/3" : "w-full"}`} />
-          ))}
+        <div aria-hidden="true">
+          {body === "prayer" ? (
+            <div className="vf-prayer-block">
+              {chips > 0 ? (
+                <div className="vf-language-chips">
+                  {Array.from({ length: chips }).map((_, i) => (
+                    <span key={i} className="vf-btn vf-btn-sm vf-skeleton-control">
+                      <span className="invisible">{t("prayerLanguage.la")}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              <div className="vf-prayer">
+                <p>
+                  {widths.map((width, line) => (
+                    <span key={line} className="block">
+                      <Line width={width} />
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <section className="vf-detail-section">
+              <div className="vf-reading">
+                <p>
+                  {widths.map((width, line) => (
+                    <span key={line} className="block">
+                      <Line width={width} />
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </>

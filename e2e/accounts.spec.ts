@@ -60,12 +60,21 @@ async function signUp(context: BrowserContext) {
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  // An adult's month and year of birth (the age question, Agreement section 4).
+  await page.selectOption("#birthMonth", "3");
+  await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
   await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
+  // A new account lands on the verification step ("We have sent a verification email …");
+  // "Not now" goes on to the profile.
+  await Promise.all([
+    page.waitForURL(/\/verify-email\?next=%2Fprofile$/),
+    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+  ]);
   await Promise.all([
     page.waitForURL("**/profile"),
-    page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
+    page.getByRole("link", { name: "Not now" }).click(),
   ]);
   return { email, password, page };
 }
@@ -313,6 +322,9 @@ test.describe("with no script", () => {
     await page.fill("#email", newEmail());
     await page.fill("#password", password);
     await page.fill("#passwordConfirm", password);
+    // An adult's month and year of birth (the age question, Agreement section 4).
+    await page.selectOption("#birthMonth", "3");
+    await page.fill("#birthYear", "1987");
     await page.check("#register-agreement-accept");
     await page.check("#register-agreement-faith");
     await waitAsAPersonWould(page, openedAt);
@@ -420,6 +432,9 @@ test("a taken address keeps the typed fields, and never the passwords", async ({
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.fill("#passwordConfirm", password);
+  // An adult's month and year of birth (the age question, Agreement section 4).
+  await page.selectOption("#birthMonth", "3");
+  await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
   await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);

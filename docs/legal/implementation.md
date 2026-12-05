@@ -6,8 +6,13 @@
 > - Tables: `AgreementVersion` and `AgreementAcceptance` (migration 0187, append-only triggers in a
 >   guarded block; an acceptance may only gain `accountDeletedAt`, and is deletable only 5 years
 >   after it). `LegalOptOut` is not built yet (arbitration opt-outs arrive by email to the desk;
->   the desk keeps them until a structured hand-off is added). No age screen yet (section 4 is a rule
->   members agree to; see open items).
+>   the desk keeps them until a structured hand-off is added). The age question (section 4) is
+>   built on `/register` and `POST /api/v1/auth/register` (branch claude/vf-app-readiness-2026-12-05;
+>   §4 below, "Age").
+> - Apps (owner, 2026-12-04): `GET /api/v1/agreement` asked with the apps' `X-Client` header leaves
+>   the key point about gifts out of `screen.keyPoints` (by its id `gifts`,
+>   `src/lib/legal/key-points.ts`) and marks Part 3 `websiteOnly` with `websiteOnlyNote`; the apps
+>   fold Part 3 closed under that note. The text and its hashes are unchanged (docs/api-v1.md §7.5).
 > - Code: `src/lib/legal/agreement.ts` (version `2026-12-04`, effective `2026-12-04`; text from
 >   `src/lib/legal/agreement-text.generated.ts`, generated from the Markdown by
 >   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts`,
@@ -151,12 +156,24 @@ One screen, one button. English wording below; each locale shows its translation
 - Checkbox 2 (account creation and first sign-in only; not shown for visitor gifts): "I consent to
   Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my
   faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account."
-- Age (account creation only): a neutral question, "Month and year of birth", with no hint of the
-  limit. Under 13: "Via Fidei accounts are for people 13 and older. You can still use Via Fidei
-  without an account." Nothing is stored except that the check passed; the device remembers a
-  refusal for 24 hours so the answer cannot simply be changed. 13 to 17: a third checkbox, "My parent
-  or guardian has reviewed this Agreement and agrees to it with me." (Agreement section 4(b)). The
-  month and year are not stored.
+- Age (account creation only; built as the owner decided on 2026-12-04): a neutral question,
+  "Month and year of birth" (a month to choose and a four-digit year to type), with no hint of the
+  limit, and the note "Used only to confirm your age. It is not saved." Under 13: "Via Fidei
+  accounts are for people 13 and older. You can still use Via Fidei without an account." 13 to 17:
+  a box appears, announced as it appears ("Because you are under 18, a parent or guardian must agree
+  too. Check the box below."): "My parent or guardian has reviewed the Via Fidei Agreement and agrees
+  to it with me." (Agreement section 4(b)). Nothing about the age is stored or logged: not the month
+  or year, not that the check passed, not the box, not a refusal, and no device memory of a refusal
+  (the earlier plan's 24-hour refusal memory was dropped with the owner's "nothing is stored").
+  After an under-13 refusal the form keeps nothing the person typed. Age is counted in whole years
+  from the server's UTC year and month, a birthday in the current month not yet reached
+  (`src/lib/auth/age-gate.ts`); the website's form and `POST /api/v1/auth/register` share that code
+  (docs/api-v1.md §7.2, "Age"). On the website the page's own script refuses each case in its own
+  words before anything is sent (it counts from the server's year and month, which only move
+  forward before the post arrives); a post that goes around the page is sent back to
+  `/register?error=birth_date_required` whichever way it was refused, so the address, which the
+  hosting provider's request log keeps, never shows an age. The apps' API answers each refusal
+  with its own `error.reason` in the response body, which no log keeps.
 - Button: "Agree and continue" (re-acceptance: "Agree and continue" too; Help uses "Confirm", but one
   label is simpler to learn by ear).
 - Boxes start unchecked. The button stays enabled; pressing it with a box unchecked keeps focus on

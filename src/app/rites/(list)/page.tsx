@@ -21,7 +21,8 @@ import { RITE_FILTERS } from "@/lib/content-shared/rite-categories";
 import { applyPayloadFilter, resolvePayloadFilter } from "@/lib/content-shared/payload-filter";
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
-import { getRiteCookieValue } from "@/lib/i18n/rite-cookie";
+import { CHURCH_RITE_KEY } from "@/lib/content-shared/calendar/churches";
+import { getChurchCookieValue } from "@/lib/i18n/rite-cookie";
 
 export const dynamic = "force-dynamic";
 
@@ -68,10 +69,12 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
   const { filter, q: rawQuery } = await searchParams;
   const query = parseSearchQuery(rawQuery);
   const selected = resolvePayloadFilter(RITE_FILTERS, filter);
-  const [{ all, rites, visible }, selectedRite] = await Promise.all([
+  const [{ all, rites, visible }, selectedChurch] = await Promise.all([
     loadRites(selected.key, query),
-    getRiteCookieValue(),
+    getChurchCookieValue(),
   ]);
+  // The rite key of the visitor's Church ("Your rite" on the cards that carry it).
+  const selectedRite = CHURCH_RITE_KEY[selectedChurch];
   const keep = { filter: selected.key === "all" ? undefined : selected.key };
 
   // Only offer a family chip when at least one rite falls under it.

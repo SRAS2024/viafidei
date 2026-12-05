@@ -8,7 +8,7 @@ import { revokeCurrentAdminSession } from "@/lib/auth/admin-session";
 import { revokeWebSession } from "@/lib/auth/web-session";
 import { writeAudit } from "@/lib/audit";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
-import { RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
+import { COUNTRY_COOKIE_NAME, RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
 import { THEME_COOKIE_NAME } from "@/lib/i18n/theme-cookie";
 
 /**
@@ -25,6 +25,7 @@ async function clearUserPreferenceCookies(): Promise<void> {
   const c = await cookies();
   c.delete(THEME_COOKIE_NAME);
   c.delete(RITE_COOKIE_NAME);
+  c.delete(COUNTRY_COOKIE_NAME);
   c.delete(LOCALE_COOKIE_NAME);
 }
 

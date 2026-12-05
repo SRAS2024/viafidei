@@ -1,3 +1,5 @@
+import { formatEmailCode } from "@/lib/auth/email-code-format";
+
 import { copyrightNotice, translateEmail, type EmailLocale } from "./translations";
 import { escapeHtml, formatEmailDateTime, renderEmail, type EmailBlock } from "./layout";
 
@@ -19,7 +21,10 @@ type AccountEmailParts = {
   heading: string;
   paragraphs: string[];
   cta: { label: string; url: string };
-  fineprint: string;
+  /** A one-time code shown under the button, with the line that introduces it. */
+  code?: { label: string; code: string };
+  /** One line of small print, or several, each its own paragraph. */
+  fineprint: string | string[];
   siteUrl: string;
 };
 
@@ -28,14 +33,20 @@ type AccountEmailParts = {
  * heading, a few lines, one button, a line of small print. The button is the
  * only place the link appears in the HTML — showing the same URL twice in two
  * formats is a known spam signal — while the plain-text copy spells it out for
- * anyone who prefers to paste it.
+ * anyone who prefers to paste it. The emails that verify an address also carry
+ * the six-digit code under the button, for a reader who verifies on another
+ * device (src/lib/auth/email-code.ts).
  */
 function renderAccountEmail(parts: AccountEmailParts): RenderedEmail {
+  const fineprint = Array.isArray(parts.fineprint) ? parts.fineprint : [parts.fineprint];
   const blocks: EmailBlock[] = [
     { type: "heading", text: parts.heading },
     ...parts.paragraphs.map((text): EmailBlock => ({ type: "paragraph", text })),
     { type: "button", label: parts.cta.label, url: parts.cta.url },
-    { type: "fineprint", text: parts.fineprint },
+    ...(parts.code
+      ? [{ type: "code", label: parts.code.label, code: parts.code.code } as EmailBlock]
+      : []),
+    ...fineprint.map((text): EmailBlock => ({ type: "fineprint", text })),
   ];
   const { htmlBody, textBody } = renderEmail({
     locale: parts.locale,
@@ -61,10 +72,14 @@ export type WelcomeEmailParams = {
    * Verification URL embedded in the welcome email's CTA button. This
    * combines what used to be two separate emails (welcome + verify) into
    * a single onboarding message — the user sees one email after sign-up
-   * with a "Verify my email" button instead of two near-duplicate
+   * with a "Verify email" button instead of two near-duplicate
    * messages arriving back-to-back.
    */
   verifyUrl: string;
+  /** The six digits sent with the link (shown "123 456" under the button). */
+  code: string;
+  /** When the link and the code stop working (24 hours after sign-up). */
+  expiresAt: Date;
 };
 
 export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
@@ -74,11 +89,20 @@ export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
     subject: t.welcome_subject,
     preheader: t.welcome_intro,
     heading: t.welcome_heading,
-    paragraphs: [t.welcome_intro, t.welcome_required.replace("{name}", params.fullName)],
+    paragraphs: [
+      t.welcome_intro,
+      t.welcome_required.replace("{name}", params.fullName),
+      t.verify_select,
+    ],
     // The CTA is the email-verification link: the part of onboarding that
-    // actually needs a click, so one email does the work of two.
+    // actually needs a click, so one email does the work of two. The code under
+    // it does the same from another device.
     cta: { label: t.verify_cta, url: params.verifyUrl },
-    fineprint: t.welcome_fineprint,
+    code: { label: t.code_lead, code: formatEmailCode(params.code) },
+    fineprint: [
+      t.code_expires.replace("{expiresAt}", formatEmailDateTime(params.expiresAt, params.locale)),
+      t.welcome_fineprint,
+    ],
     siteUrl: params.siteUrl,
   });
 }
@@ -112,6 +136,8 @@ export type EmailVerificationParams = {
   firstName: string;
   fullName: string;
   verifyUrl: string;
+  /** The six digits sent with the link (shown "123 456" under the button). */
+  code: string;
   expiresAt: Date;
   siteUrl: string;
   locale: EmailLocale;
@@ -124,8 +150,9 @@ export function renderEmailVerificationEmail(params: EmailVerificationParams): R
     subject: t.verify_subject,
     preheader: t.verify_body,
     heading: t.verify_heading,
-    paragraphs: [t.verify_intro.replace("{name}", params.fullName), t.verify_body],
+    paragraphs: [t.verify_intro.replace("{name}", params.fullName), t.verify_select],
     cta: { label: t.verify_cta, url: params.verifyUrl },
+    code: { label: t.code_lead, code: formatEmailCode(params.code) },
     fineprint: t.verify_fineprint.replace(
       "{expiresAt}",
       formatEmailDateTime(params.expiresAt, params.locale),

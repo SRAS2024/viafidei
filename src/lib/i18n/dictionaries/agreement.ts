@@ -21,6 +21,8 @@ const en: Dict = {
     "The Via Fidei Agreement: the Terms of Use, the Privacy Policy and the terms for giving.",
   "agreement.lead":
     "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use, the Privacy Policy and the terms for giving.",
+  "agreement.leadApp":
+    "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use and the Privacy Policy.",
   "agreement.interstitialLead":
     "Via Fidei now has one agreement for its website and apps. Please read and accept it to keep using your account.",
   "agreement.keyPoints": "The points that matter most",
@@ -60,6 +62,8 @@ const en: Dict = {
   "agreement.readEnglish": "Read the English text, which governs",
   "agreement.readTranslation": "Read the translation in your language",
   "footer.link.agreement": "Agreement",
+  // Under Part 3 (Giving) in the apps' full text, folded closed (owner, 2026-12-04).
+  "agreement.websiteOnlyNote": "Applies only to gifts made on the website",
 };
 
 const es: Dict = {
@@ -72,6 +76,8 @@ const es: Dict = {
     "El Acuerdo de Via Fidei: las Condiciones de uso, la Política de privacidad y las condiciones de los donativos.",
   "agreement.lead":
     "Lee y acepta el Acuerdo de Via Fidei para continuar. Incluye las Condiciones de uso, la Política de privacidad y las condiciones de los donativos.",
+  "agreement.leadApp":
+    "Lee y acepta el Acuerdo de Via Fidei para continuar. Incluye las Condiciones de uso y la Política de privacidad.",
   "agreement.interstitialLead":
     "Via Fidei tiene ahora un único acuerdo para su sitio web y sus aplicaciones. Léelo y acéptalo para seguir usando tu cuenta.",
   "agreement.keyPoints": "Los puntos más importantes",
@@ -111,6 +117,7 @@ const es: Dict = {
   "agreement.readEnglish": "Leer el texto en inglés, que prevalece",
   "agreement.readTranslation": "Leer la traducción en tu idioma",
   "footer.link.agreement": "Acuerdo",
+  "agreement.websiteOnlyNote": "Se aplica solo a los donativos hechos en el sitio web",
 };
 
 const fr: Dict = {
@@ -123,6 +130,8 @@ const fr: Dict = {
     "L’Accord Via Fidei : les Conditions d’utilisation, la Politique de confidentialité et les conditions des dons.",
   "agreement.lead":
     "Veuillez lire et accepter l’Accord Via Fidei pour continuer. Il comprend les Conditions d’utilisation, la Politique de confidentialité et les conditions des dons.",
+  "agreement.leadApp":
+    "Veuillez lire et accepter l’Accord Via Fidei pour continuer. Il comprend les Conditions d’utilisation et la Politique de confidentialité.",
   "agreement.interstitialLead":
     "Via Fidei a désormais un seul accord pour son site et ses applications. Veuillez le lire et l’accepter pour continuer à utiliser votre compte.",
   "agreement.keyPoints": "Les points les plus importants",
@@ -162,6 +171,7 @@ const fr: Dict = {
   "agreement.readEnglish": "Lire le texte anglais, qui fait foi",
   "agreement.readTranslation": "Lire la traduction dans votre langue",
   "footer.link.agreement": "Accord",
+  "agreement.websiteOnlyNote": "S’applique uniquement aux dons faits sur le site web",
 };
 
 const it: Dict = {
@@ -174,6 +184,8 @@ const it: Dict = {
     "L’Accordo Via Fidei: i Termini d’uso, l’Informativa sulla privacy e le condizioni per le offerte.",
   "agreement.lead":
     "Leggi e accetta l’Accordo Via Fidei per continuare. Comprende i Termini d’uso, l’Informativa sulla privacy e le condizioni per le offerte.",
+  "agreement.leadApp":
+    "Leggi e accetta l’Accordo Via Fidei per continuare. Comprende i Termini d’uso e l’Informativa sulla privacy.",
   "agreement.interstitialLead":
     "Via Fidei ha ora un unico accordo per il sito e le app. Leggilo e accettalo per continuare a usare il tuo account.",
   "agreement.keyPoints": "I punti più importanti",
@@ -213,6 +225,7 @@ const it: Dict = {
   "agreement.readEnglish": "Leggi il testo inglese, che fa fede",
   "agreement.readTranslation": "Leggi la traduzione nella tua lingua",
   "footer.link.agreement": "Accordo",
+  "agreement.websiteOnlyNote": "Si applica solo alle offerte fatte sul sito web",
 };
 
 const de: Dict = {
@@ -225,6 +238,8 @@ const de: Dict = {
     "Die Via-Fidei-Vereinbarung: Nutzungsbedingungen, Datenschutzerklärung und Bedingungen für Spenden.",
   "agreement.lead":
     "Bitte lesen und akzeptieren Sie die Via-Fidei-Vereinbarung, um fortzufahren. Sie umfasst die Nutzungsbedingungen, die Datenschutzerklärung und die Bedingungen für Spenden.",
+  "agreement.leadApp":
+    "Bitte lesen und akzeptieren Sie die Via-Fidei-Vereinbarung, um fortzufahren. Sie umfasst die Nutzungsbedingungen und die Datenschutzerklärung.",
   "agreement.interstitialLead":
     "Via Fidei hat jetzt eine einzige Vereinbarung für Website und Apps. Bitte lesen und akzeptieren Sie sie, um Ihr Konto weiter zu nutzen.",
   "agreement.keyPoints": "Die wichtigsten Punkte",
@@ -265,6 +280,7 @@ const de: Dict = {
   "agreement.readEnglish": "Den maßgeblichen englischen Text lesen",
   "agreement.readTranslation": "Die Übersetzung in Ihrer Sprache lesen",
   "footer.link.agreement": "Vereinbarung",
+  "agreement.websiteOnlyNote": "Gilt nur für Spenden über die Website",
 };
 
 const pt: Dict = {
@@ -277,6 +293,8 @@ const pt: Dict = {
     "O Acordo Via Fidei: os Termos de Uso, a Política de Privacidade e os termos das doações.",
   "agreement.lead":
     "Leia e aceite o Acordo Via Fidei para continuar. Ele inclui os Termos de Uso, a Política de Privacidade e os termos das doações.",
+  "agreement.leadApp":
+    "Leia e aceite o Acordo Via Fidei para continuar. Ele inclui os Termos de Uso e a Política de Privacidade.",
   "agreement.interstitialLead":
     "O Via Fidei agora tem um único acordo para o site e os aplicativos. Leia e aceite-o para continuar usando sua conta.",
   "agreement.keyPoints": "Os pontos mais importantes",
@@ -315,6 +333,7 @@ const pt: Dict = {
   "agreement.readEnglish": "Ler o texto em inglês, que prevalece",
   "agreement.readTranslation": "Ler a tradução no seu idioma",
   "footer.link.agreement": "Acordo",
+  "agreement.websiteOnlyNote": "Aplica-se apenas às doações feitas no site",
 };
 
 const pl: Dict = {
@@ -326,6 +345,8 @@ const pl: Dict = {
     "Umowa Via Fidei: Warunki korzystania, Polityka prywatności i zasady darowizn.",
   "agreement.lead":
     "Aby kontynuować, przeczytaj i zaakceptuj Umowę Via Fidei. Obejmuje ona Warunki korzystania, Politykę prywatności i zasady darowizn.",
+  "agreement.leadApp":
+    "Aby kontynuować, przeczytaj i zaakceptuj Umowę Via Fidei. Obejmuje ona Warunki korzystania i Politykę prywatności.",
   "agreement.interstitialLead":
     "Via Fidei ma teraz jedną umowę dla strony i aplikacji. Przeczytaj ją i zaakceptuj, aby dalej korzystać z konta.",
   "agreement.keyPoints": "Najważniejsze punkty",
@@ -365,6 +386,7 @@ const pl: Dict = {
   "agreement.readEnglish": "Przeczytaj wiążący tekst angielski",
   "agreement.readTranslation": "Przeczytaj tłumaczenie w swoim języku",
   "footer.link.agreement": "Umowa",
+  "agreement.websiteOnlyNote": "Dotyczy tylko darowizn przekazanych na stronie internetowej",
 };
 
 const la: Dict = {
@@ -376,6 +398,8 @@ const la: Dict = {
     "Pactum Via Fidei: condiciones usus, ratio secreti servandi et condiciones donorum.",
   "agreement.lead":
     "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus, rationem secreti servandi et condiciones donorum.",
+  "agreement.leadApp":
+    "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus et rationem secreti servandi.",
   "agreement.interstitialLead":
     "Via Fidei nunc unum pactum habet pro situ et applicationibus. Lege et accipe, ut ratione tua uti pergas.",
   "agreement.keyPoints": "Quae maxime refert",
@@ -413,6 +437,7 @@ const la: Dict = {
   "agreement.readEnglish": "Lege textum Anglicum, qui valet",
   "agreement.readTranslation": "Lege versionem in lingua tua",
   "footer.link.agreement": "Pactum",
+  "agreement.websiteOnlyNote": "Ad sola dona in situ interretiali data pertinet",
 };
 
 const tl: Dict = {
@@ -425,6 +450,8 @@ const tl: Dict = {
     "Ang Kasunduan ng Via Fidei: ang Mga Tuntunin ng Paggamit, ang Patakaran sa Privacy at ang mga tuntunin sa pagbibigay ng handog.",
   "agreement.lead":
     "Pakibasa at tanggapin ang Kasunduan ng Via Fidei upang magpatuloy. Kasama rito ang Mga Tuntunin ng Paggamit, ang Patakaran sa Privacy at ang mga tuntunin sa pagbibigay ng handog.",
+  "agreement.leadApp":
+    "Pakibasa at tanggapin ang Kasunduan ng Via Fidei upang magpatuloy. Kasama rito ang Mga Tuntunin ng Paggamit at ang Patakaran sa Privacy.",
   "agreement.interstitialLead":
     "May iisang kasunduan na ngayon ang Via Fidei para sa website at mga app nito. Pakibasa at tanggapin ito upang patuloy na magamit ang iyong account.",
   "agreement.keyPoints": "Ang pinakamahahalagang punto",
@@ -464,6 +491,7 @@ const tl: Dict = {
   "agreement.readEnglish": "Basahin ang tekstong Ingles, na siyang masusunod",
   "agreement.readTranslation": "Basahin ang salin sa iyong wika",
   "footer.link.agreement": "Kasunduan",
+  "agreement.websiteOnlyNote": "Para lamang sa mga handog na ibinigay sa website",
 };
 
 const vi: Dict = {
@@ -475,6 +503,8 @@ const vi: Dict = {
     "Thỏa thuận Via Fidei: Điều khoản sử dụng, Chính sách quyền riêng tư và các điều khoản về việc dâng tặng.",
   "agreement.lead":
     "Vui lòng đọc và chấp nhận Thỏa thuận Via Fidei để tiếp tục. Thỏa thuận gồm Điều khoản sử dụng, Chính sách quyền riêng tư và các điều khoản về việc dâng tặng.",
+  "agreement.leadApp":
+    "Vui lòng đọc và chấp nhận Thỏa thuận Via Fidei để tiếp tục. Thỏa thuận gồm Điều khoản sử dụng và Chính sách quyền riêng tư.",
   "agreement.interstitialLead":
     "Via Fidei nay có một thỏa thuận chung cho trang web và các ứng dụng. Vui lòng đọc và chấp nhận để tiếp tục dùng tài khoản của bạn.",
   "agreement.keyPoints": "Những điểm quan trọng nhất",
@@ -514,6 +544,7 @@ const vi: Dict = {
   "agreement.readEnglish": "Đọc văn bản tiếng Anh, là văn bản có giá trị quyết định",
   "agreement.readTranslation": "Đọc bản dịch bằng ngôn ngữ của bạn",
   "footer.link.agreement": "Thỏa thuận",
+  "agreement.websiteOnlyNote": "Chỉ áp dụng cho các khoản dâng tặng thực hiện trên trang web",
 };
 
 const ko: Dict = {
@@ -525,6 +556,8 @@ const ko: Dict = {
   "agreement.metaDescription": "Via Fidei 약관: 이용약관, 개인정보 처리방침, 후원 조건.",
   "agreement.lead":
     "계속하려면 Via Fidei 약관을 읽고 동의해 주세요. 이용약관, 개인정보 처리방침, 후원 조건이 포함되어 있습니다.",
+  "agreement.leadApp":
+    "계속하려면 Via Fidei 약관을 읽고 동의해 주세요. 이용약관과 개인정보 처리방침이 포함되어 있습니다.",
   "agreement.interstitialLead":
     "Via Fidei는 이제 웹사이트와 앱에 하나의 약관을 둡니다. 계정을 계속 사용하려면 읽고 동의해 주세요.",
   "agreement.keyPoints": "가장 중요한 내용",
@@ -563,6 +596,7 @@ const ko: Dict = {
   "agreement.readEnglish": "우선 적용되는 영어 원문 읽기",
   "agreement.readTranslation": "내 언어로 된 번역문 읽기",
   "footer.link.agreement": "약관",
+  "agreement.websiteOnlyNote": "웹사이트에서 한 후원에만 적용됩니다",
 };
 
 const zh: Dict = {
@@ -572,6 +606,7 @@ const zh: Dict = {
   "agreement.title": "Via Fidei 协议",
   "agreement.metaDescription": "Via Fidei 协议：使用条款、隐私政策和奉献条款。",
   "agreement.lead": "请阅读并接受 Via Fidei 协议以继续。协议包括使用条款、隐私政策和奉献条款。",
+  "agreement.leadApp": "请阅读并接受 Via Fidei 协议以继续。协议包括使用条款和隐私政策。",
   "agreement.interstitialLead":
     "Via Fidei 现在为网站和应用使用同一份协议。请阅读并接受，以继续使用您的账户。",
   "agreement.keyPoints": "最重要的几点",
@@ -608,6 +643,7 @@ const zh: Dict = {
   "agreement.readEnglish": "阅读具有约束力的英文文本",
   "agreement.readTranslation": "阅读您所用语言的译本",
   "footer.link.agreement": "协议",
+  "agreement.websiteOnlyNote": "仅适用于在网站上进行的奉献",
 };
 
 export const AGREEMENT_DICTIONARIES: Record<Locale, Dict> = {

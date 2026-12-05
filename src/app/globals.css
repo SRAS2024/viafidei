@@ -108,8 +108,11 @@
     --space-related: 2rem;
     --space-section: clamp(3.5rem, 2.75rem + 3.5vw, 5.5rem);
 
+    /* One control height: 44px, the least a finger can be sure of (Apple's 44pt,
+       WCAG 2.5.5). A small control is small in its padding only, so a row of buttons,
+       chips and menu rows lines up whatever mix it holds. */
     --control-h: 2.75rem;
-    --control-h-sm: 2.5rem;
+    --control-h-sm: var(--control-h);
     --radius-control: 3px;
 
     --rule-strong: rgba(17, 17, 17, 0.16);
@@ -496,6 +499,9 @@
     top: 0.5rem;
     left: 0.5rem;
     z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
     padding: 0.625rem 1rem;
     border-radius: var(--radius-control);
     background: var(--accent-fill);
@@ -553,7 +559,7 @@
     user-select: none;
   }
 
-  /* Smaller in height and padding only: its words are the same size as any button's. */
+  /* Smaller in its padding only: its words, and its 44px height, are any button's. */
   .vf-btn-sm {
     min-height: var(--control-h-sm);
     padding: 0.375rem min(0.875rem, 4.4vw);
@@ -618,7 +624,9 @@
   .vf-btn-cancel {
     background: transparent;
     color: var(--action-gray);
-    border-color: rgba(107, 107, 107, 0.4);
+    /* The edge every outlined control has, at 3:1 against the paper: at 40% grey
+       (1.7:1) Cancel was the one button whose outline could not be seen. */
+    border-color: var(--rule-control);
   }
 
   .vf-btn-cancel:hover:not(:disabled) {
@@ -685,6 +693,13 @@
     box-shadow: 0 0 0 3px rgba(31, 58, 138, 0.12);
   }
 
+  /* The site's own focus ring, outside the field's edge, as every other control has.
+     The edge turning blue was a one-pixel change, too slight to find on a page. */
+  .vf-input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .vf-input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -707,8 +722,11 @@
     transition: border-color 160ms ease;
   }
 
+  /* The field is a line, not a box: with focus the line turns into the focus ring's
+     blue at twice its weight, where a one-pixel change of grey to black was all. */
   .vf-header-search:focus-within {
-    border-color: var(--ink);
+    border-color: var(--focus-ring);
+    box-shadow: 0 1px 0 var(--focus-ring);
   }
 
   .vf-header-search-input {
@@ -855,7 +873,8 @@
     background: var(--ink);
     color: var(--paper-bright);
     font-family: var(--font-sans);
-    font-size: 0.66rem;
+    /* The eyebrow's 12px, the smallest type on the site: at 10.5px it was too small to read. */
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: 0.35rem 0.55rem;
@@ -979,8 +998,8 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    width: 2rem;
-    height: 2rem;
+    width: var(--control-h);
+    height: var(--control-h);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1163,7 +1182,7 @@
   html[data-theme="dark"] .vf-btn-cancel {
     background: transparent;
     color: var(--text-muted);
-    border-color: var(--border);
+    border-color: var(--rule-control);
   }
 
   html[data-theme="dark"] .vf-btn-cancel:hover:not(:disabled) {
@@ -1209,7 +1228,7 @@
   }
 
   html[data-theme="dark"] .vf-header-search:focus-within {
-    border-bottom-color: var(--text-main);
+    border-bottom-color: var(--focus-ring);
   }
 
   html[data-theme="dark"] .vf-header-search-input {
@@ -2371,8 +2390,57 @@
   /* ---------- Pray along: the megaphone, its stop button and level meter ---------- */
   .vf-pray-along {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
+    max-width: 100%;
+  }
+
+  /* The state in words, for the eye ("Preparing the audio…", "Paused.", why a prayer
+     stopped): small print on a line of its own under the row the megaphone stands in
+     (last in a flex row, as wide as it), so Share and Favorite do not move; it wraps,
+     and is never wider than the column. */
+  .vf-pray-along-note {
+    display: block;
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ink-faint);
+    overflow-wrap: break-word;
+  }
+
+  /* A novena day's head and the Rosary's mysteries head hold the buttons beside a
+     title: while a prayer is under way (Stop and the speed beside the megaphone) or a
+     note is shown, the buttons and their note may go under the title, as the day's link
+     already does, rather than squeeze it. They stay there for the whole prayer, so they
+     do not jump between the lines as the note comes and goes. */
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note),
+  .vf-mysteries-head:has(.vf-pray-along[data-active], .vf-pray-along-note) {
+    flex-wrap: wrap;
+  }
+
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note)
+    > .vf-disclosure-trigger {
+    flex-basis: 14rem;
+  }
+
+  /* Under the title, the buttons line up with its words, and leave the panel a gap. */
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note)
+    > .vf-disclosure-action {
+    padding-left: min(1.125rem, 5vw);
+    padding-bottom: 0.5rem;
+  }
+
+  /* And the row may then shrink to the room there is, so its buttons wrap rather than
+     push the page sideways: at 320px with 200% text the megaphone, Stop and the speed
+     are wider than the column, and kept from shrinking they ran 36px past it. */
+  .vf-disclosure-action:has(.vf-pray-along[data-active], .vf-pray-along-note) {
+    flex-shrink: 1;
+    min-width: 0;
   }
 
   /* Round and square: an icon button the height of the small buttons beside it. */
@@ -2394,6 +2462,20 @@
     > .vf-pray-along-button:first-child {
     color: var(--action-blue);
     border-color: var(--action-blue);
+  }
+
+  /* On the dark theme's charcoal the action blue is 2.8:1, under the 3:1 a control's
+     edge and glyph need; the link blue the dark theme reads by is well over it. */
+  html[data-theme="dark"]
+    .vf-pray-along:is(
+      [data-status="playing"],
+      [data-status="waiting"],
+      [data-status="paused"],
+      [data-status="loading"]
+    )
+    > .vf-pray-along-button:first-child {
+    color: var(--link);
+    border-color: var(--link);
   }
 
   /* The speed, right of Stop: as tall as the round buttons, wide enough for "1.25x" so
@@ -2422,6 +2504,10 @@
     height: 8px;
     border-radius: 1px;
     background: var(--action-blue);
+  }
+
+  html[data-theme="dark"] .vf-pray-along-level i {
+    background: var(--link);
   }
 
   /* The meter moves only for readers who have not asked for reduced motion. */
@@ -2473,6 +2559,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-width: var(--control-h-sm);
     min-height: var(--control-h-sm);
     padding: 0.375rem 0.875rem;
     font-family: var(--font-sans);
@@ -3414,6 +3501,21 @@
     min-width: 0;
   }
 
+  /* A part whose placeholder stays under what replaces it: both in one cell, so the
+     part is as tall as the taller of the two and never shrinks as its day's text comes. */
+  .vf-home-part-hold {
+    display: grid;
+  }
+
+  .vf-home-part-hold > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .vf-home-part-hold > .vf-home-part-reserve:not(:only-child) {
+    visibility: hidden;
+  }
+
   /* The first row's name starts where the other parts' first lines do. */
   .vf-home-part-body .vf-link-rows--compact {
     margin-top: -0.375rem;
@@ -3713,6 +3815,21 @@
     gap: 1rem 0.75rem;
   }
 
+  /* The sign-up form's month and year of birth: one group, named by its legend, with its
+     note under the name and the two fields after it. No frame, like the form's other fields. */
+  .vf-birth-date {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .vf-birth-date > legend {
+    padding: 0;
+  }
+
   /* A password's Show control shares the label's line but follows the field in
      the source, so the Tab key and a screen reader meet the field first. */
   .vf-field-split {
@@ -3830,6 +3947,48 @@
   .vf-notice-error {
     color: var(--error-ink);
     border-inline-start-color: var(--error-ink);
+  }
+
+  /* /verify-email: where the email went, the code field, and Resend under a rule. */
+  .vf-verify-lead {
+    margin-bottom: 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .vf-verify-lead strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .vf-verify-lead-notice {
+    margin-bottom: 1rem;
+  }
+
+  /* The code as the email shows it: large, evenly spaced digits, easy to check against
+     the email. The indent balances the spacing the last digit carries after it. */
+  .vf-input-code {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    text-align: center;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .vf-verify-resend {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    text-align: center;
   }
 
   /* An input's focus has to show on the charcoal page too, and its edge has to be
@@ -3952,6 +4111,19 @@
 
   .vf-result:hover .vf-entry-link {
     color: var(--link);
+  }
+
+  /* What an exact match is ("Saint", "Doctor of the Church"), on a small line under its
+     title: the exact matches' heading names no kind, since they may be of any. */
+  .vf-result-kind,
+  .vf-suggest-kind {
+    display: block;
+    margin-top: 0.125rem;
+    font-family: var(--font-sans);
+    font-size: min(0.8125rem, 7vw);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+    color: var(--ink-faint);
   }
 
   .vf-result .vf-entry-meta {
@@ -4186,8 +4358,8 @@
   }
 
   .vf-login-popup-close {
-    width: 40px;
-    height: 40px;
+    width: var(--control-h);
+    height: var(--control-h);
     border-radius: var(--radius-control);
   }
 
@@ -4573,8 +4745,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: 40px;
-    min-height: 40px;
+    min-width: var(--control-h);
+    min-height: var(--control-h);
     font-family: var(--font-sans);
     font-size: 1.125rem;
     line-height: 1;
@@ -4800,9 +4972,12 @@
   }
 
   /* The chevron is the only sign the field opens. An image cannot take the text's
-     colour, so the dark theme has its own: --ink-faint, written out. */
+     colour, so the dark theme has its own: --ink-faint, written out. Its place is given
+     again too: every dark dropdown's own (right 0.875rem) outranks the calendar's, and
+     at 320 put this chevron 14px in where the light theme's is 9.6px. */
   html[data-theme="dark"] .vf-calendar-controls select.vf-input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-position: right min(0.875rem, 3vw) center;
   }
 
   .vf-calendar-date-hint:not(:empty) {
@@ -4900,6 +5075,100 @@
 
   html[data-theme="dark"] .vf-skeleton {
     background: rgba(255, 255, 255, 0.09);
+  }
+
+  /* A page on its way holds the window below the header, so the footer waits under
+     it instead of standing mid-screen until the page arrives and pushes it away. */
+  .vf-loading-page {
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100dvh - var(--header-h));
+  }
+
+  /* A button not yet there: the button's own classes give it its size and corners,
+     and this gives it the placeholder's grey, with no edge, no words and no pointer. */
+  .vf-skeleton-control {
+    background: rgba(17, 17, 17, 0.075);
+    border-color: transparent;
+    color: transparent;
+    pointer-events: none;
+  }
+
+  html[data-theme="dark"] .vf-skeleton-control {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  /* The room of the 14px share mark beside "Share". */
+  .vf-skeleton-glyph {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Words not yet there, drawn as the placeholder's grey bars in the shape of the
+     words that stand in for them: each line a bar as long as its words and 0.62em tall,
+     as the other placeholders' are, so a block holds exactly the room its text will. */
+  .vf-skeleton-text {
+    color: transparent;
+    background: linear-gradient(rgba(17, 17, 17, 0.075), rgba(17, 17, 17, 0.075)) center / 100%
+      0.62em no-repeat;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    user-select: none;
+  }
+
+  html[data-theme="dark"] .vf-skeleton-text {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09));
+  }
+
+  /* Forced colours (Windows High Contrast) would turn the transparent words into the
+     system's text colour and take the bars away, so a reader sent to the Rosary's
+     mysteries before the page woke saw one set's words as if they were the day's. Left
+     unforced, the words stay unseen and only the bars show, as everywhere else. */
+  @media (forced-colors: active) {
+    .vf-skeleton-text {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The label over a title and the row of buttons under it, not yet there: the
+     measures of .vf-eyebrow and .vf-detail-actions under names of their own, so a test
+     or a script looking for the page's label or buttons finds the page's while the
+     placeholder is still in the document beside it. */
+  .vf-skeleton-eyebrow {
+    font-family: var(--font-sans);
+    font-size: var(--fs-label);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+  }
+
+  .vf-skeleton-eyebrow + .vf-detail-title {
+    margin-top: 0.5rem;
+  }
+
+  .vf-skeleton-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+
+  .vf-skeleton-actions .vf-btn {
+    flex-wrap: wrap;
+  }
+
+  .vf-skeleton-actions + .vf-lede {
+    margin-top: 1.25rem;
+  }
+
+  /* A title not yet there, in the title's own type and line height. */
+  .vf-skeleton-heading {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: var(--lh-heading);
   }
 
   html[data-theme="dark"] .vf-btn-ghost[aria-pressed="true"],
@@ -6288,6 +6557,15 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Where the row has room to spare, a page number is the 44px square every other
+     list's is. Narrower, the row keeps to one line before the numbers do (36px, then
+     30px under 20rem: still past the 24px a target must be). */
+  @container history-list (min-width: 36rem) {
+    .vf-history-pager .vf-chip {
+      min-width: var(--control-h-sm);
+    }
+  }
+
   /* The numbers: only the arrows, with their words, have a rel. */
   .vf-history-pager a:not([rel]) {
     padding-inline: 0.5rem;
@@ -6443,12 +6721,21 @@
     margin-bottom: 0.25rem;
   }
 
-  /* One centred row that wraps; each link is a 44 px target. */
+  /* One centred row; each link is a 44 px target. The owner (2026-12-05): on an iPhone
+     the five links, Give, Support, Sources, Agreement and Privacy, stay on one line. So the
+     space between them, their side padding and their type narrow with the screen: 4 px
+     apart in 12 px type on a 320 px screen (a small iPhone, Display Zoom, or a page zoomed
+     in), 9.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
+     480 px. In English the row fits on one line from about 305 px up (with some 14 px to
+     spare from 320 px). The bounds are in rem, so enlarged text still grows. On a narrower
+     screen, with enlarged text or in a language with longer words, the row wraps between
+     links rather than running off the screen, and a word too long for a line of its own
+     breaks. */
   .vf-footer-links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0 1.25rem;
+    gap: 0 clamp(0.25rem, 10vw - 1.75rem, 1.25rem);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -6457,11 +6744,14 @@
   .vf-footer-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
-    padding-inline: 0.25rem;
+    padding-inline: clamp(0.125rem, 3.2vw - 0.5rem, 0.25rem);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: clamp(0.75rem, 0.375rem + 1.875vw, 0.875rem);
     line-height: 1.4;
+    overflow-wrap: anywhere;
     color: var(--link);
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -6677,6 +6967,20 @@
     color: var(--ink);
   }
 
+  /* The room Stripe's card form takes once drawn (298px on the live page in Safari's
+     engine; Stripe sets its type at 16px, so this is in px too), held from the first
+     paint so the Give button does not drop as the form arrives. */
+  .vf-give-card-mount {
+    position: relative;
+    min-height: 298px;
+  }
+
+  /* The loading line sits inside that room, so its going moves nothing. */
+  .vf-give-card-loading {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
   .vf-give-thanks {
     font-family: var(--font-sans);
     font-size: 1.0625rem;
@@ -6774,5 +7078,98 @@
   }
   .vf-agreement-back {
     margin-top: 1rem;
+  }
+}
+
+/* ---------- Controls: one size, one focus ring, nothing moving under the reader ----------
+   The owner's item 25: standard button sizes, touch areas, dropdowns and focus indicators,
+   and no control that shifts while the page loads or while it answers a press. */
+@layer components {
+  /* A link that stands alone, not a word in a sentence, is a 44px target as a button
+     is, without taking more room on the page: an unseen margin of touch around its
+     words (centred, so a short line is 44px tall and a short word 44px wide). The
+     focus ring still goes round the words. The header's tabs, their carets and the
+     desktop "Log in" are the same, so a finger on a tablet does not have to find an
+     18px line. Not "Show password": it stands 6px above its field, and a larger touch
+     there would take presses meant for the field. */
+  .vf-link-action:not(.vf-field-toggle),
+  .vf-header-tabs .vf-nav-link {
+    position: relative;
+  }
+
+  .vf-link-action:not(.vf-field-toggle)::after,
+  .vf-header-tabs .vf-nav-link::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc(50% - 1.375rem));
+    inset-inline: min(-0.25rem, calc(50% - 1.375rem));
+  }
+
+  /* A caret sits right after its tab's word: its touch grows up, down and away from
+     the word, so the end of "Prayers" still opens Prayers. */
+  .vf-header-tabs .vf-nav-caret::after {
+    inset-inline: 0 min(-0.25rem, calc(100% - 2.75rem));
+  }
+
+  /* The phone menu's rows, the short ones under a section included. */
+  .vf-mobile-menu-link {
+    min-height: var(--control-h);
+  }
+
+  /* Every dropdown is drawn alike in every browser: the field's own edge, type and
+     focus ring, and one chevron, in place of Safari's and Chrome's own buttons. */
+  select.vf-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  /* The chevron cannot take the text's colour, so the dark theme writes out its own
+     --ink-faint. (The dark field's fill is set with the shorthand, so the image is
+     given again here.) */
+  html[data-theme="dark"] select.vf-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 0.75rem;
+  }
+
+  /* "Link copied" (or why not) under the Share button, over the page: said in the
+     button's own words it was wider than "Share" and pushed Favorite aside. */
+  .vf-share {
+    position: relative;
+  }
+
+  .vf-share-note {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 20;
+    width: max-content;
+    max-width: min(16rem, calc(100vw - 2rem));
+    padding: 0.375rem 0.625rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--paper);
+    background: var(--ink);
+    /* Unseen here; in forced colours (Windows High Contrast) it is drawn, and the note
+       keeps an edge when its fill is taken away. */
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    pointer-events: none;
+  }
+
+  /* A Share button far to the right of its row: the note runs back from its right edge
+     (ShareButton measures the room and sets this, with the width the note may take). */
+  .vf-share-note[data-from-end] {
+    left: auto;
+    right: 0;
   }
 }

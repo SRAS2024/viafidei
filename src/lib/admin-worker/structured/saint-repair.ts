@@ -206,6 +206,24 @@ function factsSparqlFor(qids: string[]): string {
 GROUP BY ?s`;
 }
 
+/** True when the saint's biography is the site's own original text. */
+function isOriginalBiography(payload: Record<string, unknown>): boolean {
+  const provenance = payload.provenance as { biography?: unknown } | undefined;
+  return provenance?.biography === "original";
+}
+
+/**
+ * The stored type of a saint whose biography is the site's own original text,
+ * or null when the type is the sweep's to derive. Original texts drop the
+ * Wikipedia citation (so the infobox's virgin / confessor signal is gone) and
+ * do not promise to repeat role words in the first sentence; the type they
+ * were published with is the one the Church's sources gave.
+ */
+export function frozenSaintType(payload: Record<string, unknown>): string | null {
+  if (!isOriginalBiography(payload)) return null;
+  return typeof payload.saintType === "string" && payload.saintType ? payload.saintType : null;
+}
+
 /** The English Wikipedia citation of a payload, if any. */
 function enwikiCitation(payload: Record<string, unknown>): string | null {
   const citations = Array.isArray(payload.citations) ? payload.citations : [];
@@ -350,7 +368,12 @@ export async function runStructuredSaintRepair(
 
     // The infobox (enwiki only) supplies the `titles` signal for virgin /
     // confessor, disambiguates a multi-feast saint and checks the stage.
-    const article = enwikiCitation(payload);
+    // A row whose biography is the site's own text (provenance "original") no
+    // longer cites its Wikipedia article, so it falls back to Wikidata's
+    // sitelink: the stage check and the multi-feast check still read the
+    // infobox, as they did before the text was replaced. Other rows are as before.
+    const article =
+      enwikiCitation(payload) ?? (isOriginalBiography(payload) ? facts.enArticle : null);
     const reads: SourceReadLedger = { unread: [] };
     const infobox: Record<string, string> = article
       ? await fetchArticleInfobox(article, { ledger: reads }).catch(() => ({}))
@@ -370,7 +393,12 @@ export async function runStructuredSaintRepair(
     const provenance = payload.provenance as { biography?: string } | undefined;
     const abstract =
       provenance?.biography === "structured-facts" ? undefined : String(payload.biography ?? "");
-    const saintType = deriveSaintType(facts, { abstract, infoboxTitles: infobox.titles });
+    // An original biography is written for readers, not for the role-word
+    // heuristic, and its type was set on purpose when the text was written:
+    // the sweep keeps it (frozenSaintType) rather than re-deriving it.
+    const saintType =
+      frozenSaintType(payload) ??
+      deriveSaintType(facts, { abstract, infoboxTitles: infobox.titles });
     if (saintType !== payload.saintType) proposed.saintType = saintType;
 
     // A Venerable / Servant of God has no liturgical feast (the SAINT schema

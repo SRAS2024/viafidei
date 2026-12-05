@@ -128,6 +128,30 @@ describe("site search dictionaries", () => {
     }
   });
 
+  // The exact matches lead /search and the suggestions under a heading of their own.
+  it("names the exact matches in every language, one and several", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const source = ownKeys(locale);
+      const forms = categoriesOf(locale).filter((c) => c === "one" || c === "other");
+      for (const category of forms) {
+        const key = `search.exact.${category}`;
+        expect(source.includes(`"${key}":`), `${locale} ${key}`).toBe(true);
+        if (locale !== "en")
+          expect(DICTIONARIES[locale][key], `${locale} ${key}`).not.toBe(EN[key]);
+      }
+      const heading = (count: number) =>
+        tPlural(createTranslator(locale), locale, "search.exact", count);
+      expect(heading(1), locale).not.toContain("search.exact");
+      expect(heading(5), locale).not.toContain("search.exact");
+    }
+    const heading = (locale: Locale, count: number) =>
+      tPlural(createTranslator(locale), locale, "search.exact", count);
+    expect(heading("en", 1)).toBe("Exact match");
+    expect(heading("en", 2)).toBe("Exact matches");
+    expect(heading("pl", 5)).toBe("Dokładne dopasowania");
+    expect(heading("es", 1)).toBe("Coincidencia exacta");
+  });
+
   it("says how many of a group's results are here, in every language", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const text = DICTIONARIES[locale]["search.groupShown.other"];

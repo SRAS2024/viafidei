@@ -31,12 +31,20 @@ export {
 export { verifyAdminCredentials, requireAdmin, type AdminPrincipal } from "./admin";
 export {
   issuePasswordResetToken,
+  hasWorkingPasswordResetLink,
+  withdrawPasswordResetToken,
+  RESET_LINK_MIN_LIFE_MS,
   consumePasswordResetToken,
   issueEmailVerificationToken,
   consumeEmailVerificationToken,
+  verifyEmailCode,
+  liveVerificationKind,
   pruneExpiredTokens,
   verifyCurrentPassword,
   type IssuedToken,
+  type IssuedEmailVerification,
   type ConsumePasswordResetResult,
   type ConsumeEmailVerificationResult,
+  type VerifyEmailCodeResult,
+  type BeforeCodeTry,
 } from "./tokens";

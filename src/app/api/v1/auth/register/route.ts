@@ -10,6 +10,7 @@ import { REGISTER_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { createUser, findUserByEmail, issueEmailVerificationToken } from "@/lib/auth";
+import { ADULT_AGE, checkAge, MIN_ACCOUNT_AGE, type AgeGateError } from "@/lib/auth/age-gate";
 import { verifyAppAttestation } from "@/lib/auth/app-attestation";
 import { checkAppRegistrationToken, spendAppRegistrationToken } from "@/lib/auth/app-registration";
 import { createAppSession } from "@/lib/auth/app-session";
@@ -22,18 +23,39 @@ import { logger } from "@/lib/observability";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/** The API's words for each age refusal (English, for logs only; the apps show their own). */
+const AGE_REFUSAL: Record<AgeGateError, string> = {
+  birth_date_required:
+    "Send the month and year of birth: birthMonth an integer 1 to 12, birthYear a four-digit integer.",
+  age_too_young: `Via Fidei accounts are for people ${MIN_ACCOUNT_AGE} and older.`,
+  parent_consent_required: `Under ${ADULT_AGE}, a parent or guardian must agree: send parentConsent true.`,
+};
+
 /**
  * Create an account from the app (docs/api-v1.md §7) and sign this device in. The same
- * guards as the website's form, in the app's terms: a signed registration note no
- * younger than three seconds and used once, the device's attestation, then the
+ * guards as the website's form, in the app's terms: the month and year of birth (under 13
+ * no account, 13 to 17 with a parent's or guardian's agreement), a signed registration note
+ * no younger than three seconds and used once, the device's attestation, then the
  * per-connection and site-wide daily caps: the apps' own, as tight as the website's until
- * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link,
- * in the member's language, as on the website.
+ * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link
+ * and its six-digit code, in the member's language, as on the website.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { ip } = ctx;
   await takeOrRefuse(`app-register:${ip ?? "unknown"}`, "register", { ip });
   const body = await readBody(ctx, REGISTER_BODY);
+
+  // The age question (owner, 2026-12-04), before anything is spent, so the app can correct
+  // the answer and send the same request again. The month and year are read here and go no
+  // further: not to the account, not to the Agreement record, not to any log.
+  const age = checkAge({
+    birthMonth: body.birthMonth,
+    birthYear: body.birthYear,
+    parentConsent: body.parentConsent,
+  });
+  if (!age.ok) {
+    throw new V1Error("invalid_request", AGE_REFUSAL[age.error], { reason: age.error });
+  }
 
   // A stale Agreement is refused before anything is spent, so the app can show the new
   // version and send the same request again.
@@ -141,12 +163,25 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     throw error;
   }
 
+  // The welcome email with the "Verify email" link and its six-digit code (§7.6). The app
+  // then shows "We have sent a verification email to …" with the code field, or, when
+  // `verificationEmailSent` is false, says it could not be sent and offers Resend.
+  let verificationEmailSent = false;
   try {
     const issued = await issueEmailVerificationToken(user.id);
-    const sent = await sendWelcomeEmail({ user, token: issued.token, expiresAt: issued.expiresAt });
+    const sent = await sendWelcomeEmail({
+      user,
+      token: issued.token,
+      code: issued.code,
+      expiresAt: issued.expiresAt,
+    });
     if (!sent.ok) {
       logger.error("auth.welcome.delivery_failed", { userId: user.id, reason: sent.reason });
+    } else if (sent.delivery === "skipped") {
+      logger.error("auth.welcome.email_not_configured", { userId: user.id });
     }
+    // A skipped send happens only on a server with no email key (development, tests).
+    verificationEmailSent = sent.ok;
   } catch (error) {
     logger.error("auth.welcome.token_creation_failed", {
       userId: user.id,
@@ -158,7 +193,12 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { tokens, session } = await createAppSession(user.id, body.device);
   logger.info("auth.app_register.created", { userId: user.id, attestation: verdict });
   return ok(
-    { user: presentUser(user), tokens, agreement: await agreementForMe(user, session) },
+    {
+      user: presentUser(user),
+      tokens,
+      agreement: await agreementForMe(user, session),
+      verificationEmailSent,
+    },
     { status: 201 },
   );
 });

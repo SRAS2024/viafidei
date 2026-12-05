@@ -213,6 +213,96 @@ describe("HeaderSearchClient", () => {
     expect(labels).toEqual(["Saint", "Liturgy", "Litany", "Prayer", "Parish"]);
   });
 
+  // As the /search page does: the exact matches of every kind under one heading first,
+  // each row saying its kind, then one group per kind, never the same heading twice.
+  it("leads with the exact matches under their own heading, each row saying its kind", async () => {
+    mockSuggestFetch([
+      {
+        group: "saints",
+        id: "1",
+        slug: "saint-mark-the-evangelist",
+        label: "Saint Mark the Evangelist",
+        typeLabel: "Saint",
+        exact: true,
+      },
+      {
+        group: "popes",
+        id: "2",
+        slug: "pope-mark",
+        label: "Pope Mark",
+        typeLabel: "Pope",
+        exact: true,
+      },
+      { group: "saints", id: "3", slug: "john-mark", label: "John Mark", typeLabel: "Saint" },
+      {
+        group: "popes",
+        id: "4",
+        slug: "pope-marcellus",
+        label: "Pope Marcellus",
+        typeLabel: "Pope",
+      },
+      // A church keeps its place after the site's pages, exact or not.
+      {
+        group: "parishes",
+        id: "5",
+        slug: "st-mark",
+        label: "St Mark",
+        typeLabel: "Parish",
+        exact: true,
+      },
+    ]);
+    render(<HeaderSearchClient placeholder="Search" ariaLabel="Search the site" />);
+    const user = userEvent.setup();
+    await typeAndWait(user, "mark");
+    const listbox = screen.getByRole("listbox");
+    const shape = within(listbox)
+      .getAllByRole("group")
+      .map((group) => [
+        group.querySelector(".vf-suggest-label")?.textContent,
+        within(group)
+          .getAllByRole("option")
+          .map((row) =>
+            [
+              row.querySelector(".vf-suggest-title")?.textContent,
+              row.querySelector(".vf-suggest-kind")?.textContent,
+            ]
+              .filter(Boolean)
+              .join(" / "),
+          ),
+      ]);
+    expect(shape).toEqual([
+      ["Exact matches", ["Saint Mark the Evangelist / Saint", "Pope Mark / Pope"]],
+      ["Saint", ["John Mark"]],
+      ["Pope", ["Pope Marcellus"]],
+      ["Parish", ["St Mark"]],
+    ]);
+    expect(within(listbox).getByRole("group", { name: "Exact matches" })).toBeInTheDocument();
+    // Each row ends its name with its own kind, not with the heading it stands under.
+    expect(optionByText("Pope Mark")).toHaveAttribute("aria-label", "Pope Mark, Pope");
+    // The arrow keys step through the rows as they stand.
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(pushMock).toHaveBeenCalledWith("/popes/pope-mark");
+  });
+
+  it("says one exact match as one", async () => {
+    mockSuggestFetch([
+      {
+        group: "saints",
+        id: "1",
+        slug: "a",
+        label: "Saint Benedict of Nursia",
+        typeLabel: "Saint",
+        exact: true,
+      },
+      { group: "popes", id: "2", slug: "b", label: "Pope Benedict XVI", typeLabel: "Pope" },
+    ]);
+    render(<HeaderSearchClient placeholder="Search" ariaLabel="Search the site" />);
+    await typeAndWait(userEvent.setup(), "benedict");
+    expect(
+      within(screen.getByRole("listbox")).getByRole("group", { name: "Exact match" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the arrow keys in step with the regrouped rows", async () => {
     mockSuggestFetch([
       { group: "prayers", id: "1", slug: "a", label: "Rosary A", typeLabel: "Prayer" },
@@ -661,6 +751,16 @@ describe("HeaderSearchClient — in the reader's language", () => {
     expect(within(listbox).getByRole("group", { name: "Oración" })).toBeInTheDocument();
     expect(within(listbox).getByRole("group", { name: "Santo" })).toBeInTheDocument();
     expect(within(listbox).queryByText("Prayer")).not.toBeInTheDocument();
+    expect(optionByText("Anima Christi")).toHaveAttribute(
+      "aria-label",
+      "Anima Christi, A prayer of thanksgiving after Communion, Oración",
+    );
+  });
+
+  it("heads the exact matches in that language", async () => {
+    await searchIn("es", "ani", [{ ...SUGGESTIONS[0], exact: true }, SUGGESTIONS[2]]);
+    const listbox = screen.getByRole("listbox", { name: "Sugerencias de búsqueda" });
+    expect(within(listbox).getByRole("group", { name: "Coincidencia exacta" })).toBeInTheDocument();
     expect(optionByText("Anima Christi")).toHaveAttribute(
       "aria-label",
       "Anima Christi, A prayer of thanksgiving after Communion, Oración",

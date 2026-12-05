@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AccountPage } from "@/components/profile/AccountPage";
+import { AGE_GATE_ERRORS, currentYearMonth, type AgeGateError } from "@/lib/auth/age-gate";
+import { ageGateMessage, birthDateLabels } from "@/lib/auth/age-gate-labels";
 import { readKeptFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { issueSignupFormToken } from "@/lib/auth/signup-guard";
@@ -24,7 +26,16 @@ const ERROR_FIELD: ReadonlyMap<unknown, RegisterErrorField> = new Map([
   ["retry", "password"],
   // The Via Fidei Agreement's boxes were not both ticked.
   ["agreement", "agreement"],
+  // The month and year of birth (Agreement section 4). The route sends every refusal back as
+  // birth_date_required, so the address never shows an age (the page's own script has said
+  // which it was before anything is sent); the other two are understood all the same.
+  ["birth_date_required", "birthDate"],
+  ["age_too_young", "birthDate"],
+  ["parent_consent_required", "parentConsent"],
 ]);
+
+const isAgeGateError = (code: unknown): code is AgeGateError =>
+  (AGE_GATE_ERRORS as readonly unknown[]).includes(code);
 
 export default async function RegisterPage({
   searchParams,
@@ -58,11 +69,13 @@ export default async function RegisterPage({
                   ? t("auth.error.retry", { button: t("auth.submitRegister") })
                   : error === "daily_limit"
                     ? t("auth.error.dailyLimit")
-                    : error === "server"
-                      ? t("auth.error.generic")
-                      : error
+                    : isAgeGateError(error)
+                      ? ageGateMessage(t, error)
+                      : error === "server"
                         ? t("auth.error.generic")
-                        : null;
+                        : error
+                          ? t("auth.error.generic")
+                          : null;
 
   return (
     <AccountPage
@@ -95,9 +108,11 @@ export default async function RegisterPage({
           privacyAfter: t("auth.privacyNotice.after"),
           leaveEmpty: t("auth.leaveEmpty"),
           needsScript: t("auth.register.needsScript"),
+          birthDate: birthDateLabels(t, locale),
           agreement: agreementConsentLabels(t),
         }}
         agreement={{ version: agreement.version, sha256: agreement.sha256 }}
+        today={currentYearMonth()}
         formToken={formToken}
         next={next}
         values={kept}

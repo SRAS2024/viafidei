@@ -15,7 +15,9 @@ import {
  * the calendar can never show a date otherwise than its own page does.
  *
  * `preferEvening` is the visitor's afternoon on their current day: when no Mass was
- * asked for and the date has an evening Mass beside its own, that Mass is the one shown.
+ * asked for and the date has an evening Mass beside its own, that Mass is the one shown,
+ * unless it is the eve of a General Roman weekday solemnity the visitor's country may
+ * keep on another day (`eveningByDefault`).
  */
 export async function loadReadingsView(
   date: Date,
@@ -29,9 +31,11 @@ export async function loadReadingsView(
   let mass = opts.mass ?? null;
   if (!mass && !opts.variant && opts.preferEvening) {
     const own = buildReadingsView(date, { calendar: opts.calendar });
-    if (own.eveningHref) mass = "vigil";
+    if (own.eveningHref && own.eveningByDefault) mass = "vigil";
   }
-  const rowDate = storedRowDate(date, mass, opts.calendar);
+  // Stored rows are the United States' readings: the General Roman Calendar never uses them.
+  const rowDate =
+    opts.calendar?.calendar === "roman-general" ? null : storedRowDate(date, mass, opts.calendar);
   const row = rowDate
     ? ((await prisma.dailyReading
         .findUnique({

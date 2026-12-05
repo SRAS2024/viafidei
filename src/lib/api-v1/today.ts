@@ -14,6 +14,7 @@ import type { ReadingsView } from "@/app/liturgy/readings/readings-view";
 import {
   civilDate,
   liturgicalColorLabel,
+  isUsLocalNormHolyDay,
   liturgicalObligationLabel,
   liturgicalRankLabel,
   parseCivilDate,
@@ -25,6 +26,23 @@ import { prayerOfTheDay } from "@/lib/data/prayer-of-the-day";
 import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
+import { CHURCH_IDS } from "@/lib/content-shared/calendar/churches";
+import {
+  paschaOf,
+  resolveCalendarSpec,
+  type CalendarLevel,
+  type CalendarSource,
+  type UnavailableReason,
+} from "@/lib/content-shared/calendar/registry";
+
+import {
+  isCountryCode,
+  isHawaiiTimeZone,
+  isValidTimeZone,
+  regionFor,
+  type RegionSource,
+} from "@/lib/content-shared/calendar/region";
+
 import { V1Error } from "./http";
 import { presentSummaries } from "./present/summary";
 import { absoluteUrl } from "./types";
@@ -33,43 +51,26 @@ import { absoluteUrl } from "./types";
  * The Churches an app may name (the Rite menu's twelve, in the API's spelling, and the
  * other Churches sui iuris). Only "roman" is computed today.
  */
-export const CHURCHES = [
-  "roman",
-  "byzantine",
-  "maronite",
-  "chaldean",
-  "coptic",
-  "syro-malabar",
-  "syro-malankara",
-  "armenian",
-  "ethiopic",
-  "eritrean",
-  "melkite",
-  "ukrainian",
-  "ruthenian",
-  "romanian",
-  "greek",
-  "italo-albanian",
-  "hungarian",
-  "slovak",
-  "bulgarian",
-  "croatian-serbian",
-  "macedonian",
-  "albanian",
-  "belarusian",
-  "russian",
-  "syriac",
-] as const;
+export const CHURCHES = CHURCH_IDS;
 
 export type Church = (typeof CHURCHES)[number];
 
+/** An ISO 3166-1 alpha-2 country the calendar knows; anything else is a 400, never the US. */
+export const countryParam = z
+  .string()
+  .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
+  .transform((c) => c.toUpperCase())
+  .refine((c) => isCountryCode(c), "Not a country the calendar knows.");
+
+/** An IANA time zone the platform accepts; anything else is a 400. */
+export const tzParam = z
+  .string()
+  .max(64)
+  .refine((tz) => isValidTimeZone(tz), "Expected an IANA time zone such as America/New_York.");
+
 export const calendarParams = z.object({
   church: z.enum(CHURCHES).optional().default("roman"),
-  country: z
-    .string()
-    .regex(/^[A-Za-z]{2}$/, "An ISO 3166-1 alpha-2 country code.")
-    .optional()
-    .transform((c) => c?.toUpperCase() ?? null),
+  country: countryParam.optional().transform((c) => c ?? null),
   diocese: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,119}$/, "A diocese slug.")
@@ -84,36 +85,68 @@ export interface ResolvedCalendar {
   country: string | null;
   diocese: string | null;
   dioceseApplied: boolean;
+  /** True when the whole liturgical day is answered. */
   available: boolean;
   id: LiturgicalCalendarId | null;
   name: string | null;
   note: string | null;
   message: string | null;
+  /** What has been verified for this Church and region ("day", "readings", "paschal"). */
+  levels: CalendarLevel[];
+  /** Why the day is not answered: "choose-church", "orthodox-easter-region", "not-yet". */
+  reason: UnavailableReason | null;
+  /** The Church's own official calendar, when the answer is incomplete and one is online. */
+  officialCalendar: CalendarSource | null;
+  /** Where the country came from: "chosen" (?country), "timeZone" (?tz), "unknown" (a ?tz
+   *  that names no country: the General Roman Calendar, never the US) or "default". */
+  regionSource: RegionSource;
 }
 
-/** Which calendar answers these parameters, or none (never a stand-in). */
-export function resolveCalendar(params: CalendarParams, locale: Locale): ResolvedCalendar {
+const REASON_MESSAGE: Record<UnavailableReason, string> = {
+  "choose-church": "api.calendar.chooseChurch",
+  "orthodox-easter-region": "api.calendar.orthodoxEasterRegion",
+  "not-yet": "api.calendar.notYetAvailable",
+};
+
+/**
+ * Which calendar answers these parameters, or none (never a stand-in). The decision is
+ * the calendar registry's (src/lib/content-shared/calendar/registry.ts): only the Latin
+ * Church answers a whole day; another Church answers only what its own source confirms.
+ */
+export function resolveCalendar(
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+): ResolvedCalendar {
   const t = createTranslator(locale);
+  // A country the app names wins; else the phone's time zone says it.
+  const region = regionFor(params.country, timeZone);
+  const spec = resolveCalendarSpec(params.church, region.country, {
+    unknownRegion: region.source === "unknown",
+  });
   const base = {
     church: params.church,
-    country: params.country,
+    country: spec.country,
     diocese: params.diocese,
     dioceseApplied: false,
+    levels: spec.levels,
+    reason: spec.reason,
+    officialCalendar: spec.officialCalendar,
+    regionSource: region.source,
   };
-  if (params.church !== "roman") {
+  if (!spec.engine) {
     return {
       ...base,
       available: false,
       id: null,
       name: null,
       note: null,
-      message: t("api.calendar.notYetAvailable"),
+      message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
-  if (!params.country || params.country === "US") {
+  if (spec.engine === "roman-us") {
     return {
       ...base,
-      country: "US",
       available: true,
       id: "roman-us",
       name: t("api.calendar.name.romanUs"),
@@ -129,6 +162,14 @@ export function resolveCalendar(params: CalendarParams, locale: Locale): Resolve
     note: t("api.calendar.generalRomanNote"),
     message: null,
   };
+}
+
+/** Pascha (Easter) of the date's year, where the Church's own source confirms it. */
+export function paschaFor(calendar: ResolvedCalendar, date: Date) {
+  const spec = resolveCalendarSpec(calendar.church, calendar.country, {
+    unknownRegion: calendar.regionSource === "unknown",
+  });
+  return paschaOf(spec, date.getUTCFullYear());
 }
 
 /** Today's civil date in an IANA time zone ("2026-11-28"). */
@@ -150,20 +191,27 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
 }
 
 /** A civil date the calendar covers, from `date`, or today in `tz`. */
-export function dateFor(raw: string | undefined, tz: string | undefined): Date {
+export function dateFor(raw: string | undefined, tz: string | undefined, path = "date"): Date {
   const iso = raw ?? todayIn(tz ?? "America/New_York");
   const date = parseCivilDate(iso);
   if (!date) {
-    throw new V1Error("invalid_request", "date is not a date the calendar covers.", {
-      issues: [{ path: "date", message: "Expected YYYY-MM-DD between 1970-01-01 and 2099-12-31." }],
+    throw new V1Error("invalid_request", `${path} is not a date the calendar covers.`, {
+      issues: [{ path, message: "Expected YYYY-MM-DD between 1970-01-01 and 2099-12-31." }],
     });
   }
   return date;
 }
 
 /** The liturgical day as the app shows it. */
-export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
+export function presentDay(
+  date: Date,
+  calendar: LiturgicalCalendarId,
+  opts: { hawaii?: boolean } = {},
+) {
   const day = resolveLiturgicalDay(date, { calendar });
+  // In Hawaii, January 1, August 15 and November 1 are not holy days of obligation: the
+  // Diocese of Honolulu keeps two (HONOLULU_HOLY_DAYS_SOURCE).
+  const honolulu = opts.hawaii === true && isUsLocalNormHolyDay(day);
   return {
     date: day.date,
     season: day.season,
@@ -178,19 +226,46 @@ export function presentDay(date: Date, calendar: LiturgicalCalendarId) {
     weekdayCycle: day.weekdayCycle,
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
-    holyDayOfObligation: day.isHolyDayOfObligation,
-    obligationLabel: liturgicalObligationLabel(day),
+    // Holy days are each country's to set: only the United States' are verified.
+    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation && !honolulu : null,
+    obligationLabel:
+      calendar === "roman-us" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
     // The engine's labels are English; they are marked so.
     lang: "en",
   };
 }
 
 /** The readings view with the website's page-relative links made absolute. */
-export function presentReadings(view: ReadingsView) {
+export function presentReadings(
+  view: ReadingsView,
+  calendar: LiturgicalCalendarId = "roman-us",
+  opts: { hawaii?: boolean } = {},
+) {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
+  const us = calendar === "roman-us";
+  // The framing is the day the Mass belongs to (a vigil's is the next day's): in Hawaii
+  // its January 1, August 15 or November 1 is not a holy day of obligation.
+  const honolulu =
+    us &&
+    opts.hawaii === true &&
+    typeof view.framing?.date === "string" &&
+    isUsLocalNormHolyDay(resolveLiturgicalDay(civilDate(view.framing.date), { calendar }));
+  // USCCB's page is offered only when it is this day's (the view withholds it otherwise),
+  // and holy days are each country's to set: only the United States' are verified.
+  const sourceUrl = view.sourceUrl || null;
   return {
     ...view,
+    sourceUrl,
+    sourceName: sourceUrl ? view.sourceName : null,
+    framing: view.framing
+      ? {
+          ...view.framing,
+          sourceUrl: sourceUrl ? view.framing.sourceUrl : null,
+          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation && !honolulu : null,
+        }
+      : view.framing,
     href: undefined,
+    eveningByDefault: undefined,
     url: absoluteUrl(view.href),
     eveningUrl: abs(view.eveningHref),
     eveningHref: undefined,
@@ -207,6 +282,8 @@ export async function readingsFor(
     mass?: "vigil" | "day" | null;
     variant?: string | null;
     ascensionThursday?: boolean;
+    /** The device is in Hawaii (see presentDay). */
+    hawaii?: boolean;
   } = {},
 ) {
   const view = await loadReadingsView(date, {
@@ -214,7 +291,7 @@ export async function readingsFor(
     variant: opts.variant ?? null,
     calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
   });
-  return presentReadings(view);
+  return presentReadings(view, calendar, { hawaii: opts.hawaii });
 }
 
 /**
@@ -222,8 +299,13 @@ export async function readingsFor(
  * Church is given none rather than Roman ones; the prayer of the day is the site's own
  * rotation and is the same for everyone.
  */
-export async function todayFeed(date: Date, params: CalendarParams, locale: Locale) {
-  const calendar = resolveCalendar(params, locale);
+export async function todayFeed(
+  date: Date,
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+) {
+  const calendar = resolveCalendar(params, locale, timeZone);
   const iso = date.toISOString().slice(0, 10);
   const [saints, prayer] = await Promise.all([
     calendar.available
@@ -236,11 +318,15 @@ export async function todayFeed(date: Date, params: CalendarParams, locale: Loca
     presentSummaries(saints, locale),
     prayerItem ? presentSummaries([prayerItem], locale) : Promise.resolve([]),
   ]);
-  const day = calendar.id ? presentDay(civilDate(iso), calendar.id) : null;
-  const readings = calendar.id ? await readingsFor(date, calendar.id).catch(() => null) : null;
+  const hawaii = isHawaiiTimeZone(timeZone);
+  const day = calendar.id ? presentDay(civilDate(iso), calendar.id, { hawaii }) : null;
+  const readings = calendar.id
+    ? await readingsFor(date, calendar.id, { hawaii }).catch(() => null)
+    : null;
   return {
     date: iso,
     calendar,
+    pascha: paschaFor(calendar, date),
     day,
     readings,
     saints: saintRows,
@@ -248,47 +334,56 @@ export async function todayFeed(date: Date, params: CalendarParams, locale: Loca
   };
 }
 
+/** How many days one readings download holds (the daily reading reminder, item 33). */
+export const READINGS_WEEK_DAYS = 7;
+
 /** Cache-Control for a week whose every day already has its full text (it no longer changes). */
 export const FIXED_WEEK_CACHE =
   "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
 
 /**
- * Seven days of readings from `start` (docs/api-v1.md §4.14), for the apps' daily
- * reading reminder, which downloads a week at a time. Each day carries the liturgical
- * day and its readings: the full text where Via Fidei has it, else the references and
- * the link to the full text (`hasText` says which). Only the Roman calendars are
- * answered; any other Church gets `available: false` and no days, never Roman ones.
+ * Seven days of the day's readings for the member's Church and region, for the apps'
+ * daily reading reminder: downloaded one week at a time while the reminder is on, so
+ * it works off Wi-Fi. A Church whose readings are not yet in Via Fidei gets its seven
+ * days with no day and no readings (never another Church's); `calendar` says why.
+ * (Reconciled with the agreement lane's version: `end`, `complete` and the long cache
+ * for a full-text week are theirs.)
  */
-export async function readingsWeek(start: Date, params: CalendarParams, locale: Locale) {
-  const calendar = resolveCalendar(params, locale);
-  const dates = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start.getTime());
-    d.setUTCDate(d.getUTCDate() + i);
-    return d.toISOString().slice(0, 10);
-  });
-  const end = dates[6]!;
+export async function readingsWeek(
+  start: Date,
+  params: CalendarParams,
+  locale: Locale,
+  timeZone?: string | null,
+) {
+  const calendar = resolveCalendar(params, locale, timeZone);
+  const dates = Array.from({ length: READINGS_WEEK_DAYS }, (_, i) =>
+    new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10),
+  );
+  const end = dates[dates.length - 1]!;
   if (!parseCivilDate(end)) {
     throw new V1Error("invalid_request", "The week runs past the dates the calendar covers.", {
       issues: [{ path: "start", message: "The last day must be on or before 2099-12-31." }],
     });
   }
   const id = calendar.id;
-  if (!id) {
-    return { start: dates[0]!, end, calendar, days: null, complete: false };
-  }
+  const withReadings = id !== null && calendar.levels.includes("readings");
+  const hawaii = isHawaiiTimeZone(timeZone);
   const days = await Promise.all(
     dates.map(async (iso) => ({
       date: iso,
-      day: presentDay(civilDate(iso), id),
-      readings: await readingsFor(civilDate(iso), id).catch(() => null),
+      day: id ? presentDay(civilDate(iso), id, { hawaii }) : null,
+      readings: withReadings
+        ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii }).catch(() => null)
+        : null,
     })),
   );
   return {
     start: dates[0]!,
     end,
     calendar,
+    pascha: paschaFor(calendar, start),
     days,
     // True when every day has its full text: the answer will not change, and is cached long.
-    complete: days.every((d) => d.readings?.hasText === true),
+    complete: withReadings && days.every((d) => d.readings?.hasText === true),
   };
 }

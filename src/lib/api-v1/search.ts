@@ -1,6 +1,7 @@
 /**
- * Global search (docs/api-v1.md §4.5): one ranked list, exact titles first, parishes
- * ranked like everything else and presented through presentParish.
+ * Global search (docs/api-v1.md §4.5): one ranked list in the website's order, the site's
+ * own pages first and the parishes after them, each part exact titles first; parishes are
+ * presented through presentParish.
  */
 import type { ChecklistContentType } from "@prisma/client";
 

@@ -2,6 +2,7 @@
  * Text helpers shared by the official-source adapters: HTML entities decoded (numeric and
  * the named ones directory pages use), and the sites that are not a parish's own website.
  */
+import { foldToAsciiLatin, normalizedParishName } from "@/lib/admin-worker/parish-address";
 
 const NAMED: Record<string, string> = {
   amp: "&",
@@ -63,8 +64,12 @@ export function cleanPhone(phone: string | null): string | null {
   return /\d{3}\D*\d{4}/.test(v) ? v : null;
 }
 
-/** Directories and listings that are not the parish's own site. */
-const AGGREGATORS = [
+/**
+ * Directories and listings that are not the parish's own site. The deploy-time loader
+ * (scripts/apply-parish-verifications.js) keeps the same list for second sources; a test
+ * holds the two equal.
+ */
+export const AGGREGATORS: readonly string[] = [
   "catholicmasses.org",
   "masstimes.org",
   "catholicmasstime.org",
@@ -148,39 +153,6 @@ const STREET_WORD_FORMS: Record<string, string> = {
   point: "pt",
 };
 
-const STREET_TYPES = new Set([
-  "st",
-  "ave",
-  "rd",
-  "dr",
-  "blvd",
-  "ln",
-  "pl",
-  "ct",
-  "hwy",
-  "pkwy",
-  "way",
-  "ter",
-  "terrace",
-  "cir",
-  "circle",
-  "trl",
-  "trail",
-  "pike",
-  "route",
-  "rte",
-  "n",
-  "s",
-  "e",
-  "w",
-  "ne",
-  "nw",
-  "se",
-  "sw",
-  "ext",
-  "extension",
-]);
-
 /**
  * The street's core name, for comparing two lines: no house number, no street-type or
  * direction words, no quotes, state routes joined ("3901 M 65" = "3900 M-65 N";
@@ -197,7 +169,9 @@ export function streetName(street: string): string {
     .replace(/^[a-z]?\s?\d+[a-z]?(?:\s\d+)?\s+/, "") // the house number
     .split(" ")
     .map((w) => STREET_WORD_FORMS[w] ?? STREET_WORDS[w] ?? w)
-    .filter((w) => w && !STREET_TYPES.has(w));
+    // East/West and the street's type are kept (folded): "223 East Summit" is not
+    // "223 West Summit". A line that omits its type still matches by prefix (mayReplaceStreet).
+    .filter((w) => w);
   return words.join("");
 }
 
@@ -208,6 +182,58 @@ export function hasHouseNumber(street: string | null): boolean {
     /^[A-Z]?-?\d+[A-Z]?(?:-\d+)?\s/i.test(street!.trim()) &&
     !/^\d+(?:st|nd|rd|th)\b/i.test(street!.trim())
   );
+}
+
+const HOUSE_NUMBER_PREFIX = /^([A-Z]?-?\d+[A-Z]?(?:-\d+)?)\s+/i;
+
+/** The house number a street line starts with, as written ("45-14 245th Street" → "45-14"). */
+function leadingHouseNumber(street: string | null): string | null {
+  if (!street || !hasHouseNumber(street)) return null;
+  return HOUSE_NUMBER_PREFIX.exec(street.trim())?.[1] ?? null;
+}
+
+/**
+ * True when an official street gives another house number on the numbered street we hold
+ * ("35 New Road" → "33 New Rd."). Directories often give the rectory's, the office's or the
+ * school's number on the church's street, so the deploy-time loader applies such a row only
+ * with a second official or government source (`secondSource`) naming that number as the
+ * church; the verification script flags the row ("number-changed") and never adds one.
+ */
+export function houseNumberChanged(ours: string | null, official: string | null): boolean {
+  const a = leadingHouseNumber(ours)?.toLowerCase() ?? null;
+  const b = leadingHouseNumber(official)?.toLowerCase() ?? null;
+  return a !== null && b !== null && a !== b;
+}
+
+/**
+ * The street line stored when an official street is confirmed: the official line, unless it
+ * is a shortened form of the street we hold ("1114 Willow" for our "1114 Willow Street";
+ * "4415 S. Flores" for our "South Flores Street"). Then our fuller street is kept, with the
+ * official house number.
+ */
+export function storedStreetLine(ours: string | null, official: string): string {
+  if (!ours || !ours.trim()) return official;
+  const a = streetName(ours);
+  const b = streetName(official);
+  if (!a || !b || a === b || !a.startsWith(b)) return official;
+  const number = leadingHouseNumber(official);
+  if (!number) return official;
+  const street = hasHouseNumber(ours) ? ours.trim().replace(HOUSE_NUMBER_PREFIX, "") : ours.trim();
+  return `${number} ${street}`;
+}
+
+/**
+ * Whether a page names the parish: every word of four letters or more of its name (folded,
+ * stop words dropped: `normalizedParishName`) appears on the folded page as a word. One
+ * shared word ("mary", "joseph") is not enough, nor a word inside another ("rosemary").
+ */
+export function pageNamesParish(page: string, parishName: string): boolean {
+  const words = normalizedParishName(parishName)
+    .split(" ")
+    .filter((w) => w.length >= 4);
+  if (words.length === 0) return false;
+  const text = ` ${foldToAsciiLatin(page)} `;
+  return words.every((w) => text.includes(` ${w} `));
 }
 
 /** True when a line names a building on a street: a house number, and not a post-office box. */
@@ -229,9 +255,19 @@ export function isStreetAddress(street: string): boolean {
  */
 export function mayReplaceStreet(ours: string | null, official: string): boolean {
   if (!isStreetAddress(official)) return false;
-  if (!hasHouseNumber(ours)) return true;
-  const a = streetName(ours!);
-  const b = streetName(official);
+  if (!hasHouseNumber(ours)) {
+    // A street we hold without a number is a guess; the official street may replace it only
+    // when it is the same street (one source naming a different street is not enough).
+    if (!ours || !ours.trim()) return true;
+    const a = streetName(ours);
+    const b = streetName(official);
+    return !a || a === b || a.startsWith(b) || b.startsWith(a);
+  }
+  // A line whose every word is a type or direction ("West Street Road") folds to nothing:
+  // compare such lines whole, without the house number.
+  const whole = (line: string) => streetKey(line).replace(/^[a-z]?-?\d+[a-z]?(?:-\d+)?\s+/, "");
+  const a = streetName(ours!) || whole(ours!);
+  const b = streetName(official) || whole(official);
   // The same street, or one line a truncation of the other ("20141 de" / "Detroit Rd.").
   return a === b || (Math.min(a.length, b.length) >= 2 && (a.startsWith(b) || b.startsWith(a)));
 }

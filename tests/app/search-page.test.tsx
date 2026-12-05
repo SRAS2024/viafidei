@@ -164,6 +164,87 @@ describe("/search in the reader's language", () => {
   });
 });
 
+/** "thomas aquinas": the saint and the Doctor are exact, then one other saint. */
+function exactThenKinds(): SearchResults["groups"] {
+  const item = (id: string, contentType: string, typeLabel: string, title: string) => ({
+    id,
+    contentType: contentType as never,
+    slug: `slug-${id}`,
+    title,
+    subtitle: "",
+    typeLabel,
+    href: `/x/slug-${id}`,
+    rank: 1,
+  });
+  return [
+    {
+      contentType: "SAINT",
+      label: "Exact match",
+      exact: true,
+      total: 2,
+      items: [
+        item("1", "SAINT", "Saint", "Saint Thomas Aquinas"),
+        item("2", "DOCTOR", "Doctor of the Church", "Saint Thomas Aquinas"),
+      ],
+    },
+    {
+      contentType: "SAINT",
+      label: "Saint",
+      total: 1,
+      items: [item("3", "SAINT", "Saint", "Saint Thomas of Villanova")],
+    },
+  ];
+}
+
+describe("/search's exact matches", () => {
+  it("lead the page under one heading, each row saying its kind after its title", async () => {
+    searchPublishedPage.mockResolvedValue(results({ groups: exactThenKinds(), pageCount: 1 }));
+    const { container } = await renderSearch({ q: "thomas aquinas" });
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Exact matches", "Saint"]);
+    const [exact] = container.querySelectorAll("section.vf-result-group");
+    expect(
+      [...exact!.querySelectorAll(".vf-result")].map((row) => [
+        row.querySelector("h3")?.textContent,
+        row.querySelector(".vf-result-kind")?.textContent,
+      ]),
+    ).toEqual([
+      ["Saint Thomas Aquinas", "Saint"],
+      ["Saint Thomas Aquinas", "Doctor of the Church"],
+    ]);
+    // The kind comes after the title, as a screen reader reads on from the heading.
+    const first = exact!.querySelector(".vf-result")!;
+    expect(first.firstElementChild?.tagName).toBe("H3");
+    // The rows of a kind's own group need no such line: their heading says it.
+    expect(container.querySelectorAll(".vf-result-kind")).toHaveLength(2);
+    expect(screen.getByText("2 results")).toBeInTheDocument();
+  });
+
+  it("says one exact match as one", async () => {
+    const [exact, rest] = exactThenKinds();
+    searchPublishedPage.mockResolvedValue(
+      results({
+        groups: [{ ...exact!, total: 1, items: exact!.items.slice(0, 1) }, rest!],
+        pageCount: 1,
+      }),
+    );
+    await renderSearch({ q: "thomas aquinas" });
+    expect(screen.getByRole("heading", { level: 2, name: "Exact match" })).toBeInTheDocument();
+  });
+
+  it("are named in the reader's language, with each row's kind", async () => {
+    reader.locale = "pl";
+    searchPublishedPage.mockResolvedValue(results({ groups: exactThenKinds(), pageCount: 1 }));
+    const { container } = await renderSearch({ q: "thomas aquinas" });
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Dokładne dopasowania" }),
+    ).toBeInTheDocument();
+    const kinds = [...container.querySelectorAll(".vf-result-kind")].map((k) => k.textContent);
+    expect(kinds).not.toContain("Saint");
+    expect(kinds).not.toContain("Doctor of the Church");
+  });
+});
+
 describe("/search page", () => {
   it("groups results under human labels and never prints an enum or a slug", async () => {
     searchPublishedPage.mockResolvedValue(results());

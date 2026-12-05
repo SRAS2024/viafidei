@@ -10,11 +10,13 @@ import { createWebSession } from "@/lib/auth/web-session";
 import {
   recordSignInFailure,
   recordSignInSuccess,
+  releaseSignInSlot,
   signInGate,
   type SignInDevice,
 } from "@/lib/auth/login-guard";
-import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { getClientIp, getUserAgent, redirectTo } from "@/lib/security/request";
+import { networkHeldPath } from "@/lib/auth/network-held";
+import { privateKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { getEdgeClientIp, getUserAgent, redirectTo } from "@/lib/security/request";
 import { reportSecurityBreach, reportSuspiciousActivity } from "@/lib/security/security-events";
 import {
   recordUserPasswordFailure,
@@ -43,6 +45,9 @@ const LOGIN_INVALID = "/login?error=invalid";
 const LOGIN_RATE_LIMITED = "/login?error=rate_limited";
 // Held after many wrong passwords at the account from elsewhere; a reset ends the hold.
 const LOGIN_ACCOUNT_LOCKED = "/login?error=account_locked";
+// The connection, not the account, is held after many wrong passwords from it at any
+// accounts: `/login?error=network_held&minutes=N` (networkHeldPath), so the page can say
+// for how long, and what lets the member in now.
 const DEFAULT_NEXT = "/profile";
 
 async function readLoginForm(req: NextRequest): Promise<FormData | null> {
@@ -83,26 +88,40 @@ export async function POST(req: NextRequest) {
       return await failed();
     }
 
-    const ip = getClientIp(req);
+    // The address Railway's edge saw (getEdgeClientIp): every sign-in limit is keyed on it.
+    const ip = getEdgeClientIp(req);
     const userAgent = getUserAgent(req);
     const deviceCredential = req.cookies.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null;
+    // Keyed by a hash of the address, as the apps' sign-in is: the rate-limit table never
+    // holds the addresses people type.
     const limit = await rateLimit(
-      `login:${ip}:${parsed.data.email.toLowerCase()}`,
+      `login:${ip}:${privateKeyPart(parsed.data.email)}`,
       RATE_POLICIES.login,
       { ipAddress: ip },
     );
     if (!limit.ok) {
       return await failed(LOGIN_RATE_LIMITED);
     }
-    // Wrong passwords at this account from everywhere together; while it is at that
-    // limit only browsers that have signed in to it before may try (login-guard.ts).
+    // Wrong passwords at this account from everywhere together, and from this connection
+    // at any accounts; while either is at its limit only browsers that have signed in to
+    // the account before may try (login-guard.ts).
     const device: SignInDevice = { kind: "web", credential: deviceCredential };
-    const gate = await signInGate(parsed.data.email, device);
+    const gate = await signInGate(parsed.data.email, device, ip);
     if (!gate.open) {
-      return await failed(LOGIN_ACCOUNT_LOCKED);
+      return await failed(
+        gate.reason === "account" ? LOGIN_ACCOUNT_LOCKED : networkHeldPath(gate.retryAfterSeconds),
+      );
     }
 
-    const user = await authenticate(parsed.data.email, parsed.data.password);
+    // The gate took this attempt's place in the connection's count; only a wrong password
+    // keeps it.
+    let user: Awaited<ReturnType<typeof authenticate>>;
+    try {
+      user = await authenticate(parsed.data.email, parsed.data.password);
+    } catch (error) {
+      await releaseSignInSlot(ip);
+      throw error;
+    }
     if (!user) {
       await recordSignInFailure(parsed.data.email, ip);
       // Track consecutive failures by email + IP + device credential.
@@ -137,6 +156,8 @@ export async function POST(req: NextRequest) {
       }
       return await failed();
     }
+    // The right password: its place in the connection's count is given back.
+    await releaseSignInSlot(ip);
 
     // Reset the consecutive-failure counter on a successful login.
     resetUserPasswordFailureCounter({

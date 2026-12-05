@@ -15,19 +15,25 @@ import { buildReadingsView, calendarFromParam, longDate, parseDateParam } from "
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { date?: string; variant?: string; mass?: string; ascension?: string };
+type SearchParams = {
+  date?: string;
+  variant?: string;
+  mass?: string;
+  ascension?: string;
+  calendar?: string;
+};
 
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const { date: dateParam, variant, mass, ascension } = await searchParams;
+  const { date: dateParam, variant, mass, ascension, calendar } = await searchParams;
   const date = parseDateParam(dateParam);
   const view = buildReadingsView(date, {
     variant: variant ?? null,
     mass: mass ?? null,
-    calendar: calendarFromParam(ascension),
+    calendar: calendarFromParam(ascension, calendar),
   });
   // On a day of several Masses of its own (Christmas, Holy Thursday), the title names the
   // one shown: choosing another changes the readings, and a title that stayed the same
@@ -54,14 +60,14 @@ export default async function DailyReadingsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const { date: dateParam, variant, mass, ascension } = await searchParams;
+  const { date: dateParam, variant, mass, ascension, calendar } = await searchParams;
   const date = parseDateParam(dateParam);
   const { t } = await getTranslator();
 
   const view = await loadReadingsView(date, {
     variant: variant ?? null,
     mass: mass ?? null,
-    calendar: calendarFromParam(ascension),
+    calendar: calendarFromParam(ascension, calendar),
   });
   const { framing } = view;
   const catholicResources = view.attribution.find((a) => a.source === "catholic-resources");
@@ -74,7 +80,7 @@ export default async function DailyReadingsPage({
       <TodayDateSync
         renderedDate={view.date}
         enabled={parseCivilDate(dateParam) === null}
-        eveningHref={view.isVigil ? null : view.eveningHref}
+        eveningHref={view.isVigil || !view.eveningByDefault ? null : view.eveningHref}
         massChosen={Boolean(mass || variant || ascension)}
       />
 
@@ -104,6 +110,9 @@ export default async function DailyReadingsPage({
             </>
           ) : null}
         </p>
+        {calendar === "general" ? (
+          <p className="vf-fineprint">{t("api.calendar.generalRomanNote")}</p>
+        ) : null}
         <div className="vf-detail-actions">
           <ShareButton title={`${view.title} — ${view.dateLine}`} />
         </div>
@@ -164,14 +173,16 @@ export default async function DailyReadingsPage({
             where the Lectionary reads only part of a verse, the whole verse is shown.
           </p>
         ) : null}
-        <p>
-          Readings for the day:{" "}
-          <a href={view.sourceUrl} target="_blank" rel="noopener noreferrer">
-            {view.sourceName}
-            <span aria-hidden="true"> ↗</span>
-            <span className="sr-only"> {t("common.opensInNewTab")}</span>
-          </a>
-        </p>
+        {view.sourceUrl ? (
+          <p>
+            Readings for the day:{" "}
+            <a href={view.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {view.sourceName}
+              <span aria-hidden="true"> ↗</span>
+              <span className="sr-only"> {t("common.opensInNewTab")}</span>
+            </a>
+          </p>
+        ) : null}
         {catholicResources ? <p>{catholicResources.note}</p> : null}
       </div>
     </article>

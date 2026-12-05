@@ -56,6 +56,7 @@ import { POST } from "@/app/api/auth/register/route";
 import { issueSignupFormToken, SIGNUP_FORM_MAX_AGE_MS } from "@/lib/auth/signup-guard";
 import { SIGNUP_FORM_MIN_FILL_MS, signupFormProof } from "@/lib/auth/signup-guard-fields";
 import type { NextRequest } from "next/server";
+import { currentYearMonth } from "@/lib/auth/age-gate";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 
 /**
@@ -72,6 +73,9 @@ function buildRequest(form: Record<string, string | undefined>): NextRequest {
     formToken,
     formProof: formToken ? signupFormProof(formToken) : undefined,
     website: "",
+    // An adult's month and year of birth, as the form's two fields send them.
+    birthMonth: "3",
+    birthYear: "1987",
     agreement: "on",
     faithConsent: "on",
     agreementVersion: AGREEMENT_VERSION,
@@ -108,6 +112,7 @@ beforeEach(() => {
     language: "en",
   });
   issueEmailVerificationTokenMock.mockResolvedValue({
+    code: "042917",
     token: "raw-verify-token",
     expiresAt: new Date(Date.now() + 60_000),
   });
@@ -122,6 +127,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
+
+/**
+ * A new account lands on /verify-email ("We have sent a verification email to …"), with
+ * where the member was going kept in `next` for "Not now" and "Continue".
+ */
+function expectVerifyPage(res: Response, next = "/profile", sent: string | null = null) {
+  const location = new URL(res.headers.get("location") ?? "");
+  expect(location.origin).toBe("http://localhost");
+  expect(location.pathname).toBe("/verify-email");
+  expect(location.searchParams.get("next")).toBe(next);
+  expect(location.searchParams.get("sent")).toBe(sent);
+}
 
 describe("POST /api/auth/register", () => {
   const validBody = {
@@ -343,7 +360,7 @@ describe("POST /api/auth/register", () => {
 
     it("spends the form's note and the day's allowance when an account is made", async () => {
       const res = await POST(buildRequest(validBody));
-      expect(res.headers.get("location")).toContain("/profile");
+      expectVerifyPage(res);
       expect(createUserMock).toHaveBeenCalledTimes(1);
       const keys = limiterKeys();
       expect(keys[0]).toBe("register:203.0.113.5");
@@ -358,7 +375,7 @@ describe("POST /api/auth/register", () => {
   it("honours a same-site `next` field and lands the visitor back where they started", async () => {
     const res = await POST(buildRequest({ ...validBody, next: "/parishes/st-marys" }));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/parishes/st-marys");
+    expectVerifyPage(res, "/parishes/st-marys");
   });
 
   it("refuses an off-site `next` and falls back to /profile", async () => {
@@ -367,7 +384,7 @@ describe("POST /api/auth/register", () => {
       const location = res.headers.get("location") ?? "";
       // new URL("//evil.com", origin) resolves to a THIRD-PARTY origin, so a
       // bare "starts with /" check is not enough.
-      expect(location).toContain("/profile");
+      expect(new URL(location).searchParams.get("next")).toBe("/profile");
       expect(location).not.toContain("evil.com");
     }
   });
@@ -375,9 +392,7 @@ describe("POST /api/auth/register", () => {
   it("refuses a `next` the URL parser would turn into another site", async () => {
     for (const hostile of ["/\t/evil.com", "/\n/evil.com", "/\r/evil.com", "/.//evil.com"]) {
       const res = await POST(buildRequest({ ...validBody, next: hostile }));
-      const location = new URL(res.headers.get("location") ?? "");
-      expect(location.origin).toBe("http://localhost");
-      expect(location.pathname).toBe("/profile");
+      expectVerifyPage(res);
     }
   });
 
@@ -448,10 +463,10 @@ describe("POST /api/auth/register", () => {
     });
   });
 
-  it("creates the user, sends a single welcome email carrying the verify token, and redirects to /profile", async () => {
+  it("creates the user, sends a single welcome email carrying the verify token and code, and goes on to the verify page", async () => {
     const res = await POST(buildRequest(validBody));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
 
     expect(createUserMock).toHaveBeenCalledTimes(1);
     // Registration now sends ONE email — a welcome message with the
@@ -463,9 +478,11 @@ describe("POST /api/auth/register", () => {
     const welcomeCall = sendWelcomeEmailMock.mock.calls[0][0] as {
       user: { id: string };
       token: string;
+      code: string;
     };
     expect(welcomeCall.user.id).toBe("u1");
     expect(welcomeCall.token).toBe("raw-verify-token");
+    expect(welcomeCall.code).toBe("042917");
   });
 
   it("saves the requested language to the user record", async () => {
@@ -476,12 +493,30 @@ describe("POST /api/auth/register", () => {
     expect(arg.language).toBe("es");
   });
 
-  it("creates the user even when welcome email delivery fails (non-blocking)", async () => {
+  it("creates the user even when welcome email delivery fails (non-blocking), and says so", async () => {
     sendWelcomeEmailMock.mockResolvedValue({ ok: false, reason: "delivery_failed" });
     const res = await POST(buildRequest(validBody));
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toContain("/profile");
+    // The page then says the email could not be sent and offers Resend.
+    expectVerifyPage(res, "/profile", "0");
     expect(createUserMock).toHaveBeenCalled();
+  });
+
+  it("says the email could not be sent when its link could not even be written", async () => {
+    issueEmailVerificationTokenMock.mockRejectedValue(new Error("db down"));
+    const res = await POST(buildRequest(validBody));
+    expectVerifyPage(res, "/profile", "0");
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("does not report a skipped send (a server with no email key) as a failure", async () => {
+    sendWelcomeEmailMock.mockResolvedValue({
+      ok: true,
+      delivery: "skipped",
+      reason: "not_configured",
+    });
+    const res = await POST(buildRequest(validBody));
+    expectVerifyPage(res);
   });
 });
 
@@ -529,7 +564,7 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
 
   it("records the acceptance inside the account's own transaction", async () => {
     const res = await POST(buildRequest(valid));
-    expect(res.headers.get("location")).toContain("/profile");
+    expectVerifyPage(res);
     expect(recordAgreementAcceptanceMock).toHaveBeenCalledTimes(1);
     const [input, tx] = recordAgreementAcceptanceMock.mock.calls[0]!;
     expect(input).toMatchObject({
@@ -542,5 +577,197 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
       ip: "203.0.113.5",
     });
     expect(tx).toBeDefined();
+  });
+});
+
+// The month and year of birth (owner, 2026-12-04; Agreement section 4): under 13 makes no
+// account, 13 to 17 need the parent's or guardian's box, and the answer is never stored,
+// kept for the form, or logged.
+describe("POST /api/auth/register: the month and year of birth", () => {
+  const valid = {
+    firstName: "Emma",
+    lastName: "Dawson",
+    email: "emma@example.com",
+    password: "Str0ng!Password",
+    passwordConfirm: "Str0ng!Password",
+  };
+  const NOW = currentYearMonth();
+  /** The form's two fields for someone exactly `years` old today, whatever the month. */
+  const bornYearsAgo = (years: number) =>
+    NOW.month > 1
+      ? { birthMonth: "1", birthYear: String(NOW.year - years) }
+      : { birthMonth: "12", birthYear: String(NOW.year - years - 1) };
+  const errorOf = (res: Response) =>
+    new URL(res.headers.get("location") ?? "").searchParams.get("error");
+  let logged: string[] = [];
+
+  beforeEach(() => {
+    logged = [];
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        logged.push(args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "));
+      });
+    }
+    createUserMock.mockImplementation(async (_input, opts) => {
+      const user = { id: "u_new", email: "emma@example.com", firstName: "Emma", language: "en" };
+      await opts?.onCreated?.({} as never, user);
+      return user;
+    });
+    recordAgreementAcceptanceMock
+      .mockReset()
+      .mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["no month", { birthMonth: undefined }],
+    ["no year", { birthYear: undefined }],
+    ["an empty month", { birthMonth: "" }],
+    ["a month of 13", { birthMonth: "13" }],
+    ["a month by name", { birthMonth: "March" }],
+    ["a two-digit year", { birthYear: "87" }],
+    ["a year with letters", { birthYear: "19a7" }],
+    ["a year still to come", { birthYear: String(NOW.year + 1) }],
+  ])("sends the reader back for %s, before anything is counted", async (_name, answer) => {
+    const res = await POST(buildRequest({ ...valid, ...answer }));
+    expect(res.status).toBe(303);
+    expect(errorOf(res)).toBe("birth_date_required");
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(limiterKeys()).toEqual([]);
+  });
+
+  it("turns away anyone under 13, and keeps nothing they typed, not even for the form", async () => {
+    findUserByEmailMock.mockResolvedValue({ id: "taken" });
+    // A minute-old cookie from an earlier failure is cleared too.
+    await POST(buildRequest({ ...valid }));
+    vi.mocked(cookieJar.set).mockClear();
+
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(12), parentConsent: "on" }));
+    expect(errorOf(res)).toBe("birth_date_required");
+    expect(createUserMock).not.toHaveBeenCalled();
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+    const flash = cookieJar.set.mock.calls.filter((call) => call[0] === "vf_form_flash");
+    expect(flash).toHaveLength(1);
+    expect(flash[0]![1]).toBe("");
+    expect((flash[0]![2] as { maxAge: number }).maxAge).toBe(0);
+    const { readKeptFields } = await import("@/lib/auth/form-flash");
+    expect(await readKeptFields()).toEqual({});
+  });
+
+  it("counts a birthday in the current month as not yet reached", async () => {
+    const res = await POST(
+      buildRequest({
+        ...valid,
+        birthMonth: String(NOW.month),
+        birthYear: String(NOW.year - 13),
+        parentConsent: "on",
+      }),
+    );
+    expect(errorOf(res)).toBe("birth_date_required");
+  });
+
+  it("asks 13 to 17 for the parent's or guardian's box, keeping the names for the form", async () => {
+    for (const years of [13, 17]) {
+      const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(years) }));
+      expect(errorOf(res)).toBe("birth_date_required");
+      for (const parentConsent of ["", "off", "true"]) {
+        const again = await POST(buildRequest({ ...valid, ...bornYearsAgo(years), parentConsent }));
+        expect(errorOf(again)).toBe("birth_date_required");
+      }
+    }
+    expect(createUserMock).not.toHaveBeenCalled();
+    const { readKeptFields } = await import("@/lib/auth/form-flash");
+    expect(await readKeptFields()).toEqual({
+      firstName: "Emma",
+      lastName: "Dawson",
+      email: "emma@example.com",
+    });
+  });
+
+  // The page refuses each in its own words before anything is sent; a post that went around
+  // it is sent back with one code, so the address, which the hosting provider's request log
+  // keeps, never shows which way an age was refused.
+  it("sends every refusal back to the same address, which says nothing of the age", async () => {
+    const addresses = new Set<string>();
+    for (const answer of [
+      { birthYear: "87" },
+      bornYearsAgo(10),
+      bornYearsAgo(15),
+      { ...bornYearsAgo(15), parentConsent: "off" },
+    ]) {
+      const res = await POST(buildRequest({ ...valid, ...answer }));
+      addresses.add(res.headers.get("location") ?? "");
+    }
+    expect([...addresses]).toEqual(["http://localhost/register?error=birth_date_required"]);
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it("makes the account for 13 to 17 with the box ticked", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(15), parentConsent: "on" }));
+    expectVerifyPage(res);
+    expect(createUserMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks an adult for nothing more", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(18) }));
+    expectVerifyPage(res);
+    expect(createUserMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads full-width digits as the plain ones", async () => {
+    const res = await POST(buildRequest({ ...valid, birthMonth: "３", birthYear: "１９８７" }));
+    expectVerifyPage(res);
+  });
+
+  it("answers the age before the Agreement's boxes", async () => {
+    const res = await POST(
+      buildRequest({
+        ...valid,
+        ...bornYearsAgo(10),
+        agreement: undefined,
+        faithConsent: undefined,
+      }),
+    );
+    expect(errorOf(res)).toBe("birth_date_required");
+  });
+
+  it("still turns a machine's post back first, whatever age it gives", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(10), website: "x" }));
+    expect(errorOf(res)).toBe("retry");
+  });
+
+  it("stores nothing about the age, with the account or the Agreement record", async () => {
+    const res = await POST(buildRequest({ ...valid, birthMonth: "3", birthYear: "1987" }));
+    expectVerifyPage(res);
+    expect(Object.keys(createUserMock.mock.calls[0]![0]).sort()).toEqual([
+      "email",
+      "firstName",
+      "language",
+      "lastName",
+      "password",
+      "passwordConfirm",
+    ]);
+    const written = JSON.stringify([
+      createUserMock.mock.calls,
+      recordAgreementAcceptanceMock.mock.calls,
+      sendWelcomeEmailMock.mock.calls,
+      cookieJar.set.mock.calls,
+    ]);
+    expect(written).not.toMatch(/birth|parentConsent|1987/);
+  });
+
+  it("logs nothing about the age, refused or accepted", async () => {
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(12) }));
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(15) }));
+    await POST(buildRequest({ ...valid, birthYear: "87" }));
+    await POST(buildRequest({ ...valid, ...bornYearsAgo(15), parentConsent: "on" }));
+    await POST(buildRequest({ ...valid, birthMonth: "3", birthYear: "1987" }));
+    const all = logged.join("\n");
+    expect(all).not.toMatch(/birth|parent|age_too_young|1987/i);
+    expect(all).not.toContain(String(NOW.year - 12));
+    expect(all).not.toContain(String(NOW.year - 15));
   });
 });

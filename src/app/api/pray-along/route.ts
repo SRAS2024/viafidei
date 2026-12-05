@@ -143,6 +143,8 @@ export async function GET(req: NextRequest) {
               url: clipUrl(item.key, item.version),
               ready: item.ready,
               ...(item.missing ? { missing: true } : {}),
+              // Its part of the prayer: a change of language goes on at the same part.
+              ...(item.part !== undefined ? { part: item.part } : {}),
             },
       ),
     },

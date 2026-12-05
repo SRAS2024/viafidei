@@ -41,8 +41,10 @@ vi.mock("@/lib/security/security-events", () => ({
   reportSuspiciousActivity: vi.fn(),
 }));
 
+// The erase is queued inside the deletion's transaction (eraseAccountRecords returns its
+// id) and sent once the account is gone.
 vi.mock("@/lib/support/outbox", () => ({
-  eraseSupportConversations: (...args: unknown[]) => eraseSupportMock(...args),
+  sendQueuedSupportErase: (...args: unknown[]) => eraseSupportMock(...args),
 }));
 
 const eraseAccountRecordsMock = vi.fn();
@@ -61,7 +63,7 @@ beforeEach(() => {
   rateLimitMock.mockReset();
   writeAuditMock.mockReset();
   eraseAccountRecordsMock.mockReset();
-  eraseAccountRecordsMock.mockResolvedValue(undefined);
+  eraseAccountRecordsMock.mockResolvedValue({ supportEraseId: "erase-1" });
   eraseSupportMock.mockReset();
   eraseSupportMock.mockResolvedValue({ outcome: "erased", erased: 0 });
   rateLimitMock.mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 });
@@ -162,8 +164,9 @@ describe("DELETE /api/admin/users/[id]", () => {
       email: "u@example.com",
       avatarMediaId: "m1",
     });
-    // Their support conversations at Averentium's desk are erased, after the delete.
-    expect(eraseSupportMock).toHaveBeenCalledWith("u1");
+    // Their support conversations at Averentium's desk are erased, after the delete, by the
+    // erase queued in the same transaction.
+    expect(eraseSupportMock).toHaveBeenCalledWith("erase-1", "u1");
     expect(eraseAccountRecordsMock.mock.invocationCallOrder[0]!).toBeLessThan(
       eraseSupportMock.mock.invocationCallOrder[0]!,
     );
@@ -191,7 +194,7 @@ describe("DELETE /api/admin/users/[id]", () => {
     eraseSupportMock.mockResolvedValue({ outcome: "queued" });
     const res = await callDelete("u2", { password: "right" });
     expect(res.status).toBe(200);
-    expect(eraseSupportMock).toHaveBeenCalledWith("u2");
+    expect(eraseSupportMock).toHaveBeenCalledWith("erase-1", "u2");
   });
 
   it("does not erase support conversations when the delete fails", async () => {

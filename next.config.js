@@ -32,12 +32,11 @@ const nextConfig = {
       "./node_modules/argon2/package.json",
     ],
   },
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "res.cloudinary.com" },
-      { protocol: "https", hostname: "images.unsplash.com" },
-    ],
-  },
+  // No remote image goes through the image optimizer: no page uses next/image, and the
+  // old allow-list (all of res.cloudinary.com and images.unsplash.com, any path) only let
+  // anyone use /_next/image to fetch and decode any Cloudinary account's files, which
+  // reached the SVG-as-AVIF decoder bypass fixed in Next 15.5.29 (GHSA-7qx7-33qx-rqx2).
+  images: { remotePatterns: [] },
   // Next 15.5 forgets the page Back leads to on a move within a page; the loader says how.
   webpack(config) {
     config.module.rules.push({
@@ -58,6 +57,36 @@ const nextConfig = {
       // permanent redirect.
       { source: "/spiritual-guidance", destination: "/our-lady", permanent: true },
       { source: "/spiritual-guidance/:slug*", destination: "/our-lady/:slug*", permanent: true },
+      // The old Liturgy & History index (until 2026-06) and its timeline (until 2026-05):
+      // the timeline is /history. Answered here, before anything streams: the index page's
+      // own redirect came after its loading skeleton, as a 200 that refreshed a second
+      // later, and the old timeline address was a 404. Its entries' pages,
+      // /liturgy-history/<slug>, stay where they are.
+      { source: "/liturgy-history", destination: "/history", permanent: true },
+      { source: "/liturgy-history/timeline", destination: "/history", permanent: true },
+      // A member's saved prayers, saints, apparitions, devotions and parishes each had a
+      // page until 2026-05; they are one page now, each kind a filter on it.
+      {
+        source: "/profile/prayers",
+        destination: "/profile/favorites?type=PRAYER",
+        permanent: true,
+      },
+      { source: "/profile/saints", destination: "/profile/favorites?type=SAINT", permanent: true },
+      {
+        source: "/profile/apparitions",
+        destination: "/profile/favorites?type=APPARITION",
+        permanent: true,
+      },
+      {
+        source: "/profile/devotions",
+        destination: "/profile/favorites?type=DEVOTION",
+        permanent: true,
+      },
+      {
+        source: "/profile/parishes",
+        destination: "/profile/favorites?type=PARISH",
+        permanent: true,
+      },
     ];
   },
   async headers() {

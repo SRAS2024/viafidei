@@ -328,6 +328,39 @@ def test_sounds_and_stress(word, ipa):
     assert latin.word_ipa(word) == ipa
 
 
+@pytest.mark.parametrize(
+    "word,syllable",
+    [
+        # The rules' endings read these as -īmus, -ērunt, -ātis..., against the quantities
+        # (audit of 2026-12-05, every word of the site's Latin clips): the lexicon has them.
+        ("possimus", 1),  # possīmus, as sīmus: the hymns' "Possimus ut feliciter" scans so
+        ("velimus", 1),
+        ("nolite", 1),  # nōlīte timere
+        ("possumus", 0),  # possŭmus: it was a fallback guess, on the penult
+        ("totius", 1),  # the pronominal genitive in -īus: totíus, uníus, illíus
+        ("unius", 1),
+        ("illius", 1),
+        ("ullius", 1),
+        ("conferunt", 0),  # the present of confero, not a perfect in -ērunt
+        ("offerunt", 0),
+        ("baptismatis", 1),  # Greek -ματος: baptísmatis, plásmatis, stígmata
+        ("plasmatis", 0),
+        ("stigmata", 0),
+        ("diffidam", 1),  # diffīdo
+        ("residit", 1),  # resīdo, "Leni residit aequore"
+        ("Iordanem", 1),  # was the corpus's only guess
+        # The O Antiphons Newman quotes, now said in Latin (speech-text.ts isLatinLine).
+        ("disponens", 1),  # dispōno: "suaviterque disponens omnia", not the -ens guess
+        ("Moysi", 0),  # "qui Moysi in igne flammae", as the Liber Usualis prints it
+        ("aperis", 0),
+        ("carceris", 0),
+    ],
+)
+def test_stress_of_words_the_rules_misread(word, syllable):
+    assert latin.stress_position(word) == syllable
+    assert latin.analyse(word).source == "lexicon"
+
+
 def test_name_only_entry():
     assert latin.word_ipa("Maria") == "marˈiːa"
     assert latin.word_ipa("maria") == "mˈaːria"  # "seas": the rule's stress

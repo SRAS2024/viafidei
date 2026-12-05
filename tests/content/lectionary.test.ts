@@ -162,7 +162,7 @@ describe("resolveReadings", () => {
   it("carries the credit lines the tables must be published with", () => {
     expect(LECTIONARY_ATTRIBUTION.map((a) => a.source)).toEqual(["usccb", "catholic-resources"]);
     expect(LECTIONARY_ATTRIBUTION[1].note).toBe(
-      "Material provided by Rev. Felix Just, S.J., at http://catholic-resources.org",
+      "Material provided by Rev. Felix Just, S.J., at https://catholic-resources.org",
     );
   });
 });

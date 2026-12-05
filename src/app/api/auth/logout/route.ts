@@ -5,7 +5,7 @@ import { revokeCurrentAdminSession } from "@/lib/auth/admin-session";
 import { revokeWebSession } from "@/lib/auth/web-session";
 import { redirectTo } from "@/lib/security/request";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
-import { RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
+import { COUNTRY_COOKIE_NAME, RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
 import { THEME_COOKIE_NAME } from "@/lib/i18n/theme-cookie";
 
 // iron-session uses node:crypto under the hood; pin Node runtime.
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
   const c = await cookies();
   c.delete(THEME_COOKIE_NAME);
   c.delete(RITE_COOKIE_NAME);
+  c.delete(COUNTRY_COOKIE_NAME);
   c.delete(LOCALE_COOKIE_NAME);
   return redirectTo(req, "/");
 }

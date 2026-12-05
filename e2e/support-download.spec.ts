@@ -100,7 +100,7 @@ test.describe("Support", () => {
 });
 
 test.describe("Footer", () => {
-  test("lists Support and Privacy in a named landmark, and keeps the copyright", async ({
+  test("lists Give, Support, Sources, Agreement and Privacy in a named landmark, and keeps the copyright", async ({
     page,
   }) => {
     await page.goto("/support");
@@ -108,7 +108,13 @@ test.describe("Footer", () => {
       - navigation "Site information":
         - list:
           - listitem:
+            - link "Give"
+          - listitem:
             - link "Support"
+          - listitem:
+            - link "Sources"
+          - listitem:
+            - link "Agreement"
           - listitem:
             - link "Privacy"
       - paragraph: /© \\d{4} Via Fidei\\. All rights reserved\\./

@@ -133,6 +133,7 @@ vi.mock("@/lib/pray-along/store", () => ({
 
 import { NextRequest } from "next/server";
 
+import { GET as calendarsGet } from "@/app/api/v1/calendars/route";
 import { GET as catalogGet } from "@/app/api/v1/catalog/route";
 import { GET as changesGet } from "@/app/api/v1/changes/route";
 import { GET as churchesGet } from "@/app/api/v1/churches/route";
@@ -145,6 +146,7 @@ import { GET as nearGet } from "@/app/api/v1/parishes/near/route";
 import { GET as parishesGet } from "@/app/api/v1/parishes/route";
 import { GET as prayAlongGet } from "@/app/api/v1/pray-along/route";
 import { GET as readingsGet } from "@/app/api/v1/readings/route";
+import { GET as readingsWeekGet } from "@/app/api/v1/readings/week/route";
 import { GET as indexGet } from "@/app/api/v1/route";
 import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
@@ -178,6 +180,12 @@ const READINGS = {
   formularies: [],
   href: "/liturgy/readings?date=2026-11-28",
   eveningHref: null,
+  sourceUrl: "https://bible.usccb.org/bible/readings/112826.cfm",
+  sourceName: "USCCB",
+  framing: {
+    isHolyDayOfObligation: true,
+    sourceUrl: "https://bible.usccb.org/bible/readings/112826.cfm",
+  },
 };
 
 beforeEach(() => {
@@ -475,7 +483,7 @@ describe("today and readings", () => {
     const body = await res.json();
     expect(body.calendar).toMatchObject({ church: "byzantine", available: false, id: null });
     expect(body.calendar.message).toBe(
-      "El calendario de esta Iglesia aún no está disponible en Via Fidei.",
+      "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
     );
     expect(body.day).toBeNull();
     expect(body.readings).toBeNull();
@@ -487,6 +495,161 @@ describe("today and readings", () => {
     const body = await (await todayGet(req("/api/v1/today?date=2026-11-28&country=ph"))).json();
     expect(body.calendar).toMatchObject({ id: "roman-general", country: "PH" });
     expect(body.calendar.note).toContain("General Roman Calendar");
+  });
+
+  it("answers no day where the Catholic Church keeps the Orthodox Easter date", async () => {
+    const body = await (await todayGet(req("/api/v1/today?date=2026-04-05&country=gr"))).json();
+    expect(body.calendar).toMatchObject({
+      church: "roman",
+      country: "GR",
+      available: false,
+      id: null,
+      reason: "orthodox-easter-region",
+    });
+    expect(body.day).toBeNull();
+    expect(body.readings).toBeNull();
+    expect(body.saints).toEqual([]);
+  });
+
+  it("gives another Church only the Pascha its own source confirms", async () => {
+    const ua = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA"))
+    ).json();
+    expect(ua.calendar).toMatchObject({ available: false, levels: ["paschal"], reason: "not-yet" });
+    expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
+    expect(ua.pascha.source.url).toContain("ugcc.ua");
+    expect(ua.day).toBeNull();
+    const byz = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=byzantine"))
+    ).json();
+    expect(byz.calendar.reason).toBe("choose-church");
+    expect(byz.pascha).toBeNull();
+    const ruth = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ruthenian&country=US"))
+    ).json();
+    expect(ruth.calendar.officialCalendar.url).toBe(
+      "https://mci.archpitt.org/LiturgicalCalendar.html",
+    );
+  });
+
+  it("takes the country from the phone's time zone when none is named", async () => {
+    const ph = await (await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila"))).json();
+    expect(ph.calendar).toMatchObject({
+      id: "roman-general",
+      country: "PH",
+      regionSource: "timeZone",
+    });
+    expect(ph.day.holyDayOfObligation).toBeNull();
+    const chosen = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&tz=Asia/Manila&country=US"))
+    ).json();
+    expect(chosen.calendar).toMatchObject({ id: "roman-us", regionSource: "chosen" });
+  });
+
+  it("refuses an unknown country or time zone instead of answering the US calendar", async () => {
+    for (const q of [
+      "country=ZZ",
+      "country=UK",
+      "tz=Not/AZone",
+      "tz=__proto__",
+      "tz=constructor",
+      "tz=toString",
+    ]) {
+      expect((await todayGet(req(`/api/v1/today?date=2026-11-28&${q}`))).status, q).toBe(400);
+      expect((await calendarsGet(req(`/api/v1/calendars?${q}`))).status, q).toBe(400);
+      expect(
+        (await readingsWeekGet(req(`/api/v1/readings/week?start=2026-11-29&${q}`))).status,
+        q,
+      ).toBe(400);
+    }
+    // Kosovo has no time zone of its own but is a country phones report.
+    const xk = await (await todayGet(req("/api/v1/today?date=2027-01-06&country=XK"))).json();
+    expect(xk.calendar).toMatchObject({ id: "roman-general", country: "XK" });
+    // A real zone that names no country: the General Roman Calendar, never the US.
+    const utc = await (await todayGet(req("/api/v1/today?date=2027-01-06&tz=Etc/UTC"))).json();
+    expect(utc.calendar).toMatchObject({ id: "roman-general", regionSource: "unknown" });
+    // The US Virgin Islands keep the USCCB calendar.
+    const vi = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&tz=America/St_Thomas"))
+    ).json();
+    expect(vi.calendar).toMatchObject({ id: "roman-us", country: "VI" });
+  });
+
+  it("keeps January 1 as no holy day of obligation for a phone in Hawaii", async () => {
+    const hi = await (
+      await todayGet(req("/api/v1/today?date=2027-01-01&tz=Pacific/Honolulu"))
+    ).json();
+    expect(hi.calendar).toMatchObject({ id: "roman-us", country: "US" });
+    expect(hi.day.holyDayOfObligation).toBe(false);
+    expect(hi.day.obligationLabel).toBe("Not a holy day of obligation in the Diocese of Honolulu");
+    // The vigil's framing is the next day's: January 1 there too.
+    loadReadingsView.mockResolvedValueOnce({
+      ...READINGS,
+      date: "2026-12-31",
+      isVigil: true,
+      framing: { ...READINGS.framing, date: "2027-01-01", isHolyDayOfObligation: true },
+    });
+    const vigil = await (
+      await readingsGet(req("/api/v1/readings?date=2026-12-31&mass=vigil&tz=Pacific/Honolulu"))
+    ).json();
+    expect(vigil.readings.framing.date).toBe("2027-01-01");
+    expect(vigil.readings.framing.isHolyDayOfObligation).toBe(false);
+    const la = await (
+      await todayGet(req("/api/v1/today?date=2027-01-01&tz=America/Los_Angeles"))
+    ).json();
+    expect(la.day.holyDayOfObligation).toBe(true);
+    expect(la.day.obligationLabel).toMatch(/except in the Diocese of Honolulu/);
+  });
+
+  it("gives General Roman readings no US holy day and no USCCB link for another day", async () => {
+    const res = await readingsGet(req("/api/v1/readings?date=2026-03-19&country=PH"));
+    const body = await res.json();
+    expect(body.readings.framing.isHolyDayOfObligation).toBeNull();
+  });
+
+  it("lists every Church with what is verified for the region", async () => {
+    const res = await calendarsGet(req("/api/v1/calendars?country=UA&lang=es"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const all = body.traditions.flatMap((g: { churches: { church: string }[] }) => g.churches);
+    expect(all).toHaveLength(25);
+    const ugcc = all.find((c: { church: string }) => c.church === "ukrainian");
+    expect(ugcc).toMatchObject({ levels: ["paschal"], reason: "not-yet" });
+    const byz = all.find((c: { church: string }) => c.church === "byzantine");
+    expect(byz.chooseFrom[0]).toBe("ukrainian");
+    expect(body.traditions[0]).toMatchObject({ tradition: "latin", name: "Iglesia latina" });
+  });
+
+  it("downloads seven days of readings, and none for a Church not yet in Via Fidei", async () => {
+    const week = await (
+      await readingsWeekGet(req("/api/v1/readings/week?start=2026-11-29"))
+    ).json();
+    expect(week.days.map((d: { date: string }) => d.date)).toEqual([
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+    expect(week.days[0].day.season).toBe("advent");
+    expect(week.end).toBe("2026-12-05");
+    expect(typeof week.complete).toBe("boolean");
+    // "From today" changes daily: never the long cache.
+    const open = await readingsWeekGet(req("/api/v1/readings/week"));
+    expect(open.headers.get("cache-control")).not.toContain("604800");
+    expect((await readingsWeekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
+    expect(week.days[0].readings).not.toBeNull();
+    loadReadingsView.mockClear();
+    const maronite = await (
+      await readingsWeekGet(req("/api/v1/readings/week?start=2026-11-29&church=maronite"))
+    ).json();
+    expect(maronite.calendar.available).toBe(false);
+    expect(
+      maronite.days.every((d: { day: unknown; readings: unknown }) => !d.day && !d.readings),
+    ).toBe(true);
+    expect(loadReadingsView).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown Church, a bad date and a bad time zone", async () => {

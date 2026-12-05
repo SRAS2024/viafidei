@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import type { PrayerVariant } from "@/lib/content-shared/prayer-language";
 
@@ -24,53 +30,79 @@ const VERNACULAR = "vernacular";
 /** Same-document broadcast: `storage` events only reach OTHER documents. */
 const CHANGE_EVENT = "vf:prayer-lang";
 
-function hasStoredLanguage(): boolean {
+/**
+ * This tab's choice when sessionStorage cannot keep it (it throws in some private
+ * modes, or refuses a write when full): held for the life of the page, so a chip still
+ * works.
+ */
+let unstoredChoice: string | null | undefined;
+/**
+ * True once sessionStorage refused to keep a choice. Reading may still work then, and
+ * would give back the choice before the refused one, so a chip press changed nothing.
+ */
+let storageRefused = false;
+
+/**
+ * This tab's own choice: a language code, `null` for the vernacular chosen again, or
+ * `undefined` when nothing has been chosen in this tab.
+ */
+function tabChoice(): string | null | undefined {
+  if (storageRefused) return unstoredChoice;
   try {
-    return window.sessionStorage.getItem(STORAGE_KEY) !== null;
+    const stored = window.sessionStorage.getItem(STORAGE_KEY);
+    if (stored === null) return undefined;
+    return stored === VERNACULAR ? null : stored;
   } catch {
-    return false;
+    return unstoredChoice;
   }
 }
 
-function readStoredLanguage(): string | null {
-  try {
-    const stored = window.sessionStorage.getItem(STORAGE_KEY);
-    return stored && stored !== VERNACULAR ? stored : null;
-  } catch {
-    return null; // sessionStorage may be unavailable (private mode)
-  }
+/** Every control on the page hears a choice made by any of them, or by another tab. */
+function subscribeToChoice(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STORAGE_KEY) onChange();
+  };
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 /**
  * The reader's chosen prayer language for this session: a language code, or
- * `null` for the vernacular. Starts as `null` on the server and on the first
- * client render (so hydration matches), then adopts the stored choice.
+ * `null` for the vernacular. This tab's own choice first; else the one a member saved
+ * on their profile, which the server knows, so it renders the page in it from the
+ * start. A prayer opened by a link inside the site shows the tab's choice in its very
+ * first paint: it no longer painted the vernacular and then swapped the text (and the
+ * page's length) under the reader a moment later. Only a full load in a tab whose
+ * choice the server cannot know still adopts it once the page has woken.
  */
 export function usePrayerLanguage(): {
   language: string | null;
   /** Select `code`, or return to the vernacular when `code` is already active. */
   toggle: (code: string, active: string | null) => void;
 } {
-  const [language, setLanguage] = useState<string | null>(null);
   const { saved, member } = useContext(PrayerLanguageContext);
-
-  useEffect(() => {
-    // This tab's own choice first; else the one a member saved on their profile.
-    setLanguage(hasStoredLanguage() ? readStoredLanguage() : (saved ?? null));
-    const onChange = (event: Event) =>
-      setLanguage((event as CustomEvent<string | null>).detail ?? null);
-    window.addEventListener(CHANGE_EVENT, onChange);
-    return () => window.removeEventListener(CHANGE_EVENT, onChange);
-  }, [saved]);
+  const language = useSyncExternalStore(
+    subscribeToChoice,
+    () => {
+      const chosen = tabChoice();
+      return chosen === undefined ? (saved ?? null) : chosen;
+    },
+    () => saved ?? null,
+  );
 
   const toggle = useCallback(
     (code: string, active: string | null) => {
       const next = code === active ? null : code;
-      setLanguage(next);
+      unstoredChoice = next;
       try {
         window.sessionStorage.setItem(STORAGE_KEY, next ?? VERNACULAR);
       } catch {
-        // Selection still works for this view without storage.
+        // Selection still works for this view without storage (unstoredChoice).
+        storageRefused = true;
       }
       window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: next }));
       // A member's choice is kept on their profile, so every browser and app opens in it.

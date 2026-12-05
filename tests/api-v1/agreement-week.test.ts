@@ -45,6 +45,7 @@ import { GET as agreementGet } from "@/app/api/v1/agreement/route";
 import { PUT as favoritePut } from "@/app/api/v1/me/favorites/[type]/[slug]/route";
 import { GET as meGet } from "@/app/api/v1/me/route";
 import { GET as weekGet } from "@/app/api/v1/readings/week/route";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { resetAgreementStoreForTests } from "@/lib/legal/acceptance";
 import { AGREEMENT_VERSION, agreementTextFor, englishAgreement } from "@/lib/legal/agreement";
 
@@ -151,6 +152,141 @@ describe("GET /api/v1/agreement", () => {
       req("/api/v1/agreement", { headers: { "if-none-match": first.headers.get("etag")! } }),
     );
     expect(again.status).toBe(304);
+  });
+});
+
+// The apps never mention giving (owner, 2026-12-04): asked by an app, the screen's key points
+// leave out the one about gifts, and the outline marks Part 3 as applying only on the website,
+// where the apps fold it closed. The Agreement's words and hashes are the same for both.
+describe("GET /api/v1/agreement from the apps", () => {
+  const IOS = { "x-client": "viafidei-ios/12" };
+  const ANDROID = { "x-client": "viafidei-android/3" };
+  const giftsPoint = (locale: "en" | "es") => DICTIONARIES[locale]!["agreement.point.gifts"]!;
+
+  it("leaves the point about gifts out of the screen's key points, and only that one", async () => {
+    const web = await (await agreementGet(req("/api/v1/agreement?locale=en"))).json();
+    const app = await (
+      await agreementGet(req("/api/v1/agreement?locale=en", { headers: IOS }))
+    ).json();
+    expect(web.screen.keyPoints).toHaveLength(5);
+    expect(web.screen.keyPoints).toContain(giftsPoint("en"));
+    expect(app.screen.keyPoints).toEqual(
+      web.screen.keyPoints.filter((point: string) => point !== giftsPoint("en")),
+    );
+    expect(JSON.stringify(app.screen.keyPoints)).not.toMatch(/gift/i);
+  });
+
+  it("gives the apps a lead that names only the Terms of Use and the Privacy Policy", async () => {
+    const web = await (await agreementGet(req("/api/v1/agreement?locale=en"))).json();
+    const app = await (
+      await agreementGet(req("/api/v1/agreement?locale=en", { headers: IOS }))
+    ).json();
+    expect(web.screen.lead).toMatch(/giving/);
+    expect(app.screen.lead).toBe(
+      "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use and the Privacy Policy.",
+    );
+    for (const locale of ["es", "fr", "ko", "zh"]) {
+      const one = await (
+        await agreementGet(req(`/api/v1/agreement?locale=${locale}`, { headers: ANDROID }))
+      ).json();
+      expect(one.screen.lead, locale).toBe(DICTIONARIES[locale as "es"]!["agreement.leadApp"]);
+      expect(one.screen.lead, locale).not.toBe(DICTIONARIES[locale as "es"]!["agreement.lead"]);
+    }
+  });
+
+  it("does the same in the reader's language and on Android", async () => {
+    const app = await (
+      await agreementGet(req("/api/v1/agreement?locale=es", { headers: ANDROID }))
+    ).json();
+    expect(app.screen.keyPoints).toHaveLength(4);
+    expect(app.screen.keyPoints).not.toContain(giftsPoint("es"));
+    expect(app.screen.keyPoints[0]).toBe(DICTIONARIES.es!["agreement.point.arbitration"]);
+  });
+
+  it("marks Part 3 (Giving) as applying only on the website, with the note in the reader's language", async () => {
+    const en = await (await agreementGet(req("/api/v1/agreement", { headers: IOS }))).json();
+    expect(
+      en.sections.map((part: { id: string; websiteOnly: boolean }) => [part.id, part.websiteOnly]),
+    ).toEqual([
+      ["terms-of-use", false],
+      ["privacy-policy", false],
+      ["giving", true],
+    ]);
+    expect(en.sections[2].websiteOnlyNote).toBe("Applies only to gifts made on the website");
+    expect(en.sections[0]).not.toHaveProperty("websiteOnlyNote");
+    expect(en.sections[1]).not.toHaveProperty("websiteOnlyNote");
+    // The part keeps its heading and its sections: it is folded in the app, not taken out.
+    expect(en.sections[2]).toMatchObject({ number: 3, heading: "Part 3. Giving", name: "Giving" });
+    expect(en.sections[2].sections.map((s: { number: number }) => s.number)).toEqual([
+      46, 47, 48, 49, 50, 51, 52, 53,
+    ]);
+
+    const ko = await (
+      await agreementGet(req("/api/v1/agreement?locale=ko", { headers: ANDROID }))
+    ).json();
+    expect(ko.sections[2]).toMatchObject({
+      id: "giving",
+      websiteOnly: true,
+      websiteOnlyNote: DICTIONARIES.ko!["agreement.websiteOnlyNote"],
+    });
+  });
+
+  it("keeps the Agreement's words, version and hashes exactly the website's", async () => {
+    const web = await (await agreementGet(req("/api/v1/agreement?locale=es"))).json();
+    const app = await (
+      await agreementGet(req("/api/v1/agreement?locale=es", { headers: IOS }))
+    ).json();
+    for (const field of ["version", "effectiveDate", "sha256", "shownSha256", "body", "locale"]) {
+      expect(app[field], field).toEqual(web[field]);
+    }
+    expect(app.sha256).toBe(englishAgreement().sha256);
+    expect(app.body).toBe(agreementTextFor("es")!.body);
+    // Only the key points and the lead differ (the apps never mention giving).
+    const { keyPoints: _webPoints, lead: _webLead, ...webScreen } = web.screen;
+    const { keyPoints: _appPoints, lead: _appLead, ...appScreen } = app.screen;
+    expect(appScreen).toEqual(webScreen);
+  });
+
+  it("answers the website and every other caller exactly as before", async () => {
+    for (const headers of [
+      {},
+      { "x-client": "viafidei-web/1" },
+      { "x-client": "someone-else" },
+      { "x-client": "viafidei-ios" },
+      { "x-client": "viafidei-ios/1 extra" },
+      { "x-vf-app": "1" },
+      { "user-agent": "ViaFidei/1.0.0 (ios; 26.0)" },
+    ]) {
+      const body = await (await agreementGet(req("/api/v1/agreement", { headers }))).json();
+      expect(body.screen.keyPoints, JSON.stringify(headers)).toHaveLength(5);
+      for (const part of body.sections) {
+        expect(part, JSON.stringify(headers)).not.toHaveProperty("websiteOnly");
+        expect(part, JSON.stringify(headers)).not.toHaveProperty("websiteOnlyNote");
+      }
+    }
+  });
+
+  it("names X-Client in Vary, and gives each answer its own ETag", async () => {
+    const web = await agreementGet(req("/api/v1/agreement"));
+    const app = await agreementGet(req("/api/v1/agreement", { headers: IOS }));
+    for (const res of [web, app]) {
+      expect(res.headers.get("vary")).toBe("Accept-Language, Authorization, X-Client");
+      expect(res.headers.get("cache-control")).toContain("public");
+    }
+    expect(app.headers.get("etag")).not.toBe(web.headers.get("etag"));
+    // The app's own ETag answers 304 to the app; the website's does not match it.
+    const again = await agreementGet(
+      req("/api/v1/agreement", {
+        headers: { ...IOS, "if-none-match": app.headers.get("etag")! },
+      }),
+    );
+    expect(again.status).toBe(304);
+    const crossed = await agreementGet(
+      req("/api/v1/agreement", {
+        headers: { ...IOS, "if-none-match": web.headers.get("etag")! },
+      }),
+    );
+    expect(crossed.status).toBe(200);
   });
 });
 
@@ -302,12 +438,21 @@ describe("GET /api/v1/readings/week", () => {
     const body = await res.json();
     expect(body.calendar).toMatchObject({ church: "maronite", available: false, id: null });
     expect(body.calendar.message).toBeTruthy();
-    expect(body.days).toBeNull();
+    // The seven dates are listed, each with no day and no readings: never Roman ones.
+    expect(body.days).toHaveLength(7);
+    for (const d of body.days) {
+      expect(d.day).toBeNull();
+      expect(d.readings).toBeNull();
+    }
+    expect(body.complete).toBe(false);
     expect(loadReadingsView).not.toHaveBeenCalled();
   });
 
-  it("refuses a missing or impossible start, and a week past 2099", async () => {
-    expect((await weekGet(req("/api/v1/readings/week"))).status).toBe(400);
+  it("starts from today without start, and refuses an impossible start or a week past 2099", async () => {
+    const today = await weekGet(req("/api/v1/readings/week"));
+    expect(today.status).toBe(200);
+    // "From today" changes daily: never the week-long cache.
+    expect(today.headers.get("cache-control")).not.toContain("s-maxage=604800");
     expect((await weekGet(req("/api/v1/readings/week?start=2026-02-30"))).status).toBe(400);
     expect((await weekGet(req("/api/v1/readings/week?start=2099-12-28"))).status).toBe(400);
   });
