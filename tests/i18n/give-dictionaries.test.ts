@@ -57,6 +57,19 @@ describe("Give page words", () => {
     }
   });
 
+  it("has no 'processed securely by Stripe' line in any language (the owner, 2026-12-05)", () => {
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      expect(dict["give.secure"], locale).toBeUndefined();
+      expect(
+        (DICTIONARIES as Record<string, Record<string, string>>)[locale]!["give.secure"],
+        locale,
+      ).toBeUndefined();
+    }
+    for (const [key, value] of Object.entries(ENGLISH)) {
+      expect(value, key).not.toMatch(/processed securely|never sees your card/i);
+    }
+  });
+
   it("carries the owner's fee notice, its Remove button and a fee line that names no amount", () => {
     expect(ENGLISH["give.fee.notice"]).toBe(
       "Card processing fees are automatically added to your gift so Via Fidei receives the full amount.",

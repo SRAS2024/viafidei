@@ -329,3 +329,28 @@ describe("a placeholder's label and row of buttons", () => {
     expect(firstRule(".vf-skeleton-eyebrow + .vf-detail-title")).toMatch(/margin-top: 0\.5rem;/);
   });
 });
+
+describe("the footer's links on a phone (the owner, 2026-12-05)", () => {
+  // On an iPhone "Agreement" dropped to a second line: 20px apart in 14px type, Give,
+  // Support, Sources, Agreement and Privacy needed 385px, and a 320px screen has 288px.
+  // e2e/footer.spec.ts measures the row in a browser at each phone width.
+  it("narrows the space between the links, their padding and their type with the screen", () => {
+    const row = firstRule(".vf-footer-links");
+    expect(row).toMatch(/flex-wrap: wrap;/);
+    expect(row).toMatch(/gap: 0 clamp\(0\.25rem, 10vw - 1\.75rem, 1\.25rem\);/);
+    const link = firstRule(".vf-footer-link");
+    expect(link).toMatch(/padding-inline: clamp\(0\.125rem, 3\.2vw - 0\.5rem, 0\.25rem\);/);
+    // 12px at 320px, 14px from 430px; the bounds are in rem, so enlarged text still grows.
+    expect(link).toMatch(/font-size: clamp\(0\.75rem, 0\.375rem \+ 1\.875vw, 0\.875rem\);/);
+  });
+
+  it("keeps each link a 44px target that wraps rather than runs off the screen", () => {
+    const link = firstRule(".vf-footer-link");
+    expect(link).toMatch(/min-height: 2\.75rem;/);
+    expect(link).toMatch(/min-width: 2\.75rem;/);
+    // A label alone on its line may still break: never held to one line past the edge.
+    expect(link).toMatch(/overflow-wrap: anywhere;/);
+    expect(link).not.toMatch(/white-space: nowrap/);
+    expect(link).not.toMatch(/outline/);
+  });
+});

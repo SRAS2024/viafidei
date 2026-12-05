@@ -35,9 +35,10 @@ function stripeLocaleFor(locale: string): string {
 
 /**
  * The Give page: the owner's message, any amount from US$1 to US$10,000, the card-fee
- * line switched on, Apple Pay / Google Pay and the card form (Stripe), an optional
- * receipt address, and one line naming who receives the gift. Only this page and its
- * thank-you page may load Stripe (src/middleware.ts).
+ * line switched on, Apple Pay / Google Pay and the card form (Stripe), and an optional
+ * receipt address. No small print under the form (the owner, 2026-12-05: the "processed
+ * securely by Stripe" line is unnecessary), so the page has no note at all. Only this
+ * page and its thank-you page may load Stripe (src/middleware.ts).
  */
 export default async function GivePage() {
   const { t } = await getTranslator();
@@ -82,11 +83,7 @@ export default async function GivePage() {
   };
 
   return (
-    <AccountPage
-      title={t("give.heading")}
-      subtitle={t("give.message")}
-      note={<span>{t("give.secure")}</span>}
-    >
+    <AccountPage title={t("give.heading")} subtitle={t("give.message")}>
       <GiveForm
         labels={labels}
         formToken={issueGiveFormToken()}

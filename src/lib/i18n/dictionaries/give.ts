@@ -33,8 +33,6 @@ const en: Dict = {
   "give.processing": "Processing your gift…",
   "give.loading": "Loading the secure payment form…",
   "give.notDeductible": "Gifts are not tax-deductible.",
-  "give.secure":
-    "Payments are processed securely by Stripe. Via Fidei never sees your card number.",
   "give.needsScript":
     "Giving needs JavaScript, which is turned off in this browser. Please turn it on, then reload this page.",
   "give.error.amount": "Please choose an amount from {min} to {max}.",
@@ -84,8 +82,6 @@ const es: Dict = {
   "give.processing": "Procesando tu donativo…",
   "give.loading": "Cargando el formulario de pago seguro…",
   "give.notDeductible": "Los donativos no son deducibles de impuestos.",
-  "give.secure":
-    "Stripe procesa los pagos de forma segura. Via Fidei nunca ve el número de tu tarjeta.",
   "give.needsScript":
     "Para donar se necesita JavaScript, que está desactivado en este navegador. Actívalo y vuelve a cargar esta página.",
   "give.error.amount": "Elige una cantidad de {min} a {max}.",
@@ -136,8 +132,6 @@ const fr: Dict = {
   "give.processing": "Traitement de votre don…",
   "give.loading": "Chargement du formulaire de paiement sécurisé…",
   "give.notDeductible": "Les dons ne sont pas déductibles des impôts.",
-  "give.secure":
-    "Les paiements sont traités en toute sécurité par Stripe. Via Fidei ne voit jamais le numéro de votre carte.",
   "give.needsScript":
     "Faire un don nécessite JavaScript, qui est désactivé dans ce navigateur. Activez-le, puis rechargez cette page.",
   "give.error.amount": "Veuillez choisir un montant de {min} à {max}.",
@@ -189,8 +183,6 @@ const it: Dict = {
   "give.processing": "Elaborazione della donazione…",
   "give.loading": "Caricamento del modulo di pagamento sicuro…",
   "give.notDeductible": "Le donazioni non sono deducibili dalle tasse.",
-  "give.secure":
-    "I pagamenti sono elaborati in modo sicuro da Stripe. Via Fidei non vede mai il numero della tua carta.",
   "give.needsScript":
     "Per donare serve JavaScript, che in questo browser è disattivato. Attivalo, poi ricarica questa pagina.",
   "give.error.amount": "Scegli un importo da {min} a {max}.",
@@ -241,8 +233,6 @@ const de: Dict = {
   "give.processing": "Ihre Spende wird verarbeitet…",
   "give.loading": "Das sichere Zahlungsformular wird geladen…",
   "give.notDeductible": "Spenden sind nicht steuerlich absetzbar.",
-  "give.secure":
-    "Zahlungen werden von Stripe sicher abgewickelt. Via Fidei sieht Ihre Kartennummer nie.",
   "give.needsScript":
     "Zum Spenden wird JavaScript benötigt, das in diesem Browser ausgeschaltet ist. Bitte schalten Sie es ein und laden Sie diese Seite neu.",
   "give.error.amount": "Bitte wählen Sie einen Betrag von {min} bis {max}.",
@@ -298,8 +288,6 @@ const pt: Dict = {
   "give.processing": "Processando a sua doação…",
   "give.loading": "Carregando o formulário de pagamento seguro…",
   "give.notDeductible": "As doações não são dedutíveis de impostos.",
-  "give.secure":
-    "Os pagamentos são processados com segurança pela Stripe. A Via Fidei nunca vê o número do seu cartão.",
   "give.needsScript":
     "Para doar é preciso JavaScript, que está desativado neste navegador. Ative-o e recarregue esta página.",
   "give.error.amount": "Escolha um valor de {min} a {max}.",
@@ -349,8 +337,6 @@ const pl: Dict = {
   "give.processing": "Przetwarzanie darowizny…",
   "give.loading": "Wczytywanie bezpiecznego formularza płatności…",
   "give.notDeductible": "Darowizn nie można odliczyć od podatku.",
-  "give.secure":
-    "Płatności bezpiecznie obsługuje Stripe. Via Fidei nigdy nie widzi numeru Twojej karty.",
   "give.needsScript":
     "Przekazanie darowizny wymaga JavaScriptu, który jest wyłączony w tej przeglądarce. Włącz go, a potem odśwież tę stronę.",
   "give.error.amount": "Wybierz kwotę od {min} do {max}.",
@@ -398,8 +384,6 @@ const la: Dict = {
   "give.processing": "Donum tuum tractatur…",
   "give.loading": "Forma solutionis tuta oneratur…",
   "give.notDeductible": "Dona a tributis deduci non possunt.",
-  "give.secure":
-    "Solutiones a Stripe tuto tractantur. Via Fidei numerum chartae tuae numquam videt.",
   "give.needsScript":
     "Ad donandum JavaScript requiritur, quod in hoc navigatro exstinctum est. Accende id, deinde hanc paginam renova.",
   "give.error.amount": "Summam a {min} ad {max} elige.",
@@ -450,8 +434,6 @@ const tl: Dict = {
   "give.processing": "Pinoproseso ang iyong donasyon…",
   "give.loading": "Nilo-load ang ligtas na form ng pagbabayad…",
   "give.notDeductible": "Hindi maibabawas sa buwis ang mga donasyon.",
-  "give.secure":
-    "Ligtas na pinoproseso ng Stripe ang mga bayad. Hindi kailanman nakikita ng Via Fidei ang numero ng iyong card.",
   "give.needsScript":
     "Kailangan ng JavaScript para makapagbigay, at naka-off ito sa browser na ito. Paki-on ito, saka i-reload ang pahinang ito.",
   "give.error.amount": "Pumili ng halaga mula {min} hanggang {max}.",
@@ -504,8 +486,6 @@ const vi: Dict = {
   "give.processing": "Đang xử lý khoản dâng cúng của bạn…",
   "give.loading": "Đang tải biểu mẫu thanh toán an toàn…",
   "give.notDeductible": "Tiền dâng cúng không được khấu trừ thuế.",
-  "give.secure":
-    "Các khoản thanh toán được Stripe xử lý an toàn. Via Fidei không bao giờ thấy số thẻ của bạn.",
   "give.needsScript":
     "Để dâng cúng cần có JavaScript, nhưng JavaScript đang tắt trong trình duyệt này. Vui lòng bật lên rồi tải lại trang này.",
   "give.error.amount": "Vui lòng chọn số tiền từ {min} đến {max}.",
@@ -555,7 +535,6 @@ const ko: Dict = {
   "give.processing": "후원을 처리하는 중입니다…",
   "give.loading": "안전한 결제 양식을 불러오는 중입니다…",
   "give.notDeductible": "후원금은 세금 공제 대상이 아닙니다.",
-  "give.secure": "결제는 Stripe가 안전하게 처리합니다. Via Fidei는 카드 번호를 절대 보지 않습니다.",
   "give.needsScript":
     "후원하려면 JavaScript가 필요한데 이 브라우저에서 꺼져 있습니다. JavaScript를 켠 다음 이 페이지를 새로 고치세요.",
   "give.error.amount": "{min}부터 {max}까지의 금액을 선택하세요.",
@@ -603,7 +582,6 @@ const zh: Dict = {
   "give.processing": "正在处理您的奉献…",
   "give.loading": "正在加载安全支付表单…",
   "give.notDeductible": "捐款不可抵税。",
-  "give.secure": "付款由 Stripe 安全处理。Via Fidei 从不会看到您的卡号。",
   "give.needsScript":
     "奉献需要 JavaScript，而此浏览器已将其关闭。请开启 JavaScript，然后重新加载此页面。",
   "give.error.amount": "请选择 {min} 至 {max} 之间的金额。",
