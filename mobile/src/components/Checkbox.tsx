@@ -65,7 +65,7 @@ export function Checkbox({
           width: 26,
           height: 26,
           marginTop: 2,
-          borderRadius: radius.control,
+          borderRadius: radius.small,
           borderWidth: border.focusRing,
           // Unticked, the control edge colour (3:1 on the page); in error, the error colour
           // for text, so the edge keeps 3:1 against dark paper too; ticked, the blue fill

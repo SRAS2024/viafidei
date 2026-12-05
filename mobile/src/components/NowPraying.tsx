@@ -1,16 +1,225 @@
 import type { ReactElement } from "react";
+import { View, type AccessibilityActionEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/**
- * The global Now praying mini-player (DESIGN-1.1 §4.7; S3): shown only while a prayer is
- * preparing, praying or paused and its page is not on screen. "accessory" is the iOS 26+
- * tab bar accessory (S1 mounts it); "bar" is Screen's own row (Android, iOS < 26).
- * M0: nothing is shown until S3 builds it.
- */
-export function NowPraying(_props: { placement: "accessory" | "bar" }): ReactElement | null {
-  return null;
+import { getPlayer, usePlayer, type PlayerState } from "@/audio";
+import { togglePrayAlong } from "@/audio/magicTap";
+import { nowPrayingVisible, originFor, useNowPrayingStore } from "@/audio/nowPraying";
+import { useT, type Translate } from "@/i18n";
+import { inTab, useNav } from "@/routes/nav";
+import { useTheme } from "@/theme";
+import { radius, size, space } from "@/theme/tokens";
+import { Focusable } from "./Focusable";
+import { Icon } from "./Icon";
+import { Text } from "./Text";
+
+/** True while the mini-player should be shown (DESIGN-1.1 §4.7). */
+export function useNowPrayingVisible(): boolean {
+  const key = usePlayer((s) => s.key);
+  const state = usePlayer((s) => s.state);
+  const onScreen = useNowPrayingStore((s) => s.onScreen);
+  return nowPrayingVisible({ key, state }, onScreen);
 }
 
-/** True while the mini-player should be shown (M0: never). */
-export function useNowPrayingVisible(): boolean {
-  return false;
+/** Pure and tested: the state in a word, as the mini-player shows and says it. */
+export function nowPrayingState(t: Translate, state: PlayerState): string {
+  if (state === "paused") return t("player.paused");
+  if (state === "preparing") return t("player.preparing");
+  return t("player.praying");
+}
+
+/** Pure and tested: the one element's name ("Now praying, Hail Mary, praying"). */
+export function nowPrayingLabel(t: Translate, title: string, state: PlayerState): string {
+  return [t("player.nowPraying"), title, nowPrayingState(t, state).toLocaleLowerCase(t.locale)]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/**
+ * The global "Now praying" mini-player (DESIGN-1.1 §4.7; S3): shown only while a prayer is
+ * preparing, praying or paused and its page is not on screen.
+ * - "accessory": inside the iOS 26+ tab bar accessory (S1 mounts it only while visible); the
+ *   system draws the glass capsule. In its inline placement (the tab bar minimized) only the
+ *   title and Pause are drawn.
+ * - "bar": Screen's own 56 pt row at the bottom (Android, iOS < 26), above the tab bar; the
+ *   content ends above it, so nothing is covered.
+ *
+ * For the screen reader it is one element, "Now praying, Hail Mary, praying", with the
+ * actions Pause (or Resume), Stop and Open prayer, and Magic Tap pauses and resumes. A double
+ * tap opens the prayer, as a tap on its title does.
+ */
+export function NowPraying({ placement }: { placement: "accessory" | "bar" }): ReactElement | null {
+  const visible = useNowPrayingVisible();
+  if (!visible) return null;
+  return placement === "accessory" ? <AccessoryPlacement /> : <NowPrayingView look="bar" />;
+}
+
+/** The accessory's two copies (regular and inline) come from the tab bar's own placement. */
+function AccessoryPlacement() {
+  // Required here only: the native tabs' hook exists inside NativeTabs.BottomAccessory alone.
+  type Tabs = typeof import("expo-router/native-tabs");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { NativeTabs } = require("expo-router/native-tabs") as Tabs;
+  const placement = NativeTabs.BottomAccessory.usePlacement();
+  return <NowPrayingView look={placement === "inline" ? "inline" : "accessory"} />;
+}
+
+function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
+  const t = useT();
+  const { colors, minTarget } = useTheme();
+  const router = useNav();
+  const insets = useSafeAreaInsets();
+  const key = usePlayer((s) => s.key);
+  const title = usePlayer((s) => s.title);
+  const state = usePlayer((s) => s.state);
+  const paused = state === "paused";
+  const openPrayer = () => {
+    const path = originFor(key);
+    if (!path) return;
+    // The prayer opens in the Prayers tab, with that tab's first page under it (Back).
+    router.navigate(inTab(path, "(prayers)") as never, { withAnchor: true });
+  };
+  const stop = () => getPlayer().stop();
+  const pauseName = paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort");
+  const onAction = (e: AccessibilityActionEvent) => {
+    switch (e.nativeEvent.actionName) {
+      case "activate":
+      case "open":
+        openPrayer();
+        break;
+      case "toggle":
+      case "magicTap":
+        togglePrayAlong();
+        break;
+      case "stop":
+        stop();
+        break;
+    }
+  };
+  const bar = look === "bar";
+  const inline = look === "inline";
+  const icon = Math.round(22);
+  return (
+    <View
+      testID="now-praying"
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={nowPrayingLabel(t, title, state)}
+      accessibilityHint={t("player.openPrayer")}
+      accessibilityActions={[
+        { name: "activate", label: t("player.openPrayer") },
+        { name: "toggle", label: pauseName },
+        { name: "stop", label: t("prayAlong.stopShort") },
+        { name: "open", label: t("player.openPrayer") },
+        { name: "magicTap" },
+      ]}
+      onAccessibilityAction={onAction}
+      style={
+        bar
+          ? {
+              minHeight: size.nowPlayingBar,
+              marginHorizontal: space.tight + Math.max(insets.left, insets.right),
+              marginTop: space.hair,
+              marginBottom: space.tight,
+              borderRadius: radius.card,
+              borderWidth: 1,
+              borderColor: colors.rule,
+              backgroundColor: colors.paperBright,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingLeft: space.close,
+              paddingRight: space.hair,
+              gap: space.tight,
+              // The card's lift, as the website's raised menus.
+              shadowColor: "#000",
+              shadowOpacity: 0.08,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 2,
+            }
+          : {
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: space.close,
+              gap: space.tight,
+            }
+      }
+    >
+      {/* Sighted touch: the title opens the prayer; the icons pause and stop. The screen
+          reader has the whole bar as one element with these as its actions. */}
+      <View
+        style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.tight }}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <Focusable
+          testID="now-praying-open"
+          onPress={openPrayer}
+          style={{
+            flex: 1,
+            minHeight: minTarget,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space.tight + 2,
+          }}
+        >
+          {!inline ? (
+            <View
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.accentSoft,
+              }}
+            >
+              <Icon name="megaphone" size={18} color={colors.accentEdge ?? colors.accent} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Text variant="meta" weight="medium" numberOfLines={1} maxFontSizeMultiplier={1.5}>
+              {title}
+            </Text>
+            {!inline ? (
+              <Text variant="label" tone="faint" numberOfLines={1} maxFontSizeMultiplier={1.5}>
+                {nowPrayingState(t, state)}
+              </Text>
+            ) : null}
+          </View>
+        </Focusable>
+        <Focusable
+          testID="now-praying-toggle"
+          onPress={() => togglePrayAlong()}
+          style={({ pressed }) => ({
+            width: minTarget,
+            height: minTarget,
+            borderRadius: minTarget / 2,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? colors.surfacePressed : "transparent",
+          })}
+        >
+          <Icon name={paused ? "play" : "pause"} size={icon} color={colors.ink} />
+        </Focusable>
+        {!inline ? (
+          <Focusable
+            testID="now-praying-stop"
+            onPress={stop}
+            style={({ pressed }) => ({
+              width: minTarget,
+              height: minTarget,
+              borderRadius: minTarget / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: pressed ? colors.surfacePressed : "transparent",
+            })}
+          >
+            <Icon name="stop" size={icon} color={colors.ink} />
+          </Focusable>
+        ) : null}
+      </View>
+    </View>
+  );
 }

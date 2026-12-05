@@ -1,5 +1,6 @@
 import { Platform, Switch, useWindowDimensions, View } from "react-native";
 
+import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -34,7 +35,10 @@ export function Toggle({
     >
       <Switch
         value={value}
-        onValueChange={onChange}
+        onValueChange={(v) => {
+          haptics.selection();
+          onChange(v);
+        }}
         disabled={disabled}
         // Off, the track is the control edge colour, so the switch holds 3:1 on the page.
         trackColor={{ true: colors.accent, false: colors.switchTrackOff }}
@@ -51,7 +55,10 @@ export function Toggle({
       aria-checked={value}
       aria-disabled={Boolean(disabled)}
       disabled={disabled}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        haptics.selection();
+        onChange(!value);
+      }}
       style={{
         minHeight: size.linkRow,
         flexDirection: stacked ? "column" : "row",

@@ -1,0 +1,264 @@
+/**
+ * Now praying (DESIGN-1.1 §4.7): when the global mini-player shows, what it says and does,
+ * and Magic Tap on the root, the element and the in-page player. Each test fails on 854fe4ed.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { targetKey, usePlayer, type PlayerState } from "@/audio";
+import { magicTapProps, togglePrayAlong } from "@/audio/magicTap";
+import {
+  noteOrigin,
+  nowPrayingVisible,
+  originFor,
+  pathForTarget,
+  registerOnScreen,
+  targetFromKey,
+  useNowPrayingStore,
+} from "@/audio/nowPraying";
+import { NowPraying, PrayAlongPlayer } from "@/components";
+
+const mockPlayer = {
+  start: jest.fn(async () => undefined),
+  pause: jest.fn(),
+  resume: jest.fn(),
+  stop: jest.fn(),
+  setRate: jest.fn(),
+};
+jest.mock("@/audio", () => ({
+  ...jest.requireActual("@/audio"),
+  getPlayer: () => mockPlayer,
+}));
+const mockRouter = {
+  push: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  dismissTo: jest.fn(),
+  canGoBack: () => true,
+};
+jest.mock("expo-router", () => {
+  const React = jest.requireActual("react");
+  return {
+    useSegments: () => ["(tabs)", "(calendar)", "calendar"],
+    useRouter: () => mockRouter,
+    useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
+  };
+});
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+const HAIL_MARY = { kind: "prayer" as const, slug: "hail-mary" };
+const KEY = targetKey(HAIL_MARY);
+const action = (name: string) => ({ nativeEvent: { actionName: name } }) as never;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  usePlayer.setState({ key: null, state: "idle", title: "", error: null, otherVoice: false });
+  useNowPrayingStore.setState({ onScreen: {}, origin: null });
+});
+
+describe("when the mini-player shows", () => {
+  const states: PlayerState[] = [
+    "idle",
+    "preparing",
+    "playing",
+    "waiting",
+    "paused",
+    "finished",
+    "stopped",
+    "error",
+  ];
+  it.each(states)("%s, with its page on screen or not", (state) => {
+    const under = ["preparing", "playing", "waiting", "paused"].includes(state);
+    expect(nowPrayingVisible({ key: KEY, state }, {})).toBe(under);
+    expect(nowPrayingVisible({ key: KEY, state }, { [KEY]: 1 })).toBe(false);
+    // Another prayer's page on screen does not hide it.
+    expect(nowPrayingVisible({ key: KEY, state }, { "prayer|our-father||||": 1 })).toBe(under);
+  });
+
+  it("never without a prayer", () => {
+    expect(nowPrayingVisible({ key: null, state: "playing" }, {})).toBe(false);
+  });
+
+  it("a page's players are counted: the page is on screen until the last one leaves", () => {
+    const a = registerOnScreen(KEY);
+    const b = registerOnScreen(KEY);
+    a();
+    a();
+    expect(useNowPrayingStore.getState().onScreen[KEY]).toBe(1);
+    b();
+    expect(useNowPrayingStore.getState().onScreen[KEY]).toBeUndefined();
+  });
+});
+
+describe("which page it opens", () => {
+  it("each kind of prayer opens its own page; the Rosary its guide", () => {
+    expect(pathForTarget(HAIL_MARY)).toBe("/prayers/hail-mary");
+    expect(pathForTarget({ kind: "novena", slug: "divine-mercy-novena", day: 3 })).toBe(
+      "/novenas/divine-mercy-novena",
+    );
+    expect(pathForTarget({ kind: "guide", slug: "how-to-pray-the-rosary", set: "joyful" })).toBe(
+      "/guides/how-to-pray-the-rosary",
+    );
+    expect(pathForTarget({ kind: "rosary", set: "joyful" })).toBe("/guides/how-to-pray-the-rosary");
+    expect(targetFromKey(targetKey({ kind: "novena", slug: "n", day: 2 }))).toEqual({
+      kind: "novena",
+      slug: "n",
+      day: 2,
+      set: undefined,
+      chosen: undefined,
+    });
+  });
+
+  it("the page it was started from wins (a guide's prayer opens the guide)", () => {
+    noteOrigin(KEY, "/guides/how-to-pray-the-rosary");
+    expect(originFor(KEY)).toBe("/guides/how-to-pray-the-rosary");
+    expect(originFor(targetKey({ kind: "prayer", slug: "our-father" }))).toBe(
+      "/prayers/our-father",
+    );
+  });
+});
+
+describe("the mini-player", () => {
+  async function showBar() {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <NowPraying placement="bar" />
+      </SafeAreaProvider>,
+    );
+  }
+
+  it("draws nothing while idle", async () => {
+    await showBar();
+    expect(screen.queryByTestId("now-praying")).toBeNull();
+  });
+
+  it("is one element: 'Now praying, Hail Mary, praying', with Pause, Stop and Open prayer", async () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary" });
+    await showBar();
+    const el = screen.getByTestId("now-praying");
+    expect(el.props.accessible).toBe(true);
+    expect(el.props.accessibilityLabel).toBe("Now praying, Hail Mary, praying");
+    const names = (el.props.accessibilityActions as { name: string; label?: string }[]).map(
+      (a) => a.label ?? a.name,
+    );
+    expect(names).toEqual(["Open prayer", "Pause", "Stop", "Open prayer", "magicTap"]);
+    // The drawn buttons are for touch; the screen reader has the element and its actions.
+    expect(screen.queryByTestId("now-praying-toggle")).toBeNull();
+    expect(screen.getByTestId("now-praying-toggle", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("its actions pause, resume and stop; a double tap opens the prayer in Prayers", async () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary" });
+    await showBar();
+    const el = screen.getByTestId("now-praying");
+    await act(async () => el.props.onAccessibilityAction(action("toggle")));
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    await act(async () => usePlayer.setState({ state: "paused" }));
+    const paused = screen.getByTestId("now-praying");
+    expect(paused.props.accessibilityLabel).toBe("Now praying, Hail Mary, paused");
+    expect(paused.props.accessibilityActions[1].label).toBe("Resume");
+    await act(async () => paused.props.onAccessibilityAction(action("magicTap")));
+    expect(mockPlayer.resume).toHaveBeenCalledTimes(1);
+    await act(async () => paused.props.onAccessibilityAction(action("stop")));
+    expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
+    await act(async () => paused.props.onAccessibilityAction(action("activate")));
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/(tabs)/(prayers)/prayers/hail-mary", {
+      withAnchor: true,
+    });
+  });
+
+  it("a tap on the drawn title opens the prayer too", async () => {
+    usePlayer.setState({ key: KEY, state: "preparing", title: "Hail Mary" });
+    await showBar();
+    await fireEvent.press(screen.getByTestId("now-praying-open", { includeHiddenElements: true }));
+    expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Magic Tap", () => {
+  it("is offered only while a prayer is under way (the system keeps it otherwise)", () => {
+    expect(magicTapProps(false)).toEqual({});
+    expect(magicTapProps(true).accessibilityActions).toEqual([{ name: "magicTap" }]);
+  });
+
+  it("pauses, then resumes; does nothing when nothing is prayed", () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary" });
+    magicTapProps(true).onAccessibilityAction?.(action("magicTap"));
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    usePlayer.setState({ state: "paused" });
+    expect(togglePrayAlong()).toBe(true);
+    expect(mockPlayer.resume).toHaveBeenCalledTimes(1);
+    usePlayer.setState({ state: "finished" });
+    expect(togglePrayAlong()).toBe(false);
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it("the in-page player carries it while its prayer is under way", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId("pray-along").props.accessibilityActions).toBeUndefined();
+    await act(async () => usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary" }));
+    const player = screen.getByTestId("pray-along");
+    expect(player.props.accessibilityActions).toEqual([{ name: "magicTap" }]);
+    await act(async () => player.props.onAccessibilityAction(action("magicTap")));
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the in-page player", () => {
+  it("tells the app its prayer is on screen, so the mini-player is not drawn twice", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" path="/prayers/hail-mary" />
+      </SafeAreaProvider>,
+    );
+    expect(useNowPrayingStore.getState().onScreen[KEY]).toBe(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Pray along: Hail Mary" }));
+    expect(mockPlayer.start).toHaveBeenCalledWith(HAIL_MARY, "Hail Mary", 1);
+    expect(useNowPrayingStore.getState().origin).toEqual({
+      key: KEY,
+      path: "/prayers/hail-mary",
+    });
+    expect(
+      nowPrayingVisible({ key: KEY, state: "playing" }, useNowPrayingStore.getState().onScreen),
+    ).toBe(false);
+  });
+
+  it("one pill while idle; while praying a card with the two equal halves", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId("pray-along-card")).toBeNull();
+    expect(screen.getByRole("button", { name: "Voice and speed" })).toBeTruthy();
+    await act(async () => usePlayer.setState({ key: KEY, state: "paused", title: "Hail Mary" }));
+    expect(screen.getByTestId("pray-along-card")).toBeTruthy();
+    expect(screen.getByTestId("pray-along-main").props.accessibilityLabel).toBe(
+      "Resume praying along: Hail Mary",
+    );
+    expect(screen.getByTestId("pray-along-stop")).toBeTruthy();
+  });
+
+  it("Voice and speed open in a sheet that closes with the escape gesture", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed" }));
+    const sheet = screen.getByTestId("pray-along-sheet");
+    expect(screen.getByLabelText("Speed").props.accessibilityRole).toBe("radiogroup");
+    expect(screen.getByLabelText("Voice").props.accessibilityRole).toBe("radiogroup");
+    expect(screen.getByRole("radio", { name: "1×" })).toBeChecked();
+    await act(async () => sheet.props.onAccessibilityEscape());
+    expect(screen.queryByTestId("pray-along-sheet")).toBeNull();
+  });
+});

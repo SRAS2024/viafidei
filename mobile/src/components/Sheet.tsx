@@ -1,5 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Easing, Keyboard, Modal, Pressable, ScrollView, View } from "react-native";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Animated,
+  Easing,
+  Keyboard,
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "@/a11y";
@@ -9,6 +18,20 @@ import { layout, motion, radius, space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
 
+/** How far the sheet rises as it appears. */
+const RISE = 28;
+/** A pull down this far (or a quick flick) closes the sheet. */
+const CLOSE_PULL = 80;
+const CLOSE_VELOCITY = 1;
+
+/**
+ * Pure and tested: whether a pull on the grabber closes the sheet (far enough, or quick
+ * enough, downwards).
+ */
+export function pullCloses(dy: number, vy: number): boolean {
+  return dy > CLOSE_PULL || (dy > 12 && vy > CLOSE_VELOCITY);
+}
+
 /**
  * A bottom sheet for short choices. Modal for the screen reader (nothing behind it is
  * reachable), closes with the two-finger scrub / Back. Without Reduce Motion the page dims
@@ -16,12 +39,12 @@ import { Text } from "./Text";
  * it); with Reduce Motion it simply appears.
  * Never push a screen from inside a sheet (it would open behind it): close first.
  *
+ * 1.1 (DESIGN-1.1 §2.6, C11): 20 pt top corners, a grabber, and a pull down on the grabber
+ * or the title closes it (the escape gesture, Back and Close still do).
+ *
  * Put the keyboard away (Keyboard.dismiss) in the press that opens a sheet: iOS hands it back
  * to the last text field when the sheet closes. The sheet also puts it away as it opens.
  */
-/** How far the sheet rises as it appears. */
-const RISE = 28;
-
 export function Sheet({
   visible,
   title,
@@ -41,9 +64,12 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const [rise] = useState(() => new Animated.Value(reduceMotion ? 0 : 1));
   const [lift] = useState(() => rise.interpolate({ inputRange: [0, 1], outputRange: [0, RISE] }));
+  const [pull] = useState(() => new Animated.Value(0));
+  const [shift] = useState(() => Animated.add(lift, pull));
   useEffect(() => {
     if (visible) Keyboard.dismiss();
     if (!visible) return;
+    pull.setValue(0);
     if (reduceMotion) {
       rise.setValue(0);
       return;
@@ -55,7 +81,24 @@ export function Sheet({
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [visible, reduceMotion, rise]);
+  }, [visible, reduceMotion, rise, pull]);
+  const grab = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_e, g) => pull.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (pullCloses(g.dy, g.vy)) {
+            onClose();
+            return;
+          }
+          if (reduceMotion) pull.setValue(0);
+          else Animated.spring(pull, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+        },
+        onPanResponderTerminate: () => pull.setValue(0),
+      }),
+    [onClose, pull, reduceMotion],
+  );
   return (
     <Modal
       visible={visible}
@@ -83,7 +126,7 @@ export function Sheet({
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           style={{
-            transform: [{ translateY: lift }],
+            transform: [{ translateY: shift }],
             maxHeight: "85%",
             // On a wide screen the sheet keeps the page's column, centred (Screen's COLUMN).
             width: "100%",
@@ -91,26 +134,45 @@ export function Sheet({
             alignSelf: "center",
             // The website's menus and dialogs: a brighter sheet over the dimmed page.
             backgroundColor: colors.paperBright,
-            borderTopLeftRadius: radius.control,
-            borderTopRightRadius: radius.control,
+            borderTopLeftRadius: radius.sheet,
+            borderTopRightRadius: radius.sheet,
             paddingBottom: insets.bottom + space.close,
           }}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingLeft: space.gutter,
-              paddingRight: space.tight,
-              paddingTop: space.tight,
-              paddingBottom: space.hair,
-              gap: space.tight,
-            }}
-          >
-            <Text variant="subsection" accessibilityRole="header" style={{ flex: 1 }}>
-              {title}
-            </Text>
-            <Button label={t("nav.close")} variant="quiet" onPress={onClose} />
+          <View {...grab.panHandlers}>
+            {/* The grabber: drawn only (Close, the escape gesture and Back are the ways out). */}
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              style={{ alignItems: "center", paddingTop: space.tight }}
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 5,
+                  borderRadius: 2.5,
+                  backgroundColor: colors.ruleControl,
+                  opacity: 0.6,
+                }}
+              />
+            </View>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingLeft: space.gutter + 4,
+                paddingRight: space.tight,
+                paddingTop: space.hair,
+                paddingBottom: space.hair,
+                gap: space.tight,
+              }}
+            >
+              <Text variant="subsection" accessibilityRole="header" style={{ flex: 1 }}>
+                {title}
+              </Text>
+              <Button label={t("nav.close")} variant="quiet" onPress={onClose} />
+            </View>
           </View>
           <ScrollView contentContainerStyle={{ paddingVertical: space.close }}>
             {children}

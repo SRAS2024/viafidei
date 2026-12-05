@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
 
+import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -48,7 +49,10 @@ export function SegmentedControl<K extends string>({
             accessibilityLabel={o.label}
             aria-checked={selected}
             aria-selected={selected}
-            onPress={() => onChange(o.key)}
+            onPress={() => {
+              if (!selected) haptics.selection();
+              onChange(o.key);
+            }}
             style={({ pressed }) => ({
               flexGrow: 1,
               flexBasis: stacked ? "auto" : 0,

@@ -28,8 +28,8 @@ export function Labelled({
 }
 
 /**
- * A form on its panel, as the website's account forms sit on a card (its fill, hairline edge
- * and 3 pt corners), inside the page's gutters. Fields and buttons inside line up on its
+ * A form on its panel, as the website's account forms sit on a card (its fill and hairline
+ * edge; the app's 12 pt corners), inside the page's gutters. Fields and buttons inside line up on its
  * 20 pt padding.
  */
 export function FormPanel({
@@ -53,7 +53,7 @@ export function FormPanel({
         backgroundColor: colors.surfaceCard,
         borderWidth: 1,
         borderColor: colors.rule,
-        borderRadius: radius.control,
+        borderRadius: radius.card,
       }}
     >
       {children}

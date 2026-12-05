@@ -1,16 +1,19 @@
 import { View } from "react-native";
 
+import { haptics } from "@/feedback/haptics";
 import { useLocale } from "@/i18n";
 import { useTheme } from "@/theme";
 import { radius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 export type ChipOption<K extends string> = { key: K; label: string; count?: number };
 
 /**
  * The website's filter chips: one choice at a time, spoken as a radio group
- * ("Marian, 2 of 6, selected").
+ * ("Marian, 2 of 6, selected"). 1.1: capsules; the chosen one on the soft blue with a tick
+ * (never colour alone) and a blue edge.
  */
 export function ChipGroup<K extends string>({
   label,
@@ -50,22 +53,37 @@ export function ChipGroup<K extends string>({
             accessibilityRole="radio"
             accessibilityLabel={n != null ? `${o.label}, ${n}` : o.label}
             aria-checked={selected}
-            onPress={() => onChange(o.key)}
+            onPress={() => {
+              if (!selected) haptics.selection();
+              onChange(o.key);
+            }}
             style={({ pressed }) => ({
               minHeight: minTarget,
+              flexDirection: "row",
+              alignItems: "center",
               justifyContent: "center",
-              paddingHorizontal: space.close + 2,
-              borderRadius: radius.control,
+              gap: space.hair + 2,
+              paddingHorizontal: space.close + 4,
+              borderRadius: radius.chip,
               borderWidth: 1,
               borderColor: selected ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
               backgroundColor: selected
-                ? colors.accent
+                ? colors.accentSoft
                 : pressed
                   ? colors.surfacePressed
                   : "transparent",
             })}
           >
-            <Text variant="chip" weight="medium" tone={selected ? "onAccent" : "ink"}>
+            {selected ? (
+              <View aria-hidden>
+                <Icon name="check" size={16} color={colors.link} />
+              </View>
+            ) : null}
+            <Text
+              variant="chip"
+              weight="medium"
+              style={selected ? { color: colors.link } : undefined}
+            >
               {text}
             </Text>
           </Focusable>

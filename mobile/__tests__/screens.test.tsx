@@ -868,7 +868,12 @@ describe("Item pages", () => {
     expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hail Mary" })).toBeCollapsed();
     expect(screen.getByRole("button", { name: "Pray along: How to Pray the Rosary" })).toBeTruthy();
-    expect(screen.getByTestId("pray-along-speed")).toBeTruthy();
+    // Voice and speed live in their own sheet (DESIGN-1.1 §4.7): one clear action on the page.
+    expect(screen.queryByTestId("pray-along-speed")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed" }));
+    const sheet = await screen.findByTestId("pray-along-sheet");
+    expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
+    expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
     expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query.weekday).toBe(
       new Date().getDay(),
     );

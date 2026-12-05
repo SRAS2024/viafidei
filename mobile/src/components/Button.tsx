@@ -2,7 +2,7 @@ import { Children, createContext, use, type ReactNode } from "react";
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { radius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
@@ -29,6 +29,10 @@ export type ButtonProps = {
   icon?: IconName;
   /** A line icon after the words ("Next day ›"). */
   iconAfter?: IconName;
+  /** 1.1: the one large action of a screen (52 pt: Pray along, the welcome's buttons). */
+  large?: boolean;
+  /** 1.1: a capsule (Pray along's pill) instead of the 10 pt corners. */
+  pill?: boolean;
   testID?: string;
 };
 
@@ -36,8 +40,9 @@ export type ButtonProps = {
 const RowContext = createContext(false);
 
 /**
- * The website's button: Inter, uppercase, .06em tracking, 3 px corners, at least 44 pt / 48 dp.
- * A quiet button is the website's text action: sentence case, the link colour.
+ * The website's button: Inter, uppercase, .06em tracking, at least 44 pt / 48 dp; in 1.1 with
+ * the app's 10 pt corners (a capsule for a pill). A quiet button is the website's text
+ * action: sentence case, the link colour.
  */
 export function Button({
   label,
@@ -51,6 +56,8 @@ export function Button({
   block,
   icon,
   iconAfter,
+  large,
+  pill,
   testID,
 }: ButtonProps) {
   const { colors, minTarget } = useTheme();
@@ -76,13 +83,13 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: minTarget,
+        minHeight: large ? Math.max(size.largeControl, minTarget) : minTarget,
         minWidth: minTarget,
         alignSelf: block || inRow ? "stretch" : undefined,
         flexGrow: inRow ? 1 : undefined,
         paddingHorizontal: quiet ? space.tight : space.gutter + 4,
         paddingVertical: space.tight,
-        borderRadius: radius.control,
+        borderRadius: pill ? radius.chip : radius.control,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
