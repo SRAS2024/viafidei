@@ -7,6 +7,8 @@ import { isLocale, type Locale } from "@/i18n/locales";
 
 /** Light is the default look (the website's ivory); Dark; or follow the phone. */
 export type Appearance = "light" | "dark" | "system";
+/** The first-open steps that ask the system for a permission (DESIGN-1.1 §3.2). */
+export type OnboardingAnswer = "location" | "notifications";
 export type Voice = "female" | "male";
 export type Rate = 1 | 1.25 | 1.5;
 
@@ -86,6 +88,12 @@ export type SettingsState = {
    * synced); an upgrade from 1.0 starts with it done.
    */
   onboardingDone: boolean;
+  /**
+   * The first-open steps already answered here: a relaunch in the middle of the flow never
+   * asks them again (Android reports a notification permission never asked as "denied", so
+   * the system's answer alone cannot tell).
+   */
+  onboardingAnswered: OnboardingAnswer[];
   setAppearance: (a: Appearance) => void;
   setLocale: (l: Locale | null) => void;
   setApiBaseOverride: (url: string | null) => void;
@@ -97,6 +105,7 @@ export type SettingsState = {
   setMyParish: (p: MyParish | null) => void;
   setParishNotice: (n: ParishNotice | null) => void;
   setOnboardingDone: (done: boolean) => void;
+  markOnboardingAnswered: (step: OnboardingAnswer) => void;
 };
 
 export const SETTINGS_STORAGE_KEY = "viafidei-settings";
@@ -129,6 +138,7 @@ export const DEFAULT_SETTINGS = {
   myParish: null as MyParish | null,
   parishNotice: null as ParishNotice | null,
   onboardingDone: false,
+  onboardingAnswered: [] as OnboardingAnswer[],
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
@@ -190,6 +200,9 @@ export function migrateSettings(persisted: unknown, version: number): typeof DEF
     myParish: cleanParish(p.myParish),
     parishNotice: cleanNotice(p.parishNotice),
     onboardingDone: version < SETTINGS_VERSION || p.onboardingDone === true,
+    onboardingAnswered: (["location", "notifications"] as const).filter(
+      (step) => Array.isArray(p.onboardingAnswered) && p.onboardingAnswered.includes(step),
+    ),
   };
 }
 
@@ -229,6 +242,12 @@ export const useSettings = create<SettingsState>()(
       setMyParish: (myParish) => set(myParish ? { myParish, parishNotice: null } : { myParish }),
       setParishNotice: (parishNotice) => set({ parishNotice: cleanNotice(parishNotice) }),
       setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
+      markOnboardingAnswered: (step) =>
+        set((st) =>
+          st.onboardingAnswered.includes(step)
+            ? {}
+            : { onboardingAnswered: [...st.onboardingAnswered, step] },
+        ),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
@@ -245,6 +264,7 @@ export const useSettings = create<SettingsState>()(
         myParish: s.myParish,
         parishNotice: s.parishNotice,
         onboardingDone: s.onboardingDone,
+        onboardingAnswered: s.onboardingAnswered,
       }),
       migrate: (persisted, version) => migrateSettings(persisted, version),
       merge: (persisted, current) => ({

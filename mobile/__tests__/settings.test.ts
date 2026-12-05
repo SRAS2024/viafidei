@@ -25,6 +25,14 @@ it("1.1: the first-open flow is done after an upgrade from 1.0, never on a fresh
   expect(migrateSettings(undefined, SETTINGS_VERSION).onboardingDone).toBe(false);
   expect(migrateSettings({ onboardingDone: true }, SETTINGS_VERSION).onboardingDone).toBe(true);
   expect(migrateSettings({ onboardingDone: "yes" }, SETTINGS_VERSION).onboardingDone).toBe(false);
+  // The steps answered so far: only known ones, each once.
+  expect(
+    migrateSettings(
+      { onboardingAnswered: ["notifications", "x", "location", "location"] },
+      SETTINGS_VERSION,
+    ).onboardingAnswered,
+  ).toEqual(["location", "notifications"]);
+  expect(migrateSettings({ onboardingAnswered: "location" }, 3).onboardingAnswered).toEqual([]);
 });
 
 it("version 2 keeps the prayer language, voice, speed, Church and My parish; junk is dropped", () => {

@@ -32,6 +32,8 @@ export type PlanSources = {
   /** "android" with an API level below 33 has no notification prompt at all. */
   os: string;
   osVersion: number;
+  /** Steps this device already answered (a relaunch in the middle never asks again). */
+  answered?: readonly OnboardingStep[];
 };
 
 /** How long one answer may take; one that is not known by then counts as never asked. */
@@ -67,10 +69,11 @@ export async function readPlan(
   ]);
   // Android 12 and below have no notification prompt (they are allowed unless turned off).
   const noPrompt = sources.os === "android" && sources.osVersion < 33;
+  const answered = sources.answered ?? [];
   const open = (s: PermissionState) => s === "undetermined" || s === "unknown";
   return {
-    location: open(location),
-    notifications: !noPrompt && open(notifications),
+    location: open(location) && !answered.includes("location"),
+    notifications: !noPrompt && open(notifications) && !answered.includes("notifications"),
     welcome: !signedIn,
   };
 }
@@ -116,6 +119,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     const { plan, step } = get();
     // A step answers once: a late second answer (a double tap) changes nothing.
     if (!plan || step !== from) return;
+    if (from !== "welcome") useSettings.getState().markOnboardingAnswered(from);
     const next = nextStep(plan, from);
     if (next === null) finishOnboarding();
     else set({ step: next });

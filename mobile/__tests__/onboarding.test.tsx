@@ -8,7 +8,7 @@ import { AccessibilityInfo } from "react-native";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
-import { permissionState } from "@/onboarding/gate";
+import { notificationState, permissionState } from "@/onboarding/gate";
 import {
   nextStep,
   readPlan,
@@ -189,6 +189,27 @@ describe("the plan: which first-open steps this device needs", () => {
     expect(plan).toEqual(all);
   });
 
+  it("a step already answered here is never asked again (a relaunch in the middle)", async () => {
+    expect(await readPlan(sources({ answered: ["location"] }))).toEqual({
+      ...all,
+      location: false,
+    });
+    expect(
+      await readPlan(sources({ os: "android", osVersion: 35, answered: ["notifications"] })),
+    ).toEqual({ ...all, notifications: false });
+  });
+
+  it("Android 13+ calls a notification permission it never asked for denied: it counts as not asked", () => {
+    const neverAsked = { granted: false, status: "denied", canAskAgain: true };
+    expect(notificationState(neverAsked, "android", 35)).toBe("undetermined");
+    expect(notificationState({ ...neverAsked, canAskAgain: false }, "android", 35)).toBe("denied");
+    expect(notificationState(GRANTED, "android", 35)).toBe("granted");
+    // iOS (and Android 12, which never prompts) say what they mean.
+    expect(notificationState(neverAsked, "ios", 0)).toBe("denied");
+    expect(notificationState(UNDETERMINED, "ios", 0)).toBe("undetermined");
+    expect(notificationState(neverAsked, "android", 32)).toBe("denied");
+  });
+
   it("reads expo's answers as one word", () => {
     expect(permissionState(UNDETERMINED)).toBe("undetermined");
     expect(permissionState(DENIED)).toBe("denied");
@@ -202,6 +223,7 @@ describe("the plan: which first-open steps this device needs", () => {
   });
 
   it("steps go in order, each answers once, and the last one ends the flow", async () => {
+    await act(async () => useSettings.setState({ onboardingAnswered: [] }));
     const plan = { location: false, notifications: true, welcome: false };
     expect(nextStep(plan, null)).toBe("notifications");
     expect(nextStep(plan, "notifications")).toBeNull();
@@ -218,6 +240,8 @@ describe("the plan: which first-open steps this device needs", () => {
     await act(async () => useOnboarding.getState().advance("notifications"));
     expect(useOnboarding.getState().step).toBe("welcome");
     expect(useSettings.getState().onboardingDone).toBe(false);
+    // Each answered permission step is kept on this device.
+    expect(useSettings.getState().onboardingAnswered).toEqual(["location", "notifications"]);
     // With nothing left to ask, the flow ends at once.
     await act(async () =>
       useOnboarding.getState().begin({ location: false, notifications: false, welcome: false }),

@@ -26,15 +26,31 @@ export function permissionState(answer: unknown): PermissionState {
   return "unknown";
 }
 
+/**
+ * The notification permission as one word. Android 13+ reports a permission it has never
+ * asked for as "denied" (notifications are off until it is granted), so there anything not
+ * granted that can still be asked counts as never asked; this device's own record of the
+ * first-open answers then keeps it from being asked twice.
+ */
+export function notificationState(answer: unknown, os: string, osVersion: number): PermissionState {
+  const state = permissionState(answer);
+  if (os !== "android" || osVersion < 33 || state === "granted") return state;
+  const canAskAgain = (answer as { canAskAgain?: unknown } | null)?.canAskAgain;
+  return canAskAgain === false ? "denied" : "undetermined";
+}
+
 /** This device's answers: the permissions as the system holds them, and a kept sign-in. */
 export function deviceSources(): PlanSources {
   const version = Platform.Version;
+  const osVersion = typeof version === "number" ? version : parseInt(String(version), 10) || 0;
   return {
     location: async () => permissionState(await Location.getForegroundPermissionsAsync()),
-    notifications: async () => permissionState(await Notifications.getPermissionsAsync()),
+    notifications: async () =>
+      notificationState(await Notifications.getPermissionsAsync(), Platform.OS, osVersion),
     signedIn: () => getSession().signedIn(),
     os: Platform.OS,
-    osVersion: typeof version === "number" ? version : parseInt(String(version), 10) || 0,
+    osVersion,
+    answered: useSettings.getState().onboardingAnswered,
   };
 }
 
