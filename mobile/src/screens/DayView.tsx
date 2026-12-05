@@ -252,7 +252,7 @@ export function DayHeader({
           accessibilityRole="header"
           accessibilityLabel={t("tabs.today")}
           accessibilityValue={day ? { text: day.celebration } : undefined}
-          accessibilityLanguage={day?.lang}
+          // One element has one voice: the interface's, so "Today" is said in its language.
           testID="today-heading"
         >
           {day ? (
