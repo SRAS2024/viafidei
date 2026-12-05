@@ -276,7 +276,12 @@ export function PrayAlongButton({
 
   return (
     <>
-      <span className={`vf-pray-along ${className}`.trim()} data-status={status}>
+      <span
+        className={`vf-pray-along ${className}`.trim()}
+        data-status={status}
+        // Under way (Stop and the speed shown): the heads beside a title make room (CSS).
+        data-active={active ? "" : undefined}
+      >
         <button
           ref={mainRef}
           type="button"

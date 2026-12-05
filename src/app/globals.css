@@ -2395,15 +2395,25 @@
   }
 
   /* A novena day's head and the Rosary's mysteries head hold the buttons beside a
-     title: while a note is shown, the buttons and their note may go under the title,
-     as the day's link already does, rather than squeeze it. */
-  .vf-disclosure-head:has(.vf-pray-along-note),
-  .vf-mysteries-head:has(.vf-pray-along-note) {
+     title: while a prayer is under way (Stop and the speed beside the megaphone) or a
+     note is shown, the buttons and their note may go under the title, as the day's link
+     already does, rather than squeeze it. They stay there for the whole prayer, so they
+     do not jump between the lines as the note comes and goes. */
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note),
+  .vf-mysteries-head:has(.vf-pray-along[data-active], .vf-pray-along-note) {
     flex-wrap: wrap;
   }
 
-  .vf-disclosure-head:has(.vf-pray-along-note) > .vf-disclosure-trigger {
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note)
+    > .vf-disclosure-trigger {
     flex-basis: 14rem;
+  }
+
+  /* Under the title, the buttons line up with its words, and leave the panel a gap. */
+  .vf-disclosure-head:has(.vf-pray-along[data-active], .vf-pray-along-note)
+    > .vf-disclosure-action {
+    padding-left: min(1.125rem, 5vw);
+    padding-bottom: 0.5rem;
   }
 
   .vf-disclosure-action:has(.vf-pray-along-note) {

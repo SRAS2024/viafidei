@@ -431,7 +431,10 @@ function prepareWords(text: string, lang: AudioLang): string {
     // the adverb's "verò", the ablative's "umbrâ", "meâ". The voice engine reads every
     // printed accent as the stressed vowel ("umbrâ" as umBRA), so only the acute, which
     // liturgical books print on the stressed vowel ("Dómine"), is kept.
-    s = s.normalize("NFD").replace(/[\u0300\u0302]/g, "").normalize("NFC");
+    s = s
+      .normalize("NFD")
+      .replace(/[\u0300\u0302]/g, "")
+      .normalize("NFC");
   } else if (lang === "el") {
     s = toMonotonicGreek(s);
   }
