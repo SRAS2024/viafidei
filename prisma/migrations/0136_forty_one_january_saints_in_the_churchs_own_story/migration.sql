@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Fulgentius of Ruspe, a bishop in Roman Africa, was born at Telepte in Byzacena. He first served as a tax official, then became a monk and abbot and was ordained priest. In 508 he was consecrated bishop of Ruspe, against his own wishes. Because he defended the Catholic faith against the Arians, the Vandal king Thrasimund banished him to Sardinia, where he set up a monastery. He came home in 523 when Hilderic gave the African Church its freedom, and he died on 1 January 533. The Roman Martyrology keeps his memory on that day and praises his holiness and eloquence.'::text,
+        'biography', 'Fulgentius of Ruspe, a bishop in Roman Africa, was born at Telepte in Byzacena. He first served as a tax official, then became a monk and abbot and was ordained priest. In 508 he was consecrated bishop of Ruspe, against his own wishes. Because he defended the Catholic faith against the Arians, the Vandal king Thrasimund banished him to Sardinia, where he set up a monastery. He came home in 523 when Hilderic gave the African Church its freedom, and he died on 1 January 533. The 1916 Roman Martyrology keeps his memory on that day and praises his holiness and eloquence.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Giuseppe Maria Tomasi, a priest of the Theatine order and a cardinal, was born on 12 September 1649 at Licata in Sicily. A nobleman by birth, he gave up his inheritance, professed vows as a Theatine in 1666 and was ordained priest in 1673. He became a scholar of the liturgy and worked to help ordinary believers share in worship. Pope Clement XI made him a cardinal on 18 May 1712, though he tried to refuse. He died in Rome on 1 January 1713. Pope Pius VII beatified him on 29 September 1803, and Pope John Paul II canonized him on 12 October 1986.'::text,
+        'biography', 'Giuseppe Maria Tomasi, a priest of the Theatine order and a cardinal, was born on 12 September 1649 at Licata in Sicily. A nobleman by birth, he gave up his inheritance, professed vows as a Theatine in 1666 and was ordained priest in 1673. He became a scholar of the liturgy and worked to help ordinary believers share in worship. Pope Clement XI made him a cardinal on 18 May 1712, and he accepted only out of obedience to the pope. He died in Rome on 1 January 1713. Pope Pius VII beatified him on 29 September 1803, and Pope John Paul II canonized him on 12 October 1986.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Justin of Chieti, a bishop of Chieti in the Abruzzo, is honoured as the first bishop of that city. The cathedral of Chieti is dedicated to him. The Roman Martyrology marks his heavenly birthday on 1 January and describes him as illustrious for holiness of life and for miracles.'::text,
+        'biography', 'Justin of Chieti, a bishop of Chieti in the Abruzzo, is honoured as the first bishop of that city. The cathedral of Chieti is dedicated to him. The 1916 Roman Martyrology marks his heavenly birthday on 1 January and describes him as illustrious for holiness of life and for miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ugolino da Gualdo Cattaneo, an Augustinian hermit and prior, is venerated as a blessed. He lived for a long time at the hermitage of Saint John near Bevagna. In 1258 the people of Gualdo gave his hermit community an abandoned monastery, which became Augustinian, and he was chosen its first prior. He died there on 1 January 1260. His body was laid in the church of Saint Augustine and later moved to the church of Saints Anthony and Antoninus, where he is still honoured. His cult was approved on 12 March 1919.'::text,
+        'biography', 'Ugolino da Gualdo Cattaneo, an Augustinian hermit and prior, is venerated as a blessed. He lived for a long time at the hermitage of Saint John near Bevagna. In 1258 the people of Gualdo gave his hermit community an abandoned monastery, which became Augustinian, and he was chosen its first prior. He died there on 1 January 1260. His body was laid in the church of Saint Augustine and later moved to the church of Saints Anthony and Antoninus. His cult was approved on 12 March 1919.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -214,7 +214,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Guillaume Repin, a priest and martyr of the diocese of Angers, was the senior priest among the faithful who died on the guillotine at Angers during the French Revolution, in 1794. He and his companions refused an oath that the Church judged schismatic, and he declared that the people wished to keep their faith and religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter''s Basilica on 19 February 1984. His memory is kept on 2 January.'::text,
+        'biography', 'Guillaume Repin, a priest and martyr of the diocese of Angers, was guillotined at Angers during the French Revolution, in 1794. He and his companions refused an oath that the Church judged schismatic, and he declared that the people wished to keep their faith and religion. Pope John Paul II described the martyrs of Angers as loyal to the Church, to the Mass and to devotion to Mary. The same pope beatified Guillaume Repin and his ninety-eight companions in Saint Peter''s Basilica on 19 February 1984. His memory is kept on 2 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. Scholars question his origins and his link with Limerick, and place him in the later sixth century. His memory is kept on 2 January.'::text,
+        'biography', 'Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. His origins and the date of his link with the city are debated; one account places him in the later sixth century, another in the seventh. His memory is kept on 2 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -271,7 +271,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. When the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king''s son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. He is patron of Troina, where he is honoured on 2 January, and earlier writers credit Pope Julius III with permitting his veneration.'::text,
+        'biography', 'Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. When the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king''s son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. He is honoured at Troina on 2 January, and earlier writers credit Pope Julius III with permitting his veneration.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Stephana de Quinzanis, a nun and Dominican tertiary, entered the Third Order of Saint Dominic at fifteen. Her sources report visions from childhood and the stigmata, along with gifts of prophecy and healing, and she was said to foretell her own death. She gathered a community of tertiary sisters at Soncino and served as its first superior. She died at Soncino of natural causes on 2 January 1530. Pope Benedict XIV beatified her on 14 December 1740, and her memory is kept on 2 January.'::text,
+        'biography', 'Stephana de Quinzanis, a nun and Dominican tertiary, entered the Third Order of Saint Dominic at fifteen. Her sources report visions from childhood and the stigmata, along with gifts of prophecy and healing, and she was said to foretell her own death. She gathered a community of tertiary sisters at Soncino and served as its first superior. She died at Soncino of natural causes on 2 January 1530. Pope Benedict XIV beatified her on 14 December 1740.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -309,7 +309,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anterus, a pope and bishop of Rome, reigned from 21 November 235 until 3 January 236, about forty days. A Greek epitaph on his tomb suggests a Greek origin. The Liber Pontificalis says he was martyred for having the acts of the martyrs collected and kept in the Roman Church''s archives, but the Catholic Encyclopedia notes that scholars do not regard this as well supported. He was buried in the papal crypt of the cemetery of Saint Callistus, where De Rossi found his tomb in 1854. The Roman Martyrology keeps his memory on 3 January, as one who suffered under Maximinus.'::text,
+        'biography', 'Anterus, a pope and bishop of Rome, reigned from 21 November 235 until 3 January 236, about forty days. A Greek epitaph on his tomb suggests a Greek origin. The Liber Pontificalis says he was martyred for having the acts of the martyrs collected and kept in the Roman Church''s archives, but the Catholic Encyclopedia notes that scholars do not regard this as well supported. He was buried in the papal crypt of the cemetery of Saint Callistus, where De Rossi found his tomb in 1854. The 1916 Roman Martyrology keeps his memory on 3 January, as one who suffered under Maximinus.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -328,7 +328,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gordius, a centurion and martyr of Caesarea in Cappadocia, is remembered in the Roman Martyrology on 3 January. The Martyrology notes that a celebrated discourse in his praise survives, preached by Saint Basil the Great on his feast day. The Catholic Encyclopedia lists him among the principal saints of Caesarea, the great see of Cappadocia, together with Mamas and Julitta, whose praises Basil also spoke. The sources fetched give no further trustworthy detail of his trial or death, so none is given here.'::text,
+        'biography', 'Gordius, a centurion and martyr of Caesarea in Cappadocia, is remembered in the 1916 Roman Martyrology on 3 January. The Martyrology notes that a celebrated discourse in his praise survives, preached by Saint Basil the Great on his feast day. The Catholic Encyclopedia lists him among the principal saints of Caesarea, the great see of Cappadocia, together with Mamas and Julitta, whose praises Basil also spoke.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gregory, a bishop of Langres in Gaul, governed that see in the early sixth century, about 509 to 539 according to the Catholic Encyclopedia. He was the great-grandfather of Saint Gregory of Tours. Between about 506 and 540 a revelation showed him that a tomb honoured by local peasants held the remains of Saint Benignus, and he had a large basilica built over it. The Roman Martyrology keeps his memory on 4 January, calling him a bishop renowned for miracles.'::text,
+        'biography', 'Gregory, a bishop of Langres in Gaul, governed that see in the early sixth century, about 509 to 539 according to the Catholic Encyclopedia. He was the great-grandfather of Saint Gregory of Tours. Between about 506 and 540 a revelation showed him that a tomb honoured by local peasants held the remains of Saint Benignus, and he had a large basilica built over it. The 1916 Roman Martyrology keeps his memory on 4 January, calling him a bishop renowned for miracles.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -461,7 +461,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rigobert, a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais, governed his see in the late seventh and early eighth centuries. The Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
+        'biography', 'Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -651,7 +651,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Crispin of Pavia was a bishop and confessor of the city of Pavia in northern Italy. The Roman Martyrology commemorates him on 7 January. The Martyrology gives no further biographical details, and none are claimed here.'::text,
+        'biography', 'Crispin of Pavia was a bishop and confessor of the city of Pavia in northern Italy. The 1916 Roman Martyrology commemorates him on 7 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lucian of Antioch, a priest and martyr of the Church of Antioch, was known for his learning and eloquence and led the theological school there. He promoted a close reading of Scripture and revised the Greek text of the Old Testament against the Hebrew. Arrested in the persecution of Maximinus Daza, he was taken to Nicomedia and put to death there for confessing Christ on 7 January 312. He was buried at Helenopolis in Bithynia. The Roman Martyrology honours him as a martyr on 7 January and recalls that Saint John Chrysostom praised him.'::text,
+        'biography', 'Lucian of Antioch, a priest and martyr of the Church of Antioch, was known for his learning and eloquence and led the theological school there. He promoted a close reading of Scripture and revised the Greek text of the Old Testament against the Hebrew. Arrested in the persecution of Maximinus Daza, he was taken to Nicomedia and put to death there for confessing Christ on 7 January 312. He was buried at Helenopolis in Bithynia. The 1916 Roman Martyrology honours him as a martyr on 7 January and recalls that Saint John Chrysostom praised him.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -708,7 +708,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Valentin of Raetia, a missionary bishop in the Roman province of Raetia, is the principal patron of the Diocese of Passau. Little is known of his life. The earliest source, the Life of Severinus by Abbot Eugippius, written in 511, mentions him, and his work probably falls between about 430 and 450. His place of see is unknown, though he may have laboured for a time around Passau. His death is traditionally dated 7 January, and the diocese gives the year 475. Duke Tassilo III had his relics brought to Passau, where he is honoured today.'::text,
+        'biography', 'Valentin of Raetia, a missionary bishop in the Roman province of Raetia, is the principal patron of the Diocese of Passau. Little is known of his life. The chief source, the Life of Severinus by Abbot Eugippius, written in 511, mentions him, and his work probably falls between about 430 and 450. His place of see is unknown, though he may have laboured for a time around Passau. Eugippius mentions a yearly service for him on 7 January, which the diocese takes as the day of his death. Duke Tassilo III had his relics brought to Passau, where he is honoured today.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Claudius Apollinaris, a bishop of Hierapolis in Phrygia in the second century, wrote in defence of the Christian faith. He argued against the heresies of his day and left books against the Jews, the pagans and on truth, none of which survive. In 177 he addressed an apology to the emperor Marcus Aurelius, appealing to the emperor''s own experience of the so-called Thundering Legion. The Roman Martyrology commemorates him on 8 January as a bishop conspicuous for holiness and learning under Marcus Antoninus Verus. The exact date of his death is unknown.'::text,
+        'biography', 'Claudius Apollinaris, a bishop of Hierapolis in Phrygia in the second century, wrote in defence of the Christian faith. He argued against the heresies of his day and left books against the Jews, the pagans and on truth, none of which survive. In 177 he addressed an apology to the emperor Marcus Aurelius, appealing to the emperor''s own experience of the so-called Thundering Legion. The 1916 Roman Martyrology commemorates him on 8 January as a bishop conspicuous for holiness and learning under Marcus Antoninus Verus. The exact date of his death is unknown.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

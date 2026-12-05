@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Maximus, a bishop of Pavia in northern Italy, is remembered by the Church as a confessor. The Catholic Encyclopedia names him among the early bishops of that city, placing him in the closing years of the fifth century, after Saint Crispinus and Saint Epiphanius and before Ennodius. The Roman Martyrology lists him on 8 January as bishop and confessor.'::text,
+        'biography', 'Maximus, a bishop of Pavia in northern Italy, is remembered by the Church as a confessor. The Catholic Encyclopedia names him among the early bishops of that city, placing him in the closing years of the fifth century, after Saint Crispinus and Saint Epiphanius and before Ennodius. The 1916 Roman Martyrology lists him on 8 January as bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Patiens, a bishop of Metz, is honoured as a saint. The Roman Martyrology names him on 8 January as bishop.'::text,
+        'biography', 'Patiens, a bishop of Metz, is honoured as a saint. The 1916 Roman Martyrology names him on 8 January as bishop.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Severinus, a monk and missionary, is remembered as the apostle of Noricum, the Danube region of present-day Austria. The Roman Martyrology says he came there after the death of Attila, defended unarmed peoples, calmed fierce men, converted unbelievers, founded monasteries and taught the uneducated the faith. The Catholic Encyclopedia says he settled near Vienna, built a monastery for himself and his companions, and died in 482. Six years later the Romans left the region and took his body to Italy, where it was laid to rest near Naples. His memory is kept on 8 January.'::text,
+        'biography', 'Severinus, a monk and missionary, is remembered as the apostle of Noricum, the Danube region of present-day Austria. The 1916 Roman Martyrology says he preached the Gospel there and calls him its apostle. The Catholic Encyclopedia says he settled near Vienna, built a monastery for himself and his companions, and died in 482. Six years later the Romans left the region and took his body to Italy, where it was laid to rest near Naples. His memory is kept on 8 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Titus Zeman, a Salesian priest and martyr of Slovakia, was born on 4 January 1915 at Vajnory, near Bratislava, and was ordained in 1940. Under the communist regime he helped seminarians and priests cross the border to Turin so they could pursue their vocations. He was arrested in April 1951 after a failed crossing, tortured and tried in February 1952. The death sentence sought against him was changed to twenty-five years of hard labour, including work with uranium ore. He died on 8 January 1969, soon after an amnesty. He was beatified in Bratislava on 30 September 2017 under Pope Francis.'::text,
+        'biography', 'Titus Zeman, a Salesian priest and martyr of Slovakia, was born on 4 January 1915 at Vajnory, near Bratislava, and was ordained in 1940. Under the communist regime he helped seminarians cross the border to Turin so they could pursue their vocations. He was arrested in April 1951 after a failed crossing, tortured and tried in February 1952. The death sentence sought against him was changed to twenty-five years of hard labour, including work with uranium ore. He died on 8 January 1969, soon after an amnesty. He was beatified in Bratislava on 30 September 2017 under Pope Francis.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Adèle de Batz de Trenquelléon, a lay noblewoman and founder of the Daughters of Mary Immaculate, was born on 10 June 1789 at the château of Trenquelléon in Feugarolles, in the Agen region of France. After her confirmation in 1803 she began a small mission-minded circle of friends. In 1816, guided by Father Guillaume-Joseph Chaminade, she established the Institute of the Daughters of Mary, known as the Marianist sisters, whose members ran free schools and boarding schools and taught catechism, even in the local dialect, to country women. She was beatified at Agen on 10 June 2018 under Pope Francis.'::text,
+        'biography', 'Adèle de Batz de Trenquelléon, a noblewoman and founder of the Daughters of Mary Immaculate, was born on 10 June 1789 at the château of Trenquelléon in Feugarolles, in the Agen region of France. After her confirmation in 1803 she began a small mission-minded circle of friends. In 1816, guided by Father Guillaume-Joseph Chaminade, she established the Institute of the Daughters of Mary, known as the Marianist sisters, whose members ran free schools and boarding schools and taught catechism, even in the local dialect, to country women. She was beatified at Agen on 10 June 2018 under Pope Francis.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -347,7 +347,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John the Good, a bishop of Milan, was born at Camogli in Italy at the end of the sixth century, of a noble family. He governed the see of Milan from 649 and is remembered for opposing the Monothelite heresy and taking part in the Lateran Council of 649. He died on 2 or 3 January 660. His relics were found and moved in the eleventh century under Bishop Aribert, and in 1582 Charles Borromeo brought them to Milan''s cathedral. The Roman Martyrology calls him bishop and confessor.'::text,
+        'biography', 'John the Good, a bishop of Milan, was born at Camogli in Italy at the end of the sixth century, of a noble family. He governed the see of Milan from 649 and is remembered for opposing the Monothelite heresy and taking part in the Lateran Council of 649. He died on 2 or 3 January 660. His relics were found and moved in the eleventh century under Bishop Aribert, and in 1582 Charles Borromeo brought them to Milan''s cathedral. The 1916 Roman Martyrology calls him bishop and confessor.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dolores Rodríguez Sopeña, a lay woman and founder of the Sopeña Family, was born on 30 December 1848 at Vélez Rubio in Almería, Spain. She worked among the poor in Almería, Puerto Rico and Santiago de Cuba, and from 1877 in Madrid, where she opened a social work centre in 1885. In 1892 she founded the Association of Apostolic Laymen, in 1901 the Catechetical Institute, and a civil association now called OSCUS. Pope Pius X approved the Institute in 1907. She died at Madrid on 10 January 1918. Pope John Paul II declared her virtues heroic on 11 July 1992, and she was beatified on 23 March 2003.'::text,
+        'biography', 'Dolores Rodríguez Sopeña, founder of the Sopeña Family, was born on 30 December 1848 at Vélez Rubio in Almería, Spain. She worked among the poor in Almería, Puerto Rico and Santiago de Cuba, and from 1877 in Madrid, where she opened a social work centre in 1885. In 1892 she founded the Association of Apostolic Laymen, in 1901 the Catechetical Institute, and a civil association now called OSCUS. Pope Pius X approved the Institute in 1907. She died at Madrid on 10 January 1918. Pope John Paul II declared her virtues heroic on 11 July 1992, and she was beatified on 23 March 2003.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -404,7 +404,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pietro Orseolo, a monk of Cuxa and former doge of Venice, was born at Venice in 928. After a revolt in 976 in which Doge Peter Candiano IV was killed, he was elected doge. He promoted peace, founded hospitals, helped widows, orphans and pilgrims, and paid for rebuilding St Mark''s and the ducal palace. Moved by a Gospel reading on carrying one''s cross, he left Venice and, on 1 September 978, was received into the abbey of Cuxa by Abbot Guarin. There he took on humble tasks and severe penances, leaving Venice in the care of his son Otto. He died at Cuxa on 10 January 987. His body was translated in 1027, and his cult was approved in 1731.'::text,
+        'biography', 'Pietro Orseolo, a monk of Cuxa and former doge of Venice, was born at Venice in 928. After a revolt in 976 in which Doge Peter Candiano IV was killed, he was elected doge. He promoted peace, founded hospitals, helped widows, orphans and pilgrims, and paid for rebuilding St Mark''s and the ducal palace. Moved by a Gospel reading on carrying one''s cross, he left Venice and, on 1 September 978, was received into the abbey of Cuxa by Abbot Guarin. There he took on humble tasks and severe penances, and his only part in Venetian affairs was to teach his son Otto how a Christian should rule. He died at Cuxa on 10 January 987. His body was translated in 1027, and his cult was approved in 1731.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'William of Donjeon, an archbishop of Bourges in France, had earlier been a monk at Pontigny, the Cistercian abbey that the Catholic Encyclopedia calls a daughter house of Cîteaux. The same work lists him among the prelates who held the see of Bourges from 1200 until his death in 1209. The Roman Martyrology names him archbishop and confessor of Bourges, renowned for his miracles and virtues. After his death his cult grew, and Pope Honorius III canonized him on 17 May 1218.'::text,
+        'biography', 'William of Donjeon was an archbishop of Bourges in France. The Catholic Encyclopedia''s article on Bourges lists him among the prelates who held the see of Bourges from 1200 until his death in 1209. The 1916 Roman Martyrology names him archbishop and confessor of Bourges, renowned for his miracles and virtues. Pope Honorius III canonized him on 17 May 1218.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -480,7 +480,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hyginus, a bishop of Rome and pope in the second century, was Greek by birth, according to the Liber Pontificalis as reported by the Catholic Encyclopedia. He succeeded Pope Telesphorus and, by the reckoning given there, governed the Church for about four years, around the years 138 to 142. During his time the Gnostic teachers Valentinus and Cerdo were active in Rome. He was buried on the Vatican Hill near the tomb of Saint Peter. The Roman Martyrology names him a pope who suffered a glorious martyrdom under Antoninus, though the Catholic Encyclopedia notes that the ancient sources do not say he died a martyr.'::text,
+        'biography', 'Hyginus, a bishop of Rome and pope in the second century, was Greek by birth, according to the Liber Pontificalis as reported by the Catholic Encyclopedia. He succeeded Pope Telesphorus and, by the reckoning given there, governed the Church for about four years, around the years 138 to 142. During his time the Gnostic teachers Valentinus and Cerdo were active in Rome. He was buried on the Vatican Hill near the tomb of Saint Peter. The 1916 Roman Martyrology names him a pope who suffered a glorious martyrdom under Antoninus, though the Catholic Encyclopedia notes that the ancient sources do not say he died a martyr.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Leucius of Brindisi, a bishop of the southern Italian city of Brindisi, is honoured as a confessor of the faith. The Roman Martyrology lists him as bishop and confessor of that city. The Martyrology gives no further details of his life.'::text,
+        'biography', 'Leucius of Brindisi, a bishop of the southern Italian city of Brindisi, is honoured as a confessor of the faith. The 1916 Roman Martyrology lists him as bishop and confessor of that city.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -575,7 +575,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Antonio Maria Pucci, a priest of the Servants of Mary, was born Eustachio Pucci into a poor peasant family at Poggiole di Vernio near Florence. As a Servite he took the name Antonio Maria and became pastor of the church of Sant''Andrea in Viareggio, where he served for some four and a half decades. He formed associations for young people, men and women, founded a congregation of sisters who cared for sick children, and nursed the sick during the cholera epidemic of 1854. He died in 1892. Pope Pius XII beatified him on 12 June 1952, and Pope John XXIII canonized him on 9 December 1962.'::text,
+        'biography', 'Antonio Maria Pucci, a priest of the Servants of Mary, was born Eustachio Pucci into a poor peasant family at Poggiole di Vernio near Florence. As a Servite he took the name Antonio Maria and became pastor of the church of Sant''Andrea in Viareggio, where he served for nearly fifty years. He formed associations for young people, men and women, founded a congregation of sisters who cared for sick children, and nursed the sick during the cholera epidemic of 1854. He died in 1892. Pope Pius XII beatified him on 12 June 1952, and Pope John XXIII canonized him on 9 December 1962.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

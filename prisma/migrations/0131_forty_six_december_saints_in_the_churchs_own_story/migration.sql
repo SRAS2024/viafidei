@@ -727,7 +727,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Sigiramnus, also called Cyran, was a monk, pilgrim and abbot of the seventh century in the diocese of Bourges. He first served as cupbearer at the court of King Clotaire II, then as archdeacon of Tours, where his father was bishop. He founded several abbeys, among them the monastery of Longoret in the Berry, which later took his name; the village of Saint-Cyran-du-Jambot honours him as patron. History says little about his life, but he is held to have lived in great holiness. He died in 657, and his feast is kept locally on 4 December.'::text,
+        'biography', 'Sigiramnus, also called Cyran, was a monk, pilgrim and abbot of the seventh century in the diocese of Bourges. He first served as cupbearer at the court of King Clotaire II, then as archdeacon of Tours, where his father was bishop. He founded several abbeys and was abbot of the monastery of Longorit in the Berry, which later took his name; the village of Saint-Cyran-du-Jambot honours him as patron. History says little about his life, but he is held to have lived in great holiness. He died in 657, and his feast is kept locally on 4 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ada, an abbess of Le Mans in the seventh century, was the niece of Aiglibert, bishop of Le Mans, and received a sound religious education. She became a Benedictine nun at Soissons and was afterwards made abbess of the convent of Saint Julien du Pre at Le Mans. Her relics were placed in the cathedral of Le Mans beside those of Saint Julian. No dates of her birth or death are recorded. Her feast is kept on 4 December.'::text,
+        'biography', 'Ada, an abbess of Le Mans in the seventh century, was the niece of Aiglibert, bishop of Le Mans, and received a sound religious education. She became a Benedictine nun at Soissons and was afterwards made abbess of the convent of Saint Julien du Pre at Le Mans. Her relics were placed in the cathedral of Le Mans beside those of Saint Julian. Her feast is kept on 4 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -765,7 +765,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Bartolomeo Fanti, a Carmelite priest of the Mantuan Congregation, was spiritual father and restorer from 1 January 1460 of the confraternity of the Virgin at the Carmelite church in Mantua. He wrote its rule, in twelve short chapters, and its statutes, and kept a register of notable events. He was known for devotion to the Eucharist and to the Blessed Virgin. He died about 1495. His body, moved several times, is now kept incorrupt in the Chapel of the Crowned Virgin in the cathedral of Mantua. Pope Pius X confirmed his cult on 18 March 1909. The Carmelites keep his optional memorial on 5 December.'::text,
+        'biography', 'Bartolomeo Fanti, a Carmelite priest of the Mantuan Congregation, was spiritual father and restorer from 1 January 1460 of the confraternity of the Virgin at the Carmelite church in Mantua. He wrote its rule, in twelve short chapters, and its statutes, and kept a register of notable events. He was known for devotion to the Eucharist and to the Blessed Virgin. He gave himself to this work until his death some thirty-five years later. His body, moved several times, is now kept incorrupt in the Chapel of the Crowned Virgin in the cathedral of Mantua. Pope Pius X confirmed his cult on 18 March 1909. The Carmelites keep his optional memorial on 5 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,7 +784,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Crispina, a martyr of Africa, was born at Thagara in the Roman province of Africa to a noble family; she was rich, married and a mother. During the persecution of Diocletian she was brought before the proconsul Anulinus and commanded to offer sacrifice; she refused, saying she honoured only one God. Her head was shaved and she was mocked in public, yet she stood firm even when her children wept. Sentenced to death, she thanked God and was beheaded at Thebeste in Numidia on 5 December 304. Saint Augustine praised her in his sermons, and the Roman Martyrology names her on 5 December.'::text,
+        'biography', 'Crispina, a martyr of Africa, was born at Thagara in the Roman province of Africa to a noble family; she was rich, married and a mother. During the persecution of Diocletian she was brought before the proconsul Anulinus and commanded to offer sacrifice; she refused, saying she honoured only one God. Her head was shaved and she was mocked in public, yet she stood firm even when her children wept. Sentenced to death, she thanked God and was beheaded at Thebeste in Numidia on 5 December 304. Saint Augustine praised her in his sermons, and the 1916 Roman Martyrology names her on 5 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -841,7 +841,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was arrested in 1608 and again in 1612. After seven priests escaped from prison in November 1612, the persecutors grew still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.'::text,
+        'biography', 'John Almond, a priest and martyr, was born about 1577 at Allerton near Liverpool and spent his boyhood and early manhood in Ireland. At about twenty he went to the English College in Rome, where he finished his studies with a public defence of theses presided over by Cardinals Baronius and Tarugi. Returning as a priest to a persecuted England, he was arrested in 1608 and again in 1612. In November 1612 seven priests escaped from prison, which may have made the persecutors still more zealous, and Almond was put to death at Tyburn on 5 December 1612, the Holy Name on his lips. Pope Paul VI canonized him on 25 October 1970 among the forty martyrs of England and Wales.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -879,7 +879,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pelinus, a bishop of Brindisi and martyr, suffered under the emperor Julian the Apostate. According to the Roman Martyrology, his prayers caused a temple of Mars to fall to the ground, and the pagan priests, enraged, scourged him most severely. He was then pierced with eighty-five wounds and so won the crown of martyrdom. His feast is 5 December.'::text,
+        'biography', 'Pelinus, a bishop of Brindisi and martyr, suffered under the emperor Julian the Apostate. According to the 1916 Roman Martyrology, his prayers caused a temple of Mars to fall to the ground, and the pagan priests, enraged, scourged him most severely. He was then pierced with eighty-five wounds and so won the crown of martyrdom. His feast is 5 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

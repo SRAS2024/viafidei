@@ -1,6 +1,6 @@
 -- @idempotent-recoverable
 --
--- 23 saints filed by the role the Church's sources give them.
+-- 25 saints filed by the role the Church's sources give them.
 --
 -- WHY: the content review of the original biographies (0124, 0127, 0129-0137, 0139, 0141,
 -- 0143, 0145, 0147) found saints whose filed role (the saintType behind the site's filters
@@ -34,6 +34,8 @@
 --   saint-giuseppe-tovini: Religious founder -> Lay faithful; a lawyer and Catholic layman, father of a family; he founded schools and banks, not a religious institute.
 --   saint-elisabetta-canori-mora: Religious -> Lay faithful; wife and mother, a lay tertiary of the Trinitarians.
 --   saint-conval: Missionary -> Saint; a holy man of the Glasgow region; no source makes him a missionary.
+--   saint-filippo-smaldone: Religious -> Religious founder; a diocesan priest and the founder of the Salesian Sisters of the Sacred Hearts (causesanti.va).
+--   saint-aemilianus: Martyr -> Confessor; the 1916 Roman Martyrology numbers him among the confessors of the Vandal persecution (6 December).
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
 -- changes only while it still has the old type; afterwards the guard no longer matches.
@@ -268,3 +270,23 @@ SET "payload" = content."payload" || jsonb_build_object('saintType', 'other'::te
 WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."slug" = 'saint-conval'
   AND content."payload"->>'saintType' = 'missionary';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'founder'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Religious(?=,| ·|$)', '\1Religious founder'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-filippo-smaldone'
+  AND content."payload"->>'saintType' = 'religious';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'confessor'::text),
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Martyr(?=,| ·|$)', '\1Confessor'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-aemilianus'
+  AND content."payload"->>'saintType' = 'martyr';

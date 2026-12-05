@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Aubert, a bishop of Cambrai and Arras in the seventh century, governed the two sees that were then joined under one bishop. He gave the monastic habit to Vincent at Hautmont and protected the hermit Ghislain after summoning him to explain his purpose. According to the Catholic Encyclopedia he began building an abbey at Arras in 667, on the site of a small chapel raised by Saint Vedast, and died the same year; his successor Vindicianus completed it. The Roman Martyrology names him on 13 December as bishop and confessor at Cambrai.'::text,
+        'biography', 'Aubert, a bishop of Cambrai and Arras in the seventh century, governed the two sees that were then joined under one bishop. He gave the monastic habit to Vincent at Hautmont and protected the hermit Ghislain after summoning him to explain his purpose. According to the Catholic Encyclopedia he began building an abbey at Arras in 667, on the site of a small chapel raised by Saint Vedast, and died about 668; his successor Vindicianus completed it. The 1916 Roman Martyrology names him on 13 December as bishop and confessor at Cambrai.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Judoc, also called Josse, a monk and hermit of Ponthieu, was a Breton, son of Juthaël, ruler of Domnonée, and lived in the seventh century in the days of King Dagobert. He gave up the throne, went on pilgrimage to Rome, and on the way became chaplain to Haymon, Duke of Ponthieu. He then returned to an ascetic life and finally settled on a wooded height by the sea, where a community grew that became the abbey of Saint-Josse-sur-Mer. He died on 13 December, probably in 669. His relics rest there, and the Roman Martyrology names him as confessor in Ponthieu.'::text,
+        'biography', 'Judoc, also called Josse, a monk and hermit of Ponthieu, was a Breton, son of Juthaël, ruler of Domnonée, and lived in the seventh century in the days of King Dagobert. He gave up the throne, went on pilgrimage to Rome, and on the way became chaplain to Haymon, Duke of Ponthieu. He then returned to an ascetic life and finally settled on a wooded height by the sea, where a community grew that became the abbey of Saint-Josse-sur-Mer. He died on 13 December, probably in 669. His relics rest there, and the 1916 Roman Martyrology names him as confessor in Ponthieu.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Odile, an abbess of Hohenburg in Alsace, was born at the end of the seventh century, daughter of the Frankish lord Adalrich and his wife Bereswinda. A tenth-century Life says she was born blind and received her sight at baptism. She established the convent of Hohenburg, also called Odilienberg, to which Charlemagne granted immunity; Louis the Pious confirmed it in 837 and endowed it. She died about 720 and is buried in a chapel beside the convent church. The Roman Martyrology names her on 13 December, and she is honoured as patroness of Alsace.'::text,
+        'biography', 'Odile, an abbess of Hohenburg in Alsace, was born at the end of the seventh century, daughter of the Frankish lord Adalrich and his wife Bereswinda. A tenth-century Life says she was born blind and received her sight at baptism. She established the convent of Hohenburg, also called Odilienberg, to which Charlemagne granted immunity; Louis the Pious confirmed it in 837 and endowed it. She died about 720 and is buried in a chapel beside the convent church. The 1916 Roman Martyrology names her on 13 December, and she is honoured as patroness of Alsace.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Agnellus, an abbot of Naples in the late sixth century, ruled the monastery founded by Gaudiosus, a bishop from Africa who had fled the Vandals; the house later took his name. He died aged about sixty-one between 590 and 604, possibly in 596. The earliest account, a tenth-century book of miracles by the subdeacon Peter, records his healings, including Peter''s own cure. Later writers credit him with saving Naples and Sorrento from Saracen sieges, which that early source does not mention. The Roman Martyrology names him as abbot at Naples on 14 December, and he has been counted among the patrons of Naples since the fifteenth century.'::text,
+        'biography', 'Agnellus, an abbot of Naples in the late sixth century, ruled the monastery founded by Gaudiosus, a bishop from Africa who had fled the Vandals; the house later took his name. He died aged about sixty-one between 590 and 604, possibly in 596. The earliest account, a tenth-century book of miracles by the subdeacon Peter, records his healings, including Peter''s own cure. Later writers credit him with saving Naples and Sorrento from Saracen sieges, which that early source does not mention. The 1916 Roman Martyrology names him as abbot at Naples on 14 December, and he has been counted among the patrons of Naples since the fifteenth century.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Matronian, a hermit of Milan, is commemorated on 14 December. The Roman Martyrology records him as a hermit at Milan. The Archdiocese of Milan records that his small early-medieval sarcophagus stands in the basilica of San Nazaro, where tradition says Saint Ambrose laid it beside the body of the martyr Nazarus. A chapel there bears his name; Cardinal Litta enlarged and decorated it. No Catholic source consulted gives the dates or events of his life, so none are stated here.'::text,
+        'biography', 'Matronian, a hermit of Milan, is commemorated on 14 December. The 1916 Roman Martyrology records him as a hermit at Milan. The Archdiocese of Milan records that his small early-medieval sarcophagus stands in the basilica of San Nazaro, where tradition says Saint Ambrose laid it beside the body of the martyr Nazarus. A chapel there bears his name; Cardinal Litta enlarged and decorated it.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -138,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Nicasius, a bishop and martyr of Rheims, was killed in 406 or 407 when invaders, named as Vandals by the Catholic Encyclopedia, attacked the city. They beheaded him at the doorway of his church. His sister Eutropia, his deacon Florens and his lector Jucundus died with him, and soon afterwards his disciple Oriculus and the latter''s sisters Oricula and Basilica were also killed. The Roman Martyrology names Bishop Nicasius and his sister Eutropia, with their companions, on 14 December as slain by barbarians hostile to the Church.'::text,
+        'biography', 'Nicasius, a bishop and martyr of Rheims, was killed in 406 or 407 when invaders, named as Vandals by the Catholic Encyclopedia, attacked the city. They beheaded him at the doorway of his church. His sister Eutropia, his deacon Florens and his lector Jucundus died with him, and soon afterwards his disciple Oriculus and the latter''s sisters Oricula and Basilica were also killed. The 1916 Roman Martyrology names Bishop Nicasius and his sister Eutropia, with their companions, on 14 December as slain by barbarians hostile to the Church.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -176,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Pompeius, a bishop of Pavia in northern Italy, is remembered by the Church on 14 December. The Roman Martyrology records him simply as a bishop at Pavia. No Catholic source consulted gives his dates, his works or the manner of his death, so none are stated here.'::text,
+        'biography', 'Pompeius, a bishop of Pavia in northern Italy, is remembered by the Church on 14 December. The 1916 Roman Martyrology records him simply as a bishop at Pavia.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Venantius Fortunatus, a poet and later bishop of Poitiers, was born in upper Italy between Ceneda and Treviso and educated at Ravenna. About 565 he crossed the Alps into Gaul, visiting King Sigebert''s court at Metz and thanking God at Saint Martin''s tomb at Tours. He settled at Poitiers, drawn by the monastery of Saint Radegunde, and remained her close friend until her death on 13 August 587. He later succeeded to the see of Poitiers, probably about the year 600. His poems fill eleven books, and the Church adopted two of his hymns, Vexilla Regis and Pange Lingua.'::text,
+        'biography', 'Venantius Fortunatus, a poet and later bishop of Poitiers, was born in upper Italy between Ceneda and Treviso and educated at Ravenna. About 565 he crossed the Alps into Gaul, visiting King Sigebert''s court at Metz and praying at Saint Martin''s tomb at Tours, whose intercession he credited with healing his eyes. He settled at Poitiers, drawn by the monastery of Saint Radegunde, and remained her close friend until her death on 13 August 587. He later succeeded to the see of Poitiers, probably about the year 600. His poems fill eleven books, and the Church adopted two of his hymns, Vexilla Regis and Pange Lingua.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,7 +233,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'The Drina Martyrs were five sisters and martyrs of the Daughters of Divine Charity: Maria Giulia Ivanišević, Maria Bernadetta Banja, Maria Krizina Bojanc, Maria Antonija Fabjan and Maria Berchmana Leidenix. On 11 December 1941 armed Chetniks raided their convent at Pale in Bosnia, burned it and led them off on a march of about sixty-five kilometres through snow. The sisters refused to give up their vow of chastity. Four were stabbed on 15 December 1941 at Goražde, and Berchmana, who had been left behind, was killed a few days later. Their bodies were thrown into the Drina. They were beatified in Sarajevo on 24 September 2011, under Pope Benedict XVI. Their feast is 15 December.'::text,
+        'biography', 'The Drina Martyrs were five sisters and martyrs of the Daughters of Divine Charity: Maria Giulia Ivanišević, Maria Bernadetta Banja, Maria Krizina Bojanc, Maria Antonija Fabjan and Maria Berchmana Leidenix. On 11 December 1941 armed Chetniks raided their convent at Pale in Bosnia, burned it and led them off on a march of about sixty-five kilometres through snow. The sisters refused to give up their vow of chastity. Four were stabbed on 15 December 1941 at Goražde, and Berchmana, who had been left behind, was killed a few days later. Their bodies were thrown into the Drina. They were beatified on 24 September 2011, under Pope Benedict XVI. Their feast is 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -309,13 +309,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Mesmin, also called Maximinus, a monk and abbot, founded the abbey of Micy near Orléans with his uncle, Saint Euspicius. In the year 508 King Clovis granted the two of them the estate of Micy, where the Loire and the Loiret meet, for a monastery. When Euspicius died, Mesmin became abbot, and under his rule the monastic life flourished and the house produced many saints. The community also drained and cleared land, and taught the local people the value of farm work. From Micy came monks who founded or inspired other communities. The Roman Martyrology names Saint Maximinus as a confessor in the diocese of Orléans on 15 December.'::text,
+        'biography', 'Mesmin, also called Maximinus, a monk and abbot, founded the abbey of Micy near Orléans with his uncle, Saint Euspicius. In the year 508 King Clovis granted the two of them the estate of Micy, where the Loire and the Loiret meet, for a monastery. When Euspicius died, Mesmin became abbot, and under his rule the monastic life flourished and the house produced many saints. The community also drained and cleared land, and taught the local people the value of farm work. From Micy came monks who founded or inspired other communities. The 1916 Roman Martyrology names Saint Maximinus as a confessor in the diocese of Orléans on 15 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/11318b.htm","https://archive.org/details/romanmartyrology00cathuoft"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/11318b.htm","https://archive.org/details/romanmartyrology00cathuoft","https://roman-martyrology.brandt.id.au/martyrs/12-15.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

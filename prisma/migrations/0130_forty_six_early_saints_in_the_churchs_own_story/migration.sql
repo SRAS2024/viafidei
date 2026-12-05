@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was stabbed to death during a procession on 14 September, in 1214 by Carmelite reckoning. The Carmelites honour him as the bishop and lawgiver of their Order.'::text,
+        'biography', 'Albert of Vercelli, a bishop and patriarch of Jerusalem, was born in the diocese of Parma and became a canon regular at Mortara. He was named bishop of Bobbio and soon afterwards of Vercelli, serving about twenty years while undertaking missions for the popes. Chosen Patriarch of Jerusalem and papal legate, he settled at Acre, since Jerusalem was held by Muslim rulers. At the request of the hermits on Mount Carmel he wrote a short formula of life, which became the Carmelite Rule. He was assassinated during a procession on the feast of the Exaltation of the Holy Cross, 14 September 1215. The Carmelites honour him as the bishop and lawgiver of their Order.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -62,7 +62,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Amasio, a bishop of Teano in Campania, is remembered as the second bishop of that city. The diocese places him in the fourth century, and its list of bishops puts his time in office roughly between 346 and 356, between Paride and Urbano. His episcopate was brief. Beyond this, no firm details of his life are recorded in the sources, and later tradition about his origins is uncertain.'::text,
+        'biography', 'Amasio, a bishop of Teano in Campania, is remembered as the second bishop of that city. The diocese places him in the fourth century, and its list of bishops puts his time in office roughly between 346 and 356, between Paride and Urbano. His episcopate was brief.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -81,7 +81,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Amos, a prophet of Israel, came from Tekoa in Judah, where he kept flocks and tended sycamore trees. God called him from his work, though he was neither a prophet nor the son of a prophet, and sent him to preach in the days of Ozias of Judah and Jeroboam of Israel, about 760 to 750 BC. His book is probably the earliest prophetic writing to survive. The Roman Martyrology commemorates him at Thecua in Palestine and records that the priest Amasias scourged him often, and that the priest''s son Ozias struck his head with an iron spike. Carried home, he died and was buried with his ancestors.'::text,
+        'biography', 'Amos, a prophet of Israel, came from Tekoa in Judah, where he kept flocks and tended sycamore trees. God called him from his work, though he was neither a prophet nor the son of a prophet, and sent him to preach in the days of Ozias of Judah and Jeroboam of Israel. His book is probably the earliest prophetic writing to survive. The 1916 Roman Martyrology commemorates him at Thecua in Palestine and records that the priest Amasias scourged him often, and that the priest''s son Ozias struck his head with an iron spike. Carried home, he died and was buried with his ancestors.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -100,7 +100,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anacletus, a pope and martyr, is counted among the earliest successors of Saint Peter as bishop of Rome. The Roman Martyrology, under the name Cletus, describes him as having governed the Church second after the apostle Peter and as dying a martyr in the persecution of Domitian. The Catholic Encyclopedia says that his only recorded act is the ordination of a number of priests, and that he perhaps died about the year 91, though early papal dates are uncertain. Scholars have long debated whether Anacletus and Cletus, also called Anencletus, are one man. The Martyrology keeps his commemoration at Rome on 26 April.'::text,
+        'biography', 'Anacletus, a pope and martyr, is counted among the earliest successors of Saint Peter as bishop of Rome. The 1916 Roman Martyrology, under the name Cletus, describes him as having governed the Church second after the apostle Peter and as dying a martyr in the persecution of Domitian. The Catholic Encyclopedia says that his only recorded act is the ordination of a number of priests, and that he perhaps died about the year 91, though early papal dates are uncertain. Scholars have long debated whether Anacletus and Cletus, also called Anencletus, are one man. The Martyrology keeps his commemoration at Rome on 26 April.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -119,7 +119,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anstrudis, an abbess of Laon, was the daughter of Blandin and Saint Salaberga. Her mother had established the abbey of Saint John the Baptist there. After her mother''s death she reluctantly took her place as abbess. She was known for strict observance, care for the spiritual growth of her nuns, generosity to the poor and long prayer, eating only one meal a day on most days. Her brother Baldwin was treacherously killed, and the mayor Ebroin threatened her, but her courage won him over and he became her friend. Pepin also protected her. She died in 688. She is honoured in the Gallican and Benedictine calendars, and her feast is kept on 17 October.'::text,
+        'biography', 'Anstrudis, an abbess of Laon, was the daughter of Blandin-Boson and Saint Salaberna. Her parents had founded the abbey of Saint John the Baptist there. After her mother''s death she reluctantly took her place as abbess. She was known for strict observance, care for the spiritual growth of her nuns, generosity to the poor and long prayer, eating only one meal a day on most days. Her brother Baldwin was treacherously killed, and Ebroin threatened her, but her courage won him over and he became her friend. Pepin also protected her. She died in 688. She is honoured in the Gallican and Benedictine calendars.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -195,7 +195,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Caesarius, a bishop of Arles, was born near Chalon in Burgundy about 470 and entered the monastery of Lérins as a young man. Sent to Arles to recover his health, he was ordained there and chosen bishop in 502 or 503, ruling for forty years. He received the pallium from Pope Symmachus and was named vicar of the Apostolic See in Gaul. He presided over several councils, among them Agde and the second council of Orange in 529, which condemned Semipelagianism. He wrote rules for monks and for nuns, the latter governed by his sister Caesaria, and left many sermons. He died at Arles on 27 August 543, where the Roman Martyrology records him as a bishop of great sanctity.'::text,
+        'biography', 'Caesarius, a bishop of Arles, was born at Châlons in Burgundy about 470 and entered the monastery of Lérins as a young man. Sent to Arles to recover his health, he was ordained there and chosen bishop in 502 or 503, ruling for forty years. He received the pallium from Pope Symmachus and was named vicar of the Apostolic See in Gaul. He presided over several councils, among them Agde and the second council of Orange in 529, which condemned Semipelagianism. He wrote rules for monks and for nuns, the latter governed by his sister Caesaria, and left many sermons. He died at Arles on 27 August 543, where the 1916 Roman Martyrology records him as a bishop of great sanctity.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

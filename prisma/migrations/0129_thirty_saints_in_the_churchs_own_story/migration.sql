@@ -43,7 +43,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ippolito Galantini, a layman and the founder of the Congregation of Christian Doctrine, was born on 12 October 1565 at Florence. While still young he began gathering people to teach the poor and the faithful the Christian religion. His congregation, placed under the patronage of Saint Francis, spread to Lucca, Pistoia, Modena and other cities; Pope Clement VIII dedicated its oratory in 1602, and Pope Leo XII confirmed its statutes on 17 September 1824. The Florentines called its members Vanchetoni for their modesty. Galantini died at Florence on 20 March 1619. Pope Leo XII beatified him on 13 May 1825.'::text,
+        'biography', 'Ippolito Galantini, a layman and the founder of the Congregation of Christian Doctrine, was born on 12 October 1565 at Florence. While still young he began gathering people to teach the poor and the faithful the Christian religion. His congregation, placed under the invocation of Saints Francis and Lucy, spread to Lucca, Pistoia, Modena and other cities; Pope Clement VIII dedicated its oratory in 1602, and Pope Leo XII confirmed its statutes on 17 September 1824. In Florence its members were called Van Chetoni because of their modesty. Galantini died on 20 March 1619. Pope Leo XII beatified him on 13 May 1825.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'María Guadalupe García Zavala, a religious sister and the co-founder of the Servants of Saint Margaret Mary and of the Poor, was born Anastasia Guadalupe García Zavala on 27 April 1878 at Zapopan, Jalisco, in Mexico. A nurse by profession, she took private vows on 8 December 1901, the year she helped establish the congregation, and served as its superior general for life. She died at Guadalajara on 24 June 1963. Pope John Paul II beatified her on 25 April 2004, and Pope Francis canonized her on 12 May 2013.'::text,
+        'biography', 'María Guadalupe García Zavala, a religious sister and the co-founder of the Servants of Saint Margaret Mary and of the Poor, was born Anastasia Guadalupe García Zavala on 27 April 1878 at Zapopan, Jalisco, in Mexico. She helped found the congregation on 31 October 1901, worked in it as a nurse, and served as its superior general for life. She died at Guadalajara on 24 June 1963. Pope John Paul II beatified her on 25 April 2004, and Pope Francis canonized her on 12 May 2013.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -290,7 +290,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and together they became founders of the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until she was removed from office on unfounded grounds, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.'::text,
+        'biography', 'Rafaela Porras y Ayllón, a religious sister and the founder of the Handmaids of the Sacred Heart of Jesus, was born on 1 March 1850 at Pedro Abad, near Córdoba, Spain. After her parents died, she and her sister Dolores gave themselves to prayer and charity, and she went on to found the institute, devoted to adoring the Blessed Sacrament and educating young women, with a preference for the poor. She led it for sixteen years, until she was removed from office on unfounded grounds, which she accepted humbly. She died at Rome on 6 January 1925. She was beatified under Pope Pius XII in May 1952 and canonized by Pope Paul VI on 23 January 1977.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -499,7 +499,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Juliana Falconieri, a religious sister and the founder of the Mantellate, the women''s branch of the Servants of Mary, was born in 1270 into a noble family of Florence. She was a niece of Saint Alexis Falconieri, one of the seven founders of the Servite Order. About 1285 she received the habit of the Third Order of the Servites. In 1305 she and several companions began living in a house of their own, the first convent of the Sisters of the Third Order of Servites; their black cloaks gave them the name Mantellate, and they gave themselves to the sick and to works of mercy. She remained their superior until she died in June 1341. She was beatified on 26 July 1678 and canonized by Pope Clement XII on 16 June 1737.'::text,
+        'biography', 'Juliana Falconieri, a religious sister and the founder of the Mantellate, the women''s branch of the Servants of Mary, was born in 1270 into a noble family of Florence. She was a niece of Saint Alexis Falconieri, one of the seven founders of the Servite Order. About 1285 she received the habit of the Third Order of the Servites. In 1305 she and several companions began living in a house of their own, the first convent of the Sisters of the Third Order of Servites; their religious habit gave them the name Mantellate, and they gave themselves to the sick and to works of mercy. She remained their superior until she died in June 1341. She was beatified on 26 July 1678 and canonized by Pope Clement XII on 16 June 1737.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

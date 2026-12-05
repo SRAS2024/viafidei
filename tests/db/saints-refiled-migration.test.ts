@@ -56,6 +56,8 @@ const REFILED: ReadonlyArray<readonly [string, string, string]> = [
   ["saint-giuseppe-tovini", "founder", "lay"],
   ["saint-elisabetta-canori-mora", "religious", "lay"],
   ["saint-conval", "missionary", "other"],
+  ["saint-filippo-smaldone", "religious", "founder"],
+  ["saint-aemilianus", "martyr", "confessor"],
 ] as const;
 
 describe("migration 0148_saints_filed_by_the_role_their_sources_give", () => {
