@@ -1,6 +1,7 @@
 import { presentUser } from "@/lib/api-v1/account";
 import { VERIFY_CODE_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, requireAuth, V1Error, v1Route } from "@/lib/api-v1/http";
+import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { submitEmailCode } from "@/lib/auth/email-verification";
 import { prisma } from "@/lib/db";
 import { getEdgeClientIp } from "@/lib/security/request";
@@ -29,7 +30,10 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const outcome = await submitEmailCode(user.id, body.code, getEdgeClientIp(ctx.req));
   if (outcome.ok) {
     const fresh = await prisma.user.findUnique({ where: { id: user.id } });
-    return ok({ user: presentUser(fresh ?? { ...user, emailVerifiedAt: new Date() }) });
+    const photoUrl = await photoUrlFor(user.id, photoOrigin(ctx.req));
+    return ok({
+      user: presentUser(fresh ?? { ...user, emailVerifiedAt: new Date() }, photoUrl),
+    });
   }
   if (outcome.reason === "rate_limited") {
     throw new V1Error("rate_limited", "Too many tries; wait and try again.", {

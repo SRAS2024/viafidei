@@ -33,9 +33,12 @@ export interface ApiUser {
   lastName: string;
   language: string;
   createdAt: string;
+  /** The profile photo's address (§7.7), or null: the app shows the initials. */
+  photoUrl: string | null;
 }
 
-export function presentUser(user: User): ApiUser {
+/** `photoUrl` comes from photoUrlFor (src/lib/api-v1/photo.ts); a new account has none. */
+export function presentUser(user: User, photoUrl: string | null = null): ApiUser {
   return {
     id: user.id,
     email: user.email,
@@ -44,6 +47,7 @@ export function presentUser(user: User): ApiUser {
     lastName: user.lastName,
     language: user.language,
     createdAt: user.createdAt.toISOString(),
+    photoUrl,
   };
 }
 

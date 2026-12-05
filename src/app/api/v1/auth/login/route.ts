@@ -2,6 +2,7 @@ import { presentUser } from "@/lib/api-v1/account";
 import { LOGIN_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
+import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { authenticate } from "@/lib/auth";
 import { createAppSession } from "@/lib/auth/app-session";
 import { agreementForMe } from "@/lib/api-v1/agreement";
@@ -73,5 +74,6 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { tokens, session } = await createAppSession(user.id, body.device);
   // The app shows the Agreement screen when `agreement.required` (once per platform).
   const agreement = await agreementForMe(user, session).catch(() => null);
-  return ok({ user: presentUser(user), tokens, agreement });
+  const photoUrl = await photoUrlFor(user.id, photoOrigin(ctx.req));
+  return ok({ user: presentUser(user, photoUrl), tokens, agreement });
 });

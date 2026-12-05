@@ -1,6 +1,7 @@
 import { presentUser } from "@/lib/api-v1/account";
 import { VERIFY_LINK_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
+import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { openVerificationLink } from "@/lib/auth/email-verification";
 import { prisma } from "@/lib/db";
 import { getEdgeClientIp } from "@/lib/security/request";
@@ -38,7 +39,10 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   }
   if (ctx.auth && ctx.auth.user.id === outcome.userId) {
     const fresh = await prisma.user.findUnique({ where: { id: outcome.userId } });
-    if (fresh) return ok({ verified: true, user: presentUser(fresh) });
+    if (fresh) {
+      const photoUrl = await photoUrlFor(fresh.id, photoOrigin(ctx.req));
+      return ok({ verified: true, user: presentUser(fresh, photoUrl) });
+    }
   }
   return ok({ verified: true });
 });
