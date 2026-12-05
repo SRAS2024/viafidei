@@ -81,7 +81,7 @@ export function WeekStrip({
   testID?: string;
 }) {
   const t = useT();
-  const { colors, minTarget } = useTheme();
+  const { colors, minTarget, scheme } = useTheme();
   const { fontScale } = useWindowDimensions();
   const big = fontScale > 1.3;
   const today = civilDate(new Date());
@@ -167,7 +167,8 @@ export function WeekStrip({
             height: 6,
             borderRadius: 3,
             backgroundColor: color ? liturgical[color] : "transparent",
-            borderWidth: color === "white" || (selected && color) ? 1 : 0,
+            // A ring for white, on the blue of the chosen day, and for every colour on charcoal.
+            borderWidth: color && (color === "white" || selected || scheme === "dark") ? 1 : 0,
             borderColor: selected ? colors.onAccent : colors.ruleControl,
           }}
         />

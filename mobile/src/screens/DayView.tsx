@@ -128,7 +128,7 @@ export function DayNotices({
  */
 function ColorLine({ day }: { day: LiturgicalDay }) {
   const t = useT();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const key = normalizeLiturgicalColor(day.color);
   const name = t(`liturgical.${key}` as const);
   const rest = [day.seasonLabel, day.rankLabel].filter(Boolean).join(" · ");
@@ -156,7 +156,8 @@ function ColorLine({ day }: { day: LiturgicalDay }) {
             height: 10,
             borderRadius: 5,
             backgroundColor: liturgical[key],
-            borderWidth: key === "white" || key === "unknown" ? 1 : 0,
+            // White on ivory, and the dark colours on charcoal, keep a visible edge.
+            borderWidth: key === "white" || key === "unknown" || scheme === "dark" ? 1 : 0,
             borderColor: colors.ruleControl,
           }}
         />
