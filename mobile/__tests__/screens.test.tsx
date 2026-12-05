@@ -953,6 +953,9 @@ describe("Item pages", () => {
     // The list was seen online; the prayer itself was never opened, and now there is no network.
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
     const row = await screen.findByRole("link", { name: "Hail Mary, Marian prayer" });
+    // On iOS every tab root loads at launch (native tabs), and Today's prayer of the day fetched
+    // this same prayer; forget that copy, so the prayer has truly never been saved here.
+    mockNet.saved.delete(`/items/prayer/hail-mary|${JSON.stringify({})}`);
     mockNet.offline = true;
     await fireEvent.press(row);
     expect(
