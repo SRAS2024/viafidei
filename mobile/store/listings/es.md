@@ -60,7 +60,7 @@ SIN CONEXIÓN
 Descarga oraciones, guías y novenas con su audio para rezar y ábrelas en modo avión. Mientras el recordatorio de las lecturas está activado, se guarda en tu dispositivo una semana de lecturas.
 
 PARA TODOS
-• Diseñada para VoiceOver y TalkBack, con texto grande, modo oscuro y movimiento reducido
+• Diseñada para VoiceOver, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
 • Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
@@ -134,7 +134,7 @@ SIN CONEXIÓN
 Descarga oraciones, guías y novenas con su audio para rezar y ábrelas en modo avión. Mientras el recordatorio de las lecturas está activado, se guarda en tu dispositivo una semana de lecturas.
 
 PARA TODOS
-• Diseñada para VoiceOver y TalkBack, con texto grande, modo oscuro y movimiento reducido
+• Diseñada para TalkBack, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
 • Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
@@ -168,4 +168,12 @@ Primera versión de Via Fidei: las lecturas y los santos del día, más de mil o
 8. Disponible en modo avión
 9. Tus favoritos en cada dispositivo
 10. Hecha para VoiceOver y texto grande
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Hecha para TalkBack y texto grande
 ```

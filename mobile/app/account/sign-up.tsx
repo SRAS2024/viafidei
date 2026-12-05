@@ -176,7 +176,7 @@ export default function SignUpScreen() {
       }
       if (!tok) throw new ApiError("offline", 0);
       await waitUntil(tok.notBefore);
-      await signUp({
+      const made = await signUp({
         email: f.email,
         password: f.pw,
         firstName: f.first.trim(),
@@ -189,8 +189,12 @@ export default function SignUpScreen() {
           parentConsent: minor && checks.guardian,
         },
       });
-      announce(t("site:auth.success.created"));
-      router.back();
+      // Next: the verification email's code (never required; "Not now" goes on). The
+      // screen says the account was made once it has been named.
+      router.replace({
+        pathname: "/account/verify-email",
+        params: { created: "1", ...(made.verificationEmailSent === false ? { sent: "0" } : {}) },
+      });
     } catch (e) {
       const reason = e instanceof ApiError ? e.reason : undefined;
       if (

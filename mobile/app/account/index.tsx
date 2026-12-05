@@ -5,6 +5,7 @@ import { announce } from "@/a11y";
 import { signOut } from "@/account";
 import { Button, ListRow, Notice, Screen, SectionHeader, Text } from "@/components";
 import { useT } from "@/i18n";
+import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
@@ -57,7 +58,21 @@ export default function AccountScreen() {
             {user.email}
           </Text>
         </View>
-        {!user.emailVerified ? <Notice text={t("site:auth.verify.unverifiedNotice")} /> : null}
+        {/* Never required (§7.6): the code screen is offered while the address is unverified. */}
+        {!user.emailVerified ? (
+          <Notice
+            text={t("site:auth.verify.unverifiedNotice")}
+            testID="account-unverified"
+            action={
+              <Button
+                variant="secondary"
+                label={t("site:auth.verify.code.enterCode")}
+                testID="account-verify-email"
+                onPress={() => router.push("/account/verify-email")}
+              />
+            }
+          />
+        ) : null}
         {held && doc ? (
           <Notice
             text={t("account.agreementHeld")}
@@ -76,8 +91,8 @@ export default function AccountScreen() {
       <SectionHeader title={t("profile.agreement")} />
       <ListRow
         title={t("profile.agreement")}
-        value={doc ? undefined : t("profile.soon")}
-        onPress={doc ? () => router.push("/account/agreement-text") : undefined}
+        hint={doc ? undefined : t("common.opensBrowser")}
+        onPress={() => (doc ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL))}
         testID="account-agreement-text"
       />
       <View style={{ padding: space.gutter, gap: space.close }}>

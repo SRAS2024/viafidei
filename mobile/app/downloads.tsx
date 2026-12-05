@@ -82,15 +82,21 @@ export default function DownloadsScreen() {
               }}
             >
               <ButtonRow>
+                {/* The verb is drawn; the row's title above says which page, and the
+                    screen reader hears both ("Update Hail Mary"). */}
                 <Button
                   variant="secondary"
-                  label={t("downloads.update", { title: d.title })}
+                  label={t("downloads.updateShort")}
+                  spokenLabel={t("downloads.update", { title: d.title })}
                   busy={working}
                   onPress={() => void refresh(d)}
+                  testID={`download-update-${d.slug}`}
                 />
                 <Button
                   variant="secondary"
-                  label={t("downloads.remove", { title: d.title })}
+                  label={t("downloads.removeShort")}
+                  spokenLabel={t("downloads.remove", { title: d.title })}
+                  testID={`download-remove-${d.slug}`}
                   onPress={() => {
                     removeDownload(d.type, d.slug);
                     announce(t("downloads.removed", { title: d.title }));

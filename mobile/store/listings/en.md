@@ -66,7 +66,7 @@ OFFLINE
 Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
 
 FOR EVERYONE
-• Designed for VoiceOver and TalkBack, with large text, dark mode and Reduce Motion
+• Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
 • Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
@@ -140,7 +140,7 @@ OFFLINE
 Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
 
 FOR EVERYONE
-• Designed for VoiceOver and TalkBack, with large text, dark mode and Reduce Motion
+• Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
 • Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
@@ -174,4 +174,12 @@ The first release of Via Fidei: the day's readings and saints, more than 1,000 p
 8. Ready in airplane mode
 9. Your favorites on every device
 10. Made for VoiceOver and large text
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Made for TalkBack and large text
 ```

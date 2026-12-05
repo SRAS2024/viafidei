@@ -5,7 +5,7 @@
 import * as Notifications from "expo-notifications";
 
 import { getAccountApi, getSession, setOnSignedOut } from "@/api";
-import type { AgreementConsent, AgreementDoc, BirthAnswer } from "@/api/account";
+import type { AgreementConsent, AgreementDoc, BirthAnswer, User } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
@@ -119,7 +119,7 @@ export async function signUp(input: {
   agreement: AgreementConsent | null;
   /** Sent with the request only; nothing about the age is kept on the phone. */
   birth: BirthAnswer;
-}): Promise<void> {
+}): Promise<{ verificationEmailSent: boolean | null }> {
   const api = getAccountApi();
   const res = await api.register({ ...input, email: input.email.trim(), language: locale() });
   handOver(res.user.id);
@@ -129,6 +129,68 @@ export async function signUp(input: {
   adoptPhoneSettings(res.user.id);
   syncNow();
   startAccountSync();
+  return { verificationEmailSent: res.verificationEmailSent };
+}
+
+type VerifiedUser = Pick<User, "id" | "email" | "firstName" | "lastName" | "emailVerified">;
+
+/** The signed-in member as the server now answers (verified): the Agreement's state stays. */
+function keepUser(user: VerifiedUser): void {
+  const current = useAccount.getState().user;
+  if (current && current.id === user.id) useAccount.getState().setUser(user);
+}
+
+/** §7.6: the six digits from the email; the member's address is verified (or throws). */
+export async function verifyEmailCode(code: string): Promise<void> {
+  const { user } = await getAccountApi().verifyEmail(code);
+  keepUser(user);
+}
+
+/** §7.6: a new verification email; resolves with the address it went to. */
+export async function resendVerificationEmail(): Promise<string | null> {
+  try {
+    const { email } = await getAccountApi().resendVerification();
+    return email ?? useAccount.getState().user?.email ?? null;
+  } catch (e) {
+    // Verified already (on the website, by the link): the phone learns it too.
+    if (e instanceof ApiError && e.status === 409) markVerifiedHere();
+    throw e;
+  }
+}
+
+/** The member's address is verified (the server said so without sending the member's user). */
+function markVerifiedHere(): void {
+  const current = useAccount.getState().user;
+  if (current && !current.emailVerified) {
+    useAccount.getState().setUser({ ...current, emailVerified: true });
+  }
+}
+
+/**
+ * §7.6: an incoming "Verify email" link's token. Signed in, the bearer goes along (the
+ * answer then carries the member, verified); a session the server no longer knows does not
+ * stop the link, which needs none. A link of another account changes nothing here.
+ */
+export async function verifyEmailLink(token: string): Promise<void> {
+  const api = getAccountApi();
+  const signedIn = Boolean(useAccount.getState().user) && (await getSession().signedIn());
+  let res: { user: VerifiedUser | null };
+  try {
+    res = await api.verifyEmailLink(token, signedIn);
+  } catch (e) {
+    if (!(signedIn && e instanceof ApiError && e.status === 401)) throw e;
+    res = await api.verifyEmailLink(token, false);
+  }
+  if (res.user) keepUser(res.user);
+  else if (signedIn) {
+    // The link may be this member's: ask who they are now (verified or not).
+    try {
+      const me = await api.me();
+      if (me?.user) keepUser(me.user);
+    } catch {
+      // Learned at the next launch.
+    }
+  }
 }
 
 /**

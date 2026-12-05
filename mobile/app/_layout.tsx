@@ -17,9 +17,11 @@ import * as Notifications from "expo-notifications";
 
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
+import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { startReminders } from "@/reminders/scheduler";
 import { routeForIncoming } from "@/routes/links";
+import { holdVerifyToken } from "@/routes/verifyLink";
 import { useReduceMotion } from "@/a11y";
 import { Button, Paper, Text } from "@/components";
 import { translate, useT } from "@/i18n";
@@ -75,6 +77,7 @@ function AccountGate() {
     void bootAccount();
     startReminders();
     void restoreDownloads();
+    void probeHours();
   }, []);
   // A reminder's tap opens its screen, from a cold start or from the background.
   const tapped = Notifications.useLastNotificationResponse();
@@ -86,7 +89,7 @@ function AccountGate() {
     handled.current = id;
     const url = tapped.notification.request.content.data?.url;
     if (typeof url !== "string") return;
-    const path = routeForIncoming(url);
+    const path = holdVerifyToken(routeForIncoming(url));
     const timer = setTimeout(() => {
       router.push(path);
       // Handled once: a later launch must not open it again.

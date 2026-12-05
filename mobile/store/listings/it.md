@@ -59,7 +59,7 @@ OFFLINE
 Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
 
 PER TUTTI
-• Pensata per VoiceOver e TalkBack, con testo grande, modalità scura e movimento ridotto
+• Pensata per VoiceOver, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
 • Preferiti, e un account facoltativo che porta preferiti, impostazioni e La mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
@@ -133,7 +133,7 @@ OFFLINE
 Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
 
 PER TUTTI
-• Pensata per VoiceOver e TalkBack, con testo grande, modalità scura e movimento ridotto
+• Pensata per TalkBack, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
 • Preferiti, e un account facoltativo che porta preferiti, impostazioni e La mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
@@ -167,4 +167,12 @@ Prima versione di Via Fidei: le letture e i santi del giorno, più di mille preg
 8. Pronta in modalità aereo
 9. I preferiti su ogni dispositivo
 10. Pensata per VoiceOver e testo grande
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Pensata per TalkBack e testo grande
 ```

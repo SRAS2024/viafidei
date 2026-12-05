@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei utilise votre position approximative uniquement pendant que vous utilisez l'app, pour trouver les paroisses proches de vous et choisir le calendrier liturgique de votre région.",
+    "NSLocationWhenInUseUsageDescription": "Via Fidei utilise votre position approximative uniquement pendant que vous utilisez l'app, pour trouver les paroisses proches de vous.",
     "NSMotionUsageDescription": "Via Fidei n'utilise pas les données de mouvement et de forme physique et ne les demande jamais."
   }
 }

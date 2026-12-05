@@ -60,7 +60,7 @@ NGOẠI TUYẾN
 Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
 
 CHO MỌI NGƯỜI
-• Thiết kế cho VoiceOver và TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
+• Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
 • Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
@@ -134,7 +134,7 @@ NGOẠI TUYẾN
 Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
 
 CHO MỌI NGƯỜI
-• Thiết kế cho VoiceOver và TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
+• Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
 • Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
@@ -168,4 +168,12 @@ Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ng�
 8. Sẵn sàng ở chế độ máy bay
 9. Mục yêu thích trên mọi thiết bị
 10. Cho VoiceOver và chữ lớn
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Cho TalkBack và chữ lớn
 ```

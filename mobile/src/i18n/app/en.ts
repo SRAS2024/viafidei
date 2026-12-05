@@ -13,12 +13,12 @@ export const en = {
   "nav.searchHint": "Opens search.",
   "appearance.light": "Light",
   "appearance.dark": "Dark",
-  "appearance.system": "Same as phone",
-  "language.followPhone": "Same as phone",
+  "appearance.system": "Same as device",
+  "language.followPhone": "Same as device",
   "loading.what": "Loading {what}",
-  "offline.showingSaved": "You're offline. Showing what was saved on this phone.",
-  "offline.nothingSaved": "You're offline, and this hasn't been saved on this phone yet.",
-  "offline.title": "Not saved on this phone",
+  "offline.showingSaved": "You're offline. Showing what was saved on this device.",
+  "offline.nothingSaved": "You're offline, and this hasn't been saved on this device yet.",
+  "offline.title": "Not saved on this device",
   "error.generic": "Something went wrong. Please try again.",
   "error.title": "This page could not be opened",
   "error.retry": "Try again",
@@ -49,7 +49,7 @@ export const en = {
   "item.fullText": "Read the official text",
   "item.stepByStep": "Step-by-step guide",
   "item.shareHint": "Shares this page's etviafidei.com link.",
-  "item.favoriteHint": "Keeps this page in Favorites on this phone.",
+  "item.favoriteHint": "Keeps this page in Favorites on this device.",
   "item.favorited": "{title} added to Favorites.",
   "item.unfavorited": "{title} removed from Favorites.",
   "prayer.machine": "Machine translation",
@@ -66,8 +66,6 @@ export const en = {
   "rosary.fruit": "Fruit: {fruit}",
   "rosary.prayedOn": "{name}: prayed on {days}.",
   "prayAlong.heading": "Pray along",
-  "prayAlong.soon":
-    "Praying along aloud comes to the app in the next update. Until then, the website's Pray along button works on this phone.",
   "readings.choose": "Choose the {label}",
   "readings.noText":
     "The verified text of this day's readings is not yet available in the public-domain translation used here. The citations are shown below.",
@@ -110,7 +108,7 @@ export const en = {
   "parish.pinned": "This is your parish. It is shown first in the Parish tab.",
   "parish.near": "Near me",
   "parish.nearExplain":
-    "To find parishes near you, Via Fidei asks the phone for your approximate location (about a kilometre). It is used only for this search and is not saved.",
+    "To find parishes near you, Via Fidei asks your device for your approximate location (about a kilometre). It is sent only for this search, and Via Fidei does not save it; the hosting provider's request logs can keep the rounded position.",
   "parish.locationDenied":
     "Via Fidei can't see your location, so it can't list parishes near you. You can still search by name or place below.",
   "parish.openSettings": "Open Settings",
@@ -125,24 +123,22 @@ export const en = {
   "parish.miles": "{n} mi",
   "parish.km": "{n} km",
   "profile.account": "Account and more",
-  "profile.soon": "Coming in a later update",
   "profile.signIn": "Sign in or create an account",
   "profile.reminders": "Reminders",
   "profile.downloads": "Downloads for offline",
   "profile.support": "Support",
   "profile.agreement": "The Via Fidei Agreement",
   "profile.shareApp": "Share Via Fidei",
-  "profile.shareAppDetail": "A link that opens the App Store or Google Play",
+  "profile.shareAppDetail": "A link to download Via Fidei",
   "profile.shareAppTitle": "Download Via Fidei",
   "profile.prayerLanguageAuto": "As each prayer page chooses",
   "profile.prayerLanguageNote":
     "Prayers open in this language where Via Fidei has it. Latin and Greek are the Church's received texts.",
   "profile.speed": "Speed",
   "profile.rate": "{rate}×",
-  "profile.audioNote": "Voice and speed are used by praying along, which comes in the next update.",
   "profile.favoritesHint": "Opens your favorites.",
   "favorites.onThisPhone":
-    "Kept on this phone. Sign in, and your favorites follow you to your other devices and to the website.",
+    "Kept on this device. Sign in, and your favorites follow you to your other devices and to the website.",
   "favorites.empty": "Nothing yet. Choose Favorite on any prayer, saint or guide to keep it here.",
   "church.roman": "Roman (Latin)",
   "church.byzantine": "Byzantine",
@@ -175,9 +171,9 @@ export const en = {
   "account.error.placeholderName": "Please type your real first and last name.",
   "account.signedIn":
     "You're signed in. Your favorites and settings now follow you to your other devices.",
-  "account.signedOut": "You're signed out. Your favorites stay on this phone.",
+  "account.signedOut": "You're signed out. Your favorites stay on this device.",
   "account.deleted":
-    "Your account was deleted. Its favorites, parish and reminders were removed from this phone too.",
+    "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
   "account.syncNote":
     "With an account, your favorites, settings and My parish follow you on your other phones and on the website.",
   "account.forgot.websiteNote":
@@ -199,7 +195,7 @@ export const en = {
     "You're offline, and this prayer's audio is not downloaded. Download it in Profile, Downloads, to pray along offline.",
   "profile.audioNoteLive": "Voice and speed are used whenever you pray along.",
   "reminders.lede":
-    "Reminders come from this phone at the times you choose, even without the internet.",
+    "Reminders come from this device at the times you choose, even without the internet.",
   "reminders.denied":
     "Notifications are turned off for Via Fidei. Turn them on in Settings to get reminders.",
   "reminders.readings.section": "Daily readings",
@@ -208,7 +204,7 @@ export const en = {
     "Every day at 8:00 a.m., with the day's readings for your Church. One week is downloaded at a time while this is on.",
   "reminders.readings.on": "The daily reading reminder is on.",
   "reminders.readings.off": "The daily reading reminder is off.",
-  "reminders.readings.saved": "Readings saved on this phone for {count} days.",
+  "reminders.readings.saved": "Readings saved on this device for {count} days.",
   "reminders.readings.title": "Today's readings",
   "reminders.readings.body": "Open the day's readings.",
   "reminders.prayers.section": "Prayer reminders",
@@ -254,11 +250,10 @@ export const en = {
   "hours.midafternoon": "Midafternoon Prayer (None)",
   "hours.evening": "Evening Prayer (Vespers)",
   "hours.night": "Night Prayer (Compline)",
-  "hours.coming": "The texts of this Hour come to Via Fidei in a later update.",
   "hours.fullText": "The full approved text",
   "time.hour": "Hour",
   "time.minutes": "Minutes",
-  "downloads.lede": "Pages and their pray-along audio kept on this phone, ready in airplane mode.",
+  "downloads.lede": "Pages and their pray-along audio kept on this device, ready in airplane mode.",
   "downloads.empty":
     "Nothing downloaded yet. Choose Download for offline on any prayer, guide or novena.",
   "downloads.total": "{count} downloaded, {size} in all",
@@ -266,12 +261,12 @@ export const en = {
   "downloads.audioPending": "Audio still being prepared",
   "downloads.update": "Update {title}",
   "downloads.remove": "Remove {title}",
-  "downloads.removed": "{title} was removed from this phone.",
+  "downloads.removed": "{title} was removed from this device.",
   "downloads.updated": "{title} is up to date.",
   "downloads.failed": "{title} could not be downloaded. Check your connection and try again.",
   "downloads.done": "{title} is downloaded for offline use.",
   "downloads.download": "Download for offline",
-  "downloads.downloadHint": "Keeps this page and its pray-along audio on this phone.",
+  "downloads.downloadHint": "Keeps this page and its pray-along audio on this device.",
   "downloads.saved": "Downloaded",
   "downloads.savedHint": "Opens your downloads.",
   "downloads.airplane":
@@ -283,7 +278,7 @@ export const en = {
   "account.agreementNow":
     "Please read the Via Fidei Agreement and accept it to create your account.",
   "reminders.exact.note":
-    "Reminders may arrive a few minutes late on this phone. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
+    "Reminders may arrive a few minutes late on this device. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
   "reminders.exact.allow": "Allow exact times",
   "reminders.exact.on": "Reminders will arrive at the exact time.",
   "account.age.monthOfBirth": "Month of birth",
@@ -307,7 +302,7 @@ export const en = {
   "a11y.closeHint": "Closes it again.",
   "account.checkThisBox": "Check this box to continue.",
   "account.delete.onThisPhone":
-    "On this phone, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
+    "On this device, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
   "account.error.networkHeld":
     "Too many wrong passwords have come from this network, so logging in from it is paused {duration}. Your account is not locked. To log in now, reset your password, or try again on another network, such as mobile data.",
   "account.networkHeld.minutes.one": "for {count} minute",
@@ -328,6 +323,11 @@ export const en = {
   "parish.withdrawn.dismissHint": "Hides this notice. My parish stays empty until you choose one.",
   "parish.withdrawn.dismissed": "Notice dismissed.",
   "parish.moved": "{old} is now listed as {new}.",
+  "prayAlong.pauseShort": "Pause",
+  "prayAlong.resumeShort": "Resume",
+  "prayAlong.stopShort": "Stop",
+  "downloads.updateShort": "Update",
+  "downloads.removeShort": "Remove",
 } as const;
 
 export type AppKey = keyof typeof en;

@@ -129,7 +129,8 @@ function FilterControl({
       <Focusable
         testID="filter-trigger"
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${spokenChoice}`}
+        // The website's label may already end with its colon ("…by theme:").
+        accessibilityLabel={`${label.replace(/[\s:：]+$/u, "")}: ${spokenChoice}`}
         onPress={() => {
           // The search field's keyboard would come back over the list when the sheet closes.
           Keyboard.dismiss();

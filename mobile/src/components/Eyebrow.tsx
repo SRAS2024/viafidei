@@ -48,7 +48,9 @@ export function Eyebrow({
       lang={lang}
       testID={testID}
       accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel}
+      // Capitals are only drawn: iOS would hand the screen reader the drawn capitals
+      // ("READINGS"), so the words go as written.
+      accessibilityLabel={accessibilityLabel ?? (capitals && !hidden ? children : undefined)}
       aria-hidden={hidden || undefined}
       style={[
         capitals

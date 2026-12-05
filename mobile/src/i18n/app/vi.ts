@@ -14,14 +14,12 @@ export const vi: AppDict = {
   "nav.searchHint": "Mở tìm kiếm.",
   "appearance.light": "Sáng",
   "appearance.dark": "Tối",
-  "appearance.system": "Giống điện thoại",
-  "language.followPhone": "Giống điện thoại",
+  "appearance.system": "Giống thiết bị",
+  "language.followPhone": "Giống thiết bị",
   "loading.what": "Đang tải {what}",
-  "offline.showingSaved":
-    "Bạn đang ngoại tuyến. Đang hiển thị những gì đã lưu trên điện thoại này.",
-  "offline.nothingSaved":
-    "Bạn đang ngoại tuyến, và nội dung này chưa được lưu trên điện thoại này.",
-  "offline.title": "Chưa lưu trên điện thoại này",
+  "offline.showingSaved": "Bạn đang ngoại tuyến. Đang hiển thị những gì đã lưu trên thiết bị này.",
+  "offline.nothingSaved": "Bạn đang ngoại tuyến, và nội dung này chưa được lưu trên thiết bị này.",
+  "offline.title": "Chưa lưu trên thiết bị này",
   "error.generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
   "error.title": "Không mở được trang này",
   "error.retry": "Thử lại",
@@ -52,7 +50,7 @@ export const vi: AppDict = {
   "item.fullText": "Đọc văn bản chính thức",
   "item.stepByStep": "Hướng dẫn từng bước",
   "item.shareHint": "Chia sẻ liên kết etviafidei.com của trang này.",
-  "item.favoriteHint": "Lưu trang này vào Yêu thích trên điện thoại này.",
+  "item.favoriteHint": "Lưu trang này vào Yêu thích trên thiết bị này.",
   "item.favorited": "Đã thêm {title} vào Yêu thích.",
   "item.unfavorited": "Đã xóa {title} khỏi Yêu thích.",
   "prayer.machine": "Bản dịch máy",
@@ -69,8 +67,6 @@ export const vi: AppDict = {
   "rosary.fruit": "Hoa trái: {fruit}",
   "rosary.prayedOn": "{name}: đọc vào {days}.",
   "prayAlong.heading": "Cầu nguyện cùng",
-  "prayAlong.soon":
-    "Tính năng cầu nguyện thành tiếng sẽ có trong bản cập nhật tới. Trong lúc chờ, nút trên trang web vẫn dùng được trên điện thoại này.",
   "readings.choose": "Chọn: {label}",
   "readings.noText":
     "Bản văn đã kiểm chứng của các bài đọc hôm nay chưa có trong bản dịch thuộc phạm vi công cộng dùng ở đây. Các trích dẫn được ghi bên dưới.",
@@ -113,7 +109,7 @@ export const vi: AppDict = {
   "parish.pinned": "Đây là giáo xứ của bạn. Giáo xứ được hiển thị đầu tiên trong thẻ Giáo xứ.",
   "parish.near": "Gần tôi",
   "parish.nearExplain":
-    "Để tìm giáo xứ gần bạn, Via Fidei hỏi điện thoại vị trí gần đúng của bạn (khoảng một cây số). Vị trí chỉ dùng cho lần tìm này và không được lưu.",
+    "Để tìm giáo xứ gần bạn, Via Fidei hỏi thiết bị của bạn vị trí gần đúng (khoảng một cây số). Vị trí chỉ được gửi cho lần tìm này và Via Fidei không lưu lại; nhật ký yêu cầu của nhà cung cấp dịch vụ lưu trữ có thể giữ vị trí đã làm tròn.",
   "parish.locationDenied":
     "Via Fidei không thấy được vị trí của bạn nên không thể liệt kê giáo xứ gần bạn. Bạn vẫn có thể tìm theo tên hoặc địa điểm bên dưới.",
   "parish.openSettings": "Mở Cài đặt",
@@ -128,25 +124,22 @@ export const vi: AppDict = {
   "parish.miles": "{n} dặm",
   "parish.km": "{n} km",
   "profile.account": "Tài khoản và thêm",
-  "profile.soon": "Sẽ có trong bản cập nhật sau",
   "profile.signIn": "Đăng nhập hoặc tạo tài khoản",
   "profile.reminders": "Lời nhắc",
   "profile.downloads": "Tải về để dùng ngoại tuyến",
   "profile.support": "Hỗ trợ",
   "profile.agreement": "Thỏa thuận Via Fidei",
   "profile.shareApp": "Chia sẻ Via Fidei",
-  "profile.shareAppDetail": "Liên kết mở App Store hoặc Google Play",
+  "profile.shareAppDetail": "Liên kết để tải Via Fidei",
   "profile.shareAppTitle": "Tải Via Fidei",
   "profile.prayerLanguageAuto": "Theo từng lời kinh",
   "profile.prayerLanguageNote":
     "Các lời kinh mở bằng ngôn ngữ này khi Via Fidei có. Tiếng Latinh và tiếng Hy Lạp là các bản văn Giáo hội lưu truyền.",
   "profile.speed": "Tốc độ",
   "profile.rate": "{rate}×",
-  "profile.audioNote":
-    "Giọng và tốc độ dùng cho cầu nguyện thành tiếng, sẽ có trong bản cập nhật tới.",
   "profile.favoritesHint": "Mở mục yêu thích của bạn.",
   "favorites.onThisPhone":
-    "Được lưu trên điện thoại này. Hãy đăng nhập để mục yêu thích theo bạn sang các thiết bị khác và trang web.",
+    "Được lưu trên thiết bị này. Hãy đăng nhập để mục yêu thích theo bạn sang các thiết bị khác và trang web.",
   "favorites.empty":
     "Chưa có gì. Chọn Yêu thích ở bất kỳ lời kinh, vị thánh hay hướng dẫn nào để giữ ở đây.",
   "church.roman": "Rôma (Latinh)",
@@ -180,9 +173,9 @@ export const vi: AppDict = {
   "account.error.placeholderName": "Vui lòng nhập họ và tên thật của bạn.",
   "account.signedIn":
     "Bạn đã đăng nhập. Mục yêu thích và cài đặt giờ sẽ theo bạn sang các thiết bị khác.",
-  "account.signedOut": "Bạn đã đăng xuất. Mục yêu thích vẫn ở trên điện thoại này.",
+  "account.signedOut": "Bạn đã đăng xuất. Mục yêu thích vẫn ở trên thiết bị này.",
   "account.deleted":
-    "Tài khoản của bạn đã bị xóa. Mục yêu thích, giáo xứ và lời nhắc của bạn cũng đã được xóa khỏi điện thoại này.",
+    "Tài khoản của bạn đã bị xóa. Mục yêu thích, giáo xứ và lời nhắc của bạn cũng đã được xóa khỏi thiết bị này.",
   "account.syncNote":
     "Khi có tài khoản, mục yêu thích, cài đặt và Giáo xứ của tôi sẽ theo bạn trên các điện thoại khác và trên trang web.",
   "account.forgot.websiteNote":
@@ -201,7 +194,7 @@ export const vi: AppDict = {
   "prayAlong.offlineNotDownloaded":
     "Bạn đang ngoại tuyến và âm thanh của kinh này chưa được tải. Hãy tải trong Hồ sơ, Tải xuống, để cầu nguyện khi ngoại tuyến.",
   "profile.audioNoteLive": "Giọng đọc và tốc độ được dùng mỗi khi bạn cầu nguyện theo.",
-  "reminders.lede": "Lời nhắc đến từ điện thoại này vào giờ bạn chọn, kể cả khi không có internet.",
+  "reminders.lede": "Lời nhắc đến từ thiết bị này vào giờ bạn chọn, kể cả khi không có internet.",
   "reminders.denied": "Thông báo của Via Fidei đang tắt. Hãy bật trong Cài đặt để nhận lời nhắc.",
   "reminders.readings.section": "Bài đọc hằng ngày",
   "reminders.readings.toggle": "Nhắc bài đọc hằng ngày",
@@ -209,7 +202,7 @@ export const vi: AppDict = {
     "Mỗi ngày lúc 8:00 sáng, kèm bài đọc trong ngày của Giáo hội bạn. Khi bật, ứng dụng tải mỗi lần một tuần.",
   "reminders.readings.on": "Đã bật nhắc bài đọc hằng ngày.",
   "reminders.readings.off": "Đã tắt nhắc bài đọc.",
-  "reminders.readings.saved": "Đã lưu bài đọc trên điện thoại này cho {count} ngày.",
+  "reminders.readings.saved": "Đã lưu bài đọc trên thiết bị này cho {count} ngày.",
   "reminders.readings.title": "Bài đọc hôm nay",
   "reminders.readings.body": "Mở bài đọc trong ngày.",
   "reminders.prayers.section": "Nhắc cầu nguyện",
@@ -255,12 +248,11 @@ export const vi: AppDict = {
   "hours.midafternoon": "Giờ Chín",
   "hours.evening": "Kinh Chiều",
   "hours.night": "Kinh Tối",
-  "hours.coming": "Bản văn của Giờ kinh này sẽ có trong Via Fidei ở bản cập nhật sau.",
   "hours.fullText": "Bản văn đầy đủ đã được phê chuẩn",
   "time.hour": "Giờ",
   "time.minutes": "Phút",
   "downloads.lede":
-    "Các trang và âm thanh cầu nguyện được lưu trên điện thoại này, dùng được ở chế độ máy bay.",
+    "Các trang và âm thanh cầu nguyện được lưu trên thiết bị này, dùng được ở chế độ máy bay.",
   "downloads.empty":
     "Chưa tải gì. Hãy chọn Tải để dùng ngoại tuyến ở kinh, hướng dẫn hay tuần cửu nhật bất kỳ.",
   "downloads.total": "Đã tải {count}, tổng {size}",
@@ -268,12 +260,12 @@ export const vi: AppDict = {
   "downloads.audioPending": "Âm thanh đang được chuẩn bị",
   "downloads.update": "Cập nhật {title}",
   "downloads.remove": "Xóa {title}",
-  "downloads.removed": "Đã xóa {title} khỏi điện thoại này.",
+  "downloads.removed": "Đã xóa {title} khỏi thiết bị này.",
   "downloads.updated": "{title} đã được cập nhật.",
   "downloads.failed": "Không tải được {title}. Hãy kiểm tra kết nối rồi thử lại.",
   "downloads.done": "Đã tải {title} để dùng ngoại tuyến.",
   "downloads.download": "Tải để dùng ngoại tuyến",
-  "downloads.downloadHint": "Lưu trang này và âm thanh của nó trên điện thoại.",
+  "downloads.downloadHint": "Lưu trang này và âm thanh của nó trên thiết bị này.",
   "downloads.saved": "Đã tải",
   "downloads.savedHint": "Mở mục tải xuống.",
   "downloads.airplane":
@@ -284,7 +276,7 @@ export const vi: AppDict = {
     "Không tải được Thỏa thuận Via Fidei, nên tài khoản chưa được tạo. Hãy kiểm tra kết nối và thử lại.",
   "account.agreementNow": "Vui lòng đọc Thỏa thuận Via Fidei và chấp nhận để tạo tài khoản.",
   "reminders.exact.note":
-    "Lời nhắc có thể đến trễ vài phút trên điện thoại này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
+    "Lời nhắc có thể đến trễ vài phút trên thiết bị này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
   "reminders.exact.allow": "Cho phép đúng giờ",
   "reminders.exact.on": "Lời nhắc sẽ đến đúng giờ.",
   "account.age.monthOfBirth": "Tháng sinh",
@@ -309,7 +301,7 @@ export const vi: AppDict = {
   "a11y.closeHint": "Thu gọn lại.",
   "account.checkThisBox": "Hãy đánh dấu ô này để tiếp tục.",
   "account.delete.onThisPhone":
-    "Trên điện thoại này, Via Fidei cũng xóa mục yêu thích, giáo xứ, lời nhắc, cùng ngôn ngữ kinh nguyện, giọng đọc và tốc độ của bạn. Giao diện, ngôn ngữ và các mục đã tải về vẫn được giữ.",
+    "Trên thiết bị này, Via Fidei cũng xóa mục yêu thích, giáo xứ, lời nhắc, cùng ngôn ngữ kinh nguyện, giọng đọc và tốc độ của bạn. Giao diện, ngôn ngữ và các mục đã tải về vẫn được giữ.",
   "account.error.networkHeld":
     "Có quá nhiều mật khẩu sai được nhập từ mạng này, nên việc đăng nhập từ mạng này tạm dừng {duration}. Tài khoản của bạn không bị khóa. Để đăng nhập ngay, hãy đặt lại mật khẩu, hoặc thử lại bằng một mạng khác, chẳng hạn như dữ liệu di động.",
   "account.networkHeld.minutes.one": "trong {count} phút",
@@ -331,4 +323,9 @@ export const vi: AppDict = {
     "Ẩn thông báo này. Giáo xứ của tôi sẽ để trống cho đến khi bạn chọn một giáo xứ.",
   "parish.withdrawn.dismissed": "Đã ẩn thông báo.",
   "parish.moved": "{old} nay được liệt kê là {new}.",
+  "prayAlong.pauseShort": "Tạm dừng",
+  "prayAlong.resumeShort": "Tiếp tục",
+  "prayAlong.stopShort": "Dừng",
+  "downloads.updateShort": "Cập nhật",
+  "downloads.removeShort": "Xóa",
 };

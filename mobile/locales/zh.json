@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei 仅在您使用本应用时使用您的大致位置，用于查找您附近的堂区并选择您所在地区的礼仪日历。",
+    "NSLocationWhenInUseUsageDescription": "Via Fidei 仅在您使用本应用时使用您的大致位置，用于查找您附近的堂区。",
     "NSMotionUsageDescription": "Via Fidei 不使用运动与健身数据，也从不请求这些数据。"
   }
 }

@@ -60,7 +60,7 @@ OFFLINE
 Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
 
 DLA WSZYSTKICH
-• Zaprojektowana z myślą o VoiceOver i TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
+• Zaprojektowana z myślą o VoiceOver, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
 • Ulubione oraz opcjonalne konto, które przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
@@ -134,7 +134,7 @@ OFFLINE
 Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
 
 DLA WSZYSTKICH
-• Zaprojektowana z myślą o VoiceOver i TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
+• Zaprojektowana z myślą o TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
 • Ulubione oraz opcjonalne konto, które przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
@@ -168,4 +168,12 @@ Pierwsza wersja Via Fidei: czytania i święci dnia, ponad tysiąc modlitw, prze
 8. Gotowa w trybie samolotowym
 9. Ulubione na każdym urządzeniu
 10. Dla VoiceOver i dużego tekstu
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Dla TalkBack i dużego tekstu
 ```

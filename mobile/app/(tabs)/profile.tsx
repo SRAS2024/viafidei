@@ -13,6 +13,8 @@ import {
   Text,
 } from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
+import { remindersInUse, useHours } from "@/hours/availability";
+import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -30,12 +32,6 @@ import { space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
 
-/** A feature that arrives in a later update: said plainly, one stop, not a dead button. */
-function Soon({ title, testID }: { title: string; testID?: string }) {
-  const t = useT();
-  return <ListRow title={title} value={t("profile.soon")} testID={testID} />;
-}
-
 /** Profile: settings, favorites, what comes next, sharing the app, and Sources at the foot. */
 export default function ProfileScreen() {
   const t = useT();
@@ -43,8 +39,11 @@ export default function ProfileScreen() {
   const s = useSettings();
   const favorites = useFavorites((f) => f.items.length);
   const user = useAccount((a) => a.user);
+  const hoursServed = useHours((h) => h.available);
   const reminders = useReminders(
-    (r) => r.items.filter((x) => x.enabled).length + (r.readings.enabled ? 1 : 0),
+    (r) =>
+      remindersInUse(r.items, hoursServed).filter((x) => x.enabled).length +
+      (r.readings.enabled ? 1 : 0),
   );
   const downloads = useDownloads((d) => d.items.length);
   const { doc: agreement } = useAgreementDoc();
@@ -147,15 +146,15 @@ export default function ProfileScreen() {
         title={t("profile.support")}
         onPress={() => router.push("/support")}
       />
-      {agreement ? (
-        <ListRow
-          testID="agreement-row"
-          title={t("profile.agreement")}
-          onPress={() => router.push("/account/agreement-text")}
-        />
-      ) : (
-        <Soon title={t("profile.agreement")} testID="soon-agreement" />
-      )}
+      {/* The text in the app once it is loaded; until then (offline) the website's page. */}
+      <ListRow
+        testID="agreement-row"
+        title={t("profile.agreement")}
+        hint={agreement ? undefined : t("common.opensBrowser")}
+        onPress={() =>
+          agreement ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL)
+        }
+      />
 
       <SectionHeader title={t("profile.shareApp")} />
       <ListRow

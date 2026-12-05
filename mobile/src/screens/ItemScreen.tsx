@@ -66,7 +66,8 @@ export function JumpLinks({ links }: { links: { id: string; title: string }[] })
             accessibilityLabel={l.title}
             accessibilityHint={t("item.jumpHint")}
             onPress={() => anchors.jumpTo(l.id)}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            // A whole 44 pt target each way, even for a short word ("Tips").
+            style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Text
               variant="note"

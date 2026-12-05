@@ -14,12 +14,12 @@ export const tl: AppDict = {
   "nav.searchHint": "Binubuksan ang paghahanap.",
   "appearance.light": "Maliwanag",
   "appearance.dark": "Madilim",
-  "appearance.system": "Gaya ng telepono",
-  "language.followPhone": "Gaya ng telepono",
+  "appearance.system": "Gaya ng device",
+  "language.followPhone": "Gaya ng device",
   "loading.what": "Naglo-load ng {what}",
-  "offline.showingSaved": "Offline ka. Ipinapakita ang naka-save sa teleponong ito.",
-  "offline.nothingSaved": "Offline ka, at hindi pa ito naka-save sa teleponong ito.",
-  "offline.title": "Hindi naka-save sa teleponong ito",
+  "offline.showingSaved": "Offline ka. Ipinapakita ang naka-save sa device na ito.",
+  "offline.nothingSaved": "Offline ka, at hindi pa ito naka-save sa device na ito.",
+  "offline.title": "Hindi naka-save sa device na ito",
   "error.generic": "May nangyaring mali. Pakisubukang muli.",
   "error.title": "Hindi mabuksan ang pahinang ito",
   "error.retry": "Subukang muli",
@@ -50,7 +50,7 @@ export const tl: AppDict = {
   "item.fullText": "Basahin ang opisyal na teksto",
   "item.stepByStep": "Gabay nang hakbang-hakbang",
   "item.shareHint": "Ibinabahagi ang link ng pahinang ito sa etviafidei.com.",
-  "item.favoriteHint": "Itinatago ang pahinang ito sa Mga Paborito sa teleponong ito.",
+  "item.favoriteHint": "Itinatago ang pahinang ito sa Mga Paborito sa device na ito.",
   "item.favorited": "Naidagdag ang {title} sa Mga Paborito.",
   "item.unfavorited": "Inalis ang {title} sa Mga Paborito.",
   "prayer.machine": "Salin ng makina",
@@ -67,8 +67,6 @@ export const tl: AppDict = {
   "rosary.fruit": "Bunga: {fruit}",
   "rosary.prayedOn": "{name}: dinarasal tuwing {days}.",
   "prayAlong.heading": "Sabayan sa pagdarasal",
-  "prayAlong.soon":
-    "Darating sa app ang sabayang pagdarasal sa susunod na update. Hanggang doon, gumagana ang button ng website sa teleponong ito.",
   "readings.choose": "Piliin: {label}",
   "readings.noText":
     "Hindi pa makukuha ang napatunayang teksto ng mga pagbasa sa araw na ito sa salin na nasa pampublikong domain na ginagamit dito. Nasa ibaba ang mga sanggunian.",
@@ -112,7 +110,7 @@ export const tl: AppDict = {
   "parish.pinned": "Ito ang iyong parokya. Nauuna itong ipinapakita sa tab na Parokya.",
   "parish.near": "Malapit sa akin",
   "parish.nearExplain":
-    "Para makahanap ng mga parokyang malapit sa iyo, hinihingi ng Via Fidei sa telepono ang iyong tinatayang lokasyon (mga isang kilometro). Ginagamit lamang ito sa paghahanap na ito at hindi itinatago.",
+    "Para makahanap ng mga parokyang malapit sa iyo, hinihingi ng Via Fidei sa iyong device ang iyong tinatayang lokasyon (mga isang kilometro). Ipinapadala lamang ito para sa paghahanap na ito at hindi ito itinatago ng Via Fidei; maaaring manatili ang tinatayang posisyon sa mga log ng kahilingan ng hosting provider.",
   "parish.locationDenied":
     "Hindi makita ng Via Fidei ang iyong lokasyon, kaya hindi nito maililista ang mga parokyang malapit sa iyo. Maaari ka pa ring maghanap ayon sa pangalan o lugar sa ibaba.",
   "parish.openSettings": "Buksan ang Settings",
@@ -127,25 +125,22 @@ export const tl: AppDict = {
   "parish.miles": "{n} mi",
   "parish.km": "{n} km",
   "profile.account": "Account at iba pa",
-  "profile.soon": "Darating sa susunod na update",
   "profile.signIn": "Mag-sign in o gumawa ng account",
   "profile.reminders": "Mga paalala",
   "profile.downloads": "Mga download para sa offline",
   "profile.support": "Suporta",
   "profile.agreement": "Ang Kasunduan ng Via Fidei",
   "profile.shareApp": "Ibahagi ang Via Fidei",
-  "profile.shareAppDetail": "Isang link na nagbubukas ng App Store o Google Play",
+  "profile.shareAppDetail": "Isang link para i-download ang Via Fidei",
   "profile.shareAppTitle": "I-download ang Via Fidei",
   "profile.prayerLanguageAuto": "Ayon sa bawat panalangin",
   "profile.prayerLanguageNote":
     "Bubukas ang mga panalangin sa wikang ito kung mayroon nito ang Via Fidei. Ang Latin at Griyego ang mga tekstong tinanggap ng Simbahan.",
   "profile.speed": "Bilis",
   "profile.rate": "{rate}×",
-  "profile.audioNote":
-    "Ginagamit ang boses at bilis sa sabayang pagdarasal, na darating sa susunod na update.",
   "profile.favoritesHint": "Binubuksan ang iyong mga paborito.",
   "favorites.onThisPhone":
-    "Nakatago sa teleponong ito. Mag-log in, at susundan ka ng mga paborito mo sa iba mo pang device at sa website.",
+    "Nakatago sa device na ito. Mag-log in, at susundan ka ng mga paborito mo sa iba mo pang device at sa website.",
   "favorites.empty":
     "Wala pa. Piliin ang Paborito sa anumang panalangin, santo o gabay para itago ito rito.",
   "church.roman": "Romano (Latin)",
@@ -179,9 +174,9 @@ export const tl: AppDict = {
   "account.error.placeholderName": "Pakisulat ang tunay mong pangalan at apelyido.",
   "account.signedIn":
     "Naka-sign in ka na. Sasama na sa iyong ibang device ang mga paborito at setting mo.",
-  "account.signedOut": "Naka-sign out ka na. Mananatili sa teleponong ito ang mga paborito mo.",
+  "account.signedOut": "Naka-sign out ka na. Mananatili sa device na ito ang mga paborito mo.",
   "account.deleted":
-    "Nabura na ang iyong account. Inalis na rin sa teleponong ito ang iyong mga paborito, parokya at paalala.",
+    "Nabura na ang iyong account. Inalis na rin sa device na ito ang iyong mga paborito, parokya at paalala.",
   "account.syncNote":
     "Kapag may account, sasama sa iba mong telepono at sa website ang mga paborito, setting at Aking parokya.",
   "account.forgot.websiteNote":
@@ -203,7 +198,7 @@ export const tl: AppDict = {
     "Offline ka at hindi pa na-download ang audio ng dasal na ito. I-download ito sa Profile, Mga Download, para makapagdasal offline.",
   "profile.audioNoteLive": "Ginagamit ang boses at bilis tuwing sasabay ka sa pagdarasal.",
   "reminders.lede":
-    "Darating ang mga paalala mula sa teleponong ito sa oras na pipiliin mo, kahit walang internet.",
+    "Darating ang mga paalala mula sa device na ito sa oras na pipiliin mo, kahit walang internet.",
   "reminders.denied":
     "Naka-off ang mga notification ng Via Fidei. I-on ang mga ito sa Settings para makatanggap ng mga paalala.",
   "reminders.readings.section": "Mga Pagbasa sa Araw",
@@ -212,7 +207,7 @@ export const tl: AppDict = {
     "Araw-araw sa 8:00 n.u., kasama ang mga pagbasa sa araw para sa iyong Simbahan. Isang linggo ang dina-download bawat pagkakataon habang naka-on.",
   "reminders.readings.on": "Naka-on ang paalala ng pagbasa.",
   "reminders.readings.off": "Naka-off ang paalala ng pagbasa.",
-  "reminders.readings.saved": "Naka-save sa teleponong ito ang mga pagbasa para sa {count} araw.",
+  "reminders.readings.saved": "Naka-save sa device na ito ang mga pagbasa para sa {count} araw.",
   "reminders.readings.title": "Mga Pagbasa Ngayon",
   "reminders.readings.body": "Buksan ang mga pagbasa sa araw.",
   "reminders.prayers.section": "Mga paalala sa pagdarasal",
@@ -258,12 +253,11 @@ export const tl: AppDict = {
   "hours.midafternoon": "Panalangin sa Kalagitnaan ng Hapon",
   "hours.evening": "Panalangin sa Gabi (Bisperas)",
   "hours.night": "Panalangin bago Matulog (Completas)",
-  "hours.coming": "Darating sa Via Fidei ang mga teksto ng Oras na ito sa susunod na update.",
   "hours.fullText": "Ang buong aprubadong teksto",
   "time.hour": "Oras",
   "time.minutes": "Minuto",
   "downloads.lede":
-    "Mga pahina at ang audio ng pagdarasal na naka-save sa teleponong ito, handa kahit naka-airplane mode.",
+    "Mga pahina at ang audio ng pagdarasal na naka-save sa device na ito, handa kahit naka-airplane mode.",
   "downloads.empty":
     "Wala pang na-download. Piliin ang I-download para sa offline sa anumang dasal, gabay o nobena.",
   "downloads.total": "{count} ang na-download, {size} lahat",
@@ -271,12 +265,12 @@ export const tl: AppDict = {
   "downloads.audioPending": "Inihahanda pa ang audio",
   "downloads.update": "I-update ang {title}",
   "downloads.remove": "Alisin ang {title}",
-  "downloads.removed": "Inalis ang {title} sa teleponong ito.",
+  "downloads.removed": "Inalis ang {title} sa device na ito.",
   "downloads.updated": "Napapanahon ang {title}.",
   "downloads.failed": "Hindi ma-download ang {title}. Suriin ang koneksyon at subukang muli.",
   "downloads.done": "Na-download ang {title} para magamit offline.",
   "downloads.download": "I-download para sa offline",
-  "downloads.downloadHint": "Itatago ang pahinang ito at ang audio nito sa teleponong ito.",
+  "downloads.downloadHint": "Itatago ang pahinang ito at ang audio nito sa device na ito.",
   "downloads.saved": "Na-download",
   "downloads.savedHint": "Bubuksan ang iyong mga download.",
   "downloads.airplane":
@@ -288,7 +282,7 @@ export const tl: AppDict = {
   "account.agreementNow":
     "Pakibasa ang Kasunduan ng Via Fidei at tanggapin ito para magawa ang iyong account.",
   "reminders.exact.note":
-    "Maaaring dumating nang ilang minutong huli ang mga paalala sa teleponong ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
+    "Maaaring dumating nang ilang minutong huli ang mga paalala sa device na ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
   "reminders.exact.allow": "Payagan ang eksaktong oras",
   "reminders.exact.on": "Darating ang mga paalala sa eksaktong oras.",
   "account.age.monthOfBirth": "Buwan ng kapanganakan",
@@ -314,7 +308,7 @@ export const tl: AppDict = {
   "a11y.closeHint": "Isinasara itong muli.",
   "account.checkThisBox": "Lagyan ng tsek ang kahong ito para magpatuloy.",
   "account.delete.onThisPhone":
-    "Sa teleponong ito, inaalis din ng Via Fidei ang iyong mga paborito, parokya, paalala, at ang wika ng panalangin, tinig at bilis. Mananatili ang hitsura, wika at mga download.",
+    "Sa device na ito, inaalis din ng Via Fidei ang iyong mga paborito, parokya, paalala, at ang wika ng panalangin, tinig at bilis. Mananatili ang hitsura, wika at mga download.",
   "account.error.networkHeld":
     "Napakaraming maling password ang nanggaling sa network na ito, kaya naka-pause ang pag-log in mula rito {duration}. Hindi naka-lock ang iyong account. Para makapag-log in ngayon, i-reset ang iyong password, o subukang muli sa ibang network, tulad ng mobile data.",
   "account.networkHeld.minutes.one": "nang {count} minuto",
@@ -335,4 +329,9 @@ export const tl: AppDict = {
     "Itinatago ang abisong ito. Walang laman ang Aking parokya hanggang pumili ka ng isa.",
   "parish.withdrawn.dismissed": "Naitago ang abiso.",
   "parish.moved": "Nakalista na ngayon ang {old} bilang {new}.",
+  "prayAlong.pauseShort": "Ihinto sandali",
+  "prayAlong.resumeShort": "Ituloy",
+  "prayAlong.stopShort": "Itigil",
+  "downloads.updateShort": "I-update",
+  "downloads.removeShort": "Alisin",
 };

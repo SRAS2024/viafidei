@@ -296,6 +296,23 @@ async function pushSettings(a: AccountApi): Promise<void> {
     const dropParish = e.status === 422 && "myParish" in patch;
     const dropOlder = e.status === 400 && ("myParishWithdrawn" in patch || "church" in patch);
     if (!dropParish && !dropOlder) return;
+    // The phone's parish is no longer published: said here as "no longer listed" (as a
+    // parish page answering 410 says it), never erased silently by the next sync.
+    const refused = dropParish ? useSettings.getState().myParish : null;
+    if (refused && refused.id === patch.myParish?.id) {
+      applyWithoutSending(() =>
+        useSettings.setState({
+          myParish: null,
+          parishNotice: {
+            id: refused.id,
+            name: refused.title,
+            nameOriginal: null,
+            reason: null,
+            source: "phone",
+          },
+        }),
+      );
+    }
     const { myParish, myParishWithdrawn: _dismissal, church, ...rest } = patch;
     try {
       await a.patchSettings({
@@ -346,6 +363,11 @@ async function runSettingsSync(): Promise<void> {
     }
     // A notice dismissed here and not yet sent does not come back meanwhile.
     if (dismissPending && next.parishNotice?.id === dismissPending) next.parishNotice = null;
+    // What this phone found itself (its parish refused or withdrawn) stays until the member
+    // dismisses it or a parish is chosen, here or on another device.
+    if (next.parishNotice === null && local.parishNotice?.source === "phone" && !server.myParish) {
+      delete next.parishNotice;
+    }
     applyingServer = true;
     useSettings.setState(next);
     applyingServer = false;

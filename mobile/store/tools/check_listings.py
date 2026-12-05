@@ -80,6 +80,12 @@ PROMO = [
 ]
 PROMO_CJK = ["무료", "免费", "最佳"]
 COMPETITORS = ["hallow", "laudate", "ibreviary", "magnificat", "youversion", "universalis", "매일미사"]
+# Each store names only its own platform (App Store Review Guideline 2.3.10: no other mobile
+# platform in the metadata; on Google Play, Android's screen reader is TalkBack).
+OTHER_PLATFORM = {
+    "App Store": [r"talkback", r"android", r"google play", r"play store"],
+    "Google Play": [r"voiceover", r"app store", r"iphone", r"ipad", r"ios"],
+}
 
 
 def length(text, unit):
@@ -197,6 +203,9 @@ def main():
             comp = [c for c in COMPETITORS if c in text.lower()]
             if comp:
                 problems.append(f"{where}: names another app ({', '.join(comp)})")
+            other = words_in(text, OTHER_PLATFORM[section], [])
+            if other:
+                problems.append(f"{where}: names another platform ({', '.join(other)})")
             if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text):
                 problems.append(f"{where}: contains an email address")
             entry.setdefault("appStore" if section == "App Store" else "googlePlay", {})[
@@ -242,9 +251,36 @@ def main():
                 if bad:
                     problems.append(f"{lang}: caption has price, ranking or giving words: {c}")
             entry["captions"] = items
+            # Google Play's own captions (by scene number) replace these there.
+            play_caps = doc.get("Screenshot captions", {}).get("Google Play captions")
+            play = {}
+            for line in (play_caps or "").split("\n"):
+                m = re.match(r"(\d+)\.\s*(.+)", line.strip())
+                if m:
+                    play[m.group(1)] = m.group(2)
+            for n, c in play.items():
+                if not 1 <= int(n) <= len(items):
+                    problems.append(f"{lang}: Google Play caption {n} has no scene")
+                if len(c) > CAPTION_MAX:
+                    problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
+                if words_in(c, PROMO + GIVING + OTHER_PLATFORM["Google Play"], PROMO_CJK + GIVING_CJK):
+                    problems.append(f"{lang}: Google Play caption breaks a rule: {c}")
+            # Every caption is the App Store's; on Google Play its own replace them.
+            for i, c in enumerate(items, 1):
+                if STORES[lang]["appStore"] and words_in(c, OTHER_PLATFORM["App Store"], []):
+                    problems.append(f"{lang}: App Store caption {i} names another platform: {c}")
+                shown = play.get(str(i), c)
+                if words_in(shown, OTHER_PLATFORM["Google Play"], []):
+                    problems.append(f"{lang}: Google Play caption {i} names another platform: {shown}")
+            if play:
+                entry["googlePlayCaptions"] = play
         a = doc.get("App Store", {}).get("Description")
         b = doc.get("Google Play", {}).get("Full description")
-        if a is not None and b is not None and a != b:
+        # The same text but for each platform's own screen reader.
+        same = lambda t: re.sub(r"(VoiceOver|TalkBack)(를|을|과|와)?", "SR", t).replace(
+            "Reduce Motion", "reduced motion"
+        )
+        if a is not None and b is not None and same(a) != same(b):
             warnings.append(f"{lang}: Play full description differs from the App Store description")
         data[lang] = entry
 

@@ -33,11 +33,12 @@ const mockSignUp = jest.fn(
   async (_input: {
     agreement: unknown;
     birth: { month: number; year: number; parentConsent: boolean };
-  }) => undefined,
+  }): Promise<{ verificationEmailSent: boolean | null }> => ({ verificationEmailSent: true }),
 );
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => mockRouter,
   useFocusEffect: () => undefined,
 }));
 jest.mock("@/api", () => ({
@@ -139,6 +140,33 @@ describe("sign-up when the Agreement check fails", () => {
     expect(mockSignUp.mock.calls[0]![0].agreement).toEqual({
       version: DOC.version,
       sha256: DOC.sha256,
+    });
+  });
+
+  it("once the account is made, the verification email's code screen opens in its place", async () => {
+    mockAnswers.push({ doc: null, state: "absent" });
+    mockRouter.replace.mockClear();
+    await renderSignUp();
+    await fillDetails();
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(mockSignUp).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/account/verify-email",
+      params: { created: "1" },
+    });
+    expect(screen.queryByTestId("sign-up-error")).toBeNull();
+  });
+
+  it("an email that could not be sent is said on the code screen (sent=0)", async () => {
+    mockAnswers.push({ doc: null, state: "absent" });
+    mockRouter.replace.mockClear();
+    mockSignUp.mockImplementationOnce(async () => ({ verificationEmailSent: false }));
+    await renderSignUp();
+    await fillDetails();
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/account/verify-email",
+      params: { created: "1", sent: "0" },
     });
   });
 

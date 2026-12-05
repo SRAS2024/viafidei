@@ -86,14 +86,22 @@ export function backoffMs(attempt: number, random: () => number): number {
  */
 async function readErrorBody(
   res: Response,
-): Promise<{ reason?: string; retryAfter?: number; message?: string }> {
+): Promise<{ reason?: string; retryAfter?: number; message?: string; triesLeft?: number }> {
   try {
     const body = (await res.json()) as {
-      error?: string | { reason?: string; retryAfter?: number; message?: string };
+      error?:
+        string | { reason?: string; retryAfter?: number; message?: string; triesLeft?: unknown };
     };
     const error = body?.error;
     if (typeof error === "string") return error ? { reason: error.slice(0, 80) } : {};
-    return error && typeof error === "object" ? error : {};
+    if (!error || typeof error !== "object") return {};
+    const { triesLeft, ...rest } = error;
+    return {
+      ...rest,
+      ...(typeof triesLeft === "number" && Number.isInteger(triesLeft) && triesLeft >= 0
+        ? { triesLeft }
+        : {}),
+    };
   } catch {
     return {};
   }
@@ -317,6 +325,7 @@ export class ApiClient {
       const info = await readErrorBody(res);
       throw new ApiError(codeForStatus(res.status), res.status, {
         reason: info.reason,
+        triesLeft: info.triesLeft,
         retryAfter:
           info.retryAfter ??
           (() => {

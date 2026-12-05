@@ -7,6 +7,7 @@
 // - that mediaPlayback service IS declared (expo-audio's AudioControlsService), with
 //   FOREGROUND_SERVICE_MEDIA_PLAYBACK, so Pray along keeps playing behind the lock screen
 //   and the Play Console declaration (store/google-play.md) matches the build;
+// - the App Links filter lists /verify-email (the verification email's link opens the app);
 // - its uses-permission entries are exactly tools/android-permissions.txt;
 // - R8 kept what libraries reach only by reflection or from C++ (from the mapping file).
 // Usage: node tools/check-android-release.js [--android <dir>] [--write-permissions]
@@ -53,6 +54,24 @@ function checkManifest(xml) {
     );
   if (!/android\.permission\.FOREGROUND_SERVICE_MEDIA_PLAYBACK\b/.test(clean))
     problems.push("the FOREGROUND_SERVICE_MEDIA_PLAYBACK permission is missing");
+  // The verification email's "Verify email" link opens the app (docs/api-v1.md §1.3, §7.6):
+  // an autoVerify https filter on etviafidei.com must list the path itself.
+  const appLinks = [
+    ...clean.matchAll(
+      /<intent-filter\b[^>]*android:autoVerify="true"[^>]*>([\s\S]*?)<\/intent-filter>/g,
+    ),
+  ]
+    .map((m) => m[1])
+    .join("\n");
+  if (
+    !/<data\b[^>]*android:host="etviafidei\.com"[^>]*android:path="\/verify-email"/.test(
+      appLinks,
+    ) &&
+    !/<data\b[^>]*android:path="\/verify-email"[^>]*android:host="etviafidei\.com"/.test(appLinks)
+  )
+    problems.push(
+      "no App Link for https://etviafidei.com/verify-email (the email's Verify email link)",
+    );
   const permissions = [
     ...clean.matchAll(/<uses-permission(?:-sdk-23)?\s[^>]*android:name="([^"]+)"/g),
   ].map((m) => m[1]);

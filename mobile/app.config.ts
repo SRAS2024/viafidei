@@ -58,6 +58,9 @@ export const LINK_PATH_PREFIXES = [
   "/i/",
 ] as const;
 
+/** The verification email's link (only with its `token`; the app opens it, §7.6). */
+export const VERIFY_EMAIL_PATH = "/verify-email";
+
 const FONT_FILES = [
   "./assets/fonts/CormorantGaramond-Medium.ttf",
   "./assets/fonts/CormorantGaramond-SemiBold.ttf",
@@ -86,7 +89,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     associatedDomains: ["applinks:etviafidei.com", "webcredentials:etviafidei.com"],
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      // Approximate location only (parishes near me, region calendar); never in the background.
+      // Approximate location only (Near me on the Parish tab); never in the background.
       NSLocationDefaultAccuracyReduced: true,
       // App Transport Security: HTTPS only. Store builds allow no exception at all (stated
       // explicitly: the template's default would otherwise allow local networking). Only a
@@ -198,11 +201,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: "VIEW",
         autoVerify: true,
-        data: LINK_PATH_PREFIXES.map((pathPrefix) => ({
-          scheme: "https",
-          host: "etviafidei.com",
-          pathPrefix,
-        })),
+        data: [
+          ...LINK_PATH_PREFIXES.map((pathPrefix) => ({
+            scheme: "https",
+            host: "etviafidei.com",
+            pathPrefix,
+          })),
+          // The verification email's "Verify email" link (docs/api-v1.md §1.3, §7.6): the app
+          // sends its token to POST /auth/verify-email-link (app/verify-email.tsx).
+          { scheme: "https", host: "etviafidei.com", path: VERIFY_EMAIL_PATH },
+        ],
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],
@@ -234,7 +242,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-location",
       {
         locationWhenInUsePermission:
-          "Via Fidei uses your approximate location only while you use the app, to find parishes near you and to choose your region's liturgical calendar.",
+          "Via Fidei uses your approximate location only while you use the app, to find parishes near you.",
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         locationFullAccuracyPermission: false,

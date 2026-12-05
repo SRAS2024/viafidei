@@ -59,7 +59,7 @@ HORS LIGNE
 Téléchargez prières, guides et neuvaines avec leur audio de prière, et ouvrez-les en mode avion. Tant que le rappel des lectures du jour est activé, une semaine de lectures est gardée sur votre appareil.
 
 POUR TOUS
-• Conçue pour VoiceOver et TalkBack, avec grands caractères, mode sombre et animations réduites
+• Conçue pour VoiceOver, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu'une traduction automatique est affichée, elle est clairement signalée.
 • Des favoris, et un compte facultatif qui garde vos favoris, vos réglages et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l'app à tout moment.
@@ -133,7 +133,7 @@ HORS LIGNE
 Téléchargez prières, guides et neuvaines avec leur audio de prière, et ouvrez-les en mode avion. Tant que le rappel des lectures du jour est activé, une semaine de lectures est gardée sur votre appareil.
 
 POUR TOUS
-• Conçue pour VoiceOver et TalkBack, avec grands caractères, mode sombre et animations réduites
+• Conçue pour TalkBack, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu'une traduction automatique est affichée, elle est clairement signalée.
 • Des favoris, et un compte facultatif qui garde vos favoris, vos réglages et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l'app à tout moment.
@@ -167,4 +167,12 @@ Première version de Via Fidei : les lectures et les saints du jour, plus de mil
 8. Prête en mode avion
 9. Vos favoris sur tous vos appareils
 10. Pour VoiceOver et les grands caractères
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Pour TalkBack et les grands caractères
 ```

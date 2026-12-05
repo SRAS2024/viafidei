@@ -302,9 +302,13 @@ export class AccountApi {
     registrationToken: string;
     agreement: AgreementConsent | null;
     birth: BirthAnswer;
-  }): Promise<{ user: User }> {
+  }): Promise<{ user: User; verificationEmailSent: boolean | null }> {
     const { agreement, birth, ...rest } = input;
-    const res = await this.client.send<{ user: User; tokens: Tokens }>("POST", "/auth/register", {
+    const res = await this.client.send<{
+      user: User;
+      tokens: Tokens;
+      verificationEmailSent?: boolean;
+    }>("POST", "/auth/register", {
       ...rest,
       // The age check of the shared contract: month 1-12 and a four-digit year, and for
       // 13 to 17 the parent's or guardian's agreement. Sent, never kept on the phone.
@@ -316,7 +320,50 @@ export class AccountApi {
     });
     if (!res?.tokens) throw new ApiError("server_error", 500);
     await this.session.save(res.tokens);
+    return {
+      user: res.user,
+      // A server from before the verification code says nothing: unknown (null).
+      verificationEmailSent:
+        typeof res.verificationEmailSent === "boolean" ? res.verificationEmailSent : null,
+    };
+  }
+
+  /** §7.6: the six digits from the verification email (normalized before they are sent). */
+  async verifyEmail(code: string): Promise<{ user: User }> {
+    const res = await this.client.send<{ user: User }>(
+      "POST",
+      "/auth/verify-email",
+      { code },
+      { auth: true },
+    );
+    if (!res?.user) throw new ApiError("server_error", 500);
     return { user: res.user };
+  }
+
+  /** §7.6: a new verification email (a new link and code); answers the address it went to. */
+  async resendVerification(): Promise<{ email: string | null }> {
+    const res = await this.client.send<{ sent?: boolean; email?: string }>(
+      "POST",
+      "/auth/resend-verification",
+      undefined,
+      { auth: true },
+    );
+    return { email: typeof res?.email === "string" ? res.email : null };
+  }
+
+  /**
+   * §7.6: the token of an incoming "Verify email" link. No sign-in is needed (the link is the
+   * proof); signed in, the bearer goes too and the answer then carries the member's `user`.
+   */
+  async verifyEmailLink(token: string, signedIn: boolean): Promise<{ user: User | null }> {
+    const res = await this.client.send<{ verified?: boolean; user?: User }>(
+      "POST",
+      "/auth/verify-email-link",
+      { token },
+      { auth: signedIn },
+    );
+    if (!res?.verified) throw new ApiError("server_error", 500);
+    return { user: res.user ?? null };
   }
 
   /**

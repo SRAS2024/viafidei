@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppState, Linking, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { Button, ListRow, Notice, Screen, SectionHeader, Text, Toggle } from "@/components";
+import { probeHours, remindersInUse, useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { reminderTitle, useScheduleText } from "@/reminders/text";
 import { refreshReadingsWeek } from "@/reminders/readings";
@@ -16,11 +17,16 @@ import {
 import { useReminders } from "@/store/reminders";
 import { space } from "@/theme/tokens";
 
-/** Profile › Reminders: the daily readings, prayer reminders, and the Liturgy of the Hours. */
+/**
+ * Profile › Reminders: the daily readings, prayer reminders, and the Liturgy of the Hours once
+ * the website serves its texts (src/hours/availability.ts; until then the section is not shown).
+ */
 export default function RemindersScreen() {
   const t = useT();
   const router = useRouter();
-  const items = useReminders((s) => s.items);
+  const hoursServed = useHours((s) => s.available);
+  const stored = useReminders((s) => s.items);
+  const items = useMemo(() => remindersInUse(stored, hoursServed), [stored, hoursServed]);
   const readings = useReminders((s) => s.readings);
   const setReadings = useReminders((s) => s.setReadings);
   const save = useReminders((s) => s.save);
@@ -29,6 +35,10 @@ export default function RemindersScreen() {
   // Android: without "Alarms & reminders" the system may deliver reminders minutes late.
   const [inexact, setInexact] = useState(false);
   const anyOn = items.some((r) => r.enabled) || readings.enabled;
+
+  useEffect(() => {
+    void probeHours();
+  }, []);
 
   useEffect(() => {
     if (!anyOn) return;
@@ -151,18 +161,22 @@ export default function RemindersScreen() {
         />
       </View>
 
-      <SectionHeader title={t("site:label.guide.liturgyOfTheHours")} />
-      <View
-        style={{
-          paddingHorizontal: space.gutter,
-          paddingTop: space.close,
-          paddingBottom: space.tight,
-        }}
-      >
-        <Text variant="meta" tone="faint">
-          {t("reminders.hours.note")}
-        </Text>
-      </View>
+      {hours.length ? (
+        <>
+          <SectionHeader title={t("site:label.guide.liturgyOfTheHours")} />
+          <View
+            style={{
+              paddingHorizontal: space.gutter,
+              paddingTop: space.close,
+              paddingBottom: space.tight,
+            }}
+          >
+            <Text variant="meta" tone="faint">
+              {t("reminders.hours.note")}
+            </Text>
+          </View>
+        </>
+      ) : null}
       {hours.map((r) => (
         <View key={r.id}>
           <Toggle

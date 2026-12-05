@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import { Blocks, Eyebrow, Focusable, Notice, Screen, Skeleton, Text } from "@/components";
 import type { Block } from "@/api/types";
+import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { openExternal } from "@/routes/links";
 import { deviceTimeZone, civilDate } from "@/screens/time";
@@ -11,7 +12,10 @@ import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { space } from "@/theme/tokens";
 
-/** The answer the calendars lane will serve (GET /api/v1/hours/{hour}); additive fields ignored. */
+/**
+ * The answer the calendars lane will serve (GET /api/v1/hours/{hour}); additive fields ignored.
+ * The Hours appear only when it has something to draw (hourAnswerUsable).
+ */
 type HourAnswer = {
   title?: string;
   date?: string;
@@ -22,9 +26,16 @@ type HourAnswer = {
 /**
  * One Hour of the Liturgy of the Hours, opened by its reminder: the free parts in Via
  * Fidei, then, at the bottom, the reference to the full approved text (owner decision).
- * Until the calendars lane serves the texts, the screen says they are coming.
+ * Only once the website serves the texts (src/hours/availability.ts); until then a link or
+ * an old reminder that reaches this screen opens Today instead of an empty page.
  */
 export default function HourScreen() {
+  const served = useHours((s) => s.available);
+  if (!served) return <Redirect href="/" />;
+  return <Hour />;
+}
+
+function Hour() {
   const t = useT();
   const { hour } = useLocalSearchParams<{ hour: string }>();
   const key = isHourKey(hour) ? hour : "morning";
@@ -41,8 +52,9 @@ export default function HourScreen() {
         {res.status === "loading" && !d ? <Skeleton what={name} layout="detail" /> : null}
         {!d && res.status === "error" ? (
           <Notice
-            text={res.error?.code === "offline" ? t("offline.nothingSaved") : t("hours.coming")}
-            testID="hour-coming"
+            tone={res.error?.code === "offline" ? "offline" : "error"}
+            text={res.error?.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
+            testID="hour-error"
           />
         ) : null}
         {d?.parts?.map((p) => (

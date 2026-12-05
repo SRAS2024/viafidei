@@ -1,0 +1,377 @@
+/**
+ * Verifying the email address in the apps (docs/api-v1.md §7.6): the code screen after
+ * sign-up and from Account, Resend, the "Verify email" link opened in the app, and the words,
+ * which are the website's (`site:auth.verify.*`).
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { ApiError } from "@/api/errors";
+import { codeRefusalOf, codeRefusalText, normalizeEmailCode } from "@/account/verify";
+import { translate, type Locale, type Translate } from "@/i18n";
+import { routeForIncoming } from "@/routes/links";
+import { holdVerifyToken, useVerifyLink } from "@/routes/verifyLink";
+import { useAccount } from "@/store/account";
+
+const mockApi = {
+  verifyEmail: jest.fn(),
+  resendVerification: jest.fn(),
+  verifyEmailLink: jest.fn(),
+  me: jest.fn(async () => null),
+};
+const mockSession = { signedIn: jest.fn(async () => true) };
+const mockRouter = {
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
+let mockParams: Record<string, string> = {};
+
+jest.mock("expo-router", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Text: RNText } = require("react-native");
+  return {
+    useRouter: () => mockRouter,
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: () => undefined,
+    Redirect: ({ href }: { href: string }) => <RNText testID="redirect">{href}</RNText>,
+  };
+});
+jest.mock("@/api", () => ({
+  getAccountApi: () => mockApi,
+  getSession: () => mockSession,
+  setOnSignedOut: () => undefined,
+  getApiClient: () => ({ get: async () => ({ data: null, source: "network", stale: false }) }),
+}));
+
+// eslint-disable-next-line import/first
+import VerifyEmailScreen from "../app/account/verify-email";
+// eslint-disable-next-line import/first
+import VerifyLinkScreen from "../app/verify-email";
+
+const EMMA = {
+  id: "u1",
+  email: "emma.dawson@example.com",
+  firstName: "Emma",
+  lastName: "Dawson",
+  emailVerified: false,
+};
+const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd";
+
+const t = (locale: Locale) => {
+  const f = ((key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(locale, key, vars)) as Translate;
+  f.locale = locale;
+  return f;
+};
+
+async function show(ui: React.ReactElement) {
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      {ui}
+    </SafeAreaProvider>,
+  );
+  await act(async () => undefined);
+}
+
+const said = () =>
+  (AccessibilityInfo.announceForAccessibilityWithOptions as jest.Mock).mock.calls.map(
+    (c) => c[0] as string,
+  );
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+  mockRouter.canGoBack.mockReturnValue(true);
+  useAccount.setState({ user: { ...EMMA }, agreementRequired: false });
+  useVerifyLink.setState({ pending: null });
+  jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+  jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation(() => undefined);
+  jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
+});
+
+describe("the code as typed", () => {
+  it("is read as the server reads it: spaced as the email shows it, dashed, full-width", () => {
+    expect(normalizeEmailCode("123 456")).toBe("123456");
+    expect(normalizeEmailCode(" 123-456 ")).toBe("123456");
+    expect(normalizeEmailCode("１２３４５６")).toBe("123456");
+    expect(normalizeEmailCode("12345")).toBeNull();
+    expect(normalizeEmailCode("1234567")).toBeNull();
+    expect(normalizeEmailCode("12a456")).toBeNull();
+  });
+
+  it("a wrong code says the tries left only when two or fewer remain, in the reader's plural", () => {
+    expect(codeRefusalText(t("en"), "invalid_code", 3)).toBe(
+      "That code is not right. Check the email and try again.",
+    );
+    expect(codeRefusalText(t("en"), "invalid_code", 2)).toBe(
+      "That code is not right. You have 2 tries left.",
+    );
+    expect(codeRefusalText(t("en"), "invalid_code", 1)).toBe(
+      "That code is not right. You have 1 try left.",
+    );
+    expect(codeRefusalText(t("pl"), "invalid_code", 2)).toBe(
+      "Ten kod jest nieprawidłowy. Masz jeszcze 2 próby.",
+    );
+    expect(codeRefusalText(t("ko"), "invalid_code", 1)).not.toMatch(/wrongLeft|\{count\}/);
+    expect(codeRefusalText(t("es"), "too_many_tries")).toMatch(/^Este código ya no se puede/);
+  });
+
+  it("each refusal of the server has its own words", () => {
+    const e = (status: number, reason?: string) =>
+      new ApiError(status === 429 ? "rate_limited" : "invalid_request", status, { reason });
+    expect(codeRefusalOf(e(400, "invalid_code"))).toBe("invalid_code");
+    expect(codeRefusalOf(e(400, "expired"))).toBe("expired");
+    expect(codeRefusalOf(e(400, "too_many_tries"))).toBe("too_many_tries");
+    expect(codeRefusalOf(e(429))).toBe("rate_limited");
+    expect(codeRefusalOf(new ApiError("unauthorized", 401))).toBe("signed_out");
+    expect(codeRefusalOf(new ApiError("offline", 0))).toBe("offline");
+    expect(codeRefusalOf(new Error("boom"))).toBe("error");
+  });
+});
+
+describe("the code screen", () => {
+  it("says where the email went, and its field is named for the code and offers the system's AutoFill", async () => {
+    mockParams = { created: "1" };
+    await show(<VerifyEmailScreen />);
+    expect(screen.getByRole("header", { name: "Verify email" })).toBeTruthy();
+    expect(screen.getByTestId("verify-lead")).toHaveTextContent(
+      "We have sent a verification email to emma.dawson@example.com. Open it and select Verify email, or enter the 6-digit code below.",
+    );
+    const field = screen.getByLabelText("6-digit code");
+    expect(field.props.keyboardType).toBe("number-pad");
+    expect(field.props.textContentType).toBe("oneTimeCode");
+    expect(field.props.autoComplete).toBe("one-time-code");
+    expect(screen.getByRole("button", { name: "Verify" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resend verification email" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
+    // The account's creation is said once the screen has been named.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 950));
+    });
+    expect(said()).toContain("Account created. Welcome!");
+  });
+
+  it("a code that is not six digits is refused here, under the field, and nothing is sent", async () => {
+    await show(<VerifyEmailScreen />);
+    await fireEvent.changeText(screen.getByLabelText("6-digit code"), "12 34");
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Verify" })));
+    expect(mockApi.verifyEmail).not.toHaveBeenCalled();
+    const field = screen.getByLabelText("6-digit code");
+    expect(field.props.accessibilityHint).toBe("Enter the 6 digits of the code in the email.");
+    expect(said()).toContain("Enter the 6 digits of the code in the email.");
+    // Typing again answers it.
+    await fireEvent.changeText(field, "123 456");
+    expect(screen.getByLabelText("6-digit code").props.accessibilityHint).toBeUndefined();
+  });
+
+  it("a wrong code with two tries left says so, tied to the field", async () => {
+    mockApi.verifyEmail.mockRejectedValueOnce(
+      new ApiError("invalid_request", 400, { reason: "invalid_code", triesLeft: 2 }),
+    );
+    await show(<VerifyEmailScreen />);
+    await fireEvent.changeText(screen.getByLabelText("6-digit code"), "123 456");
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Verify" })));
+    expect(mockApi.verifyEmail).toHaveBeenCalledWith("123456");
+    expect(screen.getByLabelText("6-digit code").props.accessibilityHint).toBe(
+      "That code is not right. You have 2 tries left.",
+    );
+    expect(said()).toContain("That code is not right. You have 2 tries left.");
+  });
+
+  it("the right code: verified, said where the form was, with Continue", async () => {
+    mockApi.verifyEmail.mockResolvedValueOnce({ user: { ...EMMA, emailVerified: true } });
+    await show(<VerifyEmailScreen />);
+    await fireEvent.changeText(screen.getByLabelText("6-digit code"), "123456");
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Verify" })));
+    expect(useAccount.getState().user?.emailVerified).toBe(true);
+    const done = screen.getByTestId("verify-done");
+    expect(done.props.accessibilityLabel).toBe("Your email is verified. Thank you!");
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      "focus",
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it("no live code left: the lead says the email expired, and Resend sends a new one", async () => {
+    mockApi.verifyEmail.mockRejectedValueOnce(
+      new ApiError("invalid_request", 400, { reason: "expired" }),
+    );
+    mockApi.resendVerification.mockResolvedValueOnce({ email: "emma.dawson@example.com" });
+    await show(<VerifyEmailScreen />);
+    await fireEvent.changeText(screen.getByLabelText("6-digit code"), "123456");
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Verify" })));
+    expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(
+      "Your verification email has expired. Select Resend verification email to get a new link and code.",
+    );
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+    );
+    expect(mockApi.resendVerification).toHaveBeenCalledTimes(1);
+    expect(said()).toContain("We have sent a new verification email to emma.dawson@example.com.");
+    expect(screen.getByTestId("verify-lead")).toHaveTextContent(
+      /^We have sent a verification email to emma\.dawson@example\.com\./,
+    );
+    expect(screen.queryByTestId("verify-lead-notice")).toBeNull();
+  });
+
+  it("Resend refused: too soon, or the email could not be sent, in the website's words", async () => {
+    mockApi.resendVerification
+      .mockRejectedValueOnce(new ApiError("rate_limited", 429))
+      .mockRejectedValueOnce(new ApiError("unavailable", 503, { reason: "email_not_sent" }));
+    await show(<VerifyEmailScreen />);
+    const resend = () =>
+      act(async () =>
+        fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+      );
+    await resend();
+    expect(screen.getByTestId("verify-resend-error")).toHaveTextContent(
+      "Please wait before requesting another verification email.",
+    );
+    await resend();
+    expect(screen.getByTestId("verify-resend-error")).toHaveTextContent(/^Email delivery failed/);
+  });
+
+  it("verified meanwhile (Resend answers 409): the phone learns it and says so", async () => {
+    mockApi.resendVerification.mockRejectedValueOnce(
+      new ApiError("conflict", 409, { reason: "already_verified" }),
+    );
+    await show(<VerifyEmailScreen />);
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+    );
+    expect(useAccount.getState().user?.emailVerified).toBe(true);
+    expect(screen.getByTestId("verify-done").props.accessibilityLabel).toBe(
+      "Your email is already verified.",
+    );
+  });
+
+  it("the email could not be sent at sign-up: the lead says so and Resend is the way on", async () => {
+    mockParams = { sent: "0" };
+    await show(<VerifyEmailScreen />);
+    expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(
+      "We could not send the verification email just now. Select Resend verification email to try again.",
+    );
+  });
+
+  it("Not now goes on into the app (verifying is never required)", async () => {
+    await show(<VerifyEmailScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Not now" }));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockApi.verifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("signed out: a word on logging in first", async () => {
+    useAccount.setState({ user: null });
+    await show(<VerifyEmailScreen />);
+    expect(
+      screen.getByText("Log in to enter the 6-digit code from your verification email."),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
+  });
+});
+
+describe("the email's Verify email link, opened in the app", () => {
+  it("only the token is kept, and it never becomes part of the route", () => {
+    expect(
+      routeForIncoming(`https://etviafidei.com/verify-email?utm_source=x&token=${TOKEN}#top`),
+    ).toBe(`/verify-email?token=${TOKEN}`);
+    expect(routeForIncoming("https://etviafidei.com/verify-email")).toBe("/verify-email");
+    expect(routeForIncoming("https://etviafidei.com/verify-email?token=short")).toBe(
+      "/verify-email",
+    );
+    expect(routeForIncoming("https://evil.example/verify-email?token=" + TOKEN)).toBe("/");
+    const route = holdVerifyToken(
+      routeForIncoming(`https://etviafidei.com/verify-email?token=${TOKEN}`),
+    );
+    expect(route).toBe("/verify-email");
+    expect(useVerifyLink.getState().pending?.token).toBe(TOKEN);
+    // Every other route passes untouched.
+    expect(holdVerifyToken("/prayers/hail-mary")).toBe("/prayers/hail-mary");
+  });
+
+  it("verifies with the token (the bearer too when signed in) and says so", async () => {
+    mockApi.verifyEmailLink.mockResolvedValueOnce({ user: { ...EMMA, emailVerified: true } });
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await show(<VerifyLinkScreen />);
+    expect(mockApi.verifyEmailLink).toHaveBeenCalledWith(TOKEN, true);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "Your email is verified. Thank you!",
+    );
+    expect(useAccount.getState().user?.emailVerified).toBe(true);
+    // The token left memory once sent.
+    expect(useVerifyLink.getState().pending).toBeNull();
+  });
+
+  it("signed out, the link still verifies (it is the proof), without a bearer", async () => {
+    useAccount.setState({ user: null });
+    mockApi.verifyEmailLink.mockResolvedValueOnce({ user: null });
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await show(<VerifyLinkScreen />);
+    expect(mockApi.verifyEmailLink).toHaveBeenCalledWith(TOKEN, false);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "Your email is verified. Thank you!",
+    );
+  });
+
+  it("a link run out offers Resend when signed in; an unknown one says it is invalid", async () => {
+    mockApi.verifyEmailLink.mockRejectedValueOnce(
+      new ApiError("invalid_request", 400, { reason: "expired" }),
+    );
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await show(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "This verification link has expired. Request a new one from your profile.",
+    );
+    expect(screen.getByRole("button", { name: "Resend verification email" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+
+    mockApi.verifyEmailLink.mockRejectedValueOnce(
+      new ApiError("invalid_request", 400, { reason: "invalid_link" }),
+    );
+    await act(async () => holdVerifyToken(`/verify-email?token=${TOKEN}`));
+    await act(async () => undefined);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "This verification link is invalid.",
+    );
+  });
+
+  it("offline: says so, and Try again sends the same link again", async () => {
+    mockApi.verifyEmailLink
+      .mockRejectedValueOnce(new ApiError("offline", 0))
+      .mockResolvedValueOnce({ user: null });
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await show(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "You're offline. Connect to the internet and try again.",
+    );
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Try again" })));
+    expect(mockApi.verifyEmailLink).toHaveBeenLastCalledWith(TOKEN, true);
+    expect(screen.getByTestId("verify-link-result").props.accessibilityLabel).toBe(
+      "Your email is verified. Thank you!",
+    );
+  });
+
+  it("without a token: the code screen when signed in, else Today", async () => {
+    await show(<VerifyLinkScreen />);
+    expect(screen.getByTestId("redirect")).toHaveTextContent("/account/verify-email");
+    useAccount.setState({ user: null });
+    await show(<VerifyLinkScreen />);
+    expect(screen.getAllByTestId("redirect").at(-1)).toHaveTextContent("/");
+  });
+});

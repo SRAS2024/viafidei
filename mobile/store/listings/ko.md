@@ -61,7 +61,7 @@ Via Fidei('신앙의 길')는 가톨릭 기도와 신앙 공부를 위한 차분
 기도문, 안내, 9일 기도를 기도 음성과 함께 내려받아 비행기 모드에서도 열 수 있습니다. 매일 독서 알림을 켜 두면 일주일 치 독서가 기기에 저장됩니다.
 
 모두를 위해
-• VoiceOver와 TalkBack을 위해 설계했으며 큰 글자, 다크 모드, 동작 줄이기를 지원합니다
+• VoiceOver를 위해 설계했으며 큰 글자, 다크 모드, 동작 줄이기를 지원합니다
 • 모든 내용을 검색하고, 정확히 일치하는 결과를 먼저 보여 줍니다
 • 앱 화면은 12개 언어로 제공됩니다: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어, 中文. 기도문과 페이지 내용은 영어(라틴어·그리스어 원문 포함)로 되어 있으며, 한국어 번역은 아직 없습니다.
 • 즐겨찾기, 그리고 즐겨찾기·설정·나의 본당을 모든 기기에서 함께 쓰게 해 주는 선택형 계정. 계정은 언제든 앱에서 삭제할 수 있습니다.
@@ -135,7 +135,7 @@ Via Fidei('신앙의 길')는 가톨릭 기도와 신앙 공부를 위한 차분
 기도문, 안내, 9일 기도를 기도 음성과 함께 내려받아 비행기 모드에서도 열 수 있습니다. 매일 독서 알림을 켜 두면 일주일 치 독서가 기기에 저장됩니다.
 
 모두를 위해
-• VoiceOver와 TalkBack을 위해 설계했으며 큰 글자, 다크 모드, 동작 줄이기를 지원합니다
+• TalkBack을 위해 설계했으며 큰 글자, 다크 모드, 동작 줄이기를 지원합니다
 • 모든 내용을 검색하고, 정확히 일치하는 결과를 먼저 보여 줍니다
 • 앱 화면은 12개 언어로 제공됩니다: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어, 中文. 기도문과 페이지 내용은 영어(라틴어·그리스어 원문 포함)로 되어 있으며, 한국어 번역은 아직 없습니다.
 • 즐겨찾기, 그리고 즐겨찾기·설정·나의 본당을 모든 기기에서 함께 쓰게 해 주는 선택형 계정. 계정은 언제든 앱에서 삭제할 수 있습니다.
@@ -169,4 +169,12 @@ Via Fidei 첫 버전: 오늘의 독서와 성인, 천 개가 넘는 기도문, �
 8. 비행기 모드에서도
 9. 모든 기기에서 즐겨찾기
 10. VoiceOver와 큰 글자를 위해
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. TalkBack과 큰 글자를 위해
 ```

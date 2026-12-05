@@ -14,12 +14,12 @@ export const la: AppDict = {
   "nav.searchHint": "Quaerendi paginam aperit.",
   "appearance.light": "Clara",
   "appearance.dark": "Obscura",
-  "appearance.system": "Ut in telephono",
-  "language.followPhone": "Ut in telephono",
+  "appearance.system": "Ut in instrumento",
+  "language.followPhone": "Ut in instrumento",
   "loading.what": "Oneratio: {what}",
-  "offline.showingSaved": "Sine conexu es. Quae in hoc telephono servata sunt ostenduntur.",
-  "offline.nothingSaved": "Sine conexu es, et hoc nondum in hoc telephono servatum est.",
-  "offline.title": "In hoc telephono non servatum",
+  "offline.showingSaved": "Sine conexu es. Quae in hoc instrumento servata sunt ostenduntur.",
+  "offline.nothingSaved": "Sine conexu es, et hoc nondum in hoc instrumento servatum est.",
+  "offline.title": "In hoc instrumento non servatum",
   "error.generic": "Aliquid erravit. Iterum tempta.",
   "error.title": "Haec pagina aperiri non potuit",
   "error.retry": "Iterum tempta",
@@ -50,7 +50,7 @@ export const la: AppDict = {
   "item.fullText": "Textum officialem lege",
   "item.stepByStep": "Dux gradatim",
   "item.shareHint": "Nexum huius paginae in etviafidei.com communicat.",
-  "item.favoriteHint": "Hanc paginam inter dilecta in hoc telephono servat.",
+  "item.favoriteHint": "Hanc paginam inter dilecta in hoc instrumento servat.",
   "item.favorited": "{title} inter dilecta additum.",
   "item.unfavorited": "{title} ex dilectis remotum.",
   "prayer.machine": "Translatio machinalis",
@@ -67,8 +67,6 @@ export const la: AppDict = {
   "rosary.fruit": "Fructus: {fruit}",
   "rosary.prayedOn": "{name}: orantur {days}.",
   "prayAlong.heading": "Una ora",
-  "prayAlong.soon":
-    "Oratio clara voce in proxima renovatione applicationis veniet. Interim, globulus situs in hoc telephono operatur.",
   "readings.choose": "Elige: {label}",
   "readings.noText":
     "Textus probatus lectionum huius diei nondum praesto est in versione publici iuris hic adhibita. Loci infra ostenduntur.",
@@ -111,7 +109,7 @@ export const la: AppDict = {
   "parish.pinned": "Haec est paroecia tua. Prima in tabula Paroeciae ostenditur.",
   "parish.near": "Prope me",
   "parish.nearExplain":
-    "Ut paroecias prope te invenias, Via Fidei a telephono locum tuum fere (circiter unius chiliometri) petit. Ad hanc solam inquisitionem adhibetur nec servatur.",
+    "Ut paroecias prope te invenias, Via Fidei ab instrumento tuo locum tuum fere (circiter unius chiliometri) petit. Ad hanc solam inquisitionem mittitur, nec Via Fidei eum servat; acta petitionum hospitis interretialis positionem rotundatam retinere possunt.",
   "parish.locationDenied":
     "Via Fidei locum tuum videre non potest, itaque paroecias propinquas enumerare non potest. Tamen infra nomine vel loco quaerere potes.",
   "parish.openSettings": "Optiones aperi",
@@ -126,25 +124,22 @@ export const la: AppDict = {
   "parish.miles": "{n} mil.",
   "parish.km": "{n} km",
   "profile.account": "Ratio et cetera",
-  "profile.soon": "In posteriore renovatione",
   "profile.signIn": "Inire aut rationem creare",
   "profile.reminders": "Admonitiones",
   "profile.downloads": "Res depromptae sine conexu",
   "profile.support": "Auxilium",
   "profile.agreement": "Pactum Via Fidei",
   "profile.shareApp": "Via Fidei communica",
-  "profile.shareAppDetail": "Nexus qui App Store vel Google Play aperit",
+  "profile.shareAppDetail": "Nexus ad Via Fidei depromendam",
   "profile.shareAppTitle": "Via Fidei deprome",
   "profile.prayerLanguageAuto": "Ut quaeque oratio eligit",
   "profile.prayerLanguageNote":
     "Orationes hac lingua aperiuntur ubi Via Fidei eam habet. Latina et Graeca sunt textus ab Ecclesia traditi.",
   "profile.speed": "Celeritas",
   "profile.rate": "{rate}×",
-  "profile.audioNote":
-    "Vox et celeritas ad orationem clara voce adhibentur, quae in proxima renovatione veniet.",
   "profile.favoritesHint": "Dilecta tua aperit.",
   "favorites.onThisPhone":
-    "In hoc telephono servata. Intra, et dilecta tua te in aliis instrumentis et in situ sequentur.",
+    "In hoc instrumento servata. Intra, et dilecta tua te in aliis instrumentis et in situ sequentur.",
   "favorites.empty":
     "Nihil adhuc. Elige Dilectum in quavis oratione, sancto vel duce, ut hic servetur.",
   "church.roman": "Romana (Latina)",
@@ -178,9 +173,9 @@ export const la: AppDict = {
   "account.error.placeholderName": "Scribe verum praenomen et nomen tuum.",
   "account.signedIn":
     "Ingressus es. Dilecta et optiones tua nunc te in aliis instrumentis sequuntur.",
-  "account.signedOut": "Egressus es. Dilecta tua in hoc telephono manent.",
+  "account.signedOut": "Egressus es. Dilecta tua in hoc instrumento manent.",
   "account.deleted":
-    "Ratio tua deleta est. Dilecta, paroecia et admonitiones tuae etiam ex hoc telephono remotae sunt.",
+    "Ratio tua deleta est. Dilecta, paroecia et admonitiones tuae etiam ex hoc instrumento remotae sunt.",
   "account.syncNote":
     "Ratione habita, dilecta, optiones et paroecia tua te in aliis telephonis et in situ sequuntur.",
   "account.forgot.websiteNote":
@@ -199,7 +194,7 @@ export const la: AppDict = {
   "prayAlong.offlineNotDownloaded":
     "Sine conexu es, et sonus huius orationis non est depromptus. Deprome eum in Profilo, Deprompta, ut sine conexu ores.",
   "profile.audioNoteLive": "Vox et celeritas adhibentur quotiens una oras.",
-  "reminders.lede": "Monita ex hoc telephono veniunt horis quas eligis, etiam sine interreti.",
+  "reminders.lede": "Monita ex hoc instrumento veniunt horis quas eligis, etiam sine interreti.",
   "reminders.denied":
     "Notificationes Via Fidei exstinctae sunt. Eas in Optionibus accende ut monita accipias.",
   "reminders.readings.section": "Lectiones diei",
@@ -208,7 +203,7 @@ export const la: AppDict = {
     "Cotidie hora octava mane, cum lectionibus diei Ecclesiae tuae. Dum accensum est, hebdomas una simul depromitur.",
   "reminders.readings.on": "Monitum lectionum accensum est.",
   "reminders.readings.off": "Monitum lectionum exstinctum est.",
-  "reminders.readings.saved": "Lectiones in hoc telephono servatae pro {count} diebus.",
+  "reminders.readings.saved": "Lectiones in hoc instrumento servatae pro {count} diebus.",
   "reminders.readings.title": "Lectiones hodiernae",
   "reminders.readings.body": "Aperi lectiones diei.",
   "reminders.prayers.section": "Monita orationis",
@@ -254,12 +249,11 @@ export const la: AppDict = {
   "hours.midafternoon": "Nona",
   "hours.evening": "Vesperae",
   "hours.night": "Completorium",
-  "hours.coming": "Textus huius Horae in Via Fidei posteriore renovatione venient.",
   "hours.fullText": "Textus approbatus integer",
   "time.hour": "Hora",
   "time.minutes": "Minuta",
   "downloads.lede":
-    "Paginae et earum soni orationis in hoc telephono servati, parati in modo aeroplani.",
+    "Paginae et earum soni orationis in hoc instrumento servati, parati in modo aeroplani.",
   "downloads.empty":
     "Nihil adhuc depromptum. Elige Deprome ad usum sine conexu in oratione, duce aut novena.",
   "downloads.total": "{count} deprompta, {size} omnino",
@@ -267,12 +261,12 @@ export const la: AppDict = {
   "downloads.audioPending": "Sonus adhuc paratur",
   "downloads.update": "Renova {title}",
   "downloads.remove": "Remove {title}",
-  "downloads.removed": "{title} ex hoc telephono remotum est.",
+  "downloads.removed": "{title} ex hoc instrumento remotum est.",
   "downloads.updated": "{title} renovatum est.",
   "downloads.failed": "{title} deprompi non potuit. Conexum inspice et iterum conare.",
   "downloads.done": "{title} ad usum sine conexu depromptum est.",
   "downloads.download": "Deprome ad usum sine conexu",
-  "downloads.downloadHint": "Hanc paginam et eius sonum in hoc telephono servat.",
+  "downloads.downloadHint": "Hanc paginam et eius sonum in hoc instrumento servat.",
   "downloads.saved": "Depromptum",
   "downloads.savedHint": "Deprompta tua aperit.",
   "downloads.airplane":
@@ -283,7 +277,7 @@ export const la: AppDict = {
     "Pactum Via Fidei onerari non potuit; ideo ratio nondum facta est. Conexionem inspice et iterum conare.",
   "account.agreementNow": "Lege, quaeso, Pactum Via Fidei et accipe ut rationem tuam crees.",
   "reminders.exact.note":
-    "Monitiones in hoc telephono paucis minutis serius advenire possunt. Ut tempore exacto adveniant, Via Fidei permitte Alarms & reminders.",
+    "Monitiones in hoc instrumento paucis minutis serius advenire possunt. Ut tempore exacto adveniant, Via Fidei permitte Alarms & reminders.",
   "reminders.exact.allow": "Tempora exacta permitte",
   "reminders.exact.on": "Monitiones tempore exacto advenient.",
   "account.age.monthOfBirth": "Mensis nativitatis",
@@ -307,7 +301,7 @@ export const la: AppDict = {
   "a11y.closeHint": "Iterum clauditur.",
   "account.checkThisBox": "Hanc capsulam nota ut pergas.",
   "account.delete.onThisPhone":
-    "In hoc telephono Via Fidei etiam dilecta, paroeciam, admonitiones, atque linguam orationis, vocem et celeritatem tuam removet. Species, lingua et res depromptae manent.",
+    "In hoc instrumento Via Fidei etiam dilecta, paroeciam, admonitiones, atque linguam orationis, vocem et celeritatem tuam removet. Species, lingua et res depromptae manent.",
   "account.error.networkHeld":
     "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo intrare non licet. Ratio tua non tenetur. Ut nunc intres, tesseram tuam renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
   "account.networkHeld.minutes.one": "per {count} minutum",
@@ -327,4 +321,9 @@ export const la: AppDict = {
   "parish.withdrawn.dismissHint": "Hoc nuntium celat. Paroecia mea vacua manet donec aliam eligas.",
   "parish.withdrawn.dismissed": "Nuntium celatum.",
   "parish.moved": "{old} nunc ut {new} inscribitur.",
+  "prayAlong.pauseShort": "Intermitte",
+  "prayAlong.resumeShort": "Resume",
+  "prayAlong.stopShort": "Siste",
+  "downloads.updateShort": "Renova",
+  "downloads.removeShort": "Remove",
 };

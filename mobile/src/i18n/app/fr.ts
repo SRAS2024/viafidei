@@ -14,13 +14,13 @@ export const fr: AppDict = {
   "nav.searchHint": "Ouvre la recherche.",
   "appearance.light": "Clair",
   "appearance.dark": "Sombre",
-  "appearance.system": "Comme le téléphone",
-  "language.followPhone": "Comme le téléphone",
+  "appearance.system": "Comme l’appareil",
+  "language.followPhone": "Comme l’appareil",
   "loading.what": "Chargement : {what}",
-  "offline.showingSaved": "Vous êtes hors ligne. Voici ce qui est enregistré sur ce téléphone.",
+  "offline.showingSaved": "Vous êtes hors ligne. Voici ce qui est enregistré sur cet appareil.",
   "offline.nothingSaved":
-    "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur ce téléphone.",
-  "offline.title": "Non enregistré sur ce téléphone",
+    "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
+  "offline.title": "Non enregistré sur cet appareil",
   "error.generic": "Un problème est survenu. Veuillez réessayer.",
   "error.title": "Impossible d’ouvrir cette page",
   "error.retry": "Réessayer",
@@ -51,7 +51,7 @@ export const fr: AppDict = {
   "item.fullText": "Lire le texte officiel",
   "item.stepByStep": "Guide pas à pas",
   "item.shareHint": "Partage le lien etviafidei.com de cette page.",
-  "item.favoriteHint": "Garde cette page dans les favoris sur ce téléphone.",
+  "item.favoriteHint": "Garde cette page dans les favoris sur cet appareil.",
   "item.favorited": "{title} ajouté aux favoris.",
   "item.unfavorited": "{title} retiré des favoris.",
   "prayer.machine": "Traduction automatique",
@@ -68,8 +68,6 @@ export const fr: AppDict = {
   "rosary.fruit": "Fruit : {fruit}",
   "rosary.prayedOn": "{name} : priés le {days}.",
   "prayAlong.heading": "Prier ensemble",
-  "prayAlong.soon":
-    "La prière à voix haute arrive dans l’application à la prochaine mise à jour. D’ici là, le bouton du site fonctionne sur ce téléphone.",
   "readings.choose": "Choisir : {label}",
   "readings.noText":
     "Le texte vérifié des lectures de ce jour n’est pas encore disponible dans la traduction du domaine public utilisée ici. Les références figurent ci-dessous.",
@@ -113,7 +111,7 @@ export const fr: AppDict = {
   "parish.pinned": "C’est votre paroisse. Elle apparaît en premier dans l’onglet Paroisse.",
   "parish.near": "Près de moi",
   "parish.nearExplain":
-    "Pour trouver des paroisses près de vous, Via Fidei demande au téléphone votre position approximative (environ un kilomètre). Elle sert uniquement à cette recherche et n’est pas enregistrée.",
+    "Pour trouver des paroisses près de vous, Via Fidei demande à votre appareil votre position approximative (environ un kilomètre). Elle n’est envoyée que pour cette recherche et Via Fidei ne l’enregistre pas ; les journaux de requêtes de l’hébergeur peuvent conserver la position arrondie.",
   "parish.locationDenied":
     "Via Fidei ne peut pas voir votre position et ne peut donc pas lister les paroisses proches. Vous pouvez toujours chercher par nom ou par lieu ci-dessous.",
   "parish.openSettings": "Ouvrir les réglages",
@@ -128,25 +126,22 @@ export const fr: AppDict = {
   "parish.miles": "{n} mi",
   "parish.km": "{n} km",
   "profile.account": "Compte et plus",
-  "profile.soon": "Dans une prochaine mise à jour",
   "profile.signIn": "Se connecter ou créer un compte",
   "profile.reminders": "Rappels",
   "profile.downloads": "Téléchargements hors ligne",
   "profile.support": "Assistance",
   "profile.agreement": "L’Accord Via Fidei",
   "profile.shareApp": "Partager Via Fidei",
-  "profile.shareAppDetail": "Un lien qui ouvre l’App Store ou Google Play",
+  "profile.shareAppDetail": "Un lien pour télécharger Via Fidei",
   "profile.shareAppTitle": "Télécharger Via Fidei",
   "profile.prayerLanguageAuto": "Selon chaque prière",
   "profile.prayerLanguageNote":
     "Les prières s’ouvrent dans cette langue quand Via Fidei l’a. Le latin et le grec sont les textes reçus de l’Église.",
   "profile.speed": "Vitesse",
   "profile.rate": "{rate}×",
-  "profile.audioNote":
-    "La voix et la vitesse servent à la prière à voix haute, qui arrive à la prochaine mise à jour.",
   "profile.favoritesHint": "Ouvre vos favoris.",
   "favorites.onThisPhone":
-    "Gardés sur ce téléphone. Connectez-vous, et vos favoris vous suivront sur vos autres appareils et sur le site.",
+    "Gardés sur cet appareil. Connectez-vous, et vos favoris vous suivront sur vos autres appareils et sur le site.",
   "favorites.empty":
     "Rien pour l’instant. Choisissez Favori sur une prière, un saint ou un guide pour le garder ici.",
   "church.roman": "Romaine (latine)",
@@ -180,9 +175,9 @@ export const fr: AppDict = {
   "account.error.placeholderName": "Veuillez saisir vos vrais prénom et nom.",
   "account.signedIn":
     "Vous êtes connecté. Vos favoris et réglages vous suivent désormais sur vos autres appareils.",
-  "account.signedOut": "Vous êtes déconnecté. Vos favoris restent sur ce téléphone.",
+  "account.signedOut": "Vous êtes déconnecté. Vos favoris restent sur cet appareil.",
   "account.deleted":
-    "Votre compte a été supprimé. Vos favoris, votre paroisse et vos rappels ont aussi été retirés de ce téléphone.",
+    "Votre compte a été supprimé. Vos favoris, votre paroisse et vos rappels ont aussi été retirés de cet appareil.",
   "account.syncNote":
     "Avec un compte, vos favoris, réglages et Ma paroisse vous suivent sur vos autres téléphones et sur le site.",
   "account.forgot.websiteNote":
@@ -202,7 +197,7 @@ export const fr: AppDict = {
   "prayAlong.offlineNotDownloaded":
     "Vous êtes hors ligne et l'audio de cette prière n'est pas téléchargé. Téléchargez-le dans Profil, Téléchargements, pour prier hors ligne.",
   "profile.audioNoteLive": "La voix et la vitesse servent chaque fois que vous priez avec l'audio.",
-  "reminders.lede": "Les rappels viennent de ce téléphone aux heures choisies, même sans Internet.",
+  "reminders.lede": "Les rappels viennent de cet appareil aux heures choisies, même sans Internet.",
   "reminders.denied":
     "Les notifications de Via Fidei sont désactivées. Activez-les dans Réglages pour recevoir les rappels.",
   "reminders.readings.section": "Lectures du jour",
@@ -211,7 +206,7 @@ export const fr: AppDict = {
     "Chaque jour à 8 h, avec les lectures du jour de votre Église. Une semaine est téléchargée à la fois tant que c'est activé.",
   "reminders.readings.on": "Le rappel des lectures est activé.",
   "reminders.readings.off": "Le rappel des lectures est désactivé.",
-  "reminders.readings.saved": "Lectures enregistrées sur ce téléphone pour {count} jours.",
+  "reminders.readings.saved": "Lectures enregistrées sur cet appareil pour {count} jours.",
   "reminders.readings.title": "Lectures du jour",
   "reminders.readings.body": "Ouvrez les lectures du jour.",
   "reminders.prayers.section": "Rappels de prière",
@@ -257,12 +252,10 @@ export const fr: AppDict = {
   "hours.midafternoon": "None",
   "hours.evening": "Vêpres",
   "hours.night": "Complies",
-  "hours.coming":
-    "Les textes de cette Heure arriveront dans Via Fidei lors d'une prochaine mise à jour.",
   "hours.fullText": "Le texte approuvé complet",
   "time.hour": "Heure",
   "time.minutes": "Minutes",
-  "downloads.lede": "Pages et leur audio de prière gardés sur ce téléphone, prêts en mode avion.",
+  "downloads.lede": "Pages et leur audio de prière gardés sur cet appareil, prêts en mode avion.",
   "downloads.empty":
     "Rien de téléchargé. Choisissez Télécharger hors ligne sur une prière, un guide ou une neuvaine.",
   "downloads.total": "{count} téléchargés, {size} au total",
@@ -270,12 +263,12 @@ export const fr: AppDict = {
   "downloads.audioPending": "Audio encore en préparation",
   "downloads.update": "Mettre à jour {title}",
   "downloads.remove": "Retirer {title}",
-  "downloads.removed": "{title} a été retiré de ce téléphone.",
+  "downloads.removed": "{title} a été retiré de cet appareil.",
   "downloads.updated": "{title} est à jour.",
   "downloads.failed": "{title} n'a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
   "downloads.done": "{title} est téléchargé pour une utilisation hors ligne.",
   "downloads.download": "Télécharger hors ligne",
-  "downloads.downloadHint": "Garde cette page et son audio sur ce téléphone.",
+  "downloads.downloadHint": "Garde cette page et son audio sur cet appareil.",
   "downloads.saved": "Téléchargé",
   "downloads.savedHint": "Ouvre vos téléchargements.",
   "downloads.airplane":
@@ -286,7 +279,7 @@ export const fr: AppDict = {
     "L'Accord Via Fidei n'a pas pu être chargé : le compte n'a donc pas encore été créé. Vérifiez votre connexion et réessayez.",
   "account.agreementNow": "Veuillez lire l'Accord Via Fidei et l'accepter pour créer votre compte.",
   "reminders.exact.note":
-    "Les rappels peuvent arriver avec quelques minutes de retard sur ce téléphone. Pour les recevoir à l'heure exacte, autorisez Alarmes et rappels pour Via Fidei.",
+    "Les rappels peuvent arriver avec quelques minutes de retard sur cet appareil. Pour les recevoir à l'heure exacte, autorisez Alarmes et rappels pour Via Fidei.",
   "reminders.exact.allow": "Autoriser les heures exactes",
   "reminders.exact.on": "Les rappels arriveront à l'heure exacte.",
   "account.age.monthOfBirth": "Mois de naissance",
@@ -312,7 +305,7 @@ export const fr: AppDict = {
   "a11y.closeHint": "Le referme.",
   "account.checkThisBox": "Cochez cette case pour continuer.",
   "account.delete.onThisPhone":
-    "Sur ce téléphone, Via Fidei retire aussi vos favoris, votre paroisse, vos rappels, ainsi que votre langue de prière, votre voix et votre vitesse. Votre apparence, votre langue et vos téléchargements restent.",
+    "Sur cet appareil, Via Fidei retire aussi vos favoris, votre paroisse, vos rappels, ainsi que votre langue de prière, votre voix et votre vitesse. Votre apparence, votre langue et vos téléchargements restent.",
   "account.error.networkHeld":
     "Trop de mots de passe erronés ont été saisis depuis ce réseau, donc la connexion depuis ce réseau est suspendue {duration}. Votre compte n’est pas bloqué. Pour vous connecter maintenant, réinitialisez votre mot de passe, ou réessayez depuis un autre réseau, comme les données mobiles.",
   "account.networkHeld.minutes.one": "pendant {count} minute",
@@ -334,4 +327,9 @@ export const fr: AppDict = {
     "Masque cet avis. Ma paroisse reste vide jusqu’à ce que vous en choisissiez une.",
   "parish.withdrawn.dismissed": "Avis masqué.",
   "parish.moved": "{old} figure désormais sous le nom {new}.",
+  "prayAlong.pauseShort": "Pause",
+  "prayAlong.resumeShort": "Reprendre",
+  "prayAlong.stopShort": "Arrêter",
+  "downloads.updateShort": "Mettre à jour",
+  "downloads.removeShort": "Retirer",
 };

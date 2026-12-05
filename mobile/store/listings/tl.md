@@ -55,7 +55,7 @@ OFFLINE
 I-download ang mga panalangin, gabay at nobena kasama ang audio ng pagdarasal, at buksan ang mga ito kahit naka-airplane mode. Habang naka-on ang paalala ng mga pagbasa, may isang linggo ng mga pagbasa na naka-save sa iyong device.
 
 PARA SA LAHAT
-• Dinisenyo para sa VoiceOver at TalkBack, may malalaking titik, dark mode at Reduce Motion
+• Dinisenyo para sa TalkBack, may malalaking titik, dark mode at reduced motion
 • Maghanap sa lahat, una ang mga eksaktong tugma
 • Sa 12 wika: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 at 中文. Nakasulat sa Ingles ang mga pahina; kapag may machine translation, malinaw itong may marka.
 • Mga paborito, at isang opsyonal na account na nagdadala ng iyong mga paborito, setting at Aking parokya sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
@@ -89,4 +89,12 @@ Unang bersiyon ng Via Fidei: ang mga pagbasa at mga santo ng araw, mahigit isang
 8. Handa kahit naka-airplane mode
 9. Mga paborito sa bawat device
 10. Para sa VoiceOver at malalaking titik
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Para sa TalkBack at malalaking titik
 ```

@@ -59,7 +59,7 @@ OFFLINE
 Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
 
 FÜR ALLE
-• Gestaltet für VoiceOver und TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
+• Gestaltet für VoiceOver, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
 • Favoriten und ein freiwilliges Konto, das Ihre Favoriten, Einstellungen und Meine Pfarrei auf all Ihre Geräte bringt. Sie können Ihr Konto jederzeit in der App löschen.
@@ -133,7 +133,7 @@ OFFLINE
 Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
 
 FÜR ALLE
-• Gestaltet für VoiceOver und TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
+• Gestaltet für TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
 • Favoriten und ein freiwilliges Konto, das Ihre Favoriten, Einstellungen und Meine Pfarrei auf all Ihre Geräte bringt. Sie können Ihr Konto jederzeit in der App löschen.
@@ -167,4 +167,12 @@ Erste Version von Via Fidei: die Lesungen und Heiligen des Tages, über tausend 
 8. Bereit im Flugmodus
 9. Favoriten auf jedem Gerät
 10. Für VoiceOver und große Schrift
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. Für TalkBack und große Schrift
 ```

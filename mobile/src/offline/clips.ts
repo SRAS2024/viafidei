@@ -40,8 +40,10 @@ export async function downloadClip(url: string): Promise<number> {
   const tmp = new File(dir(), `${clipFileName(url)}.part`);
   if (tmp.exists) tmp.delete();
   const got = await File.downloadFileAsync(url, tmp, { idempotent: true });
-  got.move(f);
-  // A fresh handle: the moved one may still report the partial file's size.
+  // The move finishes in the background on both systems: until it has, the clip is not at
+  // its place (Android then read its size as 0, so Downloads said "7 KB" for a prayer with
+  // audio). A fresh handle after it: the moved one may still report the partial file's size.
+  await got.move(f);
   return new File(dir(), clipFileName(url)).size ?? 0;
 }
 

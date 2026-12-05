@@ -42,6 +42,8 @@ export const TITLE_MAX = 200;
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 const ID = /^[a-z0-9_-]{1,64}$/i;
+/** A "Verify email" link's token (the server's are 43 base64url characters; it takes 20-256). */
+export const VERIFY_TOKEN = /^[A-Za-z0-9_-]{20,256}$/;
 const ITEM_ID = /^[a-z0-9]{8,64}$/i;
 const HOSTS = new Set(["etviafidei.com", "www.etviafidei.com"]);
 
@@ -108,6 +110,18 @@ export function routeForIncoming(input: string): string {
       ].includes(first)
     )
       return `/${first}`;
+    if (first === "verify-email") {
+      // The verification email's "Verify email" link (docs/api-v1.md §7.6): its token is the
+      // one query kept. Without one, the screen offers the code (signed in) or opens Today.
+      let token = "";
+      const pair = query.split("&").find((p) => p.startsWith("token="));
+      try {
+        token = decodeURIComponent((pair ?? "").slice(6));
+      } catch {
+        token = "";
+      }
+      return VERIFY_TOKEN.test(token) ? `/verify-email?token=${token}` : "/verify-email";
+    }
     if (first === "liturgical-calendar") return "/calendar";
     if (first === "parishes") return "/parish";
     if (SECTION_PATHS.has(first)) return `/explore/${first}`;
@@ -128,6 +142,9 @@ export function routeForIncoming(input: string): string {
     return `/${first}/${second.toLowerCase()}`;
   return "/";
 }
+
+/** The Agreement on the website: opened there when the app could not load it (offline). */
+export const AGREEMENT_URL = "https://etviafidei.com/agreement";
 
 /**
  * Opens a web page outside the app (an official text, Maps, a licence). Only https, so a

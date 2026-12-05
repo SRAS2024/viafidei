@@ -12,6 +12,13 @@ import { Labelled } from "./Layout";
 import { SegmentedControl } from "./SegmentedControl";
 import { Text } from "./Text";
 
+/** The verb drawn on each half while praying along (inside the website's whole phrase). */
+export const HALF_LABEL: Partial<Record<MessageKey, MessageKey>> = {
+  "site:prayAlong.pause": "prayAlong.pauseShort",
+  "site:prayAlong.resume": "prayAlong.resumeShort",
+  "site:prayAlong.stop": "prayAlong.stopShort",
+};
+
 const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",
@@ -78,10 +85,15 @@ export function PrayAlongPlayer({
   }, [mine, state, status, snap.error, t, title, voiceNote]);
 
   const active = state === "playing" || state === "waiting";
-  // The buttons show the verb alone ("Pause"), the website's words without the title; the
-  // screen reader hears the whole name ("Pause praying along: Hail Mary"), which begins
-  // with what is drawn, so Voice Control finds it by the drawn words too.
+  // A full-width button shows the website's words without the title ("Pray along"); the
+  // two halves while praying show the verb alone ("Pause", "Stop"), so neither wraps. The
+  // screen reader hears the whole name ("Pause praying along: Hail Mary"), which holds the
+  // drawn words (tested in every language), so Voice Control finds it by them too.
   const drawn = (key: MessageKey) => t(key, { title: "" }).replace(/[\s:：]+$/u, "");
+  const half = (key: MessageKey) => {
+    const short = HALF_LABEL[key];
+    return short ? t(short) : drawn(key);
+  };
   // While preparing nothing plays yet, so there is nothing to pause: the button stops it.
   const main =
     state === "preparing"
@@ -110,7 +122,7 @@ export function PrayAlongPlayer({
   const withStop = mine && (active || state === "paused");
   const mainButton = (
     <Button
-      label={drawn(main.key)}
+      label={withStop ? half(main.key) : drawn(main.key)}
       spokenLabel={t(main.key, { title })}
       icon={main.icon}
       onPress={main.run}
@@ -127,7 +139,7 @@ export function PrayAlongPlayer({
           {mainButton}
           <Button
             variant="secondary"
-            label={drawn("site:prayAlong.stop")}
+            label={half("site:prayAlong.stop")}
             spokenLabel={t("site:prayAlong.stop", { title })}
             icon="stop"
             onPress={() => getPlayer().stop()}

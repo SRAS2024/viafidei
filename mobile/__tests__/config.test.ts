@@ -111,9 +111,57 @@ describe("release plumbing", () => {
   });
 
   /** What every release manifest has: Pray along's media service and its permission. */
+  const APP_LINKS =
+    '<intent-filter android:autoVerify="true" data-generated="true">' +
+    '<action android:name="android.intent.action.VIEW"/>' +
+    '<data android:scheme="https" android:host="etviafidei.com" android:pathPrefix="/prayers/"/>' +
+    '<data android:scheme="https" android:host="etviafidei.com" android:path="/verify-email"/>' +
+    '<category android:name="android.intent.category.BROWSABLE"/></intent-filter>';
   const MEDIA =
     '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>' +
-    '<service android:name="expo.modules.audio.service.AudioControlsService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>';
+    '<service android:name="expo.modules.audio.service.AudioControlsService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>' +
+    APP_LINKS;
+
+  it("the verification email's link opens the app: /verify-email is in the App Links filter", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkManifest } = require("../tools/check-android-release");
+    const without = checkManifest(MEDIA.replace(APP_LINKS, "")).problems;
+    expect(without).toEqual([
+      "no App Link for https://etviafidei.com/verify-email (the email's Verify email link)",
+    ]);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    const filter = config.android.intentFilters[0];
+    expect(filter.autoVerify).toBe(true);
+    expect(filter.data).toContainEqual({
+      scheme: "https",
+      host: "etviafidei.com",
+      path: "/verify-email",
+    });
+    // The detail pages are still claimed beside it.
+    expect(filter.data).toContainEqual({
+      scheme: "https",
+      host: "etviafidei.com",
+      pathPrefix: "/prayers/",
+    });
+  });
+
+  it("the location purpose string names only what the app uses it for (Near me)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    const location = config.plugins.find(
+      (p: unknown) => Array.isArray(p) && p[0] === "expo-location",
+    ) as [string, { locationWhenInUsePermission: string }];
+    expect(location[1].locationWhenInUsePermission).not.toMatch(/calendar/i);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    for (const l of ["en", "es", "fr", "it", "de", "pt", "pl", "la", "tl", "vi", "ko", "zh"]) {
+      const strings = JSON.parse(fs.readFileSync(`${__dirname}/../locales/${l}.json`, "utf8"));
+      expect(strings.ios.NSLocationWhenInUseUsageDescription).not.toMatch(
+        /calend|kalend|lịch|전례력|日历|liturg/i,
+      );
+    }
+  });
 
   it("the release check allows only the media-playback foreground service", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -1,10 +1,12 @@
+import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Share } from "react-native";
+import { AccessibilityInfo, Linking, Share, StyleSheet } from "react-native";
 
 import { ApiError } from "@/api/errors";
 
 import { initialVariant, splitMentions, spokenLine } from "@/components";
+import { resetHoursProbe, useHours } from "@/hours/availability";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -631,7 +633,7 @@ describe("Today", () => {
     mockNet.offline = true;
     await act(async () => useSettings.getState().setChurch("byzantine"));
     expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
     expect(screen.queryByText("Roman Calendar for the United States")).toBeNull();
@@ -722,6 +724,24 @@ describe("Prayers hub and lists", () => {
     expect(screen.getByRole("radio", { name: "Oldest first" })).toBeChecked();
   });
 
+  it("History's theme filter is named once, without a doubled colon", async () => {
+    const history = CATALOG.sections.find((x) => x.key === "history")!;
+    const before = history.filters;
+    history.filters = [
+      { key: "councils", label: "Councils", count: 69 },
+      { key: "popes", label: "Popes", count: 60 },
+      { key: "saints", label: "Saints", count: 50 },
+      { key: "missions", label: "Missions", count: 40 },
+    ];
+    try {
+      await renderRouter(APP, { initialUrl: "/explore/history" });
+      const trigger = await screen.findByTestId("filter-trigger");
+      expect(trigger.props.accessibilityLabel).toBe("Filter the timeline by theme: All");
+    } finally {
+      history.filters = before;
+    }
+  });
+
   it("more than three filters fold into one Filter control, as on the website", async () => {
     const prayers = CATALOG.sections[0]!;
     const before = prayers.filters;
@@ -755,7 +775,7 @@ describe("Prayers hub and lists", () => {
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
     expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Hail Mary, Marian prayer" })).toBeNull();
   });
@@ -789,7 +809,7 @@ describe("Item pages", () => {
     mockNet.offline = true;
     await fireEvent.press(row);
     expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.getAllByTestId("screen-title").map((n) => n.props.accessibilityLabel)).toContain(
       "Hail Mary",
@@ -831,7 +851,11 @@ describe("Item pages", () => {
     expect(await screen.findByRole("header", { name: "How to Pray the Rosary" })).toBeTruthy();
     const jump = screen.getByTestId("jump-links");
     for (const name of ["Steps", "The Mysteries", "Prayers of this guide", "Pray along"]) {
-      expect(within(jump).getByRole("link", { name })).toBeTruthy();
+      const link = within(jump).getByRole("link", { name });
+      // A whole 44 pt target each way, even for a short word.
+      const style = StyleSheet.flatten(link.props.style);
+      expect(style.minWidth).toBe(44);
+      expect(style.minHeight).toBe(44);
     }
     await fireEvent.press(within(jump).getByRole("link", { name: "The Mysteries" }));
     expect(screen.getByRole("header", { name: "Step 1: Make the Sign of the Cross" })).toBeTruthy();
@@ -939,13 +963,13 @@ describe("Calendar", () => {
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("button", { name: "Next day" }));
     expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this phone yet."),
+      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
     expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Previous day" }));
     expect(
-      await screen.findByText("You're offline. Showing what was saved on this phone."),
+      await screen.findByText("You're offline. Showing what was saved on this device."),
     ).toBeTruthy();
     expect(screen.getByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
   });
@@ -1129,7 +1153,7 @@ describe("Parish tab", () => {
 });
 
 describe("Profile", () => {
-  it("settings, favorites, labelled placeholders, Share Via Fidei, and Sources at the foot", async () => {
+  it("settings, favorites, the Agreement, Share Via Fidei, and Sources at the foot", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
     await renderRouter(APP, { initialUrl: "/profile" });
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
@@ -1145,9 +1169,21 @@ describe("Profile", () => {
     expect(screen.getByTestId("reminders-row")).toBeTruthy();
     expect(screen.getByTestId("downloads-row")).toBeTruthy();
     expect(screen.getByTestId("support-row")).toBeTruthy();
-    expect(screen.getByTestId("soon-agreement").props.accessibilityLabel).toMatch(
-      /Coming in a later update$/,
-    );
+    // The Agreement could not be loaded here: the row opens the website's page, never
+    // "Coming in a later update".
+    const agreement = screen.getByTestId("agreement-row");
+    expect(agreement.props.accessibilityLabel).toBe("The Via Fidei Agreement");
+    expect(agreement.props.accessibilityHint).toBe("Opens in your browser.");
+    expect(screen.queryByText(/later update/)).toBeNull();
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await fireEvent.press(agreement);
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/agreement");
+    open.mockRestore();
+    // Share names no store (App Review 2.3.10): a neutral line in every language.
+    expect(
+      screen.getByRole("button", { name: "Share Via Fidei, A link to download Via Fidei" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Google Play|App Store/)).toBeNull();
     // Sources: a real row now, the last one on the screen.
     expect(screen.getByRole("link", { name: "Sources" })).toBeTruthy();
     expect(screen.queryByText(/Give|Donat/)).toBeNull();
@@ -1186,10 +1222,10 @@ describe("Profile", () => {
     expect(names.indexOf("Saint Agnes")).toBeLessThan(names.indexOf("Hail Mary"));
   });
 
-  it("favorites say where they are kept: this phone, or the account on every device and the website", async () => {
+  it("favorites say where they are kept: this device, or the account on every device and the website", async () => {
     await renderRouter(APP, { initialUrl: "/favorites" });
     expect(await screen.findByTestId("favorites-where")).toHaveTextContent(
-      "Kept on this phone. Sign in, and your favorites follow you to your other devices and to the website.",
+      "Kept on this device. Sign in, and your favorites follow you to your other devices and to the website.",
     );
     expect(screen.queryByText(/When accounts arrive/)).toBeNull();
     await act(async () =>
@@ -1268,7 +1304,18 @@ describe("pure helpers", () => {
 });
 
 describe("Reminders and the Hours", () => {
-  it("the reading switch, Add a reminder, and the seven Hours as switches", async () => {
+  beforeEach(() => {
+    resetHoursProbe();
+    useHours.setState({ available: false });
+  });
+  afterEach(() => {
+    delete FIXTURES["/hours/morning"];
+    delete FIXTURES["/hours/evening"];
+    resetHoursProbe();
+    useHours.setState({ available: false });
+  });
+
+  it("until the website serves the Hours, Reminders has no Hours section (App Review 2.1)", async () => {
     await renderRouter(APP, { initialUrl: "/reminders" });
     expect(
       await screen.findByRole("switch", {
@@ -1276,16 +1323,41 @@ describe("Reminders and the Hours", () => {
       }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add a reminder" })).toBeTruthy();
+    await waitFor(() => expect(calls.some((c) => c.path === "/hours/morning")).toBe(true));
+    // The probe answered 404: the reading switch is the only switch, and nothing names the Hours.
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.queryByText("Liturgy of the Hours")).toBeNull();
+    expect(screen.queryByText(/Evening Prayer/)).toBeNull();
+    expect(useHours.getState().available).toBe(false);
+  });
+
+  it("an Hour's link opens Today while the Hours are not served", async () => {
+    await renderRouter(APP, { initialUrl: "/hours/evening" });
+    expect(
+      await screen.findByRole("header", { name: "Saturday of the 34th Week in Ordinary Time" }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("screen-hour")).toBeNull();
+  });
+
+  it("once the website serves them, the seven Hours are switches and an Hour opens its texts", async () => {
+    const hour = {
+      title: "Evening Prayer",
+      parts: [{ heading: "Hymn", body: [{ kind: "text", text: "O Light serene" }] }],
+      fullText: { title: "The Liturgy of the Hours", reference: "Volume I", url: null },
+    };
+    FIXTURES["/hours/morning"] = () => hour;
+    FIXTURES["/hours/evening"] = () => hour;
+    await renderRouter(APP, { initialUrl: "/reminders" });
+    await waitFor(() => expect(useHours.getState().available).toBe(true));
+    expect(await screen.findByText("Liturgy of the Hours")).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(8);
     expect(
       screen.getByRole("switch", { name: /^Evening Prayer \(Vespers\), Daily at 6:00\sPM/ }),
     ).toBeTruthy();
-  });
-
-  it("an Hour opened from its reminder says its texts are coming", async () => {
-    await renderRouter(APP, { initialUrl: "/hours/evening" });
+    await act(async () => router.push("/hours/evening"));
     expect(await screen.findByRole("header", { name: "Evening Prayer (Vespers)" })).toBeTruthy();
-    expect(await screen.findByTestId("hour-coming")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Hymn" })).toBeTruthy();
+    expect(screen.getByTestId("hour-full-text")).toBeTruthy();
   });
 
   it("the reminder editor offers what, how often, the day and an adjustable time", async () => {

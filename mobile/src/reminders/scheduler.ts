@@ -17,6 +17,7 @@
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 
+import { remindersInUse, useHours } from "@/hours/availability";
 import { translate, type MessageKey } from "@/i18n";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
 import { deviceLocaleTags } from "@/i18n";
@@ -162,8 +163,10 @@ export function reschedule(): Promise<void> {
     do {
       again = false;
       const st = useReminders.getState();
+      // The Hours' reminders only once the website serves their texts (a tap opens them).
+      const items = remindersInUse(st.items, useHours.getState().available);
       // The zone by name, read now: the engine's own Date zone is the one the app started in.
-      const plan = planSchedule(st.items, st.readings, new Date(), deviceTimeZone());
+      const plan = planSchedule(items, st.readings, new Date(), deviceTimeZone());
       try {
         await Notifications.cancelAllScheduledNotificationsAsync();
         if (plan.length && (await permissionGranted())) {
@@ -236,6 +239,10 @@ export function startReminders(): void {
       if (s.readings.enabled && !prev.readings.enabled) refresh();
       else void reschedule();
     } else if (s.readings.days !== prev.readings.days) void reschedule();
+  });
+  // The Hours appearing (or withdrawn again) changes what may be scheduled.
+  useHours.subscribe((s, prev) => {
+    if (s.available !== prev.available) void reschedule();
   });
   useSettings.subscribe((s, prev) => {
     if (s.church !== prev.church && useReminders.getState().readings.enabled) {

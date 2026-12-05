@@ -172,6 +172,31 @@ describe("My parish and the account's notice", () => {
     expect(patches).toHaveLength(0);
   });
 
+  it("a parish the account refuses (422) is said as no longer listed, and stays said", async () => {
+    server = { ...server, myParishWithdrawn: null, myParish: null };
+    useSettings.setState({ parishNotice: null });
+    refuse = (p) => ("myParish" in p ? new ApiError("unprocessable", 422) : null);
+    patches.length = 0;
+    await act(async () => useSettings.getState().setMyParish(PARISH));
+    await wait(900);
+    // Refused, then the rest saved without it.
+    expect(patches).toHaveLength(2);
+    expect(patches[1]).not.toHaveProperty("myParish");
+    expect(useSettings.getState().myParish).toBeNull();
+    expect(useSettings.getState().parishNotice).toEqual({
+      id: PARISH.id,
+      name: PARISH.title,
+      nameOriginal: null,
+      reason: null,
+      source: "phone",
+    });
+    // The account has no parish and no notice: the next sync does not erase what was said.
+    refuse = () => null;
+    await act(async () => syncSettings());
+    expect(useSettings.getState().parishNotice?.id).toBe(PARISH.id);
+    useSettings.setState({ parishNotice: null });
+  });
+
   it("a server from before the notice refuses the dismissal (400): the rest is still saved", async () => {
     server = { ...server, myParishWithdrawn: GONE, myParish: null };
     await act(async () => syncSettings());
@@ -308,7 +333,7 @@ describe("deleting the account clears the member's data on this phone", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByTestId("delete-on-this-phone")).toHaveTextContent(
-      "On this phone, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
+      "On this device, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
     );
     await fireEvent.changeText(screen.getByTestId("delete-password"), "correct horse");
     await act(async () => fireEvent.press(screen.getByTestId("delete-submit")));
@@ -317,7 +342,7 @@ describe("deleting the account clears the member's data on this phone", () => {
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/profile");
     await wait(800);
     expect(said).toHaveBeenCalledWith(
-      "Your account was deleted. Its favorites, parish and reminders were removed from this phone too.",
+      "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
       expect.anything(),
     );
     expect(useFavorites.getState().items).toEqual([]);

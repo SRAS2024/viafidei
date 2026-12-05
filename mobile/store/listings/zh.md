@@ -62,7 +62,7 @@ Via Fidei（“信德之路”）是陪伴您祈祷、认识天主教信仰的�
 下载祈祷文、指南和九日敬礼及其祈祷音频，在飞行模式下也能打开。开启每日读经提醒时，设备上会保存一周的读经。
 
 为所有人设计
-• 为 VoiceOver 和 TalkBack 设计，支持大字体、深色模式和减弱动态效果
+• 为 VoiceOver 设计，支持大字体、深色模式和减弱动态效果
 • 可搜索全部内容，完全匹配的结果优先显示
 • 界面提供 12 种语言：English、Español、Français、Italiano、Deutsch、Português、Polski、Latina、Filipino、Tiếng Việt、한국어和中文。页面内容以英文撰写；显示机器翻译时都会清楚标示。
 • 收藏，以及可选账户：在您的所有设备上同步收藏、设置和“我的堂区”。您可以随时在应用中删除账户。
@@ -136,7 +136,7 @@ Via Fidei（“信德之路”）是陪伴您祈祷、认识天主教信仰的�
 下载祈祷文、指南和九日敬礼及其祈祷音频，在飞行模式下也能打开。开启每日读经提醒时，设备上会保存一周的读经。
 
 为所有人设计
-• 为 VoiceOver 和 TalkBack 设计，支持大字体、深色模式和减弱动态效果
+• 为 TalkBack 设计，支持大字体、深色模式和减弱动态效果
 • 可搜索全部内容，完全匹配的结果优先显示
 • 界面提供 12 种语言：English、Español、Français、Italiano、Deutsch、Português、Polski、Latina、Filipino、Tiếng Việt、한국어和中文。页面内容以英文撰写；显示机器翻译时都会清楚标示。
 • 收藏，以及可选账户：在您的所有设备上同步收藏、设置和“我的堂区”。您可以随时在应用中删除账户。
@@ -170,4 +170,12 @@ Via Fidei 首个版本：当日读经与圣人、一千多篇祈祷文、指南�
 8. 飞行模式下也能用
 9. 收藏在每台设备上
 10. 为 VoiceOver 和大字体设计
+```
+
+### Google Play captions
+
+Google Play names Android's own screen reader: these replace the numbered captions above on Google Play.
+
+```text
+10. 为 TalkBack 和大字体设计
 ```

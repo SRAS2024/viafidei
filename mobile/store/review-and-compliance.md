@@ -68,7 +68,7 @@ nothing has been entered in App Store Connect or Play Console.
 ```text
 Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. Everything can be used without an account.
 
-Account (optional): Profile tab > Sign in or create an account > Create account. Sign-up asks for month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and for acceptance of the Via Fidei Agreement. A demo account is in the sign-in fields.
+Account (optional): Profile tab > Sign in or create an account > Create account. Sign-up asks for month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and for acceptance of the Via Fidei Agreement. A new account is then sent a verification email; the next screen offers its 6-digit code, and verifying is optional (Not now goes on). A demo account is in the sign-in fields.
 
 Delete account (Guideline 5.1.1(v)): Profile tab > Account > Delete account, then type the password and confirm. Also on the web: https://etviafidei.com/account-deletion
 
@@ -88,17 +88,17 @@ along, Search, Parish › Near me, Reminders, sign-in and sign-up (with the age 
 Agreement), Profile settings, Delete account
 (https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
 
-| Feature                           | iPhone                                                                                            | iPad                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| VoiceOver                         | Yes, after one full iOS VoiceOver pass of the common tasks (the iOS tree has not been dumped yet) | After the iPad layouts are checked                                         |
-| Voice Control                     | Not yet: test first                                                                               | Not yet                                                                    |
-| Larger Text                       | Yes: checked at the largest accessibility size, well over 200%                                    | Seen on the Hail Mary at the largest size (store pictures); check the rest |
-| Dark Interface                    | Yes                                                                                               | Seen on the Hail Mary (store pictures); check the rest                     |
-| Differentiate Without Color Alone | Yes: the liturgical colour is always also said in words                                           | After checking                                                             |
-| Sufficient Contrast               | Yes once the theme's contrast check passes for every text and icon colour                         | After checking                                                             |
-| Reduced Motion                    | Yes: screen transitions follow Reduce Motion                                                      | After checking                                                             |
-| Captions                          | No: pray-along audio has no time-synchronized text                                                | No                                                                         |
-| Audio Descriptions                | Not applicable: no video                                                                          | Not applicable                                                             |
+| Feature                           | iPhone                                                                                          | iPad                                                                       |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| VoiceOver                         | Yes, after one spoken VoiceOver pass of the common tasks (the iOS trees are dumped and checked) | After the iPad layouts are checked                                         |
+| Voice Control                     | Not yet: test first                                                                             | Not yet                                                                    |
+| Larger Text                       | Yes: checked at the largest accessibility size, well over 200%                                  | Seen on the Hail Mary at the largest size (store pictures); check the rest |
+| Dark Interface                    | Yes                                                                                             | Seen on the Hail Mary (store pictures); check the rest                     |
+| Differentiate Without Color Alone | Yes: the liturgical colour is always also said in words                                         | After checking                                                             |
+| Sufficient Contrast               | Yes once the theme's contrast check passes for every text and icon colour                       | After checking                                                             |
+| Reduced Motion                    | Yes: screen transitions follow Reduce Motion                                                    | After checking                                                             |
+| Captions                          | No: pray-along audio has no time-synchronized text                                              | No                                                                         |
+| Audio Descriptions                | Not applicable: no video                                                                        | Not applicable                                                             |
 
 Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibility answers 404).
 

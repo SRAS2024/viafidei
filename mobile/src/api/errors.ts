@@ -6,11 +6,13 @@ export class ApiError extends Error {
   readonly status: number;
   readonly reason?: string;
   readonly retryAfter?: number;
+  /** A wrong email code: the tries the account's live codes still allow (§7.6). */
+  readonly triesLeft?: number;
 
   constructor(
     code: ApiErrorCode,
     status: number,
-    opts: { reason?: string; retryAfter?: number; message?: string } = {},
+    opts: { reason?: string; retryAfter?: number; message?: string; triesLeft?: number } = {},
   ) {
     super(opts.message ?? code);
     this.name = "ApiError";
@@ -18,6 +20,7 @@ export class ApiError extends Error {
     this.status = status;
     this.reason = opts.reason;
     this.retryAfter = opts.retryAfter;
+    this.triesLeft = opts.triesLeft;
   }
 }
 

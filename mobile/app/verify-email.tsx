@@ -1,0 +1,119 @@
+import { Redirect, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { verifyEmailLink } from "@/account";
+import {
+  linkNeedsNewEmail,
+  linkRefusalOf,
+  linkRefusalText,
+  linkRetryable,
+  type LinkRefusal,
+} from "@/account/verify";
+import { Button, Notice, Screen, Skeleton } from "@/components";
+import { useT } from "@/i18n";
+import { holdVerifyToken, releaseVerifyToken, useVerifyLink } from "@/routes/verifyLink";
+import { VerifyResend } from "@/screens/VerifyResend";
+import { useAccount } from "@/store/account";
+import { space } from "@/theme/tokens";
+
+type State = { kind: "verified" } | { kind: LinkRefusal };
+type Result = { n: number; token: string; state: State };
+
+/**
+ * The verification email's "Verify email" link, opened in the app
+ * (https://etviafidei.com/verify-email?token=…, docs/api-v1.md §7.6): the token is sent to
+ * POST /auth/verify-email-link (no sign-in needed) and the answer said in the website's
+ * words. The token was taken out of the address on the way in (src/routes/verifyLink.ts):
+ * it is never in a route, stored or logged, and leaves memory once answered. Without one,
+ * the code screen opens when signed in, else Today.
+ */
+export default function VerifyLinkScreen() {
+  const t = useT();
+  const router = useRouter();
+  const pending = useVerifyLink((s) => s.pending);
+  const signedIn = useAccount((s) => Boolean(s.user));
+  const [result, setResult] = useState<Result | null>(null);
+  const resultRef = useRef<ViewRef>(null);
+
+  // Each link that arrives (the screen may already be open when another comes).
+  useEffect(() => {
+    if (!pending) return;
+    let live = true;
+    const done = (state: State) => {
+      if (!live) return;
+      // Kept only while asking again could help (no answer came); otherwise it is gone.
+      const again = state.kind !== "verified" && linkRetryable(state.kind);
+      setResult({ n: pending.n, token: again ? pending.token : "", state });
+      releaseVerifyToken(pending.n);
+    };
+    verifyEmailLink(pending.token).then(
+      () => done({ kind: "verified" }),
+      (e: unknown) => done({ kind: linkRefusalOf(e) }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [pending]);
+
+  // The answer takes the screen reader's cursor (it is what the person came for).
+  useEffect(() => {
+    if (!result) return;
+    return focusScreenReaderOn(resultRef, 350);
+  }, [result]);
+
+  const checking = pending !== null && (!result || result.n !== pending.n);
+  const state: State | "checking" | null = checking ? "checking" : (result?.state ?? null);
+  if (!state) return <Redirect href={signedIn ? "/account/verify-email" : "/"} />;
+
+  const title = t("site:auth.verify.title");
+  if (state === "checking") {
+    return (
+      <Screen header="stack" title={title} testID="screen-verify-link">
+        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+          <Notice text={t("site:auth.verify.checking")} live testID="verify-link-checking" />
+          <Skeleton what={title} layout="detail" />
+        </View>
+      </Screen>
+    );
+  }
+
+  const ok = state.kind === "verified";
+  const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind);
+  const goOn = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
+  return (
+    <Screen header="stack" title={title} testID="screen-verify-link">
+      <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
+        <View ref={resultRef} accessible accessibilityLabel={text} testID="verify-link-result">
+          <Notice tone={ok ? "info" : "error"} text={text} />
+        </View>
+        {!ok && linkNeedsNewEmail(state.kind) && signedIn ? (
+          <VerifyResend
+            testID="verify-link-resend"
+            onVerified={() => result && setResult({ ...result, state: { kind: "verified" } })}
+          />
+        ) : null}
+        {!ok && linkRetryable(state.kind) && result?.token ? (
+          <Button
+            variant="secondary"
+            block
+            label={t("error.retry")}
+            testID="verify-link-retry"
+            // The same link again, held in memory as before.
+            onPress={() => holdVerifyToken(`/verify-email?token=${result.token}`)}
+          />
+        ) : null}
+        <Button
+          label={t("site:auth.verify.code.continue")}
+          block
+          testID="verify-link-continue"
+          onPress={goOn}
+        />
+      </View>
+    </Screen>
+  );
+}
