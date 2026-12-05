@@ -20,7 +20,7 @@ import {
   TextField,
   useAnchors,
 } from "@/components";
-import { deviceLocaleTags, useT, type Translate } from "@/i18n";
+import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { parishDistance, usesMiles } from "@/screens/distance";
 import { checkMyParish } from "@/screens/myParish";
@@ -168,10 +168,7 @@ export default function ParishScreen() {
     if (q && list.status === "ready" && list.page) {
       announce(
         total
-          ? t(total === 1 ? "site:listSearch.results.one" : "site:listSearch.results.other", {
-              count: total,
-              query: q,
-            })
+          ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
           : t("site:listSearch.none", { query: q }),
       );
     }

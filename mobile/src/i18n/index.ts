@@ -89,6 +89,23 @@ export function pluralCategory(locale: Locale, n: number): PluralCategory {
   }
 }
 
+/**
+ * Pure and tested: a counted website message in the reader's own plural (`<base>.one`,
+ * `.few`, `.many` or `.other`, by pluralCategory), with the language's `.other` when it has
+ * no words of that category's own. `count` is passed to the message with `vars`.
+ */
+export function pluralMessage(
+  locale: Locale,
+  base: `site:${string}`,
+  count: number,
+  vars: Vars = {},
+): string {
+  const all = { ...vars, count };
+  const key: MessageKey = `${base}.${pluralCategory(locale, count)}`;
+  const text = translate(locale, key, all);
+  return text === key.slice(5) ? translate(locale, `${base}.other`, all) : text;
+}
+
 let deviceTagsCache: string[] | null = null;
 
 /** The phone's preferred languages, read once (iOS relaunches the app when they change). */

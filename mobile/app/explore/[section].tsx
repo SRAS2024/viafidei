@@ -23,7 +23,7 @@ import {
   Text,
   TextField,
 } from "@/components";
-import { useT, type MessageKey, type Translate } from "@/i18n";
+import { pluralMessage, useT, type MessageKey, type Translate } from "@/i18n";
 import { HUB_GROUPS } from "@/routes/hub";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useListState } from "@/store/lists";
@@ -264,10 +264,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
     if (state.q && list.status === "ready" && list.page) {
       announce(
         total
-          ? t(total === 1 ? "site:listSearch.results.one" : "site:listSearch.results.other", {
-              count: total,
-              query: state.q,
-            })
+          ? pluralMessage(t.locale, "site:listSearch.results", total, { query: state.q })
           : t("site:listSearch.none", { query: state.q }),
       );
     }

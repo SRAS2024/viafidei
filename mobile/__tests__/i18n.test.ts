@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 import { APP_DICTIONARIES } from "@/i18n/app";
-import { pluralCategory, translate } from "@/i18n";
+import { pluralCategory, pluralMessage, translate } from "@/i18n";
 import {
   LOCALE_LABELS,
   matchLocale,
@@ -140,5 +140,22 @@ describe("plural categories (for counted words, e.g. minutes)", () => {
     ]);
     expect([1, 5, 21].map((n) => pluralCategory("ko", n))).toEqual(["other", "other", "other"]);
     expect([1, 4, 14].map((n) => pluralCategory("tl", n))).toEqual(["one", "other", "other"]);
+  });
+
+  it("pick a counted message's own form in each language (search results)", () => {
+    const results = (locale: Parameters<typeof pluralMessage>[0], n: number) =>
+      pluralMessage(locale, "site:listSearch.results", n, { query: "Maria" });
+    // Polish: 1 wynik, 2–4 wyniki (but 12–14 wyników), 5+ wyników.
+    expect(results("pl", 1)).toBe("1 wynik dla „Maria”");
+    expect(results("pl", 3)).toBe("3 wyniki dla „Maria”");
+    expect(results("pl", 5)).toBe("5 wyników dla „Maria”");
+    expect(results("pl", 12)).toBe("12 wyników dla „Maria”");
+    expect(results("pl", 22)).toBe("22 wyniki dla „Maria”");
+    expect(results("en", 1)).toBe("1 result for “Maria”");
+    expect(results("en", 2)).toBe("2 results for “Maria”");
+    // A language with one form for every count uses its `.other`.
+    expect(results("ko", 1)).toBe(
+      translate("ko", "site:listSearch.results.other", { count: 1, query: "Maria" }),
+    );
   });
 });
