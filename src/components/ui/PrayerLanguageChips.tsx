@@ -32,15 +32,22 @@ const CHANGE_EVENT = "vf:prayer-lang";
 
 /**
  * This tab's choice when sessionStorage cannot keep it (it throws in some private
- * modes): held for the life of the page, so a chip still works.
+ * modes, or refuses a write when full): held for the life of the page, so a chip still
+ * works.
  */
 let unstoredChoice: string | null | undefined;
+/**
+ * True once sessionStorage refused to keep a choice. Reading may still work then, and
+ * would give back the choice before the refused one, so a chip press changed nothing.
+ */
+let storageRefused = false;
 
 /**
  * This tab's own choice: a language code, `null` for the vernacular chosen again, or
  * `undefined` when nothing has been chosen in this tab.
  */
 function tabChoice(): string | null | undefined {
+  if (storageRefused) return unstoredChoice;
   try {
     const stored = window.sessionStorage.getItem(STORAGE_KEY);
     if (stored === null) return undefined;
@@ -95,6 +102,7 @@ export function usePrayerLanguage(): {
         window.sessionStorage.setItem(STORAGE_KEY, next ?? VERNACULAR);
       } catch {
         // Selection still works for this view without storage (unstoredChoice).
+        storageRefused = true;
       }
       window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: next }));
       // A member's choice is kept on their profile, so every browser and app opens in it.

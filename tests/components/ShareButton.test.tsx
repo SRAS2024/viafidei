@@ -74,6 +74,61 @@ describe("ShareButton", () => {
     expect(button.contains(screen.getByRole("status"))).toBe(false);
   });
 
+  // At 320 wide the note started 68px in, after the round megaphone, and German's
+  // "Der Link konnte nicht kopiert werden" ran 4px past the screen: the page scrolled.
+  describe("a note that would run past the window", () => {
+    function layOut(button: { left: number; right: number }, noteRight: number) {
+      Object.defineProperty(document.documentElement, "clientWidth", {
+        value: 320,
+        configurable: true,
+      });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const box = this.classList.contains("vf-share-note")
+          ? { left: button.left, right: noteRight }
+          : button;
+        return { ...box, top: 0, bottom: 0, width: box.right - box.left, height: 0 } as DOMRect;
+      });
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    });
+
+    it("takes only the room left between the button and the window's edge", async () => {
+      layOut({ left: 68, right: 160 }, 324);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      // 320 less the 16px gutter, less the 68px the button stands in.
+      expect(note.style.maxWidth).toBe("min(16rem, 236px)");
+      expect(note).not.toHaveAttribute("data-from-end");
+    });
+
+    it("runs back from the button's right edge when that side has more room", async () => {
+      layOut({ left: 220, right: 300 }, 470);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      expect(note).toHaveAttribute("data-from-end");
+      expect(note.style.maxWidth).toBe("min(16rem, 284px)");
+    });
+
+    it("is left as it is when it fits", async () => {
+      layOut({ left: 16, right: 100 }, 200);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      expect(note.style.maxWidth).toBe("");
+      expect(note).not.toHaveAttribute("data-from-end");
+    });
+  });
+
   it("hides the note again when there is nothing to say", () => {
     render(<ShareButton title="The Memorare" />);
     expect(screen.getByRole("status")).toHaveClass("sr-only");

@@ -113,8 +113,10 @@ export function Pagination({
     <PaginationNav
       page={page}
       label={label ?? t("pagination.label")}
-      // A page number is a 44px square (vf-chip). Seven of them, the gaps between and
-      // the two "…" still keep to one row in a 320px phone's 288px.
+      // A page number is a 44px square (vf-chip). The widest row past seven pages, five
+      // numbers and two "…" with the gaps between, keeps to one row in a 320px phone's
+      // 288px (284px), as six numbers do. A list of seven pages shows all seven, and
+      // wraps there.
       className="mt-[var(--space-related)] flex flex-wrap items-center justify-center gap-1"
     >
       {pages.map((p, idx) => {

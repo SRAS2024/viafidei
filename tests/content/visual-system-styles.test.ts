@@ -142,6 +142,23 @@ describe("the church history slider's year labels at 320 wide and 300% text", ()
   });
 });
 
+describe("the church history pager where it has room", () => {
+  // Its numbers kept the old 40px while every other list's became 44px squares.
+  it("draws a page number as the 44px square of every other list", () => {
+    expect(css).toMatch(
+      /@container history-list \(min-width: 36rem\) \{\s*\.vf-history-pager \.vf-chip \{\s*min-width: var\(--control-h-sm\);/,
+    );
+  });
+});
+
+describe("the calendar's dropdowns in the dark theme", () => {
+  // Every dark dropdown's own chevron place outranked the calendar's narrower one.
+  it("keep the calendar's chevron place", () => {
+    const dark = firstRule('html[data-theme="dark"] .vf-calendar-controls select.vf-input');
+    expect(dark).toMatch(/background-position: right min\(0\.875rem, 3vw\) center;/);
+  });
+});
+
 describe("the church history pager at 320 wide", () => {
   // Seven 36px chips needed about 312px of 288, and Next wrapped onto a row alone.
   it("takes the smaller chips from 20rem down", () => {
@@ -278,6 +295,15 @@ describe("words not yet there", () => {
     expect(bars).toMatch(/0\.62em no-repeat/);
     expect(bars).toMatch(/user-select: none;/);
     expect(firstRule('html[data-theme="dark"] .vf-skeleton-text')).toMatch(/0\.09/);
+  });
+
+  // Windows High Contrast turned the transparent words into CanvasText and dropped the
+  // bars: before the Rosary woke, a reader saw "Today (Friday) the Sorrowful Mysteries
+  // are prayed." and the five Sorrowful Mysteries, whatever the day.
+  it("stay unseen in forced colours, where the browser would otherwise draw them", () => {
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.vf-skeleton-text \{\s*forced-color-adjust: none;\s*\}\s*\}/,
+    );
   });
 });
 
