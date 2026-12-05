@@ -391,7 +391,7 @@ export function Screen<T = unknown>({
       {hero}
       {heading}
       {children}
-      {columns ? <Columns spec={columns} /> : null}
+      {columns ? <Columns spec={columns} fill={fill} /> : null}
     </>
   );
 

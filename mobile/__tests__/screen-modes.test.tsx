@@ -134,6 +134,32 @@ describe("columns", () => {
     const foot = screen.getByTestId("foot");
     expect(screen.getByTestId("columns").children).not.toContain(foot);
   });
+
+  it('with scroll="fill" the panes take the whole height: the right stretches, the left scrolls', async () => {
+    // The Parish website on a tablet: the web view must not shrink to its pane's minimum.
+    windowOf(1032);
+    const heading = createRef<ViewRef>();
+    await show(
+      <Screen
+        title="Parish"
+        scroll="fill"
+        headingRef={heading}
+        columns={{
+          left: <Text testID="left">My parish</Text>,
+          right: <View testID="right" style={{ flex: 1 }} />,
+        }}
+      />,
+    );
+    const row = flat(screen.getByTestId("columns").props.style);
+    expect(row).toMatchObject({ flex: 1, alignItems: "stretch", flexDirection: "row" });
+    expect(screen.getByTestId("column-left").type).toBe("RCTScrollView");
+    expect(order(["left", "right"])).toEqual(["left", "right"]);
+    windowOf(1032);
+    await show(twoPanes);
+    expect(flat(screen.getAllByTestId("columns").at(-1)!.props.style).alignItems).toBe(
+      "flex-start",
+    );
+  });
 });
 
 describe("titles", () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { View, type ViewStyle } from "react-native";
+import { ScrollView, View, type ViewStyle } from "react-native";
 
 import { useWindowClass, type WindowClass } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -36,8 +36,19 @@ export function columnsShown(
  * Two panes side by side on a wide window (DESIGN-1.1 §2.1, C5), else one after the other.
  * The reading order is the same either way: the whole left pane, then the right one, so a
  * screen reader meets the content in the order a phone shows it.
+ *
+ * With `fill` (Screen scroll="fill", the Parish website on tablets) the panes take the whole
+ * height: the right one stretches (the web view fills it) and the left one scrolls by itself.
  */
-export function Columns({ spec, testID }: { spec: ColumnsSpec; testID?: string }) {
+export function Columns({
+  spec,
+  testID,
+  fill = false,
+}: {
+  spec: ColumnsSpec;
+  testID?: string;
+  fill?: boolean;
+}) {
   const { windowClass, multiColumn } = useWindowClass();
   if (!columnsShown(windowClass, multiColumn, spec.minClass)) {
     return (
@@ -61,15 +72,22 @@ export function Columns({ spec, testID }: { spec: ColumnsSpec; testID?: string }
       testID={testID ?? "columns"}
       style={{
         flexDirection: "row",
-        alignItems: "flex-start",
+        alignItems: fill ? "stretch" : "flex-start",
         justifyContent: "center",
         // Each pane keeps its own 16 pt gutters: 8 more between them reads as one gap.
         gap: space.tight,
+        ...(fill ? { flex: 1 } : null),
       }}
     >
-      <View style={left} testID="column-left">
-        {spec.left}
-      </View>
+      {fill ? (
+        <ScrollView style={left} testID="column-left">
+          {spec.left}
+        </ScrollView>
+      ) : (
+        <View style={left} testID="column-left">
+          {spec.left}
+        </View>
+      )}
       <View style={right} testID="column-right">
         {spec.right}
       </View>
