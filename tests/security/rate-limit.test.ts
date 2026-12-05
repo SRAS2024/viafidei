@@ -9,6 +9,7 @@ import {
   pruneExpiredRateLimits,
   rateLimit,
   rateLimitHeaders,
+  releaseRateLimit,
 } from "@/lib/security/rate-limit";
 
 beforeEach(() => {
@@ -164,6 +165,56 @@ describe("rateLimit (memory fallback)", () => {
     const result = await rateLimit(key, policy);
     expect(result.ok).toBe(true);
     expect(result.remaining).toBe(0);
+  });
+});
+
+// A sign-in takes its place in its connection's count before the password is checked, and
+// gives it back unless the password was wrong (src/lib/auth/login-guard.ts).
+describe("releaseRateLimit", () => {
+  it("gives back one, never below zero", async () => {
+    prismaMock.rateLimitBucket.updateMany.mockResolvedValue({ count: 1 });
+    await releaseRateLimit("login-network:203.0.113.9");
+    // No `resetAt` in the condition: rateLimit() writes it with raw SQL in the session's
+    // time zone, so a typed comparison would miss every row on a session not on UTC (a
+    // local Postgres on America/Denver, say). An ended window's count is ignored anyway.
+    expect(prismaMock.rateLimitBucket.updateMany).toHaveBeenCalledWith({
+      where: { bucketKey: "login-network:203.0.113.9", count: { gt: 0 } },
+      data: { count: { decrement: 1 } },
+    });
+  });
+
+  it("gives back a place taken in memory while the database is down", async () => {
+    prismaMock.$queryRaw.mockRejectedValue(new Error("DB down"));
+    prismaMock.rateLimitBucket.updateMany.mockRejectedValue(new Error("DB down"));
+    const policy = { windowMs: 60_000, max: 1 };
+    const key = `mem-release-${Math.random()}`;
+    expect((await rateLimit(key, policy)).ok).toBe(true);
+    await releaseRateLimit(key);
+    // The place is free again, so the next one fits.
+    expect((await rateLimit(key, policy)).ok).toBe(true);
+    expect((await rateLimit(key, policy)).ok).toBe(false);
+  });
+
+  it("never throws, whatever the database does", async () => {
+    prismaMock.rateLimitBucket.updateMany.mockRejectedValue(new Error("DB down"));
+    await expect(releaseRateLimit("no-such-bucket")).resolves.toBeUndefined();
+  });
+});
+
+describe("the sign-in and reset policies (2026-12-05 review)", () => {
+  it("hold a shared connection for at most 15 minutes, never a day", () => {
+    expect(RATE_POLICIES.loginNetwork).toEqual({ windowMs: 15 * 60_000, max: 20 });
+    expect(RATE_POLICIES).not.toHaveProperty("loginNetworkDaily");
+  });
+
+  it("let a held shared address still ask for and use reset links", () => {
+    // forgot:<ip> and reset:<ip> share this policy.
+    expect(RATE_POLICIES.passwordReset).toEqual({ windowMs: 60 * 60_000, max: 20 });
+  });
+
+  it("cap one account's reset emails over a link's 15-minute life, with no daily cap", () => {
+    expect(RATE_POLICIES.passwordResetAddress).toEqual({ windowMs: 15 * 60_000, max: 3 });
+    expect(RATE_POLICIES).not.toHaveProperty("passwordResetAddressDaily");
   });
 });
 

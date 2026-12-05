@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
-import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
+import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
+import { tPlural } from "@/lib/i18n/plural";
 import { createTranslator } from "@/lib/i18n/translator";
 
 const EN = DICTIONARIES.en!;
@@ -16,6 +17,9 @@ const EN = DICTIONARIES.en!;
 const KEYS: Record<string, string[]> = {
   "auth.forgot.success": ["{email}"],
   "auth.forgot.invalidAddress": [],
+  // The sign-in page's holds: the account's, and a network's (with how long it lasts).
+  "auth.error.accountLocked": [],
+  "auth.error.networkHeld": ["{duration}"],
   // The sign-up form's bot guards: what a person hears if one ever turns them back, and
   // the label of the field only a machine fills in (seen where styles never load).
   "auth.error.retry": ["{button}"],
@@ -84,6 +88,47 @@ describe("account and journal dictionaries", () => {
     const message = t("auth.forgot.success", { email: "nobody@example.test" });
     expect(message).toMatch(/^If an account exists for nobody@example\.test,/);
     expect(EN["auth.forgot.success"]).not.toMatch(/^A password reset email has been sent/);
+  });
+
+  // "{count} minutes" in each language's grammar: the plural forms its numbers take,
+  // each with its own preposition, so the number agrees ("na 1 minutę", "na 5 minut").
+  it("says how long a network is held in every language's own plural forms", () => {
+    const categoriesOf = (locale: Locale) =>
+      new Intl.PluralRules(locale === "tl" ? "fil" : locale).resolvedOptions().pluralCategories;
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const category of categoriesOf(locale)) {
+        const key = `auth.error.networkHeld.duration.${category}`;
+        const text = DICTIONARIES[locale]?.[key];
+        expect(typeof text, `${locale} ${key}`).toBe("string");
+        expect(text, `${locale} ${key}`).toContain("{count}");
+        if (locale !== "en") expect(text, `${locale} ${key}`).not.toBe(EN[key]);
+      }
+    }
+  });
+
+  it("reads the minutes in the reader's grammar", () => {
+    const minutes = (locale: Locale, count: number) =>
+      tPlural(createTranslator(locale), locale, "auth.error.networkHeld.duration", count);
+    expect(minutes("en", 1)).toBe("for 1 minute");
+    expect(minutes("en", 12)).toBe("for 12 minutes");
+    expect(minutes("pl", 1)).toBe("na 1 minutę");
+    expect(minutes("pl", 3)).toBe("na 3 minuty");
+    expect(minutes("pl", 12)).toBe("na 12 minut");
+    expect(minutes("de", 1)).toBe("für 1 Minute");
+    expect(minutes("la", 7)).toBe("per 7 minuta");
+    expect(minutes("ko", 12)).toBe("12분 동안");
+    expect(minutes("zh", 12)).toBe("12 分钟");
+  });
+
+  it("tells a held network what lets the member in now, and that the account is not locked", () => {
+    const t = createTranslator("en");
+    const message = t("auth.error.networkHeld", { duration: "for 12 minutes" });
+    expect(message).toBe(
+      "Too many wrong passwords have come from this network, so logging in from it is paused for 12 minutes. Your account is not locked. To log in now, reset your password in this browser, or try again on another network, such as mobile data.",
+    );
+    // Not the old "wait a moment": the hold lasts up to 15 minutes.
+    expect(message).not.toMatch(/moment/);
+    expect(EN["auth.error.networkHeld"]).not.toBe(EN["auth.error.accountLocked"]);
   });
 
   it("tells the two empty journal views apart", () => {

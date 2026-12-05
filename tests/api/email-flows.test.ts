@@ -41,6 +41,10 @@ vi.mock("@/lib/auth", async () => {
     ...actual,
     findUserByEmail: (...args: unknown[]) => findUserByEmailMock(...args),
     issuePasswordResetToken: (...args: unknown[]) => issuePasswordResetTokenMock(...args),
+    // No link waiting in the inbox, so the account's cap never holds a request here
+    // (tests/auth/password-reset-address-limit.test.ts covers the cap).
+    hasWorkingPasswordResetLink: vi.fn().mockResolvedValue(false),
+    withdrawPasswordResetToken: vi.fn().mockResolvedValue(undefined),
     issueEmailVerificationToken: (...args: unknown[]) => issueEmailVerificationTokenMock(...args),
     consumePasswordResetToken: (...args: unknown[]) => consumePasswordResetTokenMock(...args),
     consumeEmailVerificationToken: (...args: unknown[]) =>

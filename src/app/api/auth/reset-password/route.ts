@@ -1,9 +1,11 @@
 import { type NextRequest } from "next/server";
 import { consumePasswordResetToken, resetPasswordSchema } from "@/lib/auth";
+import { rememberResetDevice } from "@/lib/auth/login-guard";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, redirectTo } from "@/lib/security/request";
 import { isFormPost, jsonError, jsonOk, readFormBody, readJsonBody } from "@/lib/http";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
+import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 
 // Argon2 hash + node:crypto for the token comparison need the Node runtime.
 export const runtime = "nodejs";
@@ -81,6 +83,12 @@ export async function POST(req: NextRequest) {
   logger.info("auth.password_reset.success", {
     requestId,
     userId: result.userId,
+  });
+  // This browser has just shown that it reads the account's email: it may sign in to the
+  // account even while its connection is held by someone else's guessing (login-guard.ts).
+  await rememberResetDevice(result.userId, {
+    kind: "web",
+    credential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
   });
   if (plainPost) return redirectTo(req, "/login?notice=password_reset");
   return jsonOk({ reset: true });

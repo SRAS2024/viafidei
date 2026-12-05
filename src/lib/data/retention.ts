@@ -10,6 +10,7 @@ import { pruneExpiredAppSessions } from "../auth/app-session";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
 import { purgeExpiredOptOuts } from "../legal/opt-out";
+import { MEMBER_PHOTOS_ONLY } from "../media/member-photo";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -54,6 +55,56 @@ export async function pruneOldGiftRecords(now: Date = new Date()): Promise<numbe
 }
 
 /**
+ * Members' profile photos that no profile shows and no page links: photos replaced or
+ * removed before that began deleting them at once (src/lib/data/profile.ts), which
+ * then survived even the account's deletion. The Agreement keeps a profile photo only
+ * until the member deletes it or the account (section 37). A day's grace keeps the
+ * sweep clear of an upload still being saved. A photo is a member's only with both marks
+ * (the attribution and a data URL: MEMBER_PHOTOS_ONLY), so a library image an admin
+ * happened to attribute "User upload" is never swept.
+ */
+export async function pruneUnusedMemberPhotos(now: Date = new Date()): Promise<number> {
+  const result = await prisma.mediaAsset.deleteMany({
+    where: {
+      ...MEMBER_PHOTOS_ONLY,
+      profiles: { none: {} },
+      entityLinks: { none: {} },
+      createdAt: { lt: new Date(now.getTime() - DAY_MS) },
+    },
+  });
+  return result.count;
+}
+
+/**
+ * The audit log's rows about accounts that no longer exist keep that something happened,
+ * never who (section 38): the values recorded with them are cleared (an admin's deletion
+ * wrote the member's name and email there until 2026-12-04), and so are the member's own
+ * address and connection details on the rows of what they did. An administrator's
+ * identity on an admin action ("admin.…") is kept.
+ * eraseAccountRecords clears them at deletion since 2026-12-05; this reaches older rows,
+ * and accounts deleted some other way (a script, a database console).
+ */
+export async function scrubAuditRowsOfDeletedAccounts(): Promise<number> {
+  return prisma.$executeRaw`
+    UPDATE "AdminAuditLog" a SET
+      "previousValue" = NULL,
+      "newValue" = NULL,
+      "actorUsername" = CASE WHEN a."action" LIKE 'admin.%' THEN a."actorUsername" END,
+      "ipAddress" = CASE WHEN a."action" LIKE 'admin.%' THEN a."ipAddress" END,
+      "userAgent" = CASE WHEN a."action" LIKE 'admin.%' THEN a."userAgent" END
+    WHERE a."entityType" IN ('User', 'Profile')
+      AND NOT EXISTS (SELECT 1 FROM "User" u WHERE u."id" = a."entityId")
+      AND (
+        a."previousValue" IS NOT NULL
+        OR a."newValue" IS NOT NULL
+        OR (
+          a."action" NOT LIKE 'admin.%'
+          AND (a."actorUsername" IS NOT NULL OR a."ipAddress" IS NOT NULL OR a."userAgent" IS NOT NULL)
+        )
+      )`;
+}
+
+/**
  * Agreement records and arbitration opt-outs of an account deleted some other way (a
  * script, a database console) never got accountDeletedAt, so the 5-year purge would never
  * reach them. Mark those whose account no longer exists. Setting accountDeletedAt is the
@@ -75,6 +126,7 @@ export async function markOrphanedLegalRecords(
 
 export async function runRetentionSweep(now: Date = new Date()) {
   const orphaned = await markOrphanedLegalRecords(now);
+  const scrubbedAuditRows = await scrubAuditRowsOfDeletedAccounts();
   const buildJobCutoff = new Date(now.getTime() - 30 * DAY_MS);
   const [
     expiredPasswordResetTokens,
@@ -90,6 +142,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     expiredOptOuts,
     unfinishedGifts,
     oldGiftRecords,
+    unusedMemberPhotos,
   ] = await Promise.all([
     prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
@@ -121,11 +174,14 @@ export async function runRetentionSweep(now: Date = new Date()) {
     purgeExpiredOptOuts(now),
     pruneUnfinishedGifts(now),
     pruneOldGiftRecords(now),
+    // Profile photos nothing shows any more (replaced, removed, or their account gone).
+    pruneUnusedMemberPhotos(now),
   ]);
 
   return {
     orphanedAgreementRecordsMarked: orphaned.agreementRecords,
     orphanedOptOutsMarked: orphaned.optOuts,
+    scrubbedAuditRows,
     expiredPasswordResetTokens: expiredPasswordResetTokens.count,
     expiredEmailVerificationTokens: expiredEmailVerificationTokens.count,
     expiredSessions: expiredSessions.count,
@@ -139,5 +195,6 @@ export async function runRetentionSweep(now: Date = new Date()) {
     expiredOptOuts,
     unfinishedGifts,
     oldGiftRecords,
+    unusedMemberPhotos,
   };
 }

@@ -9,7 +9,7 @@ import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
-import { eraseSupportConversations } from "@/lib/support/outbox";
+import { sendQueuedSupportErase } from "@/lib/support/outbox";
 import { eraseAccountRecords } from "@/lib/auth/account";
 
 const deleteSchema = z.object({
@@ -96,19 +96,22 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return jsonError("forbidden", { message: "cannot_delete_admin" });
   }
 
+  let supportEraseId: string | null = null;
   try {
     // The same erase as a member's own deletion (src/lib/auth/account.ts): cascading
     // deletes wipe Profile, Session, JournalEntry, Goal, Milestone, every UserSaved*,
     // PasswordResetToken and EmailVerificationToken (`onDelete: Cascade`); the audit
     // log loses the member's name, address and connection details; the Agreement
-    // records and opt-outs are marked deleted for the 5-year clock (section 37).
-    await prisma.$transaction(async (tx) => {
-      await eraseAccountRecords(tx, {
+    // records and opt-outs are marked deleted for the 5-year clock (section 37); and
+    // the support erase is queued, committing with the deletion.
+    const erased = await prisma.$transaction(async (tx) =>
+      eraseAccountRecords(tx, {
         id: target.id,
         email: target.email,
         avatarMediaId: target.profile?.avatarMediaId ?? null,
-      });
-    });
+      }),
+    );
+    supportEraseId = erased?.supportEraseId ?? null;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       // Concurrent delete — already gone. Treat as success so the
@@ -125,10 +128,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return jsonError("server_error");
   }
 
-  // Their support conversations at Averentium's desk go too, and their requests still
-  // waiting to be sent are withdrawn. Never throws; when the desk cannot be reached the
-  // erase waits in the support outbox and is retried.
-  const support = await eraseSupportConversations(target.id);
+  // Their support conversations at Averentium's desk go too (their requests still waiting
+  // to be sent were withdrawn in the transaction). Never throws; when the desk cannot be
+  // reached the erase waits in the support outbox and is retried until it is delivered.
+  const support = supportEraseId
+    ? await sendQueuedSupportErase(supportEraseId, target.id)
+    : { outcome: "queued" as const };
   if (support.outcome !== "erased") {
     logger.warn("admin.user_account.support_erase_pending", {
       targetUserId: target.id,

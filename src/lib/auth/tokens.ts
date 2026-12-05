@@ -91,6 +91,51 @@ export async function issuePasswordResetToken(userId: string): Promise<IssuedTok
   return { token, expiresAt };
 }
 
+/**
+ * A reset link counts as waiting in the member's inbox only while at least this much of
+ * its life is left: time to open the email and choose a new password.
+ */
+export const RESET_LINK_MIN_LIFE_MS = 5 * 60 * 1000;
+
+/**
+ * Whether the account has a reset link in its inbox that still works, and will for a
+ * while: unused, and RESET_LINK_MIN_LIFE_MS or more from expiring. A link whose email
+ * never went out is withdrawn (withdrawPasswordResetToken), so every link counted here
+ * was sent. Answers false when the database cannot say, so a request is never held on a
+ * guess (src/lib/auth/password-reset-request.ts).
+ */
+export async function hasWorkingPasswordResetLink(
+  userId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  try {
+    const link = await prisma.passwordResetToken.findFirst({
+      where: {
+        userId,
+        usedAt: null,
+        expiresAt: { gt: new Date(now.getTime() + RESET_LINK_MIN_LIFE_MS) },
+      },
+      select: { id: true },
+    });
+    return Boolean(link);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Withdraws a reset token whose email never went out (the email service refused it, or
+ * the send failed), so it is never mistaken for a link waiting in the member's inbox.
+ * Best-effort: the token also ends with its 15 minutes.
+ */
+export async function withdrawPasswordResetToken(rawToken: string): Promise<void> {
+  try {
+    await prisma.passwordResetToken.deleteMany({ where: { tokenHash: hashToken(rawToken) } });
+  } catch {
+    // Nothing more to do: it expires on its own.
+  }
+}
+
 export type ConsumePasswordResetResult =
   | { ok: true; userId: string }
   | { ok: false; reason: "not_found" | "expired" | "used" };

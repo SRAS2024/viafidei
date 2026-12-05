@@ -55,12 +55,16 @@ function isInternalAddress(ip: string): boolean {
 }
 
 /**
- * The visitor's address as the edge proxy saw it, for limits that guard money (the Give
- * page's card-testing guard). A client may send its own X-Forwarded-For; a proxy adds the
- * address it saw to the END of the list, so the leftmost entry (what getClientIp reads)
- * is whatever the client wrote. This reads the list from the right and takes the first
- * public address (skipping a proxy's own private hops), then X-Real-IP, never the
- * leftmost entry. etviafidei.com points straight at Railway's edge (no CDN in front).
+ * The visitor's address as the edge proxy saw it, for the limits that guard sign-in,
+ * password resets and money (the Give page's card-testing guard). A proxy that appends
+ * adds the address it saw to the END of X-Forwarded-For, which would leave the leftmost
+ * entry (what getClientIp reads) whatever the client wrote. Railway's edge today replaces
+ * any X-Forwarded-For a client sends (probes of 2026-11-14 and 2026-12-04: a forged header
+ * was counted in the real address's rate-limit bucket), so on etviafidei.com, which points
+ * straight at Railway's edge (no CDN in front), both readers return the same address.
+ * This one reads the list from the right and takes the first public address (skipping a
+ * proxy's own private hops), then X-Real-IP, so those limits stay right if a proxy that
+ * appends is ever put in front.
  */
 export function getEdgeClientIp(req: NextRequest): string {
   const forwarded = (req.headers.get("x-forwarded-for") ?? "")

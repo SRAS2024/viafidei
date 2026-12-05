@@ -3,9 +3,10 @@ import { z } from "zod";
 import { startPasswordReset } from "@/lib/auth/password-reset-request";
 import { keepFormFields } from "@/lib/auth/form-flash";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { getClientIp, redirectTo } from "@/lib/security/request";
+import { getEdgeClientIp, redirectTo } from "@/lib/security/request";
 import { isFormPost, jsonError, jsonOk, readFormBody, readJsonBody } from "@/lib/http";
 import { REQUEST_ID_HEADER } from "@/lib/observability";
+import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 
 // Token issuance uses node:crypto for the random + hash; pin Node runtime.
 export const runtime = "nodejs";
@@ -37,7 +38,9 @@ const OPAQUE_ACCEPTED_BODY = { sent: true } as const;
  *
  * The two status codes that remain distinguishable are properties of the
  * *request*, not of the account: 400 for a malformed email, 429 for the
- * per-IP rate limit. Neither one varies with whether the account exists.
+ * per-IP rate limit. Neither one varies with whether the account exists. The
+ * per-account limit on reset emails is applied off the response path
+ * (startPasswordReset), so it never shows in the answer either.
  *
  * The form sends JSON once its script has run. Pressed before that, or where
  * script never runs, it is a plain post, which gets the same answers as a
@@ -58,7 +61,7 @@ export async function POST(req: NextRequest) {
     return redirectTo(req, `/forgot-password?error=${error}`);
   };
 
-  const ip = getClientIp(req);
+  const ip = getEdgeClientIp(req);
   const limit = await rateLimit(`forgot:${ip}`, RATE_POLICIES.passwordReset, { ipAddress: ip });
   if (!limit.ok) {
     if (plainPost) return refusePlainPost("rate_limited");
@@ -84,7 +87,10 @@ export async function POST(req: NextRequest) {
   }
 
   const requestId = req.headers.get(REQUEST_ID_HEADER) ?? undefined;
-  await startPasswordReset(parsed.data.email, requestId);
+  await startPasswordReset(parsed.data.email, requestId, {
+    kind: "web",
+    credential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
+  });
 
   if (plainPost) {
     await keepFormFields("/forgot-password", { email: parsed.data.email });

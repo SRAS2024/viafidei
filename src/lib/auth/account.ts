@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
 
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { logger } from "../observability";
 import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
 import { markOptOutsAccountDeleted } from "../legal/opt-out";
-import { eraseSupportConversations } from "./erase-hooks";
+import { removeUnusedMemberPhoto } from "../media/member-photo";
+import { queueSupportErasure, sendSupportErasure, type SupportErasure } from "./erase-hooks";
 import { hashPassword, verifyPassword } from "./password";
 
 /**
@@ -63,16 +64,19 @@ export async function changePassword(input: {
  * The part of deleting an account that runs inside one transaction, shared by the
  * member's own deletion (deleteAccount) and an admin's (DELETE /api/admin/users/:id), so
  * both keep the Agreement's promise (sections 37-38): the audit log keeps that something
- * happened but not who (name, address and connection details removed); the User row goes
- * with everything that cascades from it; the account's Agreement records and arbitration
- * opt-outs are marked deleted, by id alone, so the retention sweep purges them 5 years
- * later; and a profile photo nobody else uses is removed.
+ * happened but not who (name, address, connection details and the values recorded with
+ * it removed); the User row goes with everything that cascades from it; the account's
+ * Agreement records and arbitration opt-outs are marked deleted, by id alone, so the
+ * retention sweep purges them 5 years later; a profile photo nobody else uses is removed;
+ * and the erase of their support conversations is queued, so it commits with the
+ * deletion. The caller sends it after the commit with sendSupportErasure(supportEraseId).
  */
 export async function eraseAccountRecords(
   tx: Prisma.TransactionClient,
   user: { id: string; email: string; avatarMediaId: string | null },
-): Promise<void> {
-  // The audit log keeps that something happened, never who it was.
+): Promise<{ supportEraseId: string }> {
+  // The audit log keeps that something happened, never who it was. The recorded values
+  // go too: an admin's deletion wrote the member's name and email there until 2026-12-04.
   await tx.adminAuditLog.updateMany({
     where: {
       OR: [
@@ -81,24 +85,24 @@ export async function eraseAccountRecords(
         { entityType: { in: ["User", "Profile"] }, entityId: user.id },
       ],
     },
-    data: { actorUsername: null, ipAddress: null, userAgent: null },
+    data: {
+      actorUsername: null,
+      ipAddress: null,
+      userAgent: null,
+      previousValue: Prisma.DbNull,
+      newValue: Prisma.DbNull,
+    },
   });
   await tx.user.delete({ where: { id: user.id } });
   // Agreement records stay, by account id alone, for 5 years from now (section 37).
   await markAgreementRecordsAccountDeleted(user.id, tx);
   await markOptOutsAccountDeleted(user.id, tx);
-  const avatarId = user.avatarMediaId;
-  if (avatarId) {
-    const stillUsed = await tx.profile.count({ where: { avatarMediaId: avatarId } });
-    const linked = await tx.entityMediaLink.count({ where: { mediaAssetId: avatarId } });
-    if (stillUsed === 0 && linked === 0) {
-      await tx.mediaAsset.deleteMany({ where: { id: avatarId, attribution: "User upload" } });
-    }
-  }
+  if (user.avatarMediaId) await removeUnusedMemberPhoto(tx, user.avatarMediaId);
+  return { supportEraseId: await queueSupportErasure(tx, user.id) };
 }
 
 export type DeleteAccountOutcome =
-  | { ok: true; support: Awaited<ReturnType<typeof eraseSupportConversations>> }
+  | { ok: true; support: SupportErasure }
   | { ok: false; reason: "wrong_password" | "not_found" };
 
 /**
@@ -107,7 +111,7 @@ export type DeleteAccountOutcome =
  * every website and app sign-in, reset and verification links (all `onDelete:
  * Cascade` from User), a profile photo nobody else uses, the member's name, address
  * and connection details in the audit log, and their Via Fidei support conversations
- * (eraseSupportConversations). A record that an account was deleted, by its id alone,
+ * (queued with the deletion, then sent). A record that an account was deleted, by its id alone,
  * is kept, and so are the account's Agreement records, marked deleted so they are
  * purged 5 years later (Agreement section 37).
  */
@@ -131,14 +135,19 @@ export async function deleteAccount(input: {
   }
   const avatarId = user.profile?.avatarMediaId ?? null;
 
-  await prisma.$transaction(async (tx) => {
-    await eraseAccountRecords(tx, { id: user.id, email: user.email, avatarMediaId: avatarId });
+  const { supportEraseId } = await prisma.$transaction(async (tx) => {
+    const erased = await eraseAccountRecords(tx, {
+      id: user.id,
+      email: user.email,
+      avatarMediaId: avatarId,
+    });
     await tx.adminAuditLog.create({
       data: { action: "member.account.deleted", entityType: "User", entityId: user.id },
     });
+    return erased;
   });
 
-  const support = await eraseSupportConversations(user.id);
+  const support = await sendSupportErasure(supportEraseId, user.id);
   logger.info("account.deleted", { userId: user.id, support });
   return { ok: true, support };
 }

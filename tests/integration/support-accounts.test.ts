@@ -193,7 +193,11 @@ describe("support and accounts (real DB, local desk)", () => {
     expect(deliveries.map((d) => d.path)).toEqual(["/api/support/viafidei/erase"]);
     expect(deliveries[0]!.body).toEqual({ v: 1, member: { id: user.id } });
     expect(deliveries[0]!.signed).toBe(true);
-    expect(await prisma.supportOutbox.count({ where: { userId: user.id } })).toBe(0);
+    // What stays is only the second erase, queued with the deletion and due ten minutes
+    // later, for a request that was already on its way to the desk.
+    const left = await prisma.supportOutbox.findMany({ where: { userId: user.id } });
+    expect(left.map((r) => r.kind)).toEqual(["erase"]);
+    expect(left[0]!.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 5 * 60_000);
   });
 
   it("the website's deleteAccount erases too, and an erase the desk refuses waits and is retried", async () => {
@@ -201,8 +205,12 @@ describe("support and accounts (real DB, local desk)", () => {
     deskDown = true;
     const outcome = await deleteAccount({ userId: user.id, currentPassword: PASSWORD });
     expect(outcome).toEqual({ ok: true, support: "queued" });
-    const queued = await prisma.supportOutbox.findMany({ where: { userId: user.id } });
-    expect(queued.map((r) => r.kind)).toEqual(["erase"]);
+    const queued = await prisma.supportOutbox.findMany({
+      where: { userId: user.id },
+      orderBy: { nextAttemptAt: "asc" },
+    });
+    // Queued in the deletion's own transaction: the erase, and its follow-up ten minutes on.
+    expect(queued.map((r) => r.kind)).toEqual(["erase", "erase"]);
     // The erase must outlive the account it erases (no foreign key).
     expect(await prisma.user.count({ where: { id: user.id } })).toBe(0);
 
@@ -217,9 +225,12 @@ describe("support and accounts (real DB, local desk)", () => {
     const mine = deliveries.filter(
       (d) => (d.body.member as { id?: string } | null)?.id === user.id,
     );
-    expect(mine.map((d) => [d.path, d.id, d.signed])).toEqual([
-      ["/api/support/viafidei/erase", queued[0]!.id, true],
+    // Both rows were made in one transaction (the same createdAt), so in either order.
+    expect(mine.map((d) => [d.path, d.signed])).toEqual([
+      ["/api/support/viafidei/erase", true],
+      ["/api/support/viafidei/erase", true],
     ]);
+    expect(mine.map((d) => d.id).sort()).toEqual(queued.map((r) => r.id).sort());
     expect(await prisma.supportOutbox.count({ where: { userId: user.id } })).toBe(0);
   });
 });

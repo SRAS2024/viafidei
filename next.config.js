@@ -32,12 +32,11 @@ const nextConfig = {
       "./node_modules/argon2/package.json",
     ],
   },
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "res.cloudinary.com" },
-      { protocol: "https", hostname: "images.unsplash.com" },
-    ],
-  },
+  // No remote image goes through the image optimizer: no page uses next/image, and the
+  // old allow-list (all of res.cloudinary.com and images.unsplash.com, any path) only let
+  // anyone use /_next/image to fetch and decode any Cloudinary account's files, which
+  // reached the SVG-as-AVIF decoder bypass fixed in Next 15.5.29 (GHSA-7qx7-33qx-rqx2).
+  images: { remotePatterns: [] },
   // Next 15.5 forgets the page Back leads to on a move within a page; the loader says how.
   webpack(config) {
     config.module.rules.push({
