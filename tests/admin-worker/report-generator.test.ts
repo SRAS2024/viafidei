@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isLastDayOfMonth,
+  isLastDayOfMonthUtc,
   lastDayOfMonth,
   periodToSince,
   redactSecrets,
@@ -151,6 +152,16 @@ describe("Developer Audit section list (spec §19)", () => {
 });
 
 describe("Last day of month helpers", () => {
+  it("asks the last day in UTC where the months are UTC months, whatever the host's zone", () => {
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2025, 0, 31, 0, 0)))).toBe(true);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2025, 0, 31, 23, 59)))).toBe(true);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2025, 1, 1, 1, 0)))).toBe(false);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2024, 1, 29, 12)))).toBe(true);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2024, 1, 28, 12)))).toBe(false);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2023, 1, 28, 12)))).toBe(true);
+    expect(isLastDayOfMonthUtc(new Date(Date.UTC(2025, 11, 31, 12)))).toBe(true);
+  });
+
   it("recognises Feb 28 in a non-leap year as the last day", () => {
     expect(isLastDayOfMonth(new Date(2023, 1, 28))).toBe(true);
   });

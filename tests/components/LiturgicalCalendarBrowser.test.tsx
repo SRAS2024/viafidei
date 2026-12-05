@@ -9,6 +9,18 @@ vi.mock("@/lib/db/client", () => ({
   prisma: { dailyReading: { findUnique: vi.fn().mockResolvedValue(null) } },
 }));
 
+/**
+ * The visitor's device time zone, from which the calendar takes their region. These tests
+ * are a visitor in New York (the United States' calendar) unless one says otherwise; the
+ * machine running them must not decide it. They read the machine's zone until 2026-12-05,
+ * and failed in CI's UTC (the General Roman Calendar) while passing on the Mac.
+ */
+const device = vi.hoisted(() => ({ timeZone: "America/New_York" as string | null }));
+vi.mock("@/lib/content-shared/calendar/region", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/content-shared/calendar/region")>()),
+  deviceTimeZone: () => device.timeZone,
+}));
+
 import { GET as readingsRoute } from "@/app/api/readings/route";
 import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalCalendarBrowser";
 import { CALENDAR_HERO } from "@/app/liturgical-calendar/hero";
@@ -31,6 +43,7 @@ let asked: string[] = [];
 
 beforeEach(() => {
   asked = [];
+  device.timeZone = "America/New_York";
   // Each test starts on a clean address: the calendar takes a Church or country it names.
   window.history.replaceState(null, "", "/liturgical-calendar");
   // The calendar's readings come from the real route, so it shows what the site would.
@@ -696,6 +709,26 @@ describe("LiturgicalCalendarBrowser — the country", () => {
       />,
     );
   const country = () => screen.getByLabelText(/^country$/i);
+
+  it("takes the region from the device's time zone when none is chosen", () => {
+    // A zone that names no country (CI's UTC): the General Roman Calendar, said so.
+    device.timeZone = "UTC";
+    show({});
+    pick("2026-01-04");
+    expect(screen.getByRole("heading", { level: 2 })).not.toHaveTextContent(/Epiphany/);
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /This is the General Roman Calendar/,
+    );
+    cleanup();
+    // A zone in the United States: its calendar, with the Epiphany on that Sunday.
+    device.timeZone = "America/Chicago";
+    show({});
+    pick("2026-01-04");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Epiphany/);
+    expect(document.querySelector(".vf-calendar-result")).not.toHaveTextContent(
+      /General Roman Calendar/,
+    );
+  });
 
   it("shows the General Roman Calendar, said so, outside the United States", () => {
     show({ initialCountry: "NG" });

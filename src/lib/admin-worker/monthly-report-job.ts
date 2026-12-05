@@ -34,7 +34,7 @@ import type { PrismaClient } from "@prisma/client";
 import { withoutQueryTimeouts } from "@/lib/db/client";
 import { sendAdminWorkerMonthlyReport } from "@/lib/email/admin-send";
 import { workerExecutionAllowed } from "./execution-context";
-import { isLastDayOfMonth, buildMonthlySummary } from "./report-generator";
+import { isLastDayOfMonthUtc, buildMonthlySummary } from "./report-generator";
 import { generateMonthlyAdminWorkerReportPdf } from "./pdf";
 import { writeAdminWorkerLog } from "./logs";
 
@@ -100,8 +100,9 @@ async function resolveDueMonth(prisma: PrismaClient, now: Date): Promise<TargetM
   const current = monthWindow(now.getUTCFullYear(), now.getUTCMonth(), false);
 
   // 1. Last day of the month → this month's report, unless already sent (or a
-  //    recent attempt failed and is still cooling down).
-  if (isLastDayOfMonth(now)) {
+  //    recent attempt failed and is still cooling down). The month is a UTC month,
+  //    so its last day is asked in UTC too, not in the host's zone.
+  if (isLastDayOfMonthUtc(now)) {
     const row = await lastReportRowForMonth(prisma, current.tag);
     if (!row) return current;
     if (row.status === "FAILED" && now.getTime() - row.generatedAt.getTime() > RETRY_COOLDOWN_MS) {
