@@ -38,6 +38,8 @@ import { derivedColumnsFor } from "@/lib/content-shared/derived-columns";
 
 import { computeContentChecksum } from "./cache-freshness";
 import { inspectParishWebsite } from "./communion-verifier";
+import { judgePair } from "@/lib/parish-verification/duplicates";
+
 import { findDuplicateParish, parishAddressKeyForPayload } from "./parish-address";
 import { isVerifiedParish, withoutVerifiedParishChanges } from "./parish-verified";
 import { lastDayOfMonth, isLastDayOfMonth } from "./report-generator";
@@ -160,7 +162,92 @@ export interface AddressMaintenanceResult {
   /** Rows whose stored key was stamped, re-derived, or cleared. */
   keyed: number;
   duplicatesRemoved: number;
+  /** Same address key within 250 m, but not the same church (name, kind or rite differ): left live. */
+  duplicatesHeld?: number;
   detail: string;
+}
+
+/** The pair's judgement: the earlier row kept (`keeperId`) against this one. */
+async function judgeAgainstKeeper(
+  prisma: PrismaClient,
+  keeperId: string,
+  row: {
+    id: string;
+    slug: string;
+    title: string;
+    latitude: number | null;
+    longitude: number | null;
+  },
+  payload: Record<string, unknown>,
+) {
+  const keeper = await prisma.publishedContent
+    .findUnique({
+      where: { id: keeperId },
+      select: { id: true, slug: true, title: true, subtype: true, latitude: true, longitude: true },
+    })
+    .catch(() => null);
+  if (!keeper) return null;
+  return judgePair(
+    { ...keeper, designation: keeper.subtype ?? null },
+    {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      designation: typeof payload.designation === "string" ? payload.designation : null,
+      latitude: row.latitude,
+      longitude: row.longitude,
+    },
+  );
+}
+
+/**
+ * Before a duplicate is merged: the row, the favorites that point at it and the members
+ * whose parish it is, into ParishRemoval (reason duplicate, merged into the row kept).
+ * False when the backup could not be written (then nothing is merged).
+ */
+async function backUpBeforeMerge(
+  prisma: PrismaClient,
+  rowId: string,
+  keptId: string,
+  rule: string,
+): Promise<boolean> {
+  try {
+    const row = await prisma.publishedContent.findUnique({ where: { id: rowId } });
+    if (!row) return false;
+    const favorites = await prisma.userSavedContent.findMany({
+      where: { contentType: "PARISH", OR: [{ contentId: rowId }, { contentSlug: row.slug }] },
+      select: { id: true, userId: true, contentId: true, contentSlug: true, createdAt: true },
+    });
+    const myParish = await prisma.profile.findMany({
+      where: { myParishId: rowId },
+      select: { userId: true, myParishId: true, myParishSlug: true },
+    });
+    const backup = JSON.parse(JSON.stringify({ publishedContent: row, favorites, myParish }));
+    await prisma.parishRemoval.upsert({
+      where: { contentId: rowId },
+      create: {
+        contentId: rowId,
+        slug: row.slug,
+        title: row.title,
+        reason: "duplicate",
+        evidenceUrl: `viafidei:duplicate-of:${keptId}`,
+        evidenceExcerpt: `${rule}: same name, kind and rite within 250 m`,
+        mergedIntoId: keptId,
+        backup,
+        removedBy: "parish-refresh address maintenance",
+      },
+      update: {
+        backup,
+        mergedIntoId: keptId,
+        removedAt: new Date(),
+        restoredAt: null,
+        evidenceExcerpt: `${rule}: same name, kind and rite within 250 m`,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -216,6 +303,7 @@ export async function runParishAddressMaintenance(
 
   out.ran = true;
   const pairs: Array<Record<string, string>> = [];
+  const heldPairs: Array<Record<string, string>> = [];
   for (const row of rows) {
     out.scanned += 1;
     try {
@@ -257,7 +345,32 @@ export async function runParishAddressMaintenance(
 
       // A parish confirmed against its own and its diocese's pages is never taken
       // down as another row's duplicate (parish-verified.ts); its key is still stamped.
-      if (keeper && !isVerifiedParish(row.slug, base)) {
+      // Only one church under two listings is merged: at a numbered address a chapel, an
+      // Eastern Catholic community or the other church of a merged parish shares the key
+      // (Warsaw, 2026-11-01: the Field Cathedral was hidden under a house chapel). The
+      // pair must have the same name, kind and rite within 250 m (duplicates.ts); any other
+      // pair stays live and is listed for the owner (scripts/parishes/duplicate-candidates.ts).
+      const sameChurch =
+        keeper && !isVerifiedParish(row.slug, base)
+          ? await judgeAgainstKeeper(prisma, keeper.id, row, base)
+          : null;
+      if (keeper && sameChurch && sameChurch.verdict !== "likely-same-church") {
+        out.duplicatesHeld = (out.duplicatesHeld ?? 0) + 1;
+        if (heldPairs.length < MAX_LOGGED_PAIRS) {
+          heldPairs.push({
+            rowId: row.id,
+            rowSlug: row.slug,
+            keeperId: keeper.id,
+            keeperSlug: keeper.slug,
+            why: sameChurch.reasons.join("; "),
+          });
+        }
+      }
+      if (keeper && sameChurch?.verdict === "likely-same-church") {
+        // Members' favorites and "my parish" are backed up before the merge moves them,
+        // so a wrong merge can be undone for them too. No backup, no merge.
+        const backedUp = await backUpBeforeMerge(prisma, row.id, keeper.id, keeper.rule);
+        if (!backedUp) continue;
         const at = nowFn();
         const dedup: ParishDedupMeta = {
           keeperId: keeper.id,
@@ -328,7 +441,7 @@ export async function runParishAddressMaintenance(
   await writeMemory(prisma, ADDRESS_MAINT_KEY, { cursorId: nextCursor });
 
   out.detail = `address maintenance: ${out.scanned} scanned, +${out.keyed} keyed, -${out.duplicatesRemoved} duplicates`;
-  if (out.keyed > 0 || out.duplicatesRemoved > 0) {
+  if (out.keyed > 0 || out.duplicatesRemoved > 0 || (out.duplicatesHeld ?? 0) > 0) {
     await writeAdminWorkerLog(prisma, {
       passId: opts.passId ?? null,
       category: "PUBLISHING",
@@ -340,7 +453,9 @@ export async function runParishAddressMaintenance(
         scanned: out.scanned,
         keyed: out.keyed,
         deduped: out.duplicatesRemoved,
+        held: out.duplicatesHeld ?? 0,
         ...(pairs.length > 0 ? { pairs } : {}),
+        ...(heldPairs.length > 0 ? { heldPairs } : {}),
       },
     }).catch(() => undefined);
   }

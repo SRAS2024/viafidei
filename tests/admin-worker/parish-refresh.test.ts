@@ -44,6 +44,7 @@ function makePrisma(
 ) {
   const store = new Map<string, { memoryValue: unknown; lastUsedAt: Date }>();
   const updates: Array<{ id: string; data: Record<string, unknown> }> = [];
+  const backups: Array<Record<string, unknown>> = [];
   /** What another lane wrote after the batch was read (id → payload). */
   const fresh = new Map<string, unknown>();
   const prisma = {
@@ -81,7 +82,9 @@ function makePrisma(
       findFirst: vi.fn(async () => null),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
         const row = rows.find((r) => r.id === where.id);
-        return row ? { payload: fresh.get(where.id) ?? row.payload } : null;
+        if (row) return { ...row, payload: fresh.get(where.id) ?? row.payload };
+        const keeper = keepers.find((k) => k.id === where.id);
+        return keeper ? { subtype: "parish", ...keeper } : null;
       }),
       update: vi.fn(
         async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
@@ -90,8 +93,16 @@ function makePrisma(
         },
       ),
     },
+    parishRemoval: {
+      upsert: vi.fn(async (args: { create: Record<string, unknown> }) => {
+        backups.push(args.create);
+        return {};
+      }),
+    },
+    userSavedContent: { findMany: vi.fn(async () => []) },
+    profile: { findMany: vi.fn(async () => []) },
   } as unknown as PrismaClient;
-  return { prisma, updates, store, fresh };
+  return { prisma, updates, store, fresh, backups };
 }
 
 const IN_WINDOW = new Date(2026, 6, 26); // 26 July 2026 (last 7 days of a 31-day month)
@@ -204,7 +215,7 @@ describe("runParishAddressMaintenance", () => {
         {
           id: "z2",
           slug: "b",
-          title: "Dup",
+          title: "St. Anne Church",
           latitude: 41.8899,
           longitude: 12.4824,
           addressKey: KEY,
@@ -219,7 +230,7 @@ describe("runParishAddressMaintenance", () => {
         {
           id: "z1",
           slug: "a",
-          title: "Keeper",
+          title: "Saint Anne",
           addressKey: KEY,
           latitude: 41.89,
           longitude: 12.4825,
@@ -407,7 +418,7 @@ describe("runParishAddressMaintenance", () => {
     ).toBe("street-key+same-name-within-250m");
   });
 
-  it("uses the name when a row has no coordinates", async () => {
+  it("leaves a same-named row without coordinates live: the place cannot be compared", async () => {
     const { prisma, updates } = makePrisma(
       [{ id: "z2", slug: "b", title: "St. Mary", payload: { address: "1 Main St", city: "X" } }],
       [
@@ -422,10 +433,70 @@ describe("runParishAddressMaintenance", () => {
       ],
     );
     const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
+    expect(out.duplicatesRemoved).toBe(0);
+    expect(out.duplicatesHeld).toBe(1);
+    expect(updates.some((u) => u.data.isPublished === false)).toBe(false);
+  });
+
+  it("never merges a different church at the same numbered address (Warsaw, 2026-11-01)", async () => {
+    const { prisma, updates, backups } = makePrisma(
+      [
+        {
+          id: "z2",
+          slug: "katedra-polowa",
+          title: "Katedra polowa Wojska Polskiego NMP Królowej Polski",
+          latitude: 52.2497,
+          longitude: 21.0081,
+          addressKey: KEY,
+          payload: { address: "1 Main St", city: "X", designation: "cathedral" },
+        },
+      ],
+      [
+        {
+          id: "z1",
+          slug: "kaplica",
+          title: "Kaplica domowa",
+          addressKey: KEY,
+          latitude: 52.2497,
+          longitude: 21.0082,
+        },
+      ],
+    );
+    const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
+    expect(out.duplicatesRemoved).toBe(0);
+    expect(out.duplicatesHeld).toBe(1);
+    expect(updates.some((u) => u.data.isPublished === false)).toBe(false);
+    expect(backups).toEqual([]);
+  });
+
+  it("backs up the row, its favorites and members' parish before a merge", async () => {
+    const { prisma, backups } = makePrisma(
+      [
+        {
+          id: "z2",
+          slug: "b",
+          title: "St. Anne",
+          latitude: 41.8899,
+          longitude: 12.4824,
+          addressKey: KEY,
+          payload: { address: "1 Main St", city: "X" },
+        },
+      ],
+      [
+        {
+          id: "z1",
+          slug: "a",
+          title: "Saint Anne Church",
+          addressKey: KEY,
+          latitude: 41.89,
+          longitude: 12.4825,
+        },
+      ],
+    );
+    const out = await runParishAddressMaintenance(prisma, { force: true, now: () => NOW });
     expect(out.duplicatesRemoved).toBe(1);
-    expect(
-      (updates[0]?.data.payload as { _meta: { dedup: { rule: string } } })._meta.dedup.rule,
-    ).toBe("address-key+same-name");
+    expect(backups[0]).toMatchObject({ contentId: "z2", reason: "duplicate", mergedIntoId: "z1" });
+    expect(backups[0]!.backup).toMatchObject({ favorites: [], myParish: [] });
   });
 
   it("clears a stale city-only key instead of deduping on it (the Rome case)", async () => {
