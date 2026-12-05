@@ -217,20 +217,41 @@ export function migrateSettings(persisted: unknown, version: number): typeof DEF
 }
 
 /**
- * AsyncStorage, except that a device with no saved settings but another 1.0 store reads as
- * 1.0's empty settings, so the migration above marks the upgrade.
+ * Saved the first time the settings are read on a device that holds nothing at all: this
+ * device's stores were begun by 1.1 or later. 1.1 saves some of the stores 1.0 also kept (the
+ * time zone the reminders were scheduled in, downloads, the account) before any setting
+ * changes, so without this mark a first open quit half way read as an upgrade from 1.0 at the
+ * next launch: the flow was skipped and the look fixed to Light.
+ */
+export const FRESH_INSTALL_KEY = "viafidei-fresh-install";
+
+/**
+ * AsyncStorage, except that a device with no saved settings but another 1.0 store (and no
+ * fresh-install mark) reads as 1.0's empty settings, so the migration above marks the upgrade.
+ * A device that holds nothing is marked as a fresh install before anything else is saved (the
+ * settings are read under the splash, before the reminders, downloads or account start).
  */
 export const settingsStorage: StateStorage = {
   getItem: async (name) => {
-    const own = await AsyncStorage.getItem(name);
-    if (own !== null) return own;
+    let saved: Map<string, string | null>;
     try {
-      const others = await AsyncStorage.multiGet([...V1_STORE_KEYS]);
-      if (others.some(([, value]) => value != null)) {
-        return JSON.stringify({ state: {}, version: V1_SETTINGS_VERSION });
-      }
+      // One read: nothing saved between two reads can change the answer.
+      saved = new Map(await AsyncStorage.multiGet([name, FRESH_INSTALL_KEY, ...V1_STORE_KEYS]));
     } catch {
-      // Unreadable: a fresh install (the first-open flow shows; it never blocks).
+      // Unreadable together: the settings alone, as 1.0 read them.
+      return AsyncStorage.getItem(name);
+    }
+    const own = saved.get(name) ?? null;
+    if (own !== null) return own;
+    // Begun by 1.1: its own reminders or downloads are no sign of 1.0.
+    if (saved.get(FRESH_INSTALL_KEY) != null) return null;
+    if (V1_STORE_KEYS.some((key) => saved.get(key) != null)) {
+      return JSON.stringify({ state: {}, version: V1_SETTINGS_VERSION });
+    }
+    try {
+      await AsyncStorage.setItem(FRESH_INSTALL_KEY, "1");
+    } catch {
+      // Unsaved: the next launch reads the device again (the first-open flow never blocks).
     }
     return null;
   },

@@ -22,7 +22,7 @@ import { useReveal } from "@/onboarding/reveal";
 import { cathedralWidth } from "@/onboarding/Welcome";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 import { FAVORITES_STORAGE_KEY } from "@/store/favorites";
-import { REMINDERS_STORAGE_KEY } from "@/store/reminders";
+import { REMINDERS_STORAGE_KEY, useReminders } from "@/store/reminders";
 import {
   migrateSettings,
   settingsStorage,
@@ -298,6 +298,64 @@ describe("an upgrade from 1.0 never sees the first-open flow", () => {
       [SETTINGS_STORAGE_KEY]: JSON.stringify({ state: { appearance: "dark" }, version: 2 }),
     });
     expect(useSettings.getState()).toMatchObject({ appearance: "dark", onboardingDone: true });
+  });
+});
+
+describe("a fresh install quit during its first open", () => {
+  /** A launch: the settings are read again from what the device holds; nothing else changes. */
+  const relaunch = () =>
+    act(async () => {
+      await useSettings.persist.rehydrate();
+    });
+
+  it("opens on the first-open flow again, in the device's look, however often it is quit", async () => {
+    await act(async () => {
+      await AsyncStorage.clear();
+    });
+    // The first launch: nothing saved.
+    await relaunch();
+    expect(useSettings.getState()).toMatchObject({ onboardingDone: false, appearance: "system" });
+    // Before any setting changes, the reminders save the time zone they scheduled in (as
+    // startReminders does at every launch); then the app is quit on the location step.
+    await act(async () => {
+      useReminders.getState().setScheduledTz("America/Chicago");
+      await Promise.resolve();
+    });
+    expect(await AsyncStorage.getItem(REMINDERS_STORAGE_KEY)).not.toBeNull();
+    expect(await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    await relaunch();
+    expect(useSettings.getState()).toMatchObject({ onboardingDone: false, appearance: "system" });
+    // Again, once the other stores 1.0 also kept hold something of this install's.
+    await act(async () => {
+      await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify({ state: {}, version: 1 }));
+      await AsyncStorage.setItem("viafidei-downloads", JSON.stringify({ state: {}, version: 1 }));
+      await AsyncStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify({ state: {}, version: 1 }));
+    });
+    await relaunch();
+    expect(useSettings.getState()).toMatchObject({ onboardingDone: false, appearance: "system" });
+    // A step answered before a quit stays answered; the flow is still not over.
+    await act(async () => useSettings.getState().markOnboardingAnswered("location"));
+    await relaunch();
+    expect(useSettings.getState()).toMatchObject({
+      onboardingDone: false,
+      onboardingAnswered: ["location"],
+      appearance: "system",
+    });
+  });
+
+  it("the app opens on the location step again after the quit", async () => {
+    // The first launch read nothing saved, saved the reminders' time zone, and was quit.
+    await freshInstall();
+    await act(async () => {
+      useReminders.getState().setScheduledTz("America/Chicago");
+      await Promise.resolve();
+      useOnboarding.setState({ plan: null, step: null });
+    });
+    await relaunch();
+    await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Find parishes near you" })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(useSettings.getState().onboardingDone).toBe(false);
   });
 });
 
