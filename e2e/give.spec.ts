@@ -89,8 +89,12 @@ test.describe("Give", () => {
         - textbox "Card number"
       - button "Give $26.13"
       - status
-      - paragraph: Via Fidei is provided by Averentium LLC. Gifts are not tax-deductible. Payments are processed securely by Stripe. Via Fidei never sees your card number.
     `);
+    // The owner (2026-12-05): no "processed securely by Stripe" line, and no small print at
+    // all under the form, so the form's live status is the last thing on the page.
+    await expect(page.locator("main .vf-account-note")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("processed securely");
+    await expect(page.locator("main")).not.toContainText("never sees your card");
   });
 
   test("one tap removes the fee line; the total is announced and handed to the wallet sheet", async ({

@@ -6679,12 +6679,21 @@
     margin-bottom: 0.25rem;
   }
 
-  /* One centred row that wraps; each link is a 44 px target. */
+  /* One centred row; each link is a 44 px target. The owner (2026-12-05): on an iPhone
+     the five links, Give, Support, Sources, Agreement and Privacy, stay on one line. So the
+     space between them, their side padding and their type narrow with the screen: 4 px
+     apart in 12 px type on a 320 px screen (a small iPhone, Display Zoom, or a page zoomed
+     in), 9.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
+     480 px. In English the row fits on one line from about 305 px up (with some 14 px to
+     spare from 320 px). The bounds are in rem, so enlarged text still grows. On a narrower
+     screen, with enlarged text or in a language with longer words, the row wraps between
+     links rather than running off the screen, and a word too long for a line of its own
+     breaks. */
   .vf-footer-links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0 1.25rem;
+    gap: 0 clamp(0.25rem, 10vw - 1.75rem, 1.25rem);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -6696,10 +6705,11 @@
     justify-content: center;
     min-width: 2.75rem;
     min-height: 2.75rem;
-    padding-inline: 0.25rem;
+    padding-inline: clamp(0.125rem, 3.2vw - 0.5rem, 0.25rem);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: clamp(0.75rem, 0.375rem + 1.875vw, 0.875rem);
     line-height: 1.4;
+    overflow-wrap: anywhere;
     color: var(--link);
     text-decoration: underline;
     text-decoration-thickness: 1px;

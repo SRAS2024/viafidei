@@ -4,11 +4,12 @@ import { visibleFooterLinks } from "@/lib/footer-links";
 import { getTranslator } from "@/lib/i18n/server";
 
 /**
- * The foot of every public page: a few small links (Give, Support and Privacy now;
- * Sources once its page exists, see @/lib/footer-links), then the copyright line. A
- * page the apps opened leaves out Give.
+ * The foot of every public page: a few small links (Give, Support, Sources, Agreement
+ * and Privacy, see @/lib/footer-links), then the copyright line. A page the apps opened
+ * leaves out Give.
  * The links are a list inside a named navigation landmark, so VoiceOver says how many
- * there are and the landmarks rotor finds them; each is at least 44 pixels tall.
+ * there are and the landmarks rotor finds them; each is at least 44 pixels tall. On a
+ * phone they share one line (.vf-footer-links in globals.css; e2e/footer.spec.ts).
  */
 export async function Footer() {
   const { t } = await getTranslator();
