@@ -537,7 +537,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Polydore Plasden, a priest and martyr, was born in 1563, probably in London, and is thought to have been the son of a humble craftsman. He studied at Douai and Reims and was ordained priest in Rome in 1586. He went to England in 1588. In November 1591 he was arrested while attending Mass at the London house of Swithun Wells, where Edmund Gennings was the celebrant. He was condemned for his priesthood and executed at Tyburn on 10 December 1591. He was beatified in 1929 and canonized by Pope Paul VI on 25 October 1970 as one of the Forty Martyrs of England and Wales.'::text,
+        'biography', 'Polydore Plasden, a priest and martyr, was born in 1563, probably in London, and is thought to have been the son of a humble craftsman. He studied at the English College, then at Reims, and was ordained priest in Rome in 1586. He went to England in 1588. In November 1591 he was arrested while attending Mass at the London house of Swithun Wells, where Edmund Gennings was the celebrant. He was condemned for his priesthood and executed at Tyburn on 10 December 1591. He was beatified in 1929 and canonized by Pope Paul VI on 25 October 1970 as one of the Forty Martyrs of England and Wales.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -594,7 +594,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Miltiades, a pope and bishop of Rome, was a native of Africa. He was elected in 310 or, more probably, 311, after the see had stood vacant. In his time the persecution ended, and the emperor allowed the Roman Church to reclaim its confiscated property. On 2 October 313 he presided at the Lateran over a synod of bishops that judged Caecilian''s claim to the see of Carthage in the Donatist dispute. His death fell on 10 or 11 January 314 and was buried in the catacomb of Saint Callistus. The 1916 Roman Martyrology, which calls him Melchiades, records that he suffered greatly in the persecution of Maximian and died once the Church had peace, and keeps his feast on 10 December.'::text,
+        'biography', 'Miltiades, a pope and bishop of Rome, was a native of Africa. He was elected in 310 or, more probably, 311, after the see had stood vacant. In his time the persecution ended, and the emperor allowed the Roman Church to reclaim its confiscated property. On 2 October 313 he presided at the Lateran over a synod of bishops that judged Caecilian''s claim to the see of Carthage in the Donatist dispute. He died on 10 or 11 January 314 and was buried in the catacomb of Saint Callistus. The 1916 Roman Martyrology, which calls him Melchiades, records that he suffered greatly in the persecution of Maximian and died once the Church had peace, and keeps his feast on 10 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

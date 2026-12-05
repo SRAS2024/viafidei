@@ -50,7 +50,7 @@
   },
   {
     "slug": "saint-james-alberione",
-    "biography": "James Alberione, a priest and the founder of the Pauline Family, was born on 4 April 1884 at San Lorenzo di Fossano, near Cuneo, the fourth of six children of a peasant family, and was baptized the next day. He was ordained a priest on 29 June 1907. Convinced that the Gospel should reach people through the modern means of communication, he founded the Pious Society of Saint Paul at Alba on 20 August 1914, the beginning of the Pauline Family. He went on to found the Daughters of Saint Paul in 1915 with Teresa Merlo, and several other congregations and institutes. His periodicals included Famiglia Cristiana, begun in 1931. He died on 26 November 1971. Pope John Paul II beatified him on 27 April 2003.",
+    "biography": "James Alberione, a priest and the founder of the Pauline Family, was born on 4 April 1884 at San Lorenzo di Fossano, in the province of Cuneo, the fourth of six children of a peasant family, and was baptized the next day. He was ordained a priest on 29 June 1907. Convinced that the Gospel should reach people through the modern means of communication, he founded the Pious Society of Saint Paul at Alba on 20 August 1914, the beginning of the Pauline Family. He went on to found the Daughters of Saint Paul in 1915 with Teresa Merlo, and several other congregations and institutes. His periodicals included Famiglia Cristiana, begun in 1931. He died on 26 November 1971. Pope John Paul II beatified him on 27 April 2003.",
     "citations": [
       "https://www.causesanti.va/it/santi-e-beati/giacomo-alberione.html",
       "https://www.vatican.va/news_services/liturgy/saints/ns_lit_doc_20030427_alberione_en.html",
@@ -636,7 +636,7 @@
   },
   {
     "slug": "saint-autpert-ambrose",
-    "biography": "Ambrose Autpert, a monk and abbot of the Benedictine Order, was born in France early in the eighth century. He spent many years at the monastery of Saint Vincent on the Volturno, near Benevento in southern Italy, which ranked among the great monasteries of Italy. He was abbot there for little more than a year. Charlemagne made use of his talents, and Pope Stephen IV protected him. His chief work is a commentary on the Apocalypse. He died at Saint Vincent in 778 or 779. He should not be confused with a later Autpert, abbot of Monte Cassino, who also left sermons and a spiritual treatise.",
+    "biography": "Ambrose Autpert, a monk and abbot of the Benedictine Order, was born in France early in the eighth century. He spent many years at the monastery of Saint Vincent on the Volturno, near Benevento in southern Italy, which ranked among the great monasteries of Italy. He was abbot there for little more than a year. Charlemagne made use of his talents, and Pope Stephen III (Stephen IV in the Catholic Encyclopedia's older numbering) protected him. His chief work is a commentary on the Apocalypse. He died at Saint Vincent in 778 or 779. He should not be confused with a later Autpert, abbot of Monte Cassino, who also left sermons and a spiritual treatise.",
     "citations": ["https://www.newadvent.org/cathen/02143b.htm"],
     "replacesPrefix": "Autpert Ambrose (Ambroise) (Latin: Ambrosius Autpertus)",
     "migration": "0130_forty_six_early_saints_in_the_churchs_own_story"
@@ -757,7 +757,7 @@
   },
   {
     "slug": "saint-hesychius-of-cazorla",
-    "biography": "Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.",
+    "biography": "Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The 1916 Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/05-15.html",
       "https://www.aciprensa.com/santo/446/san-torcuato-y-los-7-varones-apostolicos-ano-47"
@@ -997,7 +997,7 @@
   },
   {
     "slug": "saint-stephen-of-muret",
-    "biography": "Stephen of Muret, also called Stephen of Thiers, a hermit, abbot and founder, was born about 1045, the son of the viscount of Thiers in Auvergne. By tradition he went as a boy to Italy, was educated by the archbishop of Benevento, and, inspired by the solitary monks he saw there, returned to France to live as a hermit at Muret near Limoges. The Catholic Encyclopedia warns that this traditional account cannot be fully sustained. He is certainly regarded as founder of the Order of Grandmont, though he did little to organise his disciples beyond the example of his holy life. He died at Muret on 8 February 1124 and was canonized by Pope Clement III in 1189. His feast is 8 February.",
+    "biography": "Stephen of Muret, also called Stephen of Thiers, a hermit, abbot and founder, was born about 1045, the son of the viscount of Thiers in Auvergne. By tradition he went as a boy to Italy, was educated by the archbishop of Benevento, and, inspired by the solitary monks he saw there, returned to France to live as a hermit at Muret near Limoges. The Catholic Encyclopedia judges this traditional account impossible as it stands, and says the exact truth of his life cannot now be established. He is certainly regarded as founder of the Order of Grandmont, though he did little to organise his disciples beyond the example of his holy life. He died at Muret on 8 February 1124 and was canonized by Pope Clement III in 1189. His feast is 8 February.",
     "citations": [
       "https://www.newadvent.org/cathen/14291b.htm",
       "https://www.newadvent.org/cathen/04018a.htm",
@@ -1019,7 +1019,7 @@
   },
   {
     "slug": "saint-agericus",
-    "biography": "Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.",
+    "biography": "Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December. The present Roman Martyrology places his death at Verdun in 588; other sources give 591.",
     "citations": [
       "https://nominis.cef.fr/contenus/saint/9439/Saint-Airy.html",
       "https://www.newadvent.org/cathen/15350c.htm",
@@ -1314,8 +1314,11 @@
   },
   {
     "slug": "saint-anno-ii-archbishop-of-cologne",
-    "biography": "Anno II, an archbishop of Cologne, had trained for arms before entering the clergy under an uncle who was a canon of Bamberg. He became archbishop in 1055, accepting the office with great reluctance. After the death of Emperor Henry III, Empress Agnes made him regent and tutor of the young Henry IV, but the prince resented his strictness and he lost the regency; he took up government again in 1072. Working with Hildebrand and Peter Damian for reform, he supported Pope Alexander II against the antipope Cadalus at Augsburg in 1062. He reformed every monastery in his diocese and founded five new ones. He died on 4 December 1075 and was canonized soon afterward.",
-    "citations": ["https://www.newadvent.org/cathen/01541b.htm"],
+    "biography": "Anno II, an archbishop of Cologne, had trained for arms before entering the clergy under an uncle who was a canon of Bamberg. He became archbishop in 1055, accepting the office with great reluctance. After the death of Emperor Henry III, Empress Agnes made him regent and tutor of the young Henry IV, but the prince resented his strictness and he lost the regency; he took up government again in 1072. Working with Hildebrand and Peter Damian for reform, he supported Pope Alexander II against the antipope Cadalus at Augsburg in 1062. He reformed every monastery in his diocese and founded five new ones. He died on 4 December 1075 and was canonized by Pope Lucius III about 1183.",
+    "citations": [
+      "https://www.newadvent.org/cathen/01541b.htm",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/anno-cologne-st"
+    ],
     "replacesPrefix": "Anno II held the see of Cologne as archbishop from 1056",
     "migration": "0131_forty_six_december_saints_in_the_churchs_own_story"
   },
@@ -1714,7 +1717,7 @@
   },
   {
     "slug": "saint-polydore-plasden",
-    "biography": "Polydore Plasden, a priest and martyr, was born in 1563, probably in London, and is thought to have been the son of a humble craftsman. He studied at Douai and Reims and was ordained priest in Rome in 1586. He went to England in 1588. In November 1591 he was arrested while attending Mass at the London house of Swithun Wells, where Edmund Gennings was the celebrant. He was condemned for his priesthood and executed at Tyburn on 10 December 1591. He was beatified in 1929 and canonized by Pope Paul VI on 25 October 1970 as one of the Forty Martyrs of England and Wales.",
+    "biography": "Polydore Plasden, a priest and martyr, was born in 1563, probably in London, and is thought to have been the son of a humble craftsman. He studied at the English College, then at Reims, and was ordained priest in Rome in 1586. He went to England in 1588. In November 1591 he was arrested while attending Mass at the London house of Swithun Wells, where Edmund Gennings was the celebrant. He was condemned for his priesthood and executed at Tyburn on 10 December 1591. He was beatified in 1929 and canonized by Pope Paul VI on 25 October 1970 as one of the Forty Martyrs of England and Wales.",
     "citations": [
       "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/plasden-polydore-st",
       "https://www.newadvent.org/cathen/15611b.htm",
@@ -1747,7 +1750,7 @@
   },
   {
     "slug": "saint-miltiades",
-    "biography": "Miltiades, a pope and bishop of Rome, was a native of Africa. He was elected in 310 or, more probably, 311, after the see had stood vacant. In his time the persecution ended, and the emperor allowed the Roman Church to reclaim its confiscated property. On 2 October 313 he presided at the Lateran over a synod of bishops that judged Caecilian's claim to the see of Carthage in the Donatist dispute. His death fell on 10 or 11 January 314 and was buried in the catacomb of Saint Callistus. The 1916 Roman Martyrology, which calls him Melchiades, records that he suffered greatly in the persecution of Maximian and died once the Church had peace, and keeps his feast on 10 December.",
+    "biography": "Miltiades, a pope and bishop of Rome, was a native of Africa. He was elected in 310 or, more probably, 311, after the see had stood vacant. In his time the persecution ended, and the emperor allowed the Roman Church to reclaim its confiscated property. On 2 October 313 he presided at the Lateran over a synod of bishops that judged Caecilian's claim to the see of Carthage in the Donatist dispute. He died on 10 or 11 January 314 and was buried in the catacomb of Saint Callistus. The 1916 Roman Martyrology, which calls him Melchiades, records that he suffered greatly in the persecution of Maximian and died once the Church had peace, and keeps his feast on 10 December.",
     "citations": [
       "https://www.newadvent.org/cathen/10318a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/12-10.html"
@@ -2082,7 +2085,7 @@
   },
   {
     "slug": "saint-clemente-marchisio",
-    "biography": "Clemente Marchisio, a priest of Piedmont, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Rivalba, near Turin, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for twenty-eight years. John Paul II's homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter's Square on 30 September 1984; his feast is 16 December.",
+    "biography": "Clemente Marchisio, parish priest of Rivalba in Piedmont and the founder of the Daughters of Saint Joseph, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Rivalba, near Turin, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for twenty-eight years. John Paul II's homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter's Square on 30 September 1984; his feast is 16 December.",
     "citations": [
       "https://www.vatican.va/content/john-paul-ii/la/apost_letters/1984/documents/hf_jp-ii_apl_19840930_sacerdotalis-usquequaque.html",
       "https://www.vatican.va/content/john-paul-ii/it/homilies/1984/documents/hf_jp-ii_hom_19840930_beatificazioni.html"
@@ -2218,7 +2221,7 @@
   },
   {
     "slug": "saint-rufus-and-zosimus",
-    "biography": "Rufus and Zosimus were two early Christian martyrs whom the 1916 Roman Martyrology counts among the disciples. Saint Polycarp mentions them in his letter to the Church at Philippi. The 1916 Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. The Church keeps their memory on 18 December.",
+    "biography": "Rufus and Zosimus were two early Christian martyrs whom the 1916 Roman Martyrology counts among the disciples. Saint Polycarp mentions them in his letter to the Church at Philippi. The 1916 Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death.",
     "citations": [
       "https://www.newadvent.org/cathen/13222b.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/12-18.html"
@@ -2366,7 +2369,7 @@
   },
   {
     "slug": "saint-dagobert-ii",
-    "biography": "Dagobert II, a king of the Franks in Austrasia, spent his exile in Ireland, where he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679 his servant Grimoald killed him, and the Church honours him as a martyr; the diocese of Saint-Dié venerates him in a special way.",
+    "biography": "Dagobert II, a king of the Franks in Austrasia, spent his exile in Ireland, where he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679, according to the Catholic Encyclopedia, his servant Grimoald killed him; the diocese of Saint-Dié honours him in a special way, as a martyr.",
     "citations": [
       "https://www.newadvent.org/cathen/13344b.htm",
       "https://www.newadvent.org/cathen/01686a.htm",
@@ -2377,7 +2380,7 @@
   },
   {
     "slug": "saint-hartmann-von-brixen",
-    "biography": "Hartmann, a bishop of Brixen in South Tyrol, first lived as a canon regular and then led that church with wisdom and faithfulness. In 1142 he founded the abbey of Neustift near Brixen for Augustinian canons, with land given by a local couple and the parish of Natz given by himself; in 1160 he gave the canons the parish of Kiens. He also advised the emperor Frederick I and served as his confessor. The Roman Martyrology lists him as Blessed on 23 December, and the canons of Neustift still call him the Blessed Bishop Hartmann.",
+    "biography": "Hartmann, a bishop of Brixen in South Tyrol, first lived as a canon regular and then led that church with wisdom and faithfulness. In 1142 he founded the abbey of Neustift near Brixen for Augustinian canons, with land given by a local couple and the parish of Natz given by himself, and in 1160 the abbey also acquired the parish of Kiens. He also advised the emperor Frederick I and served as his confessor. The Roman Martyrology lists him as Blessed on 23 December, and the canons of Neustift still call him the Blessed Bishop Hartmann.",
     "citations": [
       "https://www.kloster-neustift.it/en/abbey-order/history/",
       "https://gcatholic.org/saints/data/martyrology2004-12c.htm"
@@ -2630,8 +2633,12 @@
   },
   {
     "slug": "saint-margherita-colonna",
-    "biography": "Margherita Colonna, a Poor Clare nun, was born in Rome and lost her parents while still a girl; two brothers raised her, and the younger became a cardinal in 1278. She refused a proposal of marriage from a leading Roman magistrate and withdrew to a retreat near Palestrina to pray and do penance, giving generously to the poor. Through her brother, a community of Urbanist Poor Clares was canonically established at Palestrina, and she most probably became its superior. She bore a painful ulcer patiently for her last seven years and died in Rome on 20 September 1284. The Church honours her as Blessed.",
-    "citations": ["https://www.newadvent.org/cathen/09652c.htm"],
+    "biography": "Margherita Colonna, a Poor Clare nun, was born in Rome and lost her parents while still a girl; two brothers raised her, and the younger became a cardinal in 1278. She refused a proposal of marriage from a leading Roman magistrate and withdrew to a retreat near Palestrina to pray and do penance, giving generously to the poor. Through her brother, a community of Urbanist Poor Clares was canonically established at Palestrina, and she most probably became its superior. She bore a painful ulcer patiently for her last seven years and died on 30 December 1280. The present Roman Martyrology commemorates her as Blessed on that day, near Palestrina.",
+    "citations": [
+      "https://www.newadvent.org/cathen/09652c.htm",
+      "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/margaret-colonna-bl",
+      "https://gcatholic.org/saints/data/martyrology2004-12c.htm"
+    ],
     "replacesPrefix": "Margherita Colonna belonged to the Colonna family, which",
     "migration": "0135_forty_one_saints_of_late_december_in_the_churchs_own_story"
   },
@@ -2764,7 +2771,7 @@
   },
   {
     "slug": "saint-vincent-strambi",
-    "biography": "Vincent Strambi, a Passionist priest and bishop of Macerata and Tolentino, was born at Civitavecchia on 1 January 1745. He professed vows as a Passionist in 1769 and served the congregation as postulator general from 1792. Appointed bishop on 5 July 1801, he reformed his diocese, opened a new seminary, supported the poor and promoted catechesis, and he is remembered for saying that the poor are his masters. Because he refused the oath of loyalty to Napoleon he was sent to Novara and later to Milan. Pope Pius XI beatified him on 26 April 1925, and Pope Pius XII canonized him on 11 June 1950.",
+    "biography": "Vincent Strambi, a Passionist priest and bishop of Macerata and Tolentino, was born at Civitavecchia on 1 January 1745. He professed vows as a Passionist in 1769 and served the congregation as postulator general from 1792. Appointed bishop on 5 July 1801, he governed his dioceses in a holy way, built a new seminary, supported the poor and promoted catechesis, and he is remembered for saying that the poor are his masters. Because he refused the oath of loyalty to Napoleon he was sent to Novara and later to Milan. Pope Pius XI beatified him on 26 April 1925, and Pope Pius XII canonized him on 11 June 1950.",
     "citations": ["https://www.causesanti.va/it/santi-e-beati/vincenzo-maria-strambi.html"],
     "replacesPrefix": "Vincenzo Strambi, CP, was an Italian Catholic prelate and a",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -2799,9 +2806,10 @@
   },
   {
     "slug": "saint-mainchin-of-limerick",
-    "biography": "Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. His origins and the date of his link with the city are debated; one account places him in the later sixth century, another in the seventh. His memory is kept on 2 January.",
+    "biography": "Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. Writers disagree about where he came from and when he became linked with Limerick, placing him in the later sixth century or in the seventh. The present Roman Martyrology commemorates him at Limerick on 2 January, venerated as bishop.",
     "citations": [
-      "https://www.catholicireland.net/saintoftheday/st-munchin-mainchin-c7th-century/"
+      "https://www.catholicireland.net/saintoftheday/st-munchin-mainchin-c7th-century/",
+      "https://gcatholic.org/saints/data/martyrology2004-1a.htm"
     ],
     "replacesPrefix": "Mainchín mac Setnai (anglicised also as Munchin) is",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -2818,8 +2826,11 @@
   },
   {
     "slug": "saint-silvester-of-troina",
-    "biography": "Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. When the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king's son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. He is honoured at Troina on 2 January, and earlier writers credit Pope Julius III with permitting his veneration.",
-    "citations": ["https://actasanctorum.org/january/day-02/silvester.html"],
+    "biography": "Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. The lessons for his feast, given in the Acta Sanctorum, say that when the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king's son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. The present Roman Martyrology commemorates him at Troina on 2 January as an abbot who followed the discipline of the Eastern Fathers, and earlier writers credit Pope Julius III with permitting his veneration.",
+    "citations": [
+      "https://actasanctorum.org/january/day-02/silvester.html",
+      "https://gcatholic.org/saints/data/martyrology2004-1a.htm"
+    ],
     "replacesPrefix": "A Basilian monk, Silvester of Troina first joined the",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
   },
@@ -2907,10 +2918,11 @@
   },
   {
     "slug": "saint-rigobert",
-    "biography": "Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The 1916 Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.",
+    "biography": "Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The present Roman Martyrology records that, against the canons, he was driven from his see by his godson Charles Martel, duke of the Franks, and that he ended his life in retirement and prayer on his estate at Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.",
     "citations": [
       "https://roman-martyrology.brandt.id.au/martyrs/01-04.html",
-      "https://nominis.cef.fr/contenus/saint/370/Saint-Rigobert-de-Reims.html"
+      "https://nominis.cef.fr/contenus/saint/370/Saint-Rigobert-de-Reims.html",
+      "https://gcatholic.org/saints/data/martyrology2004-1a.htm"
     ],
     "replacesPrefix": "Rigobert, who began as a Benedictine monk and later headed",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -2937,8 +2949,11 @@
   },
   {
     "slug": "saint-gerlach",
-    "biography": "Gerlach, a hermit of Houthem near Valkenburg in the Netherlands, was born about 1100 and led a lawless youth. After the death of his wife he turned to God, and spent seven years in Rome and Jerusalem nursing the sick and doing penance. Returning home, he gave away his possessions and lived in a hollow oak, eating bread mixed with ash and walking to the church of Saint Servatius in Maastricht. He declined an offer to join the local monks. He died about 1170, and his grave became a place of pilgrimage. A Premonstratensian monastery was founded at the site in 1201, and the Norbertines remember him as Blessed. His feast is 5 January.",
-    "citations": ["https://daylesford.org/st-gerlach-of-houthem/"],
+    "biography": "Gerlach, a hermit of Houthem near Valkenburg in the Netherlands, was born about 1100 and led a lawless youth. After the death of his wife he turned to God, and spent seven years in Rome and Jerusalem nursing the sick and doing penance. Returning home, he gave away his possessions and lived in a hollow oak, eating bread mixed with ash and walking to the church of Saint Servatius in Maastricht. He declined an offer to join the local monks. He died about 1170, and his grave became a place of pilgrimage. A Premonstratensian monastery was founded at the site in 1201. The present Roman Martyrology commemorates him as Saint Gerlach, hermit, on 5 January.",
+    "citations": [
+      "https://daylesford.org/st-gerlach-of-houthem/",
+      "https://gcatholic.org/saints/data/martyrology2004-1a.htm"
+    ],
     "replacesPrefix": "Gerlach was a Dutch hermit of the 12th century. Devotion to",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
   },
@@ -2961,7 +2976,7 @@
   },
   {
     "slug": "saint-andrew-corsini",
-    "biography": "Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.",
+    "biography": "Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence on 30 November 1301 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.",
     "citations": [
       "https://www.newadvent.org/cathen/01472d.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/02-04.html",
@@ -3046,7 +3061,7 @@
   },
   {
     "slug": "saint-erhard-of-regensburg",
-    "biography": "Erhard of Regensburg, a bishop and missionary born in Ireland, worked on the Continent in the seventh century. He is probably the same man as the Abbot Erhard of Ebersheimmunster named in a charter of 684. He met the hermit Hildulf in the Vosges and is said to have baptized Odilia, who was blind from birth and received her sight, and to have reconciled her with her father, Duke Attich. At Regensburg he established the nunnery of Niedermünster, where he was buried. On 7 October 1052 Pope Leo IX raised his relics, then equivalent to canonization. His feast is 8 January.",
+    "biography": "Erhard of Regensburg, a bishop and missionary born in Ireland, worked on the Continent in the seventh century. He is probably the same man as the Abbot Erhard of Ebersheimmunster named in a charter of 684. He met the hermit Hildulf in the Vosges and is said to have baptized Odilia, who was blind from birth and received her sight, and to have reconciled her with her father, Duke Attich. At Regensburg he established the nunnery of Niedermünster, where he was buried. On 7 October 1052 Pope Leo IX is recorded as raising his relics together with Saint Wolfgang's, then equivalent to canonization, although the Regensburg documents mention only Wolfgang's. His feast is 8 January.",
     "citations": ["https://www.newadvent.org/cathen/05518a.htm"],
     "replacesPrefix": "Saint Erhard of Regensburg served in the 7th century as",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -3060,11 +3075,12 @@
   },
   {
     "slug": "saint-lawrence-giustiniani",
-    "biography": "Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification on 7 October 1524, and Pope Benedict XIII canonized him on 4 June 1724.",
+    "biography": "Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga, where he was later ordained a priest. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Pope Clement VII ratified his beatification on 7 October 1524, and Pope Alexander VIII canonized him in 1690.",
     "citations": [
       "https://www.newadvent.org/cathen/09091a.htm",
       "https://roman-martyrology.brandt.id.au/martyrs/01-08.html",
-      "https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html"
+      "https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html",
+      "https://www.vaticannews.va/en/saints/01/08.html"
     ],
     "replacesPrefix": "A Venetian Catholic priest and bishop, Lawrence Justinian",
     "migration": "0136_forty_one_january_saints_in_the_churchs_own_story"
@@ -3186,7 +3202,7 @@
   },
   {
     "slug": "saint-ana-de-los-angeles-monteagudo",
-    "biography": "Ana de los Ángeles Monteagudo, a Dominican nun of Arequipa in Peru, was born there around 1600 to a Spanish father and a Peruvian mother. Educated by the Dominican sisters of Santa Catalina de Siena, she won her parents' consent to enter religious life and joined the novitiate in 1618, taking the added name de los Ángeles. She served as novice mistress and in 1647 was elected prioress, reforming a community of nearly three hundred sisters. Known as a mystic, she gave her life to prayer and apostolic work. She died at Arequipa on 10 January 1686 and was beatified there by Pope John Paul II on 2 February 1985.",
+    "biography": "Ana de los Ángeles Monteagudo, a Dominican nun of Arequipa in Peru, was born there in 1602 to a Spanish father and a Peruvian mother. Educated by the Dominican sisters of Santa Catalina de Siena, she won her parents' consent to enter religious life and joined the novitiate in 1618, taking the added name de los Ángeles. She served as novice mistress and in 1647 was elected prioress, reforming a community of nearly three hundred sisters. Known as a mystic, she gave her life to prayer and apostolic work. She died at Arequipa on 10 January 1686 and was beatified there by Pope John Paul II on 2 February 1985.",
     "citations": [
       "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/monteagudo-ana-de-los-angeles-bl",
       "https://www.causesanti.va/it/santi-e-beati/ana-de-los-angeles-monteagudo.html"
@@ -3196,7 +3212,7 @@
   },
   {
     "slug": "saint-diarmaid-the-just",
-    "biography": "Diarmaid the Just, an Irish abbot and monastic founder of princely family from Connacht, established the monastery of Inis Clothrann on Lough Ree, in the diocese of Ardagh, about the year 530. Seeking solitude, he chose the lonely island once linked with Queen Meave, now called Quaker Island, and set up an oratory there. He was a good teacher, a writer and a poet, and his disciples included Ciarán of Clonmacnoise. Tradition holds that seven churches were built on the island, and the small oratory known as Diarmaid's church survives. He died in 542. His monastic school kept its reputation for roughly six centuries, and the island was a place of pilgrimage until the Reformation.",
+    "biography": "Diarmaid the Just, an Irish abbot and monastic founder of princely family from Connacht, established the monastery of Inis Clothrann on Lough Ree, in the diocese of Ardagh, about the year 530. Seeking solitude, he chose the lonely island once linked with Queen Meave, now called Quaker Island, and set up an oratory there. He was a good teacher, a writer and a poet, and his disciples included Ciarán of Clonmacnoise. Tradition holds that seven churches were built on the island, and traces of six remain, among them the small oratory known as Diarmaid's church. He died in 542. His monastic school kept its reputation for fully six centuries, and the island was a place of pilgrimage until the Reformation.",
     "citations": ["https://www.catholic.com/encyclopedia/diarmaid-saint"],
     "replacesPrefix": "Saint Diarmaid the Just was a Catholic abbot of Inis",
     "migration": "0137_forty_four_january_saints_in_the_churchs_own_story"
@@ -3252,7 +3268,7 @@
   },
   {
     "slug": "saint-pietro-i-orseolo",
-    "biography": "Pietro Orseolo, a monk of Cuxa and former doge of Venice, was born at Venice in 928. After a revolt in 976 in which Doge Peter Candiano IV was killed, he was elected doge. He promoted peace, founded hospitals, helped widows, orphans and pilgrims, and paid for rebuilding St Mark's and the ducal palace. Moved by a Gospel reading on carrying one's cross, he left Venice and, on 1 September 978, was received into the abbey of Cuxa by Abbot Guarin. There he took on humble tasks and severe penances, and his only part in Venetian affairs was to teach his son Otto how a Christian should rule. He died at Cuxa on 10 January 987. His body was translated in 1027, and his cult was approved in 1731.",
+    "biography": "Pietro Orseolo, a monk of Cuxa and former doge of Venice, was born at Venice in 928. After a revolt in 976 in which Doge Peter Candiano IV was killed, he was elected doge. He promoted peace, founded hospitals, helped widows, orphans and pilgrims, and with his own money began rebuilding St Mark's and the ducal palace. Moved by a Gospel reading on carrying one's cross, he left Venice and, on 1 September 978, was received into the abbey of Cuxa by Abbot Guarin. There he took on humble tasks and severe penances, and his only part in Venetian affairs was to teach his son Otto how a Christian should rule. He died at Cuxa on 10 January 987. His body was translated in 1027, and his cult was approved in 1731.",
     "citations": [
       "https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/peter-orseolo-st"
     ],

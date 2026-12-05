@@ -24,7 +24,7 @@ SET LOCAL lock_timeout = '5s';
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December and places his death in the year 588; other sources give 591.'::text,
+        'biography', 'Agericus, also called Airy, a bishop of Verdun in Gaul in the sixth century, is remembered for his care of the poor, his zeal in teaching his flock and his attention to dignified worship. He built churches and baptisteries and raised the bodies of earlier saints of the region into shrines. Because he made his church a refuge for hunted men, he suffered much under King Childebert II. He was a friend of Gregory of Tours and of the poet Venantius Fortunatus. The 1916 Roman Martyrology names him on 1 December. The present Roman Martyrology places his death at Verdun in 588; other sources give 591.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -613,13 +613,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Anno II, an archbishop of Cologne, had trained for arms before entering the clergy under an uncle who was a canon of Bamberg. He became archbishop in 1055, accepting the office with great reluctance. After the death of Emperor Henry III, Empress Agnes made him regent and tutor of the young Henry IV, but the prince resented his strictness and he lost the regency; he took up government again in 1072. Working with Hildebrand and Peter Damian for reform, he supported Pope Alexander II against the antipope Cadalus at Augsburg in 1062. He reformed every monastery in his diocese and founded five new ones. He died on 4 December 1075 and was canonized soon afterward.'::text,
+        'biography', 'Anno II, an archbishop of Cologne, had trained for arms before entering the clergy under an uncle who was a canon of Bamberg. He became archbishop in 1055, accepting the office with great reluctance. After the death of Emperor Henry III, Empress Agnes made him regent and tutor of the young Henry IV, but the prince resented his strictness and he lost the regency; he took up government again in 1072. Working with Hildebrand and Peter Damian for reform, he supported Pope Alexander II against the antipope Cadalus at Augsburg in 1062. He reformed every monastery in his diocese and founded five new ones. He died on 4 December 1075 and was canonized by Pope Lucius III about 1183.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/01541b.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/01541b.htm","https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/anno-cologne-st"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

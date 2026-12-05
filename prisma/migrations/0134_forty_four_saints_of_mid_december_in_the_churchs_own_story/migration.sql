@@ -423,7 +423,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Clemente Marchisio, a priest of Piedmont, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Rivalba, near Turin, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for twenty-eight years. John Paul II''s homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter''s Square on 30 September 1984; his feast is 16 December.'::text,
+        'biography', 'Clemente Marchisio, parish priest of Rivalba in Piedmont and the founder of the Daughters of Saint Joseph, was born at Racconigi on 1 March 1833 and ordained at Susa on 20 September 1856. In 1860 he was entrusted with the parish of Rivalba, near Turin, where he served for forty-three years. There he began the Institute of the Daughters of St. Joseph and guided it for twenty-eight years. John Paul II''s homily presents him as a man of prayer, devoted to the Eucharist, to adoration and to worthy liturgy, and as an example to the faithful. He died in his parish on 16 December 1903. Pope John Paul II beatified him in St. Peter''s Square on 30 September 1984; his feast is 16 December.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -689,7 +689,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the 1916 Roman Martyrology counts among the disciples. Saint Polycarp mentions them in his letter to the Church at Philippi. The 1916 Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death. The Church keeps their memory on 18 December.'::text,
+        'biography', 'Rufus and Zosimus were two early Christian martyrs whom the 1916 Roman Martyrology counts among the disciples. Saint Polycarp mentions them in his letter to the Church at Philippi. The 1916 Roman Martyrology records them on 18 December as martyrs at Philippi in Macedonia, while the Catholic Encyclopedia says they were brought to Rome with Saint Ignatius of Antioch and put to death there in the persecution under Trajan for steadfastly confessing Christ. The sources therefore differ on the place of their death.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

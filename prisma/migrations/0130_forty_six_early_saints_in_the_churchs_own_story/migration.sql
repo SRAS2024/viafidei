@@ -138,7 +138,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Ambrose Autpert, a monk and abbot of the Benedictine Order, was born in France early in the eighth century. He spent many years at the monastery of Saint Vincent on the Volturno, near Benevento in southern Italy, which ranked among the great monasteries of Italy. He was abbot there for little more than a year. Charlemagne made use of his talents, and Pope Stephen IV protected him. His chief work is a commentary on the Apocalypse. He died at Saint Vincent in 778 or 779. He should not be confused with a later Autpert, abbot of Monte Cassino, who also left sermons and a spiritual treatise.'::text,
+        'biography', 'Ambrose Autpert, a monk and abbot of the Benedictine Order, was born in France early in the eighth century. He spent many years at the monastery of Saint Vincent on the Volturno, near Benevento in southern Italy, which ranked among the great monasteries of Italy. He was abbot there for little more than a year. Charlemagne made use of his talents, and Pope Stephen III (Stephen IV in the Catholic Encyclopedia''s older numbering) protected him. His chief work is a commentary on the Apocalypse. He died at Saint Vincent in 778 or 779. He should not be confused with a later Autpert, abbot of Monte Cassino, who also left sermons and a spiritual treatise.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -385,7 +385,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
+        'biography', 'Hesychius, a bishop, is honoured as one of the seven apostolic men of Spain. The 1916 Roman Martyrology says he was consecrated bishop at Rome by the holy apostles and sent to Spain to preach the word of God. With his six companions, Torquatus, Ctesiphon, Secundus, Indaletius, Caecilius and Euphrasius, he evangelised many cities. The 1916 Martyrology says he died in peace at Gibraltar, while Spanish tradition makes the seven disciples of Saint James, sent by Peter and Paul. Documentary evidence for their lives is lacking, so details are uncertain. His feast is kept on 15 May together with his companions.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -860,7 +860,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Stephen of Muret, also called Stephen of Thiers, a hermit, abbot and founder, was born about 1045, the son of the viscount of Thiers in Auvergne. By tradition he went as a boy to Italy, was educated by the archbishop of Benevento, and, inspired by the solitary monks he saw there, returned to France to live as a hermit at Muret near Limoges. The Catholic Encyclopedia warns that this traditional account cannot be fully sustained. He is certainly regarded as founder of the Order of Grandmont, though he did little to organise his disciples beyond the example of his holy life. He died at Muret on 8 February 1124 and was canonized by Pope Clement III in 1189. His feast is 8 February.'::text,
+        'biography', 'Stephen of Muret, also called Stephen of Thiers, a hermit, abbot and founder, was born about 1045, the son of the viscount of Thiers in Auvergne. By tradition he went as a boy to Italy, was educated by the archbishop of Benevento, and, inspired by the solitary monks he saw there, returned to France to live as a hermit at Muret near Limoges. The Catholic Encyclopedia judges this traditional account impossible as it stands, and says the exact truth of his life cannot now be established. He is certainly regarded as founder of the Order of Grandmont, though he did little to organise his disciples beyond the example of his holy life. He died at Muret on 8 February 1124 and was canonized by Pope Clement III in 1189. His feast is 8 February.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited

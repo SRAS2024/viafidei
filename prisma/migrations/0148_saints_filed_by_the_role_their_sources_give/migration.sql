@@ -1,6 +1,6 @@
 -- @idempotent-recoverable
 --
--- 50 saints filed by the role the Church's sources give them.
+-- 51 saints filed by the role the Church's sources give them.
 --
 -- WHY: the content review of the original biographies (0124, 0127, 0129-0137, 0139, 0141,
 -- 0143, 0145, 0147) found saints whose filed role (the saintType behind the site's filters
@@ -13,11 +13,11 @@
 -- re-derive the old one. Titles, stages, feasts, patronages and texts are not changed here.
 --
 --   saint-mykolas-giedraitis: Martyr -> Religious; professed Augustinian layman; the 2018 decree is on heroic virtues and immemorial cult, not martyrdom (press.vatican.va 2018-11-08).
---   saint-hesychius-of-cazorla: Martyr -> Bishop; bishop; the Roman Martyrology says he died in peace at Gibraltar (15 May).
---   saint-leucius-of-brindisi: Martyr -> Bishop; the Roman Martyrology calls him bishop and confessor (11 January).
+--   saint-hesychius-of-cazorla: Martyr -> Bishop; bishop; the 1916 Roman Martyrology says he died in peace at Gibraltar (15 May).
+--   saint-leucius-of-brindisi: Martyr -> Bishop; the 1916 Roman Martyrology calls him bishop and confessor (11 January); the present one venerates him as the first bishop of Brindisi.
 --   saint-felix-of-nola: Martyr -> Confessor; priest who suffered in the persecution and died in peace; the Roman Martyrology names him priest (14 January).
---   saint-natalia-of-nicomedia: Martyr -> Saint; wife of the martyr Adrian; the Roman Martyrology says she died in peace at Constantinople (1 December).
---   saint-savina-of-milan: Martyr -> Saint; a devout woman who died praying at the martyrs' tomb (Roman Martyrology, 30 January).
+--   saint-natalia-of-nicomedia: Martyr -> Saint; wife of the martyr Adrian; the 1916 Roman Martyrology says she died in peace at Constantinople (1 December).
+--   saint-savina-of-milan: Martyr -> Saint; a devout woman who died praying at the martyrs' tomb (1916 Roman Martyrology, 30 January).
 --   saint-cassian-of-tangier: Saint -> Martyr; martyr of Tangier (Roman Martyrology, 3 December).
 --   saint-edward-colman: Saint -> Martyr; beatified as a martyr in 1929.
 --   saint-john-yi-yun-il: Saint -> Martyr; one of the Korean martyrs canonized in 1984.
@@ -44,7 +44,7 @@
 --   saint-maria-theresia-haze: Religious -> Religious founder; the founder of the Daughters of the Cross (Videbunt in quem, 1991).
 --   saint-liduina-meneguzzi: Saint -> Religious; a Sister of Saint Francis de Sales of Padua (vatican.va biography).
 --   saint-pierre-francois-jamet: Religious founder -> Religious; a diocesan priest who restored and extended the Sisters of the Good Saviour of Caen; he did not found them (Nominis).
---   saint-valerian-of-abbenza: Martyr -> Confessor; the present Roman Martyrology and the Holy See's martyrs calendar (15 December) say he ended his life in exile as a true confessor of the right faith.
+--   saint-valerian-of-abbenza: Martyr -> Confessor; the present Roman Martyrology calls him a true confessor of the right faith (the Holy See's martyrs calendar lists him on 15 December in the same words).
 --   saint-felician-of-foligno: Martyr -> Bishop; the present Roman Martyrology (24 January) venerates him as the first bishop of Foligno and records no martyrdom; only the 1916 edition does.
 --   saint-parmenas: Martyr -> Saint; one of the seven deacons of Acts 6; the present Roman Martyrology (28 July) commemorates him as a deacon and records no martyrdom; only the 1916 edition does.
 --   saint-gaetana-sterni: Religious -> Religious founder; the founder of the Daughters of the Divine Will, as her biography's sources give.
@@ -62,6 +62,7 @@
 --   saint-apollinaris-claudius: Saint -> Bishop; bishop of Hierapolis; the 1916 Roman Martyrology commemorates him as a bishop (8 January).
 --   saint-mainchin-of-limerick: Religious -> Bishop; honoured as bishop and patron of Limerick.
 --   saint-mel-of-ardagh: Religious -> Bishop; bishop of Ardagh, consecrated by Saint Patrick by tradition (Catholic Encyclopedia; Diocese of Ardagh).
+--   saint-clemente-marchisio: Religious -> Religious founder; parish priest of Rivalba and the founder of the Daughters of Saint Joseph (Sacerdotalis usquequaque, 1984).
 --
 -- Deploy safety: one targeted update per saint, no schema change. Safe to run again: a row
 -- changes only while it still has the old type; afterwards the guard no longer matches.
@@ -615,4 +616,15 @@ SET "payload" = content."payload" || jsonb_build_object('saintType', 'bishop'::t
     "updatedAt" = CURRENT_TIMESTAMP
 WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
   AND content."slug" = 'saint-mel-of-ardagh'
+  AND content."payload"->>'saintType' = 'religious';
+
+UPDATE "PublishedContent" AS content
+SET "payload" = content."payload" || jsonb_build_object('saintType', 'founder'::text),
+    "subtype" = 'founder',
+    "subtitle" = regexp_replace(content."subtitle", '(^|· )Religious(?=,| ·|$)', '\1Religious founder'),
+    "version" = content."version" + 1,
+    "contentChecksum" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
+  AND content."slug" = 'saint-clemente-marchisio'
   AND content."payload"->>'saintType' = 'religious';

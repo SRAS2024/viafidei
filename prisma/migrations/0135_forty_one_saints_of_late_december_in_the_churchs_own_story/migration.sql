@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Dagobert II, a king of the Franks in Austrasia, spent his exile in Ireland, where he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679 his servant Grimoald killed him, and the Church honours him as a martyr; the diocese of Saint-Dié venerates him in a special way.'::text,
+        'biography', 'Dagobert II, a king of the Franks in Austrasia, spent his exile in Ireland, where he was educated at Slane in Meath. He was brought back and made king in Austrasia, and he was restored after the death of Childeric II. He was a friend of Arbogast, bishop of Strasbourg. In 679, according to the Catholic Encyclopedia, his servant Grimoald killed him; the diocese of Saint-Dié honours him in a special way, as a martyr.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -176,7 +176,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Hartmann, a bishop of Brixen in South Tyrol, first lived as a canon regular and then led that church with wisdom and faithfulness. In 1142 he founded the abbey of Neustift near Brixen for Augustinian canons, with land given by a local couple and the parish of Natz given by himself; in 1160 he gave the canons the parish of Kiens. He also advised the emperor Frederick I and served as his confessor. The Roman Martyrology lists him as Blessed on 23 December, and the canons of Neustift still call him the Blessed Bishop Hartmann.'::text,
+        'biography', 'Hartmann, a bishop of Brixen in South Tyrol, first lived as a canon regular and then led that church with wisdom and faithfulness. In 1142 he founded the abbey of Neustift near Brixen for Augustinian canons, with land given by a local couple and the parish of Natz given by himself, and in 1160 the abbey also acquired the parish of Kiens. He also advised the emperor Frederick I and served as his confessor. The Roman Martyrology lists him as Blessed on 23 December, and the canons of Neustift still call him the Blessed Bishop Hartmann.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -670,13 +670,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Margherita Colonna, a Poor Clare nun, was born in Rome and lost her parents while still a girl; two brothers raised her, and the younger became a cardinal in 1278. She refused a proposal of marriage from a leading Roman magistrate and withdrew to a retreat near Palestrina to pray and do penance, giving generously to the poor. Through her brother, a community of Urbanist Poor Clares was canonically established at Palestrina, and she most probably became its superior. She bore a painful ulcer patiently for her last seven years and died in Rome on 20 September 1284. The Church honours her as Blessed.'::text,
+        'biography', 'Margherita Colonna, a Poor Clare nun, was born in Rome and lost her parents while still a girl; two brothers raised her, and the younger became a cardinal in 1278. She refused a proposal of marriage from a leading Roman magistrate and withdrew to a retreat near Palestrina to pray and do penance, giving generously to the poor. Through her brother, a community of Urbanist Poor Clares was canonically established at Palestrina, and she most probably became its superior. She bore a painful ulcer patiently for her last seven years and died on 30 December 1280. The present Roman Martyrology commemorates her as Blessed on that day, near Palestrina.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/09652c.htm"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/09652c.htm","https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/margaret-colonna-bl","https://gcatholic.org/saints/data/martyrology2004-12c.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,

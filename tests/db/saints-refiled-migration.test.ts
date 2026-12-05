@@ -83,6 +83,7 @@ const REFILED: ReadonlyArray<readonly [string, string, string]> = [
   ["saint-apollinaris-claudius", "other", "bishop"],
   ["saint-mainchin-of-limerick", "religious", "bishop"],
   ["saint-mel-of-ardagh", "religious", "bishop"],
+  ["saint-clemente-marchisio", "religious", "founder"],
 ] as const;
 
 describe("migration 0148_saints_filed_by_the_role_their_sources_give", () => {

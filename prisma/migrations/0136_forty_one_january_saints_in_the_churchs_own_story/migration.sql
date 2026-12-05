@@ -157,7 +157,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Vincent Strambi, a Passionist priest and bishop of Macerata and Tolentino, was born at Civitavecchia on 1 January 1745. He professed vows as a Passionist in 1769 and served the congregation as postulator general from 1792. Appointed bishop on 5 July 1801, he reformed his diocese, opened a new seminary, supported the poor and promoted catechesis, and he is remembered for saying that the poor are his masters. Because he refused the oath of loyalty to Napoleon he was sent to Novara and later to Milan. Pope Pius XI beatified him on 26 April 1925, and Pope Pius XII canonized him on 11 June 1950.'::text,
+        'biography', 'Vincent Strambi, a Passionist priest and bishop of Macerata and Tolentino, was born at Civitavecchia on 1 January 1745. He professed vows as a Passionist in 1769 and served the congregation as postulator general from 1792. Appointed bishop on 5 July 1801, he governed his dioceses in a holy way, built a new seminary, supported the poor and promoted catechesis, and he is remembered for saying that the poor are his masters. Because he refused the oath of loyalty to Napoleon he was sent to Novara and later to Milan. Pope Pius XI beatified him on 26 April 1925, and Pope Pius XII canonized him on 11 June 1950.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -233,13 +233,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. His origins and the date of his link with the city are debated; one account places him in the later sixth century, another in the seventh. His memory is kept on 2 January.'::text,
+        'biography', 'Mainchín, also called Munchin, a bishop and abbot of Irish tradition, is honoured as patron of the diocese and city of Limerick. According to tradition he came from the Dál Cais people and was taught by Saint Mac Creiche, and he is said to have founded the church of Limerick. A king of Dál Cais is said to have granted him the island of Inis Sibtonn, where he built a church and a flourishing community. Writers disagree about where he came from and when he became linked with Limerick, placing him in the later sixth century or in the seventh. The present Roman Martyrology commemorates him at Limerick on 2 January, venerated as bishop.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.catholicireland.net/saintoftheday/st-munchin-mainchin-c7th-century/"]'::jsonb
+        ) || '["https://www.catholicireland.net/saintoftheday/st-munchin-mainchin-c7th-century/","https://gcatholic.org/saints/data/martyrology2004-1a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -271,13 +271,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. When the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king''s son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. He is honoured at Troina on 2 January, and earlier writers credit Pope Julius III with permitting his veneration.'::text,
+        'biography', 'Silvester of Troina, a Basilian monk and later a hermit in Sicily, was born at Troina to devout parents. He became a monk at the monastery of Saint Michael the Archangel near the town and was known for severe fasting and prayer. The lessons for his feast, given in the Acta Sanctorum, say that when the monks wished to make him abbot he fled to a nearby forest and lived as a hermit. He is said to have restored the health of a king''s son at Palermo. The Acta Sanctorum places his death in 1185, though dates vary. The present Roman Martyrology commemorates him at Troina on 2 January as an abbot who followed the discipline of the Eastern Fathers, and earlier writers credit Pope Julius III with permitting his veneration.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://actasanctorum.org/january/day-02/silvester.html"]'::jsonb
+        ) || '["https://actasanctorum.org/january/day-02/silvester.html","https://gcatholic.org/saints/data/martyrology2004-1a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -461,13 +461,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The 1916 Roman Martyrology records that he was driven from Reims by Charles Martel, his godson, and that he spent the end of his life in prayer and retirement at his estate of Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
+        'biography', 'Rigobert was a bishop of Reims who had earlier been abbot of the Benedictine monastery of Orbais. The present Roman Martyrology records that, against the canons, he was driven from his see by his godson Charles Martel, duke of the Franks, and that he ended his life in retirement and prayer on his estate at Gernicourt. He was exiled to Gascony for a time and, after returning, was permitted to celebrate the liturgy in the cathedral only occasionally. He died about 743, though one French source gives about 745. The Martyrology of 1916 lists him on 4 January as a bishop and confessor at Reims.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-04.html","https://nominis.cef.fr/contenus/saint/370/Saint-Rigobert-de-Reims.html"]'::jsonb
+        ) || '["https://roman-martyrology.brandt.id.au/martyrs/01-04.html","https://nominis.cef.fr/contenus/saint/370/Saint-Rigobert-de-Reims.html","https://gcatholic.org/saints/data/martyrology2004-1a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -518,13 +518,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Gerlach, a hermit of Houthem near Valkenburg in the Netherlands, was born about 1100 and led a lawless youth. After the death of his wife he turned to God, and spent seven years in Rome and Jerusalem nursing the sick and doing penance. Returning home, he gave away his possessions and lived in a hollow oak, eating bread mixed with ash and walking to the church of Saint Servatius in Maastricht. He declined an offer to join the local monks. He died about 1170, and his grave became a place of pilgrimage. A Premonstratensian monastery was founded at the site in 1201, and the Norbertines remember him as Blessed. His feast is 5 January.'::text,
+        'biography', 'Gerlach, a hermit of Houthem near Valkenburg in the Netherlands, was born about 1100 and led a lawless youth. After the death of his wife he turned to God, and spent seven years in Rome and Jerusalem nursing the sick and doing penance. Returning home, he gave away his possessions and lived in a hollow oak, eating bread mixed with ash and walking to the church of Saint Servatius in Maastricht. He declined an offer to join the local monks. He died about 1170, and his grave became a place of pilgrimage. A Premonstratensian monastery was founded at the site in 1201. The present Roman Martyrology commemorates him as Saint Gerlach, hermit, on 5 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://daylesford.org/st-gerlach-of-houthem/"]'::jsonb
+        ) || '["https://daylesford.org/st-gerlach-of-houthem/","https://gcatholic.org/saints/data/martyrology2004-1a.htm"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
@@ -575,7 +575,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence in 1302 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.'::text,
+        'biography', 'Andrew Corsini, a Carmelite friar and bishop of Fiesole, was born in Florence on 30 November 1301 into the noble Corsini family. After a wild youth he was won to penance by words of his mother and entered the Carmelites, then studied at Paris and Avignon. Called the apostle of Florence, he was regarded as a prophet and wonder-worker. He accepted the see of Fiesole reluctantly, redoubled his austerities there, cared generously for the poor, and was sent as papal legate to Bologna to make peace between nobles and people. He died in 1373. Pope Eugene IV allowed his public cult on 21 April 1440, and Pope Urban VIII canonized him on 22 April 1629.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -746,7 +746,7 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Erhard of Regensburg, a bishop and missionary born in Ireland, worked on the Continent in the seventh century. He is probably the same man as the Abbot Erhard of Ebersheimmunster named in a charter of 684. He met the hermit Hildulf in the Vosges and is said to have baptized Odilia, who was blind from birth and received her sight, and to have reconciled her with her father, Duke Attich. At Regensburg he established the nunnery of Niedermünster, where he was buried. On 7 October 1052 Pope Leo IX raised his relics, then equivalent to canonization. His feast is 8 January.'::text,
+        'biography', 'Erhard of Regensburg, a bishop and missionary born in Ireland, worked on the Continent in the seventh century. He is probably the same man as the Abbot Erhard of Ebersheimmunster named in a charter of 684. He met the hermit Hildulf in the Vosges and is said to have baptized Odilia, who was blind from birth and received her sight, and to have reconciled her with her father, Duke Attich. At Regensburg he established the nunnery of Niedermünster, where he was buried. On 7 October 1052 Pope Leo IX is recorded as raising his relics together with Saint Wolfgang''s, then equivalent to canonization, although the Regensburg documents mention only Wolfgang''s. His feast is 8 January.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
@@ -784,13 +784,13 @@ WHERE content."contentType" = 'SAINT'::"ChecklistContentType"
 UPDATE "PublishedContent" AS content
 SET "payload" = (content."payload" - 'provenance')
       || jsonb_build_object(
-        'biography', 'Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga and was ordained in 1406. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Clement VII ratified his beatification on 7 October 1524, and Pope Benedict XIII canonized him on 4 June 1724.'::text,
+        'biography', 'Lawrence Giustiniani, a bishop and the first patriarch of Venice, was born in 1381 into a noble Venetian family and shaped by his devout mother. Around 1400 he entered the Canons Regular of Saint Augustine on the island of Alga, where he was later ordained a priest. He became prior and then head of the congregation. In 1433 Pope Eugene IV made him bishop of Castello, and in 1451 Pope Nicholas V transferred the patriarchate to Venice with him as its first patriarch. He wrote ascetical works and died on 8 January 1456. Pope Clement VII ratified his beatification on 7 October 1524, and Pope Alexander VIII canonized him in 1690.'::text,
         'provenance', '{"biography": "original"}'::jsonb,
         'citations', COALESCE(
           (SELECT jsonb_agg(cited) FROM jsonb_array_elements(content."payload"->'citations') AS cited
            WHERE (cited #>> '{}') !~ 'wikipedia\.org/'),
           '[]'::jsonb
-        ) || '["https://www.newadvent.org/cathen/09091a.htm","https://roman-martyrology.brandt.id.au/martyrs/01-08.html","https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html"]'::jsonb
+        ) || '["https://www.newadvent.org/cathen/09091a.htm","https://roman-martyrology.brandt.id.au/martyrs/01-08.html","https://www.causesanti.va/it/santi-e-beati/lorenzo-giustiniani.html","https://www.vaticannews.va/en/saints/01/08.html"]'::jsonb
       ),
     "version" = content."version" + 1,
     "contentChecksum" = NULL,
