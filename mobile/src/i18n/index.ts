@@ -1,7 +1,13 @@
 import { useMemo } from "react";
 
 import { APP_DICTIONARIES, type AppKey } from "./app";
-import { DEFAULT_LOCALE, resolveLocale, SPEECH_LANGUAGE, type Locale } from "./locales";
+import {
+  DEFAULT_LOCALE,
+  matchLocale,
+  resolveLocale,
+  SPEECH_LANGUAGE,
+  type Locale,
+} from "./locales";
 import { useSettings } from "@/store/settings";
 
 import siteEn from "./site/en.json";
@@ -143,4 +149,60 @@ function makeT(locale: Locale): Translate {
 export function useT(): Translate {
   const locale = useLocale();
   return useMemo(() => makeT(locale), [locale]);
+}
+
+/** A language's usual region when the device names none for it (the app's speech voices). */
+const USUAL_TAG: Record<Locale, string> = {
+  en: "en-US",
+  es: "es-ES",
+  fr: "fr-FR",
+  it: "it-IT",
+  de: "de-DE",
+  pt: "pt-BR",
+  pl: "pl-PL",
+  la: "la",
+  tl: "fil-PH",
+  vi: "vi-VN",
+  ko: "ko-KR",
+  zh: "zh-CN",
+};
+
+/** Where the week starts on Sunday (DESIGN-1.1 §9.3); everywhere else on Monday. */
+const SUNDAY_FIRST = new Set(["en-US", "es-US", "pt-BR", "zh-TW"]);
+const SUNDAY_FIRST_LANGUAGES = new Set(["ko", "tl", "fil"]);
+
+/**
+ * Pure and tested: the first day of the week for the reader (0 Sunday, 1 Monday): the
+ * device's own region for the interface language (en-GB starts on Monday, en-US on Sunday),
+ * from Intl's week data when the engine has it, else the table above.
+ */
+export function weekStartFor(locale: Locale, deviceTags: readonly string[], useIntl = true): 0 | 1 {
+  const tag = deviceTags.find((t) => matchLocale(t) === locale) ?? USUAL_TAG[locale];
+  if (useIntl) {
+    try {
+      const L = (Intl as unknown as { Locale?: new (t: string) => unknown }).Locale;
+      if (L) {
+        const loc = new L(tag) as {
+          getWeekInfo?: () => { firstDay?: number };
+          weekInfo?: { firstDay?: number };
+        };
+        const first = loc.getWeekInfo?.().firstDay ?? loc.weekInfo?.firstDay;
+        if (first === 1) return 1;
+        if (first === 7) return 0;
+      }
+    } catch {
+      // No week data here: the table.
+    }
+  }
+  const [lang, ...rest] = tag.split(/[-_]/);
+  const region = rest.find((p) => /^[A-Za-z]{2}$|^\d{3}$/.test(p))?.toUpperCase();
+  if (region && SUNDAY_FIRST.has(`${lang.toLowerCase()}-${region}`)) return 0;
+  if (SUNDAY_FIRST_LANGUAGES.has(lang.toLowerCase())) return 0;
+  return 1;
+}
+
+/** The reader's first day of the week (0 Sunday, 1 Monday). */
+export function useWeekStart(): 0 | 1 {
+  const locale = useLocale();
+  return useMemo(() => weekStartFor(locale, deviceLocaleTags()), [locale]);
 }

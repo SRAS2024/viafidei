@@ -6,6 +6,7 @@ export const s3tl: S3Dict = {
   "today.chip.saints": "Mga Santo",
   "today.chip.prayer": "Panalangin",
   "today.chip.hours": "Mga Oras",
+  "calendar.saints": "Mga Santo ng araw",
   "calendar.previousWeek": "Nakaraang linggo",
   "calendar.nextWeek": "Susunod na linggo",
   "calendar.weekOf": "Linggo ng {date}",

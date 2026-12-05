@@ -1,0 +1,216 @@
+import { useMemo } from "react";
+import { PanResponder, ScrollView, useWindowDimensions, View } from "react-native";
+
+import { haptics } from "@/feedback/haptics";
+import { useT, type Translate } from "@/i18n";
+import { civilDate, formatDate, fromCivil, inRange, weekDates } from "@/screens/time";
+import { useTheme } from "@/theme";
+import { liturgical, radius, space, type LiturgicalColor } from "@/theme/tokens";
+import { IconButton } from "./Button";
+import { Focusable } from "./Focusable";
+import { Text } from "./Text";
+
+/** A horizontal swipe this far on the strip moves a week (sighted; the buttons do it too). */
+const SWIPE = 48;
+
+/** Pure and tested: a day's name in the strip ("Saturday, December 5, Violet, Today"). */
+export function weekDayLabel(
+  t: Translate,
+  date: string,
+  color: LiturgicalColor | null | undefined,
+  isToday: boolean,
+): string {
+  return [
+    formatDate(date, t.locale, { weekday: "long", month: "long", day: "numeric" }),
+    color ? t(`liturgical.${color}` as const) : null,
+    isToday ? t("tabs.today") : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** Pure and tested: the strip's name ("Week of November 29"). */
+export function weekLabel(t: Translate, start: string): string {
+  return t("calendar.weekOf", {
+    date: formatDate(start, t.locale, { month: "long", day: "numeric" }),
+  });
+}
+
+/** Pure and tested: the range drawn between the arrows ("Nov 29 – Dec 5, 2026"). */
+export function weekRange(locale: string, start: string): string {
+  const end = weekDates(start)[6]!;
+  const a = fromCivil(start);
+  const b = fromCivil(end);
+  const sameYear = a.getFullYear() === b.getFullYear();
+  const first = formatDate(start, locale, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? null : { year: "numeric" }),
+  });
+  const last = formatDate(end, locale, { month: "short", day: "numeric", year: "numeric" });
+  return `${first} – ${last}`;
+}
+
+/**
+ * A week of days (DESIGN-1.1 §4.3): seven equal cells, each the weekday's letter, the day's
+ * number and a dot in the day's liturgical colour (a ring for white); today ringed in blue,
+ * the chosen day a blue square. ‹ and › move a week, as a horizontal swipe on the strip does.
+ *
+ * For the screen reader the strip is a radio group, "Week of November 29", and each day a
+ * radio, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
+ * has the buttons). With large text the cells grow to 56 pt and the strip scrolls; the
+ * letters are then only in the names.
+ */
+export function WeekStrip({
+  start,
+  value,
+  colors: dayColors,
+  onSelect,
+  onWeek,
+  testID = "week-strip",
+}: {
+  /** The week's first day. */
+  start: string;
+  /** The chosen day. */
+  value: string;
+  /** Each day's liturgical colour, when known (no dot otherwise). */
+  colors: Readonly<Record<string, LiturgicalColor | undefined>>;
+  onSelect: (date: string) => void;
+  /** -1: the week before; 1: the week after. */
+  onWeek: (dir: -1 | 1) => void;
+  testID?: string;
+}) {
+  const t = useT();
+  const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const big = fontScale > 1.3;
+  const today = civilDate(new Date());
+  const days = weekDates(start);
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dx <= -SWIPE) onWeek(1);
+          else if (g.dx >= SWIPE) onWeek(-1);
+        },
+      }),
+    [onWeek],
+  );
+  const cellWidth = big ? 56 : undefined;
+  const cells = days.map((d) => {
+    const selected = d === value;
+    const isToday = d === today;
+    const color = dayColors[d];
+    const disabled = !inRange(d);
+    const letter = formatDate(d, t.locale, { weekday: "narrow" });
+    const ink = selected ? colors.onAccent : colors.ink;
+    return (
+      <Focusable
+        key={d}
+        testID={`week-day-${d}`}
+        accessibilityRole="radio"
+        accessibilityLabel={weekDayLabel(t, d, color, isToday)}
+        aria-checked={selected}
+        aria-selected={selected}
+        aria-disabled={disabled}
+        disabled={disabled}
+        onPress={() => {
+          if (!selected) haptics.selection();
+          onSelect(d);
+        }}
+        style={({ pressed }) => ({
+          flex: big ? undefined : 1,
+          width: cellWidth,
+          minHeight: Math.max(minTarget, 64),
+          paddingVertical: space.tight,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 2,
+          borderRadius: radius.control,
+          borderWidth: selected ? 1 : isToday ? 1.5 : 0,
+          borderColor: colors.accentEdge ?? colors.accent,
+          backgroundColor: selected
+            ? colors.accent
+            : pressed
+              ? colors.surfacePressed
+              : "transparent",
+        })}
+      >
+        {!big ? (
+          <Text
+            variant="label"
+            tone={selected ? "onAccent" : "faint"}
+            maxFontSizeMultiplier={1.3}
+            aria-hidden
+          >
+            {letter}
+          </Text>
+        ) : null}
+        <Text
+          variant="input"
+          weight="medium"
+          style={{ color: ink, fontSize: 17, fontVariant: ["lining-nums", "tabular-nums"] }}
+          maxFontSizeMultiplier={1.6}
+          aria-hidden
+        >
+          {String(fromCivil(d).getDate())}
+        </Text>
+        {/* The day's colour (its name is in the day's spoken name). */}
+        <View
+          aria-hidden
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: color ? liturgical[color] : "transparent",
+            borderWidth: color === "white" || (selected && color) ? 1 : 0,
+            borderColor: selected ? colors.onAccent : colors.ruleControl,
+          }}
+        />
+      </Focusable>
+    );
+  });
+  return (
+    <View style={{ gap: space.tight }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
+        <IconButton
+          icon="chevronLeft"
+          label={t("calendar.previousWeek")}
+          testID="previous-week"
+          onPress={() => onWeek(-1)}
+        />
+        <Text
+          variant="meta"
+          weight="medium"
+          style={{ flex: 1, textAlign: "center" }}
+          testID="week-range"
+          aria-hidden
+        >
+          {weekRange(t.locale, start)}
+        </Text>
+        <IconButton
+          icon="chevronRight"
+          label={t("calendar.nextWeek")}
+          testID="next-week"
+          onPress={() => onWeek(1)}
+        />
+      </View>
+      <View
+        testID={testID}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={weekLabel(t, start)}
+        {...swipe.panHandlers}
+      >
+        {big ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: "row", gap: space.hair }}>{cells}</View>
+          </ScrollView>
+        ) : (
+          <View style={{ flexDirection: "row", gap: space.hair }}>{cells}</View>
+        )}
+      </View>
+    </View>
+  );
+}

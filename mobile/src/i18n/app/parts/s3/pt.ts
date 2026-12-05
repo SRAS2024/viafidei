@@ -6,6 +6,7 @@ export const s3pt: S3Dict = {
   "today.chip.saints": "Santos",
   "today.chip.prayer": "Oração",
   "today.chip.hours": "Horas",
+  "calendar.saints": "Santos do dia",
   "calendar.previousWeek": "Semana anterior",
   "calendar.nextWeek": "Próxima semana",
   "calendar.weekOf": "Semana de {date}",

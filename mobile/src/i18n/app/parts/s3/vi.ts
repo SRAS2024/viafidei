@@ -6,6 +6,7 @@ export const s3vi: S3Dict = {
   "today.chip.saints": "Các Thánh",
   "today.chip.prayer": "Kinh nguyện",
   "today.chip.hours": "Giờ kinh",
+  "calendar.saints": "Các thánh trong ngày",
   "calendar.previousWeek": "Tuần trước",
   "calendar.nextWeek": "Tuần sau",
   "calendar.weekOf": "Tuần từ {date}",

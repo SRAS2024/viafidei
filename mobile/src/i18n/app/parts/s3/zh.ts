@@ -6,6 +6,7 @@ export const s3zh: S3Dict = {
   "today.chip.saints": "圣人",
   "today.chip.prayer": "祈祷",
   "today.chip.hours": "日课",
+  "calendar.saints": "当日圣人",
   "calendar.previousWeek": "上一周",
   "calendar.nextWeek": "下一周",
   "calendar.weekOf": "{date}这一周",

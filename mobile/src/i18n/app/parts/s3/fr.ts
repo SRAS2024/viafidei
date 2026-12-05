@@ -6,6 +6,7 @@ export const s3fr: S3Dict = {
   "today.chip.saints": "Saints",
   "today.chip.prayer": "Prière",
   "today.chip.hours": "Heures",
+  "calendar.saints": "Saints du jour",
   "calendar.previousWeek": "Semaine précédente",
   "calendar.nextWeek": "Semaine suivante",
   "calendar.weekOf": "Semaine du {date}",

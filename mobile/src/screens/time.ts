@@ -61,3 +61,35 @@ export function formatDate(
     return date;
   }
 }
+
+/** The first day (Sunday 0 or Monday 1) of the week holding `date`. */
+export function startOfWeek(date: string, weekStart: 0 | 1): string {
+  const d = fromCivil(date);
+  const back = (d.getDay() - weekStart + 7) % 7;
+  return addDays(date, -back);
+}
+
+/** The seven dates of the week that starts on `start`. */
+export function weekDates(start: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+/** A month as { y, m } (m 0–11) for a civil date. */
+export function monthOf(date: string): { y: number; m: number } {
+  const d = fromCivil(date);
+  return { y: d.getFullYear(), m: d.getMonth() };
+}
+
+/**
+ * A month's grid: the days of the month in weeks starting on `weekStart`, with null for the
+ * leading and trailing cells of other months.
+ */
+export function monthCells(y: number, m: number, weekStart: 0 | 1 = 0): (string | null)[] {
+  const first = new Date(y, m, 1, 12);
+  const lead = (first.getDay() - weekStart + 7) % 7;
+  const count = new Date(y, m + 1, 0, 12).getDate();
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
+  for (let d = 1; d <= count; d++) cells.push(civilDate(new Date(y, m, d, 12)));
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}

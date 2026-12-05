@@ -6,6 +6,7 @@ export const s3ko: S3Dict = {
   "today.chip.saints": "성인",
   "today.chip.prayer": "기도",
   "today.chip.hours": "시간경",
+  "calendar.saints": "이날의 성인",
   "calendar.previousWeek": "이전 주",
   "calendar.nextWeek": "다음 주",
   "calendar.weekOf": "{date} 주간",

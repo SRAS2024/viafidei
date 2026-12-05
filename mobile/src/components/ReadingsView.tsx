@@ -5,8 +5,10 @@ import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
 import { space } from "@/theme/tokens";
+import { useCardFrame } from "./Card";
 import { ChipGroup } from "./Chip";
 import { Focusable } from "./Focusable";
+import { SegmentedControl } from "./SegmentedControl";
 import { Text } from "./Text";
 
 function ReadingBody({ layout, body }: { layout?: ReadingLayout; body: string }) {
@@ -52,8 +54,13 @@ function Section({
   const layout = chosen ? chosen.layout : section.layout;
   const note = chosen ? chosen.note : section.note;
   const misses = !body && section.kind !== "ACCLAMATION";
+  const frame = useCardFrame();
+  // 1.1: each reading on its own card (DESIGN-1.1 §4.1), the text never cut short.
   return (
-    <View style={{ gap: space.tight, paddingTop: space.wide }} testID={`reading-${section.kind}`}>
+    <View
+      style={[frame, { gap: space.tight, padding: space.card }]}
+      testID={`reading-${section.kind}`}
+    >
       <Text variant="subsection" accessibilityRole="header">
         {section.label}
       </Text>
@@ -125,25 +132,38 @@ export function ReadingsView({
   const t = useT();
   const masses = readings.masses ?? [];
   const active = masses.find((m) => m.isActive);
+  const options = masses.map((m) => ({ key: m.variant ?? "day", label: m.label }));
+  const choose = (k: string) => onChooseMass?.(k === "day" ? null : k);
   return (
-    <View style={{ paddingHorizontal: space.gutter }} testID="readings">
+    <View style={{ paddingHorizontal: space.gutter, gap: space.close }} testID="readings">
       {masses.length > 1 && onChooseMass ? (
-        <View style={{ paddingTop: space.close }}>
-          <ChipGroup
-            label={t("site:readings.massesOnDate")}
-            options={masses.map((m) => ({ key: m.variant ?? "day", label: m.label }))}
-            value={active ? (active.variant ?? "day") : null}
-            onChange={(k) => onChooseMass(k === "day" ? null : k)}
-          />
+        <View style={{ paddingTop: space.tight }}>
+          {/* The Mass of the day or its vigil: a segmented choice (chips when there are more). */}
+          {masses.length <= 3 ? (
+            <SegmentedControl
+              testID="mass-choice"
+              label={t("site:readings.massesOnDate")}
+              options={options}
+              value={active ? (active.variant ?? "day") : "day"}
+              onChange={choose}
+            />
+          ) : (
+            <ChipGroup
+              label={t("site:readings.massesOnDate")}
+              options={options}
+              value={active ? (active.variant ?? "day") : null}
+              onChange={choose}
+            />
+          )}
         </View>
       ) : null}
       {readings.massNote ? (
-        <Text variant="meta" tone="faint" style={{ paddingTop: space.close }}>
+        <Text variant="meta" tone="faint">
           {readings.massNote}
         </Text>
       ) : null}
       {readings.hasText === false ? (
-        <Text variant="note" tone="soft" style={{ paddingTop: space.close }}>
+        <Text variant="note" tone="soft">
           {t("readings.noText")}
         </Text>
       ) : null}
@@ -155,7 +175,7 @@ export function ReadingsView({
           sourceName={readings.sourceName}
         />
       ))}
-      <View style={{ gap: space.tight, paddingTop: space.wide }}>
+      <View style={{ gap: space.tight, paddingTop: space.tight }}>
         {readings.hasText !== false ? (
           <Text variant="meta" tone="faint">
             {t("readings.douayCredit")}

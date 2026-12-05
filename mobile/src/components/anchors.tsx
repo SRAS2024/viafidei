@@ -2,6 +2,12 @@ import { createContext, use, useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
+import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
+import { useTheme } from "@/theme";
+import { radius, space } from "@/theme/tokens";
+import { Eyebrow } from "./Eyebrow";
+import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
 export type Anchors = {
@@ -22,22 +28,26 @@ export function useAnchors(): Anchors {
 /**
  * A section heading that "On this page" links can jump to: it is a header for the screen
  * reader, and the cursor lands on it after the jump (the website's focusable h2).
+ * `look="eyebrow"` draws it as a section label over a hairline (Today's Readings, Saints…).
  */
 export function AnchorHeading({
   id,
   title,
   lang,
   variant = "section",
+  look = "title",
   children,
 }: {
   id: string;
   title: string;
   lang?: string;
   variant?: "section" | "subsection";
+  look?: "title" | "eyebrow";
   children?: ReactNode;
 }) {
   const ref = useRef<ViewRef>(null);
   const anchors = useAnchors();
+  const { colors } = useTheme();
   useEffect(() => anchors.register(id, ref), [anchors, id]);
   return (
     <View
@@ -48,11 +58,85 @@ export function AnchorHeading({
       accessibilityLabel={title}
       accessibilityLanguage={lang}
       testID={`anchor-${id}`}
+      style={
+        look === "eyebrow"
+          ? {
+              paddingBottom: space.tight,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.ruleStrong,
+            }
+          : undefined
+      }
     >
-      <Text variant={variant} lang={lang}>
-        {title}
-      </Text>
+      {look === "eyebrow" ? (
+        <Eyebrow hidden lang={lang}>
+          {title}
+        </Eyebrow>
+      ) : (
+        <Text variant={variant} lang={lang}>
+          {title}
+        </Text>
+      )}
       {children}
+    </View>
+  );
+}
+
+/**
+ * "On this page" as a row of capsule chips (DESIGN-1.1 §4.1): each moves the scroll and the
+ * screen reader to its section's heading. Centred; buttons with the hint "Moves to the
+ * section". Not drawn for fewer than two sections.
+ */
+export function JumpChips({
+  links,
+  testID = "jump-chips",
+}: {
+  links: { id: string; title: string }[];
+  testID?: string;
+}) {
+  const t = useT();
+  const anchors = useAnchors();
+  const { colors, minTarget } = useTheme();
+  if (links.length < 2) return null;
+  return (
+    <View
+      testID={testID}
+      accessibilityLabel={t("item.onThisPage")}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: space.tight,
+      }}
+    >
+      {links.map((l) => (
+        <Focusable
+          key={l.id}
+          testID={`jump-${l.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={l.title}
+          accessibilityHint={t("today.jumpHint")}
+          onPress={() => {
+            haptics.selection();
+            anchors.jumpTo(l.id);
+          }}
+          style={({ pressed }) => ({
+            minHeight: minTarget,
+            minWidth: minTarget,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: space.close + 4,
+            borderRadius: radius.chip,
+            borderWidth: 1,
+            borderColor: colors.ruleControl,
+            backgroundColor: pressed ? colors.surfacePressed : colors.surfaceCard,
+          })}
+        >
+          <Text variant="chip" weight="medium">
+            {l.title}
+          </Text>
+        </Focusable>
+      ))}
     </View>
   );
 }

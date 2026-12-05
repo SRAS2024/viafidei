@@ -10,6 +10,7 @@ export const s3en = {
   "today.chip.saints": "Saints",
   "today.chip.prayer": "Prayer",
   "today.chip.hours": "Hours",
+  "calendar.saints": "Saints of the day",
   "calendar.previousWeek": "Previous week",
   "calendar.nextWeek": "Next week",
   "calendar.weekOf": "Week of {date}",
