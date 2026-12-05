@@ -2,6 +2,11 @@
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+// Every test starts on a device that has finished the first-open flow (DESIGN-1.1 §10.2-3):
+// its saved settings say so. __tests__/onboarding.test.tsx starts from a fresh install instead.
+require("@react-native-async-storage/async-storage").__INTERNAL_MOCK_STORAGE__[
+  "viafidei-settings"
+] = JSON.stringify({ state: { onboardingDone: true }, version: 3 });
 jest.mock("expo-localization", () => ({
   getLocales: () => [{ languageTag: "en-US", languageCode: "en" }],
 }));
@@ -54,7 +59,7 @@ jest.mock("expo-notifications", () => ({
   clearLastNotificationResponse: () => undefined,
   setNotificationHandler: () => undefined,
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  requestPermissionsAsync: async () => ({ granted: true }),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   dismissAllNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "id"),
@@ -212,4 +217,92 @@ jest.mock("expo-glass-effect", () => {
     isLiquidGlassAvailable: jest.fn(() => false),
     isGlassEffectAPIAvailable: jest.fn(() => false),
   };
+});
+
+/**
+ * The native tab bar (iOS: expo-router/native-tabs over react-native-screens' Tabs, a
+ * UITabBarController). As on a device, every tab stays mounted (its stack keeps its pages) but
+ * only the selected one is on screen and in the accessibility tree. The bar is drawn as plain
+ * tab buttons (role tab, the selected state, the item's test id and label) that choose a tab as
+ * a tap on the native bar does; the Now praying accessory is drawn when the layout gives one.
+ */
+jest.mock("react-native-screens", () => {
+  const actual = jest.requireActual("react-native-screens");
+  const React = require("react");
+  const { Pressable, Text, View } = require("react-native");
+  const Selected = React.createContext(null);
+  let provenance = 0;
+  function Screen({ screenKey, children }) {
+    const on = React.useContext(Selected) === screenKey;
+    return React.createElement(
+      View,
+      {
+        testID: `native-tab-${screenKey}`,
+        style: on ? { flex: 1 } : { display: "none" },
+        accessibilityElementsHidden: !on,
+        importantForAccessibility: on ? "auto" : "no-hide-descendants",
+      },
+      children,
+    );
+  }
+  function Host({ children, navStateRequest, onTabSelected, ios }) {
+    const selected = navStateRequest?.selectedScreenKey ?? null;
+    const items = React.Children.toArray(children)
+      .filter(React.isValidElement)
+      .map((c) => {
+        const o = c.props.options ?? c.props;
+        return {
+          key: c.props.name ?? c.props.screenKey,
+          title: o.title,
+          testID: o.tabBarItemTestID,
+          label: o.tabBarItemAccessibilityLabel ?? o.title,
+        };
+      });
+    const choose = (key) =>
+      onTabSelected?.({
+        nativeEvent: { selectedScreenKey: key, provenance: ++provenance, actionOrigin: "user" },
+      });
+    return React.createElement(
+      Selected.Provider,
+      { value: selected },
+      // The host's iOS settings stay readable on it (tests check the minimize behaviour).
+      React.createElement(
+        View,
+        {
+          style: { flex: 1 },
+          testID: "native-tabs",
+          minimizeBehavior: ios?.tabBarMinimizeBehavior,
+          controllerMode: ios?.tabBarControllerMode,
+          tintColor: ios?.tabBarTintColor,
+        },
+        children,
+      ),
+      ios?.bottomAccessory
+        ? React.createElement(
+            View,
+            { testID: "native-tabs-accessory" },
+            ios.bottomAccessory("regular"),
+          )
+        : null,
+      React.createElement(
+        View,
+        { accessibilityRole: "tablist", testID: "native-tab-bar" },
+        items.map((item) =>
+          React.createElement(
+            Pressable,
+            {
+              key: item.key,
+              testID: item.testID,
+              accessibilityRole: "tab",
+              accessibilityLabel: item.label,
+              accessibilityState: { selected: item.key === selected },
+              onPress: () => choose(item.key),
+            },
+            React.createElement(Text, null, item.title),
+          ),
+        ),
+      ),
+    );
+  }
+  return { ...actual, Tabs: { ...actual.Tabs, Host, Screen } };
 });

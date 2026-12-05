@@ -1,64 +1,47 @@
 import { Tabs } from "expo-router/js-tabs";
-import { Platform } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMemo } from "react";
 
-import { Icon, Text, type IconName } from "@/components";
-import { useT, type MessageKey } from "@/i18n";
-import { useTheme } from "@/theme";
-import { space } from "@/theme/tokens";
+import { useT } from "@/i18n";
+import { useOpenHeldLink } from "@/onboarding/heldLink";
+import { ShellChromeContext, shellChromeFor } from "@/shell/chrome";
+import { M3NavigationBar } from "@/shell/NavigationBar";
+import { M3NavigationRail } from "@/shell/NavigationRail";
+import { TABS } from "@/shell/tabs";
+import { useWindowClass } from "@/theme/layout";
 
-/** Each tab is a group with its own stack (app/(tabs)/(today)/_layout.tsx, …). */
-const TABS: { name: string; testId: string; title: MessageKey; icon: IconName }[] = [
-  { name: "(today)", testId: "index", title: "tabs.today", icon: "today" },
-  { name: "(prayers)", testId: "prayers", title: "site:nav.prayers", icon: "prayers" },
-  { name: "(calendar)", testId: "calendar", title: "tabs.calendar", icon: "calendar" },
-  { name: "(parish)", testId: "parish", title: "tabs.parish", icon: "parish" },
-  { name: "(profile)", testId: "profile", title: "site:nav.profile", icon: "profile" },
-];
-
-/** Five labelled tabs; the label is what the screen reader says ("Prayers, tab, 2 of 5"). */
+/**
+ * Android (and any platform without its own layout file; iOS uses _layout.ios.tsx): Material 3
+ * adaptive navigation (DESIGN-1.1 §2.5). A compact window (every phone) has the bottom
+ * navigation bar; a medium or expanded one (tablets, unfolded phones) has the navigation rail
+ * at the start edge, which also carries the crucifix (Today) and Search. Each tab is its own
+ * stack; pressing the current tab again goes back to its first page.
+ */
 export default function TabsLayout() {
   const t = useT();
-  const { colors, minTarget } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { windowClass } = useWindowClass();
+  const compact = windowClass === "compact";
+  const chrome = useMemo(() => shellChromeFor({ tabs: "m3", windowClass }), [windowClass]);
+  useOpenHeldLink();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accentEdge ?? colors.accent,
-        tabBarInactiveTintColor: colors.inkFaint,
-        tabBarStyle: {
-          backgroundColor: colors.paper,
-          borderTopColor: colors.rule,
-          minHeight: minTarget + space.close + insets.bottom,
-        },
-        tabBarAllowFontScaling: true,
-        tabBarHideOnKeyboard: Platform.OS === "android",
-      }}
-    >
-      {TABS.map((tab) => {
-        const title = t(tab.title);
-        return (
+    <ShellChromeContext value={chrome}>
+      <Tabs
+        tabBar={(props) =>
+          compact ? <M3NavigationBar {...props} /> : <M3NavigationRail {...props} />
+        }
+        screenOptions={{
+          headerShown: false,
+          tabBarPosition: compact ? "bottom" : "left",
+          lazy: true,
+        }}
+      >
+        {TABS.map((tab) => (
           <Tabs.Screen
             key={tab.name}
             name={tab.name}
-            options={{
-              title,
-              // Tab labels grow to 1.3x at most (a fixed bar would clip more); long-press
-              // shows the system's large-content view on iOS.
-              tabBarLabel: ({ color }) => (
-                <Text variant="tab" weight="medium" style={{ color: color as string }}>
-                  {title}
-                </Text>
-              ),
-              tabBarButtonTestID: `tab-${tab.testId}`,
-              // iOS reads the title already; a second label would be spoken twice.
-              tabBarAccessibilityLabel: Platform.OS === "ios" ? undefined : title,
-              tabBarIcon: ({ color }) => <Icon name={tab.icon} color={color as string} size={24} />,
-            }}
+            options={{ title: t(tab.title), tabBarButtonTestID: `tab-${tab.testId}` }}
           />
-        );
-      })}
-    </Tabs>
+        ))}
+      </Tabs>
+    </ShellChromeContext>
   );
 }

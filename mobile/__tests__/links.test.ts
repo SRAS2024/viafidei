@@ -1,5 +1,7 @@
 import { sourceLabel } from "@/components/Sources";
 import { pathForItem, routeForIncoming } from "@/routes/links";
+import { inOwningTab } from "@/routes/nav";
+import { LINK_PATH_PREFIXES, VERIFY_EMAIL_PATH } from "../app.config";
 
 describe("incoming links", () => {
   it.each([
@@ -96,6 +98,20 @@ describe("what the apps send and say about sources", () => {
       }),
     ).toBe(
       "Liturgical Calendar API. John Romano D'Orazio. Dates and ranks of celebrations. litcal.johnromanodorazio.com",
+    );
+  });
+});
+
+describe("1.1: every link the app claims opens in its tab", () => {
+  it.each([...LINK_PATH_PREFIXES])("https://etviafidei.com%s… opens inside its tab", (prefix) => {
+    const route = inOwningTab(routeForIncoming(`https://etviafidei.com${prefix}some-page`));
+    const tab = prefix === "/parishes/" ? "(parish)" : "(prayers)";
+    expect(route.startsWith(`/(tabs)/${tab}${prefix}`)).toBe(true);
+  });
+
+  it("the verify-email link stays the root screen, over the tabs (or the first-open screens)", () => {
+    expect(inOwningTab(routeForIncoming(`https://etviafidei.com${VERIFY_EMAIL_PATH}`))).toBe(
+      "/verify-email",
     );
   });
 });

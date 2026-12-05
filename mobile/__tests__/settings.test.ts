@@ -1,18 +1,30 @@
-import { DEFAULT_SETTINGS, migrateSettings } from "@/store/settings";
+import { DEFAULT_SETTINGS, migrateSettings, SETTINGS_VERSION } from "@/store/settings";
 import { makeTheme, resolveScheme } from "@/theme";
 
 it("opens in the ivory light look by default", () => {
   expect(DEFAULT_SETTINGS.appearance).toBe("light");
-  expect(migrateSettings(undefined, 0)).toEqual(DEFAULT_SETTINGS);
+  expect(migrateSettings(undefined, SETTINGS_VERSION)).toEqual(DEFAULT_SETTINGS);
 });
 
 it("keeps valid stored choices and drops anything else", () => {
+  // A store from 1.0 (versions 1 and 2) is an upgrade: its first-open flow counts as done.
+  const upgraded = { ...DEFAULT_SETTINGS, onboardingDone: true };
   expect(migrateSettings({ appearance: "system", locale: "la", apiBaseOverride: null }, 1)).toEqual(
-    { ...DEFAULT_SETTINGS, appearance: "system", locale: "la" },
+    { ...upgraded, appearance: "system", locale: "la" },
   );
   expect(migrateSettings({ appearance: "neon", locale: "xx", apiBaseOverride: 5 }, 1)).toEqual(
-    DEFAULT_SETTINGS,
+    upgraded,
   );
+});
+
+it("1.1: the first-open flow is done after an upgrade from 1.0, never on a fresh install", () => {
+  expect(SETTINGS_VERSION).toBe(3);
+  expect(DEFAULT_SETTINGS.onboardingDone).toBe(false);
+  expect(migrateSettings({}, 2).onboardingDone).toBe(true);
+  expect(migrateSettings(undefined, 1).onboardingDone).toBe(true);
+  expect(migrateSettings(undefined, SETTINGS_VERSION).onboardingDone).toBe(false);
+  expect(migrateSettings({ onboardingDone: true }, SETTINGS_VERSION).onboardingDone).toBe(true);
+  expect(migrateSettings({ onboardingDone: "yes" }, SETTINGS_VERSION).onboardingDone).toBe(false);
 });
 
 it("version 2 keeps the prayer language, voice, speed, Church and My parish; junk is dropped", () => {
