@@ -5020,6 +5020,17 @@
     color: var(--ink-soft);
   }
 
+  /* A Byzantine day's commemorations: the movable cycle's first, then the fixed cycle's. */
+  .vf-calendar-commemorations {
+    margin-top: 0.75rem;
+    display: grid;
+    gap: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
   .vf-calendar-links {
     margin-top: var(--space-related);
   }

@@ -123,7 +123,10 @@ describe("Calendar resolution: never Roman data under another Church's name", ()
     expect(paschaOf(ua, 2031)).toBeNull();
     expect(paschaOf(resolveCalendarSpec("ukrainian", "US"), 2026)).toBeNull(); // varies by parish
     expect(paschaOf(resolveCalendarSpec("ruthenian", "US"), 2026)?.date).toBe("2026-04-05");
-    expect(paschaOf(resolveCalendarSpec("ruthenian", "US"), 2027)).toBeNull();
+    // The Metropolia of Pittsburgh's own calendars 2005-2027 (2027 published Dec 2026).
+    expect(paschaOf(resolveCalendarSpec("ruthenian", "US"), 2027)?.date).toBe("2027-03-28");
+    expect(paschaOf(resolveCalendarSpec("ruthenian", "US"), 2028)).toBeNull();
+    expect(paschaOf(resolveCalendarSpec("ruthenian", "US"), 2004)).toBeNull();
     expect(paschaOf(resolveCalendarSpec("syro-malabar", "IN"), 2027)?.date).toBe("2027-03-28");
     expect(paschaOf(resolveCalendarSpec("syro-malabar", "EG"), 2027)).toBeNull();
     expect(paschaOf(resolveCalendarSpec("maronite", "LB"), 2026)).toBeNull();
