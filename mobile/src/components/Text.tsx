@@ -1,4 +1,4 @@
-import { Text as RNText, type TextProps, type TextStyle } from "react-native";
+import { Platform, Text as RNText, type TextProps, type TextStyle } from "react-native";
 
 import { fonts, type, tracking, type TypeRole } from "@/theme/tokens";
 import { useTheme } from "@/theme";
@@ -93,6 +93,10 @@ export function Text({
     : { regular: fonts.sans, medium: fonts.sansMedium, strong: fonts.sansStrong }[weight];
   const base: TextStyle = {
     fontFamily: family,
+    // iOS (Fabric) matches a named face within its family by style, so the italic face is
+    // only used when the style says italic too; Android loads the named file itself (and would
+    // slant an italic file a second time), so there the family alone is enough.
+    ...(serif && italic && Platform.OS === "ios" ? { fontStyle: "italic" as const } : null),
     fontSize: spec.size,
     lineHeight: Math.round(spec.size * spec.line),
     color,

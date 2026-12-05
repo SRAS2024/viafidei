@@ -20,14 +20,15 @@ import {
   ListRow,
   Notice,
   Screen,
-  Skeleton,
   SegmentedControl,
+  Skeleton,
+  Text,
   TextActions,
   TextField,
   Toggle,
 } from "@/components";
 import { contrastRatio } from "@/theme/contrast";
-import { dark, light, size, type } from "@/theme/tokens";
+import { dark, fonts, light, size, type } from "@/theme/tokens";
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
@@ -289,6 +290,19 @@ describe("loading shapes", () => {
   it("a list skeleton row is at least a real row tall", () => {
     const row = 12 + lineHeightFor("rowTitle") + 2 + lineHeightFor("meta") + 12;
     expect(row).toBeGreaterThanOrEqual(size.linkRow);
+  });
+});
+
+describe("italic", () => {
+  it("on iOS an italic line also says italic, so the italic face is the one drawn", async () => {
+    await render(
+      <Text variant="lede" italic>
+        Saturday, December 5, 2026
+      </Text>,
+    );
+    const style = flat(screen.getByText("Saturday, December 5, 2026").props.style);
+    expect(style.fontFamily).toBe(fonts.serifItalic);
+    expect(style.fontStyle).toBe("italic");
   });
 });
 

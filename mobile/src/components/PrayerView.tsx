@@ -45,13 +45,16 @@ function chunks(lines: PrayerLine[]): Chunk[] {
 
 function Runs({ line }: { line: PrayerLine }) {
   const { colors } = useTheme();
+  const responseLine = line.kind === "response";
   return (
     <>
       {line.runs.map((r, i) => (
         <Text
           key={i}
           variant="prayer"
-          italic={r.role === "rubric" || r.role === "note"}
+          // As the website sets them: rubrics and notes in italic, the people's responses in
+          // blue italic.
+          italic={responseLine || r.role === "rubric" || r.role === "note" || r.role === "response"}
           style={
             r.role === "response"
               ? { color: colors.response }
