@@ -224,11 +224,12 @@ export function Screen<T = unknown>({
             }
             ListFooterComponent={list.footer ? <>{list.footer}</> : undefined}
             ItemSeparatorComponent={separator}
-            // Several screens' worth stay drawn, so the screen reader's next swipe always
-            // has a row to land on (clipped subviews would hide rows from TalkBack).
-            initialNumToRender={14}
-            maxToRenderPerBatch={14}
-            windowSize={15}
+            // The first page (30 rows) is drawn whole, as before the list was virtualized, so
+            // the screen reader finds every row of it; further pages are kept drawn many
+            // screens ahead (no clipped subviews: those would hide rows from TalkBack).
+            initialNumToRender={30}
+            maxToRenderPerBatch={20}
+            windowSize={21}
           />
         ) : scroll ? (
           <ScrollView ref={scrollRef} {...scrollProps}>

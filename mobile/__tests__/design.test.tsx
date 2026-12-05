@@ -19,6 +19,7 @@ import {
   lineHeightFor,
   ListRow,
   Notice,
+  Screen,
   Skeleton,
   SegmentedControl,
   TextActions,
@@ -288,6 +289,27 @@ describe("loading shapes", () => {
   it("a list skeleton row is at least a real row tall", () => {
     const row = 12 + lineHeightFor("rowTitle") + 2 + lineHeightFor("meta") + 12;
     expect(row).toBeGreaterThanOrEqual(size.linkRow);
+  });
+});
+
+describe("long lists", () => {
+  it("a list's whole first page (30 rows) is drawn, so the screen reader finds every row", async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => `Row ${i + 1}`);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Screen<string>
+          header="none"
+          title="Saints"
+          list={{
+            data: rows,
+            keyExtractor: (r) => r,
+            renderItem: (r) => <ListRow title={r} onPress={jest.fn()} />,
+          }}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("header", { name: "Saints" })).toBeTruthy();
+    expect(screen.getAllByRole("link")).toHaveLength(30);
   });
 });
 
