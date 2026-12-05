@@ -1082,7 +1082,7 @@ it silently.
   chooses a parish (`PATCH myParish: { id }`) or dismisses it (`PATCH myParishWithdrawn: null`);
   a `PATCH myParish: null` does not clear it. Dismissing also clears a `myParish` that still
   points at the withdrawn parish. If the parish is restored or another takes its place, it reads
-  as `myParish` again. Apps send `myParish` in a PATCH only when the
+  as `myParish` again. `PATCH myParish: null` then clears it like any parish. Apps send `myParish` in a PATCH only when the
   member changed it.
 - Church, country and diocese join this object when the calendars lane ships them
   (a separate preference record); reminders stay on the device for now.

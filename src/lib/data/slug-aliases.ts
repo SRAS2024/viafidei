@@ -10,7 +10,6 @@
  */
 import type { ChecklistContentType, Prisma, PrismaClient } from "@prisma/client";
 
-import { moveWithdrawnParish } from "./withdrawn-parish";
 import { prisma } from "@/lib/db";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -67,7 +66,24 @@ export async function liveItemForSlug(
   });
   if (live) return { ...live, viaAlias: false };
   const target = await followSlugAlias(contentTypes, slug, db);
-  return target ? { ...target, viaAlias: true } : null;
+  if (target) return { ...target, viaAlias: true };
+  // A withdrawn parish whose removal names a live successor: there (the website's detail
+  // gate and favorites follow the same resolver as the API).
+  if (!contentTypes.some((t) => String(t) === "PARISH")) return null;
+  const withdrawn = await db.publishedContent
+    .findFirst({
+      where: { contentType: "PARISH" as ChecklistContentType, slug, isPublished: false },
+      select: { id: true },
+    })
+    .catch(() => null);
+  if (!withdrawn) return null;
+  const next = await followSuccessor("PARISH" as ChecklistContentType, withdrawn.id, null, db);
+  if (!next) return null;
+  const successor = await db.publishedContent.findFirst({
+    where: { id: next.id, isPublished: true },
+    select: LIVE_SELECT,
+  });
+  return successor ? { ...successor, viaAlias: true } : null;
 }
 
 /**
@@ -155,8 +171,6 @@ export async function recordMergedInto(
     where: { myParishId: input.fromId },
     data: { myParishId: input.toId, myParishSlug: kept.slug },
   });
-  // A member whose withdrawn-parish notice named the duplicate now has the parish kept.
-  await moveWithdrawnParish(db, input.fromId, input.toId, kept.slug).catch(() => undefined);
   return { favoritesMoved: moved };
 }
 
