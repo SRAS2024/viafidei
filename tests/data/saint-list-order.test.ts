@@ -25,6 +25,7 @@ vi.mock("@/lib/db/client", () => ({
 
 import { memoClear } from "@/lib/cache/memo";
 import { listPublishedPage, listSaintsForFeast } from "@/lib/data/published";
+import { phraseTitlePattern } from "@/lib/data/search-patterns";
 
 type Sql = { strings?: string[]; values: unknown[] };
 const textOf = (sql: Sql): string => (sql.strings ?? []).join(" ? ");
@@ -130,15 +131,17 @@ describe('listPublishedPage order "saints"', () => {
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({ select: { slug: true } });
   });
 
-  it("orders a search by relevance, then the list's order, without the duplicates", async () => {
+  it("orders a search by the exact name, the list's named saints, then relevance, then the list's order, without the duplicates", async () => {
     await listPublishedPage("SAINT", { order: "saints", q: "john" });
     const text = textOf(listQuery());
     expect(text).toContain("LEFT JOIN unnest(");
     expect(text).toContain('"rank" DESC,');
     expect(text.indexOf('"rank" DESC')).toBeLessThan(text.indexOf('"listRank" ASC NULLS LAST'));
-    // A saint the list names keeps her place ahead of the closest match.
+    // The exact name first; then a saint the list names keeps her place ahead of the
+    // closest match.
+    expect(text.indexOf('CASE WHEN "tier" = 0')).toBeLessThan(text.indexOf('"named" ASC'));
     expect(text.indexOf('THEN "listRank" END')).toBeLessThan(text.indexOf('"rank" DESC'));
-    expect(values(listQuery())).toContain(String.raw`\yjohn\y`);
+    expect(values(listQuery())).toContain(phraseTitlePattern(["john"], true));
     for (const sql of [listQuery(), countQuery()]) {
       expect(textOf(sql)).toContain('"slug" <> ALL(');
     }
@@ -153,7 +156,10 @@ describe('listPublishedPage order "saints"', () => {
     for (const sql of [listQuery(), countQuery()]) {
       expect(sql.values).toContainEqual(["saint-john-the-apostle"]);
     }
-    expect(textOf(listQuery())).toMatch(/\+ CASE WHEN .*"slug" = ANY\(.*THEN 3 ELSE 0 END/s);
+    // Named whole, the saint is an exact match.
+    expect(textOf(listQuery())).toMatch(
+      /\(CASE\s+WHEN \("contentType" = 'SAINT'::"ChecklistContentType" AND "slug" = ANY\(.*\)\) THEN 0/s,
+    );
   });
 
   it("leaves a name out of it when a word typed is not in that name", async () => {
@@ -169,9 +175,10 @@ describe('listPublishedPage order "saints"', () => {
     "reads %s as Saint Peter when it puts the saints the list names first",
     async (q) => {
       await listPublishedPage("SAINT", { order: "saints", q });
-      const wanted = String.raw`\y(?:(?:saint|st\.?) )?peter\y`;
+      // Peter the Apostle need not say "Saint" to be the Peter the list names.
+      const wanted = phraseTitlePattern(["peter"], true);
       const patterns = values(listQuery()).filter((value) => typeof value === "string");
-      expect(patterns.map((value) => (value as string).toLowerCase())).toContain(wanted);
+      expect(patterns).toContain(wanted);
     },
   );
 

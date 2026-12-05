@@ -41,6 +41,11 @@ import {
   suggestPublished,
   toTsQueryText,
 } from "@/lib/data/published";
+import {
+  exactParishPattern,
+  exactTitlePattern,
+  phraseTitlePattern,
+} from "@/lib/data/search-patterns";
 
 /** The capability probe is the first raw query every search makes. */
 function withCapabilities(vector: boolean, trigram = vector) {
@@ -50,6 +55,20 @@ function withCapabilities(vector: boolean, trigram = vector) {
       return Promise.resolve([{ vector, trigram }]);
     }
     return Promise.resolve([]);
+  });
+}
+
+/**
+ * The capability probe, then these counts for the GROUP BY, and no rows: enough for the
+ * results page to ask for its rows (with no count it tries the query as a typo instead).
+ */
+function withCounts(counts: Array<{ contentType: string; subtype: string | null; total: bigint }>) {
+  queryRaw.mockImplementation((sql: { strings?: string[] }) => {
+    const text = (sql.strings ?? []).join(" ");
+    if (text.includes("information_schema.columns")) {
+      return Promise.resolve([{ vector: true, trigram: true }]);
+    }
+    return Promise.resolve(text.includes("GROUP BY") ? counts : []);
   });
 }
 
@@ -153,12 +172,14 @@ describe("a saint published twice", () => {
   });
 
   it("still leads a search for his name to the saint, first of all", async () => {
-    withCapabilities(true);
+    withCounts([{ contentType: "SAINT", subtype: null, total: 1n }]);
     withLiveCanonicals();
     await searchPublishedPage("Penitent Thief");
     expect(slugLists().filter((slugs) => slugs.includes("saint-dismas")).length).toBeGreaterThan(0);
-    // Named whole, he leads: that is the third list, inside the ranking.
-    expect(rawSql()).toMatch(/\+ CASE WHEN .*"slug" = ANY\(.*THEN 3 ELSE 0 END/s);
+    // Named whole, he is an exact match: the first branch of the ranking's tier.
+    expect(rawSql()).toMatch(
+      /\(CASE\s+WHEN \("contentType" = 'SAINT'::"ChecklistContentType" AND "slug" = ANY\(.*\)\) THEN 0/s,
+    );
   });
 
   it("is reached by part of his name, as it is typed", async () => {
@@ -249,35 +270,72 @@ describe("a church's name in search", () => {
 
 describe("a title's whole words in the search's ranking", () => {
   it("reads St. and Saint as one word, and does not require either", async () => {
-    withCapabilities(true);
+    withCounts([{ contentType: "SAINT", subtype: null, total: 3n }]);
     await searchPublishedPage("st. peter");
-    expect(rawValues()).toContain(String.raw`\y(?:(?:saint|st\.?) )?peter\y`);
+    const values = rawValues();
+    // Found by either spelling…
+    expect(values).toContain("(saint | st) & peter");
+    // …held together in a title by either spelling…
+    expect(values).toContainEqual(
+      expect.arrayContaining(["% saint peter %", "% st peter %", "% saint peters %"]),
+    );
+    // …and a saint the list names needs only his name: "Peter the Apostle" answers.
+    expect(values).toContain(phraseTitlePattern(["peter"], false));
   });
 
-  it("leaves other words as typed", async () => {
-    withCapabilities(true);
+  it("reads every other word as the titles fold it", async () => {
+    withCounts([{ contentType: "PRAYER", subtype: null, total: 3n }]);
     await searchPublishedPage("Hail Mary");
-    expect(rawValues()).toContain(String.raw`\yHail Mary\y`);
+    expect(rawValues()).toContainEqual(["% hail mary %", "% hail marys %"]);
+    expect(rawValues()).toContain(exactTitlePattern(["hail", "mary"]));
   });
 
   it("puts the site's own pages before the parishes named after them", async () => {
-    withCapabilities(true);
+    // Thirty of the site's pages and fifty churches answer "fatima".
+    withCounts([
+      { contentType: "MARIAN_TITLE", subtype: null, total: 30n },
+      { contentType: "PARISH", subtype: "parish", total: 50n },
+    ]);
     await searchPublishedPage("fatima");
-    expect(rawSql()).toMatch(
-      /ORDER BY CASE WHEN "contentType" = 'PARISH'::"ChecklistContentType" THEN 1 ELSE 0 END,\s+"rank" DESC/,
+    // The first page holds only the site's pages: no church is ranked for it.
+    let rows = queryRaw.mock.calls
+      .map(([sql]) => sql as { strings: string[]; values: unknown[] })
+      .filter((sql) => sql.strings.join(" ").includes("LIMIT"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.strings.join(" ")).toContain(
+      `"contentType" <> 'PARISH'::"ChecklistContentType"`,
     );
+    expect(rows[0]!.values.slice(-2)).toEqual([25, 0]);
+
+    // The second page ends the site's pages and opens the churches.
+    vi.clearAllMocks();
+    memoClear();
+    withCounts([
+      { contentType: "MARIAN_TITLE", subtype: null, total: 30n },
+      { contentType: "PARISH", subtype: "parish", total: 50n },
+    ]);
+    await searchPublishedPage("fatima", { page: 2 });
+    rows = queryRaw.mock.calls
+      .map(([sql]) => sql as { strings: string[]; values: unknown[] })
+      .filter((sql) => sql.strings.join(" ").includes("LIMIT"));
+    expect(rows).toHaveLength(2);
+    const site = rows.find((sql) => sql.strings.join(" ").includes(`<> 'PARISH'`))!;
+    const parishes = rows.find((sql) => sql.strings.join(" ").includes(`= 'PARISH'::`))!;
+    expect(site.values.slice(-2)).toEqual([5, 25]);
+    expect(parishes.values.slice(-2)).toEqual([20, 0]);
   });
 
   it("answers a bare name with the saint the site calls Saint", async () => {
-    // Migration 0070 named "Nicodemus" "Saint Nicodemus": an exact or leading match must
-    // still count, or a lesser Nicodemus outranks him.
+    // Migration 0070 named "Nicodemus" "Saint Nicodemus": he is what "nicodemus" names
+    // exactly, or a lesser Nicodemus outranks him.
     withCapabilities(true);
     await suggestPublished("nicodemus");
-    expect(rawSql()).toContain(String.raw`regexp_replace("title", '^(saints?|st\.?)\s+', '', 'i')`);
+    expect(rawValues()).toContain(exactTitlePattern(["nicodemus"]));
+    expect(exactTitlePattern(["nicodemus"])).toContain("(?:saints?|sts?\\.?|blessed");
   });
 
   it("keeps the saint list's order among the saints it names, in suggestions and search", async () => {
-    withCapabilities(true);
+    withCounts([{ contentType: "SAINT", subtype: null, total: 3n }]);
     await suggestPublished("mary");
     await searchPublishedPage("mary");
     const ranked = rawValues().filter(
@@ -285,16 +343,69 @@ describe("a title's whole words in the search's ranking", () => {
     );
     expect(ranked.length).toBeGreaterThanOrEqual(2);
     expect(rawSql()).toContain(`split_part("title", ',', 1) ~*`);
+    // Right after the exact titles, before every other tier.
+    expect(rawSql()).toMatch(
+      /CASE WHEN "tier" = 0 THEN 0 ELSE 1 END,\s+"named" ASC NULLS LAST,\s+"tier" ASC/,
+    );
+  });
+
+  it("finds a title written with accents by its words typed plain", async () => {
+    // "fatima" never met "Our Lady of Fátima": the search vector keeps the accent.
+    queryRaw.mockImplementation((sql: { strings?: string[] }) => {
+      const text = (sql.strings ?? []).join(" ");
+      if (text.includes("information_schema.columns")) {
+        return Promise.resolve([{ vector: true, trigram: true }]);
+      }
+      return Promise.resolve(
+        text.includes("GROUP BY")
+          ? [{ contentType: "MARIAN_TITLE", subtype: null, total: 1n }]
+          : [],
+      );
+    });
+    findMany.mockImplementation(async (args: { where?: { NOT?: { contentType?: string } } }) =>
+      args.where?.NOT?.contentType === "PARISH"
+        ? [
+            { id: "fatima", contentType: "MARIAN_TITLE", title: "Our Lady of Fátima" },
+            { id: "lourdes", contentType: "MARIAN_TITLE", title: "Our Lady of Lourdes" },
+            { id: "lujan", contentType: "MARIAN_TITLE", title: "Our Lady of Luján" },
+          ]
+        : [],
+    );
+    await searchPublishedPage("fatima");
+    expect(rawSql()).toContain(`"id" = ANY(`);
+    // Only the titles written with accents are held for this, and only those that answer.
+    expect(rawValues()).toContainEqual(["fatima"]);
+  });
+
+  it("finds a typo only when nothing else answers", async () => {
+    withCapabilities(true);
+    await searchPublishedPage("aquinis");
+    const sql = rawSql();
+    // The first count reads the words; the second, after nothing answered, the typo.
+    expect(sql).toContain('"searchVector" @@');
+    expect(sql).toContain('<% "title"');
+    expect(sql.indexOf('"searchVector" @@')).toBeLessThan(sql.indexOf('<% "title"'));
+    // A title merely like the query never joins a search that found something.
+    expect(sql).not.toMatch(/"title" % /);
+  });
+
+  it("ranks the parish directory's churches by their names, without a pattern each", () => {
+    // "church" finds 200,000 of them; an exact name is found from the trigram index.
+    expect(exactParishPattern(["saint", "joseph"])).toBe(
+      String.raw`^(the |an? )?((saints?|sts?\.?|blessed) )*(saint|st\.?)[^[:alnum:]]+joseph(['’]?s)?$`,
+    );
+    expect(exactParishPattern(["fátima"])).toBeNull();
   });
 });
 
 describe("toTsQueryText", () => {
   it("ANDs the words and prefix-matches the last one for autocomplete", () => {
-    expect(toTsQueryText("st john")).toBe("st & john:*");
+    expect(toTsQueryText("st john")).toBe("(saint | st) & john:*");
+    expect(toTsQueryText("john st")).toBe("john & st:*");
   });
 
   it("does not prefix-expand when the caller asks for whole words", () => {
-    expect(toTsQueryText("st john", false)).toBe("st & john");
+    expect(toTsQueryText("st john", false)).toBe("(saint | st) & john");
   });
 
   it("treats a pasted slug as words, so 'our-father' finds 'Our Father'", () => {
@@ -308,7 +419,11 @@ describe("toTsQueryText", () => {
   });
 
   it("keeps non-ASCII letters (Ælfheah, Thérèse) rather than stripping them", () => {
-    expect(toTsQueryText("Thérèse", false)).toBe("Thérèse");
+    // …and seeks them without their accents too, as a title may write them.
+    expect(toTsQueryText("Thérèse", false)).toBe("(Thérèse | therese)");
+    expect(toTsQueryText("fátima")).toBe("(fátima:* | fatima:*)");
+    expect(toTsQueryText("Ælfheah", false)).toBe("(Ælfheah | aelfheah)");
+    expect(toTsQueryText("성당", false)).toBe("성당");
   });
 });
 
@@ -464,11 +579,64 @@ describe("searchPublishedPage's groups", () => {
   });
 
   it("counts in the one query it already makes, with the same match as the rows", async () => {
-    withIndexedResults([], []);
+    withIndexedResults([{ contentType: "PRAYER", subtype: null, total: 3n }], []);
     await searchPublishedPage("rosary");
     const sql = rawSql();
     expect(sql.match(/GROUP BY/g)).toHaveLength(1);
     expect(sql).not.toMatch(/SELECT count\(\*\)::bigint AS total FROM/);
+  });
+
+  it("leads with the exact matches of every kind, then groups the rest", async () => {
+    // "thomas aquinas": the saint and the Doctor of the Church are both what was typed.
+    // One group per label put four other saints between them.
+    const hit = (id: string, contentType: string, tier: number) => ({
+      ...row(id, contentType),
+      tier,
+    });
+    withIndexedResults(
+      [
+        { contentType: "SAINT", subtype: null, total: 2n },
+        { contentType: "DOCTOR", subtype: null, total: 1n },
+        { contentType: "PRAYER", subtype: null, total: 1n },
+      ],
+      [hit("1", "SAINT", 0), hit("2", "DOCTOR", 0), hit("3", "PRAYER", 1), hit("4", "SAINT", 4)],
+    );
+    const result = await searchPublishedPage("thomas aquinas");
+    expect(result.groups.map((g) => [g.label, g.items.map((item) => item.id)])).toEqual([
+      ["Saint", ["1"]],
+      ["Doctor of the Church", ["2"]],
+      ["Prayer", ["3"]],
+      ["Saint", ["4"]],
+    ]);
+  });
+
+  it("keeps one group where the exact matches and the rest of a kind meet", async () => {
+    const hit = (id: string, contentType: string, tier: number) => ({
+      ...row(id, contentType),
+      tier,
+    });
+    withIndexedResults(
+      [{ contentType: "SAINT", subtype: null, total: 3n }],
+      [hit("1", "SAINT", 0), hit("2", "SAINT", 1), hit("3", "SAINT", 2)],
+    );
+    const result = await searchPublishedPage("joseph");
+    expect(result.groups.map((g) => [g.label, g.items.length, g.total])).toEqual([["Saint", 3, 3]]);
+  });
+
+  it("keeps an exact church after the site's pages", async () => {
+    const hit = (id: string, contentType: string, tier: number) => ({
+      ...row(id, contentType),
+      tier,
+    });
+    withIndexedResults(
+      [
+        { contentType: "MARIAN_TITLE", subtype: null, total: 1n },
+        { contentType: "PARISH", subtype: "parish", total: 1n },
+      ],
+      [hit("1", "MARIAN_TITLE", 1), hit("2", "PARISH", 0)],
+    );
+    const result = await searchPublishedPage("fatima");
+    expect(result.groups.map((g) => g.label)).toEqual(["Our Lady", "Parish"]);
   });
 
   it("does not claim a total the unindexed path has not counted", async () => {
@@ -505,7 +673,7 @@ describe("suggestPublished", () => {
       if (text.includes("information_schema.columns")) {
         return Promise.resolve([{ vector: true, trigram: true }]);
       }
-      expect(text).toContain("CROSS JOIN LATERAL");
+      expect(text).toContain('PARTITION BY "contentType"');
       return Promise.resolve([
         {
           id: "1",
@@ -557,27 +725,23 @@ describe("suggestPublished", () => {
 });
 
 describe("the ranking expression the indexed path builds", () => {
-  it("sends Postgres a real word-boundary escape, not the letter y", async () => {
-    // `\y` is not a JavaScript escape: in a plain template literal it collapses
-    // to a bare `y`, so this shipped as the pattern `ymaryy` and the +2 boost
-    // never fired for any row. Verified against Postgres: `title ~* 'ymaryy'`
-    // is false for "Hail Mary" while `title ~* '\ymary\y'` is true, which is
-    // exactly why "Marie-Catherine Troiani" outranked "Hail Mary" for "mary".
-    withCapabilities(true);
+  it("sends Postgres real word-boundary escapes, not the letters m and M", async () => {
+    // `\m` is not a JavaScript escape: in a plain template literal it collapses to a
+    // bare `m`. The +2 boost of an earlier ranking shipped as the pattern `ymaryy` this
+    // way and never fired for any row.
+    withCounts([{ contentType: "PRAYER", subtype: null, total: 3n }]);
     await searchPublishedPage("mary");
-    const values = rawValues().map(String);
-    expect(values).toContain(String.raw`\ymary\y`);
-    expect(values).not.toContain("ymaryy");
+    const patterns = rawValues()
+      .map(String)
+      .filter((v) => v.includes("[mM"));
+    expect(patterns.length).toBeGreaterThan(0);
+    for (const pattern of patterns) expect(pattern).toContain("\\M");
   });
 
-  it("drops the word-boundary term entirely when the query has no words", async () => {
+  it("drops every pattern when the query has no words", async () => {
     withCapabilities(true);
     await searchPublishedPage("!!!");
-    expect(
-      rawValues()
-        .map(String)
-        .some((v) => v.includes("\\y")),
-    ).toBe(false);
+    expect(queryRaw).not.toHaveBeenCalled();
   });
 });
 
@@ -626,10 +790,9 @@ describe("rows tied on rank and title", () => {
   // Two parishes of one name tie on both. Each page's query ordered them its own way,
   // so one showed on two pages and the other on none, behind a count that added up.
   it("are settled by the id in the indexed search", async () => {
-    withCapabilities(true);
+    withCounts([{ contentType: "PARISH", subtype: "parish", total: 60n }]);
     await searchPublishedPage("baptism", { page: 2 });
-    // After the parishes are put last, rank, title and then the id settle the order.
-    expect(rawSql()).toMatch(/"rank" DESC, "title" ASC, "id" ASC\s+LIMIT/);
+    expect(rawSql()).toMatch(/"rank" DESC,\s+"title" ASC,\s+"id" ASC\s+LIMIT/);
   });
 
   it("are settled by the id in the fallback", async () => {
@@ -644,8 +807,12 @@ describe("rows tied on rank and title", () => {
     withCapabilities(true);
     await suggestPublished("baptism");
     const sql = rawSql();
-    expect(sql).toMatch(/ORDER BY "rank" DESC, "title" ASC, "id" ASC\s+LIMIT/);
-    expect(sql).toMatch(/ORDER BY s\."rank" DESC, s\."title" ASC, s\."id" ASC/);
+    // Within each kind, as the window numbers them…
+    expect(sql).toMatch(
+      /PARTITION BY "contentType" ORDER BY CASE WHEN "tier" = 0[^]*?"title" ASC,\s+"id" ASC\)/,
+    );
+    // …and across them.
+    expect(sql).toMatch(/WHERE "place" <= [^]*?"title" ASC,\s+"id" ASC/);
   });
 });
 

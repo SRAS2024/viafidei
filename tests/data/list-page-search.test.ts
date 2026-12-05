@@ -29,6 +29,11 @@ vi.mock("@/lib/db/client", () => ({
 import { memoClear } from "@/lib/cache/memo";
 import { accentBlindPattern } from "@/lib/content-shared/parish";
 import { listParishPage, listPublishedPage, toListTsQueryText } from "@/lib/data/published";
+import {
+  exactTitlePattern,
+  phraseTitlePattern,
+  startsTitlePattern,
+} from "@/lib/data/search-patterns";
 
 type Sql = { strings?: string[]; values: unknown[] };
 const textOf = (sql: Sql): string => (sql.strings ?? []).join(" ? ");
@@ -111,9 +116,12 @@ describe("listPublishedPage with a search", () => {
       expect(sql.values).toContain("francis:*");
       expect(sql.values).toContain("%francis%");
     }
-    // Best match first, then the list's own (chronological) order; one page.
+    // The exact title first, then the nearest, then the best match, then the list's own
+    // (chronological) order; one page.
     const list = textOf(listSql!);
-    expect(list).toMatch(/ORDER BY "rank" DESC, "sortYear" ASC NULLS LAST, "title" ASC/);
+    expect(list).toMatch(
+      /ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,\s+"tier" ASC, CASE WHEN "tier" <= 2 THEN length\("title"\) ELSE 0 END ASC, "starts" ASC, "rank" DESC,\s+"sortYear" ASC NULLS LAST, "title" ASC/,
+    );
     expect(list).toContain("LIMIT");
     expect(listSql!.values).toContain(30); // offset of page 2
     // Never the payload: the projection the list pages render.
@@ -127,10 +135,32 @@ describe("listPublishedPage with a search", () => {
     });
   });
 
-  it("lets a typo match where pg_trgm exists", async () => {
-    withCapabilities(true, true);
+  it("lets a typo match where pg_trgm exists, once nothing else answers", async () => {
+    // Nothing matches "Aquinis" as typed: the second count reads it as a typo.
+    let counts = 0;
+    queryRaw.mockImplementation((sql: Sql) => {
+      const text = textOf(sql);
+      if (text.includes("information_schema.columns")) {
+        return Promise.resolve([{ vector: true, trigram: true }]);
+      }
+      if (text.includes("count(*)")) return Promise.resolve([{ total: counts++ === 0 ? 0n : 1n }]);
+      return Promise.resolve([]);
+    });
     await listPublishedPage("SAINT", { q: "Aquinis" });
-    expect(textOf(searchCalls()[0]!)).toContain('"title" %');
+    const [first, second, rows] = searchCalls();
+    expect(textOf(first!)).not.toContain("<%");
+    expect(textOf(second!)).toContain('<% "title"');
+    expect(textOf(rows!)).toContain('<% "title"');
+    expect(textOf(rows!)).toContain("word_similarity(");
+  });
+
+  it("does not let a title merely like the query into a search that found something", async () => {
+    withCapabilities(true, true);
+    await listPublishedPage("SAINT", { q: "lourdes" });
+    for (const sql of searchCalls()) {
+      expect(textOf(sql)).not.toContain('"title" %');
+      expect(textOf(sql)).not.toContain("<%");
+    }
   });
 
   it("escapes LIKE wildcards in what the reader typed", async () => {
@@ -174,7 +204,8 @@ describe("listPublishedPage with a search", () => {
     count.mockResolvedValue(0);
     findMany.mockResolvedValue([]);
     await expect(listPublishedPage("SAINT", { q: "mary" })).resolves.toMatchObject({ total: 0 });
-    expect(findMany).toHaveBeenCalledTimes(1);
+    // One read of the rows, after the read of the site's accented titles.
+    expect(findMany.mock.calls.filter(([args]) => "take" in (args as object))).toHaveLength(1);
   });
 });
 
@@ -211,10 +242,26 @@ describe("listParishPage with a search", () => {
   it("lists the parishes whose name matches before those matched by place", async () => {
     await listParishPage({ q: "chicago" });
     const list = queryRaw.mock.calls[1]![0] as Sql;
-    expect(textOf(list)).toMatch(
-      /ORDER BY CASE WHEN "title" ~\* .* THEN 0 ELSE 1 END, "title" ASC/,
-    );
+    expect(textOf(list)).toMatch(/WHEN "title" ~\*\s+\?\s+THEN 3\s+ELSE 4 END, "title" ASC/);
     expect(list.values).toContain(accentBlindPattern("chicago"));
+  });
+
+  it("lists a name that is exactly what was typed first, then names that open with it", async () => {
+    // Live (2026-12-04), "st joseph" opened on "Baruni St. Joseph Catholic Church", and
+    // the churches called "St. Joseph" came after every name before "S" in the alphabet.
+    await listParishPage({ q: "st joseph" });
+    const list = queryRaw.mock.calls[1]![0] as Sql;
+    const text = textOf(list);
+    expect(text).toMatch(
+      /ORDER BY CASE\s+WHEN "title" ~\*\s+\?\s+THEN 0\s+WHEN "title" ~\*\s+\?\s+THEN 1\s+WHEN "title" ~\*\s+\?\s+THEN 2\s+WHEN "title" ~\*\s+\?\s+THEN 3\s+ELSE 4 END/,
+    );
+    expect(list.values).toEqual(
+      expect.arrayContaining([
+        exactTitlePattern(["saint", "joseph"]),
+        startsTitlePattern(["saint", "joseph"], false),
+        phraseTitlePattern(["saint", "joseph"], false),
+      ]),
+    );
   });
 
   it("reads the words of a name in a row, for that order", async () => {
@@ -264,7 +311,7 @@ describe("listParishPage with a search", () => {
     queryRaw.mockClear();
     await listParishPage({ q: "sacred heart" });
     expect(textOf(queryRaw.mock.calls[1]![0] as Sql)).toMatch(
-      /ORDER BY CASE .* END, "title" ASC, "id" ASC/,
+      /ORDER BY CASE[^]* END, "title" ASC, "id" ASC/,
     );
   });
 });

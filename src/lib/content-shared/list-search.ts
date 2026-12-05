@@ -9,16 +9,22 @@
  * `listParishPage` — with the same reading of a query: every word must match,
  * a word matches the start of a word, and "Saint" and "St." are one word.
  *
- * Matches are ordered the way a reader expects: the title itself, then a title
- * that begins with the query, then one containing it, then titles holding every
- * word, then the short facts on the card (subtitle, patronage, place, kind),
- * and last the longer text (a summary, the prayer itself). Ties keep the
- * page's own order.
+ * Matches are ordered the way a reader expects: the title that is exactly what was
+ * typed (read as search-match.ts reads a name: "angelus" is "The Angelus", "st joseph"
+ * is "Saint Joseph"), then titles holding the words together, then titles holding every
+ * word, the nearest first (the shortest title, so "rosary" finds "The Holy Rosary"
+ * before "October, Month of the Holy Rosary"), then the short facts on the card
+ * (subtitle, patronage, place, kind), and last the longer text (a summary, the prayer
+ * itself). Ties keep the page's own order.
  */
 
 import type { ChecklistContentType } from "@prisma/client";
 
 import type { PublishedItem } from "@/lib/data/published";
+
+import { normalizeSearchText, titleMatchTier } from "./search-match";
+
+export { normalizeSearchText };
 
 /** Longest query a list page searches for; the rest is ignored. */
 export const MAX_QUERY_LENGTH = 100;
@@ -57,21 +63,6 @@ export function parseSearchQuery(raw: unknown): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return "";
   return value.replaceAll("\0", "").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY_LENGTH).trim();
-}
-
-/**
- * Case- and accent-folded words separated by single spaces: "St. Thérèse's"
- * → "st thereses". Apostrophes vanish so "Mary's" and "marys" agree; every
- * other mark between letters separates words.
- */
-export function normalizeSearchText(text: string): string {
-  return text
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/['’ʼ`]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 }
 
 /** Words that mean the same thing in a title: "St. Joseph" is "Saint Joseph". */
@@ -121,32 +112,30 @@ export interface SearchFields {
 
 /**
  * How well `fields` answers the query, lower is better, or null when some
- * word of the query is found nowhere in it.
+ * word of the query is found nowhere in it: 0 the title is exactly what was typed,
+ * 1 the title holds the words together, 2 the title holds every word, 3 the card's
+ * facts do, 4 only the longer text does.
  */
 export function searchTier(fields: SearchFields, query: string): number | null {
   const words = searchWords(query);
   if (words.length === 0) return null;
-  const phrase = words.join(" ");
-  const title = normalizeSearchText(fields.title);
-  if (title === phrase) return 0;
-  if (title.startsWith(phrase)) return 1;
-  if (` ${title}`.includes(` ${phrase}`)) return 2;
-  const titleWords = haystack([fields.title]);
-  if (holdsEvery(titleWords, words)) return 3;
+  const inTitle = titleMatchTier(fields.title, query, { partial: true });
+  if (inTitle !== null) return inTitle;
   const card = haystack([fields.title, ...(fields.secondary ?? [])]);
-  if (holdsEvery(card, words)) return 4;
+  if (holdsEvery(card, words)) return 3;
   const prose = (fields.prose ?? []).map((text) => text?.slice(0, MAX_PROSE_CHARS));
   if (holdsEvery(haystack([fields.title, ...(fields.secondary ?? []), ...prose]), words)) {
-    return 5;
+    return 4;
   }
   return null;
 }
 
 /**
- * The items that match `query`, best first; ties keep their order in `items`
- * (the page's own order: chronological popes, alphabetical prayers). An empty
- * query returns every item unchanged; a query with no letters or digits in it
- * ("!!!") matches nothing, as it does in SQL.
+ * The items that match `query`, best first. Among titles that match, the shortest
+ * comes first, since the words typed are more of it; ties keep their order in `items`
+ * (the page's own order: chronological popes, alphabetical prayers). An empty query
+ * returns every item unchanged; a query with no letters or digits in it ("!!!")
+ * matches nothing, as it does in SQL.
  */
 export function rankBySearch<T>(
   items: readonly T[],
@@ -154,12 +143,16 @@ export function rankBySearch<T>(
   fieldsOf: (item: T) => SearchFields,
 ): T[] {
   if (!query.trim()) return [...items];
-  const ranked: Array<{ item: T; tier: number; index: number }> = [];
+  const ranked: Array<{ item: T; tier: number; nearness: number; index: number }> = [];
   items.forEach((item, index) => {
-    const tier = searchTier(fieldsOf(item), query);
-    if (tier !== null) ranked.push({ item, tier, index });
+    const fields = fieldsOf(item);
+    const tier = searchTier(fields, query);
+    if (tier === null) return;
+    // Only a title match is nearer for being shorter: a fact or a line of text is not.
+    const nearness = tier <= 2 ? fields.title.length : 0;
+    ranked.push({ item, tier, nearness, index });
   });
-  ranked.sort((a, b) => a.tier - b.tier || a.index - b.index);
+  ranked.sort((a, b) => a.tier - b.tier || a.nearness - b.nearness || a.index - b.index);
   return ranked.map((entry) => entry.item);
 }
 

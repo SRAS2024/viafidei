@@ -104,8 +104,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           <ListSearchNoResults action="/search" query={q} t={t} />
         ) : (
           <>
-            {results.groups.map((group) => (
-              <SearchResultGroup key={group.label} group={group} query={q} t={t} locale={locale} />
+            {/* A label can head two groups: the exact matches lead the page whatever they
+                are, and the rest of their kind follows after a closer match of another. */}
+            {results.groups.map((group, i) => (
+              <SearchResultGroup
+                key={`${group.label}-${i}`}
+                group={group}
+                query={q}
+                t={t}
+                locale={locale}
+              />
             ))}
             <Pagination
               t={t}
