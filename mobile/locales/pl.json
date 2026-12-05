@@ -1,7 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei używa Twojej przybliżonej lokalizacji tylko podczas korzystania z aplikacji, aby znaleźć pobliskie parafie.",
-    "NSMotionUsageDescription": "Via Fidei nie korzysta z danych o ruchu i aktywności fizycznej i nigdy o nie nie prosi."
+    "NSLocationWhenInUseUsageDescription": "Gdy stukniesz Parafie w pobliżu, Via Fidei wyśle Twoją przybliżoną lokalizację (około 1 km), aby znaleźć parafie w pobliżu. Nie jest ona powiązana z Twoim kontem.",
+    "NSMotionUsageDescription": "Via Fidei nie korzysta z danych o ruchu i aktywności fizycznej i nigdy o nie nie prosi.",
+    "NSPhotoLibraryUsageDescription": "Via Fidei otwiera bibliotekę zdjęć tylko wtedy, gdy wybierasz zdjęcie profilowe."
   }
 }

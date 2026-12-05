@@ -1,7 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei 仅在您使用本应用时使用您的大致位置，用于查找您附近的堂区。",
-    "NSMotionUsageDescription": "Via Fidei 不使用运动与健身数据，也从不请求这些数据。"
+    "NSLocationWhenInUseUsageDescription": "当您轻点“我附近的堂区”时，Via Fidei 会发送您的大致位置（约 1 公里），以查找您附近的堂区。该位置不会与您的账户关联。",
+    "NSMotionUsageDescription": "Via Fidei 不使用运动与健身数据，也从不请求这些数据。",
+    "NSPhotoLibraryUsageDescription": "Via Fidei 仅在您选择头像时打开您的照片图库。"
   }
 }

@@ -1,7 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei chỉ dùng vị trí gần đúng của bạn khi bạn đang dùng ứng dụng, để tìm các giáo xứ gần bạn.",
-    "NSMotionUsageDescription": "Via Fidei không dùng dữ liệu chuyển động và thể dục, và không bao giờ yêu cầu dữ liệu đó."
+    "NSLocationWhenInUseUsageDescription": "Khi bạn chạm vào Giáo xứ gần tôi, Via Fidei gửi vị trí gần đúng của bạn (khoảng 1 km) để tìm giáo xứ gần bạn. Vị trí này không được liên kết với tài khoản của bạn.",
+    "NSMotionUsageDescription": "Via Fidei không dùng dữ liệu chuyển động và thể dục, và không bao giờ yêu cầu dữ liệu đó.",
+    "NSPhotoLibraryUsageDescription": "Via Fidei chỉ mở thư viện ảnh của bạn khi bạn chọn ảnh hồ sơ."
   }
 }

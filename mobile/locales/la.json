@@ -1,7 +1,8 @@
 {
   "ios": {
     "CFBundleDisplayName": "Via Fidei",
-    "NSLocationWhenInUseUsageDescription": "Via Fidei locum tuum fere tantum adhibet dum applicatione uteris, ut paroeciae propinquae inveniantur.",
-    "NSMotionUsageDescription": "Via Fidei notitiis de motu corporis non utitur neque eas umquam petit."
+    "NSLocationWhenInUseUsageDescription": "Cum Paroecias prope me tangis, Via Fidei locum tuum fere (circiter 1 km) mittit, ut paroecias prope te inveniat. Cum ratione tua non coniungitur.",
+    "NSMotionUsageDescription": "Via Fidei notitiis de motu corporis non utitur neque eas umquam petit.",
+    "NSPhotoLibraryUsageDescription": "Via Fidei bibliothecam imaginum tuam aperit tantum cum imaginem tuam eligis."
   }
 }

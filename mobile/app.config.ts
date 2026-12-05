@@ -17,9 +17,23 @@ export const NOTIFICATION_COLOR = "#1F3A8A";
  * build that may use plain HTTP on the local network. Every other build is HTTPS-only.
  */
 export const DEVELOPMENT_BUILD = process.env.APP_VARIANT === "development";
-export const APP_VERSION = "1.0.0";
-export const IOS_BUILD_NUMBER = "2";
-export const ANDROID_VERSION_CODE = 2;
+export const APP_VERSION = "1.1.0";
+export const IOS_BUILD_NUMBER = "3";
+export const ANDROID_VERSION_CODE = 3;
+
+/**
+ * The location purpose string: word for word what the privacy label says (Coarse Location, sent
+ * only when Parishes near me is tapped, not linked; store/app-store-privacy.md). The first-open
+ * location step says the same sentence; locales/*.json carry it in the 12 languages.
+ */
+export const LOCATION_PURPOSE =
+  "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.";
+/**
+ * The photo library purpose string. The profile photo is chosen with the system picker (PHPicker),
+ * which needs no permission and never shows it; it is there for review completeness.
+ */
+export const PHOTOS_PURPOSE =
+  "Via Fidei opens your photo library only when you choose a profile photo.";
 
 /** The 12 website languages, in the website's order (src/lib/i18n/locales.ts). */
 export const SUPPORTED_LOCALES = [
@@ -125,7 +139,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // legal lane's docs/legal/store-privacy-answers.md): never tracking, only for the app's
       // functions. Linked to the member: the account (name, email, account id), the app
       // installation's keyed fingerprint kept for sign-in security (Agreement 31(e)), Support,
-      // favorites and synced settings, and server error and security records.
+      // favorites and synced settings, server error and security records, and (1.1) the
+      // profile photo the member chooses.
       NSPrivacyCollectedDataTypes: [
         ...(
           [
@@ -136,6 +151,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             "NSPrivacyCollectedDataTypeCustomerSupport",
             "NSPrivacyCollectedDataTypeOtherUserContent",
             "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+            "NSPrivacyCollectedDataTypePhotosorVideos",
           ] as const
         ).map((type) => ({
           NSPrivacyCollectedDataType: type,
@@ -196,6 +212,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.CAMERA",
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
+      // The profile photo comes from the system Photo Picker, which needs no permission; Play's
+      // Photo and Video Permissions policy allows these only for an app's core use.
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+      "android.permission.READ_MEDIA_AUDIO",
     ],
     intentFilters: [
       {
@@ -241,8 +263,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-location",
       {
-        locationWhenInUsePermission:
-          "Via Fidei uses your approximate location only while you use the app, to find parishes near you.",
+        locationWhenInUsePermission: LOCATION_PURPOSE,
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         locationFullAccuracyPermission: false,
@@ -252,6 +273,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: false,
       },
+    ],
+    // The profile photo: the system picker only (no camera, no microphone, no crop screen).
+    [
+      "expo-image-picker",
+      { photosPermission: PHOTOS_PURPOSE, cameraPermission: false, microphonePermission: false },
     ],
     "expo-system-ui",
     "./plugins/withAndroidReleaseSigning",

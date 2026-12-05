@@ -83,6 +83,7 @@ describe("release plumbing", () => {
       "NSPrivacyCollectedDataTypeCustomerSupport",
       "NSPrivacyCollectedDataTypeOtherUserContent",
       "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+      "NSPrivacyCollectedDataTypePhotosorVideos",
     ]);
     expect(names(false)).toEqual([
       "NSPrivacyCollectedDataTypeCoarseLocation",
@@ -215,6 +216,77 @@ describe("release plumbing", () => {
     const allowed = fs.readFileSync(`${__dirname}/../tools/android-permissions.txt`, "utf8");
     expect(allowed).toMatch(/^android\.permission\.SCHEDULE_EXACT_ALARM$/m);
     expect(allowed).not.toMatch(/^android\.permission\.USE_EXACT_ALARM$/m);
+  });
+});
+
+describe("1.1: version, purpose strings and the profile photo's permissions", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const LANGS = ["en", "es", "fr", "it", "de", "pt", "pl", "la", "tl", "vi", "ko", "zh"];
+  const ios = (l: string) =>
+    JSON.parse(fs.readFileSync(`${__dirname}/../locales/${l}.json`, "utf8")).ios as Record<
+      string,
+      string
+    >;
+  const LOCATION_SENTENCE =
+    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.";
+
+  it("is 1.1.0, iOS build 3, Android versionCode 3", () => {
+    const config = load(undefined);
+    expect(config.version).toBe("1.1.0");
+    expect(config.ios?.buildNumber).toBe("3");
+    expect(config.android?.versionCode).toBe(3);
+  });
+
+  it("the location words are the privacy label's sentence, in every language", () => {
+    const config = load(undefined);
+    const location = config.plugins!.find(
+      (p: unknown) => Array.isArray(p) && p[0] === "expo-location",
+    ) as [string, { locationWhenInUsePermission: string }];
+    expect(location[1].locationWhenInUsePermission).toBe(LOCATION_SENTENCE);
+    expect(ios("en").NSLocationWhenInUseUsageDescription).toBe(LOCATION_SENTENCE);
+    for (const l of LANGS) {
+      expect(ios(l).NSLocationWhenInUseUsageDescription).toMatch(/1\s?(km|公里)/);
+      expect(ios(l).NSPhotoLibraryUsageDescription?.length).toBeGreaterThan(20);
+    }
+    // Translated, not copied: only English says it in English.
+    const others = LANGS.filter((l) => l !== "en").map(
+      (l) => ios(l).NSLocationWhenInUseUsageDescription,
+    );
+    expect(others).not.toContain(LOCATION_SENTENCE);
+  });
+
+  it("the photo comes from the system picker: no camera, no microphone, no media permissions", () => {
+    const config = load(undefined);
+    const picker = config.plugins!.find(
+      (p: unknown) => Array.isArray(p) && p[0] === "expo-image-picker",
+    ) as [string, Record<string, unknown>];
+    expect(picker[1]).toEqual({
+      photosPermission: "Via Fidei opens your photo library only when you choose a profile photo.",
+      cameraPermission: false,
+      microphonePermission: false,
+    });
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_AUDIO",
+      ]),
+    );
+    const allowed = fs.readFileSync(`${__dirname}/../tools/android-permissions.txt`, "utf8");
+    expect(allowed).not.toMatch(/READ_MEDIA_|android\.permission\.CAMERA/);
+  });
+
+  it("the launcher icon keys stay as in 1.0 until the papyrus layers exist", () => {
+    const config = load(undefined);
+    expect(config.android?.adaptiveIcon).toEqual({
+      foregroundImage: "./assets/images/adaptive-foreground.png",
+      backgroundColor: "#FBF8F1",
+      monochromeImage: "./assets/images/monochrome-icon.png",
+    });
   });
 });
 
