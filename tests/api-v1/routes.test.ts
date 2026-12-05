@@ -574,7 +574,10 @@ describe("today and readings", () => {
       levels: ["frame", "paschal"],
       reason: "not-yet",
     });
-    expect(ua.calendar.message).toMatch(/saints of each day and the readings are not yet/);
+    // The calendar's message stays honest for clients that do not show frames; the frame
+    // says what it shows.
+    expect(ua.calendar.message).toMatch(/not yet available/);
+    expect(ua.frame.message).toMatch(/saints of each day and the readings are not yet/);
     expect(ua.pascha).toMatchObject({ date: "2026-04-12", paschalion: "julian" });
     expect(ua.pascha.source.url).toContain("ugcc.ua");
     expect(ua.day).toBeNull();
@@ -589,6 +592,25 @@ describe("today and readings", () => {
       lang: "en",
     });
     expect(ua.frame.source.url).toContain("ugcc.ua");
+    expect(ua.frame.labels).toMatchObject({ season: "After Pentecost", fast: "The Nativity Fast" });
+    const es = await (
+      await todayGet(req("/api/v1/today?date=2026-11-28&church=ukrainian&country=UA&lang=es"))
+    ).json();
+    expect(es.frame.labels).toMatchObject({
+      season: "Después de Pentecostés",
+      fast: "El Ayuno de la Natividad",
+    });
+    expect(es.frame.labelsLang).toBe("es");
+    // A year the frame does not cover, and /readings: the not-yet message, no frame.
+    const later = await (
+      await todayGet(req("/api/v1/today?date=2031-01-01&church=ukrainian&country=UA"))
+    ).json();
+    expect(later.frame).toBeNull();
+    expect(later.calendar.message).toMatch(/not yet available/);
+    const readings = await (
+      await readingsGet(req("/api/v1/readings?date=2026-11-28&church=ukrainian&country=UA"))
+    ).json();
+    expect(readings.calendar.message).toMatch(/not yet available/);
     const pascha = await (
       await todayGet(req("/api/v1/today?date=2026-04-12&church=ukrainian&country=UA"))
     ).json();

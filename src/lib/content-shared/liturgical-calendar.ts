@@ -82,7 +82,8 @@ interface CalendarRules {
   epiphany: "jan6" | "sunday" | "jan6-weekend";
   ascensionSunday: boolean;
   corpusChristiSunday: boolean;
-  satMonToSunday: readonly string[];
+  /** A key, or a key limited to the years it was so kept (`from`, `except`). */
+  satMonToSunday: readonly (string | { key: string; from: number; except?: readonly number[] })[];
   sundayToMonday?: readonly string[];
   holyDays: readonly string[];
 }
@@ -159,18 +160,22 @@ export const CALENDAR_RULES: Readonly<Record<LiturgicalCalendarId, CalendarRules
     holyDays: ["nativity", "assumption"],
   },
   // NZCBC, "Holy Days of Obligation in New Zealand" (1 September 1998): Christmas and the
-  // Assumption besides Sundays; the Epiphany, the Ascension and the Body and Blood of
-  // Christ on Sundays (the Epiphany on the Sunday from 2 to 8 January: Universal Norms
-  // 7). The National Calendars print Ascension and Body and Blood "Sunday" (2024-2027),
-  // the Assumption of Saturday 15 August 2026 on Sunday 16 August, and the NZCBC's
-  // secretary gave the rule to NZ Catholic (4 August 2015): Saturday or Monday, the
-  // Sunday (Monday 15 August 2016 → Sunday 14 August). Saint Peter Chanel on a Sunday
-  // is kept on the Monday (National Calendar 2024: Monday 29 April).
+  // Assumption besides Sundays, holy days "whenever they fall, including Saturdays and
+  // Mondays"; the Epiphany, the Ascension and the Body and Blood of Christ on Sundays (the
+  // Epiphany on the Sunday from 2 to 8 January: Universal Norms 7). The National Calendars
+  // print Ascension and Body and Blood "Sunday" (2024-2027).
+  // The Assumption on a Saturday or a Monday has been moved to the Sunday next to it from
+  // 2015, announced year by year [S unless noted]: 2015 and 2016, the NZCBC secretary to
+  // NZ Catholic (4 August 2015; Monday 15 August 2016 → Sunday 14 August); 2022, a parish
+  // bulletin relaying the bishops' conference (Sunday 14 August); 2026, the National
+  // Calendar [R] (Saturday 15 August → Sunday 16 August). 2020 was kept on the Saturday
+  // (the National Liturgy Office's 2020 parish resource). Before 2015 the 1998 rule held.
+  // Saint Peter Chanel on a Sunday is kept on the Monday (National Calendar 2024: 29 April).
   "roman-nz": {
     epiphany: "sunday",
     ascensionSunday: true,
     corpusChristiSunday: true,
-    satMonToSunday: ["assumption"],
+    satMonToSunday: [{ key: "assumption", from: 2015, except: [2020] }],
     sundayToMonday: ["st-peter-chanel"],
     holyDays: ["nativity", "assumption"],
   },
@@ -1544,7 +1549,13 @@ function keptOn(entry: SanctoralEntry, date: Date, calendar: LiturgicalCalendarI
   if (rules.sundayToMonday?.includes(entry.key) && date.getUTCDay() === 0) {
     return addDays(date, 1);
   }
-  if (!rules.satMonToSunday.includes(entry.key)) return date;
+  const year = date.getUTCFullYear();
+  const moves = rules.satMonToSunday.some((r) =>
+    typeof r === "string"
+      ? r === entry.key
+      : r.key === entry.key && year >= r.from && !(r.except ?? []).includes(year),
+  );
+  if (!moves) return date;
   const dow = date.getUTCDay();
   return dow === 6 ? addDays(date, 1) : dow === 1 ? addDays(date, -1) : date;
 }

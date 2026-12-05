@@ -19,7 +19,7 @@ export const CALENDAR_NAME_KEYS: Readonly<Record<LiturgicalCalendarId, string>> 
 
 /**
  * What a calendar's answer must say beside it (dictionary key), or null: the General
- * Roman Calendar that it is not the country's own; the Philippines' and Australia's that
+ * Roman Calendar that it is not the country's own; the Philippines', Australia's and New Zealand's that
  * some proper celebrations are not yet in; England's, reached from "GB" alone (a time zone), that
  * Wales, Scotland and Northern Ireland keep their own.
  */

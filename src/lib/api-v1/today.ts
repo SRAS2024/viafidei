@@ -146,10 +146,9 @@ export function resolveCalendar(
       id: null,
       name: null,
       note: null,
-      // A Byzantine Church with its frame: says what is shown and what is not yet.
-      message: spec.levels.includes("frame")
-        ? t("api.calendar.frameOnly")
-        : t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
+      // The whole day is not answered. Where a frame is shown, the frame carries its own
+      // message (a client that does not show frames, and /readings, keep this one).
+      message: t(REASON_MESSAGE[spec.reason ?? "not-yet"]),
     };
   }
   return {
@@ -173,18 +172,20 @@ export function paschaFor(calendar: ResolvedCalendar, date: Date) {
 }
 
 /**
- * The Byzantine frame of a date (movable cycle, great feasts, fasting season, Sunday
- * tone and Matins Gospel), where the Church's own calendars confirm it; else null.
- * The saints of each day and the readings are not part of it.
+ * The Eastern frame of a date (seasons, great feasts, fasting season; on Byzantine Sundays
+ * the tone and Matins Gospel), where the Church's own calendars confirm it; else null.
+ * The saints of each day and the readings are not part of it, and `message` says so.
  */
-export function frameFor(calendar: ResolvedCalendar, date: Date) {
+export function frameFor(calendar: ResolvedCalendar, date: Date, locale: Locale) {
   const spec = resolveCalendarSpec(calendar.church, calendar.country, {
     unknownRegion: calendar.regionSource === "unknown",
   });
   const answer = frameOf(spec, date);
   if (!answer) return null;
   const { day, source } = answer;
+  const t = createTranslator(locale);
   return {
+    message: t("api.calendar.frameOnly"),
     date: day.date,
     pascha: day.pascha,
     season: day.season,
@@ -196,6 +197,12 @@ export function frameFor(calendar: ResolvedCalendar, date: Date) {
       cycle: c.cycle,
     })),
     fast: day.fast,
+    // The season and the fast in the requested language (the names above are English).
+    labels: {
+      season: t(`calendar.frame.season.${day.season}`),
+      fast: day.fast ? t(`calendar.frame.fast.${day.fast.key}`) : null,
+      voluntary: day.fast?.voluntary ? t("calendar.frame.voluntary") : null,
+    },
     tone: day.tone,
     matinsGospel: day.matinsGospel,
     // "old": the fixed cycle is kept by the Julian calendar, 13 days after the civil date.
@@ -205,8 +212,9 @@ export function frameFor(calendar: ResolvedCalendar, date: Date) {
     saintsIncluded: false,
     readingsIncluded: false,
     source,
-    // The names are the Church's English calendar's; they are marked so.
+    // The names, seasonLabel and fast.name are English; `labels` is in the request's language.
     lang: "en",
+    labelsLang: locale,
   };
 }
 
@@ -383,7 +391,7 @@ export async function todayFeed(
     calendar,
     pascha: paschaFor(calendar, date),
     day,
-    frame: frameFor(calendar, date),
+    frame: frameFor(calendar, date, locale),
     readings,
     saints: saintRows,
     prayerOfTheDay: prayerRows[0] ?? null,
@@ -429,7 +437,7 @@ export async function readingsWeek(
     dates.map(async (iso) => ({
       date: iso,
       day: id ? presentDay(civilDate(iso), id, { hawaii, englandOnly }) : null,
-      frame: frameFor(calendar, civilDate(iso)),
+      frame: frameFor(calendar, civilDate(iso), locale),
       readings: withReadings
         ? await readingsFor(civilDate(iso), id, { mass: "day", hawaii, englandOnly }).catch(
             () => null,

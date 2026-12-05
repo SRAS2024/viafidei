@@ -39,6 +39,11 @@ describe("Syro-Malabar frame against the Commission for Liturgy's calendar 2025-
     expect(day("2026-11-30").fast).toBeNull();
     expect(day("2026-12-01").fast?.key).toBe("twenty-five-days-fast");
     expect(day("2026-12-25").fast).toBeNull();
+    // "Advisable" (note 9), but required on the Vibhoodi Monday and Passion Friday (note 14).
+    expect(day("2026-02-16").fast?.voluntary).toBeUndefined();
+    expect(day("2026-04-03").fast?.voluntary).toBeUndefined();
+    expect(day("2026-02-17").fast?.voluntary).toBe(true);
+    expect(day("2026-08-01").fast?.voluntary).toBe(true);
   });
 
   it("gives the seasons and the feasts of the year", () => {

@@ -26,10 +26,53 @@ export interface FrameDay {
   season: string;
   seasonLabel: string;
   commemorations: FrameCommemoration[];
-  fast: { key: string; name: string } | null;
+  /** The fasting season or day; `voluntary` where the Church keeps it as no obligation. */
+  fast: { key: string; name: string; voluntary?: boolean } | null;
   tone: number | null;
   matinsGospel: number | null;
   /** "old": the fixed cycle kept by the Julian calendar (13 days after the civil date). */
   fixedStyle: "new" | "old";
   fixedDate: { month: number; day: number };
 }
+
+/** Every season key a frame can carry (the page and the API translate these). */
+export const FRAME_SEASON_KEYS = [
+  "triodion",
+  "great-fast",
+  "lazarus-palm",
+  "holy-week",
+  "bright-week",
+  "pentecostarion",
+  "after-pentecost",
+  "annunciation",
+  "nativity",
+  "denha",
+  "resurrection",
+  "apostles",
+  "kaitha",
+  "elijah-cross-moses",
+  "dedication",
+  "church",
+  "announcement-birth",
+  "epiphany",
+  "great-lent",
+  "passion-week",
+  "holy-cross",
+] as const;
+
+/** Every fast key a frame can carry. */
+export const FRAME_FAST_KEYS = [
+  "great-fast",
+  "apostles-fast",
+  "dormition-fast",
+  "nativity-fast",
+  "fast-day",
+  "three-days-fast",
+  "fifteen-days-fast",
+  "eight-days-fast",
+  "twenty-five-days-fast",
+  "great-lent",
+  "christmas-fast",
+  "fast-of-our-lady",
+  "fast-of-the-apostles",
+] as const;

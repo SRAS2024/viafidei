@@ -286,22 +286,22 @@ function fastOf(date: Date, fromEaster: number, holyDay: boolean): FrameDay["fas
   const d = date.getUTCDate();
   if (date.getUTCDay() === 0) return null;
   if (fromEaster >= -48 && fromEaster <= -1 && !holyDay) {
+    // Obligatory on Ash Monday and Great Friday (Statutes 100-101).
+    const required = fromEaster === -48 || fromEaster === -2;
     return {
       key: "great-lent",
-      name: "Great Lent and Passion Week (encouraged; obligatory on Ash Monday and Great Friday)",
+      name: "Great Lent and Passion Week",
+      ...(required ? {} : { voluntary: true }),
     };
   }
   if (m === 12 && d >= 16 && d <= 24) {
-    return { key: "christmas-fast", name: "The Christmas Fast (encouraged, not obligatory)" };
+    return { key: "christmas-fast", name: "The Christmas Fast", voluntary: true };
   }
   if (m === 8 && d >= 7 && d <= 14) {
-    return { key: "fast-of-our-lady", name: "The Fast of Our Lady (encouraged, not obligatory)" };
+    return { key: "fast-of-our-lady", name: "The Fast of Our Lady", voluntary: true };
   }
   if (m === 6 && d >= 17 && d <= 28 && !holyDay) {
-    return {
-      key: "fast-of-the-apostles",
-      name: "The Fast of the Apostles (encouraged, not obligatory)",
-    };
+    return { key: "fast-of-the-apostles", name: "The Fast of the Apostles", voluntary: true };
   }
   return null;
 }

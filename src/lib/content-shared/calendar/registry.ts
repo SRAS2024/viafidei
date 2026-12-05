@@ -72,7 +72,7 @@ export const SOURCES = {
   },
   ugccCalendar2026: {
     publisher: "Patriarchal Liturgical Commission, Ukrainian Greek Catholic Church",
-    title: "Church calendar of the UGCC for 2026 (Церковний календар УГКЦ на 2026 рік)",
+    title: "Church calendar of the UGCC for 2026",
     url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2026-rik-8059/",
   },
   maroniteOrdo: {
@@ -83,12 +83,12 @@ export const SOURCES = {
   },
   hajdudorogOrdo: {
     publisher: "Metropolia of Hajdúdorog, Hungarian Greek Catholic Church",
-    title: "Liturgical ordo (Szertartási útmutató) 2026/27",
+    title: "Liturgical ordos 2020/21-2026/27",
     url: "https://hd.gorogkatolikus.hu/liturgia-utasitas",
   },
   bruCalendar: {
     publisher: "Romanian Church United with Rome, Greek-Catholic (Biserica Română Unită cu Roma)",
-    title: "Liturgical calendar 2026 (Calendar liturgic 2026)",
+    title: "Liturgical calendars 2025 and 2026",
     url: "https://www.bru.ro/calendar-liturgic-2026/",
   },
   mciPittsburgh: {
@@ -230,32 +230,94 @@ interface FrameRule {
   /** The first and last civil dates the Church's own calendars confirm ("2020-09-01"). */
   from: string;
   to: string;
-  source: CalendarSource;
+  /** The calendar a date was checked against ("2025-09-14" → that year's calendar). */
+  source: (iso: string) => CalendarSource;
   countries: readonly string[] | null;
 }
 
+const once = (source: CalendarSource) => () => source;
+
+/** The Metropolitan Cantor Institute's calendar of the date's own year. */
+const mciYear = (iso: string): CalendarSource => ({
+  publisher: SOURCES.mciPittsburgh.publisher,
+  title: `Liturgical Calendar for the Year of Grace ${iso.slice(0, 4)}`,
+  url: `https://mci.archpitt.org/LiturgicalCalendar${iso.slice(0, 4)}.html`,
+});
+
+/** The UGCC's own calendar of the date's year, or the Synod's decision for the rules. */
+const UGCC_CALENDARS: readonly { from: string; to: string; title: string; url: string }[] = [
+  {
+    from: "2023-09-01",
+    to: "2023-12-31",
+    title: "Church calendar in the new style, September-December 2023",
+    url: "https://ugcc.ua/data/tserkovnyy-kalendar-za-novym-stylem-veresen-gruden-2023-2154/",
+  },
+  {
+    from: "2024-01-01",
+    to: "2024-12-31",
+    title: "Church calendar of the UGCC for 2024",
+    url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2024-rik-3911/",
+  },
+  {
+    from: "2025-01-01",
+    to: "2025-12-31",
+    title: "Church calendar of the UGCC for 2025",
+    url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2025-rik-5931/",
+  },
+  {
+    from: "2026-01-01",
+    to: "2026-12-31",
+    title: "Church calendar of the UGCC for 2026",
+    url: "https://ugcc.ua/data/tserkovnyy-kalendar-ugkts-na-2026-rik-8059/",
+  },
+];
+const ugccYear = (iso: string): CalendarSource => {
+  const own = UGCC_CALENDARS.find((c) => iso >= c.from && iso <= c.to);
+  return own
+    ? { publisher: SOURCES.ugccCalendar2026.publisher, title: own.title, url: own.url }
+    : SOURCES.ugccCalendarReform;
+};
+
+/** The Hajdúdorog ordo of the liturgical year (September to August) that holds the date. */
+const HAJDUDOROG_ORDOS: Readonly<Record<number, string>> = {
+  2020: "2c66bd604741d869c36e7a403def9261",
+  2021: "4b609772e819fda9e822d117c37f7c40",
+  2022: "705f89fac0c91c3399f8e0c2d10342a1",
+  2023: "0dfa2079cae8a7ca5265165e2abc4865",
+  2024: "a9d392c711c68fd7abb9157514c00e04",
+  2025: "049b147e1b59a9ee1fc9f02f262bebee",
+  2026: "3ce8faf4a37a18839c0b75e99180978f",
+};
+const hajdudorogYear = (iso: string): CalendarSource => {
+  const y = Number(iso.slice(0, 4));
+  const start = Number(iso.slice(5, 7)) >= 9 ? y : y - 1;
+  const doc = HAJDUDOROG_ORDOS[start];
+  return {
+    publisher: SOURCES.hajdudorogOrdo.publisher,
+    title: `Liturgical ordo ${start}/${String(start + 1).slice(2)}`,
+    url: doc ? `https://hd.gorogkatolikus.hu/media_doc/${doc}.pdf` : SOURCES.hajdudorogOrdo.url,
+  };
+};
+
+/** The Romanian Church's calendar of the date's year. */
+const bruYear = (iso: string): CalendarSource => ({
+  publisher: SOURCES.bruCalendar.publisher,
+  title: `Liturgical calendar ${iso.slice(0, 4)}`,
+  url: `https://www.bru.ro/calendar-liturgic-${iso.slice(0, 4)}/`,
+});
+
+const NO_VOLUNTARY: readonly ByzantineRules["voluntaryFasts"][number][] = [];
+
 /**
- * Byzantine Churches whose day frame is checked against their own calendar:
- * - Ruthenian (Byzantine Catholic Metropolia of Pittsburgh, USA): new-style fixed cycle,
- *   Gregorian Pascha, the Sunday of Zacchaeus, tones and Matins Gospels, checked day by
- *   day against every year 2005-2027 (tests/content/byzantine-frame.test.ts).
- * - Ukrainian Greek Catholic Church in Ukraine: the fixed cycle in the new style from
- *   1 September 2023 (the old style before), the Julian Paschalion kept (the Synod's
- *   decision announced 6 February 2023), the Sunday of Zacchaeus, tones and Matins Gospels
- *   with Thomas Sunday as Antipascha; every Sunday and every fast checked against the
- *   Patriarchal Liturgical Commission's calendar for 2026. The years are the decision's,
- *   as for its Pascha.
- * - Hungarian Greek Catholic Church (Metropolia of Hajdúdorog), in Hungary, September 2020
- *   to August 2027: new-style fixed cycle, Gregorian Pascha, the Sunday of Zacchaeus kept
- *   beside Theophany's Sundays, the tone of the week on every Sunday but Palm Sunday and
- *   Pascha (Pentecost and a feast of the Lord included); checked against all 365 Sundays
- *   of its liturgical ordos 2020/21-2026/27. No Matins Gospel, no count of the Sundays
- *   after Pentecost and no fasting seasons: the ordo does not give them so.
- * - Romanian Church United with Rome, in Romania, 2025-2026: new-style fixed cycle,
- *   Julian Pascha, the Sunday of Zacchaeus; Sundays named by their Gospel (not counted),
- *   the Great Fast to Holy Saturday, a fast that would begin on a Saturday begun on the
- *   Friday; checked against the Church's own calendars for 2025 and 2026 (bru.ro). No
- *   tones (the calendar does not print them).
+ * Byzantine and other Eastern Churches whose day frame is checked against their own
+ * calendars (tests/content/byzantine-frame.test.ts and the tradition tests):
+ * - Ruthenian (Metropolia of Pittsburgh, USA), 2005-2027: every year's MCI calendar.
+ * - Ukrainian Greek Catholic Church in Ukraine, 2023-2030: its calendars for
+ *   Sept-Dec 2023, 2024, 2025 and 2026; the Synod's decision (new style from
+ *   1 September 2023, the Julian Paschalion kept) for the years without one online.
+ * - Hungarian Greek Catholic Church, Sept 2020 - Aug 2027: its ordos 2020/21-2026/27.
+ * - Romanian Church United with Rome, 2025-2026: its calendars for 2025 and 2026.
+ * - Syro-Malabar and Maronite (US): see their modules.
  */
 const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
   hungarian: {
@@ -263,20 +325,30 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
       paschalion: "gregorian",
       fixedStyle: () => "new",
       zacchaeus: true,
+      zacchaeusYieldsToTheophany: false,
       tones: true,
       matinsGospels: false,
       pentecostTone: true,
-      zacchaeusYieldsToTheophany: false,
-      fastSeasons: false,
-      toneOnLordsFeasts: true,
       thomasSundayTone: true,
+      // The ordo prints the tone on the Nativity (2022) and the Transfiguration (2023), not
+      // on the Exaltation (2025).
+      toneOnLordsFeasts: ["nativity", "transfiguration"],
+      resurrectionGospelOnFeasts: false,
       numberSundays: false,
-      greatFastEnd: -9,
+      numberBeside: [],
+      numberZacchaeus: false,
+      vigilOnSunday: false,
+      // "bűnbánati időszak kezdete": 15 November, the Monday after All Saints, 1 August;
+      // "A szent nagyböjti időszak kezdete" on Clean Monday.
+      fastSeasons: true,
       saturdayFastStartsFriday: false,
+      singleFastDays: false,
+      voluntaryFasts: NO_VOLUNTARY,
+      movesDisplaced: false,
     },
     from: "2020-09-01",
     to: "2027-08-31",
-    source: SOURCES.hajdudorogOrdo,
+    source: hajdudorogYear,
     countries: ["HU"],
   },
   romanian: {
@@ -284,20 +356,29 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
       paschalion: "julian",
       fixedStyle: () => "new",
       zacchaeus: true,
+      zacchaeusYieldsToTheophany: true,
+      // 2025: "DUMINICA 32 dR (Zaheu vameșul)" on 26 January, the Canaanite Woman with the
+      // Meeting on 2 February, the Publican on 9 February.
+      canaaniteBeforePublican: [2025],
       tones: false,
       matinsGospels: false,
       pentecostTone: false,
-      zacchaeusYieldsToTheophany: true,
-      fastSeasons: true,
-      toneOnLordsFeasts: false,
       thomasSundayTone: false,
+      toneOnLordsFeasts: [],
+      resurrectionGospelOnFeasts: false,
       numberSundays: false,
-      greatFastEnd: -1,
+      numberBeside: [],
+      numberZacchaeus: false,
+      vigilOnSunday: false,
+      fastSeasons: true,
       saturdayFastStartsFriday: true,
+      singleFastDays: false,
+      voluntaryFasts: NO_VOLUNTARY,
+      movesDisplaced: false,
     },
     from: "2025-01-01",
     to: "2026-12-31",
-    source: SOURCES.bruCalendar,
+    source: bruYear,
     countries: ["RO"],
   },
   ukrainian: {
@@ -305,20 +386,47 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
       paschalion: "julian",
       fixedStyle: (date) => (date.getTime() < UGCC_NEW_STYLE_FROM ? "old" : "new"),
       zacchaeus: true,
+      zacchaeusYieldsToTheophany: true,
       tones: true,
       matinsGospels: true,
       pentecostTone: false,
-      zacchaeusYieldsToTheophany: true,
-      fastSeasons: true,
-      toneOnLordsFeasts: false,
       thomasSundayTone: false,
+      // 14 September 2025: "Неділя 14-та … Глас 5, Єв. 3" with the Exaltation.
+      toneOnLordsFeasts: ["nativity", "theophany", "transfiguration", "exaltation-cross"],
+      resurrectionGospelOnFeasts: true,
       numberSundays: true,
-      greatFastEnd: -9,
+      // The count is printed beside the Sundays of the fixed cycle and the Exaltation
+      // (2023-2026; it is left out now and then: 18 January 2026), never beside Zacchaeus.
+      numberBeside: [
+        "before-theophany",
+        "after-theophany",
+        "six-councils-fathers",
+        "before-exaltation",
+        "after-exaltation",
+        "seventh-council-fathers",
+        "forefathers",
+        "before-nativity",
+        "after-nativity",
+        "exaltation-cross",
+        "nativity",
+        "theophany",
+        "transfiguration",
+      ],
+      numberZacchaeus: false,
+      vigilOnSunday: true,
+      fastSeasons: true,
       saturdayFastStartsFriday: false,
+      singleFastDays: false,
+      voluntaryFasts: NO_VOLUNTARY,
+      movesDisplaced: false,
+      names: {
+        "before-nativity": "Sunday before the Nativity (Sunday of the Holy Fathers)",
+        meeting: "Encounter of Our Lord with Simeon and Anna",
+      },
     },
     from: "2023-01-01",
     to: "2030-12-31",
-    source: SOURCES.ugccCalendar2026,
+    source: ugccYear,
     countries: ["UA"],
   },
   ruthenian: {
@@ -326,20 +434,29 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
       paschalion: "gregorian",
       fixedStyle: () => "new",
       zacchaeus: true,
+      zacchaeusYieldsToTheophany: true,
       tones: true,
       matinsGospels: true,
       pentecostTone: false,
-      zacchaeusYieldsToTheophany: true,
-      fastSeasons: true,
-      toneOnLordsFeasts: false,
       thomasSundayTone: true,
+      toneOnLordsFeasts: [],
+      resurrectionGospelOnFeasts: false,
       numberSundays: true,
-      greatFastEnd: -9,
+      numberBeside: ["six-councils-fathers"],
+      numberZacchaeus: true,
+      vigilOnSunday: false,
+      fastSeasons: true,
       saturdayFastStartsFriday: false,
+      singleFastDays: true,
+      // "In the Byzantine (Ruthenian) Metropolitan Church, all these may be kept
+      // voluntarily by the faithful, but are not obligatory" (MCI, Fasting).
+      voluntaryFasts: ["apostles-fast", "dormition-fast", "nativity-fast"],
+      movesDisplaced: true,
+      names: { "nativity-fast": "Saint Philip's Fast (the Nativity Fast)" },
     },
     from: "2005-01-01",
     to: "2027-12-31",
-    source: SOURCES.mciPittsburgh,
+    source: mciYear,
     countries: ["US"],
   },
   // Syro-Malabar Church (East Syriac): its Commission for Liturgy's calendar 2025-2026,
@@ -349,7 +466,7 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
     day: syroMalabarDay,
     from: "2025-11-30",
     to: "2027-11-27",
-    source: SOURCES.syroMalabar,
+    source: once(SOURCES.syroMalabar),
     countries: null,
   },
   // Maronite Church, Eparchy of Saint Maron of Brooklyn (USA): the dates its Ordo
@@ -358,7 +475,7 @@ const FRAME_RULES: Partial<Record<ChurchId, FrameRule>> = {
     day: maroniteDay,
     from: "2026-11-01",
     to: "2028-01-02",
-    source: SOURCES.maroniteOrdo,
+    source: once(SOURCES.maroniteOrdo),
     countries: ["US"],
   },
 };
@@ -572,5 +689,10 @@ export function frameOf(resolution: CalendarResolution, date: Date): FrameAnswer
   const iso = date.toISOString().slice(0, 10);
   if (!rule || iso < rule.from || iso > rule.to) return null;
   const day = rule.day ? rule.day(date) : rule.rules ? byzantineDay(date, rule.rules) : null;
-  return day ? { day, source: rule.source } : null;
+  return day ? { day, source: rule.source(iso) } : null;
+}
+
+/** A Byzantine Church's usage rules, as its frame uses them (for tests and tools). */
+export function byzantineRulesOf(church: ChurchId): ByzantineRules | null {
+  return FRAME_RULES[church]?.rules ?? null;
 }

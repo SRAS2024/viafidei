@@ -80,7 +80,11 @@ describe("Maronite frame against the Eparchy of Saint Maron's Ordo 2026-2027", (
     expect(day("2027-12-16").fast?.key).toBe("christmas-fast");
     expect(day("2027-12-19").fast).toBeNull(); // Sunday
     expect(day("2027-12-25").fast).toBeNull();
-    expect(day("2027-02-08").fast?.name).toMatch(/obligatory on Ash Monday and Great Friday/);
+    // Encouraged, not obligatory, but on Ash Monday and Great Friday (Statutes 100-104).
+    expect(day("2027-02-08").fast?.voluntary).toBeUndefined();
+    expect(day("2027-03-26").fast?.voluntary).toBeUndefined();
+    expect(day("2027-02-10").fast?.voluntary).toBe(true);
+    expect(day("2027-12-16").fast?.voluntary).toBe(true);
   });
 });
 

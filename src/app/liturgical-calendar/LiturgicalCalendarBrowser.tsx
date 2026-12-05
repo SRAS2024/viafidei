@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FactList } from "@/components/ui/FactList";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
@@ -29,6 +29,7 @@ import {
   KNOWN_COUNTRIES,
   regionFor,
 } from "@/lib/content-shared/calendar/region";
+import type { FrameDay } from "@/lib/content-shared/calendar/frame";
 import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
@@ -169,6 +170,11 @@ export interface CalendarStrings {
     matinsGospel: string;
     greatFeast: string;
     checked: string;
+    /** Season and fast labels in the page's language, by key (English names otherwise). */
+    seasons: Record<string, string>;
+    fasts: Record<string, string>;
+    /** "kept voluntarily, not an obligation" */
+    voluntary: string;
   };
   /** Each computed Latin calendar's name ("Roman Calendar for Canada"). */
   calendarNames: Record<string, string>;
@@ -210,6 +216,9 @@ const ENGLISH: CalendarStrings = {
     matinsGospel: "Resurrection Gospel at Matins",
     greatFeast: "Great feast",
     checked: "Checked against",
+    seasons: {},
+    fasts: {},
+    voluntary: "kept voluntarily, not an obligation",
   },
   calendarNames: {
     "roman-us": "Roman Calendar for the United States",
@@ -397,9 +406,17 @@ export function LiturgicalCalendarBrowser({
     : null;
   // One live region for every answer, so a change between the Latin Church and another
   // is announced like any other change (a region mounted with its words is not).
-  const summary = other
-    ? `${dateLine}: ${churchLabel}. ${frameSummary(other.frame, strings)}${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`
-    : `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`;
+  // English names inside it are marked lang="en", so a screen reader says them in an
+  // English voice on a page in another language.
+  const summary: ReactNode = other ? (
+    <>
+      {`${dateLine}: ${churchLabel}. `}
+      {frameSummary(other.frame, strings)}
+      {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`}
+    </>
+  ) : (
+    `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`
+  );
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
   const outOfRange = typed !== null && /^[1-9]\d{3,}-/.test(typed) && !parseCivilDate(typed);
@@ -509,7 +526,8 @@ export function LiturgicalCalendarBrowser({
         {/* Changing the date, the Church or the country replaces everything below; this
             says what it became. */}
         <p className="sr-only" role="status">
-          {saveFailed ? `${summary} ${strings.saveFailed}` : summary}
+          {summary}
+          {saveFailed ? ` ${strings.saveFailed}` : null}
         </p>
         {saveFailed ? (
           <p className="vf-fineprint vf-calendar-note" aria-hidden="true">
@@ -596,19 +614,49 @@ export function LiturgicalCalendarBrowser({
   );
 }
 
+/** A frame's season and fast in the page's language, or its English names marked so. */
+function frameLabels(day: FrameDay, strings: CalendarStrings) {
+  const season = strings.frame.seasons[day.season];
+  const fast = day.fast ? strings.frame.fasts[day.fast.key] : undefined;
+  return {
+    season: season ? <>{season}</> : <span lang="en">{day.seasonLabel}</span>,
+    fast: day.fast ? (
+      <>
+        {fast ?? <span lang="en">{day.fast.name}</span>}
+        {day.fast.voluntary ? ` (${strings.frame.voluntary})` : null}
+      </>
+    ) : null,
+  };
+}
+
 /** The frame said in the live region: the day's commemorations, season and fast. */
-function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarStrings): string {
-  if (!frame) return "";
+function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarStrings): ReactNode {
+  if (!frame) return null;
   const { day } = frame;
-  const names = day.commemorations.map((c) => c.name).join("; ");
-  const parts = [
-    names,
-    `${strings.frame.season}: ${day.seasonLabel}`,
-    day.fast ? `${strings.frame.fast}: ${day.fast.name}` : "",
-    day.tone !== null ? `${strings.frame.tone}: ${day.tone}` : "",
-    day.matinsGospel !== null ? `${strings.frame.matinsGospel}: ${day.matinsGospel}` : "",
-  ].filter(Boolean);
-  return `${parts.join(". ")}. `;
+  const labels = frameLabels(day, strings);
+  return (
+    <>
+      {day.commemorations.map((c, i) => (
+        <span key={c.key}>
+          {i > 0 ? "; " : null}
+          <span lang="en">{c.name}</span>
+        </span>
+      ))}
+      {day.commemorations.length > 0 ? ". " : null}
+      {`${strings.frame.season}: `}
+      {labels.season}
+      {". "}
+      {labels.fast ? (
+        <>
+          {`${strings.frame.fast}: `}
+          {labels.fast}
+          {". "}
+        </>
+      ) : null}
+      {day.tone !== null ? `${strings.frame.tone}: ${day.tone}. ` : null}
+      {day.matinsGospel !== null ? `${strings.frame.matinsGospel}: ${day.matinsGospel}. ` : null}
+    </>
+  );
 }
 
 /** What is verified for a Church (or the Latin Church in an Orthodox-Easter country). */
@@ -658,13 +706,12 @@ function OtherChurchDay({
 }) {
   const { spec, pascha, frame, message, paschaLabel, paschaLine } = info;
   const day = frame?.day ?? null;
+  const labels = day ? frameLabels(day, strings) : null;
   return (
     <>
-      {day ? (
+      {day && labels ? (
         <div className="vf-calendar-season">
-          <p className="vf-eyebrow" lang="en">
-            {day.seasonLabel}
-          </p>
+          <p className="vf-eyebrow">{labels.season}</p>
         </div>
       ) : null}
       <h2 className="vf-calendar-title text-ink">{label}</h2>
@@ -688,9 +735,7 @@ function OtherChurchDay({
       {day ? (
         <FactList
           items={[
-            day.fast
-              ? { label: strings.frame.fast, value: <span lang="en">{day.fast.name}</span> }
-              : null,
+            labels?.fast ? { label: strings.frame.fast, value: labels.fast } : null,
             day.tone !== null ? { label: strings.frame.tone, value: String(day.tone) } : null,
             day.matinsGospel !== null
               ? { label: strings.frame.matinsGospel, value: String(day.matinsGospel) }
@@ -710,7 +755,7 @@ function OtherChurchDay({
       {pascha && paschaLine ? (
         <>
           <FactList items={[{ label: paschaLabel, value: paschaLine }]} />
-          {pascha.source && pascha.source.url !== frame?.source.url ? (
+          {pascha.source && pascha.source.publisher !== frame?.source.publisher ? (
             <p className="vf-fineprint vf-calendar-note">
               {strings.paschaSource}:{" "}
               <a href={pascha.source.url} rel="noopener">
@@ -721,9 +766,8 @@ function OtherChurchDay({
         </>
       ) : null}
       {/* Once is enough when the Church's own calendar is the source just named. */}
-      {spec.officialCalendar &&
-      spec.officialCalendar.url !== pascha?.source?.url &&
-      spec.officialCalendar.url !== frame?.source.url ? (
+      {/* Once is enough: a frame already links the Church's own calendar of that year. */}
+      {spec.officialCalendar && !frame && spec.officialCalendar.url !== pascha?.source?.url ? (
         <p className="vf-fineprint vf-calendar-note">
           <a href={spec.officialCalendar.url} rel="noopener">
             {strings.officialCalendar}

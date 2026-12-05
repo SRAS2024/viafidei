@@ -210,23 +210,35 @@ export function syroMalabarDay(date: Date): FrameDay {
   };
 }
 
+/**
+ * The fasts, "advisable" (note 9) but for the Vibhoodi Monday and Passion Friday, when
+ * "fasting and abstinence from meat should be observed" (note 14).
+ */
 function fastOf(date: Date, fromEaster: number): FrameDay["fast"] {
   const m = date.getUTCMonth() + 1;
   const d = date.getUTCDate();
+  const fast = (key: string, name: string, required = false): FrameDay["fast"] => ({
+    key,
+    name,
+    ...(required ? {} : { voluntary: true }),
+  });
   if (fromEaster >= -69 && fromEaster <= -67) {
-    return { key: "three-days-fast", name: "Three Days Fast (Rogation of the Ninevites)" };
+    return fast("three-days-fast", "Three Days Fast (Rogation of the Ninevites)");
   }
   if (fromEaster >= -48 && fromEaster <= -1) {
-    return { key: "great-fast", name: "The Great Fast (Fifty Days Fast)" };
+    return fast(
+      "great-fast",
+      "The Great Fast (Fifty Days Fast)",
+      fromEaster === -48 || fromEaster === -2,
+    );
   }
-  if (m === 8 && d <= 14) {
-    return { key: "fifteen-days-fast", name: "Fifteen Days Fast (until the Assumption)" };
-  }
+  if (m === 8 && d <= 14)
+    return fast("fifteen-days-fast", "Fifteen Days Fast (until the Assumption)");
   if (m === 9 && d <= 7) {
-    return { key: "eight-days-fast", name: "Eight Days Fast (until the Nativity of Mary)" };
+    return fast("eight-days-fast", "Eight Days Fast (until the Nativity of Mary)");
   }
   if (m === 12 && d <= 24) {
-    return { key: "twenty-five-days-fast", name: "Twenty-five Days Fast (until Christmas)" };
+    return fast("twenty-five-days-fast", "Twenty-five Days Fast (until Christmas)");
   }
   return null;
 }

@@ -1,3 +1,4 @@
+import { FRAME_FAST_KEYS, FRAME_SEASON_KEYS } from "@/lib/content-shared/calendar/frame";
 import { CALENDAR_NAME_KEYS } from "@/lib/content-shared/calendar/names";
 import { PageHero } from "@/components/ui";
 import {
@@ -73,6 +74,13 @@ export default async function LiturgicalCalendarPage({
             matinsGospel: t("calendar.frame.matinsGospel"),
             greatFeast: t("calendar.frame.greatFeast"),
             checked: t("calendar.frame.checked"),
+            seasons: Object.fromEntries(
+              FRAME_SEASON_KEYS.map((k) => [k, t(`calendar.frame.season.${k}`)]),
+            ),
+            fasts: Object.fromEntries(
+              FRAME_FAST_KEYS.map((k) => [k, t(`calendar.frame.fast.${k}`)]),
+            ),
+            voluntary: t("calendar.frame.voluntary"),
           },
           calendarNames: Object.fromEntries(
             Object.entries(CALENDAR_NAME_KEYS).map(([id, key]) => [id, t(key)]),

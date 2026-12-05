@@ -582,7 +582,11 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
       expect.stringContaining("syromalabarliturgy.org"),
     );
     // Its frame is shown (the Sunday of its season); the saints and readings are not yet.
-    expect(screen.getByText("Second Sunday of Denha")).toHaveAttribute("lang", "en");
+    expect(
+      within(document.querySelector(".vf-calendar-commemorations") as HTMLElement).getByText(
+        "Second Sunday of Denha",
+      ),
+    ).toHaveAttribute("lang", "en");
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /saints of each day and the readings are not yet in Via Fidei/,
     );
@@ -604,17 +608,20 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     pick("2026-11-28");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Ukrainian");
     expect(screen.getByText("Fasting season")).toBeInTheDocument();
-    expect(screen.getAllByText("Saint Philip's Fast (the Nativity Fast)")[0]).toHaveAttribute(
-      "lang",
-      "en",
-    );
+    // The fast's name in English, marked so (no page language given here).
+    expect(screen.getAllByText("The Nativity Fast")[0]).toHaveAttribute("lang", "en");
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /saints of each day and the readings are not yet in Via Fidei/,
     );
     expect(
       screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
     ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
-    expect(dayStatus()).toHaveTextContent(/Fasting season: Saint Philip's Fast/);
+    expect(dayStatus()).toHaveTextContent(/Fasting season: The Nativity Fast/);
+    // In the live region too, the English names are marked so.
+    expect(within(dayStatus() as HTMLElement).getByText("The Nativity Fast")).toHaveAttribute(
+      "lang",
+      "en",
+    );
     for (const roman of [/Liturgical colour/, /Sunday cycle/, /Rank/]) {
       expect(screen.queryByText(roman)).not.toBeInTheDocument();
     }
@@ -636,7 +643,13 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
       />,
     );
     pick("2026-11-29");
-    expect(screen.getByText("Twenty-seventh Sunday after Pentecost")).toBeInTheDocument();
+    expect(
+      within(document.querySelector(".vf-calendar-commemorations") as HTMLElement).getByText(
+        "Twenty-seventh Sunday after Pentecost",
+      ),
+    ).toBeInTheDocument();
+    // A voluntary fast says so.
+    expect(dayStatus()).toHaveTextContent(/kept voluntarily, not an obligation/);
     expect(screen.getByText("Tone of the week")).toBeInTheDocument();
     expect(dayStatus()).toHaveTextContent(/Tone of the week: 2\. Resurrection Gospel at Matins: 5/);
     // The Church's calendar is named once, as the frame's source.
