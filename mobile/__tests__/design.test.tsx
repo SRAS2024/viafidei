@@ -19,6 +19,7 @@ import {
   lineHeightFor,
   ListRow,
   Notice,
+  Skeleton,
   SegmentedControl,
   TextActions,
   TextField,
@@ -274,6 +275,14 @@ describe("loading shapes", () => {
     expect(lineHeightFor("body", 2)).toBe(Math.round(19 * 2 * 1.62));
     // Capped roles stop where the text stops.
     expect(lineHeightFor("pageTitle", 3)).toBe(Math.round(36 * 2 * 1.16));
+  });
+
+  it("a prayer page loads in a prayer's shape: one busy stop, chips then lines", async () => {
+    await render(<Skeleton what="Hail Mary" layout="prayer" rows={4} testID="sk" />);
+    const sk = screen.getByTestId("sk");
+    expect(sk.props.accessibilityRole).toBe("progressbar");
+    expect(sk.props.accessibilityLabel).toBe("Loading Hail Mary");
+    expect(screen.queryByText("Hail Mary")).toBeNull();
   });
 
   it("a list skeleton row is at least a real row tall", () => {

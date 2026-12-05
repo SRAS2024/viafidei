@@ -419,7 +419,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       testID={`screen-item-${segment}`}
     >
       {item.status === "loading" ? (
-        <Skeleton what={t("site:common.loading")} layout="detail" rows={8} />
+        <Skeleton
+          what={t("site:common.loading")}
+          layout={segment === "prayers" ? "prayer" : "detail"}
+          rows={8}
+        />
       ) : null}
       {item.status === "error" && item.error && !withdrawn ? (
         <View style={{ padding: space.gutter }}>

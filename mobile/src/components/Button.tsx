@@ -55,6 +55,8 @@ export function Button({
 }: ButtonProps) {
   const { colors, minTarget } = useTheme();
   const inRow = use(RowContext);
+  // An icon keeps pace with the words beside it (up to twice its size).
+  const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, 2));
   const inactive = Boolean(disabled || busy);
   const filled = variant === "primary" || variant === "danger";
   const quiet = variant === "quiet";
@@ -107,7 +109,7 @@ export function Button({
           <ActivityIndicator color={filled ? colors.onAccent : colors.link} />
         </View>
       ) : icon ? (
-        <Icon name={icon} size={18} color={ink} />
+        <Icon name={icon} size={iconSize} color={ink} />
       ) : null}
       <Text
         variant={quiet ? "action" : "button"}
@@ -117,7 +119,7 @@ export function Button({
       >
         {label}
       </Text>
-      {iconAfter ? <Icon name={iconAfter} size={18} color={ink} /> : null}
+      {iconAfter ? <Icon name={iconAfter} size={iconSize} color={ink} /> : null}
     </Focusable>
   );
 }

@@ -25,11 +25,11 @@ export function Skeleton({
   testID,
 }: {
   what: string;
-  layout?: "list" | "detail" | "cards";
+  layout?: "list" | "detail" | "cards" | "prayer";
   rows?: number;
   testID?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const t = useT();
   const line = (w: number | `${number}%`, role: TypeRole, key?: string | number) => {
@@ -59,7 +59,31 @@ export function Skeleton({
       accessibilityLabel={t("loading.what", { what })}
       aria-busy
     >
-      {layout === "detail" ? (
+      {layout === "prayer" ? (
+        // A prayer's page: the language choices, then the prayer's lines.
+        <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+          <View style={{ flexDirection: "row", gap: space.tight }}>
+            {[78, 62, 70].map((w, i) => (
+              <View
+                key={i}
+                style={{
+                  width: w,
+                  height: lineHeightFor("chip", fontScale) + 2 * space.close,
+                  minHeight: minTarget,
+                  borderRadius: radius.control,
+                  borderWidth: 1,
+                  borderColor: colors.skeleton,
+                }}
+              />
+            ))}
+          </View>
+          <View>
+            {Array.from({ length: rows }, (_, i) =>
+              line(i % 3 === 2 ? "58%" : i % 3 === 1 ? "84%" : "72%", "prayer", i),
+            )}
+          </View>
+        </View>
+      ) : layout === "detail" ? (
         <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
           {line("38%", "label")}
           <View>
