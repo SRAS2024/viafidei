@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Via Fidei, Android 13+ themed (monochrome) launcher icon layer: the same plain Latin-cross
+  outline as cross-outline.svg, white on transparent (the launcher tints it), on the
+  108 x 108 dp adaptive-icon layer. The cross is 48 dp tall and centred, so every point lies
+  well inside the 66 dp safe-zone circle (farthest corner 25 dp from the centre).
+  Rendered by tools/make-cross-icons.swift.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <g transform="translate(25.2 25.2) scale(2.4)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M9 2h6v5h5v6h-5v9H9v-9H4V7h5z M11 4v5H6v2h5v9h2v-9h5V9h-5V4z"/>
+  </g>
+</svg>

@@ -9,6 +9,8 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  */
 
 export const IVORY = "#FBF8F1";
+/** The website's accent blue: the notification icon's tint in Android's shade. */
+export const NOTIFICATION_COLOR = "#1F3A8A";
 
 /**
  * A development build (`APP_VARIANT=development npx expo prebuild` / `run:ios`): the only
@@ -149,11 +151,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-foreground.png",
       backgroundColor: IVORY,
+      // Android 13+ themed icons: a plain white outline of a Latin cross, drawn fresh
+      // (assets/images/cross-outline-monochrome.svg; tools/make-cross-icons.swift).
+      monochromeImage: "./assets/images/monochrome-icon.png",
     },
     allowBackup: false,
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.ACCESS_COARSE_LOCATION",
+      // Pray along keeps playing with the screen locked: expo-audio's media session runs as
+      // a foreground service of type mediaPlayback (declared to Google Play in the Console,
+      // store/google-play.md; tools/check-android-release.js requires it in every release).
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
       // Reminders at the exact time once the person allows "Alarms & reminders" (asked on
       // the Reminders screen; without it they may arrive some minutes late).
       "android.permission.SCHEDULE_EXACT_ALARM",
@@ -196,7 +206,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-audio",
       { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: true },
     ],
-    ["expo-notifications", { enableRemoteNotifications: false, sounds: [] }],
+    [
+      "expo-notifications",
+      {
+        enableRemoteNotifications: false,
+        sounds: [],
+        // Android's status-bar and notification icon: the same plain cross outline, white
+        // on transparent, 24 dp (assets/images/cross-outline.svg); tinted the site's blue.
+        icon: "./assets/images/notification-icon.png",
+        color: NOTIFICATION_COLOR,
+      },
+    ],
     [
       "expo-location",
       {

@@ -96,29 +96,52 @@ describe("release plumbing", () => {
     expect(addReleaseSigning(out)).toBe(out);
   });
 
+  /** What every release manifest has: Pray along's media service and its permission. */
+  const MEDIA =
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>' +
+    '<service android:name="expo.modules.audio.service.AudioControlsService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>';
+
   it("the release check allows only the media-playback foreground service", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { checkManifest } = require("../tools/check-android-release");
+    expect(checkManifest(MEDIA).problems).toEqual([]);
     expect(
-      checkManifest('<service android:foregroundServiceType="mediaPlayback"/>').problems,
-    ).toEqual([]);
-    expect(
-      checkManifest('<service android:foregroundServiceType="location"/>').problems,
+      checkManifest(MEDIA + '<service android:foregroundServiceType="location"/>').problems,
     ).toHaveLength(1);
-    expect(checkManifest('<activity android:screenOrientation="portrait"/>').problems).toHaveLength(
-      1,
+    expect(
+      checkManifest(MEDIA + '<activity android:screenOrientation="portrait"/>').problems,
+    ).toHaveLength(1);
+  });
+
+  it("the release check requires Pray along's mediaPlayback service (Play's declaration)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkManifest } = require("../tools/check-android-release");
+    const without = checkManifest("<application></application>").problems;
+    expect(without.join(" ")).toMatch(/no mediaPlayback foreground service/);
+    expect(without.join(" ")).toMatch(/FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    expect(config.android.permissions).toEqual(
+      expect.arrayContaining([
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      ]),
     );
+    const audio = config.plugins.find(
+      (p: unknown) => Array.isArray(p) && p[0] === "expo-audio",
+    ) as [string, { enableBackgroundPlayback: boolean }];
+    expect(audio[1].enableBackgroundPlayback).toBe(true);
   });
 
   it("exact reminders are asked for (SCHEDULE_EXACT_ALARM), never USE_EXACT_ALARM", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { checkManifest } = require("../tools/check-android-release");
     const use = checkManifest(
-      '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+      MEDIA + '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
     );
     expect(use.problems).toHaveLength(1);
     const ask = checkManifest(
-      '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>',
+      MEDIA + '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>',
     );
     expect(ask.problems).toEqual([]);
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -130,5 +153,39 @@ describe("release plumbing", () => {
     const allowed = fs.readFileSync(`${__dirname}/../tools/android-permissions.txt`, "utf8");
     expect(allowed).toMatch(/^android\.permission\.SCHEDULE_EXACT_ALARM$/m);
     expect(allowed).not.toMatch(/^android\.permission\.USE_EXACT_ALARM$/m);
+  });
+});
+
+describe("Android icons: a plain white outline of a Latin cross", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("fs") as typeof import("fs");
+  const root = `${__dirname}/..`;
+  /** A PNG's width and height, read from its header. */
+  const size = (file: string) => {
+    const b = fs.readFileSync(`${root}/${file}`);
+    return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  };
+
+  it("the notification icon and the themed launcher layer are wired, drawn fresh as SVG", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    const notif = config.plugins.find(
+      (p: unknown) => Array.isArray(p) && p[0] === "expo-notifications",
+    ) as [string, { icon: string; color: string; enableRemoteNotifications: boolean }];
+    expect(notif[1]).toMatchObject({
+      icon: "./assets/images/notification-icon.png",
+      color: "#1F3A8A",
+      enableRemoteNotifications: false,
+    });
+    expect(config.android.adaptiveIcon.monochromeImage).toBe("./assets/images/monochrome-icon.png");
+    expect(size("assets/images/notification-icon.png")).toEqual([96, 96]);
+    expect(size("assets/images/monochrome-icon.png")).toEqual([1024, 1024]);
+    for (const svg of ["cross-outline.svg", "cross-outline-monochrome.svg"]) {
+      const text = fs.readFileSync(`${root}/assets/images/${svg}`, "utf8");
+      // White only, no strokes or colours, the same cross in both.
+      expect(text).toContain('fill="#FFFFFF"');
+      expect(text).not.toMatch(/stroke=|<image|<text/);
+      expect(text).toContain("M9 2h6v5h5v6h-5v9H9v-9H4V7h5z M11 4v5H6v2h5v9h2v-9h5V9h-5V4z");
+    }
   });
 });

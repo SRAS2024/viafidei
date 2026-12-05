@@ -4,6 +4,9 @@
 //   USE_EXACT_ALARM (reminders ask for SCHEDULE_EXACT_ALARM instead), and no
 //   foreground-service type except mediaPlayback (expo-audio's background praying, which
 //   Play asks a declaration for: "Pray along keeps playing with the screen locked");
+// - that mediaPlayback service IS declared (expo-audio's AudioControlsService), with
+//   FOREGROUND_SERVICE_MEDIA_PLAYBACK, so Pray along keeps playing behind the lock screen
+//   and the Play Console declaration (store/google-play.md) matches the build;
 // - its uses-permission entries are exactly tools/android-permissions.txt;
 // - R8 kept what libraries reach only by reflection or from C++ (from the mapping file).
 // Usage: node tools/check-android-release.js [--android <dir>] [--write-permissions]
@@ -41,6 +44,15 @@ function checkManifest(xml) {
         problems.push(`a foreground-service type "${type}" (only mediaPlayback is declared)`);
     }
   }
+  const media = [...clean.matchAll(/<service\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => /android:name="([^"]*AudioControlsService)"/.test(tag));
+  if (!media.some((tag) => /android:foregroundServiceType="mediaPlayback"/.test(tag)))
+    problems.push(
+      "no mediaPlayback foreground service (expo-audio's AudioControlsService): Pray along would stop when the screen locks",
+    );
+  if (!/android\.permission\.FOREGROUND_SERVICE_MEDIA_PLAYBACK\b/.test(clean))
+    problems.push("the FOREGROUND_SERVICE_MEDIA_PLAYBACK permission is missing");
   const permissions = [
     ...clean.matchAll(/<uses-permission(?:-sdk-23)?\s[^>]*android:name="([^"]+)"/g),
   ].map((m) => m[1]);

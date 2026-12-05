@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Via Fidei, Android notification small icon: a plain outline of a Latin cross, white on
+  transparent, drawn fresh for this purpose (no figure, no face, nothing from the logo).
+  24 x 24 dp grid, 2 dp live-area margin. The outline is 2 dp wide, with every edge on a
+  whole dp, so it stays sharp at 1x, 2x, 3x and 4x: the outer cross is 16 x 20 dp
+  (upright 6 dp wide, crossbar 6 dp tall, arms and head 5 dp, foot 9 dp), the inner
+  cut-out the same cross 2 dp smaller on every side. Rendered by tools/make-cross-icons.swift.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M9 2h6v5h5v6h-5v9H9v-9H4V7h5z M11 4v5H6v2h5v9h2v-9h5V9h-5V4z"/>
+</svg>
