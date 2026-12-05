@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import { render } from "@testing-library/react-native";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import fs from "node:fs";
 import path from "node:path";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Animated, Text } from "react-native";
 
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
@@ -17,6 +18,7 @@ import {
   type OnboardingPlan,
   type PlanSources,
 } from "@/onboarding/plan";
+import { useReveal } from "@/onboarding/reveal";
 import { cathedralWidth } from "@/onboarding/Welcome";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 import { FAVORITES_STORAGE_KEY } from "@/store/favorites";
@@ -477,5 +479,28 @@ describe("the welcome's drawing", () => {
     expect(cathedralWidth(390, false, 1.5)).toBe(196);
     expect(cathedralWidth(320, false, 3)).toBe(180);
     expect(cathedralWidth(1024, true, 2)).toBe(252);
+  });
+});
+
+describe("motion on the first-open screens", () => {
+  function Probe({ seen }: { seen: (values: Animated.Value[]) => void }) {
+    const values = useReveal([
+      { delay: 0, duration: 300 },
+      { delay: 150, duration: 600 },
+    ]);
+    seen(values);
+    return <Text>probe</Text>;
+  }
+  const level = (v: Animated.Value) => (v as unknown as { __getValue(): number }).__getValue();
+
+  it.each([
+    ["Reduce Motion", "isReduceMotionEnabled"],
+    ["a screen reader", "isScreenReaderEnabled"],
+  ] as const)("with %s everything is simply there: nothing fades or rises", async (_name, flag) => {
+    jest.spyOn(AccessibilityInfo, flag).mockResolvedValue(true);
+    let values: Animated.Value[] = [];
+    await render(<Probe seen={(v) => (values = v)} />);
+    await act(async () => undefined);
+    expect(values.map(level)).toEqual([1, 1]);
   });
 });
