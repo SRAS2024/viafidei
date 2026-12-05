@@ -145,7 +145,7 @@ export function ShareButton({ title, text, url, className }: Props) {
   const message = outcome === "copied" ? labels.copied : outcome === "failed" ? labels.failed : "";
 
   return (
-    <div className={className}>
+    <div className={`vf-share ${className ?? ""}`.trim()}>
       <button
         type="button"
         onClick={onShare}
@@ -153,9 +153,12 @@ export function ShareButton({ title, text, url, className }: Props) {
         className="vf-btn vf-btn-sm vf-btn-ghost"
       >
         <ShareGlyph />
-        <span>{message || labels.share}</span>
+        <span>{labels.share}</span>
       </button>
-      <span role="status" className="sr-only">
+      {/* The outcome shows in a note over the page under the button, not in the button's
+          own words: "Link copied" is wider than "Share", and the buttons after it moved
+          aside (or onto a new line) whenever it was said. One region speaks it and shows it. */}
+      <span role="status" className={message ? "vf-share-note" : "sr-only"}>
         {message}
       </span>
     </div>

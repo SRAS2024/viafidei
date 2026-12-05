@@ -13,7 +13,7 @@ export default async function ParishLoading() {
   return (
     <>
       <LoadingStatus>{t("common.loadingContent")}</LoadingStatus>
-      <div className="vf-detail" aria-busy="true" data-testid="detail-loading">
+      <div className="vf-detail vf-loading-page" aria-busy="true" data-testid="detail-loading">
         <div className="vf-detail-header" aria-hidden="true">
           <div className="vf-detail-title leading-[var(--lh-heading)]">
             <LoadingLine className="w-4/5" />
@@ -33,9 +33,9 @@ export default async function ParishLoading() {
             </span>
           </div>
           <div className="vf-detail-actions">
-            <span className="vf-skeleton h-10 w-[9.375rem]" />
-            <span className="vf-skeleton h-10 w-24" />
-            <span className="vf-skeleton h-10 w-28" />
+            <span className="vf-skeleton h-11 w-[9.375rem]" />
+            <span className="vf-skeleton h-11 w-24" />
+            <span className="vf-skeleton h-11 w-28" />
           </div>
         </div>
       </div>

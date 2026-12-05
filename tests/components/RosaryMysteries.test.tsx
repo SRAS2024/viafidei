@@ -3,6 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { RosaryMysteries } from "@/components/ui/RosaryMysteries";
 
@@ -165,5 +166,49 @@ describe("RosaryMysteries", () => {
     // The Annunciation → Luke 1:26–38, fruit Humility.
     expect(screen.getByText("Luke 1:26–38")).toBeInTheDocument();
     expect(screen.getByText(/Fruit: Humility/)).toBeInTheDocument();
+  });
+});
+
+// The server, and the browser's first render, do not know the visitor's day. The five
+// mysteries, the line saying today's set and the pray-along button used to appear only
+// once the page woke, and the prayers and footer under them dropped by about 700px:
+// a reader sent by "Prayer texts" saw the page run away from them.
+describe("RosaryMysteries before the visitor's day is known", () => {
+  it("holds the room of the five mysteries, today's line and the button, hidden from a screen reader", () => {
+    const html = renderToStaticMarkup(<RosaryMysteries prayAlongSlug="how-to-pray-the-rosary" />);
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const placeholder = host.querySelector('[data-testid="mysteries-placeholder"]');
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder!.querySelectorAll(".vf-step")).toHaveLength(5);
+    // In the finished block's own classes, so each line wraps where the real one will.
+    expect(placeholder!.querySelector(".vf-subhead-sm")).not.toBeNull();
+    expect(placeholder!.querySelector(".vf-detail-meta")).not.toBeNull();
+    expect(placeholder!.querySelectorAll(".vf-step-title")).toHaveLength(5);
+    expect(placeholder!.querySelectorAll(".vf-mystery-facts p")).toHaveLength(10);
+    const note = host.querySelector(".vf-detail-note");
+    expect(note).toHaveAttribute("aria-hidden", "true");
+    expect(note!.querySelector(".invisible")).not.toBeNull();
+    const button = host.querySelector(".vf-mysteries-head .vf-pray-along-button");
+    expect(button).toHaveClass("vf-skeleton-control");
+    expect(button!.closest('[aria-hidden="true"]')).not.toBeNull();
+    // Nothing in it is a heading or a list a screen reader would stop on.
+    expect(placeholder!.querySelector("h3, h4, ol, ul")).toBeNull();
+  });
+
+  it("gives the room to the day's own mysteries once the day is known", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-04T09:00:00")); // Thursday: Luminous
+    render(<RosaryMysteries prayAlongSlug="how-to-pray-the-rosary" />);
+    expect(screen.queryByTestId("mysteries-placeholder")).not.toBeInTheDocument();
+    expect(screen.getByText("The Baptism of Jesus in the Jordan")).toBeInTheDocument();
+    expect(document.querySelector(".vf-skeleton-control")).toBeNull();
+  });
+
+  it("holds no button's room on a page that has no button", () => {
+    const html = renderToStaticMarkup(<RosaryMysteries />);
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    expect(host.querySelector(".vf-pray-along-button")).toBeNull();
   });
 });

@@ -15,7 +15,12 @@ vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: createTranslator(locale.current) }),
 }));
 
-import { TabEmptyState, TabLoadingSkeleton } from "@/components/ui/TabLoadingSkeleton";
+import { DETAIL_SHAPES } from "@/components/ui/detail-skeleton-shapes";
+import {
+  DetailLoadingSkeleton,
+  TabEmptyState,
+  TabLoadingSkeleton,
+} from "@/components/ui/TabLoadingSkeleton";
 
 afterEach(() => {
   cleanup();
@@ -122,6 +127,98 @@ describe("TabLoadingSkeleton", () => {
     const { container } = render(await skeleton({ title: "Liturgy", heading: "Mass & Rites" }));
     expect(container.querySelector(".vf-section-head")).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelector(".vf-section-title")?.textContent).toBe("Mass & Rites");
+  });
+
+  // The footer stood in the middle of the screen under a short placeholder, and the
+  // cards pushed it away when they came (Prayers at 1280 wide, CLS 0.056).
+  it("holds the rest of the window, so the footer waits below it", async () => {
+    render(await skeleton({ title: "Prayers" }));
+    expect(screen.getByTestId("tab-loading")).toHaveClass("vf-loading-page");
+  });
+});
+
+/** A reading page's placeholder: a server component, as the list's is. */
+const detail = (props: ComponentProps<typeof DetailLoadingSkeleton>) =>
+  DetailLoadingSkeleton(props);
+
+describe("DetailLoadingSkeleton", () => {
+  it("holds the window and the reading column while it says it is loading", async () => {
+    render(await detail({}));
+    const busy = screen.getByTestId("detail-loading");
+    expect(busy).toHaveClass("vf-detail", "vf-loading-page");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Loading"));
+  });
+
+  it("shows a screen reader nothing but the status: no stand-in heading, button or list", async () => {
+    render(await detail(DETAIL_SHAPES.prayer));
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  });
+
+  // A prayer's page is its title, the pray-along, Share and Favorite buttons, the Latin
+  // chip and the prayer: each held in its own classes, so each lands where it stood.
+  it("holds a prayer's title, its three buttons at their own sizes, its chip and its lines", async () => {
+    const { container } = render(await detail(DETAIL_SHAPES.prayer));
+    const title = container.querySelector(".vf-detail-title");
+    expect(title).toHaveClass("vf-skeleton-heading");
+    expect(title).toHaveAttribute("aria-hidden", "true");
+
+    const actions = container.querySelector(".vf-detail-actions");
+    expect(actions).toHaveAttribute("aria-hidden", "true");
+    const buttons = actions!.querySelectorAll(".vf-skeleton-control");
+    expect(buttons).toHaveLength(3);
+    // The round megaphone, then Share and Favorite with their own words, unseen.
+    expect(buttons[0]).toHaveClass("vf-btn", "vf-btn-sm", "vf-pray-along-button");
+    expect(buttons[0]!.closest(".vf-pray-along")).not.toBeNull();
+    expect(buttons[1]).toHaveClass("vf-btn", "vf-btn-sm");
+    expect(buttons[1]!.querySelector(".vf-skeleton-glyph")).not.toBeNull();
+    expect(buttons[1]!.querySelector(".invisible")?.textContent).toBe("Share");
+    expect(buttons[2]!.querySelector(".invisible")?.textContent).toBe("Favorite");
+
+    const chips = container.querySelector(".vf-prayer-block > .vf-language-chips");
+    expect(chips?.querySelectorAll(".vf-skeleton-control")).toHaveLength(1);
+    expect(chips?.textContent).toBe("Latin");
+    expect(container.querySelectorAll(".vf-prayer .vf-skeleton").length).toBeGreaterThan(6);
+    expect(container.querySelector(".vf-facts")).toBeNull();
+  });
+
+  it("holds a saint's facts and two buttons, then the biography's lines", async () => {
+    const { container } = render(await detail(DETAIL_SHAPES.saint));
+    expect(container.querySelector(".vf-eyebrow")).toBeNull();
+    expect(container.querySelectorAll(".vf-facts dt")).toHaveLength(2);
+    expect(container.querySelectorAll(".vf-detail-actions .vf-skeleton-control")).toHaveLength(2);
+    expect(container.querySelector(".vf-pray-along-button")).toBeNull();
+    expect(container.querySelector(".vf-detail-section .vf-reading")).not.toBeNull();
+  });
+
+  it("holds a guide's label, its line of details and its sentence", async () => {
+    const { container } = render(await detail(DETAIL_SHAPES.guide));
+    const eyebrow = container.querySelector(".vf-eyebrow");
+    expect(eyebrow).not.toBeNull();
+    // A label first, then the title: the finished page's spacing between them applies.
+    expect(eyebrow!.nextElementSibling).toHaveClass("vf-detail-title");
+    expect(container.querySelector(".vf-detail-meta")).not.toBeNull();
+    expect(container.querySelectorAll(".vf-lede > span")).toHaveLength(3);
+  });
+
+  it("names the buttons in the reader's language, as the buttons it stands for are", async () => {
+    locale.current = "es";
+    const { container } = render(await detail(DETAIL_SHAPES.saint));
+    const words = [...container.querySelectorAll(".vf-detail-actions .invisible")].map(
+      (el) => el.textContent,
+    );
+    expect(words).toEqual([
+      createTranslator("es")("share.action"),
+      createTranslator("es")("save.favorite"),
+    ]);
+  });
+
+  it("still sets a known title as the page's heading", async () => {
+    render(await detail({ title: "Saint Joseph" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Saint Joseph");
   });
 });
 

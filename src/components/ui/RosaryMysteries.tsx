@@ -72,6 +72,11 @@ export function RosaryMysteries({
             target={{ kind: "guide", slug: prayAlongSlug, set: active.key }}
             title={`The Holy Rosary, ${active.label}`}
           />
+        ) : prayAlongSlug ? (
+          // The button's room until the day is known, so the heading wraps as it will.
+          <span className="vf-pray-along" aria-hidden="true">
+            <span className="vf-btn vf-btn-sm vf-pray-along-button vf-skeleton-control" />
+          </span>
         ) : null}
       </div>
       {today && todaySet ? (
@@ -79,7 +84,12 @@ export function RosaryMysteries({
           Today ({atNoon(today).toLocaleDateString("en-US", { weekday: "long" })}) the{" "}
           {mysterySet(todaySet).label} are prayed.
         </p>
-      ) : null}
+      ) : (
+        // The longest such line holds its room, unseen, until the day is known.
+        <p className="vf-detail-note" aria-hidden="true">
+          <span className="invisible">Today (Wednesday) the Sorrowful Mysteries are prayed.</span>
+        </p>
+      )}
 
       <FilterChips
         ariaLabel="Mystery set"
@@ -138,7 +148,48 @@ export function RosaryMysteries({
             ))}
           </ol>
         </>
-      ) : null}
+      ) : (
+        <MysteriesPlaceholder />
+      )}
     </section>
+  );
+}
+
+/**
+ * The room a set's five mysteries take, held while the visitor's day is unknown (the
+ * server's render and the first one in the browser): one set's own words, unseen, in
+ * the finished block's classes. Without it the five appeared only once the page had
+ * woken, and everything under them (the prayers, the footer) dropped by some 700px,
+ * which a reader sent straight to "Prayer texts" saw as the page running away.
+ */
+function MysteriesPlaceholder() {
+  const set = mysterySet("sorrowful");
+  return (
+    <div aria-hidden="true" data-testid="mysteries-placeholder">
+      <div>
+        <p className="vf-subhead-sm font-display font-medium tracking-[-0.005em] text-ink">
+          <span className="invisible">{set.label}</span>
+        </p>
+        <p className="vf-detail-meta">
+          <span className="invisible">Prayed on {daysForMysterySet(set.key)}</span>
+        </p>
+      </div>
+      <div className="vf-steps">
+        {set.mysteries.map((m, i) => (
+          <div key={m.name} className="vf-step">
+            <span className="vf-step-number">
+              <span className="invisible">{i + 1}</span>
+            </span>
+            <p className="vf-step-title font-display font-medium tracking-[-0.005em] text-ink">
+              <span className="invisible">{m.name}</span>
+            </p>
+            <div className="vf-step-body vf-mystery-facts">
+              <p className="invisible">Fruit: {m.fruit}</p>
+              <p className="invisible">Meditation reading: {m.scripture}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

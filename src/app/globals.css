@@ -108,8 +108,11 @@
     --space-related: 2rem;
     --space-section: clamp(3.5rem, 2.75rem + 3.5vw, 5.5rem);
 
+    /* One control height: 44px, the least a finger can be sure of (Apple's 44pt,
+       WCAG 2.5.5). A small control is small in its padding only, so a row of buttons,
+       chips and menu rows lines up whatever mix it holds. */
     --control-h: 2.75rem;
-    --control-h-sm: 2.5rem;
+    --control-h-sm: var(--control-h);
     --radius-control: 3px;
 
     --rule-strong: rgba(17, 17, 17, 0.16);
@@ -496,6 +499,9 @@
     top: 0.5rem;
     left: 0.5rem;
     z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
     padding: 0.625rem 1rem;
     border-radius: var(--radius-control);
     background: var(--accent-fill);
@@ -553,7 +559,7 @@
     user-select: none;
   }
 
-  /* Smaller in height and padding only: its words are the same size as any button's. */
+  /* Smaller in its padding only: its words, and its 44px height, are any button's. */
   .vf-btn-sm {
     min-height: var(--control-h-sm);
     padding: 0.375rem min(0.875rem, 4.4vw);
@@ -618,7 +624,9 @@
   .vf-btn-cancel {
     background: transparent;
     color: var(--action-gray);
-    border-color: rgba(107, 107, 107, 0.4);
+    /* The edge every outlined control has, at 3:1 against the paper: at 40% grey
+       (1.7:1) Cancel was the one button whose outline could not be seen. */
+    border-color: var(--rule-control);
   }
 
   .vf-btn-cancel:hover:not(:disabled) {
@@ -685,6 +693,13 @@
     box-shadow: 0 0 0 3px rgba(31, 58, 138, 0.12);
   }
 
+  /* The site's own focus ring, outside the field's edge, as every other control has.
+     The edge turning blue was a one-pixel change, too slight to find on a page. */
+  .vf-input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .vf-input:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -707,8 +722,11 @@
     transition: border-color 160ms ease;
   }
 
+  /* The field is a line, not a box: with focus the line turns into the focus ring's
+     blue at twice its weight, where a one-pixel change of grey to black was all. */
   .vf-header-search:focus-within {
-    border-color: var(--ink);
+    border-color: var(--focus-ring);
+    box-shadow: 0 1px 0 var(--focus-ring);
   }
 
   .vf-header-search-input {
@@ -855,7 +873,8 @@
     background: var(--ink);
     color: var(--paper-bright);
     font-family: var(--font-sans);
-    font-size: 0.66rem;
+    /* The eyebrow's 12px, the smallest type on the site: at 10.5px it was too small to read. */
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: 0.35rem 0.55rem;
@@ -979,8 +998,8 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    width: 2rem;
-    height: 2rem;
+    width: var(--control-h);
+    height: var(--control-h);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1163,7 +1182,7 @@
   html[data-theme="dark"] .vf-btn-cancel {
     background: transparent;
     color: var(--text-muted);
-    border-color: var(--border);
+    border-color: var(--rule-control);
   }
 
   html[data-theme="dark"] .vf-btn-cancel:hover:not(:disabled) {
@@ -1209,7 +1228,7 @@
   }
 
   html[data-theme="dark"] .vf-header-search:focus-within {
-    border-bottom-color: var(--text-main);
+    border-bottom-color: var(--focus-ring);
   }
 
   html[data-theme="dark"] .vf-header-search-input {
@@ -2473,6 +2492,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-width: var(--control-h-sm);
     min-height: var(--control-h-sm);
     padding: 0.375rem 0.875rem;
     font-family: var(--font-sans);
@@ -3414,6 +3434,21 @@
     min-width: 0;
   }
 
+  /* A part whose placeholder stays under what replaces it: both in one cell, so the
+     part is as tall as the taller of the two and never shrinks as its day's text comes. */
+  .vf-home-part-hold {
+    display: grid;
+  }
+
+  .vf-home-part-hold > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .vf-home-part-hold > .vf-home-part-reserve:not(:only-child) {
+    visibility: hidden;
+  }
+
   /* The first row's name starts where the other parts' first lines do. */
   .vf-home-part-body .vf-link-rows--compact {
     margin-top: -0.375rem;
@@ -4186,8 +4221,8 @@
   }
 
   .vf-login-popup-close {
-    width: 40px;
-    height: 40px;
+    width: var(--control-h);
+    height: var(--control-h);
     border-radius: var(--radius-control);
   }
 
@@ -4573,8 +4608,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: 40px;
-    min-height: 40px;
+    min-width: var(--control-h);
+    min-height: var(--control-h);
     font-family: var(--font-sans);
     font-size: 1.125rem;
     line-height: 1;
@@ -4900,6 +4935,42 @@
 
   html[data-theme="dark"] .vf-skeleton {
     background: rgba(255, 255, 255, 0.09);
+  }
+
+  /* A page on its way holds the window below the header, so the footer waits under
+     it instead of standing mid-screen until the page arrives and pushes it away. */
+  .vf-loading-page {
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100dvh - var(--header-h));
+  }
+
+  /* A button not yet there: the button's own classes give it its size and corners,
+     and this gives it the placeholder's grey, with no edge, no words and no pointer. */
+  .vf-skeleton-control {
+    background: rgba(17, 17, 17, 0.075);
+    border-color: transparent;
+    color: transparent;
+    pointer-events: none;
+  }
+
+  html[data-theme="dark"] .vf-skeleton-control {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  /* The room of the 14px share mark beside "Share". */
+  .vf-skeleton-glyph {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  /* A title not yet there, in the title's own type and line height. */
+  .vf-skeleton-heading {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: var(--lh-heading);
   }
 
   html[data-theme="dark"] .vf-btn-ghost[aria-pressed="true"],
@@ -6457,6 +6528,8 @@
   .vf-footer-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     padding-inline: 0.25rem;
     font-family: var(--font-sans);
@@ -6677,6 +6750,20 @@
     color: var(--ink);
   }
 
+  /* The room Stripe's card form takes once drawn (298px on the live page in Safari's
+     engine; Stripe sets its type at 16px, so this is in px too), held from the first
+     paint so the Give button does not drop as the form arrives. */
+  .vf-give-card-mount {
+    position: relative;
+    min-height: 298px;
+  }
+
+  /* The loading line sits inside that room, so its going moves nothing. */
+  .vf-give-card-loading {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
   .vf-give-thanks {
     font-family: var(--font-sans);
     font-size: 1.0625rem;
@@ -6774,5 +6861,87 @@
   }
   .vf-agreement-back {
     margin-top: 1rem;
+  }
+}
+
+/* ---------- Controls: one size, one focus ring, nothing moving under the reader ----------
+   The owner's item 25: standard button sizes, touch areas, dropdowns and focus indicators,
+   and no control that shifts while the page loads or while it answers a press. */
+@layer components {
+  /* A link that stands alone, not a word in a sentence, is a 44px target as a button
+     is, without taking more room on the page: an unseen margin of touch around its
+     words (centred, so a short line is 44px tall and a short word 44px wide). The
+     focus ring still goes round the words. The header's tabs, their carets and the
+     desktop "Log in" are the same, so a finger on a tablet does not have to find an
+     18px line. */
+  .vf-link-action,
+  .vf-header-tabs .vf-nav-link {
+    position: relative;
+  }
+
+  .vf-link-action::after,
+  .vf-header-tabs .vf-nav-link::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc(50% - 1.375rem));
+    inset-inline: min(-0.25rem, calc(50% - 1.375rem));
+  }
+
+  /* A caret sits right after its tab's word: its touch grows up, down and away from
+     the word, so the end of "Prayers" still opens Prayers. */
+  .vf-header-tabs .vf-nav-caret::after {
+    inset-inline: 0 min(-0.25rem, calc(100% - 2.75rem));
+  }
+
+  /* The phone menu's rows, the short ones under a section included. */
+  .vf-mobile-menu-link {
+    min-height: var(--control-h);
+  }
+
+  /* Every dropdown is drawn alike in every browser: the field's own edge, type and
+     focus ring, and one chevron, in place of Safari's and Chrome's own buttons. */
+  select.vf-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  /* The chevron cannot take the text's colour, so the dark theme writes out its own
+     --ink-faint. (The dark field's fill is set with the shorthand, so the image is
+     given again here.) */
+  html[data-theme="dark"] select.vf-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 0.75rem;
+  }
+
+  /* "Link copied" (or why not) under the Share button, over the page: said in the
+     button's own words it was wider than "Share" and pushed Favorite aside. */
+  .vf-share {
+    position: relative;
+  }
+
+  .vf-share-note {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 20;
+    width: max-content;
+    max-width: min(16rem, calc(100vw - 2rem));
+    padding: 0.375rem 0.625rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--paper);
+    background: var(--ink);
+    border-radius: var(--radius-control);
+    pointer-events: none;
   }
 }

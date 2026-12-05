@@ -51,7 +51,33 @@ describe("ShareButton", () => {
     button.click();
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(button).toHaveTextContent(/link copied/i));
+    // Shown in a note under the button, seen and heard, as it is said.
+    const note = screen.getByRole("status");
+    await waitFor(() => expect(note).toHaveTextContent(/link copied/i));
+    expect(note).toHaveClass("vf-share-note");
+    expect(note).not.toHaveClass("sr-only");
+  });
+
+  // "Link copied" in the button's own words made it wider than "Share", and Favorite
+  // beside it moved over (or down a line on a phone) each time a link was copied.
+  it("keeps its own words while the outcome shows, so the buttons beside it stay put", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    defineNavigator("clipboard", { writeText });
+
+    render(<ShareButton title="The Memorare" />);
+    const button = screen.getByRole("button", { name: /share the memorare/i });
+    expect(button.parentElement).toHaveClass("vf-share");
+    button.click();
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/link copied/i));
+    expect(button).toHaveTextContent(/^Share$/);
+    expect(button.contains(screen.getByRole("status"))).toBe(false);
+  });
+
+  it("hides the note again when there is nothing to say", () => {
+    render(<ShareButton title="The Memorare" />);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("status")).not.toHaveClass("vf-share-note");
   });
 
   describe("for a reader who cannot see the button", () => {

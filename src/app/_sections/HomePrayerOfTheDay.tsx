@@ -61,8 +61,12 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
       <p role="status" className="sr-only">
         {state.kind === "loading" ? loadingLabel : ""}
       </p>
-      {state.kind === "loading" ? (
-        <div className="vf-home-part-body" aria-hidden="true">
+      {/* The placeholder stays under the prayer once it has come, unseen, so the part
+          keeps at least its room: a prayer with a one-line title and a short excerpt
+          drew the part some 50px shorter, and the saints and the featured prayers under
+          it jumped up as it arrived. */}
+      <div className="vf-home-part-body vf-home-part-hold">
+        <div className="vf-home-part-reserve" aria-hidden="true">
           <p className="vf-entry-title">
             <SkeletonLine className="w-11/12" />
             <SkeletonLine className="w-3/5" />
@@ -77,36 +81,37 @@ export function HomePrayerOfTheDay({ loadingLabel }: { loadingLabel: string }) {
             <SkeletonLine className="w-3/4" />
           </p>
         </div>
-      ) : prayer ? (
-        // The prayer is shown as published, in English: said so on a page in another language.
-        <div className="vf-home-part-body" lang={readerLanguage === "en" ? undefined : "en"}>
-          <p className="vf-entry-title font-display font-medium text-ink">
-            <Link href={`/prayers/${prayer.slug}`} className="vf-entry-link">
-              {prayer.title}
-            </Link>
-          </p>
-          {prayer.category && prayer.category !== "general" ? (
-            <p className="vf-entry-meta">{prayerCategoryLabel(prayer.category)}</p>
-          ) : null}
-          {prayer.excerpt ? (
-            <p
-              className="vf-entry-summary vf-clamp italic"
-              style={{ "--clamp": 4 } as React.CSSProperties}
-            >
-              {prayer.excerpt}
+        {state.kind === "loading" ? null : prayer ? (
+          // The prayer is shown as published, in English: said so on a page in another language.
+          <div lang={readerLanguage === "en" ? undefined : "en"}>
+            <p className="vf-entry-title font-display font-medium text-ink">
+              <Link href={`/prayers/${prayer.slug}`} className="vf-entry-link">
+                {prayer.title}
+              </Link>
             </p>
-          ) : null}
-        </div>
-      ) : (
-        <div className="vf-home-part-body">
-          <p className="font-serif text-ink-soft">
-            <Link href="/prayers" className="vf-link">
-              Browse the prayer library
-            </Link>
-            .
-          </p>
-        </div>
-      )}
+            {prayer.category && prayer.category !== "general" ? (
+              <p className="vf-entry-meta">{prayerCategoryLabel(prayer.category)}</p>
+            ) : null}
+            {prayer.excerpt ? (
+              <p
+                className="vf-entry-summary vf-clamp italic"
+                style={{ "--clamp": 4 } as React.CSSProperties}
+              >
+                {prayer.excerpt}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <div>
+            <p className="font-serif text-ink-soft">
+              <Link href="/prayers" className="vf-link">
+                Browse the prayer library
+              </Link>
+              .
+            </p>
+          </div>
+        )}
+      </div>
       {state.kind === "error" || (state.kind === "loaded" && !prayer) ? null : (
         <div className="vf-home-part-actions">
           <p className="vf-entry-action" aria-hidden="true">
