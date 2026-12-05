@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { useSettings } from "@/store/settings";
 
+// Hoisted above the imports with the mock that reads it: no other top-level names here.
 const FIXTURES: Record<string, unknown> = {
   "/today": {
     date: "2026-11-28",
@@ -73,9 +74,15 @@ jest.mock("@/api/index", () => {
   return {
     getApiClient: () => ({
       cached: async () => null,
-      get: async (p: string) => {
-        if (p in FIXTURES) return { data: FIXTURES[p], source: "network", stale: false };
-        throw new ApiError("not_found", 404);
+      get: async (p: string, opts: { query?: { date?: string } } = {}) => {
+        if (!(p in FIXTURES)) throw new ApiError("not_found", 404);
+        const data = FIXTURES[p] as { date?: string; day?: object };
+        // Today draws only the answer for its own date: the day answers for the day asked.
+        const date = opts.query?.date;
+        if (p === "/today" && date) {
+          return { data: { ...data, date, day: { ...data.day, date } }, source: "network" };
+        }
+        return { data, source: "network", stale: false };
       },
       store: async () => undefined,
     }),
