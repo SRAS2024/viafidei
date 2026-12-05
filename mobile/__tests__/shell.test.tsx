@@ -1,7 +1,10 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { router, Stack } from "expo-router";
 import path from "node:path";
+import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
 
+import { useNav } from "@/routes/nav";
+import { OUTSIDE_TABS, shellChromeFor, useShellChrome } from "@/shell/chrome";
 import { useSettings } from "@/store/settings";
 
 // Hoisted above the imports with the mock that reads it: no other top-level names here.
@@ -96,21 +99,63 @@ jest.mock("@/api/index", () => {
   };
 });
 
+/** Now praying (S3's): shown or not, as a test says. */
+jest.mock("@/components/NowPraying", () => {
+  const React = jest.requireActual("react");
+  const RN = jest.requireActual("react-native");
+  const { create } = jest.requireActual("zustand");
+  const store = create(() => ({ on: false }));
+  return {
+    __esModule: true,
+    mockNowPraying: store,
+    NowPraying: ({ placement }: { placement: string }) =>
+      React.createElement(RN.Text, null, `Now praying, ${placement}`),
+    useNowPrayingVisible: () => store((s: { on: boolean }) => s.on),
+  };
+});
+const nowPraying = () =>
+  (jest.requireMock("@/components/NowPraying") as { mockNowPraying: { setState(s: object): void } })
+    .mockNowPraying;
+
+/** The window's class (S3's useWindowClass), as a test says: a phone unless told otherwise. */
+const mockWindow = { cls: "compact" as "compact" | "medium" | "expanded" };
+jest.mock("@/theme/layout", () => ({
+  ...jest.requireActual("@/theme/layout"),
+  useWindowClass: () => ({
+    windowClass: mockWindow.cls,
+    fontScale: 1,
+    multiColumn: mockWindow.cls !== "compact",
+  }),
+}));
+
 const APP = path.join(__dirname, "..", "app");
 
 beforeEach(async () => {
+  mockWindow.cls = "compact";
+  nowPraying().setState({ on: false });
   await act(async () => useSettings.setState({ appearance: "light", locale: null }));
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 it("opens on Today with five labelled tabs and the day's colour in words", async () => {
   await renderRouter(APP, { initialUrl: "/" });
+  // iOS: the system's own tab bar (jest.setup.js draws the native bar as plain tabs).
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([
+    "Today",
+    "Prayers",
+    "Calendar",
+    "Parish",
+    "Profile",
+  ]);
   for (const name of ["index", "prayers", "calendar", "parish", "profile"]) {
-    expect(await screen.findByTestId(`tab-${name}`)).toBeTruthy();
+    expect(screen.getByTestId(`tab-${name}`)).toBeTruthy();
   }
-  // iOS draws React Navigation's tabs as buttons that say "selected" (the Android build says "tab").
   expect(screen.getByTestId("tab-index")).toBeSelected();
   expect(screen.getByTestId("tab-prayers")).not.toBeSelected();
-  expect(screen.getByRole("button", { name: "Prayers" })).toBeTruthy();
   expect(screen.getByRole("header", { name: "Today" })).toBeTruthy();
   await waitFor(() => expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy());
   expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
@@ -138,4 +183,183 @@ it("a link the app does not know opens Today; an unknown in-app address gets the
   await waitFor(() => expect(r.getPathname()).toBe("/"));
   await act(async () => router.push("/no/such/page"));
   expect(await screen.findByRole("header", { name: "Page not found" })).toBeTruthy();
+});
+
+describe("iOS: the system's tab bar (native tabs)", () => {
+  const version = (v: string) => jest.spyOn(Platform, "Version", "get").mockReturnValue(v);
+
+  it("choosing a tab shows its page; only the chosen tab is on screen", async () => {
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: "Today" });
+    await fireEvent.press(screen.getByRole("tab", { name: "Prayers" }));
+    expect(await screen.findByTestId("hub-prayers")).toBeTruthy();
+    expect(screen.getByTestId("tab-prayers")).toBeSelected();
+    // Today stays mounted (its place is kept) but is not on screen or in the reading order.
+    expect(screen.queryByRole("header", { name: "Today" })).toBeNull();
+  });
+
+  const host = () => screen.getByTestId("native-tabs", { includeHiddenElements: true });
+
+  it("the bar can become the iPad sidebar; while reading it shrinks as the page scrolls", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: "Today" });
+    expect(host().props.controllerMode).toBe("tabSidebar");
+    expect(host().props.minimizeBehavior).toBe("onScrollDown");
+  });
+
+  it("while VoiceOver runs the bar never shrinks, so all five tabs stay in the swipe order", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(host().props.minimizeBehavior).toBe("never"));
+  });
+
+  it("iOS 26: Now praying sits in the bar's accessory only while a prayer is being prayed", async () => {
+    version("26.0");
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: "Today" });
+    // Idle: no accessory at all (an empty one would still draw a glass capsule).
+    expect(screen.queryByTestId("native-tabs-accessory")).toBeNull();
+    await act(async () => nowPraying().setState({ on: true }));
+    expect(screen.getByTestId("native-tabs-accessory")).toBeTruthy();
+    expect(screen.getByText("Now praying, accessory")).toBeTruthy();
+    await act(async () => nowPraying().setState({ on: false }));
+    expect(screen.queryByTestId("native-tabs-accessory")).toBeNull();
+  });
+
+  it("before iOS 26 there is no accessory: the screens draw their own Now praying bar", async () => {
+    version("18.6");
+    await act(async () => nowPraying().setState({ on: true }));
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: "Today" });
+    expect(screen.queryByTestId("native-tabs-accessory")).toBeNull();
+  });
+});
+
+describe("where the shell puts the brand, search and Now praying", () => {
+  it("native tabs: no rail; the accessory from iOS 26", () => {
+    expect(shellChromeFor({ tabs: "native", ios26: true })).toEqual({
+      brandInRail: false,
+      searchInRail: false,
+      tabAccessory: true,
+    });
+    expect(shellChromeFor({ tabs: "native", ios26: false }).tabAccessory).toBe(false);
+  });
+
+  it("M3: the rail on every window that is not compact; never an accessory", () => {
+    expect(shellChromeFor({ tabs: "m3", windowClass: "compact" })).toEqual(OUTSIDE_TABS);
+    for (const windowClass of ["medium", "expanded"] as const) {
+      expect(shellChromeFor({ tabs: "m3", windowClass })).toEqual({
+        brandInRail: true,
+        searchInRail: true,
+        tabAccessory: false,
+      });
+    }
+  });
+});
+
+describe("Android: the M3 navigation bar and rail", () => {
+  // The Android layout itself (its .tsx file; on this iOS test platform the .ios one is the default).
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const AndroidTabs = require("../app/(tabs)/_layout.tsx").default;
+  const StackLayout = () => <Stack screenOptions={{ headerShown: false }} />;
+  function Page({ name }: { name: string }) {
+    const chrome = useShellChrome();
+    const nav = useNav();
+    return (
+      <View>
+        <Text accessibilityRole="header">{name}</Text>
+        <Text>{chrome.brandInRail ? "brand in the rail" : "brand in the app bar"}</Text>
+        <Pressable accessibilityRole="button" onPress={() => nav.push("/prayers/hail-mary")}>
+          <Text>Open Hail Mary</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  const stack = (anchor: string) => ({ default: StackLayout, unstable_settings: { anchor } });
+  const FILES = {
+    _layout: StackLayout,
+    "(tabs)/_layout": AndroidTabs,
+    "(tabs)/(today)/_layout": stack("index"),
+    "(tabs)/(today)/index": () => <Page name="Today page" />,
+    "(tabs)/(prayers)/_layout": stack("prayers"),
+    "(tabs)/(prayers)/prayers": () => <Page name="Prayers page" />,
+    "(tabs)/(calendar)/_layout": stack("calendar"),
+    "(tabs)/(calendar)/calendar": () => <Page name="Calendar page" />,
+    "(tabs)/(parish)/_layout": stack("parish"),
+    "(tabs)/(parish)/parish": () => <Page name="Parish page" />,
+    "(tabs)/(profile)/_layout": stack("profile"),
+    "(tabs)/(profile)/profile": () => <Page name="Profile page" />,
+    "(tabs)/(today,prayers,calendar,parish,profile)/prayers/[slug]": () => (
+      <Text accessibilityRole="header">Hail Mary</Text>
+    ),
+    "(tabs)/(today,prayers,calendar,parish,profile)/search": () => (
+      <Text accessibilityRole="header">Search page</Text>
+    ),
+  };
+
+  it("a phone: the bottom bar is a tab list; TalkBack reads each tab and whether it is chosen", async () => {
+    await renderRouter(FILES as never, { initialUrl: "/" });
+    const bar = await screen.findByTestId("nav-bar");
+    expect(bar.props.accessibilityRole).toBe("tablist");
+    const tabs = within(bar).getAllByRole("tab");
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([
+      "Today",
+      "Prayers",
+      "Calendar",
+      "Parish",
+      "Profile",
+    ]);
+    expect(screen.getByTestId("tab-index")).toBeSelected();
+    expect(screen.queryByTestId("nav-rail")).toBeNull();
+    expect(screen.getByText("brand in the app bar")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Prayers" }));
+    expect(await screen.findByRole("header", { name: "Prayers page" })).toBeTruthy();
+    expect(screen.getByTestId("tab-prayers")).toBeSelected();
+    expect(screen.getByTestId("tab-index")).not.toBeSelected();
+  });
+
+  it("pressing the chosen tab again goes back to its first page", async () => {
+    const r = await renderRouter(FILES as never, { initialUrl: "/prayers" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Open Hail Mary" }));
+    expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
+    expect(r.getSegments()).toEqual(["(tabs)", "(prayers)", "prayers", "[slug]"]);
+    await fireEvent.press(screen.getByRole("tab", { name: "Prayers" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/prayers"));
+    expect(await screen.findByRole("header", { name: "Prayers page" })).toBeTruthy();
+  });
+
+  it("a tablet: the rail reads Via Fidei, Search, then the five tabs, and carries the brand", async () => {
+    mockWindow.cls = "expanded";
+    await renderRouter(FILES as never, { initialUrl: "/" });
+    const rail = await screen.findByTestId("nav-rail");
+    expect(screen.queryByTestId("nav-bar")).toBeNull();
+    const order = within(rail)
+      .getAllByRole(/^(button|tab)$/)
+      .map((e) => e.props.accessibilityLabel);
+    expect(order).toEqual([
+      "Via Fidei, Today",
+      "Search",
+      "Today",
+      "Prayers",
+      "Calendar",
+      "Parish",
+      "Profile",
+    ]);
+    expect(screen.getByTestId("tab-index")).toBeSelected();
+    // Tab roots draw no app bar: the rail has the lockup.
+    expect(screen.getByText("brand in the rail")).toBeTruthy();
+    // Search opens inside the current tab.
+    await fireEvent.press(within(rail).getByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("header", { name: "Search page" })).toBeTruthy();
+    // The crucifix goes to Today.
+    await fireEvent.press(within(rail).getByRole("tab", { name: "Calendar" }));
+    expect(await screen.findByRole("header", { name: "Calendar page" })).toBeTruthy();
+    await fireEvent.press(within(rail).getByRole("button", { name: "Via Fidei, Today" }));
+    expect(await screen.findByRole("header", { name: "Today page" })).toBeTruthy();
+  });
+
+  it("outside the tabs there is no rail and no accessory", () => {
+    expect(OUTSIDE_TABS).toEqual({ brandInRail: false, searchInRail: false, tabAccessory: false });
+  });
 });

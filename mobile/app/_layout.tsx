@@ -8,16 +8,20 @@ import {
   type ErrorBoundaryProps,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import * as Notifications from "expo-notifications";
 
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
+import { useReduceMotion } from "@/a11y";
+import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
+import { holdLink } from "@/onboarding/heldLink";
+import { useOnboardingGate, type Gate } from "@/onboarding/gate";
 import { startReminders } from "@/reminders/scheduler";
 import { routeForIncoming } from "@/routes/links";
 import { inOwningTab, useNav } from "@/routes/nav";
@@ -54,9 +58,10 @@ const AGREEMENT_ROUTE = "/account/agreement";
  * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
  * screen opens once per launch, and again whenever the server holds an account write
  * (403 agreement_required) or a favorite is saved while held. Reading never waits for it;
- * accepting it resumes the writes that waited.
+ * accepting it resumes the writes that waited. Nothing opens over the first-open screens: a
+ * reminder's link waits for the tabs, and the Agreement asks once the flow is over.
  */
-function AccountGate() {
+function AccountGate({ done }: { done: boolean }) {
   const router = useNav();
   const pathname = usePathname();
   const where = useRef(pathname);
@@ -91,29 +96,44 @@ function AccountGate() {
     if (typeof url !== "string") return;
     // It opens in the tab that owns its content (a prayer in Prayers, an Hour in Today).
     const path = inOwningTab(holdVerifyToken(routeForIncoming(url)));
-    const timer = setTimeout(() => {
-      router.push(path);
+    const forget = () => {
       // Handled once: a later launch must not open it again.
       try {
         Notifications.clearLastNotificationResponse();
       } catch {
         // Older systems keep it; the id check above still stops a repeat in this run.
       }
+    };
+    if (!useSettings.getState().onboardingDone) {
+      holdLink(path);
+      forget();
+      return;
+    }
+    const timer = setTimeout(() => {
+      router.push(path);
+      forget();
     }, 400);
     return () => clearTimeout(timer);
   }, [tapped, router]);
   useEffect(() => {
-    if (!held || shown.current) return;
+    if (!done || !held || shown.current) return;
     shown.current = true;
     const id = setTimeout(() => promptAgreement("launch"), 600);
     return () => clearTimeout(id);
-  }, [held]);
+  }, [held, done]);
   return null;
 }
 
-function Navigation() {
+/** The account screens are one modal stack (DESIGN-1.1 §2.6): a sheet on iOS, a slide-up on Android. */
+function isAccountRoute(name: string): boolean {
+  return name === "account" || name.startsWith("account/");
+}
+
+function Navigation({ gate }: { gate: Gate }) {
   const theme = useTheme();
   const stackOptions = useStackOptions();
+  const reduceMotion = useReduceMotion();
+  const magicTap = useMagicTapPrayAlong();
   // The navigator's own colours come from the palette (no grey card flash on a push).
   const navTheme = useMemo(() => {
     const base = theme.scheme === "dark" ? DarkTheme : DefaultTheme;
@@ -130,27 +150,69 @@ function Navigation() {
       },
     };
   }, [theme]);
+  const screenOptions = useCallback(
+    ({ route }: { route: { name: string } }) =>
+      isAccountRoute(route.name)
+        ? {
+            ...stackOptions,
+            presentation: "modal" as const,
+            ...(Platform.OS === "android"
+              ? { animation: reduceMotion ? ("none" as const) : ("slide_from_bottom" as const) }
+              : null),
+          }
+        : stackOptions,
+    [stackOptions, reduceMotion],
+  );
+  // The first-open screens replace one another with a cross-fade (nothing slides; with
+  // Reduce Motion nothing moves), and none can be swiped away.
+  const firstOpen = useMemo(
+    () => ({
+      gestureEnabled: false,
+      animation: reduceMotion ? ("none" as const) : ("fade" as const),
+    }),
+    [reduceMotion],
+  );
+  const { done, step, entry } = gate;
   return (
     <NavigationTheme value={navTheme}>
       <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
-      <AccountGate />
-      <Stack screenOptions={stackOptions}>
-        <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
-      </Stack>
+      {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
+      <View style={{ flex: 1 }} {...magicTap}>
+        <AccountGate done={done} />
+        <Stack screenOptions={screenOptions}>
+          {/* First open (DESIGN-1.1 §3.1): only the current step's screen is open; the tabs
+              are not mounted until the flow is over. Outside the guards: the account modal,
+              verify-email and the not-found page. */}
+          <Stack.Protected guard={!done && step === "location"} redirectTo={entry}>
+            <Stack.Screen name="onboarding/location" options={firstOpen} />
+          </Stack.Protected>
+          <Stack.Protected guard={!done && step === "notifications"} redirectTo={entry}>
+            <Stack.Screen name="onboarding/notifications" options={firstOpen} />
+          </Stack.Protected>
+          <Stack.Protected guard={!done && step === "welcome"} redirectTo={entry}>
+            <Stack.Screen name="welcome" options={firstOpen} />
+          </Stack.Protected>
+          <Stack.Protected guard={done} redirectTo={entry}>
+            <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
     </NavigationTheme>
   );
 }
 
 export default function RootLayout() {
   const hydrated = useSettingsHydrated();
+  // Under the splash: the saved settings, then (first open only) which steps this device needs.
+  const gate = useOnboardingGate(hydrated);
   useEffect(() => {
-    if (hydrated) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [hydrated]);
-  if (!hydrated) return null;
+    if (gate.ready) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [gate.ready]);
+  if (!gate.ready) return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <Navigation />
+        <Navigation gate={gate} />
       </ThemeProvider>
     </SafeAreaProvider>
   );

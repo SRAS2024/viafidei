@@ -1,0 +1,138 @@
+import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { useEffect, useState } from "react";
+import { Animated, Easing, View } from "react-native";
+
+import { useReduceMotion } from "@/a11y";
+import { Focusable } from "@/components/Focusable";
+import { Icon } from "@/components/Icon";
+import { Text } from "@/components/Text";
+import type { Translate } from "@/i18n";
+import { useTheme } from "@/theme";
+import { motion } from "@/theme/tokens";
+import { navColors } from "./colors";
+import { TABS, type TabSpec } from "./tabs";
+
+/** The M3 Expressive active indicator (DESIGN-1.1 §2.5): a 56 x 32 dp pill, radius 16. */
+export const INDICATOR = { width: 56, collapsed: 32, height: 32 } as const;
+/** Navigation labels grow to 1.3x at most (the bar and rail are chrome, §9.2). */
+export const NAV_LABEL_MAX_SCALE = 1.3;
+
+export type TabItem = {
+  key: string;
+  label: string;
+  icon: TabSpec["icon"];
+  selected: boolean;
+  testID?: string;
+  onPress: () => void;
+};
+
+/**
+ * The tabs as the bar and the rail draw them. A press does what React Navigation's own bar
+ * does: it says `tabPress` (a tab's stack pops to its first page when its tab is pressed
+ * again), then moves to the tab unless it is already there.
+ */
+export function tabItems(
+  { state, descriptors, emitter, navigateToTab }: Omit<BottomTabBarProps, "insets">,
+  t: Translate,
+): TabItem[] {
+  return state.routes.flatMap((route, index) => {
+    const spec = TABS.find((tab) => tab.name === route.name);
+    if (!spec) return [];
+    const options = descriptors[route.key]?.options;
+    const selected = index === state.index;
+    return [
+      {
+        key: route.key,
+        label: options?.title ?? t(spec.title),
+        icon: spec.icon,
+        selected,
+        testID: options?.tabBarButtonTestID,
+        onPress: () => {
+          const event = emitter.emit({
+            type: "tabPress",
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
+        },
+      },
+    ];
+  });
+}
+
+/**
+ * One destination: the indicator pill with its 24 dp line icon, and the label under it,
+ * always shown. The whole item is the target (role tab, its selected state, the label as its
+ * name: "Prayers, tab, selected"). The pill grows from 32 to 56 dp when the tab is chosen;
+ * with Remove animations it is simply there.
+ */
+export function NavItem({ item, style }: { item: TabItem; style?: object }) {
+  const theme = useTheme();
+  const c = navColors(theme);
+  const reduceMotion = useReduceMotion();
+  const [width] = useState(
+    () => new Animated.Value(item.selected ? INDICATOR.width : INDICATOR.collapsed),
+  );
+  useEffect(() => {
+    const to = item.selected ? INDICATOR.width : INDICATOR.collapsed;
+    if (reduceMotion || !item.selected) {
+      width.setValue(to);
+      return undefined;
+    }
+    const run = Animated.timing(width, {
+      toValue: to,
+      duration: motion.normal,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    run.start();
+    return () => run.stop();
+  }, [item.selected, reduceMotion, width]);
+  const tint = item.selected ? c.active : c.inactive;
+  return (
+    <Focusable
+      testID={item.testID}
+      accessibilityRole="tab"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: item.selected }}
+      onPress={item.onPress}
+      style={[{ alignItems: "center", justifyContent: "center", gap: 4 }, style]}
+    >
+      {({ pressed }) => (
+        <>
+          <View
+            style={{
+              width: INDICATOR.width,
+              height: INDICATOR.height,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Animated.View
+              style={{
+                position: "absolute",
+                width: item.selected ? width : INDICATOR.width,
+                height: INDICATOR.height,
+                borderRadius: INDICATOR.height / 2,
+                // The pill marks the chosen tab; a press on another one shows it faintly.
+                backgroundColor: item.selected ? c.indicator : pressed ? c.pressed : "transparent",
+              }}
+            />
+            <Icon name={item.icon} size={24} color={tint} />
+          </View>
+          <Text
+            variant="label"
+            weight="medium"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            maxFontSizeMultiplier={NAV_LABEL_MAX_SCALE}
+            style={{ color: tint, textAlign: "center" }}
+          >
+            {item.label}
+          </Text>
+        </>
+      )}
+    </Focusable>
+  );
+}

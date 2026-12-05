@@ -85,8 +85,12 @@ describe("links and notifications open in the tab that owns the content", () => 
     ["https://etviafidei.com/", "/"],
     ["https://evil.example/prayers/hail-mary", "/"],
     ["https://etviafidei.com/verify-email", "/verify-email"],
-  ])("the system path %s opens %s", (input, route) => {
+  ])("the system path %s opens %s", async (input, route) => {
+    // Once the saved settings are read (a finished first open) the answer is at once.
     expect(redirectSystemPath({ path: input, initial: true })).toBe(route);
+    await expect(
+      Promise.resolve(redirectSystemPath({ path: input, initial: false })),
+    ).resolves.toBe(route);
   });
 });
 

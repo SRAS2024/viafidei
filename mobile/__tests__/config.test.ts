@@ -280,11 +280,12 @@ describe("1.1: version, purpose strings and the profile photo's permissions", ()
     expect(allowed).not.toMatch(/READ_MEDIA_|android\.permission\.CAMERA/);
   });
 
-  it("the launcher icon keys stay as in 1.0 until the papyrus layers exist", () => {
+  it("the icon is the papyrus one: Android's two layers, the themed icon unchanged", () => {
     const config = load(undefined);
+    expect(config.icon).toBe("./assets/images/icon.png");
     expect(config.android?.adaptiveIcon).toEqual({
       foregroundImage: "./assets/images/adaptive-foreground.png",
-      backgroundColor: "#FBF8F1",
+      backgroundImage: "./assets/images/adaptive-background.png",
       monochromeImage: "./assets/images/monochrome-icon.png",
     });
   });

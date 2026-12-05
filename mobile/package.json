@@ -20,6 +20,8 @@
     "i18n:check": "tsx scripts/sync-site-i18n.ts --check",
     "icons": "swift tools/make-icons.swift ../ios/ViaFideiCommandCentre/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png ../public/crucifix-logo.png assets/images",
     "icons:android": "swift tools/make-cross-icons.swift",
+    "icons:tabs": "node tools/make-tab-icons.mjs",
+    "icons:papyrus": "swift -O tools/make-papyrus-icons.swift ../ios/ViaFideiCommandCentre/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png assets/images",
     "verify": "npm run i18n:check && npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {

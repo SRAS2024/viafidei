@@ -181,8 +181,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.averentium.viafidei",
     versionCode: ANDROID_VERSION_CODE,
     adaptiveIcon: {
+      // 1.1 (DESIGN-1.1 §7; tools/make-papyrus-icons.swift): the 1.0 crucifix alone in front,
+      // inside the 66 dp safe circle, on a layer of ivory papyrus that fades to parchment.
       foregroundImage: "./assets/images/adaptive-foreground.png",
-      backgroundColor: IVORY,
+      backgroundImage: "./assets/images/adaptive-background.png",
       // Android 13+ themed icons: a plain white outline of a Latin cross, drawn fresh
       // (assets/images/cross-outline-monochrome.svg; tools/make-cross-icons.swift).
       monochromeImage: "./assets/images/monochrome-icon.png",

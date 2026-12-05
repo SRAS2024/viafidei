@@ -1,12 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
 import type { ParishSummary } from "@/api/types";
 import { isLocale, type Locale } from "@/i18n/locales";
 
 /** Light is the default look (the website's ivory); Dark; or follow the phone. */
 export type Appearance = "light" | "dark" | "system";
+/** The first-open steps that ask the system for a permission (DESIGN-1.1 §3.2). */
+export type OnboardingAnswer = "location" | "notifications";
 export type Voice = "female" | "male";
 export type Rate = 1 | 1.25 | 1.5;
 
@@ -80,6 +82,18 @@ export type SettingsState = {
   church: Church;
   myParish: MyParish | null;
   parishNotice: ParishNotice | null;
+  /**
+   * The first-open flow (DESIGN-1.1 §3.1: the location and notification steps, then the
+   * welcome) is over on this device: it never shows again. Kept on this device only (never
+   * synced); an upgrade from 1.0 starts with it done.
+   */
+  onboardingDone: boolean;
+  /**
+   * The first-open steps already answered here: a relaunch in the middle of the flow never
+   * asks them again (Android reports a notification permission never asked as "denied", so
+   * the system's answer alone cannot tell).
+   */
+  onboardingAnswered: OnboardingAnswer[];
   setAppearance: (a: Appearance) => void;
   setLocale: (l: Locale | null) => void;
   setApiBaseOverride: (url: string | null) => void;
@@ -90,10 +104,28 @@ export type SettingsState = {
   /** The member chose (or removed) their parish; choosing one ends a "no longer listed" notice. */
   setMyParish: (p: MyParish | null) => void;
   setParishNotice: (n: ParishNotice | null) => void;
+  setOnboardingDone: (done: boolean) => void;
+  markOnboardingAnswered: (step: OnboardingAnswer) => void;
 };
 
 export const SETTINGS_STORAGE_KEY = "viafidei-settings";
-export const SETTINGS_VERSION = 2;
+/** 3 (1.1): onboardingDone. Every stored version below it is a 1.0 install. */
+export const SETTINGS_VERSION = 3;
+/** The settings version 1.0 stored. */
+const V1_SETTINGS_VERSION = 2;
+
+/**
+ * The stores 1.0 kept in AsyncStorage besides its settings (favorites, reminders, downloads,
+ * the account). 1.0 wrote its settings only once one was changed, so any of these also tells
+ * an upgrade from a fresh install. The Keychain is not asked: iOS keeps it after the app is
+ * deleted, and a reinstall should see the first-open flow.
+ */
+export const V1_STORE_KEYS = [
+  "viafidei-favorites",
+  "viafidei-reminders",
+  "viafidei-downloads",
+  "viafidei-account",
+] as const;
 
 export const DEFAULT_SETTINGS = {
   appearance: "light" as Appearance,
@@ -105,6 +137,8 @@ export const DEFAULT_SETTINGS = {
   church: "roman" as Church,
   myParish: null as MyParish | null,
   parishNotice: null as ParishNotice | null,
+  onboardingDone: false,
+  onboardingAnswered: [] as OnboardingAnswer[],
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
@@ -139,8 +173,12 @@ function cleanNotice(v: unknown): ParishNotice | null {
   };
 }
 
-/** Pure and tested: turns whatever was stored (any version) into today's shape. */
-export function migrateSettings(persisted: unknown, _version: number): typeof DEFAULT_SETTINGS {
+/**
+ * Pure and tested: turns whatever was stored (any version) into today's shape. A store from an
+ * earlier version is a 1.0 install being upgraded: its first-open flow counts as done, so
+ * Today opens as before (DESIGN-1.1 §3.1).
+ */
+export function migrateSettings(persisted: unknown, version: number): typeof DEFAULT_SETTINGS {
   const p = (persisted && typeof persisted === "object" ? persisted : {}) as Record<
     string,
     unknown
@@ -161,8 +199,34 @@ export function migrateSettings(persisted: unknown, _version: number): typeof DE
     church: (CHURCHES as readonly unknown[]).includes(p.church) ? (p.church as Church) : "roman",
     myParish: cleanParish(p.myParish),
     parishNotice: cleanNotice(p.parishNotice),
+    onboardingDone: version < SETTINGS_VERSION || p.onboardingDone === true,
+    onboardingAnswered: (["location", "notifications"] as const).filter(
+      (step) => Array.isArray(p.onboardingAnswered) && p.onboardingAnswered.includes(step),
+    ),
   };
 }
+
+/**
+ * AsyncStorage, except that a device with no saved settings but another 1.0 store reads as
+ * 1.0's empty settings, so the migration above marks the upgrade.
+ */
+export const settingsStorage: StateStorage = {
+  getItem: async (name) => {
+    const own = await AsyncStorage.getItem(name);
+    if (own !== null) return own;
+    try {
+      const others = await AsyncStorage.multiGet([...V1_STORE_KEYS]);
+      if (others.some(([, value]) => value != null)) {
+        return JSON.stringify({ state: {}, version: V1_SETTINGS_VERSION });
+      }
+    } catch {
+      // Unreadable: a fresh install (the first-open flow shows; it never blocks).
+    }
+    return null;
+  },
+  setItem: (name, value) => AsyncStorage.setItem(name, value),
+  removeItem: (name) => AsyncStorage.removeItem(name),
+};
 
 export const useSettings = create<SettingsState>()(
   persist(
@@ -177,11 +241,18 @@ export const useSettings = create<SettingsState>()(
       setChurch: (church) => set({ church }),
       setMyParish: (myParish) => set(myParish ? { myParish, parishNotice: null } : { myParish }),
       setParishNotice: (parishNotice) => set({ parishNotice: cleanNotice(parishNotice) }),
+      setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
+      markOnboardingAnswered: (step) =>
+        set((st) =>
+          st.onboardingAnswered.includes(step)
+            ? {}
+            : { onboardingAnswered: [...st.onboardingAnswered, step] },
+        ),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
       version: SETTINGS_VERSION,
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => settingsStorage),
       partialize: (s) => ({
         appearance: s.appearance,
         locale: s.locale,
@@ -192,6 +263,8 @@ export const useSettings = create<SettingsState>()(
         church: s.church,
         myParish: s.myParish,
         parishNotice: s.parishNotice,
+        onboardingDone: s.onboardingDone,
+        onboardingAnswered: s.onboardingAnswered,
       }),
       migrate: (persisted, version) => migrateSettings(persisted, version),
       merge: (persisted, current) => ({

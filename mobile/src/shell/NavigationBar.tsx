@@ -1,0 +1,67 @@
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
+import { use, useEffect, useState } from "react";
+import { Keyboard, View } from "react-native";
+
+import { useT } from "@/i18n";
+import { useTheme } from "@/theme";
+import { navColors } from "./colors";
+import { NavItem, tabItems } from "./NavItem";
+
+/** The Material 3 Expressive "flexible" navigation bar: 64 dp plus the system inset. */
+export const NAV_BAR_HEIGHT = 64;
+
+/** True while the keyboard is up (the bar steps aside, as M3 bars do, so a field keeps its room). */
+function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setShown(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setShown(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return shown;
+}
+
+/**
+ * Android on a compact window (every phone; DESIGN-1.1 §2.5): five equal destinations in a
+ * 64 dp bar on the paper (a card's step above it in dark), a hairline on top, edge to edge
+ * above the system's navigation. TalkBack reads each "Prayers, tab, selected".
+ */
+export function M3NavigationBar(props: BottomTabBarProps) {
+  const t = useT();
+  const theme = useTheme();
+  const c = navColors(theme);
+  const keyboard = useKeyboardShown();
+  // Screens that ask how tall the bar is (useBottomTabBarHeight) get its real height.
+  const reportHeight = use(BottomTabBarHeightCallbackContext);
+  if (keyboard) return null;
+  const items = tabItems(props, t);
+  const { insets } = props;
+  return (
+    <View
+      testID="nav-bar"
+      accessibilityRole="tablist"
+      onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
+      style={{
+        flexDirection: "row",
+        minHeight: NAV_BAR_HEIGHT + insets.bottom,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+        backgroundColor: c.surface,
+        borderTopWidth: 1,
+        borderTopColor: c.rule,
+      }}
+    >
+      {items.map((item) => (
+        <NavItem
+          key={item.key}
+          item={item}
+          style={{ flex: 1, minHeight: NAV_BAR_HEIGHT, paddingTop: 12, paddingBottom: 16 }}
+        />
+      ))}
+    </View>
+  );
+}
