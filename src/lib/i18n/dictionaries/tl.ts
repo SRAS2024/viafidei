@@ -490,7 +490,7 @@ export const tl: Dict = {
   "api.calendar.notYetAvailable":
     "Hindi pa magagamit sa Via Fidei ang kalendaryo ng Simbahang ito.",
   "api.calendar.generalRomanNote":
-    "Ito ang Pangkalahatang Kalendaryong Romano; hindi pa kasama ang mga sariling pagdiriwang ng bansang ito.",
+    "Ito ang Pangkalahatang Kalendaryong Romano. Maaaring ipagdiwang ng inyong bansa ang Epipanya, ang Pag-akyat sa Langit, ang Corpus Christi at iba pang dakilang kapistahan sa ibang araw, kadalasan sa pinakamalapit na Linggo, at hindi pa kasama ang mga sariling pagdiriwang nito: sundin ang kalendaryo ng inyong diyosesis.",
   "api.calendar.name.romanUs": "Kalendaryong Romano para sa Estados Unidos",
   "api.calendar.name.romanGeneral": "Pangkalahatang Kalendaryong Romano",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -505,6 +505,11 @@ export const tl: Dict = {
   "calendar.pascha": "Pasko ng Pagkabuhay {year}",
   "calendar.paschaSource": "Petsang pinagtibay ng",
   "calendar.officialCalendar": "Sariling kalendaryo ng Simbahang ito",
+  "calendar.moved.on": "Maraming bansa ang nagdiriwang ng {feast} sa {date}.",
+  "calendar.moved.today": "Maraming bansa ang nagdiriwang ng {feast} ngayong araw.",
+  "calendar.feast.epiphany": "Epipanya ng Panginoon",
+  "calendar.feast.ascension": "Pag-akyat sa Langit ng Panginoon",
+  "calendar.feast.corpusChristi": "Kabanal-banalang Katawan at Dugo ni Kristo (Corpus Christi)",
   "calendar.tradition.latin": "Simbahang Latino",
   "calendar.tradition.alexandrian": "Tradisyong Alehandrino",
   "calendar.tradition.west-syriac": "Tradisyong Siryako sa Kanluran",

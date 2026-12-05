@@ -474,7 +474,7 @@ export const vi: Dict = {
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "Lịch phụng vụ của Giáo hội này chưa có trên Via Fidei.",
   "api.calendar.generalRomanNote":
-    "Đây là Lịch Rôma chung; các lễ riêng của quốc gia này chưa được đưa vào.",
+    "Đây là Lịch Rôma chung. Quốc gia của bạn có thể cử hành lễ Hiển Linh, lễ Thăng Thiên, lễ Mình Máu Thánh Chúa và các lễ trọng khác vào một ngày khác, thường là Chúa Nhật gần nhất, và các lễ riêng của quốc gia chưa được đưa vào: hãy theo lịch của giáo phận bạn.",
   "api.calendar.name.romanUs": "Lịch Rôma cho Hoa Kỳ",
   "api.calendar.name.romanGeneral": "Lịch Rôma chung",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -489,6 +489,11 @@ export const vi: Dict = {
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",
   "calendar.officialCalendar": "Lịch riêng của Giáo hội này",
+  "calendar.moved.on": "Nhiều quốc gia cử hành {feast} vào {date}.",
+  "calendar.moved.today": "Nhiều quốc gia cử hành {feast} hôm nay.",
+  "calendar.feast.epiphany": "lễ Chúa Hiển Linh",
+  "calendar.feast.ascension": "lễ Chúa Thăng Thiên",
+  "calendar.feast.corpusChristi": "lễ Mình Máu Thánh Chúa Kitô",
   "calendar.tradition.latin": "Giáo hội Latinh",
   "calendar.tradition.alexandrian": "Truyền thống Alexandria",
   "calendar.tradition.west-syriac": "Truyền thống Syria Tây",

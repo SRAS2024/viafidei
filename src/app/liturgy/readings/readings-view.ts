@@ -30,6 +30,7 @@ import {
   type ReadingSection,
 } from "@/lib/content-shared/daily-readings";
 import {
+  eveningMassIsDefault,
   ascensionNote,
   civilDate,
   eveningMass,
@@ -93,6 +94,12 @@ export interface ReadingsView {
   href: string;
   /** The address of this date's evening Mass when it offers one beside its own; else null. */
   eveningHref: string | null;
+  /**
+   * True when the evening Mass is the one to open on from noon on the visitor's day
+   * (`eveningMassIsDefault`): not before a General Roman weekday solemnity that the
+   * visitor's country may keep on another day.
+   */
+  eveningByDefault: boolean;
   activeVariant: string | null;
   /** True when this view is the evening Mass of the next day. */
   isVigil: boolean;
@@ -443,6 +450,8 @@ export function buildReadingsView(
     formularies,
     href,
     eveningHref: masses.find((m) => m.variant === "evening")?.href ?? null,
+    eveningByDefault:
+      masses.some((m) => m.variant === "evening") && eveningMassIsDefault(date, opts.calendar),
     activeVariant: resolved?.variant ?? null,
     isVigil,
     hasText: sections.some((s) => typeof s.body === "string" && s.body.length > 0),

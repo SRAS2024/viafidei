@@ -490,7 +490,7 @@ export const pt: Dict = {
   "api.calendar.notYetAvailable":
     "O calendário desta Igreja ainda não está disponível no Via Fidei.",
   "api.calendar.generalRomanNote":
-    "Este é o Calendário Romano Geral; as celebrações próprias deste país ainda não estão incluídas.",
+    "Este é o Calendário Romano Geral. O seu país pode celebrar a Epifania, a Ascensão, o Corpus Christi e outras solenidades em outro dia, muitas vezes no domingo mais próximo, e as suas celebrações próprias ainda não estão incluídas: siga o calendário da sua diocese.",
   "api.calendar.name.romanUs": "Calendário romano para os Estados Unidos",
   "api.calendar.name.romanGeneral": "Calendário Romano Geral",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -505,6 +505,11 @@ export const pt: Dict = {
   "calendar.pascha": "Páscoa {year}",
   "calendar.paschaSource": "Data confirmada por",
   "calendar.officialCalendar": "O calendário próprio desta Igreja",
+  "calendar.moved.on": "Muitos países celebram {feast} em {date}.",
+  "calendar.moved.today": "Muitos países celebram hoje {feast}.",
+  "calendar.feast.epiphany": "a Epifania do Senhor",
+  "calendar.feast.ascension": "a Ascensão do Senhor",
+  "calendar.feast.corpusChristi": "o Santíssimo Corpo e Sangue de Cristo (Corpus Christi)",
   "calendar.tradition.latin": "Igreja latina",
   "calendar.tradition.alexandrian": "Tradição alexandrina",
   "calendar.tradition.west-syriac": "Tradição siríaca ocidental",

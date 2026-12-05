@@ -641,7 +641,7 @@ const common: Dict = {
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "The calendar of this Church is not yet available in Via Fidei.",
   "api.calendar.generalRomanNote":
-    "This is the General Roman Calendar; the proper celebrations of this country are not yet included.",
+    "This is the General Roman Calendar. Your country may keep the Epiphany, the Ascension, Corpus Christi and other solemnities on another day, often the nearest Sunday, and its own proper celebrations are not yet included: follow your diocese's calendar.",
   "api.calendar.name.romanUs": "Roman Calendar for the United States",
   "api.calendar.name.romanGeneral": "General Roman Calendar",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -656,6 +656,11 @@ const common: Dict = {
   "calendar.pascha": "Pascha (Easter) {year}",
   "calendar.paschaSource": "Date confirmed by",
   "calendar.officialCalendar": "This Church's own calendar",
+  "calendar.moved.on": "Many countries keep {feast} on {date} instead.",
+  "calendar.moved.today": "Many countries keep {feast} today instead.",
+  "calendar.feast.epiphany": "the Epiphany of the Lord",
+  "calendar.feast.ascension": "the Ascension of the Lord",
+  "calendar.feast.corpusChristi": "the Most Holy Body and Blood of Christ (Corpus Christi)",
   "calendar.tradition.latin": "Latin Church",
   "calendar.tradition.alexandrian": "Alexandrian tradition",
   "calendar.tradition.west-syriac": "West Syriac tradition",

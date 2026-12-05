@@ -575,18 +575,30 @@ describe("today and readings", () => {
     expect(vi.calendar).toMatchObject({ id: "roman-us", country: "VI" });
   });
 
-  it("states no January 1 obligation for a phone in Hawaii", async () => {
+  it("keeps January 1 as no holy day of obligation for a phone in Hawaii", async () => {
     const hi = await (
       await todayGet(req("/api/v1/today?date=2027-01-01&tz=Pacific/Honolulu"))
     ).json();
     expect(hi.calendar).toMatchObject({ id: "roman-us", country: "US" });
-    expect(hi.day.holyDayOfObligation).toBeNull();
-    expect(hi.day.obligationLabel).toMatch(/not confirmed for the Diocese of Honolulu/);
+    expect(hi.day.holyDayOfObligation).toBe(false);
+    expect(hi.day.obligationLabel).toBe("Not a holy day of obligation in the Diocese of Honolulu");
+    // The vigil's framing is the next day's: January 1 there too.
+    loadReadingsView.mockResolvedValueOnce({
+      ...READINGS,
+      date: "2026-12-31",
+      isVigil: true,
+      framing: { ...READINGS.framing, date: "2027-01-01", isHolyDayOfObligation: true },
+    });
+    const vigil = await (
+      await readingsGet(req("/api/v1/readings?date=2026-12-31&mass=vigil&tz=Pacific/Honolulu"))
+    ).json();
+    expect(vigil.readings.framing.date).toBe("2027-01-01");
+    expect(vigil.readings.framing.isHolyDayOfObligation).toBe(false);
     const la = await (
       await todayGet(req("/api/v1/today?date=2027-01-01&tz=America/Los_Angeles"))
     ).json();
     expect(la.day.holyDayOfObligation).toBe(true);
-    expect(la.day.obligationLabel).toMatch(/local norms may differ/);
+    expect(la.day.obligationLabel).toMatch(/except in the Diocese of Honolulu/);
   });
 
   it("gives General Roman readings no US holy day and no USCCB link for another day", async () => {

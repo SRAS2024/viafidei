@@ -452,7 +452,8 @@ export const zh: Dict = {
   "profile.settings.audio.failed": "无法保存你的选择。请重试。",
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "Via Fidei 尚未提供此教会的礼仪年历。",
-  "api.calendar.generalRomanNote": "这是罗马通用年历；本国的专有庆节尚未包括在内。",
+  "api.calendar.generalRomanNote":
+    "这是罗马通用年历。贵国可能将主显节、耶稣升天节、基督圣体圣血节及其他节日改在另一天庆祝，通常是最近的主日；本国的专有庆节尚未包括在内，请以本教区的年历为准。",
   "api.calendar.name.romanUs": "美国罗马礼年历",
   "api.calendar.name.romanGeneral": "罗马通用年历",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -466,6 +467,11 @@ export const zh: Dict = {
   "calendar.pascha": "{year}年复活节",
   "calendar.paschaSource": "日期确认来源",
   "calendar.officialCalendar": "该教会自己的年历",
+  "calendar.moved.on": "许多国家改在{date}庆祝{feast}。",
+  "calendar.moved.today": "许多国家在今天庆祝{feast}。",
+  "calendar.feast.epiphany": "主显节",
+  "calendar.feast.ascension": "耶稣升天节",
+  "calendar.feast.corpusChristi": "基督圣体圣血节",
   "calendar.tradition.latin": "拉丁教会",
   "calendar.tradition.alexandrian": "亚历山大传统",
   "calendar.tradition.west-syriac": "西叙利亚传统",

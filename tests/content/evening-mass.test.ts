@@ -19,11 +19,13 @@ import {
   ascensionNote,
   easterSunday,
   eveningMass,
+  eveningMassIsDefault,
   liturgicalColorLabel,
   liturgicalObligationLabel,
   liturgicalRankLabel,
   massHref,
   massOptions,
+  movedSolemnity,
   parseCivilDate,
   resolveLiturgicalDay,
 } from "@/lib/content-shared/liturgical-calendar";
@@ -368,13 +370,9 @@ describe("the holy-day note the USCCB prints beside a rank", () => {
   it("names a holy day, and says so when a Saturday or Monday lifts the obligation", () => {
     expect(note("2026-12-08")).toBe("Holy day of obligation");
     expect(note("2026-12-25")).toBe("Holy day of obligation");
-    // The three a diocese's own norm can change say so (the Diocese of Honolulu).
-    expect(note("2027-01-01")).toBe(
-      "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
-    );
-    expect(note("2028-11-01")).toBe(
-      "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
-    );
+    // The three the Diocese of Honolulu does not keep as obligations say so.
+    expect(note("2027-01-01")).toBe("Holy day of obligation (except in the Diocese of Honolulu)");
+    expect(note("2028-11-01")).toBe("Holy day of obligation (except in the Diocese of Honolulu)");
     expect(note("2026-08-15")).toBe("Not a holy day of obligation this year");
     expect(note("2027-11-01")).toBe("Not a holy day of obligation this year");
     expect(note("2028-01-01")).toBe("Not a holy day of obligation this year");
@@ -555,5 +553,40 @@ describe("the dates a visitor can ask for", () => {
     ["a five-digit year", "20270-03-21"],
   ])("refuses %s", (_what, raw) => {
     expect(parseCivilDate(raw)).toBeNull();
+  });
+});
+
+describe("the General Roman Calendar's weekday solemnities many countries keep on Sunday", () => {
+  const G = { calendar: "roman-general" as const };
+
+  it("never opens on their evening Mass by itself from noon, but still offers it", () => {
+    // Epiphany 2027 (Wednesday), Ascension and Corpus Christi 2027, Saint Joseph 2026.
+    for (const iso of ["2027-01-05", "2027-05-05", "2027-05-26", "2026-03-18"]) {
+      expect(eveningMass(D(iso), G), iso).not.toBeNull();
+      expect(eveningMassIsDefault(D(iso), G), iso).toBe(false);
+    }
+    // A Saturday's Sunday Mass, and the United States' own holy days, still open from noon.
+    expect(eveningMassIsDefault(D("2027-01-09"), G)).toBe(true);
+    expect(eveningMassIsDefault(D("2026-12-07"))).toBe(true);
+    // The Epiphany on a Sunday (2030) is kept that day everywhere: its eve is Saturday's.
+    expect(eveningMassIsDefault(D("2030-01-05"), G)).toBe(true);
+  });
+
+  it("names the Sunday they are kept on instead, and the day itself on that Sunday", () => {
+    expect(movedSolemnity(D("2027-01-06"))).toEqual({
+      feast: "epiphany",
+      today: false,
+      other: D("2027-01-03"),
+    });
+    expect(movedSolemnity(D("2027-01-03"))).toMatchObject({ feast: "epiphany", today: true });
+    expect(movedSolemnity(D("2027-05-06"))).toEqual({
+      feast: "ascension",
+      today: false,
+      other: D("2027-05-09"),
+    });
+    expect(movedSolemnity(D("2027-05-30"))).toMatchObject({ feast: "corpus-christi", today: true });
+    expect(movedSolemnity(D("2026-06-04"))).toMatchObject({ other: D("2026-06-07") });
+    expect(movedSolemnity(D("2030-01-06"))).toBeNull();
+    expect(movedSolemnity(D("2027-05-07"))).toBeNull();
   });
 });

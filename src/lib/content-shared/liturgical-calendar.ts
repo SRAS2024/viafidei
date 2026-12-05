@@ -1372,10 +1372,17 @@ export function liturgicalRankLabel(
 }
 
 /**
- * One of the three United States holy days (January 1, August 15, November 1) that a
- * diocese's own norm can change. The Diocese of Honolulu is understood to keep its own
- * norm for them, but no official page confirming which has been found, so in Hawaii they
- * are never stated as obligations, and elsewhere the label says local norms may differ.
+ * The Diocese of Honolulu's own norm: its holy days of obligation are two, the
+ * Immaculate Conception and Christmas (Office of Worship, "2026 Liturgical Notes for the
+ * Diocese of Honolulu", 6 November 2025, Miscellaneous Notes 1).
+ */
+export const HONOLULU_HOLY_DAYS_SOURCE =
+  "https://www.catholichawaii.org/media/652056/2026-liturgical-notes-for-the-diocese-of-honolulu.pdf";
+
+/**
+ * One of the three United States holy days (January 1, August 15, November 1) that are
+ * not holy days of obligation in the Diocese of Honolulu (HONOLULU_HOLY_DAYS_SOURCE): in
+ * Hawaii they are labelled so, and elsewhere the label names the exception.
  */
 export function isUsLocalNormHolyDay(
   day: Pick<LiturgicalDayDetail, "calendar" | "isHolyDayOfObligation" | "lectionaryKey">,
@@ -1390,8 +1397,8 @@ export function isUsLocalNormHolyDay(
 /**
  * The holy-day note the USCCB prints beside a rank: "Holy day of obligation", or
  * "Not a holy day of obligation this year" when a Saturday or Monday lifts it. On
- * January 1, August 15 and November 1 it adds that local norms may differ; in Hawaii
- * (`hawaii`) it states no obligation for them at all (see isUsLocalNormHolyDay).
+ * January 1, August 15 and November 1 it names the Diocese of Honolulu's exception; in
+ * Hawaii (`hawaii`) they are not holy days of obligation (see isUsLocalNormHolyDay).
  */
 export function liturgicalObligationLabel(
   day: Pick<
@@ -1402,8 +1409,8 @@ export function liturgicalObligationLabel(
 ): string | null {
   if (isUsLocalNormHolyDay(day)) {
     return opts.hawaii
-      ? "Holy day of obligation elsewhere in the United States; not confirmed for the Diocese of Honolulu"
-      : "Holy day of obligation; local norms may differ (Diocese of Honolulu)";
+      ? "Not a holy day of obligation in the Diocese of Honolulu"
+      : "Holy day of obligation (except in the Diocese of Honolulu)";
   }
   if (day.isHolyDayOfObligation) return "Holy day of obligation";
   const lifted =
@@ -1524,6 +1531,68 @@ export function eveningMass(input: Date, opts?: LiturgicalCalendarOptions): Even
     title: vigilTitle(next.celebration),
     label: `${VIGIL_SHORT_NAMES[key] ?? "Sunday"} Vigil (${weekday} evening)`,
   };
+}
+
+/**
+ * Solemnities the General Roman Calendar keeps on a weekday that a conference of
+ * bishops may keep on another day: the Epiphany, the Ascension and Corpus Christi on a
+ * Sunday (Universal Norms on the Liturgical Year 7; Canada, England and Wales, and many
+ * others), and Saint Joseph, which some conferences move.
+ */
+const GENERAL_MOVABLE_SOLEMNITIES = new Set([
+  "epiphany",
+  "ascension",
+  "corpus-christi",
+  "st-joseph",
+]);
+
+/**
+ * True when a date's evening Mass is the one a page opens on from noon (see
+ * `prefersEveningMass`). In the General Roman Calendar it is not when the next day is a
+ * weekday Epiphany, Ascension, Corpus Christi or Saint Joseph: the visitor's own country
+ * may keep that solemnity on another day, so the evening Mass stays a choice only.
+ */
+export function eveningMassIsDefault(input: Date, opts?: LiturgicalCalendarOptions): boolean {
+  const evening = eveningMass(input, opts);
+  if (!evening) return false;
+  if (normaliseOptions(opts).calendar !== "roman-general" || evening.next.isSunday) return true;
+  return !GENERAL_MOVABLE_SOLEMNITIES.has(evening.next.sanctoral?.key ?? evening.next.temporalKey);
+}
+
+/** A solemnity the General Roman Calendar keeps on a weekday and many countries on a Sunday. */
+export type MovedSolemnity = "epiphany" | "ascension" | "corpus-christi";
+
+/**
+ * On the General Roman Calendar's weekday Epiphany (6 January), Ascension (Thursday) or
+ * Corpus Christi (Thursday), the Sunday many countries keep it on instead; on that
+ * Sunday, the solemnity they keep today (`today: true`). Null on any other date, and when
+ * 6 January is itself a Sunday. The Sundays are those of the Universal Norms 7: the
+ * Epiphany on the Sunday from 2 to 8 January, the Ascension on the Seventh Sunday of
+ * Easter, Corpus Christi on the Sunday after Holy Trinity.
+ */
+export function movedSolemnity(
+  input: Date,
+): { feast: MovedSolemnity; today: boolean; other: Date } | null {
+  const date = startOfUtcDay(input);
+  const year = date.getUTCFullYear();
+  const same = (a: Date, b: Date) => a.getTime() === b.getTime();
+  const epiphany = new Date(Date.UTC(year, 0, 6));
+  const epiphanySunday = new Date(
+    Date.UTC(year, 0, 2 + ((7 - new Date(Date.UTC(year, 0, 2)).getUTCDay()) % 7)),
+  );
+  const e = easterSunday(year);
+  const easter = new Date(Date.UTC(year, e.month - 1, e.day));
+  const pairs: [MovedSolemnity, Date, Date][] = [
+    ["epiphany", epiphany, epiphanySunday],
+    ["ascension", addDays(easter, 39), addDays(easter, 42)],
+    ["corpus-christi", addDays(easter, 60), addDays(easter, 63)],
+  ];
+  for (const [feast, weekday, sunday] of pairs) {
+    if (same(weekday, sunday)) continue;
+    if (same(date, weekday)) return { feast, today: false, other: sunday };
+    if (same(date, sunday)) return { feast, today: true, other: weekday };
+  }
+  return null;
 }
 
 /** The Table of Liturgical Days class of what a date actually celebrates. */

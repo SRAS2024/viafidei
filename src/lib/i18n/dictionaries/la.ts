@@ -486,7 +486,7 @@ export const la: Dict = {
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "Calendarium huius Ecclesiae in Via Fidei nondum praesto est.",
   "api.calendar.generalRomanNote":
-    "Hoc est Calendarium Romanum Generale; celebrationes propriae huius nationis nondum includuntur.",
+    "Hoc est Calendarium Romanum Generale. In natione tua Epiphania, Ascensio, sollemnitas Corporis et Sanguinis Christi aliaeque sollemnitates alio die, saepe proxima dominica, celebrari possunt, et celebrationes propriae nondum includuntur: calendarium dioecesis tuae sequere.",
   "api.calendar.name.romanUs": "Calendarium Romanum pro Civitatibus Foederatis Americae",
   "api.calendar.name.romanGeneral": "Calendarium Romanum Generale",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -501,6 +501,11 @@ export const la: Dict = {
   "calendar.pascha": "Pascha {year}",
   "calendar.paschaSource": "Diem confirmat",
   "calendar.officialCalendar": "Calendarium proprium huius Ecclesiae",
+  "calendar.moved.on": "Multae nationes {feast} alio die celebrant: {date}.",
+  "calendar.moved.today": "Multae nationes {feast} hodie celebrant.",
+  "calendar.feast.epiphany": "Epiphaniam Domini",
+  "calendar.feast.ascension": "Ascensionem Domini",
+  "calendar.feast.corpusChristi": "sollemnitatem Sanctissimi Corporis et Sanguinis Christi",
   "calendar.tradition.latin": "Ecclesia Latina",
   "calendar.tradition.alexandrian": "Traditio Alexandrina",
   "calendar.tradition.west-syriac": "Traditio Syriaca occidentalis",

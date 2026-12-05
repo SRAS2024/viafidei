@@ -466,7 +466,7 @@ export const ko: Dict = {
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "이 교회의 전례력은 아직 Via Fidei에서 제공되지 않습니다.",
   "api.calendar.generalRomanNote":
-    "이것은 로마 보편 전례력입니다. 이 나라의 고유 축일은 아직 포함되지 않았습니다.",
+    "이것은 로마 보편 전례력입니다. 여러분의 나라에서는 주님 공현 대축일, 주님 승천 대축일, 그리스도의 성체 성혈 대축일과 다른 대축일을 다른 날, 흔히 가장 가까운 주일에 지낼 수 있으며, 그 나라의 고유 축일은 아직 포함되지 않았습니다. 소속 교구의 전례력을 따르십시오.",
   "api.calendar.name.romanUs": "미국 로마 전례력",
   "api.calendar.name.romanGeneral": "로마 보편 전례력",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -481,6 +481,11 @@ export const ko: Dict = {
   "calendar.pascha": "{year}년 부활절",
   "calendar.paschaSource": "날짜 확인 출처",
   "calendar.officialCalendar": "이 교회의 고유 달력",
+  "calendar.moved.on": "많은 나라에서는 {feast}을 {date}에 지냅니다.",
+  "calendar.moved.today": "많은 나라에서는 오늘 {feast}을 지냅니다.",
+  "calendar.feast.epiphany": "주님 공현 대축일",
+  "calendar.feast.ascension": "주님 승천 대축일",
+  "calendar.feast.corpusChristi": "지극히 거룩하신 그리스도의 성체 성혈 대축일",
   "calendar.tradition.latin": "라틴 교회",
   "calendar.tradition.alexandrian": "알렉산드리아 전통",
   "calendar.tradition.west-syriac": "서시리아 전통",

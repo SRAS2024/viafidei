@@ -564,11 +564,20 @@ country are not yet included."). Every other Church answers 200 with:
   "date": "…",
   "calendar": {
     "church": "byzantine",
+    "country": "US",
     "available": false,
     "id": null,
     "name": null,
-    "message": "The calendar of this Church is not yet available in Via Fidei.",
+    "note": null,
+    "message": "Byzantine is a family of Churches. Choose your Byzantine Catholic Church to see its calendar.",
+    "diocese": null,
+    "dioceseApplied": false,
+    "levels": [],
+    "reason": "choose-church", // or "not-yet", "orthodox-easter-region" (§4.7 Calendars)
+    "officialCalendar": null,
+    "regionSource": "chosen",
   },
+  "pascha": null, // a Church's own Pascha where its source confirms the year
   "day": null,
   "readings": null,
   "saints": [], // the saints of the day are kept by Roman feast dates, so none are given
@@ -590,7 +599,7 @@ the reader's language (all 12).
 ### 4.7 `GET /api/v1/readings`
 
 Query: `date` (required), `mass` (`vigil|day`), `variant` (`[a-z][a-z-]{0,39}`), `ascension`
-(`thursday`), `church`, `country`, `diocese` (as §4.6).
+(`thursday`), `church`, `country`, `tz`, `diocese` (as §4.6).
 
 ```jsonc
 {
@@ -639,10 +648,13 @@ take their evening Masses and names from the General calendar, carry no United S
 `framing.sourceUrl`) are null when USCCB's page for that date is another day.
 
 In the United States, January 1, August 15 and November 1 carry `obligationLabel` "Holy day of
-obligation; local norms may differ (Diocese of Honolulu)". With a Hawaii `tz`
-(`Pacific/Honolulu`, `US/Hawaii`) those three days have `holyDayOfObligation: null` (and
-`framing.isHolyDayOfObligation: null`) and a label saying the obligation is not confirmed for the
-Diocese of Honolulu: no official page of its norm has been found.
+obligation (except in the Diocese of Honolulu)". With a Hawaii `tz` (`Pacific/Honolulu`,
+`US/Hawaii`) those three days have `holyDayOfObligation: false` (and
+`framing.isHolyDayOfObligation: false`, a vigil's included) and the label "Not a holy day of
+obligation in the Diocese of Honolulu": its holy days of obligation are the Immaculate
+Conception and Christmas only (Office of Worship, "2026 Liturgical Notes for the Diocese of
+Honolulu", 6 November 2025, Miscellaneous Notes 1,
+<https://www.catholichawaii.org/media/652056/2026-liturgical-notes-for-the-diocese-of-honolulu.pdf>).
 
 `GET /api/v1/calendars?country=&tz=` — every Church grouped by tradition, names in `?lang`, and for
 the region its `calendar` (the computed calendar that answers, e.g. `"roman-general"`, or null),
@@ -870,10 +882,15 @@ Query: `start=YYYY-MM-DD` (optional; the first of 7 days; without it the week st
     "dioceseApplied": false,
     "levels": ["day", "readings", "paschal"],
     "reason": null,
-    "officialCalendar": { "publisher": "…", "title": "…", "url": "…" },
+    "officialCalendar": null,
     "regionSource": "chosen",
   },
-  "pascha": { "date": "2027-03-28", "paschalion": "gregorian", "source": "…" },
+  // The Pascha of start's year; source is { publisher, title, url } or null.
+  "pascha": {
+    "date": "2026-04-05",
+    "paschalion": "gregorian",
+    "source": { "publisher": "…", "title": "…", "url": "…" },
+  },
   "days": [
     {
       "date": "2026-11-29",

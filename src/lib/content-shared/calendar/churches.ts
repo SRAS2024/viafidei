@@ -170,6 +170,13 @@ export function normalizeChurch(input: string | null | undefined): ChurchChoice 
   return LEGACY_ALIASES[input] ?? DEFAULT_CHURCH;
 }
 
+/** A Church id or one of its older spellings, as the Church; null for anything else. */
+export function parseChurch(input: unknown): ChurchChoice | null {
+  if (typeof input !== "string") return null;
+  if (isChurchChoice(input)) return input;
+  return Object.hasOwn(LEGACY_ALIASES, input) ? (LEGACY_ALIASES[input] ?? null) : null;
+}
+
 /** The dictionary key of a Church's name ("church.ukrainian"). */
 export function churchLabelKey(church: ChurchChoice): string {
   return `church.${church}`;

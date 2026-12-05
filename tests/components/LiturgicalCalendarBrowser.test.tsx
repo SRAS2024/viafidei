@@ -31,6 +31,8 @@ let asked: string[] = [];
 
 beforeEach(() => {
   asked = [];
+  // Each test starts on a clean address: the calendar takes a Church or country it names.
+  window.history.replaceState(null, "", "/liturgical-calendar");
   // The calendar's readings come from the real route, so it shows what the site would.
   vi.stubGlobal("fetch", async (input: string) => {
     asked.push(input);
@@ -598,7 +600,8 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(window.location.search).toContain("church=ukrainian");
     expect(document.cookie).toContain("vf_rite=ukrainian");
     fireEvent.change(church(), { target: { value: "roman" } });
-    expect(window.location.search).not.toContain("church=");
+    // Named even for the Latin Church, so a page restored by Back keeps it.
+    expect(window.location.search).toContain("church=roman");
   });
 
   it("announces what the Church became in the day's own live region", () => {
@@ -636,6 +639,57 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     expect(screen.queryByText(/Holy day of obligation/)).not.toBeInTheDocument();
   });
 
+  it("says on both days that many countries keep the Ascension on Sunday", () => {
+    show({ initialCountry: "PH" });
+    pick("2027-05-06");
+    expect(dayStatus()).toHaveTextContent(
+      "Many countries keep the Ascension of the Lord on Sunday, May 9, 2027 instead.",
+    );
+    expect(document.querySelector(".vf-calendar-result")).toHaveTextContent(
+      /Corpus Christi and other solemnities on another day/,
+    );
+    pick("2027-05-09");
+    expect(dayStatus()).toHaveTextContent(
+      "Many countries keep the Ascension of the Lord today instead.",
+    );
+    pick("2027-05-10");
+    expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
+  });
+
+  it("says nothing of moved solemnities in the United States", () => {
+    show({ initialCountry: "US" });
+    pick("2027-01-06");
+    expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
+  });
+
+  it("takes the Church and country the address names over the first render's", async () => {
+    // Back can restore this page from the router's cache with its first props.
+    window.history.replaceState(null, "", "/liturgical-calendar?church=ukrainian&country=UA");
+    show({ initialChurch: "roman", initialCountry: "PH" });
+    await waitFor(() => expect(country()).toHaveValue("UA"));
+    expect(screen.getByLabelText(/^church$/i)).toHaveValue("ukrainian");
+    cleanup();
+    window.history.replaceState(null, "", "/liturgical-calendar?country=auto");
+    show({ initialCountry: "PH" });
+    await waitFor(() => expect(country()).toHaveValue(""));
+  });
+
+  it("announces when the account could not keep the choice", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="roman"
+        saveToAccount
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    fireEvent.change(country(), { target: { value: "IE" } });
+    await waitFor(() => expect(dayStatus()).toHaveTextContent(/Your choice could not be saved/), {
+      timeout: 3000,
+    });
+  });
+
   it("shows no Western-Easter day where the Church keeps the Orthodox date", () => {
     show({ initialCountry: "GR" });
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
@@ -656,7 +710,7 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     expect(window.location.search).toContain("country=IE");
     expect(document.cookie).toContain("vf_country=IE");
     fireEvent.change(country(), { target: { value: "" } });
-    expect(window.location.search).not.toContain("country=");
+    expect(window.location.search).toContain("country=auto");
     expect(within(country()).getAllByRole("option")[0]).toHaveTextContent(/^Automatic/);
   });
 });

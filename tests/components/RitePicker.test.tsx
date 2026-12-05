@@ -61,7 +61,7 @@ describe("RitePicker", () => {
 
   it("says the choice was not saved when the account refuses it, and sends only the last of many", async () => {
     vi.useFakeTimers();
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 429 }));
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 500 }));
     vi.stubGlobal("fetch", fetchMock);
     render(
       <RitePicker

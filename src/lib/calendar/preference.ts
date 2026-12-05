@@ -56,8 +56,8 @@ export async function calendarChoiceFor(userId: string): Promise<CalendarChoice 
 }
 
 /**
- * Saves what the member chose. `church` undefined keeps the saved Church (or the Latin
- * Church on a first save); `country` undefined keeps the saved country, null = automatic.
+ * Saves what the member chose. `church` undefined keeps the saved Church (none, null, on a
+ * first save); `country` undefined keeps the saved country, null = automatic.
  */
 export async function saveCalendarChoice(
   userId: string,

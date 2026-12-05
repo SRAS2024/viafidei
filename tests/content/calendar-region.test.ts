@@ -125,27 +125,29 @@ describe("readings of the General Roman Calendar", () => {
   });
 });
 
-describe("holy days a diocese's own norm can change (Hawaii)", () => {
+describe("the Diocese of Honolulu's holy days (Hawaii)", () => {
   const day = (iso: string) => resolveLiturgicalDay(civilDate(iso));
 
-  it("says local norms may differ on January 1, August 15 and November 1", () => {
+  it("names the Diocese of Honolulu's exception on January 1, August 15 and November 1", () => {
     for (const iso of ["2027-01-01", "2025-08-15", "2028-11-01"]) {
       expect(liturgicalObligationLabel(day(iso)), iso).toBe(
-        "Holy day of obligation; local norms may differ (Diocese of Honolulu)",
+        "Holy day of obligation (except in the Diocese of Honolulu)",
       );
     }
     // Christmas and the Immaculate Conception keep the plain label.
     expect(liturgicalObligationLabel(day("2026-12-08"))).toBe("Holy day of obligation");
   });
 
-  it("never states those three as obligations in Hawaii", () => {
+  it("keeps the Diocese of Honolulu's two holy days in Hawaii", () => {
     expect(isHawaiiTimeZone("Pacific/Honolulu")).toBe(true);
     expect(isHawaiiTimeZone("US/Hawaii")).toBe(true);
+    // Names the platform knows another way: lower case, and the old abbreviation.
+    expect(isHawaiiTimeZone("HST")).toBe(true);
+    expect(isHawaiiTimeZone("pacific/honolulu")).toBe(true);
+    expect(countryFromTimeZone("america/new_york")).toBe("US");
     expect(isHawaiiTimeZone("America/Los_Angeles")).toBe(false);
     const label = liturgicalObligationLabel(day("2027-01-01"), { hawaii: true });
-    expect(label).toBe(
-      "Holy day of obligation elsewhere in the United States; not confirmed for the Diocese of Honolulu",
-    );
+    expect(label).toBe("Not a holy day of obligation in the Diocese of Honolulu");
     expect(liturgicalObligationLabel(day("2026-12-25"), { hawaii: true })).toBe(
       "Holy day of obligation",
     );

@@ -14,7 +14,7 @@ import {
 import { writeAudit } from "@/lib/audit";
 import { isRate } from "@/lib/pray-along/rate";
 import { saveCalendarChoice } from "@/lib/calendar/preference";
-import { isChurchChoice, normalizeChurch } from "@/lib/content-shared/calendar/churches";
+import { isChurchChoice, parseChurch } from "@/lib/content-shared/calendar/churches";
 import { isCountryCode } from "@/lib/content-shared/calendar/region";
 
 const patchSchema = z.object({
@@ -25,10 +25,12 @@ const patchSchema = z.object({
   // A prayer language chip (la, el, …) or "vernacular"; saved so it follows the member.
   prayerLanguage: z.string().max(20).nullable().optional(),
   // The calendar's Church and country (CalendarPreference); country null = automatic.
+  // A Church the calendar does not know is refused, never saved as the Latin Church.
   church: z
     .string()
     .max(40)
-    .transform((c) => normalizeChurch(c))
+    .refine((c) => parseChurch(c) !== null, "A Church id from /api/v1/calendars.")
+    .transform((c) => parseChurch(c)!)
     .optional(),
   calendarCountry: z
     .string()

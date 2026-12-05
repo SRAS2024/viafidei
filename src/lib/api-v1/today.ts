@@ -209,9 +209,9 @@ export function presentDay(
   opts: { hawaii?: boolean } = {},
 ) {
   const day = resolveLiturgicalDay(date, { calendar });
-  // In Hawaii, January 1, August 15 and November 1 are not stated as obligations: no
-  // official page of the Diocese of Honolulu confirming its norm has been found.
-  const unconfirmed = opts.hawaii === true && isUsLocalNormHolyDay(day);
+  // In Hawaii, January 1, August 15 and November 1 are not holy days of obligation: the
+  // Diocese of Honolulu keeps two (HONOLULU_HOLY_DAYS_SOURCE).
+  const honolulu = opts.hawaii === true && isUsLocalNormHolyDay(day);
   return {
     date: day.date,
     season: day.season,
@@ -227,7 +227,7 @@ export function presentDay(
     weekOfSeason: day.weekOfSeason,
     isSunday: day.isSunday,
     // Holy days are each country's to set: only the United States' are verified.
-    holyDayOfObligation: calendar === "roman-us" && !unconfirmed ? day.isHolyDayOfObligation : null,
+    holyDayOfObligation: calendar === "roman-us" ? day.isHolyDayOfObligation && !honolulu : null,
     obligationLabel:
       calendar === "roman-us" ? liturgicalObligationLabel(day, { hawaii: opts.hawaii }) : null,
     // The engine's labels are English; they are marked so.
@@ -239,10 +239,17 @@ export function presentDay(
 export function presentReadings(
   view: ReadingsView,
   calendar: LiturgicalCalendarId = "roman-us",
-  opts: { withholdObligation?: boolean } = {},
+  opts: { hawaii?: boolean } = {},
 ) {
   const abs = (href: string | null) => (href ? absoluteUrl(href) : null);
-  const us = calendar === "roman-us" && !opts.withholdObligation;
+  const us = calendar === "roman-us";
+  // The framing is the day the Mass belongs to (a vigil's is the next day's): in Hawaii
+  // its January 1, August 15 or November 1 is not a holy day of obligation.
+  const honolulu =
+    us &&
+    opts.hawaii === true &&
+    typeof view.framing?.date === "string" &&
+    isUsLocalNormHolyDay(resolveLiturgicalDay(civilDate(view.framing.date), { calendar }));
   // USCCB's page is offered only when it is this day's (the view withholds it otherwise),
   // and holy days are each country's to set: only the United States' are verified.
   const sourceUrl = view.sourceUrl || null;
@@ -254,10 +261,11 @@ export function presentReadings(
       ? {
           ...view.framing,
           sourceUrl: sourceUrl ? view.framing.sourceUrl : null,
-          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation : null,
+          isHolyDayOfObligation: us ? view.framing.isHolyDayOfObligation && !honolulu : null,
         }
       : view.framing,
     href: undefined,
+    eveningByDefault: undefined,
     url: absoluteUrl(view.href),
     eveningUrl: abs(view.eveningHref),
     eveningHref: undefined,
@@ -283,9 +291,7 @@ export async function readingsFor(
     variant: opts.variant ?? null,
     calendar: { calendar, ...(opts.ascensionThursday ? { ascensionOnThursday: true } : {}) },
   });
-  const withholdObligation =
-    opts.hawaii === true && isUsLocalNormHolyDay(resolveLiturgicalDay(date, { calendar }));
-  return presentReadings(view, calendar, { withholdObligation });
+  return presentReadings(view, calendar, { hawaii: opts.hawaii });
 }
 
 /**

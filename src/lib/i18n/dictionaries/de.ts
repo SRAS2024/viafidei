@@ -492,7 +492,7 @@ export const de: Dict = {
   "api.calendar.notYetAvailable":
     "Der Kalender dieser Kirche ist in Via Fidei noch nicht verfügbar.",
   "api.calendar.generalRomanNote":
-    "Dies ist der Allgemeine Römische Kalender; die Eigenfeiern dieses Landes sind noch nicht enthalten.",
+    "Dies ist der Allgemeine Römische Kalender. In Ihrem Land können Erscheinung des Herrn, Christi Himmelfahrt, Fronleichnam und andere Hochfeste an einem anderen Tag gefeiert werden, oft am nächsten Sonntag, und die Eigenfeiern des Landes sind noch nicht enthalten: Maßgeblich ist der Kalender Ihres Bistums.",
   "api.calendar.name.romanUs": "Römischer Kalender für die Vereinigten Staaten",
   "api.calendar.name.romanGeneral": "Allgemeiner Römischer Kalender",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -507,6 +507,11 @@ export const de: Dict = {
   "calendar.pascha": "Ostern {year}",
   "calendar.paschaSource": "Datum bestätigt durch",
   "calendar.officialCalendar": "Der eigene Kalender dieser Kirche",
+  "calendar.moved.on": "Viele Länder feiern {feast} stattdessen am {date}.",
+  "calendar.moved.today": "Viele Länder feiern {feast} stattdessen heute.",
+  "calendar.feast.epiphany": "die Erscheinung des Herrn",
+  "calendar.feast.ascension": "Christi Himmelfahrt",
+  "calendar.feast.corpusChristi": "das Hochfest des Leibes und Blutes Christi (Fronleichnam)",
   "calendar.tradition.latin": "Lateinische Kirche",
   "calendar.tradition.alexandrian": "Alexandrinische Tradition",
   "calendar.tradition.west-syriac": "Westsyrische Tradition",

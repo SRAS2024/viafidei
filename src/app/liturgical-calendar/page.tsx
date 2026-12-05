@@ -31,9 +31,13 @@ export default async function LiturgicalCalendarPage({
   const saved = user ? await calendarChoiceFor(user.id) : null;
   const church = fromUrl ?? saved?.church ?? (await getChurchCookieValue());
   const countryParam = typeof askedCountry === "string" ? askedCountry.toUpperCase() : null;
-  const country = isCountryCode(countryParam)
-    ? countryParam
-    : (saved?.country ?? (await getCountryCookieValue()));
+  // "auto" in the address is an explicit automatic choice (the browser writes it).
+  const country =
+    countryParam === "AUTO"
+      ? null
+      : isCountryCode(countryParam)
+        ? countryParam
+        : (saved?.country ?? (await getCountryCookieValue()));
   const churches = CHURCH_GROUPS.map((g) => ({
     label: t(traditionLabelKey(g.tradition)),
     options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),
@@ -60,6 +64,12 @@ export default async function LiturgicalCalendarPage({
           pascha: t("calendar.pascha"),
           paschaSource: t("calendar.paschaSource"),
           officialCalendar: t("calendar.officialCalendar"),
+          movedOn: t("calendar.moved.on"),
+          movedToday: t("calendar.moved.today"),
+          feastEpiphany: t("calendar.feast.epiphany"),
+          feastAscension: t("calendar.feast.ascension"),
+          feastCorpusChristi: t("calendar.feast.corpusChristi"),
+          saveFailed: t("profile.settings.audio.failed"),
         }}
         loadingLabel={t("common.loadingCalendar")}
         outOfRangeLabel={t("calendar.outOfRange")}

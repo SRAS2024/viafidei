@@ -497,7 +497,7 @@ export const pl: Dict = {
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "Kalendarz tego Kościoła nie jest jeszcze dostępny w Via Fidei.",
   "api.calendar.generalRomanNote":
-    "To jest ogólny kalendarz rzymski; obchody własne tego kraju nie są jeszcze uwzględnione.",
+    "To jest ogólny kalendarz rzymski. W Twoim kraju Objawienie Pańskie, Wniebowstąpienie Pańskie, Boże Ciało i inne uroczystości mogą być obchodzone innego dnia, często w najbliższą niedzielę, a obchody własne kraju nie są jeszcze uwzględnione: kieruj się kalendarzem swojej diecezji.",
   "api.calendar.name.romanUs": "Kalendarz rzymski dla Stanów Zjednoczonych",
   "api.calendar.name.romanGeneral": "Ogólny kalendarz rzymski",
   // The calendars of the Churches (src/lib/content-shared/calendar).
@@ -512,6 +512,11 @@ export const pl: Dict = {
   "calendar.pascha": "Wielkanoc (Pascha) {year}",
   "calendar.paschaSource": "Datę potwierdza",
   "calendar.officialCalendar": "Własny kalendarz tego Kościoła",
+  "calendar.moved.on": "Wiele krajów obchodzi {feast} w innym dniu: {date}.",
+  "calendar.moved.today": "Wiele krajów obchodzi {feast} dzisiaj.",
+  "calendar.feast.epiphany": "Objawienie Pańskie",
+  "calendar.feast.ascension": "Wniebowstąpienie Pańskie",
+  "calendar.feast.corpusChristi": "uroczystość Najświętszego Ciała i Krwi Chrystusa (Boże Ciało)",
   "calendar.tradition.latin": "Kościół łaciński",
   "calendar.tradition.alexandrian": "Tradycja aleksandryjska",
   "calendar.tradition.west-syriac": "Tradycja zachodniosyryjska",

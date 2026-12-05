@@ -21,10 +21,24 @@ export const TZDB_VERSION: string = table.tzdb;
  */
 const EXTRA_COUNTRIES = ["XK"];
 
+/**
+ * A zone name as the platform spells it ("america/new_york" → "America/New_York",
+ * "HST" → "Pacific/Honolulu"), or the name itself where Intl does not know it.
+ */
+function canonicalZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions().timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
 /** ISO 3166-1 alpha-2 country of an IANA time zone, or null when unknown. */
 export function countryFromTimeZone(timeZone: string | null | undefined): string | null {
-  if (!timeZone || !Object.hasOwn(ZONES, timeZone)) return null;
-  return ZONES[timeZone] ?? null;
+  if (!timeZone) return null;
+  if (Object.hasOwn(ZONES, timeZone)) return ZONES[timeZone] ?? null;
+  const canonical = canonicalZone(timeZone);
+  return Object.hasOwn(ZONES, canonical) ? (ZONES[canonical] ?? null) : null;
 }
 
 /** The device's own time zone, or null where it cannot be read. */
@@ -51,7 +65,7 @@ const HAWAII_ZONES = new Set(["Pacific/Honolulu", "US/Hawaii"]);
 
 /** True when the device's time zone is Hawaii's. */
 export function isHawaiiTimeZone(timeZone: string | null | undefined): boolean {
-  return !!timeZone && HAWAII_ZONES.has(timeZone);
+  return !!timeZone && (HAWAII_ZONES.has(timeZone) || HAWAII_ZONES.has(canonicalZone(timeZone)));
 }
 
 /** Every country the calendar knows, as ISO codes, once each. */

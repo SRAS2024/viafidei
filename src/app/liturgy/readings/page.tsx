@@ -80,7 +80,7 @@ export default async function DailyReadingsPage({
       <TodayDateSync
         renderedDate={view.date}
         enabled={parseCivilDate(dateParam) === null}
-        eveningHref={view.isVigil ? null : view.eveningHref}
+        eveningHref={view.isVigil || !view.eveningByDefault ? null : view.eveningHref}
         massChosen={Boolean(mass || variant || ascension)}
       />
 

@@ -107,6 +107,12 @@ describe("PATCH /api/profile: the calendar", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it("refuses a Church that is not one, never saving it as the Latin Church", async () => {
+    expect((await patch({ church: "anglican" })).status).toBe(400);
+    expect((await patch({ church: "__proto__" })).status).toBe(400);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("refuses a country that is not one", async () => {
     expect((await patch({ calendarCountry: "XX" })).status).toBe(400);
     expect(save).not.toHaveBeenCalled();
