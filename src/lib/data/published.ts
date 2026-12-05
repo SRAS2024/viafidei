@@ -32,7 +32,14 @@ import {
   normalizeSearchText,
   parseSearchQuery,
 } from "@/lib/content-shared/list-search";
-import { nameWords, titleMatchTier, titleOpensWith } from "@/lib/content-shared/search-match";
+import {
+  BLESSED_THINGS,
+  givenNameWords,
+  holdsWords,
+  nameWords,
+  titleMatchTier,
+  titleOpensWith,
+} from "@/lib/content-shared/search-match";
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { MEMO_TTL, memo } from "@/lib/cache/memo";
 
@@ -40,6 +47,7 @@ import {
   FOLD_FROM,
   FOLD_TO,
   exactTitlePattern,
+  FOLD_PAIRS,
   patternWords,
   exactParishPattern,
   phraseTitlePattern,
@@ -321,6 +329,11 @@ export interface SearchSuggestion {
   typeLabel: string;
   /** Canonical public path, so the dropdown does not rebuild routes itself. */
   href: string;
+  /**
+   * An exact match of the site's own pages (tier 0): the dropdown shows these first,
+   * under one heading of their own, as the /search page does.
+   */
+  exact: boolean;
 }
 
 /* -------------------------------------------------------------------------
@@ -610,25 +623,79 @@ function nameAnswers(name: string, query: string): boolean {
 }
 
 /**
+ * The saints the saint list names, each with the name it is known by (`givenNameWords`),
+ * in the list's order. Read again every ten minutes. Fail-open: a failed read names none.
+ */
+function namedSaintNames(): Promise<Array<{ slug: string; name: string[] }>> {
+  return memo("search:named-saint-names", MEMO_TTL.daily, async () => {
+    try {
+      const rows = await prisma.publishedContent.findMany({
+        where: {
+          contentType: "SAINT",
+          isPublished: true,
+          slug: { in: [...SAINT_DISPLAY_RANK.keys()] },
+        },
+        select: { slug: true, title: true },
+      });
+      return rows
+        .flatMap((row) => {
+          const rank = SAINT_DISPLAY_RANK.get(row.slug);
+          return rank === undefined
+            ? []
+            : [{ slug: row.slug, rank, name: givenNameWords(row.title) }];
+        })
+        .sort((a, b) => a.rank - b.rank)
+        .map(({ slug, name }) => ({ slug, name }));
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * The saint a name typed means, where the saint list names one by it: the first saint
+ * of the list, in its order, whose name as known (`givenNameWords`) holds the words
+ * whole. "benedict" is Saint Benedict of Nursia, "mark" Saint Mark the Evangelist,
+ * "francis" Saint Francis of Assisi, "john" John the Evangelist, "mary" the Blessed
+ * Virgin Mary, "teresa" Mother Teresa. That saint counts as an exact match, and leads
+ * the other exact ones: by the title alone "benedict" opened on a bare "Benedict" (d. 732),
+ * "mark" on Pope Mark and "francis" on Pope Francis. Never a word of an epithet ("the
+ * apostle" names no one saint), nor a word still being typed ("mar").
+ */
+async function famousSaintFor(query: string): Promise<string | null> {
+  const name = nameOfSaintWords(patternWords(query));
+  if (name.length === 0) return null;
+  const saints = await namedSaintNames();
+  return saints.find((saint) => holdsWords(saint.name, name))?.slug ?? null;
+}
+
+/**
  * What a search must know of the saints published twice. The hidden records stay out,
  * but their names still lead to the saint: a reader who knows Saint Damien of Molokai as
  * "Father Damien" must find him, though only the hidden record says so. A search for a
  * hidden record's whole name leads with the saint, as it would have led with the record.
+ * `exactlyNamed` also holds the saint the name typed means (`famousSaintFor`).
  */
 async function saintDuplicatesFor(query: string): Promise<{
   hidden: readonly string[];
   named: readonly string[];
   exactlyNamed: readonly string[];
 }> {
-  const { slugs, names } = await liveSaintDuplicates();
+  const [{ slugs, names }, famous] = await Promise.all([
+    liveSaintDuplicates(),
+    famousSaintFor(query),
+  ]);
   const answering = names.filter(({ name }) => nameAnswers(name, query));
   const exact = normalizeSearchText(query);
   return {
     hidden: slugs,
     named: answering.map(({ canonical }) => canonical),
-    exactlyNamed: answering
-      .filter(({ name }) => normalizeSearchText(name) === exact)
-      .map(({ canonical }) => canonical),
+    exactlyNamed: [
+      ...answering
+        .filter(({ name }) => normalizeSearchText(name) === exact)
+        .map(({ canonical }) => canonical),
+      ...(famous ? [famous] : []),
+    ],
   };
 }
 
@@ -751,10 +818,16 @@ const FOLD_TO_SQL = Prisma.raw(`'${FOLD_TO.replaceAll("'", "''")}'`);
  * over the tens of thousands of rows a broad search finds costs seconds.
  */
 function foldedSql(text: Prisma.Sql): Prisma.Sql {
+  // A letter that stands for two ("Æ" is "ae"), after the one-for-one fold.
+  const folded = FOLD_PAIRS.reduce(
+    (inner, [from, to]) =>
+      Prisma.sql`replace(${inner}, ${Prisma.raw(`'${from}'`)}, ${Prisma.raw(`'${to}'`)})`,
+    Prisma.sql`translate(lower(${text}), ${FOLD_FROM_SQL}, ${FOLD_TO_SQL})`,
+  );
   return Prisma.sql`(' ' || btrim(regexp_replace(
       CASE WHEN octet_length(${text}) = char_length(${text})
         THEN replace(replace(lower(${text}), '''', ''), '\`', '')
-        ELSE translate(lower(${text}), ${FOLD_FROM_SQL}, ${FOLD_TO_SQL}) END,
+        ELSE ${folded} END,
       '[^[:alnum:]]+', ' ', 'g')) || ' ')`;
 }
 
@@ -787,19 +860,42 @@ function phraseForms(words: readonly string[]): string[] {
 }
 
 /**
+ * The ways a folded title may write the query's words together with a plural or
+ * possessive on any word, not the last alone ("saint josephs table" for "saint joseph
+ * table", as search-match.ts's `sameWord` reads every word), at most thirty-two, those
+ * with fewer such endings first.
+ */
+function phraseFormsWithPlurals(words: readonly string[]): string[] {
+  let forms = [""];
+  words.forEach((word, i) => {
+    const endings = i === words.length - 1 ? [""] : ["", "s"];
+    const variants = endings.flatMap((ending) => wordForms(word).map((form) => form + ending));
+    forms = forms.flatMap((head) => variants.map((variant) => `${head}${variant} `));
+    forms = forms.slice(0, 32);
+  });
+  return forms.map((form) => form.trim());
+}
+
+/**
  * LIKE patterns over a folded text (letters, digits and single spaces, so nothing in
  * them is a wildcard) for the words together: whole, or as a plural or possessive
  * ("joseph" in " st josephs "), or, `partial`, with the last word still being typed.
+ * `everyWord` allows the plural or possessive on every word, as the site's own titles
+ * are read; the parish directory's two hundred thousand names keep the cheaper check.
  */
-function phraseLikes(words: readonly string[], partial: boolean): string[] {
-  return phraseForms(words).flatMap((form) =>
-    partial ? [`% ${form}%`] : [`% ${form} %`, `% ${form}s %`],
-  );
+function phraseLikes(words: readonly string[], partial: boolean, everyWord = false): string[] {
+  const forms = everyWord ? phraseFormsWithPlurals(words) : phraseForms(words);
+  return forms.flatMap((form) => (partial ? [`% ${form}%`] : [`% ${form} %`, `% ${form}s %`]));
 }
 
 /** Whether a folded column holds the words together (`phraseLikes`). */
-function holdsPhraseSql(folded: Prisma.Sql, words: readonly string[], partial: boolean) {
-  return Prisma.sql`(${folded} LIKE ANY(${phraseLikes(words, partial)}::text[]))`;
+function holdsPhraseSql(
+  folded: Prisma.Sql,
+  words: readonly string[],
+  partial: boolean,
+  everyWord = false,
+) {
+  return Prisma.sql`(${folded} LIKE ANY(${phraseLikes(words, partial, everyWord)}::text[]))`;
 }
 
 /** Whether a folded column holds each word, in any order; a word perhaps still being typed. */
@@ -832,17 +928,29 @@ function titleTierSql(
   if (words.length === 0) return Prisma.sql`4`;
   return Prisma.sql`(CASE
       ${exactly.length > 0 ? Prisma.sql`WHEN ${isSaintAmong(exactly)} THEN 0` : Prisma.empty}
-      WHEN ${holdsPhraseSql(Prisma.sql`"foldedTitle"`, words, partial !== "none")}
+      WHEN ${holdsPhraseSql(Prisma.sql`"foldedTitle"`, words, partial !== "none", true)}
         THEN CASE WHEN "title" ~* ${exactTitlePattern(words)} THEN 0 ELSE 1 END
       WHEN ${holdsEachSql(Prisma.sql`"foldedTitle"`, words, partial)} THEN 2
       WHEN ${holdsEachSql(Prisma.sql`"foldedSubtitle"`, words, partial)} THEN 3
       ELSE 4 END)`;
 }
 
+/**
+ * 0 when the title holds every word whole, 1 when a word still being typed only starts a
+ * longer one ("anne" in "Annemund"). A search of whole words reads each word whole
+ * already, so it costs nothing there: only the suggestions and the lists read a word
+ * still being typed.
+ */
+function titleWholeSql(words: readonly string[], partial: PartialWords): Prisma.Sql {
+  if (words.length === 0 || partial === "none") return Prisma.sql`0`;
+  return Prisma.sql`(CASE WHEN ${holdsEachSql(Prisma.sql`"foldedTitle"`, words, "none")}
+    THEN 0 ELSE 1 END)`;
+}
+
 /** 0 when the title opens with the words (after an article or an honorific), else 1. */
 function titleStartsSql(words: readonly string[], partial: PartialWords): Prisma.Sql {
   if (words.length === 0) return Prisma.sql`1`;
-  return Prisma.sql`(CASE WHEN ${holdsPhraseSql(Prisma.sql`"foldedTitle"`, words, partial !== "none")}
+  return Prisma.sql`(CASE WHEN ${holdsPhraseSql(Prisma.sql`"foldedTitle"`, words, partial !== "none", true)}
       AND "title" ~* ${startsTitlePattern(words, partial !== "none")}
     THEN 0 ELSE 1 END)`;
 }
@@ -857,9 +965,15 @@ function titleStartsSql(words: readonly string[], partial: PartialWords): Prisma
 function parishKeysSql(words: readonly string[], partial: boolean): Prisma.Sql {
   if (words.length === 0) return Prisma.sql`4 AS "tier", 1 AS "starts"`;
   const exact = partial ? null : exactParishPattern(words);
+  // A church's name opens with the words, perhaps after "St." or "Blessed", the last
+  // perhaps a plural or possessive ("St. Joseph's Church" for "st joseph"); "Blessed"
+  // only before a person (search-match.ts BLESSED_THINGS).
+  const openings = BLESSED_THINGS.includes(words[0]!)
+    ? PARISH_NAME_OPENINGS.filter((opening) => opening !== "blessed ")
+    : PARISH_NAME_OPENINGS;
   const opens = phraseForms(words).flatMap((form) =>
-    PARISH_NAME_OPENINGS.map((opening) =>
-      partial ? ` ${opening}${form}%` : ` ${opening}${form} %`,
+    openings.flatMap((opening) =>
+      partial ? [` ${opening}${form}%`] : [` ${opening}${form} %`, ` ${opening}${form}s %`],
     ),
   );
   const reading: PartialWords = partial ? "last" : "none";
@@ -905,18 +1019,29 @@ function accentedSiteTitles(): Promise<
 }
 
 /**
- * The ids of those accented titles that hold every word of the query, each at the start
- * of a word (the start of the word is enough: the ranking decides how well each answers),
- * of one type when `type` is given.
+ * The ids of those accented titles that hold every word of the query (the ranking decides
+ * how well each answers), of one type when `type` is given. A word is whole, or its plural
+ * or possessive, except where `partial` reads it as perhaps still being typed: the
+ * results page and the app search whole words, so "st jos" there found "Saint Josemaría
+ * Escrivá" by the start of a word but not Saint Joseph.
  */
 async function accentedTitlesHolding(
   words: readonly string[],
-  type?: ChecklistContentType,
+  opts: { type?: ChecklistContentType; partial: PartialWords },
 ): Promise<string[]> {
   if (words.length === 0) return [];
   const titles = await accentedSiteTitles();
+  const last = words.length - 1;
+  const holds = (title: string, word: string, i: number) => {
+    const open = opts.partial === "every" || (opts.partial === "last" && i === last);
+    return open
+      ? title.includes(` ${word}`)
+      : title.includes(` ${word} `) || title.includes(` ${word}s `);
+  };
   return titles
-    .filter((t) => (!type || t.type === type) && words.every((w) => t.words.includes(` ${w}`)))
+    .filter(
+      (t) => (!opts.type || t.type === opts.type) && words.every((w, i) => holds(t.words, w, i)),
+    )
     .map((t) => t.id);
 }
 
@@ -958,13 +1083,16 @@ const NEARNESS = Prisma.sql`CASE WHEN "tier" <= 2 THEN length("title") ELSE 0 EN
  * The order of a search's rows (owner's item 24, "exact matches and relevant results
  * first"): the titles that are exactly what was typed; then the saints the saint list
  * names, in its order; then titles holding the words together, then holding each of
- * them, then subtitles, then the rest, each the nearest first, a title opening with the
- * words before one that has them later, and full-text relevance last. The id settles a
- * tie, so one row never shows on two pages and another on none.
+ * them, then subtitles, then the rest, each a title holding the words whole before one
+ * where the word still being typed only starts a longer one ("mark": "Mark Ji Tianxiang"
+ * before "Marko"), the nearest first, a title opening with the words before one that has
+ * them later, and full-text relevance last. The id settles a tie, so one row never shows
+ * on two pages and another on none.
  */
 const SEARCH_ORDER = Prisma.sql`CASE WHEN "tier" = 0 THEN 0 ELSE 1 END,
   "named" ASC NULLS LAST,
   "tier" ASC,
+  "whole" ASC,
   ${NEARNESS} ASC,
   "starts" ASC,
   "rank" DESC,
@@ -1006,7 +1134,7 @@ async function searchPublishedTypePage(
       const tsquery = Prisma.sql`to_tsquery('english', ${toListTsQueryText(q)})`;
       const contains = `%${escapeLike(q)}%`;
       const words = patternWords(q);
-      const accented = await accentedTitlesHolding(words, contentType);
+      const accented = await accentedTitlesHolding(words, { type: contentType, partial: "every" });
       // A search of the saint list shows each person once, as the list does.
       const saints = order === "saints";
       const duplicates = saints ? await saintDuplicatesFor(q) : null;
@@ -1043,12 +1171,16 @@ async function searchPublishedTypePage(
       // "Mary" means Our Lady before it means Mary of Clopas, and "John" the Apostle
       // before John I of Milan: a saint the list names, whose name has the words typed,
       // keeps her place in the list ahead of the closest match (the Old Testament's
-      // named saints keep theirs at the end of the list).
+      // named saints keep theirs at the end of the list). A name holding the words whole
+      // comes first; one where the last word only starts a longer name ("clare" in
+      // "Anthony Mary Claret") comes after every title holding the words whole ("Clare of
+      // Montefalco"), so a word still being typed ("fran") still opens on the list's own
+      // Francis.
       const name = nameOfSaintWords(words);
-      const named =
+      const namedBy = (partial: boolean) =>
         saints && name.length > 0
           ? Prisma.sql`CASE WHEN "listRank" < ${OLD_TESTAMENT_RANK}
-              AND split_part("title", ',', 1) ~* ${phraseTitlePattern(name, true)}
+              AND split_part("title", ',', 1) ~* ${phraseTitlePattern(name, partial)}
               THEN "listRank" END`
           : Prisma.sql`NULL::int`;
       const rows =
@@ -1061,11 +1193,14 @@ async function searchPublishedTypePage(
                               ${rank} AS "rank",
                               ${titleTierSql(words, "every", duplicates?.exactlyNamed)} AS "tier",
                               ${titleStartsSql(words, "every")} AS "starts",
-                              ${named} AS "named"
+                              ${titleWholeSql(words, "every")} AS "whole",
+                              ${namedBy(false)} AS "named",
+                              ${namedBy(true)} AS "namedStart"
                        FROM "PublishedContent" ${saints ? saintRankJoin() : Prisma.empty} ${FOLDED_JOIN}
                        WHERE ${where}
                      ) AS hit
                      ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,
+                              "whole" ASC, "namedStart" ASC NULLS LAST,
                               "tier" ASC, ${NEARNESS} ASC, "starts" ASC, "rank" DESC,
                               ${orderSqlFor(order)}
                      LIMIT ${pageSize} OFFSET ${offset}`,
@@ -1661,7 +1796,13 @@ export interface SearchHit {
 export interface SearchResultGroup {
   /** The content type of the group's best hit. */
   contentType: ChecklistContentType;
+  /** The kind of every row under it ("Saint"); `EXACT_GROUP_LABEL` for the exact matches. */
   label: string;
+  /**
+   * The exact matches of the site's own pages, whatever their kind (`groupSearchHits`):
+   * the page names this group in words of its own, and each row's kind on the row.
+   */
+  exact?: boolean;
   /**
    * Every match under this label across all pages, where `items` holds only this
    * page's. Null when that is not known: the unindexed path does not count by
@@ -1818,7 +1959,7 @@ async function searchSql(
   const tsquery = Prisma.sql`to_tsquery('english', ${toTsQueryText(query, partial)})`;
   const prefix = `${escapeLike(query.trim())}%`;
   const words = patternWords(query);
-  const accented = await accentedTitlesHolding(words);
+  const accented = await accentedTitlesHolding(words, { partial: partial ? "last" : "none" });
   const where = Prisma.sql`"isPublished" AND (
     "searchVector" @@ ${tsquery}
     OR "title" ILIKE ${prefix}
@@ -1829,9 +1970,11 @@ async function searchSql(
   const keys = Prisma.sql`ts_rank_cd("searchVector", ${tsquery}) AS "rank",
     ${titleTierSql(words, reading, saints.exactlyNamed)} AS "tier",
     ${titleStartsSql(words, reading)} AS "starts",
+    ${titleWholeSql(words, reading)} AS "whole",
     ${namedSaintSql(words, partial)} AS "named"`;
   const parishKeys = Prisma.sql`ts_rank_cd("searchVector", ${tsquery}) AS "rank",
     ${parishKeysSql(words, partial)},
+    ${titleWholeSql(words, reading)} AS "whole",
     NULL::int AS "named"`;
   const exact = exactParishPattern(words);
   return {
@@ -1851,7 +1994,7 @@ function typoSearchSql(query: string, saints: SaintDuplicates): SearchReading {
   // The word most alike first, then the title most alike: the saint before the prayers
   // that carry his name.
   const keys = Prisma.sql`word_similarity(${q}, "title") + similarity(${q}, "title") AS "rank",
-      4 AS "tier", 1 AS "starts", NULL::int AS "named"`;
+      4 AS "tier", 1 AS "starts", 1 AS "whole", NULL::int AS "named"`;
   return {
     where: Prisma.sql`"isPublished" AND ${q} <% "title" AND NOT ${isSaintAmong(saints.hidden)}`,
     keys,
@@ -1944,43 +2087,55 @@ async function searchFallback(
   return rows;
 }
 
+/** The label of the exact matches' group, which the page puts in the reader's words. */
+export const EXACT_GROUP_LABEL = "Exact match";
+
 /**
- * The rows of one results page, grouped by what each row is called, so a heading is
- * true of every row under it: a Litany stands apart from the Prayers, as the header's
- * suggestions show. The groups follow each one's best row.
+ * The rows of one results page, grouped so that a heading is true of every row under it
+ * and each kind is one group.
  *
- * The exact matches lead the page, whatever they are: "thomas aquinas" is the saint
- * and the Doctor of the Church before any other saint the search found, where one
- * group per label put four other saints between the two. So the exact rows are grouped
- * first and the rest after them; a label in both keeps one group when the two meet
- * ("joseph": Saint Joseph, then the other Josephs, under one "Saint"), and only an exact
- * match of another kind in between shows the label a second time.
+ * The exact matches lead the page, whatever they are ("thomas aquinas": the saint and the
+ * Doctor of the Church; "mark": Saint Mark the Evangelist and Pope Mark), under a heading
+ * of their own, each row saying its kind. After them, one group per kind, a Litany apart
+ * from the Prayers as the header's suggestions show, in the order of each group's best
+ * row. Grouped by kind alone, an exact match of another kind between the two halves of a
+ * kind showed its heading twice, each with a count that said results were missing ("1 of
+ * 2 results", and the other one further down the same page).
  */
 function groupSearchHits(
   rows: ReadonlyArray<{ hit: SearchHit; exact: boolean }>,
-  totalOf: (label: string, shown: number) => number | null,
+  totals: {
+    /** Every exact match across all pages, or null when that is not known. */
+    exact: (shown: number) => number | null;
+    /** Every other match of a kind across all pages, or null when that is not known. */
+    ofLabel: (label: string, shown: number) => number | null;
+  },
 ): SearchResultGroup[] {
-  const byLabel = (part: readonly SearchHit[]) => {
-    const grouped = new Map<string, SearchHit[]>();
-    for (const hit of part)
-      grouped.set(hit.typeLabel, [...(grouped.get(hit.typeLabel) ?? []), hit]);
-    return [...grouped.entries()];
-  };
-  const groups = [
-    ...byLabel(rows.filter((row) => row.exact).map((row) => row.hit)),
-    ...byLabel(rows.filter((row) => !row.exact).map((row) => row.hit)),
-  ].reduce<Array<[string, SearchHit[]]>>((merged, [label, items]) => {
-    const previous = merged[merged.length - 1];
-    if (previous && previous[0] === label) previous[1].push(...items);
-    else merged.push([label, items]);
-    return merged;
-  }, []);
-  return groups.map(([label, items]) => ({
-    contentType: items[0]!.contentType,
-    label,
-    total: totalOf(label, items.length),
-    items,
-  }));
+  const exact = rows.filter((row) => row.exact).map((row) => row.hit);
+  const byLabel = new Map<string, SearchHit[]>();
+  for (const row of rows) {
+    if (row.exact) continue;
+    byLabel.set(row.hit.typeLabel, [...(byLabel.get(row.hit.typeLabel) ?? []), row.hit]);
+  }
+  return [
+    ...(exact.length > 0
+      ? [
+          {
+            contentType: exact[0]!.contentType,
+            label: EXACT_GROUP_LABEL,
+            exact: true,
+            total: totals.exact(exact.length),
+            items: exact,
+          },
+        ]
+      : []),
+    ...[...byLabel.entries()].map(([label, items]) => ({
+      contentType: items[0]!.contentType,
+      label,
+      total: totals.ofLabel(label, items.length),
+      items,
+    })),
+  ];
 }
 
 /**
@@ -2019,6 +2174,9 @@ export async function searchPublishedPage(
   let total = 0;
   let indexed = false;
   const totalsByLabel = new Map<string, number>();
+  // The exact matches among the site's pages, by label: they head a group of their own,
+  // so each kind's group counts only the rest of its kind.
+  const exactByLabel = new Map<string, number>();
 
   if (caps.vector) {
     try {
@@ -2050,7 +2208,7 @@ export async function searchPublishedPage(
       const siteTake = Math.max(0, Math.min(pageSize, siteTotal - offset));
       const parishSkip = Math.max(0, offset - siteTotal);
       const parishTake = Math.min(pageSize - siteTake, Math.max(0, parishTotal - parishSkip));
-      const [siteRows, parishRows] = await Promise.all([
+      const [siteRows, parishRows, exactRows] = await Promise.all([
         siteTake > 0
           ? prisma.$queryRaw<SearchRow[]>(searchRowsSql(reading, "site", siteTake, offset))
           : Promise.resolve([] as SearchRow[]),
@@ -2059,7 +2217,21 @@ export async function searchPublishedPage(
               searchRowsSql(reading, "parishes", parishTake, parishSkip),
             )
           : Promise.resolve([] as SearchRow[]),
+        siteTotal > 0
+          ? prisma.$queryRaw<
+              Array<{ contentType: ChecklistContentType; subtype: string | null; total: bigint }>
+            >(
+              Prisma.sql`SELECT "contentType", "subtype", count(*)::bigint AS total
+                         FROM (${bandSql(reading, "site")}) AS hit
+                         WHERE "tier" = 0
+                         GROUP BY "contentType", "subtype"`,
+            )
+          : Promise.resolve([]),
       ]);
+      for (const row of exactRows) {
+        const label = contentTypeLabel(row.contentType, row.subtype);
+        exactByLabel.set(label, (exactByLabel.get(label) ?? 0) + Number(row.total));
+      }
       rows = [...siteRows, ...parishRows];
       indexed = true;
     } catch {
@@ -2067,6 +2239,7 @@ export async function searchPublishedPage(
       indexed = false;
       total = 0;
       totalsByLabel.clear();
+      exactByLabel.clear();
     }
   }
 
@@ -2092,13 +2265,22 @@ export async function searchPublishedPage(
 
   const hits = rows.map(toSearchHit);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const exactTotal = [...exactByLabel.values()].reduce((sum, n) => sum + n, 0);
   const groups = groupSearchHits(
     // A parish keeps its place after the site's pages, exact or not.
     rows.map((row, i) => ({
       hit: hits[i]!,
       exact: Number(row.tier ?? 4) === 0 && row.contentType !== "PARISH",
     })),
-    (label, shown) => totalsByLabel.get(label) ?? (pageCount === 1 ? shown : null),
+    {
+      // A pasted slug found by its address alone is an exact match the counts never saw.
+      exact: (shown) => (indexed ? Math.max(exactTotal, shown) : pageCount === 1 ? shown : null),
+      ofLabel: (label, shown) => {
+        const all = totalsByLabel.get(label);
+        if (all === undefined) return pageCount === 1 ? shown : null;
+        return all - (exactByLabel.get(label) ?? 0);
+      },
+    },
   );
 
   return {
@@ -2119,53 +2301,39 @@ export interface RankedSearchHit extends SearchHit {
 }
 
 /**
- * Where a stretch of the app's search results lies in its four parts, in order: the
- * site's own pages that are exact matches, the churches that are, the site's other
- * pages, the other churches (`searchPublishedRanked`). Each part is a stretch of its
- * band's own order, the exact rows first in it, so each run is read with one offset.
+ * Where a stretch of the app's search results lies in its two parts, in order: the
+ * site's own pages, then the churches (`searchPublishedRanked`), each in its own order
+ * with its exact matches first, so each run is read with one offset.
  */
 export function rankedSearchRuns(
   offset: number,
   size: number,
-  counts: { exactSite: number; exactParishes: number; site: number; parishes: number },
+  counts: { site: number; parishes: number },
 ): Array<{ band: "site" | "parishes"; start: number; count: number }> {
-  const { exactSite, exactParishes, site, parishes } = counts;
   const parts = [
-    { band: "site" as const, from: 0, length: exactSite, bandStart: 0 },
-    { band: "parishes" as const, from: exactSite, length: exactParishes, bandStart: 0 },
-    {
-      band: "site" as const,
-      from: exactSite + exactParishes,
-      length: site - exactSite,
-      bandStart: exactSite,
-    },
-    {
-      band: "parishes" as const,
-      from: site + exactParishes,
-      length: parishes - exactParishes,
-      bandStart: exactParishes,
-    },
+    { band: "site" as const, from: 0, length: counts.site },
+    { band: "parishes" as const, from: counts.site, length: counts.parishes },
   ];
   const end = offset + size;
   return parts.flatMap((part) => {
     const from = Math.max(offset, part.from);
     const to = Math.min(end, part.from + part.length);
-    return to > from
-      ? [{ band: part.band, start: part.bandStart + from - part.from, count: to - from }]
-      : [];
+    return to > from ? [{ band: part.band, start: from - part.from, count: to - from }] : [];
   });
 }
 
 /**
  * The app API's site search (docs/api-v1.md §4.5): ONE ranked list across every type,
- * exact titles first, parishes included. Tier 0 is the exact title (as search-match.ts
- * reads a name: "st joseph" is "Saint Joseph", "fatima" is "Fátima", "angelus" is "The
- * Angelus"), tier 1 a title that starts with the query, tier 2 a title holding the
- * query's words, tier 3 the rest. Every exact title leads, the site's own before the
- * churches'; after them the site's other pages come before the other churches, as on the
- * website, each part in its own order: "st joseph" opened on fourteen churches called
- * "St Joseph", without Saint Joseph among the exact titles, and the Litany of Saint
- * Joseph came after hundreds of "St Joseph's". `types` narrows the search.
+ * parishes included, in the website's order: the site's own pages first, then the
+ * churches, each part with its exact matches first. Tier 0 is the exact title (as
+ * search-match.ts reads a name: "st joseph" is "Saint Joseph", "fatima" is "Fátima",
+ * "angelus" is "The Angelus"; and the saint a name means, `famousSaintFor`: "mark" is
+ * Saint Mark the Evangelist), tier 1 a title that starts with the query, tier 2 a title
+ * holding the query's words, tier 3 the rest. Every exact church used to come straight
+ * after the site's exact titles: in production some 243 churches named "St. Joseph" or
+ * "St Joseph's" stood between Saint Joseph and the Litany and novenas of Saint Joseph,
+ * and some 132 "St. Mary's" before any page of the site for "mary". `types` narrows the
+ * search.
  */
 export async function searchPublishedRanked(
   query: string,
@@ -2199,31 +2367,7 @@ export async function searchPublishedRanked(
         totals = await bands(reading.where);
       }
       const total = totals.site + totals.parishes;
-      // How many of each part are exact: those lead, the site's first.
-      const count = async (sql: Prisma.Sql) =>
-        Number((await prisma.$queryRaw<Array<{ total: bigint }>>(sql))[0]?.total ?? 0);
-      const [exactSite, exactParishes] = await Promise.all([
-        totals.site > 0
-          ? count(
-              Prisma.sql`SELECT count(*)::bigint AS total
-                         FROM (${bandSql(reading, "site", { filter: typeFilter })}) AS site
-                         WHERE "tier" = 0`,
-            )
-          : Promise.resolve(0),
-        totals.parishes > 0 && reading.exactParishes
-          ? count(
-              Prisma.sql`SELECT count(*)::bigint AS total FROM "PublishedContent"
-                         WHERE ${reading.where} AND ${PARISHES} AND ${reading.exactParishes}
-                         ${typeFilter}`,
-            )
-          : Promise.resolve(0),
-      ]);
-      const runs = rankedSearchRuns(offset, pageSize, {
-        exactSite,
-        exactParishes,
-        site: totals.site,
-        parishes: totals.parishes,
-      });
+      const runs = rankedSearchRuns(offset, pageSize, totals);
       const parts = await Promise.all(
         runs.map((run) =>
           prisma.$queryRaw<Array<SearchRow & { starts: number }>>(
@@ -2246,7 +2390,8 @@ export async function searchPublishedRanked(
       // Falls through to the unindexed path below.
     }
   }
-  // Unindexed: title or slug contains the query, exact titles first, then by title.
+  // Unindexed: title or slug contains the query; the site's pages before the churches,
+  // each exact titles first, then by title.
   const where: Prisma.PublishedContentWhereInput = {
     ...fallbackWhere(q, saints),
     ...(types ? { contentType: { in: types } } : {}),
@@ -2267,9 +2412,11 @@ export async function searchPublishedRanked(
     if (inTitle === 1 && titleOpensWith(title, q)) return 1;
     return inTitle === null ? 3 : 2;
   };
+  const isParish = (hit: { contentType: ChecklistContentType }) =>
+    hit.contentType === "PARISH" ? 1 : 0;
   const ranked = rows
     .map((row) => ({ ...toSearchHit({ ...row, rank: 0 } as SearchRow), tier: tierOf(row.title) }))
-    .sort((a, b) => a.tier - b.tier);
+    .sort((a, b) => isParish(a) - isParish(b) || a.tier - b.tier);
   return { hits: ranked.slice(offset, offset + pageSize), total, indexed: false };
 }
 
@@ -2332,7 +2479,7 @@ export async function suggestPublished(query: string, perGroup = 3): Promise<Sea
                            ${
                              reading.exactParishes
                                ? Prisma.sql`SELECT * FROM (${bandSql(reading, "parishes", {
-                                   atMost: perGroup * 4,
+                                   atMost: limit * 4,
                                    filter: Prisma.sql`AND ${reading.exactParishes}`,
                                  })}) AS exact UNION `
                                : Prisma.empty
@@ -2380,5 +2527,6 @@ export async function suggestPublished(query: string, perGroup = 3): Promise<Sea
     }),
     typeLabel: contentTypeLabel(row.contentType, row.subtype),
     href: publicRouteFor(row.contentType, row.slug).slugPath,
+    exact: indexed && Number(row.tier ?? 4) === 0 && row.contentType !== "PARISH",
   }));
 }

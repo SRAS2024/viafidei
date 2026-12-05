@@ -22,7 +22,7 @@ import type { ChecklistContentType } from "@prisma/client";
 
 import type { PublishedItem } from "@/lib/data/published";
 
-import { normalizeSearchText, titleMatchTier } from "./search-match";
+import { normalizeSearchText, titleHoldsWholeWords, titleMatchTier } from "./search-match";
 
 export { normalizeSearchText };
 
@@ -131,11 +131,12 @@ export function searchTier(fields: SearchFields, query: string): number | null {
 }
 
 /**
- * The items that match `query`, best first. Among titles that match, the shortest
- * comes first, since the words typed are more of it; ties keep their order in `items`
- * (the page's own order: chronological popes, alphabetical prayers). An empty query
- * returns every item unchanged; a query with no letters or digits in it ("!!!")
- * matches nothing, as it does in SQL.
+ * The items that match `query`, best first. Among titles that match as well, one that
+ * holds the words whole comes before one where a word only starts a longer one ("anne":
+ * "Anne-Marie Javouhey" before "Annemund"), then the shortest, since the words typed are
+ * more of it; ties keep their order in `items` (the page's own order: chronological
+ * popes, alphabetical prayers). An empty query returns every item unchanged; a query
+ * with no letters or digits in it ("!!!") matches nothing, as it does in SQL.
  */
 export function rankBySearch<T>(
   items: readonly T[],
@@ -143,16 +144,27 @@ export function rankBySearch<T>(
   fieldsOf: (item: T) => SearchFields,
 ): T[] {
   if (!query.trim()) return [...items];
-  const ranked: Array<{ item: T; tier: number; nearness: number; index: number }> = [];
+  const ranked: Array<{
+    item: T;
+    tier: number;
+    whole: number;
+    nearness: number;
+    index: number;
+  }> = [];
   items.forEach((item, index) => {
     const fields = fieldsOf(item);
     const tier = searchTier(fields, query);
     if (tier === null) return;
-    // Only a title match is nearer for being shorter: a fact or a line of text is not.
-    const nearness = tier <= 2 ? fields.title.length : 0;
-    ranked.push({ item, tier, nearness, index });
+    // Only a title match is nearer for being shorter, or for holding the words whole: a
+    // fact or a line of text is not.
+    const title = tier <= 2;
+    const whole = title && titleHoldsWholeWords(fields.title, query) ? 0 : 1;
+    const nearness = title ? fields.title.length : 0;
+    ranked.push({ item, tier, whole, nearness, index });
   });
-  ranked.sort((a, b) => a.tier - b.tier || a.nearness - b.nearness || a.index - b.index);
+  ranked.sort(
+    (a, b) => a.tier - b.tier || a.whole - b.whole || a.nearness - b.nearness || a.index - b.index,
+  );
   return ranked.map((entry) => entry.item);
 }
 

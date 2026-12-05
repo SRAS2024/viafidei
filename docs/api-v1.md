@@ -469,15 +469,21 @@ as a name: case, accents and punctuation aside ("our lady of fatima" is "Our Lad
 Fátima", "apostles creed" is "Apostles' Creed"), "St." and "Saint" as one word, without a
 leading "The"/"A" or "Saint"/"Blessed"/"Venerable"/"Pope" ("angelus" is "The Angelus",
 "thomas aquinas" is "Saint Thomas Aquinas"), the name before a bracket or (after an
-honorific) a comma, or the other name in a bracket ("salve regina"). 1 is a title that
+honorific) a comma, or the other name in a bracket ("salve regina"). The saint a name
+means counts as exact too: the first saint of the saint list whose name, as the saint is
+known, holds the words ("mark" is Saint Mark the Evangelist, "benedict" Saint Benedict of
+Nursia, "francis" Saint Francis of Assisi, "mary" the Blessed Virgin Mary); it leads the
+other exact titles ("mark": Saint Mark the Evangelist, then Pope Mark). 1 is a title that
 starts with the query (after such words), 2 a title holding the query's words, 3 any
-other match. Order: every tier-0 row first, the site's own pages before parishes; then
-the site's other pages; then the other parishes (as on the website: "st joseph" is Saint
-Joseph, the churches called St Joseph, then the Litany, novenas and prayers of Saint
-Joseph, then the churches whose names hold the words). Within each part: the saints the
-saint list names in its order, then the nearest title (the shortest holding the words),
-a title opening with the words, full-text relevance, title. A query nothing matches is
-tried once more for a typo (`aquinis` finds Aquinas).
+other match. Order, as on the website: the site's own pages first, then the parishes,
+each part with its tier-0 rows first ("st joseph" is Saint Joseph, then the Litany,
+novenas and prayers of Saint Joseph, then the churches called St Joseph, then the
+churches whose names hold the words). Within each part: the saints the saint list names
+in its order, then the nearest title (the shortest holding the words), a title opening
+with the words, full-text relevance, title. A tier-0 parish can therefore come after
+tier-1 to 3 pages of the site, on a later page of results. A query nothing matches is
+tried once more for a typo, by title likeness (`aquinas` misspelled `aquinis` finds
+Aquinas only where no title holds the word as typed).
 
 ```jsonc
 {

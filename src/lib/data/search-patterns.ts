@@ -13,7 +13,7 @@
  * directory uses, so no extension and no locale is relied on.
  */
 import { accentedFormsOf } from "@/lib/content-shared/parish";
-import { queryNameWords } from "@/lib/content-shared/search-match";
+import { BLESSED_THINGS, queryNameWords } from "@/lib/content-shared/search-match";
 
 /** At most this many words are read, as everywhere else a query is read. */
 const MAX_WORDS = 8;
@@ -27,18 +27,34 @@ const APOSTROPHE = "['’ʼ`]?";
 
 /**
  * The words a name may open with before the name itself (LEADING_ARTICLES and
- * LEADING_HONORIFICS in search-match.ts, which a test holds this to): an article, then
- * any honorifics, "St." with or without its full stop.
+ * LEADING_HONORIFICS in search-match.ts; tests/integration/search-ranking.test.ts reads
+ * the same titles both ways): an article, then
+ * any honorifics, "St." with or without its full stop. "Blessed" is no honorific before
+ * a thing it names (BLESSED_THINGS: "The Blessed Sacrament" is not a "Sacrament"), and
+ * the word after the honorifics is the query's first, so the query decides.
  */
 const ARTICLE = `(?:(?:the|an?)${SEP})?`;
-const HONORIFIC = `(?:saints?|sts?\\.?|blessed|venerable|pope|servant${SEP}of${SEP}god)${SEP}`;
-const LEADING = `${ARTICLE}(?:${HONORIFIC})*`;
+
+function honorificFor(words: readonly string[]): string {
+  const blessed = BLESSED_THINGS.includes(words[0] ?? "") ? "" : "|blessed";
+  return `(?:saints?|sts?\\.?${blessed}|venerable|pope|servant${SEP}of${SEP}god)${SEP}`;
+}
+
+function leadingFor(words: readonly string[]): string {
+  return `${ARTICLE}(?:${honorificFor(words)})*`;
+}
 
 /** A letter with any accent, in either case; a digit or another script's letter as is. */
 function letterPattern(letter: string): string {
   if (!/[a-z]/.test(letter)) return letter;
   return `[${letter}${letter.toUpperCase()}${accentedFormsOf(letter)}]`;
 }
+
+/**
+ * Two letters a title may write as one, as search-match.ts folds them: "ae" is "Æ" in
+ * "Ælfheah", "oe" "Œ", "ss" "ß", "th" "Þ".
+ */
+const ONE_LETTER_FOR = /ae|oe|ss|th|./gsu;
 
 /**
  * One folded word of the query as it may stand in a title: "saint" as "Saint", "St"
@@ -48,7 +64,15 @@ function letterPattern(letter: string): string {
 function wordPattern(word: string, apostrophes: boolean): string {
   if (word === "saint") return "(?:saint|st\\.?)";
   if (word === "saints") return "(?:saints|sts\\.?)";
-  return [...word].map(letterPattern).join(apostrophes ? APOSTROPHE : "");
+  const join = apostrophes ? APOSTROPHE : "";
+  return (word.match(ONE_LETTER_FOR) ?? [])
+    .map((part) => {
+      if ([...part].length === 1) return letterPattern(part);
+      const pair = [...part].map(letterPattern).join(join);
+      const one = accentedFormsOf(part);
+      return one ? `(?:${pair}|[${one}])` : pair;
+    })
+    .join(join);
 }
 
 /**
@@ -78,16 +102,17 @@ export function patternWords(query: string): string[] {
  */
 export function exactTitlePattern(words: readonly string[]): string {
   const phrase = phrasePattern(words, false);
+  const leading = leadingFor(words);
   return [
-    `^${EDGE}${LEADING}${phrase}${EDGE}(?:\\(.*)?$`,
-    `^${EDGE}${ARTICLE}(?=${HONORIFIC})${LEADING}${phrase}${EDGE}(?:[(,].*)?$`,
-    `\\(${EDGE}${LEADING}${phrase}${EDGE}\\)`,
+    `^${EDGE}${leading}${phrase}${EDGE}(?:\\(.*)?$`,
+    `^${EDGE}${ARTICLE}(?=${honorificFor(words)})${leading}${phrase}${EDGE}(?:[(,].*)?$`,
+    `\\(${EDGE}${leading}${phrase}${EDGE}\\)`,
   ].join("|");
 }
 
 /** The title opens with the words (after any leading article and honorifics). */
 export function startsTitlePattern(words: readonly string[], partial: boolean): string {
-  return `^${EDGE}${LEADING}${phrasePattern(words, partial)}`;
+  return `^${EDGE}${leadingFor(words)}${phrasePattern(words, partial)}`;
 }
 
 /** The words stand together somewhere in the title, from the start of a word. */
@@ -108,6 +133,22 @@ export function wordTitlePattern(word: string, partial: boolean): string {
  * cases are listed, so a database whose `lower` leaves accented capitals alone folds
  * them all the same; the apostrophes, past the end of FOLD_TO, are dropped.
  */
+/**
+ * The letters a title writes as one that search-match.ts reads as two ("Ælfheah" is
+ * "aelfheah"), in both cases, for `replace` after the fold: `translate` maps one letter
+ * to one letter only.
+ */
+export const FOLD_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ["æ", "ae"],
+  ["Æ", "ae"],
+  ["œ", "oe"],
+  ["Œ", "oe"],
+  ["ß", "ss"],
+  ["ẞ", "ss"],
+  ["þ", "th"],
+  ["Þ", "th"],
+];
+
 export const { FOLD_FROM, FOLD_TO } = (() => {
   let from = "";
   let to = "";
@@ -135,5 +176,8 @@ export function exactParishPattern(words: readonly string[]): string | null {
       word === "saint" ? "(saint|st\\.?)" : word === "saints" ? "(saints|sts\\.?)" : word,
     )
     .join("[^[:alnum:]]+");
-  return `^(the |an? )?((saints?|sts?\\.?|blessed) )*${phrase}(['’]?s)?$`;
+  const blessed = BLESSED_THINGS.includes(words[0]!) ? "" : "|blessed";
+  // The name before a bracket is the name too, as the directory reads it ("Cathedral of
+  // Saint Patrick (New York)").
+  return `^(the |an? )?((saints?|sts?\\.?${blessed}) )*${phrase}(['’]?s)?( *\\(.*\\))?$`;
 }

@@ -286,7 +286,14 @@ describe("a title's whole words in the search's ranking", () => {
   it("reads every other word as the titles fold it", async () => {
     withCounts([{ contentType: "PRAYER", subtype: null, total: 3n }]);
     await searchPublishedPage("Hail Mary");
-    expect(rawValues()).toContainEqual(["% hail mary %", "% hail marys %"]);
+    // The words together, a plural or possessive on any of them ("St. Joseph's Table"
+    // for "saint joseph table", as the lists read it in memory).
+    expect(rawValues()).toContainEqual([
+      "% hail mary %",
+      "% hail marys %",
+      "% hails mary %",
+      "% hails marys %",
+    ]);
     expect(rawValues()).toContain(exactTitlePattern(["hail", "mary"]));
   });
 
@@ -391,10 +398,15 @@ describe("a title's whole words in the search's ranking", () => {
 
   it("ranks the parish directory's churches by their names, without a pattern each", () => {
     // "church" finds 200,000 of them; an exact name is found from the trigram index.
+    // The name before a bracket counts, as the directory reads it.
     expect(exactParishPattern(["saint", "joseph"])).toBe(
-      String.raw`^(the |an? )?((saints?|sts?\.?|blessed) )*(saint|st\.?)[^[:alnum:]]+joseph(['’]?s)?$`,
+      String.raw`^(the |an? )?((saints?|sts?\.?|blessed) )*(saint|st\.?)[^[:alnum:]]+joseph(['’]?s)?( *\(.*\))?$`,
     );
     expect(exactParishPattern(["fátima"])).toBeNull();
+    // "Blessed Sacrament" names a thing: a church by that name is not "Sacrament".
+    expect(exactParishPattern(["sacrament"])).toBe(
+      String.raw`^(the |an? )?((saints?|sts?\.?) )*sacrament(['’]?s)?( *\(.*\))?$`,
+    );
   });
 });
 
@@ -515,17 +527,19 @@ describe("searchPublishedPage's groups", () => {
     rank: 1,
   });
 
-  /** The capability probe, then the count by type, then the page of hits. */
-  function withIndexedResults(
-    counts: Array<{ contentType: string; subtype: string | null; total: bigint }>,
-    hits: unknown[],
-  ) {
+  type Counts = Array<{ contentType: string; subtype: string | null; total: bigint }>;
+
+  /** The capability probe, then the count by type, the exact ones by type, the hits. */
+  function withIndexedResults(counts: Counts, hits: unknown[], exact: Counts = []) {
     queryRaw.mockImplementation((sql: { strings?: string[] }) => {
       const text = (sql.strings ?? []).join(" ");
       if (text.includes("information_schema.columns")) {
         return Promise.resolve([{ vector: true, trigram: true }]);
       }
-      return Promise.resolve(text.includes("GROUP BY") ? counts : hits);
+      if (text.includes("GROUP BY")) {
+        return Promise.resolve(text.includes('WHERE "tier" = 0') ? exact : counts);
+      }
+      return Promise.resolve(hits);
     });
   }
 
@@ -578,21 +592,25 @@ describe("searchPublishedPage's groups", () => {
     }
   });
 
-  it("counts in the one query it already makes, with the same match as the rows", async () => {
+  it("counts by kind in the query it already makes, and the exact ones from the same match", async () => {
     withIndexedResults([{ contentType: "PRAYER", subtype: null, total: 3n }], []);
     await searchPublishedPage("rosary");
     const sql = rawSql();
-    expect(sql.match(/GROUP BY/g)).toHaveLength(1);
-    expect(sql).not.toMatch(/SELECT count\(\*\)::bigint AS total FROM/);
+    // The totals by kind, and the exact matches among the site's pages by kind.
+    expect(sql.match(/GROUP BY/g)).toHaveLength(2);
+    expect(sql).toMatch(/AS hit\s+WHERE "tier" = 0\s+GROUP BY "contentType", "subtype"/);
+    expect(sql).not.toMatch(/SELECT count\(\*\)::bigint AS total FROM "PublishedContent"/);
   });
 
-  it("leads with the exact matches of every kind, then groups the rest", async () => {
+  const hit = (id: string, contentType: string, tier: number, subtype: string | null = null) => ({
+    ...row(id, contentType, subtype),
+    tier,
+  });
+
+  it("leads with the exact matches of every kind under one heading, then one group per kind", async () => {
     // "thomas aquinas": the saint and the Doctor of the Church are both what was typed.
-    // One group per label put four other saints between them.
-    const hit = (id: string, contentType: string, tier: number) => ({
-      ...row(id, contentType),
-      tier,
-    });
+    // One group per label put four other saints between them; a group for each half of
+    // the Saints then showed "Saint" twice, each "1 of 2 results".
     withIndexedResults(
       [
         { contentType: "SAINT", subtype: null, total: 2n },
@@ -600,34 +618,90 @@ describe("searchPublishedPage's groups", () => {
         { contentType: "PRAYER", subtype: null, total: 1n },
       ],
       [hit("1", "SAINT", 0), hit("2", "DOCTOR", 0), hit("3", "PRAYER", 1), hit("4", "SAINT", 4)],
+      [
+        { contentType: "SAINT", subtype: null, total: 1n },
+        { contentType: "DOCTOR", subtype: null, total: 1n },
+      ],
     );
     const result = await searchPublishedPage("thomas aquinas");
-    expect(result.groups.map((g) => [g.label, g.items.map((item) => item.id)])).toEqual([
-      ["Saint", ["1"]],
-      ["Doctor of the Church", ["2"]],
-      ["Prayer", ["3"]],
-      ["Saint", ["4"]],
+    expect(
+      result.groups.map((g) => [
+        g.label,
+        g.exact ?? false,
+        g.items.map((item) => item.id),
+        g.total,
+      ]),
+    ).toEqual([
+      ["Exact match", true, ["1", "2"], 2],
+      ["Prayer", false, ["3"], 1],
+      // Two saints in all, one of them exact: this group holds the one other.
+      ["Saint", false, ["4"], 1],
+    ]);
+    // Each exact row keeps its own kind, which the page shows on the row.
+    expect(result.groups[0]!.items.map((item) => item.typeLabel)).toEqual([
+      "Saint",
+      "Doctor of the Church",
     ]);
   });
 
-  it("keeps one group where the exact matches and the rest of a kind meet", async () => {
-    const hit = (id: string, contentType: string, tier: number) => ({
-      ...row(id, contentType),
-      tier,
-    });
+  it("never shows a kind's heading twice, and counts each without the exact ones", async () => {
+    // "angelus", 9 results on one page: Devotion "1 of 2", Prayer "1 of 2", …, then
+    // Prayer "1 of 2" and Devotion "1 of 2" again.
+    withIndexedResults(
+      [
+        { contentType: "DEVOTION", subtype: null, total: 2n },
+        { contentType: "PRAYER", subtype: null, total: 2n },
+        { contentType: "GUIDE", subtype: null, total: 1n },
+      ],
+      [
+        hit("1", "DEVOTION", 0),
+        hit("2", "PRAYER", 0),
+        hit("3", "GUIDE", 2),
+        hit("4", "PRAYER", 2),
+        hit("5", "DEVOTION", 4),
+      ],
+      [
+        { contentType: "DEVOTION", subtype: null, total: 1n },
+        { contentType: "PRAYER", subtype: null, total: 1n },
+      ],
+    );
+    const result = await searchPublishedPage("angelus");
+    const labels = result.groups.map((g) => g.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(result.groups.map((g) => [g.label, g.items.length, g.total])).toEqual([
+      ["Exact match", 2, 2],
+      ["Guide", 1, 1],
+      ["Prayer", 1, 1],
+      ["Devotion", 1, 1],
+    ]);
+  });
+
+  it("puts an exact match apart from the rest of its kind", async () => {
     withIndexedResults(
       [{ contentType: "SAINT", subtype: null, total: 3n }],
       [hit("1", "SAINT", 0), hit("2", "SAINT", 1), hit("3", "SAINT", 2)],
+      [{ contentType: "SAINT", subtype: null, total: 1n }],
     );
     const result = await searchPublishedPage("joseph");
-    expect(result.groups.map((g) => [g.label, g.items.length, g.total])).toEqual([["Saint", 3, 3]]);
+    expect(result.groups.map((g) => [g.label, g.items.length, g.total])).toEqual([
+      ["Exact match", 1, 1],
+      ["Saint", 2, 2],
+    ]);
+  });
+
+  it("counts the exact matches across every page, where they run past this one", async () => {
+    withIndexedResults(
+      [{ contentType: "SAINT", subtype: null, total: 40n }],
+      [hit("1", "SAINT", 0), hit("2", "SAINT", 0)],
+      [{ contentType: "SAINT", subtype: null, total: 30n }],
+    );
+    const result = await searchPublishedPage("john", { pageSize: 2 });
+    expect(result.groups.map((g) => [g.label, g.items.length, g.total])).toEqual([
+      ["Exact match", 2, 30],
+    ]);
   });
 
   it("keeps an exact church after the site's pages", async () => {
-    const hit = (id: string, contentType: string, tier: number) => ({
-      ...row(id, contentType),
-      tier,
-    });
     withIndexedResults(
       [
         { contentType: "MARIAN_TITLE", subtype: null, total: 1n },
@@ -657,6 +731,86 @@ describe("searchPublishedPage's groups", () => {
     const result = await searchPublishedPage("our-father");
     expect(result.total).toBe(1);
     expect(result.groups[0].total).toBe(1);
+    // An address is exactly what was asked for.
+    expect(result.groups[0].exact).toBe(true);
+  });
+});
+
+describe("the saint a name typed means", () => {
+  /** The saint list's own records, as the lookup of the saints it names reads them. */
+  const NAMED = [
+    { slug: "saint-blessed-virgin-mary", title: "The Blessed Virgin Mary" },
+    { slug: "saint-joseph", title: "Saint Joseph" },
+    { slug: "saint-peter", title: "Saint Peter the Apostle" },
+    { slug: "saint-john-the-apostle", title: "John the Evangelist" },
+    { slug: "saint-francis-of-assisi", title: "Saint Francis of Assisi" },
+    { slug: "saint-benedict-of-nursia", title: "Saint Benedict of Nursia" },
+    { slug: "saint-francis-xavier", title: "Saint Francis Xavier" },
+    { slug: "saint-mark-the-evangelist", title: "Saint Mark the Evangelist" },
+  ];
+
+  /**
+   * The saints each search counted as exact: the short list of slugs its tier reads
+   * (`isSaintAmong`), not the saint list's whole order, which every search also carries.
+   */
+  function exactSaints(): string[] {
+    const known = new Set(NAMED.map((row) => row.slug));
+    const lists = rawValues().filter(
+      (value): value is string[] =>
+        Array.isArray(value) &&
+        value.length > 0 &&
+        value.length < 5 &&
+        value.every((v) => known.has(String(v))),
+    );
+    return [...new Set(lists.flat())];
+  }
+
+  beforeEach(() => {
+    // A count, so the page goes on to read its rows, whose tier names the exact saints.
+    withCounts([{ contentType: "SAINT", subtype: null, total: 1n }]);
+    findMany.mockImplementation((args: { where?: { slug?: { in?: string[] } } }) => {
+      const asked = args?.where?.slug?.in;
+      return Promise.resolve(asked ? NAMED.filter((row) => asked.includes(row.slug)) : []);
+    });
+  });
+
+  // Live: "benedict" opened on "Benedict" (d. 732), "mark" on Pope Mark, "francis" on
+  // Pope Francis, where the site had always opened on the saint the name means.
+  it.each([
+    ["benedict", "saint-benedict-of-nursia"],
+    ["mark", "saint-mark-the-evangelist"],
+    ["francis", "saint-francis-of-assisi"],
+    ["st joseph", "saint-joseph"],
+    ["Saint Mark", "saint-mark-the-evangelist"],
+    ["john", "saint-john-the-apostle"],
+    ["mary", "saint-blessed-virgin-mary"],
+  ])("counts the saint %s means as an exact match", async (query, slug) => {
+    await searchPublishedPage(query);
+    expect(exactSaints()).toEqual([slug]);
+  });
+
+  it("does so in the suggestions and the saint list's own search too", async () => {
+    await suggestPublished("francis");
+    expect(exactSaints()).toEqual(["saint-francis-of-assisi"]);
+    queryRaw.mockClear();
+    // The list counts its matches first, and reads its rows only when there are some.
+    queryRaw.mockImplementation((sql: { strings?: string[] }) => {
+      const text = (sql.strings ?? []).join(" ");
+      if (text.includes("information_schema.columns")) {
+        return Promise.resolve([{ vector: true, trigram: true }]);
+      }
+      return Promise.resolve(text.includes("count(*)") ? [{ total: 1n }] : []);
+    });
+    const { listPublishedPage } = await import("@/lib/data/published");
+    await listPublishedPage("SAINT", { q: "benedict", order: "saints" });
+    expect(exactSaints()).toEqual(["saint-benedict-of-nursia"]);
+  });
+
+  it("names no saint for a word still being typed, or for an epithet", async () => {
+    await suggestPublished("mar");
+    await searchPublishedPage("the apostle");
+    await searchPublishedPage("of assisi");
+    expect(exactSaints()).toEqual([]);
   });
 });
 

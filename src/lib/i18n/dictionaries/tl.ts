@@ -142,6 +142,8 @@ export const tl: Dict = {
   "search.groupResults.one": "{count} resulta",
   "search.groupResults.other": "{count} resulta",
   "search.groupShown.other": "{shown} sa {count} resulta",
+  "search.exact.one": "Eksaktong tugma",
+  "search.exact.other": "Mga eksaktong tugma",
   "nav.search": "Maghanap",
   "search.title": "Maghanap",
   "search.placeholder": "Panalangin, santo, parokya…",

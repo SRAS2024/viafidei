@@ -144,6 +144,8 @@ export const de: Dict = {
   "search.groupResults.one": "{count} Ergebnis",
   "search.groupResults.other": "{count} Ergebnisse",
   "search.groupShown.other": "{shown} von {count} Ergebnissen",
+  "search.exact.one": "Genauer Treffer",
+  "search.exact.other": "Genaue Treffer",
   "search.title": "Suche",
   "search.placeholder": "Gebete, Heilige, Pfarreien…",
   "search.prompt":

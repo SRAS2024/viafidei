@@ -168,6 +168,8 @@ export const es: Dict = {
   "search.groupResults.many": "{count} de resultados",
   "search.groupResults.other": "{count} resultados",
   "search.groupShown.other": "{shown} de {count} resultados",
+  "search.exact.one": "Coincidencia exacta",
+  "search.exact.other": "Coincidencias exactas",
   "search.title": "Buscar",
   "search.placeholder": "Oraciones, santos, parroquias…",
   "search.prompt":

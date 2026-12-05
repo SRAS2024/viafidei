@@ -216,6 +216,8 @@ const search: Dict = {
   "search.groupResults.one": "{count} result",
   "search.groupResults.other": "{count} results",
   "search.groupShown.other": "{shown} of {count} results",
+  "search.exact.one": "Exact match",
+  "search.exact.other": "Exact matches",
   "search.placeholder": "Search prayers, saints, parishes…",
   "search.noResults": "Nothing matches yet.",
   "search.resultsCount": '{count} results for "{query}".',

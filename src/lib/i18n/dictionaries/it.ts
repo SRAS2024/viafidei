@@ -149,6 +149,8 @@ export const it: Dict = {
   "search.groupResults.many": "{count} di risultati",
   "search.groupResults.other": "{count} risultati",
   "search.groupShown.other": "{shown} di {count} risultati",
+  "search.exact.one": "Corrispondenza esatta",
+  "search.exact.other": "Corrispondenze esatte",
   "search.title": "Cerca",
   "search.placeholder": "Preghiere, santi, parrocchie…",
   "search.prompt": "Cerca preghiere, santi, guide, devozioni, parrocchie e documenti della Chiesa.",

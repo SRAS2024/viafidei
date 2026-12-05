@@ -116,11 +116,13 @@ describe("listPublishedPage with a search", () => {
       expect(sql.values).toContain("francis:*");
       expect(sql.values).toContain("%francis%");
     }
-    // The exact title first, then the nearest, then the best match, then the list's own
-    // (chronological) order; one page.
+    // The exact title first; the saints the list names by the words whole; titles holding
+    // the words whole before those where a word only starts a longer one, and the saints
+    // the list names by such a start between them; then the nearest, the best match, and
+    // the list's own (chronological) order; one page.
     const list = textOf(listSql!);
     expect(list).toMatch(
-      /ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,\s+"tier" ASC, CASE WHEN "tier" <= 2 THEN length\("title"\) ELSE 0 END ASC, "starts" ASC, "rank" DESC,\s+"sortYear" ASC NULLS LAST, "title" ASC/,
+      /ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,\s+"whole" ASC, "namedStart" ASC NULLS LAST,\s+"tier" ASC, CASE WHEN "tier" <= 2 THEN length\("title"\) ELSE 0 END ASC, "starts" ASC, "rank" DESC,\s+"sortYear" ASC NULLS LAST, "title" ASC/,
     );
     expect(list).toContain("LIMIT");
     expect(listSql!.values).toContain(30); // offset of page 2

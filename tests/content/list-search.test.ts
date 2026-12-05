@@ -179,6 +179,26 @@ describe("rankBySearch", () => {
       "Saint Angelus of Jerusalem",
     ]);
   });
+
+  // "anne" listed "Annemund" before "Anne-Marie Javouhey", "mark" "Marko Krizin" before
+  // "Mark Ki-T'ien-Siang": the shorter title won, though the word only started it.
+  it("puts a title holding the words whole before one where a word only starts a longer one", () => {
+    const saints = [{ title: "Annemund" }, { title: "Anne-Marie Javouhey" }];
+    expect(rankBySearch(saints, "anne", (d) => d).map((d) => d.title)).toEqual([
+      "Anne-Marie Javouhey",
+      "Annemund",
+    ]);
+    const marks = [{ title: "Marko Krizin" }, { title: "Mark Ki-T'ien-Siang" }];
+    expect(rankBySearch(marks, "mark", (d) => d).map((d) => d.title)).toEqual([
+      "Mark Ki-T'ien-Siang",
+      "Marko Krizin",
+    ]);
+    // While a word is still being typed, the start of a word still finds it.
+    expect(rankBySearch(marks, "mar", (d) => d).map((d) => d.title)).toEqual([
+      "Marko Krizin",
+      "Mark Ki-T'ien-Siang",
+    ]);
+  });
 });
 
 describe("publishedSearchFields", () => {

@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${to}`);
   },
   usePathname: () => "/profile/favorites",
+  useSearchParams: () => null,
 }));
 
 vi.mock("@/lib/auth", () => ({ requireUser: async () => server.user }));
@@ -131,6 +132,22 @@ describe("the favorites page includes saved parishes", () => {
       screen.getByRole("link", { name: "Cathedral Basilica of the Immaculate Conception" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+  });
+
+  // An old /profile/saints address comes here as ?type=SAINT; signed out, the way back
+  // from signing in lost the filter.
+  it("sends a signed-out reader to sign in and back to the same filter", async () => {
+    server.user = null;
+    await expect(
+      FavoritesPage({ searchParams: Promise.resolve({ type: "SAINT" }) }),
+    ).rejects.toThrow("redirect:/login?next=%2Fprofile%2Ffavorites%3Ftype%3DSAINT");
+    await expect(FavoritesPage({})).rejects.toThrow(
+      /^redirect:\/login\?next=%2Fprofile%2Ffavorites$/,
+    );
+    // Anything else in ?type= is not carried.
+    await expect(
+      FavoritesPage({ searchParams: Promise.resolve({ type: "//evil.example" }) }),
+    ).rejects.toThrow(/^redirect:\/login\?next=%2Fprofile%2Ffavorites$/);
   });
 
   it("names parishes in the empty state so they don't read as un-favouritable", async () => {

@@ -20,6 +20,10 @@ import type { SearchResultGroup as SearchResultGroupData } from "@/lib/data/publ
  *
  * The rows of one group can run across pages, because results are ranked as one
  * list. So the count says how many of the group's results are here.
+ *
+ * The exact matches lead the page under a heading of their own ("Exact match"), whatever
+ * their kinds: each of their rows says its kind on a line under its title, which a screen
+ * reader hears after the title, as the other groups' heading says it before.
  */
 export function SearchResultGroup({
   group,
@@ -42,10 +46,13 @@ export function SearchResultGroup({
       : group.total > shown
         ? tPlural(t, locale, "search.groupShown", group.total, { shown })
         : tPlural(t, locale, "search.groupResults", shown);
+  const heading = group.exact
+    ? tPlural(t, locale, "search.exact", group.total ?? shown)
+    : translateTypeLabel(group.label, t);
   return (
     <section className="vf-result-group">
       <div className="vf-result-head">
-        <h2 className="vf-subhead">{translateTypeLabel(group.label, t)}</h2>
+        <h2 className="vf-subhead">{heading}</h2>
         {count ? <p className="vf-result-count">{count}</p> : null}
       </div>
       {/* role="list": Safari drops a list's role where its markers are removed. */}
@@ -57,6 +64,9 @@ export function SearchResultGroup({
                 <SearchHighlight text={item.title} query={query} />
               </Link>
             </h3>
+            {group.exact ? (
+              <p className="vf-result-kind">{translateTypeLabel(item.typeLabel, t)}</p>
+            ) : null}
             {item.subtitle ? (
               <p className="vf-entry-meta" lang={english}>
                 <SearchMetaLine text={item.subtitle} query={query} />

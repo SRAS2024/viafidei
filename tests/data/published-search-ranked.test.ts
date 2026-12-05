@@ -1,9 +1,9 @@
 /**
- * The app API's search (searchPublishedRanked): one list, every exact title first (the
- * site's own, then the churches'), then the site's other pages, then the other churches,
- * and a type filter. The indexed path needs Postgres, so what is pinned here is how a
- * page of results is cut from those four parts, the SQL each part is read with, and the
- * unindexed fallback's tiers. tests/integration/search-ranking.test.ts runs the SQL.
+ * The app API's search (searchPublishedRanked): one list in the website's order, the
+ * site's own pages first and the churches after them, each part exact titles first, and a
+ * type filter. The indexed path needs Postgres, so what is pinned here is how a page of
+ * results is cut from those two parts, the SQL each part is read with, and the unindexed
+ * fallback's tiers. tests/integration/search-ranking.test.ts runs the SQL.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,28 +85,26 @@ describe("searchPublishedRanked", () => {
     expect(out.hits[0]).toMatchObject({ contentType: "PARISH", tier: 1, typeLabel: "Parish" });
   });
 
-  it("cuts a page from the four parts in order", () => {
-    // "st joseph": Saint Joseph is exact, and fourteen churches are called "St Joseph".
-    const counts = { exactSite: 1, exactParishes: 14, site: 60, parishes: 2300 };
-    expect(rankedSearchRuns(0, 30, counts)).toEqual([
-      { band: "site", start: 0, count: 1 },
-      { band: "parishes", start: 0, count: 14 },
-      { band: "site", start: 1, count: 15 },
-    ]);
-    expect(rankedSearchRuns(60, 30, counts)).toEqual([
-      { band: "site", start: 46, count: 14 },
-      { band: "parishes", start: 14, count: 16 },
+  it("cuts a page from the site's pages, then the churches", () => {
+    // "st joseph" in production: some 60 pages of the site, then 2,300 churches, 243 of
+    // them called exactly "St. Joseph" or "St Joseph's", which used to come before the
+    // Litany and the novenas.
+    const counts = { site: 60, parishes: 2300 };
+    expect(rankedSearchRuns(0, 30, counts)).toEqual([{ band: "site", start: 0, count: 30 }]);
+    expect(rankedSearchRuns(45, 30, counts)).toEqual([
+      { band: "site", start: 45, count: 15 },
+      { band: "parishes", start: 0, count: 15 },
     ]);
     // Past the site's pages, only churches.
     expect(rankedSearchRuns(90, 30, counts)).toEqual([{ band: "parishes", start: 30, count: 30 }]);
     // Past the end, nothing.
     expect(rankedSearchRuns(5000, 30, counts)).toEqual([]);
-    // No exact title anywhere: the site's pages, then the churches.
-    expect(
-      rankedSearchRuns(0, 10, { exactSite: 0, exactParishes: 0, site: 4, parishes: 9 }),
-    ).toEqual([
+    expect(rankedSearchRuns(0, 10, { site: 4, parishes: 9 })).toEqual([
       { band: "site", start: 0, count: 4 },
       { band: "parishes", start: 0, count: 6 },
+    ]);
+    expect(rankedSearchRuns(0, 10, { site: 0, parishes: 3 })).toEqual([
+      { band: "parishes", start: 0, count: 3 },
     ]);
   });
 
@@ -161,6 +159,36 @@ describe("searchPublishedRanked", () => {
       ["Rosary", 0],
       ["Saint Rosary", 0],
       ["A Rosary Prayer", 1],
+    ]);
+  });
+
+  it("keeps the churches after the site's pages on the unindexed path, exact or not", async () => {
+    withCapabilities(false);
+    const row = (id: string, contentType: string, title: string) => ({
+      id,
+      contentType,
+      slug: id,
+      title,
+      subtitle: null,
+      subtype: null,
+    });
+    findMany.mockImplementation((args: { take?: number }) =>
+      Promise.resolve(
+        args.take
+          ? [
+              row("p", "PARISH", "St Joseph"),
+              row("s", "SAINT", "Saint Joseph"),
+              row("l", "PRAYER", "Litany of Saint Joseph"),
+            ]
+          : [],
+      ),
+    );
+    count.mockResolvedValue(3);
+    const out = await searchPublishedRanked("st joseph");
+    expect(out.hits.map((h) => [h.title, h.tier])).toEqual([
+      ["Saint Joseph", 0],
+      ["Litany of Saint Joseph", 2],
+      ["St Joseph", 0],
     ]);
   });
 

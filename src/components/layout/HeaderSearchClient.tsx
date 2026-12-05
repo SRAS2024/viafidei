@@ -46,6 +46,8 @@ export type Suggestion = {
   typeLabel?: string;
   /** Canonical public path computed by the data layer. */
   href?: string;
+  /** An exact match of the site's own pages: shown first, under its own heading. */
+  exact?: boolean;
 };
 
 const GROUP_LABEL: Record<SuggestionGroup, string> = {
@@ -123,6 +125,8 @@ export type SuggestLabels = {
   none: string;
   /** How many suggestions, by plural form. Each holds {count}. */
   count: Partial<Record<Intl.LDMLPluralRule, string>>;
+  /** The exact matches' heading ("Exact match", "Exact matches"), by plural form. */
+  exact?: Partial<Record<Intl.LDMLPluralRule, string>>;
   /** The list's name. */
   list: string;
   keysSpoken: string;
@@ -338,40 +342,68 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
     setSwapping(false);
   }
 
-  // Group suggestions for the dropdown in the order of each group's best row, as on
-  // the /search page: the server returns the rows best match first, with a saint the
-  // query names ahead of the rest, so "james" opens on Saint James and not on the
-  // litanies whose text mentions him. Parishes follow the site's own pages, as there.
+  // Group suggestions for the dropdown as the /search page groups its results: the exact
+  // matches of the site's own pages first, under one heading of their own whatever their
+  // kinds ("mark": Saint Mark the Evangelist and Pope Mark), then one group per kind in
+  // the order of each group's best row. The server returns the rows best match first,
+  // with a saint the query names ahead of the rest, so "james" opens on Saint James and
+  // not on the litanies whose text mentions him. Parishes follow the site's own pages.
   //
   // Rows gather under what each one is called, so a heading is true of every row
   // beneath it, as on the /search page: one group key can hold two kinds of thing
   // (Marian titles and apparitions; prayers and litanies), and a heading taken
   // from the first row would mislabel the rest.
+  const kindOf = (s: Suggestion) => {
+    // The server's own label wins — it accounts for subtypes a group key cannot express
+    // (a PRAYER whose prayerType is "litany" is a Litany). It is English, so the shared
+    // cache can hold one reply for every language.
+    const label = s.typeLabel ?? GROUP_LABEL[s.group];
+    return { key: label, label: labels.types[label] ?? label };
+  };
   const grouped = useMemo(() => {
+    const exactRows = suggestions.filter((s) => s.exact === true && s.group !== "parishes");
     const byLabel = new Map<
       string,
-      { group: SuggestionGroup; label: string; items: Suggestion[] }
+      { key: string; group: SuggestionGroup; label: string; items: Suggestion[]; exact: boolean }
     >();
     for (const s of suggestions) {
-      // The server's own label wins — it accounts for subtypes a group key
-      // cannot express (a PRAYER whose prayerType is "litany" is a Litany). It is
-      // English, so the shared cache can hold one reply for every language.
-      const label = s.typeLabel ?? GROUP_LABEL[s.group];
-      const entry = byLabel.get(label) ?? {
+      if (exactRows.includes(s)) continue;
+      const kind = kindOf(s);
+      const entry = byLabel.get(kind.key) ?? {
+        key: kind.key,
         group: s.group,
-        label: labels.types[label] ?? label,
+        label: kind.label,
         items: [],
+        exact: false,
       };
       entry.items.push(s);
-      byLabel.set(label, entry);
+      byLabel.set(kind.key, entry);
     }
     // A Map keeps the order its labels first arrived in: each group's best row.
     const groups = [...byLabel.values()];
+    const exactForms = labels.exact ?? {};
+    const exactHeading =
+      exactForms[pluralCategory(labels.locale, exactRows.length)] ??
+      exactForms.other ??
+      "Exact matches";
     return [
+      ...(exactRows.length > 0
+        ? [
+            {
+              key: "exact",
+              group: exactRows[0]!.group,
+              label: exactHeading,
+              items: exactRows,
+              exact: true,
+            },
+          ]
+        : []),
       ...groups.filter((e) => e.group !== "parishes"),
       ...groups.filter((e) => e.group === "parishes"),
     ];
-  }, [suggestions, labels.types]);
+    // kindOf reads only labels.types.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestions, labels.types, labels.exact, labels.locale]);
 
   // Flat list in render-order so the keyboard arrow keys can step through
   // every visible suggestion regardless of which group it sits in.
@@ -590,11 +622,11 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                     tabIndex={-1}
                     className="vf-suggest-scroll"
                   >
-                    {grouped.map(({ label, items }, groupIndex) => {
+                    {grouped.map(({ key, label, items, exact }, groupIndex) => {
                       const groupId = `${listboxId}-group-${groupIndex}`;
                       return (
                         <div
-                          key={label}
+                          key={key}
                           role="group"
                           aria-labelledby={groupId}
                           className="vf-suggest-group"
@@ -608,6 +640,9 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                           </div>
                           {items.map((s) => {
                             const flatIndex = flat.indexOf(s);
+                            // What the row is: its group's heading says so, except over the
+                            // exact matches, whose rows may be of any kind.
+                            const kind = kindOf(s).label;
                             return (
                               <button
                                 key={`${s.group}:${s.id}`}
@@ -624,7 +659,7 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                                 aria-label={[
                                   s.label,
                                   s.subtitle ? spokenLine(s.subtitle) : null,
-                                  label,
+                                  kind,
                                 ]
                                   .filter(Boolean)
                                   .join(", ")}
@@ -636,6 +671,7 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                                 <span className="vf-suggest-title">
                                   <SearchHighlight text={s.label} query={trimmed} />
                                 </span>
+                                {exact ? <span className="vf-suggest-kind">{kind}</span> : null}
                                 {s.subtitle ? (
                                   <span className="vf-suggest-meta vf-clamp [--clamp:2]">
                                     <SearchHighlight text={s.subtitle} query={trimmed} />

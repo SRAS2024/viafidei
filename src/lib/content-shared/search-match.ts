@@ -7,14 +7,16 @@
  * ("apostles creed" is "Apostles' Creed"), "St." and "Saint" as one word ("st joseph" is
  * "Saint Joseph"), and without the words a name is introduced by — a leading "The" or
  * "A" ("angelus" is "The Angelus") and a leading "Saint", "Blessed", "Venerable" or "Pope"
- * ("thomas aquinas" is "Saint Thomas Aquinas"). The name before a bracket or a comma is
+ * ("thomas aquinas" is "Saint Thomas Aquinas"), though "Blessed" before a thing is part of
+ * its name ("sacrament" is not "The Blessed Sacrament"). The name before a bracket or a comma is
  * the name too ("hail holy queen" is "Hail Holy Queen (Salve Regina)", "john paul ii" is
  * "Saint John Paul II, Pope"), and so is the other name in the bracket ("salve regina").
  * A word the reader typed is never dropped: "pope francis" is not "Saint Francis".
  *
  * This module reads titles in memory, for the lists that search what they hold
  * (list-search.ts). The searches run in Postgres use the same reading, written as
- * regular expressions in src/lib/data/search-patterns.ts; tests hold the two together.
+ * regular expressions in src/lib/data/search-patterns.ts and folds in published.ts;
+ * tests/integration/search-ranking.test.ts feeds the same titles and searches to both.
  * It stays free of server imports: the list pages' search field ships to the browser.
  */
 
@@ -75,8 +77,16 @@ export const LEADING_HONORIFICS: ReadonlyArray<readonly string[]> = [
   ["pope"],
 ];
 
+/**
+ * Words "Blessed" goes before without naming a person, where it is part of the name: "The
+ * Blessed Sacrament" is not a "Sacrament", nor "Blessed Trinity" a "Trinity", nor "the
+ * Blessed Mother" a "Mother". search-patterns.ts reads them the same way.
+ */
+export const BLESSED_THINGS: readonly string[] = ["sacrament", "sacraments", "trinity", "mother"];
+
 function startsWithWords(words: readonly string[], lead: readonly string[]): boolean {
-  return lead.length < words.length && lead.every((word, i) => words[i] === word);
+  if (lead.length >= words.length || !lead.every((word, i) => words[i] === word)) return false;
+  return !(lead.length === 1 && lead[0] === "blessed" && BLESSED_THINGS.includes(words[1]!));
 }
 
 /**
@@ -200,6 +210,56 @@ export function titleMatchTier(
   }
   const every = words.every((_, i) => titleWords.some((word) => answers(word, i, partial)));
   return every ? 2 : null;
+}
+
+/**
+ * Whether every word of the query is a whole word of the title (`sameWord`), not only the
+ * start of one: in a list narrowing as the reader types, "anne" finds "Annemund" too, but
+ * "Anne-Marie Javouhey" answers it better, and "mark" "Mark Ji Tianxiang" before "Marko".
+ */
+export function titleHoldsWholeWords(title: string, query: string): boolean {
+  const words = queryNameWords(query);
+  if (words.length === 0) return false;
+  const titleWords = nameWords(title);
+  return words.every((word) => titleWords.some((titleWord) => sameWord(titleWord, word)));
+}
+
+/** Words after which a person's name goes on to say which one: "of Nursia", "the Evangelist". */
+const NAME_ENDS_AT: ReadonlySet<string> = new Set([
+  "the",
+  "of",
+  "and",
+  "de",
+  "del",
+  "della",
+  "di",
+  "da",
+  "von",
+  "van",
+]);
+
+/**
+ * The name a person is known by, as folded words: the name before a comma or a bracket,
+ * without the article and the honorifics it opens with, up to the words that say which
+ * one is meant. "Saint Benedict of Nursia" is "benedict", "Saint Mark the Evangelist"
+ * "mark", "Saint Mother Teresa of Calcutta" "mother teresa", "The Blessed Virgin Mary"
+ * "virgin mary", "Saint Pope John Paul II" "john paul ii".
+ */
+export function givenNameWords(title: string): string[] {
+  const name = title.split(/\s*[(,]/)[0] ?? title;
+  const forms = withoutLeadingWords(nameWords(name));
+  const words = forms[forms.length - 1] ?? [];
+  const end = words.findIndex((word, i) => i > 0 && NAME_ENDS_AT.has(word));
+  return end < 0 ? words : words.slice(0, end);
+}
+
+/** Whether `words` stand together, whole, among `name` (`sameWord`: a plural or possessive too). */
+export function holdsWords(name: readonly string[], words: readonly string[]): boolean {
+  if (words.length === 0) return false;
+  for (let start = 0; start + words.length <= name.length; start++) {
+    if (words.every((word, i) => sameWord(name[start + i]!, word))) return true;
+  }
+  return false;
 }
 
 /**
