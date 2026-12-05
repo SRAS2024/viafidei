@@ -186,3 +186,37 @@ describe("GiveForm: Stripe Elements", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ paymentMethod: "pm_unitStub0001" });
   });
 });
+
+// Stripe draws its card form in steps (a 230px frame, then 75 more, then 25), and the
+// Give button under it dropped each time. The form's room is held from the first paint.
+describe("GiveForm: the card form's room", () => {
+  function mount() {
+    const heading = screen.getByRole("heading", { name: "Or pay by card" });
+    return heading.nextElementSibling as HTMLElement;
+  }
+
+  it("is held while Stripe loads, with the loading line inside it", async () => {
+    renderForm();
+    const room = mount();
+    expect(room).toHaveClass("vf-give-card-mount");
+    const loading = screen.getByText("Loading");
+    expect(loading).toHaveClass("vf-give-card-loading");
+    expect(room.contains(loading)).toBe(true);
+    await ready();
+    // The line goes once the form is drawn; the room stays, so nothing under it moves.
+    expect(screen.queryByText("Loading")).toBeNull();
+    expect(mount()).toHaveClass("vf-give-card-mount");
+  });
+
+  it("is given up when Stripe cannot load, so no empty box stands where no form will come", async () => {
+    delete window.Stripe;
+    renderForm();
+    expect(mount()).toHaveClass("vf-give-card-mount");
+    const script = document.querySelector<HTMLScriptElement>('script[src*="js.stripe.com"]');
+    expect(script).not.toBeNull();
+    script!.dispatchEvent(new Event("error"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unavailable");
+    expect(mount()).not.toHaveClass("vf-give-card-mount");
+    script!.remove();
+  });
+});

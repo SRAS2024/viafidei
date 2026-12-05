@@ -51,7 +51,88 @@ describe("ShareButton", () => {
     button.click();
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(button).toHaveTextContent(/link copied/i));
+    // Shown in a note under the button, seen and heard, as it is said.
+    const note = screen.getByRole("status");
+    await waitFor(() => expect(note).toHaveTextContent(/link copied/i));
+    expect(note).toHaveClass("vf-share-note");
+    expect(note).not.toHaveClass("sr-only");
+  });
+
+  // "Link copied" in the button's own words made it wider than "Share", and Favorite
+  // beside it moved over (or down a line on a phone) each time a link was copied.
+  it("keeps its own words while the outcome shows, so the buttons beside it stay put", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    defineNavigator("clipboard", { writeText });
+
+    render(<ShareButton title="The Memorare" />);
+    const button = screen.getByRole("button", { name: /share the memorare/i });
+    expect(button.parentElement).toHaveClass("vf-share");
+    button.click();
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/link copied/i));
+    expect(button).toHaveTextContent(/^Share$/);
+    expect(button.contains(screen.getByRole("status"))).toBe(false);
+  });
+
+  // At 320 wide the note started 68px in, after the round megaphone, and German's
+  // "Der Link konnte nicht kopiert werden" ran 4px past the screen: the page scrolled.
+  describe("a note that would run past the window", () => {
+    function layOut(button: { left: number; right: number }, noteRight: number) {
+      Object.defineProperty(document.documentElement, "clientWidth", {
+        value: 320,
+        configurable: true,
+      });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const box = this.classList.contains("vf-share-note")
+          ? { left: button.left, right: noteRight }
+          : button;
+        return { ...box, top: 0, bottom: 0, width: box.right - box.left, height: 0 } as DOMRect;
+      });
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    });
+
+    it("takes only the room left between the button and the window's edge", async () => {
+      layOut({ left: 68, right: 160 }, 324);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      // 320 less the 16px gutter, less the 68px the button stands in.
+      expect(note.style.maxWidth).toBe("min(16rem, 236px)");
+      expect(note).not.toHaveAttribute("data-from-end");
+    });
+
+    it("runs back from the button's right edge when that side has more room", async () => {
+      layOut({ left: 220, right: 300 }, 470);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      expect(note).toHaveAttribute("data-from-end");
+      expect(note.style.maxWidth).toBe("min(16rem, 284px)");
+    });
+
+    it("is left as it is when it fits", async () => {
+      layOut({ left: 16, right: 100 }, 200);
+      render(<ShareButton title="The Memorare" />);
+      screen.getByRole("button", { name: /share/i }).click();
+      const note = screen.getByRole("status");
+      await waitFor(() => expect(note).toHaveTextContent("Could not copy the link"));
+      expect(note.style.maxWidth).toBe("");
+      expect(note).not.toHaveAttribute("data-from-end");
+    });
+  });
+
+  it("hides the note again when there is nothing to say", () => {
+    render(<ShareButton title="The Memorare" />);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("status")).not.toHaveClass("vf-share-note");
   });
 
   describe("for a reader who cannot see the button", () => {

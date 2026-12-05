@@ -4,8 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 
-import { PrayerLanguageProvider } from "@/components/ui/PrayerLanguageChips";
+import { PrayerLanguageProvider, usePrayerLanguage } from "@/components/ui/PrayerLanguageChips";
 import { PrayerLanguageToggle } from "@/components/ui/PrayerLanguageToggle";
 import type { PrayerVariant } from "@/lib/content-shared/prayer-language";
 
@@ -327,5 +328,70 @@ describe("PrayerLanguageToggle in the reader's language", () => {
     expect(screen.getByText("Hail Mary...")).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "Idioma de la oración" });
     expect(within(group).getByRole("button", { name: "Latín" })).toBeInTheDocument();
+  });
+});
+
+// A prayer opened from another page painted the vernacular first and swapped to the
+// reader's Latin a moment later, the text and the page's length changing under them.
+describe("the reader's prayer language on a prayer's first paint", () => {
+  const SETUP = {
+    readerLanguage: "en",
+    names: { la: "Latin" },
+    groupLabel: "Prayer language",
+    groupFor: "{title} language",
+  };
+
+  function Probe({ seen }: { seen: Array<string | null> }) {
+    seen.push(usePrayerLanguage().language);
+    return null;
+  }
+
+  it("is this tab's choice from the very first render in the browser", () => {
+    window.sessionStorage.setItem("vf_prayer_lang", "la");
+    const seen: Array<string | null> = [];
+    render(<Probe seen={seen} />);
+    expect(seen[0]).toBe("la");
+  });
+
+  it("follows a choice made by another control, without being remounted", () => {
+    render(
+      <>
+        <PrayerLanguageToggle variants={[EN, LA]} />
+        <PrayerLanguageToggle
+          variants={[
+            { ...EN, text: "Glory be..." },
+            { ...LA, text: "Gloria Patri..." },
+          ]}
+        />
+      </>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Latin" })[0]!);
+    expect(screen.getByText("Ave Maria...")).toBeInTheDocument();
+    expect(screen.getByText("Gloria Patri...")).toBeInTheDocument();
+  });
+
+  it("is a member's saved language in the server's own render, so it never flashes", () => {
+    const html = renderToStaticMarkup(
+      <PrayerLanguageProvider setup={{ ...SETUP, member: true, saved: "la" }}>
+        <PrayerLanguageToggle variants={[EN, LA]} />
+      </PrayerLanguageProvider>,
+    );
+    expect(html).toContain("Ave Maria...");
+    expect(html).not.toContain("Hail Mary...");
+  });
+
+  it("is the vernacular in the server's render for everyone else", () => {
+    const html = renderToStaticMarkup(<PrayerLanguageToggle variants={[EN, LA]} />);
+    expect(html).toContain("Hail Mary...");
+  });
+
+  it("lets this tab's choice outrank a member's saved one", () => {
+    window.sessionStorage.setItem("vf_prayer_lang", "vernacular");
+    render(
+      <PrayerLanguageProvider setup={{ ...SETUP, member: true, saved: "la" }}>
+        <PrayerLanguageToggle variants={[EN, LA]} />
+      </PrayerLanguageProvider>,
+    );
+    expect(screen.getByText("Hail Mary...")).toBeInTheDocument();
   });
 });

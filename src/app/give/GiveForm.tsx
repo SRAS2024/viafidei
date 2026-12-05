@@ -626,8 +626,20 @@ export function GiveForm({
         <h2 id={cardHeadingId} className="vf-give-card-heading">
           {labels.cardHeading}
         </h2>
-        {publishableKey && !stripeReady ? <p className="vf-form-note">{labels.loading}</p> : null}
-        <div ref={cardRef} />
+        {/* The card form's room is held while Stripe draws it, with the loading line inside
+            it, so the Give button under it stays where it is: it used to drop some 230px,
+            then another 70-100 in two more steps, as the form arrived. Given up if Stripe
+            cannot load, when there is no form to hold room for. */}
+        <div
+          className={
+            publishableKey && problem?.key !== "unavailable" ? "vf-give-card-mount" : undefined
+          }
+        >
+          {publishableKey && !stripeReady ? (
+            <p className="vf-form-note vf-give-card-loading">{labels.loading}</p>
+          ) : null}
+          <div ref={cardRef} />
+        </div>
       </section>
 
       <button

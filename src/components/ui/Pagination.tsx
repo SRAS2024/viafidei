@@ -113,7 +113,11 @@ export function Pagination({
     <PaginationNav
       page={page}
       label={label ?? t("pagination.label")}
-      className="mt-[var(--space-related)] flex flex-wrap items-center justify-center gap-1.5"
+      // A page number is a 44px square (vf-chip). The widest row past seven pages, five
+      // numbers and two "…" with the gaps between, keeps to one row in a 320px phone's
+      // 288px (284px), as six numbers do. A list of seven pages shows all seven, and
+      // wraps there.
+      className="mt-[var(--space-related)] flex flex-wrap items-center justify-center gap-1"
     >
       {pages.map((p, idx) => {
         if (p === "…") {
@@ -121,7 +125,7 @@ export function Pagination({
             <span
               key={`gap-${idx}`}
               aria-hidden="true"
-              className="px-1.5 font-sans text-sm text-ink-faint"
+              className="px-1 font-sans text-sm text-ink-faint"
             >
               …
             </span>
@@ -129,7 +133,7 @@ export function Pagination({
         }
         const isCurrent = p === page;
         const href = buildHref(basePath, pageParam, p, searchParams);
-        const classes = `vf-chip min-w-[2.5rem] !px-2 tabular-nums ${isCurrent ? "vf-filter-active" : ""}`;
+        const classes = `vf-chip !px-2 tabular-nums ${isCurrent ? "vf-filter-active" : ""}`;
         return (
           // Not prefetched: another page of this list keeps the page in place until it
           // arrives, so a prefetch has no placeholder to offer, only a read to pay for.

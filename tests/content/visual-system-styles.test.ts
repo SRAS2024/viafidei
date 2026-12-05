@@ -142,11 +142,190 @@ describe("the church history slider's year labels at 320 wide and 300% text", ()
   });
 });
 
+describe("the church history pager where it has room", () => {
+  // Its numbers kept the old 40px while every other list's became 44px squares.
+  it("draws a page number as the 44px square of every other list", () => {
+    expect(css).toMatch(
+      /@container history-list \(min-width: 36rem\) \{\s*\.vf-history-pager \.vf-chip \{\s*min-width: var\(--control-h-sm\);/,
+    );
+  });
+});
+
+describe("the calendar's dropdowns in the dark theme", () => {
+  // Every dark dropdown's own chevron place outranked the calendar's narrower one.
+  it("keep the calendar's chevron place", () => {
+    const dark = firstRule('html[data-theme="dark"] .vf-calendar-controls select.vf-input');
+    expect(dark).toMatch(/background-position: right min\(0\.875rem, 3vw\) center;/);
+  });
+});
+
 describe("the church history pager at 320 wide", () => {
   // Seven 36px chips needed about 312px of 288, and Next wrapped onto a row alone.
   it("takes the smaller chips from 20rem down", () => {
     expect(css).toMatch(
       /@container history-list \(max-width: 20rem\) \{\s*\.vf-history-pager \.vf-chip \{\s*min-width: 1\.875rem;\s*\}\s*\.vf-history-pager a:not\(\[rel\]\) \{\s*padding-inline: 0\.25rem;/,
     );
+  });
+});
+
+/** The declarations of the first rule whose selector starts a line exactly so. */
+function firstRule(selector: string): string {
+  const at = css.indexOf(`\n  ${selector} {`);
+  expect(at, selector).toBeGreaterThan(-1);
+  const open = css.indexOf("{", at);
+  return css.slice(open + 1, css.indexOf("}", open));
+}
+
+describe("controls of one standard size (owner's item 25)", () => {
+  // Small buttons, chips, menu rows and the round megaphone were 40px: under the 44px a
+  // finger can be sure of, and a row mixing them did not line up.
+  it("has one control height, 44px, which the small variant shares", () => {
+    expect(css).toMatch(/--control-h: 2\.75rem;/);
+    expect(css).toMatch(/--control-h-sm: var\(--control-h\);/);
+  });
+
+  it("sizes the icon button and the sign-in popup's close at that height", () => {
+    expect(firstRule(".vf-icon-btn")).toMatch(/min-width: var\(--control-h\);/);
+    expect(firstRule(".vf-icon-btn")).toMatch(/min-height: var\(--control-h\);/);
+    for (const match of css.matchAll(/\n {2}\.vf-login-popup-close \{([^}]*)\}/g)) {
+      expect(match[1]).not.toMatch(/\b(2rem|40px)\b/);
+    }
+  });
+
+  it("never draws a chip narrower than it is tall (a page number is one figure)", () => {
+    expect(firstRule(".vf-chip")).toMatch(/min-width: var\(--control-h-sm\);/);
+    expect(firstRule(".vf-footer-link")).toMatch(/min-width: 2\.75rem;/);
+    expect(firstRule(".vf-skip-link")).toMatch(/min-height: var\(--control-h\);/);
+  });
+
+  // An 18px "Log in", a 24px caret and 21px action links, on a tablet's touch screen.
+  it("gives a link that stands alone a 44px touch area without moving anything", () => {
+    const touch = firstRule(
+      ".vf-link-action:not(.vf-field-toggle)::after,\n  .vf-header-tabs .vf-nav-link::after",
+    );
+    expect(touch).toMatch(/position: absolute;/);
+    expect(touch).toMatch(/inset-block: min\(0px, calc\(50% - 1\.375rem\)\);/);
+    expect(touch).toMatch(/inset-inline: min\(-0\.25rem, calc\(50% - 1\.375rem\)\);/);
+    // Show password sits 6px above its field: a larger touch there would take the field's.
+    expect(css).not.toMatch(/\.vf-field-toggle::after/);
+    // The caret's grows away from its tab's word.
+    expect(firstRule(".vf-header-tabs .vf-nav-caret::after")).toMatch(
+      /inset-inline: 0 min\(-0\.25rem, calc\(100% - 2\.75rem\)\);/,
+    );
+  });
+});
+
+describe("focus that can be seen", () => {
+  // A text field showed focus only by its 1px edge turning blue.
+  it("rings a focused field with the site's own ring", () => {
+    const ring = firstRule(".vf-input:focus-visible");
+    expect(ring).toMatch(/outline: 2px solid var\(--focus-ring\);/);
+    expect(ring).toMatch(/outline-offset: 2px;/);
+  });
+
+  it("turns the header search's line into the ring's blue at twice its weight", () => {
+    const line = firstRule(".vf-header-search:focus-within");
+    expect(line).toMatch(/border-color: var\(--focus-ring\);/);
+    expect(line).toMatch(/box-shadow: 0 1px 0 var\(--focus-ring\);/);
+  });
+});
+
+describe("dropdowns and outlines alike everywhere", () => {
+  it("draws every dropdown with the field's edge and one chevron, in both themes", () => {
+    const select = firstRule("select.vf-input");
+    expect(select).toMatch(/appearance: none;/);
+    expect(select).toMatch(/-webkit-appearance: none;/);
+    expect(select).toMatch(/background-image: url\("data:image\/svg\+xml/);
+    const dark = firstRule('html[data-theme="dark"] select.vf-input');
+    expect(dark).toMatch(/stroke='%23b9b4a8'/);
+  });
+
+  // Cancel's 40% grey edge was 1.7:1 against the paper; every other outline is 3:1.
+  it("gives Cancel the edge every outlined control has", () => {
+    expect(firstRule(".vf-btn-cancel")).toMatch(/border-color: var\(--rule-control\);/);
+    expect(firstRule('html[data-theme="dark"] .vf-btn-cancel')).toMatch(
+      /border-color: var\(--rule-control\);/,
+    );
+  });
+});
+
+describe("nothing moving while a page loads", () => {
+  it("holds the window below the header while a page is on its way", () => {
+    const page = firstRule(".vf-loading-page");
+    expect(page).toMatch(/min-height: calc\(100dvh - var\(--header-h\)\);/);
+    // A browser without dvh still gets the room.
+    expect(page).toMatch(/min-height: calc\(100vh - var\(--header-h\)\);/);
+  });
+
+  it("draws a button not yet there at the button's size, in the placeholder's grey", () => {
+    const control = firstRule(".vf-skeleton-control");
+    expect(control).toMatch(/border-color: transparent;/);
+    expect(control).toMatch(/pointer-events: none;/);
+    expect(firstRule(".vf-skeleton-heading")).toMatch(/line-height: var\(--lh-heading\);/);
+  });
+
+  // Stripe's card form arrived in three steps, and the Give button dropped some 340px.
+  it("holds the room of the Give page's card form, its loading line inside it", () => {
+    expect(firstRule(".vf-give-card-mount")).toMatch(/min-height: 298px;/);
+    expect(firstRule(".vf-give-card-loading")).toMatch(/position: absolute;/);
+  });
+
+  it("keeps a home part at least as tall as its placeholder once its day's text comes", () => {
+    expect(firstRule(".vf-home-part-hold > *")).toMatch(/grid-area: 1 \/ 1;/);
+    expect(firstRule(".vf-home-part-hold > .vf-home-part-reserve:not(:only-child)")).toMatch(
+      /visibility: hidden;/,
+    );
+  });
+
+  it("shows Share's outcome over the page, not in the button's own words", () => {
+    const note = firstRule(".vf-share-note");
+    expect(note).toMatch(/position: absolute;/);
+    expect(note).toMatch(/pointer-events: none;/);
+    expect(firstRule(".vf-share")).toMatch(/position: relative;/);
+  });
+});
+
+describe("words not yet there", () => {
+  // The Rosary's mysteries hold their room with one set's words drawn as grey bars,
+  // a line at a time, so the block is the height its text will be and reads as loading.
+  it("are drawn as the placeholder's bars, one per line, never as readable text", () => {
+    const bars = firstRule(".vf-skeleton-text");
+    expect(bars).toMatch(/color: transparent;/);
+    expect(bars).toMatch(/box-decoration-break: clone;/);
+    expect(bars).toMatch(/0\.62em no-repeat/);
+    expect(bars).toMatch(/user-select: none;/);
+    expect(firstRule('html[data-theme="dark"] .vf-skeleton-text')).toMatch(/0\.09/);
+  });
+
+  // Windows High Contrast turned the transparent words into CanvasText and dropped the
+  // bars: before the Rosary woke, a reader saw "Today (Friday) the Sorrowful Mysteries
+  // are prayed." and the five Sorrowful Mysteries, whatever the day.
+  it("stay unseen in forced colours, where the browser would otherwise draw them", () => {
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.vf-skeleton-text \{\s*forced-color-adjust: none;\s*\}\s*\}/,
+    );
+  });
+});
+
+describe("a placeholder's label and row of buttons", () => {
+  // Named apart from the page's own, at the same measures, so nothing that looks for the
+  // page's label or buttons finds the placeholder's while both are in the document.
+  it("take the measures of .vf-eyebrow and .vf-detail-actions", () => {
+    const actions = firstRule(".vf-detail-actions");
+    const held = firstRule(".vf-skeleton-actions");
+    for (const declaration of [
+      "display: flex;",
+      "flex-wrap: wrap;",
+      "align-items: center;",
+      "gap: 0.5rem;",
+      "margin-top: 0.875rem;",
+    ]) {
+      expect(actions).toContain(declaration);
+      expect(held).toContain(declaration);
+    }
+    const label = firstRule(".vf-skeleton-eyebrow");
+    expect(label).toMatch(/font-size: var\(--fs-label\);/);
+    expect(label).toMatch(/line-height: var\(--lh-meta\);/);
+    expect(firstRule(".vf-skeleton-eyebrow + .vf-detail-title")).toMatch(/margin-top: 0\.5rem;/);
   });
 });
