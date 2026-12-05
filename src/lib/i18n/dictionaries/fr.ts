@@ -159,6 +159,8 @@ export const fr: Dict = {
   "search.groupResults.many": "{count} de résultats",
   "search.groupResults.other": "{count} résultats",
   "search.groupShown.other": "{shown} sur {count} résultats",
+  "search.exact.one": "Correspondance exacte",
+  "search.exact.other": "Correspondances exactes",
   "search.title": "Recherche",
   "search.placeholder": "Prières, saints, paroisses…",
   "search.prompt":

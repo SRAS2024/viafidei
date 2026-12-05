@@ -354,6 +354,16 @@ const FORMS_OF: ReadonlyMap<string, string> = (() => {
   return forms;
 })();
 
+/**
+ * Every accented form of a plain Latin letter, in both cases ("a" is "ÀÁÂ…àáâ…"), and ""
+ * for anything else. The site search (src/lib/content-shared/search-match.ts) builds its
+ * accent-blind title patterns from these, without the trailing marks `accentBlindPattern`
+ * allows, so that Postgres can still answer them from the title's trigram index.
+ */
+export function accentedFormsOf(letter: string): string {
+  return FORMS_OF.get(letter) ?? "";
+}
+
 /** Combining accents after a letter: a record may store "ộ" as an "o" and two marks. */
 const COMBINING_MARK = /[\u0300-\u036f]/;
 const MARKS_AFTER = "[\u0300-\u036f]*";

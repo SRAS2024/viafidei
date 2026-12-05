@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 
 // Import the leaf components directly, NOT through "@/components/ui".
 // The barrel also re-exports PublishedDetail / PublishedList /
@@ -52,18 +53,63 @@ const DEFAULT_LABELS = {
   removeFailed: "Could not remove that favorite. Please try again.",
 };
 
+/** The address of the favorites with this filter: `?type=SAINT`, or none for "All". */
+export function favoritesFilterHref(path: string, search: string, filter: Filter): string {
+  const params = new URLSearchParams(search);
+  if (filter === "ALL") params.delete("type");
+  else params.set("type", filter);
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 export function FavoritesBrowser({
   items: initial,
   labels = DEFAULT_LABELS,
   filters = FILTERS,
+  initialFilter = "ALL",
 }: {
   items: FavoriteItem[];
   labels?: typeof DEFAULT_LABELS;
   /** "ALL" first, then one chip per group, in the reader's language. */
   filters?: FavoriteFilter[];
+  /**
+   * The filter the server read in the address (`?type=`), for a render with no address
+   * to read (tests). In the browser the address itself decides (useSearchParams).
+   */
+  initialFilter?: Filter;
 }) {
   const [items, setItems] = useState(initial);
-  const [filter, setFilter] = useState<Filter>("ALL");
+  const known = (key: string | null | undefined): Filter =>
+    key && filters.some((f) => f.key === key) ? key : "ALL";
+  // The chosen filter lives in the address (`?type=`), so Back from a favorite, Forward,
+  // a reload and a shared link all come back to it. It is read from the address, not
+  // from what the server rendered: Back restores the page Next keeps for that entry,
+  // rendered for the address it was first opened at, before a chip rewrote it.
+  const params = useSearchParams();
+  // What the address says (null: no filter, "All"); undefined only with no address to read.
+  const addressed = params ? params.get("type") : undefined;
+  const [filter, setFilter] = useState<Filter>(() =>
+    known(addressed === undefined ? initialFilter : addressed),
+  );
+  // The address changed under the page (Back or Forward to an entry of this page with
+  // another filter): the filter follows it.
+  const seenAddress = useRef(addressed);
+  useEffect(() => {
+    if (addressed === undefined || seenAddress.current === addressed) return;
+    seenAddress.current = addressed;
+    setFilter(known(addressed));
+    // `known` reads `filters`, which only grows with the items it was rendered with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressed]);
+
+  function choose(next: Filter) {
+    setFilter(next);
+    // In place, not a new entry: Back still leaves the page, as it did before a chip.
+    const { pathname, search } = window.location;
+    const href = favoritesFilterHref(pathname, search, next);
+    seenAddress.current = new URLSearchParams(href.split("?")[1] ?? "").get("type");
+    window.history.replaceState(null, "", href);
+  }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<FavoriteItem | null>(null);
   const [failed, setFailed] = useState(false);
@@ -129,7 +175,7 @@ export function FavoritesBrowser({
           ariaLabel="Filter favorites by type"
           activeKey={filter}
           resetKey="ALL"
-          onSelect={(k) => setFilter(k as Filter)}
+          onSelect={(k) => choose(k as Filter)}
           items={filters.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] ?? 0 }))}
         />
       </ListControls>

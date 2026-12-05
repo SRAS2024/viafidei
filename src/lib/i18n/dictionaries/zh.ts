@@ -125,6 +125,7 @@ export const zh: Dict = {
   "search.site": "搜索全站",
   "search.groupResults.other": "{count} 个结果",
   "search.groupShown.other": "{count} 个结果中的 {shown} 个",
+  "search.exact.other": "完全匹配",
   "nav.search": "搜索",
   "search.title": "搜索",
   "search.placeholder": "搜索祈祷文、圣人、堂区…",

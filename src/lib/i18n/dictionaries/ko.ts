@@ -132,6 +132,7 @@ export const ko: Dict = {
   "search.site": "사이트 전체 검색",
   "search.groupResults.other": "결과 {count}건",
   "search.groupShown.other": "결과 {count}건 중 {shown}건",
+  "search.exact.other": "정확히 일치",
   "nav.search": "검색",
   "search.title": "검색",
   "search.placeholder": "기도문, 성인, 본당 검색…",

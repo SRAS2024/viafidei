@@ -142,6 +142,8 @@ export const la: Dict = {
   "search.groupResults.one": "{count} inventum",
   "search.groupResults.other": "{count} inventa",
   "search.groupShown.other": "{shown} ex {count} inventis",
+  "search.exact.one": "Congruentia exacta",
+  "search.exact.other": "Congruentiae exactae",
   "nav.search": "Quaere",
   "search.title": "Quaere",
   "search.placeholder": "Orationes, sancti, paroeciae…",

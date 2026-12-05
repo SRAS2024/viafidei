@@ -137,6 +137,7 @@ export const vi: Dict = {
   "search.site": "Tìm trong toàn bộ trang web",
   "search.groupResults.other": "{count} kết quả",
   "search.groupShown.other": "{shown} trong {count} kết quả",
+  "search.exact.other": "Khớp chính xác",
   "nav.search": "Tìm kiếm",
   "search.title": "Tìm kiếm",
   "search.placeholder": "Kinh nguyện, các thánh, giáo xứ…",

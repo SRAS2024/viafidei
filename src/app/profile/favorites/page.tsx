@@ -61,10 +61,20 @@ const GROUPS: ReadonlyArray<{
 const groupOf = (contentType: string) =>
   GROUPS.find((group) => group.types.includes(contentType)) ?? GROUPS[0]!;
 
-export default async function FavoritesPage() {
+type Props = {
+  searchParams?: Promise<{ type?: string | string[] }>;
+};
+
+export default async function FavoritesPage(props: Props) {
+  // The filter the address names, if any (the browser reads it from the address too).
+  const { type } = (await props?.searchParams) ?? {};
+  const filterKey = typeof type === "string" && /^[A-Z_]{1,40}$/.test(type) ? type : undefined;
+  // Signing in, or accepting the agreement, comes back to the same filter: an old
+  // /profile/saints address, sent here as ?type=SAINT, kept it only for a member.
+  const here = filterKey ? `/profile/favorites?type=${filterKey}` : "/profile/favorites";
   const user = await requireUser();
-  if (!user) redirect("/login?next=/profile/favorites");
-  await requireAgreementForPage(user.id, "/profile/favorites");
+  if (!user) redirect(`/login?next=${encodeURIComponent(here)}`);
+  await requireAgreementForPage(user.id, here);
   const { t } = await getTranslator();
 
   const rows = await listSavedContent(user.id);
@@ -102,6 +112,7 @@ export default async function FavoritesPage() {
       <FavoritesBrowser
         items={items}
         filters={filters}
+        initialFilter={filterKey}
         labels={{
           remove: t("profile.saved.remove"),
           cancel: t("common.cancel"),

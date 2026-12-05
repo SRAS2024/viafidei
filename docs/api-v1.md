@@ -470,10 +470,26 @@ reader's weekday, which picks today's Rosary mysteries; default the server's UTC
 ### 4.5 `GET /api/v1/search`
 
 Query: `q` (required), `types` (comma list of §2.1 types; default all), `page`, `pageSize`.
-One ranked list across every type, **parishes included and ranked like everything else**:
-`tier` 0 is an exact title (ignoring case and a leading "Saint" / "St."), 1 a title that
-starts with the query, 2 a title holding the query's words as whole words, 3 any other
-match. Within a tier: full-text relevance, then title.
+One ranked list across every type, parishes included. `tier` 0 is an exact title, read
+as a name: case, accents and punctuation aside ("our lady of fatima" is "Our Lady of
+Fátima", "apostles creed" is "Apostles' Creed"), "St." and "Saint" as one word, without a
+leading "The"/"A" or "Saint"/"Blessed"/"Venerable"/"Pope" ("angelus" is "The Angelus",
+"thomas aquinas" is "Saint Thomas Aquinas"), the name before a bracket or (after an
+honorific) a comma, or the other name in a bracket ("salve regina"). The saint a name
+means counts as exact too: the first saint of the saint list whose name, as the saint is
+known, holds the words ("mark" is Saint Mark the Evangelist, "benedict" Saint Benedict of
+Nursia, "francis" Saint Francis of Assisi, "mary" the Blessed Virgin Mary); it leads the
+other exact titles ("mark": Saint Mark the Evangelist, then Pope Mark). 1 is a title that
+starts with the query (after such words), 2 a title holding the query's words, 3 any
+other match. Order, as on the website: the site's own pages first, then the parishes,
+each part with its tier-0 rows first ("st joseph" is Saint Joseph, then the Litany,
+novenas and prayers of Saint Joseph, then the churches called St Joseph, then the
+churches whose names hold the words). Within each part: the saints the saint list names
+in its order, then the nearest title (the shortest holding the words), a title opening
+with the words, full-text relevance, title. A tier-0 parish can therefore come after
+tier-1 to 3 pages of the site, on a later page of results. A query nothing matches is
+tried once more for a typo, by title likeness (`aquinas` misspelled `aquinis` finds
+Aquinas only where no title holds the word as typed).
 
 ```jsonc
 {

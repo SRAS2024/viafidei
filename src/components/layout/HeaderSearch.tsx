@@ -15,10 +15,13 @@ const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"] as const;
 /** The words of the suggestions in the reader's language, for the browser to fill in. */
 export function suggestLabels(t: Translator, locale: string): SuggestLabels {
   const count: SuggestLabels["count"] = {};
+  const exact: SuggestLabels["exact"] = {};
   for (const form of PLURAL_FORMS) {
     const key = `search.suggest.count.${form}`;
     const text = t(key);
     if (text !== key) count[form] = text;
+    const heading = t(`search.exact.${form}`);
+    if (heading !== `search.exact.${form}`) exact[form] = heading;
   }
   return {
     locale,
@@ -27,6 +30,7 @@ export function suggestLabels(t: Translator, locale: string): SuggestLabels {
     unavailable: t("search.suggest.unavailable"),
     none: t("search.suggest.none"),
     count,
+    exact,
     list: t("search.suggest.list"),
     keysSpoken: t("search.suggest.keysSpoken"),
     keysShown: t("search.suggest.keysShown"),

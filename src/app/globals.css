@@ -3969,6 +3969,19 @@
     color: var(--link);
   }
 
+  /* What an exact match is ("Saint", "Doctor of the Church"), on a small line under its
+     title: the exact matches' heading names no kind, since they may be of any. */
+  .vf-result-kind,
+  .vf-suggest-kind {
+    display: block;
+    margin-top: 0.125rem;
+    font-family: var(--font-sans);
+    font-size: min(0.8125rem, 7vw);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+    color: var(--ink-faint);
+  }
+
   .vf-result .vf-entry-meta {
     margin-top: 0.125rem;
   }
