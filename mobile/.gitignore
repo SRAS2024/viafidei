@@ -16,3 +16,6 @@ npm-debug.*
 
 # Signed store builds (tools/android-release.sh)
 /release/
+
+# The icon tool's review sheet (tools/make-papyrus-icons.swift): for a sighted check, never shipped.
+/assets/images/icon-preview-sheet.png
