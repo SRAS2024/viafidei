@@ -6,6 +6,7 @@ import {
   HERO,
   OPENING,
   WORDMARK,
+  barMarkFrame,
   barTarget,
   endOf,
   landingCathedralWidth,
@@ -98,6 +99,34 @@ describe("the landing's two animations, as numbers", () => {
       expect(centre.x + z.scale * (door.x - centre.x) + z.x).toBeCloseTo(screen.width / 2);
       expect(centre.y + z.scale * (door.y - centre.y) + z.y).toBeCloseTo(screen.height / 2);
     }
+  });
+
+  it("the header's lockup is stream A's (src/shell/lockupFrame.ts): the same numbers, the same frame", () => {
+    // LOCKUP: left 16, rows 44 / 48, mark 22 x 30, gap 10, wordmark 17 up to 1.5x, mark only above 1.3.
+    expect({ ...BAR }).toEqual({
+      left: 16,
+      rowIos: 44,
+      rowAndroid: 48,
+      markWidth: 22,
+      markHeight: 30,
+      word: 17,
+      gap: 10,
+      maxScale: 1.5,
+      markOnlyAbove: 1.3,
+    });
+    // lockupMarkFrame(insets, os): x = left inset + 16, y = top inset + round((row - 30) / 2).
+    expect(barMarkFrame({ top: 59, left: 0 }, "ios")).toEqual({
+      x: 16,
+      y: 66,
+      width: 22,
+      height: 30,
+    });
+    expect(barMarkFrame({ top: 24, left: 48 }, "android")).toEqual({
+      x: 64,
+      y: 33,
+      width: 22,
+      height: 30,
+    });
   });
 
   it("the header's lockup: 16 in from the safe area, centred in a 44 (iOS) / 48 (Android) row", () => {

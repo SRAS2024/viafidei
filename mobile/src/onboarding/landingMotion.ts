@@ -1,3 +1,4 @@
+import { size, space, type } from "@/theme/tokens";
 import { CATHEDRAL_ASPECT, DOORWAY } from "./cathedralArt";
 
 /*
@@ -130,23 +131,37 @@ export function zoomInto(
 }
 
 /**
- * Where the tabs' header draws its lockup (the 1.2 contract for AppBarLockup): the crucifix's
- * left edge 16 pt in from the safe area's left, the row 44 pt (iOS) / 48 dp (Android) tall
- * under the safe area's top, everything centred in it; a 22 x 30 crucifix and the wordmark at
- * 17 pt (up to 1.5x with large text; above 1.3x only the crucifix is drawn), 10 apart.
- * If stream A moves the header's lockup, these numbers move with it (src/shell/lockupFrame.ts).
+ * Where the tabs' header draws its lockup (1.2 contract 2), the numbers of stream A's
+ * src/shell/lockupFrame.ts (LOCKUP and lockupMarkFrame, a72e99e7), copied here from the same
+ * tokens because this branch was cut before that file existed: the crucifix's left edge 16 pt
+ * in from the safe area's left, centred in the header's row (44 pt iOS, 48 dp Android) right
+ * under the safe area's top; a 22 x 30 crucifix, then the wordmark at 17 pt (up to 1.5x with
+ * large text; above 1.3x only the crucifix is drawn), 10 apart. After the merge, BAR and
+ * barMarkFrame can read LOCKUP and lockupMarkFrame directly (the onboarding-motion test holds
+ * the numbers equal until then).
  */
 export const BAR = {
-  left: 16,
-  rowIos: 44,
-  rowAndroid: 48,
-  markWidth: 22,
-  markHeight: 30,
-  word: 17,
-  gap: 10,
+  left: space.gutter,
+  rowIos: size.controlIos,
+  rowAndroid: size.controlAndroid,
+  markWidth: size.markBar.w,
+  markHeight: size.markBar.h,
+  word: type.wordmarkBar.size,
+  gap: space.close - 2,
   maxScale: 1.5,
   markOnlyAbove: 1.3,
 } as const;
+
+/** The crucifix's frame in the tabs' header, in screen points (as lockupMarkFrame has it). */
+export function barMarkFrame(insets: { top: number; left: number }, os: string): Box {
+  const row = os === "android" ? BAR.rowAndroid : BAR.rowIos;
+  return {
+    x: insets.left + BAR.left,
+    y: insets.top + Math.round((row - BAR.markHeight) / 2),
+    width: BAR.markWidth,
+    height: BAR.markHeight,
+  };
+}
 
 export type BarTarget = {
   markCentre: { x: number; y: number };
@@ -161,17 +176,18 @@ export function barTarget(opts: {
   fontScale: number;
   heroMarkWidth: number;
 }): BarTarget {
+  const mark = barMarkFrame(opts.insets, opts.os);
+  // The header's row centres the crucifix and the wordmark alike.
   const row = opts.os === "android" ? BAR.rowAndroid : BAR.rowIos;
   const centreY = opts.insets.top + row / 2;
-  const left = BAR.left + opts.insets.left;
   return {
-    markCentre: { x: left + BAR.markWidth / 2, y: centreY },
+    markCentre: { x: mark.x + mark.width / 2, y: mark.y + mark.height / 2 },
     markScale: BAR.markWidth / opts.heroMarkWidth,
     word:
       opts.fontScale > BAR.markOnlyAbove
         ? null
         : {
-            left: left + BAR.markWidth + BAR.gap,
+            left: mark.x + mark.width + BAR.gap,
             centreY,
             size: BAR.word * Math.min(opts.fontScale, BAR.maxScale),
           },
