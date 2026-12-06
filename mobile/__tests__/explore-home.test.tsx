@@ -574,6 +574,8 @@ describe("the main page as drawn", () => {
       ).toEqual(six.map((p) => [p.title, cardMeta(p)].filter(Boolean).join(". "))),
     );
     expect(within(featured).queryByText("Catholic prayer · Latin text")).toBeNull();
+    // A card's title is never cut, as the website's .vf-entry-title (F43).
+    expect(within(featured).getByText(six[0]!.title).props.numberOfLines).toBeUndefined();
     const mission = screen.getByTestId("home-mission");
     expect(within(mission).getByRole("header", { name: "4. The Way of Faith" })).toBeTruthy();
     expect(within(mission).getByRole("header", { name: "Our mission" })).toBeTruthy();

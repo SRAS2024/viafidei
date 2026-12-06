@@ -1,5 +1,5 @@
 import { Children, type ReactNode, type RefObject } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 
 import { spoken, useReduceMotion, type ViewRef } from "@/a11y";
 import { Focusable, pressedLook } from "@/components/Focusable";
@@ -310,7 +310,6 @@ export function EntryCard({
 }) {
   const frame = useCardFrame();
   const reduceMotion = useReduceMotion();
-  const { fontScale } = useWindowDimensions();
   return (
     <Focusable
       testID={testID}
@@ -323,7 +322,8 @@ export function EntryCard({
         pressedLook(pressed, reduceMotion),
       ]}
     >
-      <Text variant="cardTitle" lang={lang} numberOfLines={fontScale > ONE_COLUMN_SCALE ? 0 : 3}>
+      {/* The website never cuts a card's title (.vf-entry-title): a long prayer's name is whole. */}
+      <Text variant="cardTitle" lang={lang}>
         {title}
       </Text>
       {meta ? (
