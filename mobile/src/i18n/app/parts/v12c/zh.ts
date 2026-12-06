@@ -35,4 +35,5 @@ export const v12czh: V12CDict = {
   "scope.everywhereDone": "现在在整个 Via Fidei 中搜索。",
   "hero.calendar.eyebrow": "教会年",
   "hero.calendar.subtitle": "基督宗教传统所遵行的季节与日子的年度循环。",
+  "box.setParishNamed": "将{name}设为我的堂区",
 };

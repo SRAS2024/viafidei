@@ -35,4 +35,5 @@ export const v12cpt: V12CDict = {
   "scope.everywhereDone": "Agora a pesquisa abrange todo o Via Fidei.",
   "hero.calendar.eyebrow": "O ano da Igreja",
   "hero.calendar.subtitle": "O ciclo anual de tempos e dias observados na tradição cristã.",
+  "box.setParishNamed": "Definir {name} como minha paróquia",
 };

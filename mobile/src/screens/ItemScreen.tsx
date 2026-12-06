@@ -43,7 +43,7 @@ import { ParishDetailExtras, SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, ROSARY_PATH } from "@/reminders/model";
-import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
+import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
@@ -173,7 +173,9 @@ function Mysteries({
 /** The page's own pray-along target, as the API names it. */
 function prayAlongOf(d: ItemDetail): PrayAlongTarget | null {
   const p = d.prayAlong;
-  return p ? { kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set } : null;
+  return p
+    ? { kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set }
+    : null;
 }
 
 /** Pure and tested: what Pray this daily adds from this page, if it is one to pray each day. */
@@ -570,7 +572,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
             {entry ? (
               <FootActions item={entry} daily={dailyTargetFor(d, path)}>
-                {parish ? <SetParishBox d={parish} /> : null}
+                {parish ? <SetParishBox parish={myParishFrom(parish)} /> : null}
               </FootActions>
             ) : null}
             {d.credit ? (

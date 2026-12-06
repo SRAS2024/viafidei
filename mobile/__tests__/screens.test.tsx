@@ -1273,6 +1273,39 @@ describe("Parishes", () => {
     ).toBeTruthy();
   });
 
+  it("each card carries Set as my parish (E7), naming its parish; it sets it and opens My Parish", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await act(async () => router.push("/parishes"));
+    const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
+    // The card's boxes: the website's Directions (none here: no point), then the app's own.
+    const pin = within(card).getByRole("togglebutton", {
+      name: "Set Blessed Trinity Catholic Church as my parish",
+    });
+    expect(pin.props.accessibilityState).toMatchObject({ checked: false });
+    expect(within(pin).getByText("Set as my parish")).toBeTruthy();
+    await fireEvent.press(pin);
+    expect(useSettings.getState().myParish).toEqual({
+      id: PARISH_ROW.id,
+      slug: PARISH_ROW.slug,
+      title: PARISH_ROW.title,
+      designationLabel: "Parish",
+      place: "Jacksonville, Florida",
+      country: "United States",
+      url: PARISH_ROW.url,
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/parish"));
+  });
+
+  it("a card's Set as my parish is drawn My Parish once it is the phone's parish", async () => {
+    await act(async () => useSettings.getState().setMyParish(PARISH_ROW));
+    await openInApp("/parishes");
+    const pin = await screen.findByRole("togglebutton", {
+      name: "Set Blessed Trinity Catholic Church as my parish",
+    });
+    expect(pin.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(pin).getByText("My Parish")).toBeTruthy();
+  });
+
   it("Parishes from the menu (/explore/parishes) is this page", async () => {
     await openInApp("/explore/parishes");
     expect(await screen.findByTestId("screen-parishes")).toBeTruthy();

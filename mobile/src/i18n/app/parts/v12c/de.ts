@@ -21,7 +21,7 @@ export const v12cde: V12CDict = {
   "hero.documents.subtitle": "Enzykliken, Konzilsdokumente, der Katechismus und das Kirchenrecht – jeweils mit der offiziellen Quelle verlinkt.",
   "hero.novenas.eyebrow": "Neun Tage des Gebets",
   "hero.novenas.subtitle": "Eine Novene ist ein Gebet über neun Tage, meist hintereinander, um eine besondere Gnade zu erbitten oder sich auf ein Fest vorzubereiten. Sie folgt den neun Tagen, die die Apostel zwischen Himmelfahrt und Pfingsten mit Maria im Gebet verbrachten.",
-  "hero.parishes.subtitle": "Katholische Pfarreien, Kapellen, Wallfahrtsorte, Kathedralen und Basiliken – nutze deinen Standort, um die nächste zu finden.",
+  "hero.parishes.subtitle": "Katholische Pfarreien, Kapellen, Wallfahrtsorte, Kathedralen und Basiliken – nutzen Sie Ihren Standort, um die nächste zu finden.",
   "hero.history.title": "Kirchengeschichte",
   "hero.sacraments.initiation": "Sakramente der christlichen Initiation",
   "hero.sacraments.healing": "Sakramente der Heilung",
@@ -35,4 +35,5 @@ export const v12cde: V12CDict = {
   "scope.everywhereDone": "Jetzt wird ganz Via Fidei durchsucht.",
   "hero.calendar.eyebrow": "Das Kirchenjahr",
   "hero.calendar.subtitle": "Der Jahreskreis der Zeiten und Tage, wie ihn die christliche Tradition begeht.",
+  "box.setParishNamed": "{name} als meine Pfarrei festlegen",
 };

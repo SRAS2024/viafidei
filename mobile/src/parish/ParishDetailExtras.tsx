@@ -9,40 +9,41 @@ import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
 import { currentTab, useNav } from "@/routes/nav";
-import { myParishFrom } from "@/screens/myParish";
-import { useSettings } from "@/store/settings";
+import { useSettings, type MyParish } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 import { mapsLink } from "./MyParishCard";
 import { noteNowYours } from "./nowYours";
 
 /**
- * Set as my parish (1.2), one of the boxes under a parish's name: a toggle button that is
- * on for the parish this phone keeps as its own, drawn "My Parish" then. Setting it goes to
- * the My Parish tab, where the parish's card and website now show (back to the tab's first
- * page when the page was opened in that tab, or over to it from another; that tab's pages
- * stay as they were). Its name is focused there first, then "{name} is now your parish" is
- * said. Taking it away asks first.
+ * Set as my parish (1.2, E7): the app's box in the website's style, at the foot of a parish's
+ * page and on each card of the parish list (there `named`: "Set {name} as my parish" is said,
+ * so each card's box says which parish it sets). A toggle button that is on for the parish
+ * this phone keeps as its own, drawn "My Parish" then. Setting it goes to the My Parish tab,
+ * where the parish's card and website now show (back to the tab's first page when the page
+ * was opened in that tab, or over to it from another; that tab's pages stay as they were).
+ * Its name is focused there first, then "{name} is now your parish" is said. Taking it away
+ * asks first.
  */
-export function SetParishBox({ d }: { d: ItemDetail<ParishBody> }) {
+export function SetParishBox({ parish, named = false }: { parish: MyParish; named?: boolean }) {
   const t = useT();
   const router = useNav();
   const segments = useSegments() as readonly string[];
   const myParish = useSettings((s) => s.myParish);
   const setMyParish = useSettings((s) => s.setMyParish);
-  const pinned = myParish?.id === d.id || myParish?.slug === d.slug;
+  const pinned = myParish?.id === parish.id || myParish?.slug === parish.slug;
   const makeMine = () => {
-    const mine = myParishFrom(d);
-    setMyParish(mine);
+    setMyParish(parish);
     haptics.success();
-    noteNowYours(mine.id, mine.title);
+    noteNowYours(parish.id, parish.title);
     if (currentTab(segments) === "(parish)") router.dismissTo("/parish");
     else router.navigate("/parish");
   };
   return (
     <Box
-      testID="pin-parish"
+      testID={named ? `pin-parish-${parish.slug}` : "pin-parish"}
       label={t("box.setParish")}
+      spokenLabel={named ? t("box.setParishNamed", { name: parish.title }) : undefined}
       drawn={pinned ? t("tabs.myParish") : undefined}
       pressed={pinned}
       hint={pinned ? undefined : t("box.setParishHint")}
@@ -58,7 +59,7 @@ export function SetParishBox({ d }: { d: ItemDetail<ParishBody> }) {
             style: "destructive",
             onPress: () => {
               setMyParish(null);
-              announce(t("box.parishRemoved", { name: d.title }));
+              announce(t("box.parishRemoved", { name: parish.title }));
             },
           },
         ]);

@@ -35,4 +35,5 @@ export const v12cit: V12CDict = {
   "scope.everywhereDone": "Ora la ricerca è in tutto Via Fidei.",
   "hero.calendar.eyebrow": "L'anno della Chiesa",
   "hero.calendar.subtitle": "Il ciclo annuale di tempi e giorni osservati nella tradizione cristiana.",
+  "box.setParishNamed": "Imposta {name} come mia parrocchia",
 };

@@ -7,6 +7,7 @@ import { usePagedList } from "@/api/paged";
 import type { Catalog, NearPage, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Card, Focusable, Notice, Screen, Text } from "@/components";
 import { deviceLocaleTags, useT } from "@/i18n";
+import { SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { usesMiles } from "@/screens/distance";
@@ -38,7 +39,7 @@ type Near =
 /**
  * A parish in the directory, as the website's ParishCard "list": its name (the card's link
  * to its page), the kind of church, how far it is once the reader has located themselves,
- * where it is, then Directions in the card's own box.
+ * where it is, then the card's boxes: Directions (the website's) and Set as my parish (E7).
  */
 function ParishListCard({ p, miles, fill }: { p: ParishSummary; miles: boolean; fill: boolean }) {
   const t = useT();
@@ -59,8 +60,8 @@ function ParishListCard({ p, miles, fill }: { p: ParishSummary; miles: boolean; 
       fill={fill}
       testID={`parish-card-${p.slug}`}
       trailing={
-        maps ? (
-          <BoxRow>
+        <BoxRow>
+          {maps ? (
             <Box
               label={t("parish.directions")}
               spokenLabel={t("parishes.directionsTo", { name: p.title })}
@@ -68,8 +69,21 @@ function ParishListCard({ p, miles, fill }: { p: ParishSummary; miles: boolean; 
               onPress={() => openExternal(maps)}
               testID={`directions-${p.slug}`}
             />
-          </BoxRow>
-        ) : undefined
+          ) : null}
+          {/* E7: the app's own box on the card, after the website's. */}
+          <SetParishBox
+            named
+            parish={{
+              id: p.id,
+              slug: p.slug,
+              title: p.title,
+              designationLabel: p.designationLabel,
+              place: p.place ?? null,
+              country: p.country ?? null,
+              url: p.url,
+            }}
+          />
+        </BoxRow>
       }
     />
   );

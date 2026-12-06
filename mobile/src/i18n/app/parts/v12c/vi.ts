@@ -35,4 +35,5 @@ export const v12cvi: V12CDict = {
   "scope.everywhereDone": "Giờ đang tìm trong toàn bộ Via Fidei.",
   "hero.calendar.eyebrow": "Năm của Hội Thánh",
   "hero.calendar.subtitle": "Chu kỳ hằng năm của các mùa và các ngày được cử hành trong truyền thống Kitô giáo.",
+  "box.setParishNamed": "Đặt {name} làm giáo xứ của tôi",
 };

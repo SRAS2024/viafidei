@@ -35,4 +35,5 @@ export const v12cko: V12CDict = {
   "scope.everywhereDone": "이제 Via Fidei 전체에서 찾습니다.",
   "hero.calendar.eyebrow": "교회의 한 해",
   "hero.calendar.subtitle": "그리스도교 전통이 지내는 시기와 날들의 한 해 주기.",
+  "box.setParishNamed": "{name}을(를) 나의 본당으로 설정",
 };

@@ -35,4 +35,5 @@ export const v12ctl: V12CDict = {
   "scope.everywhereDone": "Hinahanap na ngayon sa buong Via Fidei.",
   "hero.calendar.eyebrow": "Ang Taon ng Simbahan",
   "hero.calendar.subtitle": "Ang taunang ikot ng mga panahon at araw na ipinagdiriwang sa tradisyong Kristiyano.",
+  "box.setParishNamed": "Gawing aking parokya ang {name}",
 };

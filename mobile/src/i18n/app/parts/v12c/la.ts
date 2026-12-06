@@ -35,4 +35,5 @@ export const v12cla: V12CDict = {
   "scope.everywhereDone": "Nunc in tota Via Fidei quaeritur.",
   "hero.calendar.eyebrow": "Annus Ecclesiae",
   "hero.calendar.subtitle": "Annuus cursus temporum et dierum in traditione christiana servatorum.",
+  "box.setParishNamed": "{name} paroeciam meam facere",
 };
