@@ -1,3 +1,63 @@
 import type { V12DDict } from "./en";
 
-export const v12dit: V12DDict = {};
+export const v12dit: V12DDict = {
+  "myContent.lede":
+    "Le preghiere che reciti ogni giorno, ciò che hai salvato e ciò che è conservato su questo dispositivo.",
+  "myContent.praying": "Le mie preghiere",
+  "myContent.prayingLede":
+    "Apri una preghiera per recitarla, poi segnala come completata. Ognuna può ricordartelo alla sua ora.",
+  "myContent.saved": "Salvati",
+  "myContent.downloaded": "Scaricati",
+  "myContent.state.done": "Pregato oggi",
+  "myContent.state.due": "Previsto oggi alle {time}",
+  "myContent.state.later": "Prossima volta: {date}",
+  "myContent.reminderOn": "Promemoria attivo",
+  "myContent.reminderOff": "Promemoria disattivato",
+  "myContent.reminderFor": "Promemoria per {title}",
+  "myContent.complete": "Completa",
+  "myContent.prayed": "Pregato",
+  "myContent.completeNamed": "Segna {title} come pregato oggi",
+  "myContent.uncompleteNamed": "Togli il segno di pregato da {title}",
+  "myContent.editNamed": "Modifica il promemoria di {title}",
+  "myContent.removeNamed": "Rimuovi {title} da Le mie preghiere",
+  "myContent.action.complete": "Segna come pregato",
+  "myContent.action.uncomplete": "Togli il segno di pregato",
+  "myContent.action.reminderOn": "Attiva il promemoria",
+  "myContent.action.reminderOff": "Disattiva il promemoria",
+  "myContent.action.edit": "Modifica promemoria",
+  "myContent.action.remove": "Rimuovi da Le mie preghiere",
+  "myContent.prayHint": "La apre per pregarla.",
+  "myContent.said.done": "{title}: segnato come pregato oggi.",
+  "myContent.said.undone": "{title}: segno di pregato tolto.",
+  "myContent.said.reminderOn": "Promemoria attivato per {title}.",
+  "myContent.said.reminderOff":
+    "Promemoria disattivato per {title}, che resta in Le mie preghiere.",
+  "myContent.said.removed": "{title} è stato rimosso da Le mie preghiere.",
+  "myContent.said.added": "{title} è stato aggiunto a Le mie preghiere.",
+  "myContent.removeTitle": "Rimuovere da Le mie preghiere?",
+  "myContent.removeBody":
+    "«{title}» e il suo promemoria saranno rimossi. I preferiti e i download restano.",
+  "myContent.add": "Aggiungi una preghiera",
+  "myContent.addHint":
+    "Scegli una preghiera, un’Ora, il Rosario o la Coroncina, e quando pregarla.",
+  "myContent.prayingEmpty":
+    "Ancora nessuna preghiera qui. Scegli Prega ogni giorno su qualsiasi preghiera, oppure aggiungine una qui.",
+  "myContent.allSaved": "Tutti i tuoi preferiti ({count})",
+  "myContent.allDownloads": "Tutti i download ({count})",
+  "myContent.noneOfKind": "Nessun preferito di questo tipo.",
+  "myContent.what": "Cosa pregare",
+  "myContent.kind.hour": "Un’Ora della Liturgia delle Ore",
+  "myContent.kind.readings": "Le letture del giorno",
+  "myContent.chooseHour": "Quale Ora",
+  "myContent.remindMe": "Ricordamelo",
+  "myContent.remindMeDetail":
+    "Una notifica a quest’ora. Se disattivato, la preghiera resta in Le mie preghiere.",
+  "myContent.prayerFromPage": "Oppure apri qualsiasi preghiera e scegli Prega ogni giorno.",
+  "myContent.findPrayer": "Trova una preghiera",
+  "myContent.addToPraying": "Aggiungi a Le mie preghiere",
+  "myContent.saveChanges": "Salva",
+  "myContent.session.hint": "Segna questa preghiera come pregata oggi e torna indietro.",
+  "myContent.session.undoHint": "Toglie il segno di pregato di oggi.",
+  "myContent.session.done": "Segnato come pregato.",
+  "myContent.session.undone": "Segno di pregato tolto.",
+};

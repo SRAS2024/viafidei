@@ -1,3 +1,62 @@
 import type { V12DDict } from "./en";
 
-export const v12dpt: V12DDict = {};
+export const v12dpt: V12DDict = {
+  "myContent.lede":
+    "As orações que você reza todos os dias, o que você salvou e o que está guardado neste aparelho.",
+  "myContent.praying": "Minhas orações",
+  "myContent.prayingLede":
+    "Abra uma oração para rezá-la e depois marque-a como concluída. Cada uma pode lembrar você na hora dela.",
+  "myContent.saved": "Salvos",
+  "myContent.downloaded": "Baixados",
+  "myContent.state.done": "Rezado hoje",
+  "myContent.state.due": "Para hoje às {time}",
+  "myContent.state.later": "Próxima vez: {date}",
+  "myContent.reminderOn": "Lembrete ativado",
+  "myContent.reminderOff": "Lembrete desativado",
+  "myContent.reminderFor": "Lembrete de {title}",
+  "myContent.complete": "Concluir",
+  "myContent.prayed": "Rezado",
+  "myContent.completeNamed": "Marcar {title} como rezado hoje",
+  "myContent.uncompleteNamed": "Marcar {title} como não rezado hoje",
+  "myContent.editNamed": "Editar o lembrete de {title}",
+  "myContent.removeNamed": "Remover {title} de Minhas orações",
+  "myContent.action.complete": "Marcar como rezado",
+  "myContent.action.uncomplete": "Marcar como não rezado",
+  "myContent.action.reminderOn": "Ativar lembrete",
+  "myContent.action.reminderOff": "Desativar lembrete",
+  "myContent.action.edit": "Editar lembrete",
+  "myContent.action.remove": "Remover de Minhas orações",
+  "myContent.prayHint": "Abre para rezar.",
+  "myContent.said.done": "{title} marcado como rezado hoje.",
+  "myContent.said.undone": "{title} marcado como não rezado hoje.",
+  "myContent.said.reminderOn": "Lembrete ativado para {title}.",
+  "myContent.said.reminderOff": "Lembrete desativado para {title}. Continua em Minhas orações.",
+  "myContent.said.removed": "{title} foi removido de Minhas orações.",
+  "myContent.said.added": "{title} foi adicionado a Minhas orações.",
+  "myContent.removeTitle": "Remover de Minhas orações?",
+  "myContent.removeBody":
+    "“{title}” e o lembrete dele serão removidos. Seus favoritos e downloads continuam.",
+  "myContent.add": "Adicionar uma oração",
+  "myContent.addHint":
+    "Escolha uma oração, uma Hora, o Rosário ou o Terço da Misericórdia, e quando rezá-la.",
+  "myContent.prayingEmpty":
+    "Ainda não há orações aqui. Escolha Rezar diariamente em qualquer oração ou adicione uma aqui.",
+  "myContent.allSaved": "Todos os seus favoritos ({count})",
+  "myContent.allDownloads": "Todos os downloads ({count})",
+  "myContent.noneOfKind": "Nenhum favorito deste tipo.",
+  "myContent.what": "O que rezar",
+  "myContent.kind.hour": "Uma Hora da Liturgia das Horas",
+  "myContent.kind.readings": "As leituras do dia",
+  "myContent.chooseHour": "Qual Hora",
+  "myContent.remindMe": "Lembrar-me",
+  "myContent.remindMeDetail":
+    "Uma notificação neste horário. Desativado, a oração continua em Minhas orações.",
+  "myContent.prayerFromPage": "Ou abra qualquer oração e escolha Rezar diariamente.",
+  "myContent.findPrayer": "Encontrar uma oração",
+  "myContent.addToPraying": "Adicionar a Minhas orações",
+  "myContent.saveChanges": "Salvar",
+  "myContent.session.hint": "Marca esta oração como rezada hoje e volta.",
+  "myContent.session.undoHint": "Marca como não rezada hoje.",
+  "myContent.session.done": "Marcado como rezado.",
+  "myContent.session.undone": "Marcado como não rezado.",
+};

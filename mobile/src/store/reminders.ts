@@ -9,6 +9,8 @@ export type RemindersState = {
   items: Reminder[];
   readings: {
     enabled: boolean;
+    /** 1.2: false while the 8:00 reminder is off (the readings stay in My Content). */
+    notify?: boolean;
     days: ReadingDay[];
     church: string | null;
     /** The last download said this Church has no readings yet (nothing is scheduled). */
@@ -18,6 +20,10 @@ export type RemindersState = {
   scheduledTz: string | null;
   save: (r: Reminder) => void;
   remove: (id: string) => void;
+  /** 1.2: its reminder on or off; the prayer stays in My Content either way. */
+  setNotify: (id: string, on: boolean) => void;
+  /** 1.2: no longer one of My Content's prayers (an Hour is unchosen, any other is deleted). */
+  stopPraying: (id: string) => void;
   setReadings: (patch: Partial<RemindersState["readings"]>) => void;
   setScheduledTz: (tz: string | null) => void;
 };
@@ -69,8 +75,13 @@ export function cleanReminders(persisted: unknown): Reminder[] {
     if (r.kind === "hour" && !HOURS.some((h) => h.key === r.hourKey)) return false;
     return true;
   });
+  // `notify` is kept only as false (off); anything else is the default, on.
+  const tidy = (r: Reminder): Reminder => {
+    const { notify, ...rest } = r;
+    return notify === false ? { ...rest, notify: false } : rest;
+  };
   const hours = hourReminders().map((h) => ok.find((r) => r.id === h.id) ?? h);
-  return [...hours, ...ok.filter((r) => r.kind !== "hour").slice(0, 40)];
+  return [...hours, ...ok.filter((r) => r.kind !== "hour").slice(0, 40)].map(tidy);
 }
 
 function cleanReadings(persisted: unknown): RemindersState["readings"] {
@@ -84,6 +95,7 @@ function cleanReadings(persisted: unknown): RemindersState["readings"] {
     : [];
   return {
     enabled: r.enabled === true,
+    ...(r.notify === false ? { notify: false } : null),
     days,
     church: typeof r.church === "string" ? r.church : null,
     unavailable: r.unavailable === true,
@@ -104,6 +116,26 @@ export const useReminders = create<RemindersState>()(
         set({ items });
       },
       remove: (id) => set({ items: get().items.filter((x) => x.id !== id || x.kind === "hour") }),
+      setNotify: (id, on) =>
+        set({
+          items: get().items.map((x) => {
+            if (x.id !== id) return x;
+            const { notify: _was, ...rest } = x;
+            // On: prayed and reminded (an Hour turned on is chosen too).
+            return on ? { ...rest, enabled: true } : { ...rest, notify: false };
+          }),
+        }),
+      stopPraying: (id) => {
+        const r = get().items.find((x) => x.id === id);
+        if (!r) return;
+        if (r.kind !== "hour") {
+          get().remove(id);
+          return;
+        }
+        // The Hour goes back to its place among the seven, not chosen, its reminder on again.
+        const { notify: _was, ...rest } = r;
+        set({ items: get().items.map((x) => (x.id === id ? { ...rest, enabled: false } : x)) });
+      },
       setReadings: (patch) => set({ readings: { ...get().readings, ...patch } }),
       setScheduledTz: (scheduledTz) => set({ scheduledTz }),
     }),

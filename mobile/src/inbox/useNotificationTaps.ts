@@ -6,24 +6,41 @@ import { tabsShowing } from "@/onboarding/gate";
 import { routeForIncoming } from "@/routes/links";
 import { inOwningTab, type Nav } from "@/routes/nav";
 import { holdVerifyToken } from "@/routes/verifyLink";
+import { recordNotification, startInbox } from "./feed";
+import { notificationRoute } from "./open";
 
 /**
- * A reminder's tap opens its screen, from a cold start or from the background (moved out of
- * app/_layout.tsx in 1.2 so the root layout and this can change apart). While the tabs are not
- * showing (signed out, or still entering), the link waits (holdLink) and the tabs open it.
+ * A reminder's tap opens its prayer, from a cold start or from the background (moved out of
+ * app/_layout.tsx in 1.2 so the root layout and this can change apart). Since 1.2 it opens IN
+ * My Content as a session (src/inbox/open.ts: Back at the top left, Complete at the top right)
+ * and the tap is listed, read, in the notifications inbox; the inbox's other sources start here
+ * too (src/inbox/feed.ts). While the tabs are not showing (signed out, or still entering), the
+ * link waits (holdLink) and the tabs open it.
  */
 export function useNotificationTaps(router: Nav): void {
   const tapped = Notifications.useLastNotificationResponse();
   const handled = useRef<string | null>(null);
   useEffect(() => {
+    startInbox();
+  }, []);
+  useEffect(() => {
     if (!tapped) return;
-    const id = `${tapped.notification.request.identifier}|${tapped.notification.date}`;
+    const n = tapped.notification;
+    const id = `${n.request.identifier}|${n.date}`;
     if (handled.current === id) return;
     handled.current = id;
-    const url = tapped.notification.request.content.data?.url;
-    if (typeof url !== "string") return;
-    // It opens in the tab that owns its content.
-    const path = inOwningTab(holdVerifyToken(routeForIncoming(url)));
+    recordNotification(n, { read: true });
+    const content = n.request.content;
+    const url = content.data?.url;
+    // A reminder's prayer opens as a session in My Content; anything else at its own page, in
+    // the tab that owns it.
+    const session = notificationRoute(
+      content.data,
+      n.request.identifier,
+      content.title ?? undefined,
+    );
+    if (!session && typeof url !== "string") return;
+    const path = session ?? inOwningTab(holdVerifyToken(routeForIncoming(url as string)));
     const forget = () => {
       // Handled once: a later launch must not open it again.
       try {
@@ -38,7 +55,8 @@ export function useNotificationTaps(router: Nav): void {
       return;
     }
     const timer = setTimeout(() => {
-      router.push(path);
+      // The tab's first page stays under it, so Back returns to My Content.
+      router.push(path, { withAnchor: true });
       forget();
     }, 400);
     return () => clearTimeout(timer);
