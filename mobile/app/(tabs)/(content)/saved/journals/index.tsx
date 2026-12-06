@@ -4,7 +4,6 @@ import { View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { EmptyState } from "@/components/Layout";
 import { Notice } from "@/components/Notice";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -12,6 +11,7 @@ import { useLocale, useT } from "@/i18n";
 import { refreshJournals } from "@/journal/actions";
 import { failureMessage } from "@/journal/failure";
 import type { JournalEntry } from "@/journal/model";
+import { CenteredEmpty } from "@/mycontent/SavedParts";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
 import { useJournals } from "@/store/journals";
@@ -57,10 +57,11 @@ export default function JournalsPage() {
     </View>
   );
 
+  // With none, the words stand in the middle of the page, as on the other Saved pages.
   const empty = unavailable ? (
-    <EmptyState testID="journals-unavailable" text={t("journals.unavailable")} />
+    <CenteredEmpty testID="journals-unavailable" text={t("journals.unavailable")} />
   ) : entries.length === 0 && fetched ? (
-    <EmptyState testID="journals-empty" text={t("journals.empty")} />
+    <CenteredEmpty testID="journals-empty" text={t("journals.empty")} />
   ) : entries.length === 0 && problem ? (
     <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
       <Notice

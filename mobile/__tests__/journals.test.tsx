@@ -7,9 +7,15 @@
  * with Try again, and the phone forgetting everything when the account goes.
  */
 import { router } from "expo-router";
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, ActionSheetIOS, Alert, type AlertButton } from "react-native";
+import {
+  AccessibilityInfo,
+  ActionSheetIOS,
+  Alert,
+  StyleSheet,
+  type AlertButton,
+} from "react-native";
 
 import { ApiError } from "@/api/errors";
 import { clearAccountDataHere, handOver, signOut } from "@/account";
@@ -152,6 +158,14 @@ describe("the list", () => {
   it("says No Journals, faded in the page, with + at the top right", async () => {
     await open();
     expect(await screen.findByText("No Journals")).toBeTruthy();
+    // In the middle of the page, as the other Saved pages say they are empty (one stop).
+    const empty = screen.getByTestId("journals-empty");
+    expect(StyleSheet.flatten(empty.props.style)).toMatchObject({
+      justifyContent: "center",
+      alignItems: "center",
+    });
+    expect(StyleSheet.flatten(empty.props.style).minHeight).toBeGreaterThan(200);
+    expect(within(empty).getByLabelText("No Journals")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Journals" })).toBeTruthy();
     const plus = screen.getByTestId("journal-new");
     expect(plus.props.accessibilityRole).toBe("button");
@@ -178,6 +192,8 @@ describe("the list", () => {
     });
     await open();
     expect(await screen.findByText("Journals aren't available yet.")).toBeTruthy();
+    const calm = screen.getByTestId("journals-unavailable");
+    expect(StyleSheet.flatten(calm.props.style)).toMatchObject({ justifyContent: "center" });
     expect(screen.queryByTestId("journal-new")).toBeNull();
   });
 
