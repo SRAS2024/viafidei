@@ -29,7 +29,7 @@ import { hourReminders, useReminders } from "@/store/reminders";
 import { useSavedReadings } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
 import { calendarChurchParam, calendarFacts } from "@/screens/CalendarParts";
-import { dailyTargetFor } from "@/screens/ItemScreen";
+import { dailyTargetFor, licenceNameFrom } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
 import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/screens/parishes";
 import {
@@ -2598,6 +2598,36 @@ describe("Credit lines at the foot of an item page (1.3 X1)", () => {
     await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
     await screen.findByRole("header", { name: /Catherine/ });
     expect(screen.queryByTestId("credit-line")).toBeNull();
+  });
+
+  it("a line that names a licence links the licence too (CC BY-SA asks for it)", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    FIXTURES["/items/saint/saint-catherine-laboure"] = () => ({
+      ...SAINT,
+      notices: [
+        {
+          text: "Adapted from Wikipedia (Catherine Labouré), CC BY-SA 4.0",
+          url: "https://en.wikipedia.org/wiki/Catherine_Labour%C3%A9",
+          licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+          lang: "en",
+        },
+        { text: "Used by permission of the copyright holder.", url: null, licenseUrl: null },
+      ],
+    });
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    const licence = await screen.findByRole("link", { name: "Licence: CC BY-SA 4.0" });
+    expect(screen.getAllByTestId("credit-licence")).toHaveLength(1);
+    await act(async () => fireEvent.press(licence));
+    expect(open).toHaveBeenCalledWith("https://creativecommons.org/licenses/by-sa/4.0/");
+    open.mockRestore();
+  });
+
+  it("names a Creative Commons licence from its address", () => {
+    expect(licenceNameFrom("https://creativecommons.org/licenses/by-sa/4.0/")).toBe("CC BY-SA 4.0");
+    expect(licenceNameFrom("https://creativecommons.org/licenses/by/3.0/")).toBe("CC BY 3.0");
+    expect(licenceNameFrom("https://creativecommons.org/publicdomain/zero/1.0/")).toBe("CC0 1.0");
+    expect(licenceNameFrom("https://example.org/licence")).toBeNull();
+    expect(licenceNameFrom(null)).toBeNull();
   });
 });
 

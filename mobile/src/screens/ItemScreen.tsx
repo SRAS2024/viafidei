@@ -252,16 +252,20 @@ function CreditLine({
   text,
   url,
   lang,
+  licenseUrl,
+  licenseName,
 }: {
   text: string;
   url: string | null | undefined;
   lang?: string;
+  licenseUrl?: string | null;
+  licenseName?: string | null;
 }) {
   const t = useT();
   const locale = useLocale();
   const own = matchLocale(lang);
   const speech = !lang || own === locale ? undefined : own ? SPEECH_LANGUAGE[own] : lang;
-  return (
+  const line = (
     <Focusable
       testID="credit-line"
       accessibilityRole={url ? "link" : "text"}
@@ -277,6 +281,34 @@ function CreditLine({
       </Text>
     </Focusable>
   );
+  if (!licenseUrl || !licenseName) return line;
+  // CC BY-SA asks for the licence itself to be one tap away (as the website links its name).
+  return (
+    <View>
+      {line}
+      <Focusable
+        testID="credit-licence"
+        accessibilityRole="link"
+        accessibilityLabel={t("site:sources.licence", { licence: licenseName })}
+        accessibilityHint={t("common.opensBrowser")}
+        onPress={() => openExternal(licenseUrl)}
+        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      >
+        <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
+          {t("site:sources.licence", { licence: licenseName })}
+        </Text>
+      </Focusable>
+    </View>
+  );
+}
+
+/** Pure and tested: a Creative Commons licence's short name from its address ("CC BY-SA 4.0"). */
+export function licenceNameFrom(url: string | null | undefined): string | null {
+  const m = /creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/(\d+\.\d+)/i.exec(url ?? "");
+  if (!m) return null;
+  if (m[1]!.toLowerCase() === "publicdomain")
+    return m[2]!.toLowerCase() === "zero" ? `CC0 ${m[3]}` : null;
+  return `CC ${m[2]!.toUpperCase()} ${m[3]}`;
 }
 
 /**
@@ -284,12 +316,36 @@ function CreditLine({
  * English), then its notices (each in the language it says), each once.
  */
 export function creditLines(d: {
-  credit?: { text: string; url?: string } | null;
-  notices?: { text: string; url: string | null; lang?: string }[];
-}): { text: string; url: string | null; lang?: string }[] {
+  credit?: { text: string; url?: string; license?: string; licenseUrl?: string } | null;
+  notices?: { text: string; url: string | null; licenseUrl?: string | null; lang?: string }[];
+}): {
+  text: string;
+  url: string | null;
+  lang?: string;
+  licenseUrl: string | null;
+  licenseName: string | null;
+}[] {
   const all = [
-    ...(d.credit?.text ? [{ text: d.credit.text, url: d.credit.url ?? null, lang: "en" }] : []),
-    ...(Array.isArray(d.notices) ? d.notices : []),
+    ...(d.credit?.text
+      ? [
+          {
+            text: d.credit.text,
+            url: d.credit.url ?? null,
+            lang: "en",
+            licenseUrl: d.credit.licenseUrl ?? null,
+            licenseName: d.credit.license ?? licenceNameFrom(d.credit.licenseUrl),
+          },
+        ]
+      : []),
+    ...(Array.isArray(d.notices)
+      ? d.notices.map((n) => ({
+          text: n?.text,
+          url: n?.url ?? null,
+          lang: n?.lang,
+          licenseUrl: n?.licenseUrl ?? null,
+          licenseName: licenceNameFrom(n?.licenseUrl),
+        }))
+      : []),
   ];
   const seen = new Set<string>();
   return all.filter((l) => {
@@ -625,7 +681,14 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
             {entry ? <FootActions item={entry} daily={dailyTargetFor(d, path)} /> : null}
             {creditLines(d).map((l) => (
-              <CreditLine key={l.text} text={l.text} url={l.url} lang={l.lang} />
+              <CreditLine
+                key={l.text}
+                text={l.text}
+                url={l.url}
+                lang={l.lang}
+                licenseUrl={l.licenseUrl}
+                licenseName={l.licenseName}
+              />
             ))}
           </View>
         </MentionProvider>

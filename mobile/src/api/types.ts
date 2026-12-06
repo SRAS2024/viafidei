@@ -85,7 +85,7 @@ export type ItemDetail<Body = Record<string, unknown>> = {
    * request's language where the website has the words (`lang`: the language `text` is in,
    * English for a source's own credit). Older servers omit it.
    */
-  notices?: { text: string; url: string | null; lang?: string }[];
+  notices?: { text: string; url: string | null; licenseUrl?: string | null; lang?: string }[];
   canonical?: { slug: string } | null;
 };
 
