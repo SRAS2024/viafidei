@@ -99,33 +99,38 @@ export async function register() {
     }
   }
 
-  try {
-    const { runStartupTasks } = await import("./lib/startup/auto-seed");
-    // Fire-and-forget: register() must return quickly so requests are not blocked.
-    // The boot-time DB validator (scripts/validate-db.js) has already proved
-    // the schema is sound by the time this code runs, so any error here is
-    // a runtime / data issue rather than a startup blocker.
-    runStartupTasks().catch((e: unknown) => {
+  // Inside the same `if` as the timers, for the same reason: the startup tasks store the
+  // Agreement's version (lib/legal, which uses node:crypto), and after the early return
+  // webpack would still put them in the edge bundle, where node:crypto fails the build.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    try {
+      const { runStartupTasks } = await import("./lib/startup/auto-seed");
+      // Fire-and-forget: register() must return quickly so requests are not blocked.
+      // The boot-time DB validator (scripts/validate-db.js) has already proved
+      // the schema is sound by the time this code runs, so any error here is
+      // a runtime / data issue rather than a startup blocker.
+      runStartupTasks().catch((e: unknown) => {
+        console.error(
+          JSON.stringify({
+            level: "error",
+            time: new Date().toISOString(),
+            msg: "startup.tasks_failed",
+            kind: "startup_error",
+            error: e instanceof Error ? e.message : String(e),
+          }),
+        );
+      });
+    } catch (e) {
+      // Failing to load the startup module must not block the server from starting.
       console.error(
         JSON.stringify({
           level: "error",
           time: new Date().toISOString(),
-          msg: "startup.tasks_failed",
+          msg: "startup.module_load_failed",
           kind: "startup_error",
           error: e instanceof Error ? e.message : String(e),
         }),
       );
-    });
-  } catch (e) {
-    // Failing to load the startup module must not block the server from starting.
-    console.error(
-      JSON.stringify({
-        level: "error",
-        time: new Date().toISOString(),
-        msg: "startup.module_load_failed",
-        kind: "startup_error",
-        error: e instanceof Error ? e.message : String(e),
-      }),
-    );
+    }
   }
 }
