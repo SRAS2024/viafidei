@@ -10,7 +10,7 @@ export const v13cvi: V13CDict = {
   "journals.format": "Định dạng",
   "journals.format.bold": "In đậm",
   "journals.format.italic": "In nghiêng",
-  "journals.format.heading": "Tiêu đề",
+  "journals.format.heading": "Đề mục",
   "journals.format.quote": "Trích dẫn",
   "journals.format.bullet": "Danh sách gạch đầu dòng",
   "journals.format.numbered": "Danh sách đánh số",

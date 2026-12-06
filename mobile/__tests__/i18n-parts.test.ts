@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { translate } from "@/i18n";
 import { APP_DICTIONARIES } from "@/i18n/app";
 import { BASE_KEYS } from "@/i18n/app/en";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
@@ -13,7 +14,20 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 type Dict = Record<string, string>;
 type Parts = Record<string, { dicts: Record<string, Dict>; overrides: readonly string[] }>;
 
-const PARTS = ["s1", "s2", "s3", "v12a", "v12b", "v12c", "v12d", "v12e", "v13a", "v13b", "v13c", "v13d"] as const;
+const PARTS = [
+  "s1",
+  "s2",
+  "s3",
+  "v12a",
+  "v12b",
+  "v12c",
+  "v12d",
+  "v12e",
+  "v13a",
+  "v13b",
+  "v13c",
+  "v13d",
+] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 
 /** What is wrong with a set of parts (empty when they keep the rules). */
@@ -130,6 +144,37 @@ describe("the streams' word parts", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it("1.3's journal: the Heading button never sounds like the Title field, in any language", () => {
+    // A screen reader hears both on the same page: "Title, text field" and "Heading, button".
+    const same = SUPPORTED_LOCALES.filter(
+      (l) => translate(l, "journals.format.heading") === translate(l, "site:profile.journal.title"),
+    );
+    expect(same).toEqual([]);
+  });
+
+  it("1.3's Saved pages say they are empty the same way, page by page, in each language", () => {
+    // The owner's five: "No Prayers or Devotions", "No Readings", "No Saints", "No Sacraments",
+    // "No Journals". Each language opens all five with the same words.
+    const keys = [
+      "saved.empty.prayers",
+      "saved.empty.readings",
+      "saved.empty.saints",
+      "saved.empty.sacraments",
+      "journals.empty",
+    ] as const;
+    const opening = (text: string) => text.split(/\s+/)[0]!.replace(/[^\p{L}]/gu, "");
+    const mixed = SUPPORTED_LOCALES.filter((l) => {
+      if (l === "ko" || l === "zh") return false; // the word comes last (없습니다, 没有…: below)
+      const first = new Set(keys.map((k) => opening(translate(l, k)).toLowerCase()));
+      // The word agrees with the noun: French, Italian and Portuguese have two genders
+      // (aucun/aucune), Latin three (nulli/nullae/nulla).
+      return first.size > (l === "la" ? 3 : ["fr", "it", "pt"].includes(l) ? 2 : 1);
+    });
+    expect(mixed).toEqual([]);
+    expect(keys.every((k) => translate("ko", k).endsWith("없습니다"))).toBe(true);
+    expect(keys.every((k) => translate("zh", k).startsWith("没有"))).toBe(true);
   });
 
   it("1.2's Italian and German name a part of the app in a sentence in quotes, as their grammar needs", () => {

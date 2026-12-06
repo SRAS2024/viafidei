@@ -10,7 +10,7 @@ export const v13czh: V13CDict = {
   "journals.format": "格式",
   "journals.format.bold": "粗体",
   "journals.format.italic": "斜体",
-  "journals.format.heading": "标题",
+  "journals.format.heading": "小标题",
   "journals.format.quote": "引用",
   "journals.format.bullet": "项目符号列表",
   "journals.format.numbered": "编号列表",

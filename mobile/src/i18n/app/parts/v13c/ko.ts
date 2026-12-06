@@ -1,7 +1,7 @@
 import type { V13CDict } from "./en";
 
 export const v13cko: V13CDict = {
-  "journals.empty": "일기 없음",
+  "journals.empty": "일기가 없습니다",
   "journals.unavailable": "일기는 아직 사용할 수 없습니다.",
   "journals.open.hint": "이 일기를 엽니다.",
   "journals.new.hint": "글을 쓸 빈 일기를 엽니다.",
@@ -10,7 +10,7 @@ export const v13cko: V13CDict = {
   "journals.format": "서식",
   "journals.format.bold": "굵게",
   "journals.format.italic": "기울임",
-  "journals.format.heading": "제목",
+  "journals.format.heading": "소제목",
   "journals.format.quote": "인용",
   "journals.format.bullet": "글머리 기호 목록",
   "journals.format.numbered": "번호 목록",

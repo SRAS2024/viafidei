@@ -1,7 +1,7 @@
 import type { V13CDict } from "./en";
 
 export const v13cpt: V13CDict = {
-  "journals.empty": "Sem diários",
+  "journals.empty": "Nenhum diário",
   "journals.unavailable": "Os diários ainda não estão disponíveis.",
   "journals.open.hint": "Abre este diário.",
   "journals.new.hint": "Abre um diário em branco para escrever.",
@@ -10,12 +10,12 @@ export const v13cpt: V13CDict = {
   "journals.format": "Formatação",
   "journals.format.bold": "Negrito",
   "journals.format.italic": "Itálico",
-  "journals.format.heading": "Título",
+  "journals.format.heading": "Título de seção",
   "journals.format.quote": "Citação",
   "journals.format.bullet": "Lista com marcadores",
   "journals.format.numbered": "Lista numerada",
   "journals.format.hint": "Adiciona esta marca ao seu texto, onde está o cursor.",
-  "journals.format.added": "{name} adicionado.",
+  "journals.format.added": "Marca adicionada: {name}.",
   "journals.body.hint": "Os botões de formatação ficam acima do teclado.",
   "journals.titleRequired": "Adicione um título para salvar este diário.",
   "journals.saved": "Diário salvo.",
