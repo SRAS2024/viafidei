@@ -25,6 +25,13 @@ export const HALF_LABEL: Partial<Record<MessageKey, MessageKey>> = {
   "site:prayAlong.stop": "prayAlong.stopShort",
 };
 
+/**
+ * The longest verb a half may draw (in characters): with its icon, in capitals, it then stays
+ * on one line in half a phone's card at the default text size, so the halves stay alike.
+ * Filipino's "Ihinto sandali" (14) broke onto two lines beside "Itigil" on a Pixel.
+ */
+export const HALF_LABEL_MAX = 10;
+
 const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",

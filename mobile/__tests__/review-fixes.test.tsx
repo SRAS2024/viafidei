@@ -10,7 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError } from "@/api/errors";
 import { targetKey, usePlayer } from "@/audio";
 import { Eyebrow, PrayAlongPlayer } from "@/components";
-import { HALF_LABEL } from "@/components/PrayAlongPlayer";
+import { HALF_LABEL, HALF_LABEL_MAX } from "@/components/PrayAlongPlayer";
 import {
   hourAnswerUsable,
   probeHours,
@@ -169,6 +169,17 @@ describe("Pray along's two halves show the verb alone", () => {
         const name = translate(l, whole as MessageKey, { title: "Ave Maria" }).toLocaleLowerCase();
         const drawn = translate(l, short as MessageKey).toLocaleLowerCase();
         expect(`${l}: ${name}`).toContain(drawn);
+      }
+    }
+  });
+
+  it("in every language each drawn half fits half a phone's card on one line (Filipino Pause wrapped)", () => {
+    for (const l of SUPPORTED_LOCALES) {
+      for (const short of Object.values(HALF_LABEL)) {
+        const drawn = translate(l, short as MessageKey);
+        expect(`${l}: ${drawn} (${[...drawn].length})`).toBe(
+          `${l}: ${drawn} (${Math.min([...drawn].length, HALF_LABEL_MAX)})`,
+        );
       }
     }
   });

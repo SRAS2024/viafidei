@@ -332,7 +332,7 @@ const base: BaseDict = {
     "Itinatago ang abisong ito. Walang laman ang Aking parokya hanggang pumili ka ng isa.",
   "parish.withdrawn.dismissed": "Naitago ang abiso.",
   "parish.moved": "Nakalista na ngayon ang {old} bilang {new}.",
-  "prayAlong.pauseShort": "Ihinto sandali",
+  "prayAlong.pauseShort": "Ihinto",
   "prayAlong.resumeShort": "Ituloy",
   "prayAlong.stopShort": "Itigil",
   "downloads.updateShort": "I-update",
