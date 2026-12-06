@@ -33,7 +33,8 @@
 >   under /profile (not Settings) send an unaccepted member there. Admin: `/admin/agreement`.
 > - API: `GET /api/v1/agreement?locale=`, `POST /api/v1/agreement/accept` (not `/me/agreement`),
 >   `agreement` on `/me`, login and register; register requires `agreement`; 403
->   `agreement_required` on `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/…`
+>   `agreement_required` on `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/…`,
+>   `PUT /me/photo`, `POST /me/journal`, `PATCH /me/journal/{id}` and `PUT /me/readings/{date}`
 >   (docs/api-v1.md §7.5). The website's own `/api/{saved,journal,…}` writes are not gated; sign-in
 >   always passes through the screen instead.
 > - Gates in §1 done in code: 1 (daily sweep in the web server, `src/lib/data/retention-timer.ts`),

@@ -1526,8 +1526,10 @@ spent; the month and year of birth are checked just before it, §7.2 Age). The a
 optional and kept on the record.
 
 Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
-`PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`. Reading, signing out,
-removing a favorite, changing the password and deleting the account always work.
+`PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`, `PUT /me/photo`,
+`POST /me/journal`, `PATCH /me/journal/{id}` and `PUT /me/readings/{date}`. Reading, signing
+out, removing a favorite, the photo, a journal entry or a saved reading, changing the password
+and deleting the account always work.
 
 ### 7.6 Verifying the email address
 
