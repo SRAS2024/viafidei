@@ -17,6 +17,7 @@ import { withdrawnLine } from "@/screens/withdrawn";
 import { useFavorites, type Favorite } from "@/store/favorites";
 import { CardFoot, DangerLink, EntryCard } from "./EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "./kinds";
+import { useRemovableCard } from "./removal";
 
 /** Pure and tested: a size people can picture ("1.2 MB", "350 KB"). */
 export function sizeLabel(bytes: number, locale: string): string {
@@ -31,6 +32,9 @@ export function sizeLabel(bytes: number, locale: string): string {
   return `${nf(Math.max(1, Math.round(bytes / 1000)), 0)} KB`;
 }
 
+/** A favorite's or a download's key among My Content's cards (as React's key). */
+export const cardKey = (x: { type: string; slug: string }): string => `${x.type}:${x.slug}`;
+
 /**
  * A favorite as the website's favorites card (ContentCard: the name, what kind of page it is,
  * Remove in red at the foot, asked first as the website asks). A withdrawn one stays, says why,
@@ -40,9 +44,10 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   const t = useT();
   const nav = useNav();
   const removeFavorite = useFavorites((s) => s.remove);
+  const removal = useRemovableCard(cardKey(f));
   const remove = () => {
     removeFavorite(f.type, f.slug);
-    announce(t("favorites.removed", { title: f.title }));
+    removal.removed(t("favorites.removed", { title: f.title }));
   };
   const testID = `favorite-${f.type}-${f.slug}`;
   if (f.withdrawn) {
@@ -50,6 +55,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
     return (
       <EntryCard
         testID={`favorite-withdrawn-${f.type}-${f.slug}`}
+        focusRef={removal.ref}
         title={f.title}
         spokenLabel={`${f.title}. ${line}`}
         spokenValue=""
@@ -86,6 +92,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   return (
     <EntryCard
       testID={testID}
+      focusRef={removal.ref}
       title={f.title}
       lines={lines}
       onOpen={path ? () => nav.push(path) : undefined}
@@ -125,13 +132,15 @@ export function DownloadCard({ d }: { d: Download }) {
       announce(t("downloads.failed", { title }));
     }
   };
+  const removal = useRemovableCard(cardKey(d));
   const remove = () => {
     removeDownload(d.type, d.slug);
-    announce(t("downloads.removed", { title }));
+    removal.removed(t("downloads.removed", { title }));
   };
   return (
     <EntryCard
       testID={`download-${d.slug}`}
+      focusRef={removal.ref}
       title={title}
       lines={[
         [

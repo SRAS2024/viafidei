@@ -16,6 +16,7 @@ import { useTheme } from "@/theme";
 import { CardFoot, DangerLink, EntryCard, type CardAction } from "./EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "./kinds";
 import { prayedKindOf, type PrayingItem } from "./praying";
+import { useRemovableCard } from "./removal";
 
 /**
  * One prayer of My Content's Praying, as a website card: its name (opens it to pray, as a
@@ -43,6 +44,7 @@ export function PrayingCard({
   const setReadings = useReminders((s) => s.setReadings);
   const stopPraying = useReminders((s) => s.stopPraying);
   const readings = item.id === READINGS_SESSION;
+  const removal = useRemovableCard(item.id);
 
   const state = dayState(item, done, today);
   const status =
@@ -124,7 +126,7 @@ export function PrayingCard({
           if (readings) setReadings({ enabled: false, days: [], unavailable: false });
           else stopPraying(item.id);
           useCompletions.getState().forget(item.id);
-          announce(t("myContent.said.removed", { title }));
+          removal.removed(t("myContent.said.removed", { title }));
         },
       },
     ]);
@@ -151,6 +153,7 @@ export function PrayingCard({
   return (
     <EntryCard
       testID={`praying-${item.id}`}
+      focusRef={removal.ref}
       title={title}
       lines={lines}
       status={status}

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 
-import { spoken, useReduceMotion, useScreenReaderOn } from "@/a11y";
+import { spoken, useReduceMotion, useScreenReaderOn, type ViewRef } from "@/a11y";
 import { Focusable, Icon, pressedLook, Text, useCardFrame } from "@/components";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -32,6 +32,7 @@ export function EntryCard({
   actions,
   trailing,
   foot,
+  focusRef,
   testID,
 }: {
   title: string;
@@ -52,6 +53,8 @@ export function EntryCard({
   trailing?: ReactNode;
   /** The card's bottom line: its boxes. */
   foot?: ReactNode;
+  /** The card's one stop for the screen reader (where the cursor goes after a removal). */
+  focusRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -147,6 +150,7 @@ export function EntryCard({
         {onOpen ? (
           <Focusable
             {...common}
+            ref={focusRef}
             accessibilityRole="link"
             accessibilityHint={openHint}
             testID={testID ? `${testID}-open` : undefined}
@@ -161,6 +165,7 @@ export function EntryCard({
         ) : (
           <View
             {...common}
+            ref={focusRef}
             testID={testID ? `${testID}-open` : undefined}
             style={{ flex: stacked ? undefined : 1 }}
           >

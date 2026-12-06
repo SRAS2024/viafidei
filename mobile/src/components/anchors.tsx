@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useRef, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
@@ -36,6 +36,7 @@ export function AnchorHeading({
   lang,
   variant = "section",
   look = "title",
+  headingRef,
   children,
 }: {
   id: string;
@@ -43,12 +44,15 @@ export function AnchorHeading({
   lang?: string;
   variant?: "section" | "subsection";
   look?: "title" | "eyebrow";
+  /** The heading itself, for a page that moves the screen reader onto it. */
+  headingRef?: RefObject<ViewRef | null>;
   children?: ReactNode;
 }) {
-  const ref = useRef<ViewRef>(null);
+  const own = useRef<ViewRef>(null);
+  const ref = headingRef ?? own;
   const anchors = useAnchors();
   const { colors } = useTheme();
-  useEffect(() => anchors.register(id, ref), [anchors, id]);
+  useEffect(() => anchors.register(id, ref), [anchors, id, ref]);
   return (
     <View
       ref={ref}

@@ -14,6 +14,7 @@ import { AccessibilityInfo, Alert, StyleSheet, Text, type AlertButton } from "re
 import { isDone, useCompletions } from "@/inbox/completions";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox } from "@/inbox/store";
+import { AFTER_REMOVAL_MS, neighbour } from "@/mycontent/removal";
 import { useDownloads, type Download } from "@/offline/downloads";
 import { signedInForTests } from "@/onboarding/gate";
 import type { Reminder, Weekday } from "@/reminders/model";
@@ -342,8 +343,86 @@ describe("My Content", () => {
     await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
     expect(useReminders.getState().items.some((r) => r.id === "rem-1")).toBe(false);
     expect(useCompletions.getState().items).toEqual([]);
+    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
     expect(said()).toContain("Hail Mary was removed from Praying.");
     expect(screen.queryByRole("link", { name: "Hail Mary" })).toBeNull();
+  });
+
+  describe("after a Remove the screen reader is never left on a card that is gone", () => {
+    /** The cursor's moves and what is said, in order (a node by its test ID). */
+    const track = () => {
+      const log: string[] = [];
+      jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (type === "focus" && id) log.push(`focus:${id}`);
+      });
+      say.mockImplementation((text: string) => void log.push(`said:${text}`));
+      return log;
+    };
+    /** The page has settled (its title has had the cursor). */
+    const settle = () => act(async () => jest.advanceTimersByTime(1000));
+    const cards = (prefix: string) =>
+      screen.getAllByTestId(new RegExp(`^${prefix}-.+-open$`)).map((n) => n.props.testID as string);
+
+    it("the next card of its part, or the one before it; then what happened is said", async () => {
+      expect(neighbour(["a", "b", "c"], "b")).toBe("c");
+      expect(neighbour(["a", "b", "c"], "c")).toBe("b");
+      expect(neighbour(["a"], "a")).toBeNull();
+      expect(neighbour(["a"], "x")).toBeNull();
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      await openMyContent();
+      await screen.findByRole("link", { name: "Hail Mary" });
+      const order = cards("praying");
+      const at = order.indexOf("praying-rem-1-open");
+      const expected = order[at + 1] ?? order[at - 1];
+      expect(expected).toBeDefined();
+      await settle();
+      const log = track();
+      await act(async () =>
+        fireEvent(screen.getByRole("link", { name: "Hail Mary" }), "accessibilityAction", {
+          nativeEvent: { actionName: "remove" },
+        }),
+      );
+      const [, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
+      await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
+      // The question closes first; then the cursor moves, then the removal is said.
+      expect(log).toEqual([]);
+      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      expect(log).toEqual([`focus:${expected}`, "said:Hail Mary was removed from Praying."]);
+    });
+
+    it("a favorite: the next favorite; the part's last card: the part's heading", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      await openMyContent();
+      await screen.findByRole("link", { name: "Saint Agnes" });
+      expect(cards("favorite")).toEqual([
+        "favorite-saint-saint-agnes-open",
+        "favorite-prayer-memorare-open",
+      ]);
+      await settle();
+      const log = track();
+      await act(async () =>
+        fireEvent.press(screen.getByRole("button", { name: "Remove Saint Agnes from favorites" })),
+      );
+      const [, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
+      await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
+      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      expect(log).toEqual([
+        "focus:favorite-prayer-memorare-open",
+        "said:Saint Agnes was removed from your favorites.",
+      ]);
+      // The only download goes: the cursor goes to Downloaded's heading.
+      log.length = 0;
+      await act(async () =>
+        fireEvent.press(screen.getByRole("button", { name: "Remove Angelus" })),
+      );
+      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      expect(log).toEqual([
+        "focus:anchor-downloaded",
+        "said:Angelus was removed from this device.",
+      ]);
+      expect(screen.getByTestId("downloaded-empty")).toBeTruthy();
+    });
   });
 
   it("while a screen reader runs, the drawn boxes and switches are left out (the card's actions do them)", async () => {
