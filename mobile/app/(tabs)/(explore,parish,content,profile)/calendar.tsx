@@ -159,6 +159,8 @@ export default function CalendarScreen() {
   return (
     <Screen
       header="explore"
+      // E8: the calendar is the website's Liturgy group; its search bar looks there.
+      searchSection="liturgy"
       title={t("site:nav.liturgicalCalendar")}
       titleHidden
       headingRef={heroRef}

@@ -66,6 +66,7 @@ function Hour() {
   return (
     <Screen
       header="explore"
+      searchSection="liturgy"
       align="start"
       title={name}
       titleHidden
