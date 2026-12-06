@@ -92,7 +92,9 @@ export function landingCathedralWidth(
   fontScale: number,
   room: number,
 ): number {
-  const byWidth = wide ? Math.min(560, Math.round(windowWidth * 0.6)) : Math.min(360, windowWidth - 32);
+  const byWidth = wide
+    ? Math.min(560, Math.round(windowWidth * 0.6))
+    : Math.min(360, windowWidth - 32);
   const base = fontScale > 1.3 ? Math.max(180, Math.round(byWidth * 0.7)) : byWidth;
   // Never taller than the room between the lockup and the buttons (landscape, large text).
   const byRoom = Math.floor((room - 16) / CATHEDRAL_ASPECT);
@@ -134,7 +136,17 @@ export function zoomInto(
  * 17 pt (up to 1.5x with large text; above 1.3x only the crucifix is drawn), 10 apart.
  * If stream A moves the header's lockup, these numbers move with it (src/shell/lockupFrame.ts).
  */
-export const BAR = { left: 16, rowIos: 44, rowAndroid: 48, markWidth: 22, markHeight: 30, word: 17, gap: 10, maxScale: 1.5, markOnlyAbove: 1.3 } as const;
+export const BAR = {
+  left: 16,
+  rowIos: 44,
+  rowAndroid: 48,
+  markWidth: 22,
+  markHeight: 30,
+  word: 17,
+  gap: 10,
+  maxScale: 1.5,
+  markOnlyAbove: 1.3,
+} as const;
 
 export type BarTarget = {
   markCentre: { x: number; y: number };

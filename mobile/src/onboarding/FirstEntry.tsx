@@ -55,7 +55,12 @@ export function FirstEntry({ active }: { active: boolean }) {
       return undefined;
     }
     if (reduceMotion) shown.setValue(1);
-    else Animated.timing(shown, { toValue: 1, duration: motion.normal, useNativeDriver: true }).start();
+    else
+      Animated.timing(shown, {
+        toValue: 1,
+        duration: motion.normal,
+        useNativeDriver: true,
+      }).start();
     return undefined;
   }, [open, reduceMotion, shown]);
 

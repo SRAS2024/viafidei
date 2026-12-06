@@ -181,10 +181,8 @@ function rootStack(r: { getRouterState: () => unknown }): string[] {
 function said(): string[] {
   const calls = [
     ...(AccessibilityInfo.announceForAccessibility as unknown as jest.Mock).mock.calls,
-    ...(
-      (AccessibilityInfo as unknown as { announceForAccessibilityWithOptions: jest.Mock })
-        .announceForAccessibilityWithOptions?.mock?.calls ?? []
-    ),
+    ...((AccessibilityInfo as unknown as { announceForAccessibilityWithOptions: jest.Mock })
+      .announceForAccessibilityWithOptions?.mock?.calls ?? []),
   ];
   return calls.map((c) => String(c[0]));
 }
@@ -396,7 +394,9 @@ describe("the plan: which first-entry pre-alerts this device needs", () => {
     expect(useSettings.getState().onboardingAnswered).toEqual(["location", "notifications"]);
     // With nothing left to ask, it ends at once.
     await act(async () => useSettings.setState({ onboardingDone: false }));
-    await act(async () => useOnboarding.getState().begin({ location: false, notifications: false }));
+    await act(async () =>
+      useOnboarding.getState().begin({ location: false, notifications: false }),
+    );
     expect(useOnboarding.getState().step).toBeNull();
     expect(useSettings.getState().onboardingDone).toBe(true);
   });
@@ -491,7 +491,6 @@ describe("a fresh install quit before it is signed in", () => {
       appearance: "system",
     });
   });
-
 
   it("a fresh install signed out opens on the landing, however often it is quit", async () => {
     await device();

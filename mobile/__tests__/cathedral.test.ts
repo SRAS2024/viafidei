@@ -3,9 +3,16 @@ import path from "node:path";
 
 import {
   CATHEDRAL,
+  CATHEDRAL_ASPECT,
+  CATHEDRAL_FILLS,
   CATHEDRAL_VIEWBOX,
+  DOORWAY,
   cathedralColor,
+  cathedralColors,
   cathedralOpacity,
+  cathedralPoint,
+  fillOpacity,
+  isDoorSeam,
   type CathedralElement,
 } from "@/onboarding/cathedralArt";
 import { dark, light } from "@/theme/tokens";
@@ -163,5 +170,74 @@ describe("in Via Fidei's colours (DESIGN-1.1 §3.4)", () => {
     expect(bell.children!.map((c) => cathedralOpacity(c, "light", true))).toEqual([
       1, 1, 1, 1, 0.5, 1,
     ]);
+  });
+});
+
+describe("the landing's cathedral, in layers (1.2)", () => {
+  const paths = CATHEDRAL.flatMap((e) => (e.el === "g" ? (e.children ?? []) : [e])).map((e) =>
+    String(e.a.d ?? ""),
+  );
+
+  it("the line art stays the drawing: only the doors' seam moves, onto the two leaves", () => {
+    expect(CATHEDRAL.filter(isDoorSeam)).toHaveLength(1);
+    expect(CATHEDRAL.filter((e) => !isDoorSeam(e))).toHaveLength(CATHEDRAL.length - 1);
+  });
+
+  it("the doorway is the source's inner arch, closed by two leaves that meet at the seam", () => {
+    expect(paths).toContain(DOORWAY.opening.replace(/ Z$/, ""));
+    const { left, right } = DOORWAY;
+    expect([left.x, left.x + left.width, right.x, right.x + right.width]).toEqual([
+      121, 130, 130, 139,
+    ]);
+    for (const leaf of [left, right]) {
+      expect([leaf.y, leaf.y + leaf.height]).toEqual([84, 130]);
+      // Each leaf is a closed shape inside the opening's box.
+      expect(leaf.d.endsWith("Z")).toBe(true);
+    }
+    // The straight part the zoom fills the screen with: x 121–139, y 100 to the ground.
+    expect(DOORWAY.straight).toEqual({ width: 139 - 121, height: 130 - 100 });
+    expect(DOORWAY.centre).toEqual({ x: 130, y: (100 + 130) / 2 });
+  });
+
+  it("the colour follows the source's outlines: the side portals and the rose's three rings", () => {
+    const fillPaths = CATHEDRAL_FILLS.map((f) => String(f.a.d ?? ""));
+    for (const portal of ["M90 130 L90 110", "M156 130 L156 110"]) {
+      const source = paths.find((d) => d.startsWith(portal))!;
+      expect(fillPaths).toContain(`${source} Z`);
+    }
+    const rings = CATHEDRAL_FILLS.filter((f) => f.el === "circle").map((f) => [f.a.r, f.role]);
+    expect(rings).toEqual([
+      [10, "glass"],
+      [7, "glassLight"],
+      [3.5, "gold"],
+    ]);
+    // Everything painted stands inside the drawing's box.
+    for (const f of CATHEDRAL_FILLS.filter((x) => x.el === "rect")) {
+      const { x, y, width, height } = f.a as Record<string, number>;
+      expect(x! >= 0 && x! + width! <= 260 && y! >= -4 && y! + height! <= 140).toBe(true);
+    }
+  });
+
+  it("every role has a colour in both themes, the doors red and the inside ivory", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const c = cathedralColors(scheme);
+      for (const f of CATHEDRAL_FILLS) expect(c[f.role]).toMatch(/^#[0-9A-F]{6}$/);
+      expect([c.door, c.doorRail, c.lit, c.litEdge].every((x) => /^#[0-9A-F]{6}$/.test(x))).toBe(
+        true,
+      );
+    }
+    expect(cathedralColors("light").lit).toBe("#FFFDF6");
+    expect([
+      fillOpacity("glass"),
+      fillOpacity("glassLight"),
+      fillOpacity("belfry"),
+      fillOpacity("nave"),
+    ]).toEqual([0.88, 0.88, 0.55, 1]);
+  });
+
+  it("a point of the drawing, on screen (the box starts at y = -4)", () => {
+    expect(CATHEDRAL_ASPECT).toBeCloseTo(144 / 260);
+    expect(cathedralPoint(260, 121, 84)).toEqual({ x: 121, y: 88 });
+    expect(cathedralPoint(520, 130, -4)).toEqual({ x: 260, y: 0 });
   });
 });
