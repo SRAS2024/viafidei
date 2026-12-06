@@ -144,6 +144,7 @@ export function MyParishCard({
       <ButtonRow>
         {maps ? (
           <Button
+            icon="pin"
             label={t("parish.directions")}
             hint={t("parish.directionsHint")}
             testID="card-directions"

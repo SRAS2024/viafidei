@@ -329,6 +329,11 @@ export type ParishBody = {
   addressLang?: string | null;
   location?: { lat: number; lon: number } | null;
   directions?: { query: string; appleMapsUrl?: string; googleMapsUrl?: string } | null;
+  /**
+   * A listing whose street is not confirmed: a Maps search for "<name>, <town>" (the website's
+   * "Look it up in Maps"), sent in place of `directions`.
+   */
+  mapsSearch?: { query: string; appleMapsUrl?: string; googleMapsUrl?: string } | null;
   attribution?: { text: string; url: string } | null;
   /**
    * The parish's own website, sent only once confirmed (docs/api-v1.md §6.2, apps 1.1);

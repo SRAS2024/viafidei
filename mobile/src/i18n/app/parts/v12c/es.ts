@@ -50,4 +50,13 @@ export const v12ces: V12CDict = {
   "hero.calendar.eyebrow": "El año de la Iglesia",
   "hero.calendar.subtitle": "El ciclo anual de tiempos y días que observa la tradición cristiana.",
   "box.setParishNamed": "Elegir {name} como mi parroquia",
+  "parish.directions": "Cómo llegar",
+  "parishes.mapsSearch": "Buscar en Mapas",
+  "parishes.mapsSearchFor": "Buscar {name} en Mapas",
+  "parishes.mapsSearchHint": "Busca este lugar en Mapas.",
+  "parishes.directoryCount": "{count} parroquias en el directorio.",
+  "scope.filtered": "Filtro: {filter}",
+  "scope.clearFilter": "Quitar el filtro",
+  "scope.clearFilterHint": "Busca en toda la sección.",
+  "scope.clearFilterDone": "Filtro quitado. Buscando en toda la sección.",
 };

@@ -70,10 +70,11 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
 
 /**
  * A parish's page under its name, as the website's parish page (ParishCard "detail"): the
- * address ruled off as its one set of facts, then the row of boxes (Get directions in the
- * website's filled blue, Share, Favorite), then the OpenStreetMap credit its licence asks
- * for. ItemScreen draws it inside the page's header, under the name and the kind of church,
- * and the app's Set as my parish at the page's foot.
+ * address ruled off as its one set of facts, then the row of boxes (Get directions, or Look
+ * it up in Maps for a listing without a confirmed street, in the website's filled blue with
+ * its pin; Share; Favorite), then the OpenStreetMap credit its licence asks for. ItemScreen
+ * draws it inside the page's header, under the name and the kind of church, and the app's
+ * Set as my parish at the page's foot.
  */
 export function ParishDetailExtras({
   d,
@@ -87,7 +88,10 @@ export function ParishDetailExtras({
   const t = useT();
   const { colors } = useTheme();
   const b = d.body;
+  // The website's one main action: directions to a confirmed address, else a Maps search for
+  // the parish's name and town ("Look it up in Maps").
   const maps = mapsLink(b.directions);
+  const search = maps ? null : mapsLink(b.mapsSearch);
   // The map credit in the reader's language (OpenStreetMap accepts a translated credit);
   // any other source's own words as the API sends them.
   const credit = b.attribution
@@ -134,10 +138,22 @@ export function ParishDetailExtras({
           {maps ? (
             <Box
               variant="primary"
+              icon="pin"
               label={t("parish.directions")}
+              spokenLabel={t("parishes.directionsTo", { name: d.title })}
               hint={t("parish.directionsHint")}
               onPress={() => openExternal(maps)}
               testID="directions"
+            />
+          ) : search ? (
+            <Box
+              variant="primary"
+              icon="pin"
+              label={t("parishes.mapsSearch")}
+              spokenLabel={t("parishes.mapsSearchFor", { name: d.title })}
+              hint={t("parishes.mapsSearchHint")}
+              onPress={() => openExternal(search)}
+              testID="maps-search"
             />
           ) : null}
         </ItemActions>

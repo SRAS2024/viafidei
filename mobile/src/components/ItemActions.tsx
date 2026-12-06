@@ -33,6 +33,7 @@ export function ShareBox({ title, link }: { title: string; link: string }) {
   const t = useT();
   return (
     <Box
+      icon="share"
       label={t("common.share")}
       spokenLabel={t("site:share.item", { title })}
       hint={t("item.shareHint")}

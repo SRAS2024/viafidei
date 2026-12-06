@@ -44,6 +44,23 @@ export function parishDirectionsUrl(
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}`;
 }
 
+/**
+ * The website's "Look it up in Maps" for a listing without a point (ParishCard: a town alone is
+ * no destination, so it searches for "<name>, <town>, <country>" instead of guessing an
+ * address), in the phone's own maps. Null when the listing has no town or country either.
+ */
+export function parishMapsSearchUrl(
+  p: Pick<ParishSummary, "title" | "place" | "country">,
+  os: string = Platform.OS,
+): string | null {
+  const where = [p.place, p.country].map((x) => x?.trim()).filter((x): x is string => Boolean(x));
+  if (!where.length) return null;
+  const q = encodeURIComponent([p.title.trim(), ...where].join(", "));
+  return os === "ios"
+    ? `https://maps.apple.com/?q=${q}`
+    : `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+
 /** Why the parishes near the phone could not be listed. */
 export type NearProblem = "denied" | "denied-final" | "failed";
 

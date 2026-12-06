@@ -73,6 +73,7 @@ export function FilterControl({
   allowAll,
   allLabel,
   onChange,
+  fill = false,
 }: {
   label: string;
   filters: FilterOption[];
@@ -81,6 +82,8 @@ export function FilterControl({
   /** The website's word for "All" on this page. */
   allLabel?: string;
   onChange: (key: string | null) => void;
+  /** The folded control fills its line (the parishes page's phone row, with Use my location). */
+  fill?: boolean;
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
@@ -105,7 +108,7 @@ export function FilterControl({
       : active.label
     : t("list.filter");
   return (
-    <View style={{ flexDirection: "row", justifyContent: "center" }}>
+    <View style={{ flexDirection: "row", justifyContent: "center", flexGrow: fill ? 1 : 0 }}>
       <Focusable
         testID="filter-trigger"
         accessibilityRole="button"
@@ -118,8 +121,10 @@ export function FilterControl({
         // The website's chip (.vf-chip): the control edge, 3 pt corners; blue once filtered.
         style={({ pressed }) => ({
           minHeight: minTarget,
+          flexGrow: fill ? 1 : 0,
           flexDirection: "row",
           alignItems: "center",
+          justifyContent: "center",
           gap: space.tight,
           paddingHorizontal: 14,
           borderRadius: siteRadius.control,

@@ -1,22 +1,16 @@
 import { useRef, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, useWindowDimensions, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type { Catalog, NearPage, ParishSummary } from "@/api/types";
-import { Box, BoxRow, Card, Focusable, Notice, Screen, Text } from "@/components";
+import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
 import { deviceLocaleTags, useT } from "@/i18n";
-import { SetParishBox } from "@/parish/ParishDetailExtras";
-import { openExternal, pathForItem } from "@/routes/links";
-import { useNav } from "@/routes/nav";
+import { openExternal } from "@/routes/links";
 import { usesMiles } from "@/screens/distance";
-import {
-  findParishesNear,
-  parishCardLines,
-  parishDirectionsUrl,
-  type NearProblem,
-} from "@/screens/parishes";
+import { ParishListCard } from "@/screens/ParishListCard";
+import { findParishesNear, type NearProblem } from "@/screens/parishes";
 import {
   FilterControl,
   ListNotices,
@@ -37,64 +31,13 @@ type Near =
   | { state: "problem"; problem: NearProblem };
 
 /**
- * A parish in the directory, as the website's ParishCard "list": its name (the card's link
- * to its page), the kind of church, how far it is once the reader has located themselves,
- * where it is, then the card's boxes: Directions (the website's) and Set as my parish (E7).
- */
-function ParishListCard({ p, miles, fill }: { p: ParishSummary; miles: boolean; fill: boolean }) {
-  const t = useT();
-  const router = useNav();
-  const { kind, distance, address } = parishCardLines(p, t, miles);
-  const maps = parishDirectionsUrl(p.location);
-  return (
-    <Card
-      title={p.title}
-      subtitle={kind ?? undefined}
-      meta={[distance]}
-      excerpt={address.length ? address.join("\n") : undefined}
-      onPress={() =>
-        router.push(
-          pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? `/parishes/${p.slug}`,
-        )
-      }
-      fill={fill}
-      testID={`parish-card-${p.slug}`}
-      trailing={
-        <BoxRow>
-          {maps ? (
-            <Box
-              label={t("parish.directions")}
-              spokenLabel={t("parishes.directionsTo", { name: p.title })}
-              hint={t("parish.directionsHint")}
-              onPress={() => openExternal(maps)}
-              testID={`directions-${p.slug}`}
-            />
-          ) : null}
-          {/* E7: the app's own box on the card, after the website's. */}
-          <SetParishBox
-            named
-            parish={{
-              id: p.id,
-              slug: p.slug,
-              title: p.title,
-              designationLabel: p.designationLabel,
-              place: p.place ?? null,
-              country: p.country ?? null,
-              url: p.url,
-            }}
-          />
-        </BoxRow>
-      }
-    />
-  );
-}
-
-/**
  * Parishes (1.2, the website's /parishes; listed under Sacraments in the menu): the page's
- * opening, then the locator (the kind of church, and Use my location, which asks only when
- * tapped and then lists the nearest with how far each is), then the directory as the
- * website's cards with Show more, and the OpenStreetMap credit its licence asks for. The
- * search is the Explore header's, which looks among the parishes.
+ * opening, then the locator (the kind of church and Use my location with its pin, side by side
+ * as the website's, filling the line on a phone; Use my location asks only when tapped and
+ * then lists the nearest with how far each is), the directory's size under them, then the
+ * directory as the website's cards with Show more, and the OpenStreetMap credit its licence
+ * asks for. The search is the Explore header's, which looks among the parishes (keeping the
+ * kind of church chosen here).
  */
 export default function ParishesScreen() {
   const t = useT();
@@ -116,6 +59,15 @@ export default function ParishesScreen() {
   const located = near.state === "done" ? near.page : null;
   const shown = located ? located.items : list.items;
   const filters = meta?.filters ?? [];
+  // The website's locator row: on a phone the filter and the button fill the line together.
+  const fillLine = useWindowDimensions().width < 720;
+  // The directory's size, as the website's line under the controls: while the directory is
+  // shown and runs past its first page (a shorter one is counted at a glance).
+  const total = list.page?.total ?? 0;
+  const directoryLine =
+    near.state === "idle" && (list.page?.count ?? 1) > 1
+      ? t("parishes.directoryCount", { count: total.toLocaleString(t.locale) })
+      : null;
 
   // As the website's: never disabled and never renamed, so a second tap simply asks again
   // and the name the screen reader said is the one that stays focused.
@@ -146,18 +98,47 @@ export default function ParishesScreen() {
         }}
         testID="parish-locator"
       >
-        {filters.length && !located ? (
-          <FilterControl
-            label={t("site:listFilter.parishes")}
-            filters={filters.map((f) => ({ key: f.key, label: f.label, count: f.count }))}
-            value={filter}
-            allowAll
-            onChange={(k) => setState({ filter: k })}
-          />
+        <View
+          testID="locator-actions"
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 10,
+          }}
+        >
+          {filters.length && !located ? (
+            <View style={{ flexGrow: fillLine ? 1 : 0 }}>
+              <FilterControl
+                label={t("site:listFilter.parishes")}
+                filters={filters.map((f) => ({ key: f.key, label: f.label, count: f.count }))}
+                value={filter}
+                allowAll
+                onChange={(k) => setState({ filter: k })}
+                fill={fillLine}
+              />
+            </View>
+          ) : null}
+          {/* Never disabled and never renamed (the website's). */}
+          <View style={{ flexGrow: fillLine ? 1 : 0 }}>
+            <Box
+              icon="pin"
+              label={t("site:parishes.locate.button")}
+              onPress={locate}
+              testID="use-my-location"
+            />
+          </View>
+        </View>
+        {directoryLine ? (
+          <Text
+            variant="meta"
+            tone="faint"
+            style={{ textAlign: "center" }}
+            testID="directory-count"
+          >
+            {directoryLine}
+          </Text>
         ) : null}
-        <BoxRow align="center">
-          <Box label={t("site:parishes.locate.button")} onPress={locate} testID="use-my-location" />
-        </BoxRow>
         {/* Always on the page, so each new answer is said. */}
         <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.hair }}>
           {near.state === "asking" ? (
@@ -189,6 +170,10 @@ export default function ParishesScreen() {
               onPress={() => {
                 asked.current++;
                 setNear({ state: "idle" });
+                // No new page is announced when the directory comes back: its size is the word.
+                if ((list.page?.count ?? 1) > 1) {
+                  announce(t("parishes.directoryCount", { count: total.toLocaleString(t.locale) }));
+                }
               }}
               testID="show-directory"
             />

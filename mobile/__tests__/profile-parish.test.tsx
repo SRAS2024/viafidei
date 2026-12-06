@@ -744,7 +744,9 @@ describe("Item pages", () => {
         "Address: 10472 Beach Boulevard, Jacksonville, Florida 32246, United States",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Directions" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Get directions to Blessed Trinity Catholic Church" }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
     ).toBeTruthy();
@@ -1474,7 +1476,7 @@ describe("Parish tab", () => {
     const name = within(card).getByRole("header", { name: "Holy Name Cathedral" });
     expect(name.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
       "Parish page",
-      "Directions",
+      "Get directions",
       "Choose another parish",
       "Remove as my parish",
       "Open website in browser",
@@ -1487,7 +1489,7 @@ describe("Parish tab", () => {
       ),
     ).toBeTruthy();
     for (const label of [
-      "Directions",
+      "Get directions",
       "Parish page",
       "Choose another parish",
       "Remove as my parish",

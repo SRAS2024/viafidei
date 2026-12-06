@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Alert, Dimensions, Share, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, Dimensions, Linking, Share, StyleSheet } from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -20,7 +20,7 @@ import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
-import { parishCardLines, parishDirectionsUrl } from "@/screens/parishes";
+import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/screens/parishes";
 import { searchFocus, searchPath, searchScope } from "@/screens/search";
 import {
   matchSacrament,
@@ -1197,7 +1197,7 @@ describe("Item pages", () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
-  it("a parish page is the website's: name, kind, ruled address, Directions, Share, Favorite; Set as my parish at the foot", async () => {
+  it("a parish page is the website's: name, kind, ruled address, Get directions, Share, Favorite; Set as my parish at the foot", async () => {
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
@@ -1216,8 +1216,14 @@ describe("Item pages", () => {
       within(row)
         .getAllByRole(/button|togglebutton/)
         .map((n) => n.props.accessibilityLabel),
-    ).toEqual(["Directions", "Share Blessed Trinity Catholic Church", "Favorite"]);
-    // Directions is the page's one filled box, as the website's .vf-btn-primary.
+    ).toEqual([
+      "Get directions to Blessed Trinity Catholic Church",
+      "Share Blessed Trinity Catholic Church",
+      "Favorite",
+    ]);
+    // The website's words and icons: "Get directions" with its pin, Share with its mark.
+    expect(within(row).getByText("Get directions")).toBeTruthy();
+    // Get directions is the page's one filled box, as the website's .vf-btn-primary.
     const fills = within(row)
       .getAllByRole(/button|togglebutton/)
       .map((n) => StyleSheet.flatten(n.props.style).backgroundColor);
@@ -1427,7 +1433,8 @@ describe("Parishes", () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     await act(async () => router.push("/parishes"));
     const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
-    // The card's boxes: the website's Directions (none here: no point), then the app's own.
+    // The card's boxes: the website's maps button (here Look it up in Maps: no point), then
+    // the app's own.
     const pin = within(card).getByRole("togglebutton", {
       name: "Set Blessed Trinity Catholic Church as my parish",
     });
@@ -1504,8 +1511,8 @@ describe("Parishes", () => {
       name: /^Saint Joseph\. Parish\. 1(\.6 km| mi) away/,
     });
     expect(card).toBeTruthy();
-    // Each card's Directions box names its parish.
-    expect(screen.getByRole("button", { name: "Directions to Saint Joseph" })).toBeTruthy();
+    // Each card's Get directions box names its parish.
+    expect(screen.getByRole("button", { name: "Get directions to Saint Joseph" })).toBeTruthy();
     expect(calls.find((c) => c.path === "/parishes/near")?.query).toMatchObject({
       lat: 30.29,
       lon: -81.54,
@@ -1515,6 +1522,85 @@ describe("Parishes", () => {
       await screen.findByRole("link", { name: /^Blessed Trinity Catholic Church\./ }),
     ).toBeTruthy();
     expect(screen.queryByText("1 parishes near you.")).toBeNull();
+  });
+});
+
+describe("Parishes: the website's locator row, count and maps buttons (F18, F21)", () => {
+  const catalog = FIXTURES["/catalog"]!;
+  const directory = FIXTURES["/parishes"]!;
+  afterEach(() => {
+    FIXTURES["/catalog"] = catalog;
+    FIXTURES["/parishes"] = directory;
+  });
+
+  it("the filter and Use my location side by side, then the directory's size under them", async () => {
+    FIXTURES["/catalog"] = () => ({
+      sections: [
+        ...CATALOG.sections,
+        {
+          key: "parishes",
+          title: "Parishes",
+          url: "",
+          types: ["parish"],
+          count: 2400,
+          filters: [
+            { key: "parish", label: "Parish", count: 2100 },
+            { key: "cathedral", label: "Cathedral", count: 120 },
+            { key: "basilica", label: "Basilica", count: 80 },
+            { key: "shrine", label: "Shrine", count: 100 },
+          ],
+        },
+      ],
+    });
+    FIXTURES["/parishes"] = () => ({ items: [PARISH_ROW], page: page(1, 2400) });
+    await openInApp("/parishes");
+    const row = await screen.findByTestId("locator-actions");
+    await waitFor(() =>
+      expect(
+        within(row)
+          .getAllByRole("button")
+          .map((b) => b.props.accessibilityLabel),
+      ).toEqual(["Filter by classification: All", "Use my location"]),
+    );
+    expect(await screen.findByTestId("directory-count")).toHaveTextContent(
+      "2,400 parishes in the directory.",
+    );
+  });
+
+  it("a short directory is counted at a glance: no size line", async () => {
+    await openInApp("/parishes");
+    expect(await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`)).toBeTruthy();
+    expect(screen.queryByTestId("directory-count")).toBeNull();
+  });
+
+  it("a listing without a point: Look it up in Maps searches its name and town; with one: Get directions", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    FIXTURES["/parishes"] = () => ({
+      items: [
+        PARISH_ROW,
+        {
+          ...PARISH_ROW,
+          id: "pa9",
+          slug: "saint-joseph-jacksonville",
+          title: "Saint Joseph",
+          location: { lat: 30.2, lon: -81.5 },
+        },
+      ],
+      page: page(1, 2),
+    });
+    await openInApp("/parishes");
+    const look = await screen.findByRole("button", {
+      name: "Look up Blessed Trinity Catholic Church in Maps",
+    });
+    expect(within(look).getByText("Look it up in Maps")).toBeTruthy();
+    await fireEvent.press(look);
+    expect(open).toHaveBeenLastCalledWith(
+      "https://maps.apple.com/?q=Blessed%20Trinity%20Catholic%20Church%2C%20Jacksonville%2C%20Florida%2C%20United%20States",
+    );
+    const go = screen.getByRole("button", { name: "Get directions to Saint Joseph" });
+    expect(within(go).getByText("Get directions")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Look up Saint Joseph in Maps" })).toBeNull();
+    open.mockRestore();
   });
 });
 
@@ -1729,6 +1815,19 @@ describe("pure helpers", () => {
     expect(searchFocus(undefined, undefined)).toBe(true);
     expect(searchFocus(undefined, "rosary")).toBe(false);
     expect(searchFocus("0", undefined)).toBe(false);
+  });
+
+  it("a listing without a point is looked up in Maps by its name and town (the website's)", () => {
+    const p = { title: "Saint Anne", place: "Paducah, KY", country: "United States" };
+    expect(parishMapsSearchUrl(p, "ios")).toBe(
+      "https://maps.apple.com/?q=Saint%20Anne%2C%20Paducah%2C%20KY%2C%20United%20States",
+    );
+    expect(parishMapsSearchUrl(p, "android")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Saint%20Anne%2C%20Paducah%2C%20KY%2C%20United%20States",
+    );
+    expect(
+      parishMapsSearchUrl({ title: "Saint Anne", place: " ", country: null }, "ios"),
+    ).toBeNull();
   });
 
   it("a parish card says its kind, how far and where; Directions go to its point in the phone's maps", () => {

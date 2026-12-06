@@ -48,4 +48,13 @@ export const v12cko: V12CDict = {
   "hero.calendar.eyebrow": "교회의 한 해",
   "hero.calendar.subtitle": "그리스도교 전통이 지내는 시기와 날들의 한 해 주기.",
   "box.setParishNamed": "{name}을(를) 나의 본당으로 설정",
+  "parish.directions": "길찾기",
+  "parishes.mapsSearch": "지도에서 찾기",
+  "parishes.mapsSearchFor": "지도에서 {name} 찾기",
+  "parishes.mapsSearchHint": "지도에서 이 장소를 찾습니다.",
+  "parishes.directoryCount": "목록에 있는 본당 {count}곳.",
+  "scope.filtered": "필터: {filter}",
+  "scope.clearFilter": "필터 해제",
+  "scope.clearFilterHint": "섹션 전체에서 찾습니다.",
+  "scope.clearFilterDone": "필터를 해제했습니다. 섹션 전체에서 찾습니다.",
 };

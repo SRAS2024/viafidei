@@ -47,12 +47,21 @@ export const v12cen = {
   "scope.everywhere": "Search all of Via Fidei",
   "scope.searchIn": "Search {section}",
   "parishes.showDirectory": "Show the full directory",
-  "parishes.directionsTo": "Directions to {name}",
+  "parishes.directionsTo": "Get directions to {name}",
   "scope.everywhereHint": "Looks in every part of Via Fidei, not only this section.",
   "scope.everywhereDone": "Now searching all of Via Fidei.",
   "hero.calendar.eyebrow": "The Church's Year",
   "hero.calendar.subtitle": "The annual cycle of seasons and days observed in Christian tradition.",
   "box.setParishNamed": "Set {name} as my parish",
+  "parish.directions": "Get directions",
+  "parishes.mapsSearch": "Look it up in Maps",
+  "parishes.mapsSearchFor": "Look up {name} in Maps",
+  "parishes.mapsSearchHint": "Searches for this place in Maps.",
+  "parishes.directoryCount": "{count} parishes in the directory.",
+  "scope.filtered": "Filter: {filter}",
+  "scope.clearFilter": "Remove filter",
+  "scope.clearFilterHint": "Searches the whole section.",
+  "scope.clearFilterDone": "Filter removed. Searching the whole section.",
 } as const;
 
 export type V12CKey = keyof typeof v12cen;

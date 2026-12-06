@@ -51,4 +51,13 @@ export const v12cvi: V12CDict = {
   "hero.calendar.subtitle":
     "Chu kỳ hằng năm của các mùa và các ngày được cử hành trong truyền thống Kitô giáo.",
   "box.setParishNamed": "Đặt {name} làm giáo xứ của tôi",
+  "parish.directions": "Chỉ đường",
+  "parishes.mapsSearch": "Tìm trong Bản đồ",
+  "parishes.mapsSearchFor": "Tìm {name} trong Bản đồ",
+  "parishes.mapsSearchHint": "Tìm nơi này trong Bản đồ.",
+  "parishes.directoryCount": "{count} giáo xứ trong danh bạ.",
+  "scope.filtered": "Bộ lọc: {filter}",
+  "scope.clearFilter": "Bỏ bộ lọc",
+  "scope.clearFilterHint": "Tìm trong cả mục.",
+  "scope.clearFilterDone": "Đã bỏ bộ lọc. Đang tìm trong cả mục.",
 };

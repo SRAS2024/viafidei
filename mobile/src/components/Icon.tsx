@@ -35,7 +35,10 @@ export type IconName =
   | "trash"
   | "edit"
   | "clock"
-  | "checkCircle";
+  | "checkCircle"
+  // The website's share mark (ShareButton) and map pin (MapsAddressLink, Use my location).
+  | "share"
+  | "pin";
 
 /**
  * Line icons in the website's style (1.5 stroke, round joins). Always decorative: the control
@@ -192,6 +195,25 @@ export function Icon({
         <>
           <Circle cx="12" cy="12" r="8.5" {...p} />
           <Path d="M8 12.3l2.8 2.8L16.2 9.5" {...p} />
+        </>
+      )}
+      {name === "share" && (
+        // The website's own: a tray with the arrow rising out of it, its 1.6 line.
+        <>
+          <Path
+            d="M8 10 H6.5 Q5 10 5 11.5 V18.5 Q5 20 6.5 20 H17.5 Q19 20 19 18.5 V11.5 Q19 10 17.5 10 H16"
+            {...p}
+            strokeWidth={1.6}
+          />
+          <Path d="M12 14.5 L12 4" {...p} strokeWidth={1.6} />
+          <Path d="M8.4 7 L12 3.6 L15.6 7" {...p} strokeWidth={1.6} />
+        </>
+      )}
+      {name === "pin" && (
+        // The website's map pin, its 2 line.
+        <>
+          <Path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z" {...p} strokeWidth={2} />
+          <Circle cx="12" cy="10" r="3" {...p} strokeWidth={2} />
         </>
       )}
       {name === "back" && <Path d="M15 5l-7 7 7 7" {...p} />}

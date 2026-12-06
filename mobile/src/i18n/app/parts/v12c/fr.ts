@@ -51,4 +51,13 @@ export const v12cfr: V12CDict = {
   "hero.calendar.subtitle":
     "Le cycle annuel des temps et des jours observés dans la tradition chrétienne.",
   "box.setParishNamed": "Choisir {name} comme ma paroisse",
+  "parish.directions": "Itinéraire",
+  "parishes.mapsSearch": "Rechercher dans Plans",
+  "parishes.mapsSearchFor": "Rechercher {name} dans Plans",
+  "parishes.mapsSearchHint": "Recherche ce lieu dans Plans.",
+  "parishes.directoryCount": "{count} paroisses dans l'annuaire.",
+  "scope.filtered": "Filtre : {filter}",
+  "scope.clearFilter": "Retirer le filtre",
+  "scope.clearFilterHint": "Cherche dans toute la rubrique.",
+  "scope.clearFilterDone": "Filtre retiré. Recherche dans toute la rubrique.",
 };
