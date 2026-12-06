@@ -106,6 +106,7 @@ test.describe("Give", () => {
       - paragraph: Stripe sends the receipt to this address. Via Fidei does not keep it.
       - region "Or pay by card":
         - heading "Or pay by card" [level=2]
+        - img "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay"
         - text: Card number
         - textbox "Card number"
       - button "Give $26.13"

@@ -552,6 +552,17 @@ const WORKS: Source[] = [
     note: "Used to find and identify records; being replaced by the Church's own records.",
     match: ["wikidata.org"],
   },
+  {
+    key: "seven-sacraments-altarpiece-1440",
+    title: "The Seven Sacraments Altarpiece",
+    author: "Rogier van der Weyden",
+    publisher: "Royal Museum of Fine Arts Antwerp (KMSKA)",
+    year: "c. 1440–1445",
+    url: "https://commons.wikimedia.org/wiki/Category:Seven_Sacraments_Altarpiece",
+    licence: "public-domain",
+    note: "The painting itself is in the public domain. Details of it, one for each sacrament, appear on the sacrament cards in the Via Fidei apps.",
+    match: ["commons.wikimedia.org/wiki/Category:Seven_Sacraments_Altarpiece"],
+  },
 ];
 
 /** Websites cited as a whole or for single pages, by host. */
