@@ -4,7 +4,7 @@
  * Show more). Used by the section lists (/explore/<section>) and the parishes page.
  */
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
+import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
@@ -176,6 +176,15 @@ export function FilterControl({
 }
 
 /**
+ * Pure and tested: the name of pull to refresh, on iOS only. iOS names the spinner itself; on
+ * Android the label becomes the description of the page-wide view that holds the list, so
+ * TalkBack would stop on the whole page ("Pull to refresh") before its content.
+ */
+export function refreshLabel(text: string, os: string = Platform.OS): string | undefined {
+  return os === "ios" ? text : undefined;
+}
+
+/**
  * Pull to refresh on a list (DESIGN-1.1 §4): the light tick when it triggers; the spinner
  * stays until the list has its answer (at most ten seconds).
  */
@@ -194,7 +203,7 @@ export function usePullToRefresh(items: unknown, error: unknown, reload: () => v
       refreshing={refreshing}
       tintColor={colors.accent}
       colors={[colors.accent]}
-      accessibilityLabel={t("today.refresh")}
+      accessibilityLabel={refreshLabel(t("today.refresh"))}
       onRefresh={() => {
         haptics.light();
         setPending({ items });

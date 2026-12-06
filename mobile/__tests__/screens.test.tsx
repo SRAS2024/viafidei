@@ -31,6 +31,7 @@ import {
   sectionSearchHref,
   spokenTogether,
 } from "@/screens/search";
+import { refreshLabel } from "@/screens/SectionParts";
 import {
   matchSacrament,
   OPEN_ACTION,
@@ -1991,6 +1992,11 @@ describe("pure helpers", () => {
       "Nothing here matches “x”. Filter: Marian",
     );
     expect(spokenTogether("3 results", null)).toBe("3 results");
+  });
+
+  it("pull to refresh is named on iOS only (on Android the name would cover the whole page)", () => {
+    expect(refreshLabel("Pull to refresh", "ios")).toBe("Pull to refresh");
+    expect(refreshLabel("Pull to refresh", "android")).toBeUndefined();
   });
 
   it("a listing without a point is looked up in Maps by its name and town (the website's)", () => {

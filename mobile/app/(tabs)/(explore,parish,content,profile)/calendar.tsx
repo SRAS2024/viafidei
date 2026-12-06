@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Platform, RefreshControl, View } from "react-native";
+import { RefreshControl, View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -30,6 +30,7 @@ import {
   CalendarPanel,
 } from "@/screens/CalendarParts";
 import { DayAside, dayResult } from "@/screens/DayView";
+import { refreshLabel } from "@/screens/SectionParts";
 import {
   addDays,
   calendarDateParam,
@@ -196,9 +197,7 @@ export default function CalendarScreen() {
           refreshing={refreshing}
           tintColor={colors.accent}
           colors={[colors.accent]}
-          // iOS names the spinner; on Android the label would name the whole page (one
-          // page-wide stop before its content), so TalkBack's own words are left there.
-          accessibilityLabel={Platform.OS === "ios" ? t("today.refresh") : undefined}
+          accessibilityLabel={refreshLabel(t("today.refresh"))}
           onRefresh={() => {
             haptics.light();
             before.current = day.data;

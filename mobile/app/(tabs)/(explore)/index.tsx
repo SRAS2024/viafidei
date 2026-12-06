@@ -17,6 +17,7 @@ import { featuredForDay } from "@/explore/homeWords";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { dayResult, DayNotices } from "@/screens/DayView";
+import { refreshLabel } from "@/screens/SectionParts";
 import { civilDate, deviceTimeZone } from "@/screens/time";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
@@ -80,7 +81,7 @@ export default function ExploreHome() {
           refreshing={refreshing}
           tintColor={colors.accent}
           colors={[colors.accent]}
-          accessibilityLabel={t("today.refresh")}
+          accessibilityLabel={refreshLabel(t("today.refresh"))}
           onRefresh={() => {
             haptics.light();
             before.current = today.data;
