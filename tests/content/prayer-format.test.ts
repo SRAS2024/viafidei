@@ -422,6 +422,18 @@ describe("parsePrayerText: litany responses", () => {
     expect(runs(other!, "response")).toEqual(["graciously spare us, O Jesus."]);
   });
 
+  it("knows the Litany of Humility's response", () => {
+    const [one, two] = lines(
+      "From the desire of being esteemed, deliver me, Jesus.\nFrom the fear of being despised, deliver me, Jesus.",
+    );
+    expect(runs(one!, "response")).toEqual(["deliver me, Jesus."]);
+    expect(runs(two!, "response")).toEqual(["deliver me, Jesus."]);
+    const [humility] = lines(
+      String(prayerKnowledge.find((p) => p.slug === "litany-of-humility")?.payload.body),
+    ).slice(1);
+    expect(runs(humility!, "response")).toEqual(["deliver me, Jesus."]);
+  });
+
   it("reads a response after a semicolon, in any case", () => {
     const text = [
       "Holy Mary; Pray for us.",
