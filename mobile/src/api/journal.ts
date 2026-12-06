@@ -11,19 +11,22 @@ import type { ApiClient } from "./client";
 export class JournalApi {
   constructor(private readonly client: Pick<ApiClient, "send">) {}
 
-  /** Every entry, newest date first (pages of 100, as the favorites). */
+  /**
+   * Every entry, newest date first: pages of 100 (the most the server gives), read until the
+   * page count the server's envelope gives (`page.count`, as the favorites and saved readings).
+   */
   async list(): Promise<JournalEntry[]> {
     const all: JournalEntry[] = [];
     for (let page = 1; page <= 20; page++) {
       const res = await this.client.send<{
         items: JournalEntry[];
-        page?: { page?: number; totalPages?: number; hasMore?: boolean };
+        page?: { number?: number; count?: number; totalPages?: number; hasMore?: boolean };
       }>("GET", `/me/journal?page=${page}&pageSize=100`, undefined, { auth: true });
       const items = (res?.items ?? []).filter(isEntry);
       all.push(...items);
       const p = res?.page;
-      const more =
-        p?.hasMore ?? (p?.totalPages != null ? page < p.totalPages : items.length >= 100);
+      const pages = p?.count ?? p?.totalPages;
+      const more = p?.hasMore ?? (pages != null ? page < pages : items.length >= 100);
       if (!more) break;
     }
     return all;

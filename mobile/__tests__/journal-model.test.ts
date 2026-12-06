@@ -4,7 +4,7 @@
  * reads the same in the app and on the website.
  */
 import { ApiError } from "@/api/errors";
-import { journalFailure } from "@/api/journal";
+import { JournalApi, journalFailure } from "@/api/journal";
 import { failureMessage } from "@/journal/failure";
 import { barLift } from "@/journal/FormatBar";
 import {
@@ -220,5 +220,50 @@ describe("failures", () => {
     expect(barLift(300, 300)).toBe(0);
     expect(barLift(300, 200)).toBe(0);
     expect(barLift(300, 100)).toBe(300);
+  });
+});
+
+describe("the list, page by page (the server's envelope, as the favorites')", () => {
+  const made = (n: number, from = 0): JournalEntry[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `j${from + i}`,
+      title: `Entry ${from + i}`,
+      body: "",
+      date: "2026-12-01",
+      createdAt: "2026-12-01T08:00:00.000Z",
+      updatedAt: "2026-12-01T08:00:00.000Z",
+      isFavorite: false,
+    }));
+  /** A server holding `total` entries, answering `{ items, page: { number, size, total, count } }`. */
+  const serverOf = (total: number) => {
+    const all = made(total);
+    const send = jest.fn(async (_method: string, path: string) => {
+      const q = new URLSearchParams(path.split("?")[1]);
+      const number = Number(q.get("page"));
+      const size = Number(q.get("pageSize"));
+      return {
+        items: all.slice((number - 1) * size, number * size),
+        page: { number, size, total, count: Math.ceil(total / size) },
+      };
+    });
+    return { send, api: new JournalApi({ send: send as never }) };
+  };
+
+  it("reads every page the server says it has", async () => {
+    const { send, api } = serverOf(250);
+    expect(await api.list()).toHaveLength(250);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops at the last page, even a full one", async () => {
+    const { send, api } = serverOf(100);
+    expect(await api.list()).toHaveLength(100);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once when there are none", async () => {
+    const { send, api } = serverOf(0);
+    expect(await api.list()).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

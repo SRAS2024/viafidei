@@ -89,7 +89,10 @@ function serve() {
   mockSend.mockImplementation(async (method, p, body) => {
     if (down) throw down;
     const id = /\/me\/journal\/([^/?]+)/.exec(p)?.[1];
-    if (method === "GET" && !id) return { items: server, page: { hasMore: false } };
+    if (method === "GET" && !id) {
+      const page = { number: 1, size: 100, total: server.length, count: 1 };
+      return { items: server, page };
+    }
     if (method === "GET") {
       const found = server.find((e) => e.id === id);
       if (!found) throw new ApiError("not_found", 404);
