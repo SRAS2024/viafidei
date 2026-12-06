@@ -1,16 +1,28 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useFocusEffect } from "expo-router";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import {
   Animated,
+  BackHandler,
   Image,
   Platform,
   StyleSheet,
+  TextInput,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useA11yFlag, useReduceMotion, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, useA11yFlag, useReduceMotion, type ViewRef } from "@/a11y";
 import type { SectionKey } from "@/api/types";
 import { goToMainPage, takeMenuChoice, usePageNavigation } from "@/explore/navigation";
 import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
@@ -21,7 +33,7 @@ import { LIST_SEARCH, sectionSearchHref } from "@/screens/search";
 import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
 import { useIsPadRegular, useTheme, windowClassFor, type WindowClass } from "@/theme";
-import { motion, size, space } from "@/theme/tokens";
+import { fonts, motion, size, space, type } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
@@ -51,61 +63,6 @@ export type BellState = {
 const BAR_TEXT_MAX = LOCKUP.wordmark.maxScale;
 /** The bar's icons keep pace with its words, up to this. */
 const ICON_MAX = 1.35;
-/** Narrower than this, the search bar is drawn as its magnifier alone. */
-export const SEARCH_FIELD_MIN = 120;
-/**
- * The wordmark's width at 1x (Cormorant SemiBold 17 in capitals, spaced .34em), as drawn on
- * "VF S3 iPhone": the lockup with it is 174.1 pt (8 + 22 + 10 + this + 8).
- */
-export const WORDMARK_WIDTH = 126.1;
-/**
- * A section's search bar keeps the lockup's wordmark only while that leaves the field this
- * much room; less (every phone), the lockup is the crucifix alone (still "Via Fidei, Home"),
- * so "Search Spiritual Life" fits whole even on a 375 pt phone.
- */
-export const SEARCH_WITH_WORDMARK_MIN = 180;
-/** The field's own chrome around its words: padding, the magnifier, the gap, the edge. */
-const FIELD_CHROME = 2 * (space.close - 2) + 18 + (space.tight - 2) + 2;
-
-/**
- * Pure and tested: whether a section's bar keeps the wordmark beside its search bar. `row` is
- * the bar's row (0 until measured: the wordmark stays), `target` a control's side (44 pt /
- * 48 dp), `back` whether Back stands before the lockup.
- */
-export function searchKeepsWordmark(opts: {
-  row: number;
-  target: number;
-  fontScale: number;
-  back: boolean;
-}): boolean {
-  if (opts.row <= 0) return true;
-  if (opts.fontScale > LOCKUP.markOnlyAbove) return false;
-  const lockup = 2 * (LOCKUP.left - LOCKUP.rowPadding) + LOCKUP.mark.w + LOCKUP.gap;
-  const word = WORDMARK_WIDTH * opts.fontScale;
-  const fixed = (opts.back ? opts.target : 0) + opts.target + space.tight;
-  return opts.row - fixed - (lockup + word) >= SEARCH_WITH_WORDMARK_MIN;
-}
-
-/**
- * Pure and tested: what the search bar draws in `room` (its own width; 0 until measured): the
- * whole "Search prayers" when it fits, else the short "Search", else the magnifier alone (the
- * website's phone header). A word is never cut. Above 1.3x text it is the magnifier.
- */
-export function searchFieldContent(opts: {
-  room: number;
-  full: number;
-  short: number;
-  fontScale: number;
-}): "full" | "short" | "icon" {
-  if (opts.fontScale > LOCKUP.markOnlyAbove) return "icon";
-  if (opts.room <= 0) return "full";
-  if (opts.room < SEARCH_FIELD_MIN) return "icon";
-  // The words are measured once drawn; until then the field is drawn whole.
-  if (opts.full <= 0) return "full";
-  if (opts.full + FIELD_CHROME <= opts.room) return "full";
-  if (opts.short > 0 && opts.short + FIELD_CHROME <= opts.room) return "short";
-  return "icon";
-}
 /** Whether `text` begins with the word `word` (a whole word; Chinese has no spaces between). */
 function beginsWithWord(text: string, word: string): boolean {
   const a = text.toLocaleLowerCase();
@@ -220,18 +177,15 @@ function glassAvailable(): boolean {
  */
 export function AppBarLockup({
   markRef,
-  markAlone = false,
 }: {
   markRef?: Ref<ViewRef>;
-  /** The crucifix alone (a section's bar on a phone, so its search bar fits). */
-  markAlone?: boolean;
 } = {}) {
   const t = useT();
   const router = useNav();
   const navigation = usePageNavigation();
   const { minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const markOnly = markAlone || fontScale > LOCKUP.markOnlyAbove;
+  const markOnly = fontScale > LOCKUP.markOnlyAbove;
   return (
     <Focusable
       testID="header-home"
@@ -335,27 +289,38 @@ function BackArrow({ onPress, icon, hint }: { onPress: () => void; icon: number;
 }
 
 /**
- * The search bar of an Explore section (E2, E8): a button drawn as a field, in the words of the
- * page it opens ("Search prayers"), that opens search inside the section, with the keyboard up. Where the row has too little room
- * (a narrow phone, large text) it is the magnifier alone, with the same name.
+ * The search of an Explore section (1.3 S1): the magnifier alone, in the words of the page it
+ * searches ("Search prayers"). Tapping it opens a real field across the row (as the website's
+ * header does), with Close; the screen reader moves into the field. Submitting opens the
+ * section's search results with those words. Close, the escape gesture, Android Back, and
+ * leaving the field with nothing typed all put it away and return to the magnifier.
  */
 function SearchBar({
   section,
   icon,
   maxField,
+  onExpanded,
 }: {
   section?: SectionKey;
   icon: number;
-  /** The widest the field is drawn (searchFieldMax); none on a phone. */
+  /** The widest the open field is drawn (searchFieldMax); none on a phone. */
   maxField: number | undefined;
+  /** Told when the field opens or closes (the bar hides its lockup while it is open). */
+  onExpanded: (open: boolean) => void;
 }) {
   const t = useT();
   const router = useNav();
   const { colors, minTarget } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const [expanded, setExpanded] = useState(false);
+  const [text, setText] = useState("");
   const [width, setWidth] = useState(0);
-  // The words' own widths (drawn unseen, on one line), so the field never cuts a word.
-  const [words, setWords] = useState({ full: 0, short: 0 });
+  const [reveal] = useState(() => new Animated.Value(0));
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const toggle = useRef<ViewRef>(null);
+  // Whether closing should hand the screen reader back to the magnifier (not when the page
+  // itself is left).
+  const giveBack = useRef(false);
   // The words of the page it opens: the website's list search ("Search the Doctors of the
   // Church"), or "Search Liturgy" where the website has none.
   const listWords = section ? LIST_SEARCH[section] : undefined;
@@ -364,42 +329,90 @@ function SearchBar({
     : section
       ? t("explore.searchIn", { section: t(sectionTitle(section)) })
       : t("site:nav.search");
-  // Drawn when they fit: those words, or for parishes the website's own shorter field words.
-  const full = section === "parishes" ? t("site:listSearch.parishesPlaceholder") : label;
-  const short = t("site:nav.search");
-  // The list's filter rides along, so a search can be narrowed by category (the website's).
-  const open = () =>
+  const placeholder = section === "parishes" ? t("site:listSearch.parishesPlaceholder") : label;
+  const name = searchBarName("icon", { label, full: placeholder, short: t("site:nav.search") });
+
+  const setOpen = (open: boolean) => {
+    setExpanded(open);
+    onExpanded(open);
+  };
+  const close = (returnFocus: boolean) => {
+    giveBack.current = returnFocus;
+    setText("");
+    setOpen(false);
+  };
+  const open = () => setOpen(true);
+  const submit = () => {
+    const words = text.trim();
+    if (!words) return close(true);
+    // The list's filter rides along, so a search can be narrowed by category (the website's).
     router.push(
-      sectionSearchHref(section, section ? useLists.getState().lists[section]?.filter : null),
+      sectionSearchHref(
+        section,
+        section ? useLists.getState().lists[section]?.filter : null,
+        words,
+      ),
     );
+    close(false);
+  };
+
+  // Opening: fade and widen (instant with Reduce Motion); the screen reader goes to the field.
+  useEffect(() => {
+    if (!expanded) {
+      reveal.setValue(0);
+      return;
+    }
+    if (reduceMotion) reveal.setValue(1);
+    else
+      Animated.timing(reveal, {
+        toValue: 1,
+        duration: motion.fast,
+        useNativeDriver: false,
+      }).start();
+    return focusScreenReaderOn(input as unknown as RefObject<ViewRef>, 200);
+  }, [expanded, reduceMotion, reveal]);
+  // Closing by the person: the screen reader returns to the magnifier.
+  useEffect(() => {
+    if (expanded || !giveBack.current) return;
+    giveBack.current = false;
+    return focusScreenReaderOn(toggle, 200);
+  }, [expanded]);
+  // Android Back puts the field away first.
+  useEffect(() => {
+    if (!expanded) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      close(true);
+      return true;
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded]);
+  // Leaving the page (Back returns to it later) never leaves the field open.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setText("");
+        setExpanded(false);
+        onExpanded(false);
+      },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [],
+    ),
+  );
+
   const onLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     setWidth((v) => (Math.abs(v - w) < 1 ? v : w));
   };
-  const measured = (key: "full" | "short") => (e: LayoutChangeEvent) => {
-    const w = Math.ceil(e.nativeEvent.layout.width);
-    setWords((v) => (v[key] === w ? v : { ...v, [key]: w }));
-  };
-  const room = Math.max(0, Math.min(width - space.tight, maxField ?? Number.POSITIVE_INFINITY));
-  const content = searchFieldContent({
-    room: width > 0 ? room : 0,
-    full: words.full,
-    short: words.short,
-    fontScale,
-  });
-  const name = searchBarName(content, { label, full, short });
-  const measuring = (key: "full" | "short", text: string) => (
-    <Text
-      key={key}
-      testID={`header-search-measure-${key}`}
-      variant="meta"
-      numberOfLines={1}
-      maxFontSizeMultiplier={BAR_TEXT_MAX}
-      onLayout={measured(key)}
-    >
-      {text}
-    </Text>
-  );
+  const target = Math.min(Math.max(width - space.tight, 0), maxField ?? Number.POSITIVE_INFINITY);
+  const fieldWidth =
+    width > 0
+      ? reveal.interpolate({
+          inputRange: [0, 1],
+          outputRange: [Math.min(minTarget, target), target],
+        })
+      : undefined;
+
   return (
     <View
       testID="header-search-box"
@@ -412,49 +425,25 @@ function SearchBar({
         paddingLeft: space.tight,
       }}
     >
-      {/* Unseen and unspoken: the words at their natural width, to know whether they fit. */}
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          width: 1000,
-          flexDirection: "row",
-          alignItems: "flex-start",
-          gap: 40,
-          opacity: 0,
-        }}
-      >
-        {measuring("full", full)}
-        {measuring("short", short)}
-      </View>
-      {content === "icon" ? (
-        <IconButton testID="header-search" label={name} hint={t("nav.searchHint")} onPress={open}>
-          <Icon name="search" size={icon} />
-        </IconButton>
-      ) : (
-        <Focusable
-          testID="header-search"
-          accessibilityRole="button"
-          accessibilityLabel={name}
-          accessibilityHint={t("nav.searchHint")}
-          accessibilityShowsLargeContentViewer
-          accessibilityLargeContentTitle={name}
-          onPress={open}
+      {expanded ? (
+        <Animated.View
+          testID="header-search-open"
+          accessibilityViewIsModal={false}
+          onAccessibilityEscape={() => close(true)}
           style={{
-            flex: 1,
+            flex: fieldWidth ? undefined : 1,
+            width: fieldWidth,
             maxWidth: maxField,
             minHeight: minTarget,
-            justifyContent: "center",
+            flexDirection: "row",
+            alignItems: "center",
+            opacity: reveal,
           }}
         >
           {/* Drawn as the website's field: a hairline edge, small corners, the paper's white. */}
           <View
-            testID="header-search-field"
             style={{
+              flex: 1,
               minHeight: 36,
               flexDirection: "row",
               alignItems: "center",
@@ -467,18 +456,54 @@ function SearchBar({
             }}
           >
             <Icon name="search" size={18} color={colors.inkFaint} />
-            <Text
-              testID="header-search-words"
-              variant="meta"
-              tone="faint"
-              numberOfLines={1}
+            <TextInput
+              ref={input}
+              testID="header-search-input"
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={submit}
+              onBlur={() => {
+                if (!text.trim()) close(false);
+              }}
+              autoFocus
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              accessibilityLabel={label}
+              placeholder={placeholder}
+              placeholderTextColor={colors.inkFaint}
+              selectionColor={colors.accent}
               maxFontSizeMultiplier={BAR_TEXT_MAX}
-              style={{ flexShrink: 1 }}
-            >
-              {content === "full" ? full : short}
-            </Text>
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: minTarget - 8,
+                paddingVertical: 0,
+                fontFamily: fonts.sans,
+                fontSize: type.meta.size,
+                color: colors.ink,
+              }}
+            />
           </View>
-        </Focusable>
+          <IconButton
+            testID="header-search-close"
+            label={t("nav.searchClose")}
+            onPress={() => close(true)}
+          >
+            <Icon name="close" size={icon} />
+          </IconButton>
+        </Animated.View>
+      ) : (
+        <IconButton
+          testID="header-search"
+          buttonRef={toggle}
+          label={name}
+          hint={t("nav.searchOpenHint")}
+          expanded={false}
+          onPress={open}
+        >
+          <Icon name="search" size={icon} />
+        </IconButton>
       )}
     </View>
   );
@@ -631,20 +656,9 @@ export function AppBar({
         );
       }
     : undefined;
-  // A section's bar: the lockup keeps its wordmark only while the search bar has room.
-  const [row, setRow] = useState(0);
-  const searching = plan.trailing.includes("search");
-  const wordmark =
-    !searching ||
-    padRegular ||
-    searchKeepsWordmark({ row, target: minTarget, fontScale, back: plan.leading !== "none" });
-  const onRow = (e: LayoutChangeEvent) => {
-    if (searching) {
-      const w = e.nativeEvent.layout.width;
-      setRow((v) => (Math.abs(v - w) < 1 ? v : w));
-    }
-    report?.();
-  };
+  // A section's search field takes the lockup's place while it is open (the website's header).
+  const [searchOpen, setSearchOpen] = useState(false);
+  const onRow = () => report?.();
 
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
@@ -793,14 +807,15 @@ export function AppBar({
           style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}
         >
           {leading}
-          {plan.lockup ? (
-            <AppBarLockup markRef={reports ? lockupMark : undefined} markAlone={!wordmark} />
+          {plan.lockup && !searchOpen ? (
+            <AppBarLockup markRef={reports ? lockupMark : undefined} />
           ) : null}
           {plan.trailing.includes("search") ? (
             <SearchBar
               section={searchSection}
               icon={icon}
               maxField={searchFieldMax(padRegular, windowClassFor(window.width))}
+              onExpanded={setSearchOpen}
             />
           ) : (
             <View style={{ flex: 1 }} />

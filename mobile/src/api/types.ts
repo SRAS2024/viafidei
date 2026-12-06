@@ -80,6 +80,11 @@ export type ItemDetail<Body = Record<string, unknown>> = {
   related?: (Pick<ItemSummary, "id" | "type" | "slug" | "title" | "url"> & { relation?: string })[];
   prayAlong?: { kind: string; slug: string; day?: number; set?: string } | null;
   credit?: Credit | null;
+  /**
+   * Licence or copyright notices that must stand on the item's own page (1.3 X1), in the
+   * request's language where the website has the words. Older servers omit it.
+   */
+  notices?: { text: string; url: string | null }[];
   canonical?: { slug: string } | null;
 };
 

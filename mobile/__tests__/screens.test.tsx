@@ -1815,9 +1815,12 @@ describe("Search", () => {
     const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
     await openInApp("/explore/prayers");
     await fireEvent.press(await screen.findByRole("button", { name: "Search prayers" }));
+    // The header's field takes the words; submitting opens the section's results with them.
+    const header = await screen.findByTestId("header-search-input");
+    await fireEvent.changeText(header, "hail");
+    await fireEvent(header, "submitEditing");
     const field = await screen.findByTestId("search-field");
-    expect(screen.getByTestId("search-results-line")).toHaveTextContent("Filter: Marian");
-    await fireEvent.changeText(field, "hail");
+    expect(field.props.value).toBe("hail");
     await waitFor(() =>
       expect(
         calls.find(
@@ -2062,6 +2065,9 @@ describe("pure helpers", () => {
     );
     expect(sectionSearchHref("prayers", null)).toBe("/search?section=prayers&focus=1");
     expect(sectionSearchHref("prayers", "a b&c")).toBe("/search?section=prayers&focus=1");
+    expect(sectionSearchHref("prayers", "marian", "ave maria")).toBe(
+      "/search?section=prayers&filter=marian&q=ave%20maria",
+    );
     expect(sectionSearchHref(undefined, "marian")).toBe("/search?focus=1");
     expect(searchFilter("church-fathers")).toBe("church-fathers");
     expect(searchFilter("Marian")).toBeNull();
@@ -2384,11 +2390,12 @@ describe("Sources", () => {
     expect(calls.filter((c) => c.path === "/sources").map((c) => c.query.page)).toEqual([1, 2]);
   });
 
-  it("each page ends with a small Sources link that names the page; it opens that page's sources", async () => {
+  it("an item page has no Sources link; the sources page opens by its address and lists the sources", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
-    const link = await screen.findByRole("link", { name: "Sources for Hail Mary" });
-    expect(link).toHaveTextContent("Sources");
-    await act(async () => fireEvent.press(link));
+    expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Sources for/ })).toBeNull();
+    expect(screen.queryByTestId("sources-link")).toBeNull();
+    await act(async () => router.push("/sources/for/cmphailmary0001?title=Hail%20Mary"));
     expect(await screen.findByRole("header", { name: "Sources for Hail Mary" })).toBeTruthy();
     // Each source under its own heading, with what it was used for and the pages read.
     expect(screen.getByRole("header", { name: "Catechism of the Catholic Church" })).toBeTruthy();
@@ -2399,6 +2406,49 @@ describe("Sources", () => {
     expect(screen.getByRole("link", { name: "Article history and authors" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Licence: CC BY-SA 4.0" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "All sources" })).toBeTruthy();
+  });
+});
+
+describe("Credit lines at the foot of an item page (1.3 X1)", () => {
+  const saint = FIXTURES["/items/saint/saint-catherine-laboure"]!;
+  afterEach(() => {
+    FIXTURES["/items/saint/saint-catherine-laboure"] = saint;
+  });
+
+  it("notices and the credit stand as quiet lines; an address opens in the browser; no Sources button", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    FIXTURES["/items/saint/saint-catherine-laboure"] = () => ({
+      ...SAINT,
+      credit: { source: "x", text: "Text adapted from Wikipedia, CC BY-SA 4.0." },
+      notices: [
+        {
+          text: "Article: Catherine Labouré, CC BY-SA 4.0",
+          url: "https://en.wikipedia.org/wiki/Catherine_Labour%C3%A9",
+        },
+        { text: "Used by permission of the copyright holder.", url: null },
+        { text: "Text adapted from Wikipedia, CC BY-SA 4.0.", url: null },
+      ],
+    });
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    const lines = await screen.findAllByTestId("credit-line");
+    // The credit first, each notice once (a repeated line is drawn once).
+    expect(lines.map((l) => l.props.accessibilityLabel)).toEqual([
+      "Text adapted from Wikipedia, CC BY-SA 4.0.",
+      "Article: Catherine Labouré, CC BY-SA 4.0",
+      "Used by permission of the copyright holder.",
+    ]);
+    expect(lines[1]!.props.accessibilityRole).toBe("link");
+    expect(lines[1]!.props.accessibilityHint).toBe("Opens in your browser.");
+    expect(lines[2]!.props.accessibilityRole).toBe("text");
+    await act(async () => fireEvent.press(lines[1]!));
+    expect(open).toHaveBeenCalledWith("https://en.wikipedia.org/wiki/Catherine_Labour%C3%A9");
+    expect(screen.queryByTestId("sources-link")).toBeNull();
+  });
+
+  it("an older server without notices: nothing extra is drawn", async () => {
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    await screen.findByRole("header", { name: /Catherine/ });
+    expect(screen.queryByTestId("credit-line")).toBeNull();
   });
 });
 

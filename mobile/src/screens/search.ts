@@ -50,14 +50,21 @@ export function searchFilter(filter: unknown): string | null {
 }
 
 /**
- * Pure and tested: the Explore header's search bar on a section's page opens Search kept to
- * that section, with the list's filter riding along (the website's ListSearch keeps the active
- * filter as a hidden field), keyboard up.
+ * Pure and tested: the Explore header's search opens Search kept to that section, with the
+ * list's filter riding along (the website's ListSearch keeps the active filter as a hidden
+ * field). Without words it opens with the keyboard up; with words (typed in the header's
+ * field) it carries them and shows their results, keyboard down.
  */
-export function sectionSearchHref(section: SectionKey | undefined, filter?: string | null): string {
-  if (!section) return "/search?focus=1";
+export function sectionSearchHref(
+  section: SectionKey | undefined,
+  filter?: string | null,
+  q?: string | null,
+): string {
+  const words = q?.trim();
+  const tail = words ? `q=${encodeURIComponent(words)}` : "focus=1";
+  if (!section) return `/search?${tail}`;
   const kept = searchFilter(filter);
-  return `/search?section=${section}${kept ? `&filter=${kept}` : ""}&focus=1`;
+  return `/search?section=${section}${kept ? `&filter=${kept}` : ""}&${tail}`;
 }
 
 /**
