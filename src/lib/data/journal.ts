@@ -1,6 +1,8 @@
 import { prisma } from "../db/client";
 import type { Prisma } from "@prisma/client";
 
+import { compareJournalByDate } from "./journal-date";
+
 export const DEFAULT_JOURNAL_PAGE_SIZE = 50;
 export const MAX_JOURNAL_PAGE_SIZE = 200;
 
@@ -31,6 +33,44 @@ function orderByForSort(sort: JournalSort): Prisma.JournalEntryOrderByWithRelati
     default:
       return [{ updatedAt: "desc" }];
   }
+}
+
+/**
+ * A page of entries by their date (journal-date.ts), newest first. The date is
+ * `entryDate ?? date of createdAt`, which the database cannot order by through Prisma, so
+ * the order is worked out here from the three small columns of every entry, and only the
+ * page's rows are read in full.
+ */
+export async function listJournalEntriesByDate(
+  userId: string,
+  options: { take?: number; skip?: number; favoritesOnly?: boolean; goalId?: string } = {},
+) {
+  const take = Math.min(
+    Math.max(options.take ?? DEFAULT_JOURNAL_PAGE_SIZE, 1),
+    MAX_JOURNAL_PAGE_SIZE,
+  );
+  const skip = Math.max(options.skip ?? 0, 0);
+  const keys = await prisma.journalEntry.findMany({
+    where: {
+      userId,
+      ...(options.favoritesOnly ? { isFavorite: true } : {}),
+      ...(options.goalId ? { goalId: options.goalId } : {}),
+    },
+    select: { id: true, entryDate: true, createdAt: true },
+  });
+  const ids = keys.sort(compareJournalByDate).slice(skip, skip + take);
+  if (ids.length === 0) return { total: keys.length, entries: [] };
+  const rows = await prisma.journalEntry.findMany({
+    where: { userId, id: { in: ids.map((k) => k.id) } },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return {
+    total: keys.length,
+    entries: ids.flatMap((k) => {
+      const row = byId.get(k.id);
+      return row ? [row] : [];
+    }),
+  };
 }
 
 export function listJournalEntries(userId: string, options: ListJournalOptions = {}) {
@@ -73,6 +113,8 @@ export async function createJournalEntry(input: {
   title: string;
   body: string;
   goalId?: string | null;
+  /** The date the member gave it (the apps); null on the website. */
+  entryDate?: Date | null;
 }) {
   // An entry is attached only to one of its author's own goals (discovery S8: any goal id
   // was stored, so text could appear on another member's completed-goals page).
@@ -88,6 +130,7 @@ export async function createJournalEntry(input: {
       title: input.title,
       body: input.body,
       goalId: ownGoal?.id ?? null,
+      entryDate: input.entryDate ?? null,
     },
   });
 }
@@ -125,7 +168,7 @@ export async function getJournalEntry(
 export async function updateJournalEntry(
   entryId: string,
   userId: string,
-  patch: { title?: string; body?: string },
+  patch: { title?: string; body?: string; entryDate?: Date },
 ) {
   const lookup = await getJournalEntry(entryId, userId);
   if (!lookup.ok) return lookup;
@@ -134,6 +177,7 @@ export async function updateJournalEntry(
     data: {
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.body !== undefined ? { body: patch.body } : {}),
+      ...(patch.entryDate !== undefined ? { entryDate: patch.entryDate } : {}),
     },
   });
   return { ok: true as const, entry: updated };

@@ -9,11 +9,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 const { listJournalEntries } = vi.hoisted(() => ({ listJournalEntries: vi.fn() }));
+// The page lists by date; the mock answers as `listJournalEntriesByDate` does.
 
 vi.mock("@/lib/auth", () => ({
   requireUser: async () => ({ id: "u1" }),
 }));
-vi.mock("@/lib/data/journal", () => ({ listJournalEntries }));
+vi.mock("@/lib/data/journal", () => ({
+  listJournalEntriesByDate: async (...args: unknown[]) => ({
+    entries: await listJournalEntries(...args),
+    total: 0,
+  }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   usePathname: () => "/profile/journal",
@@ -73,6 +79,8 @@ describe("/profile/journal", () => {
         title: "A title",
         body: "Words",
         isFavorite: false,
+        entryDate: null,
+        createdAt: new Date("2026-11-07T12:00:00Z"),
         updatedAt: new Date("2026-11-07T12:00:00Z"),
       },
     ]);
@@ -83,5 +91,36 @@ describe("/profile/journal", () => {
     expect(link).toHaveAttribute("href", "/api/journal/e1/download");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveTextContent("PDF");
+  });
+
+  it("shows the date an app gave the entry, not the day it was edited", async () => {
+    listJournalEntries.mockResolvedValue([
+      {
+        id: "e1",
+        title: "From the app",
+        body: "Words",
+        isFavorite: false,
+        entryDate: new Date("2026-03-01T00:00:00Z"),
+        createdAt: new Date("2026-11-07T12:00:00Z"),
+        updatedAt: new Date("2026-11-20T12:00:00Z"),
+      },
+      {
+        id: "e2",
+        title: "From the website",
+        body: "More words",
+        isFavorite: false,
+        entryDate: null,
+        // Late on 7 December in UTC: still the 7th, whatever the server's time zone is.
+        createdAt: new Date("2026-12-07T23:30:00Z"),
+        updatedAt: new Date("2026-12-08T09:00:00Z"),
+      },
+    ]);
+    await show({});
+    const dates = Array.from(document.querySelectorAll("time"));
+    expect(dates.map((time) => time.getAttribute("datetime"))).toEqual([
+      "2026-03-01",
+      "2026-12-07",
+    ]);
+    expect(dates.map((time) => time.textContent)).toEqual(["March 1, 2026", "December 7, 2026"]);
   });
 });

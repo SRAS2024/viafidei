@@ -114,6 +114,7 @@ model User {
   /// Browsers and app installs that have signed in to this account (migration 0093).
   knownSignInDevices      KnownSignInDevice[]
   journalEntries          JournalEntry[]
+  savedReadings           UserSavedReading[]
   savedContent            UserSavedContent[]
   goals                   Goal[]
   milestones              Milestone[]
@@ -264,19 +265,41 @@ model Profile {
 }
 
 model JournalEntry {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   goalId     String?
   title      String
   body       String
-  isFavorite Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal       Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  isFavorite Boolean   @default(false)
+  /// The date the member gave the entry (the apps' "Date", migration 0196). Null for an
+  /// entry made on the website: it is then shown and sorted by the date of createdAt (UTC).
+  entryDate  DateTime? @db.Date
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal       Goal?     @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([userId, updatedAt])
+  @@index([userId, entryDate])
   @@index([goalId])
+}
+
+/// A day's readings a member saved (the apps' Saved > Readings, migration 0196): only the
+/// reference (date, Church, Mass, variant) and the title they were saved under, never the
+/// text. mass and variant are '' when not chosen, so the unique key holds for every save.
+model UserSavedReading {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  church    String
+  mass      String   @default("")
+  variant   String   @default("")
+  title     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, church, mass, variant])
+  @@index([userId, createdAt])
 }
 
 model Goal {

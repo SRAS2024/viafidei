@@ -1,0 +1,819 @@
+/**
+ * Journals and saved readings in the app API (docs/api-v1.md §7.8 and §7.9): sign-in, the
+ * Agreement gate, validation and limits, the date (given, or the day it was made), the
+ * order and the paging, another member's entries, and saving and removing that can be
+ * repeated. Prisma is an in-memory store with the parts these routes use.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { store, prismaStub } = vi.hoisted(() => {
+  type Journal = {
+    id: string;
+    userId: string;
+    goalId: string | null;
+    title: string;
+    body: string;
+    isFavorite: boolean;
+    entryDate: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  type Reading = {
+    id: string;
+    userId: string;
+    date: Date;
+    church: string;
+    mass: string;
+    variant: string;
+    title: string;
+    createdAt: Date;
+  };
+  const store = {
+    journal: [] as Journal[],
+    readings: [] as Reading[],
+    clock: 0,
+    next: 1,
+  };
+  const now = () => new Date(Date.UTC(2026, 11, 6, 12, 0, 0) + store.clock++ * 1000);
+  const sameKey = (r: Reading, w: Record<string, unknown>) =>
+    r.userId === w.userId &&
+    r.date.getTime() === (w.date as Date).getTime() &&
+    r.church === w.church &&
+    r.mass === w.mass &&
+    r.variant === w.variant;
+  const stub = {
+    journalEntry: {
+      findMany: vi.fn(async ({ where, select }: { where: any; select?: object }) => {
+        const rows = store.journal.filter(
+          (r) =>
+            r.userId === where.userId &&
+            (where.isFavorite === undefined || r.isFavorite === where.isFavorite) &&
+            (!where.id?.in || where.id.in.includes(r.id)),
+        );
+        // Rows come back in an order that is not the answer's, as a database's may.
+        return [...rows]
+          .reverse()
+          .map((r) => (select ? { id: r.id, entryDate: r.entryDate, createdAt: r.createdAt } : r));
+      }),
+      findUnique: vi.fn(
+        async ({ where }: { where: { id: string } }) =>
+          store.journal.find((r) => r.id === where.id) ?? null,
+      ),
+      create: vi.fn(async ({ data }: { data: any }) => {
+        const at = now();
+        const row: Journal = {
+          id: `cj${store.next++}`,
+          goalId: null,
+          isFavorite: false,
+          ...data,
+          createdAt: at,
+          updatedAt: at,
+        };
+        store.journal.push(row);
+        return row;
+      }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: any }) => {
+        const row = store.journal.find((r) => r.id === where.id)!;
+        Object.assign(row, data, { updatedAt: now() });
+        return row;
+      }),
+      delete: vi.fn(async ({ where }: { where: { id: string } }) => {
+        store.journal = store.journal.filter((r) => r.id !== where.id);
+        return {};
+      }),
+    },
+    goal: { findFirst: vi.fn(async () => null) },
+    userSavedReading: {
+      upsert: vi.fn(async ({ where, create, update }: any) => {
+        const key = where.userId_date_church_mass_variant;
+        const found = store.readings.find((r) => sameKey(r, key));
+        if (found) return Object.assign(found, update);
+        const row: Reading = { id: `cr${store.next++}`, ...create, createdAt: now() };
+        store.readings.push(row);
+        return row;
+      }),
+      deleteMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        const before = store.readings.length;
+        store.readings = store.readings.filter((r) => !sameKey(r, where));
+        return { count: before - store.readings.length };
+      }),
+      findMany: vi.fn(async ({ where, take, skip }: any) =>
+        store.readings
+          .filter((r) => r.userId === where.userId)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .slice(skip, skip + take),
+      ),
+      count: vi.fn(
+        async ({ where }: any) => store.readings.filter((r) => r.userId === where.userId).length,
+      ),
+    },
+  };
+  return { store, prismaStub: stub };
+});
+
+vi.mock("@/lib/db", () => ({ prisma: prismaStub }));
+vi.mock("@/lib/db/client", () => ({ prisma: prismaStub }));
+
+const rateLimit = vi.fn();
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
+  return { ...actual, rateLimit: (...args: unknown[]) => rateLimit(...args) };
+});
+
+const authenticateAccessToken = vi.fn();
+vi.mock("@/lib/auth/app-session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/app-session")>();
+  return { ...actual, authenticateAccessToken: (...a: unknown[]) => authenticateAccessToken(...a) };
+});
+
+const agreementRequired = { value: false };
+vi.mock("@/lib/legal/acceptance", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/legal/acceptance")>();
+  return {
+    ...actual,
+    agreementStatusFor: async () => ({
+      version: "2026-12-04",
+      sha256: "a".repeat(64),
+      required: agreementRequired.value,
+      accepted: null,
+      acceptedOnPlatform: !agreementRequired.value,
+    }),
+  };
+});
+
+import { NextRequest } from "next/server";
+
+import {
+  DELETE as journalDelete,
+  GET as journalGetOne,
+  PATCH as journalPatch,
+} from "@/app/api/v1/me/journal/[id]/route";
+import { GET as journalList, POST as journalPost } from "@/app/api/v1/me/journal/route";
+import { GET as readingsList } from "@/app/api/v1/me/readings/route";
+import { DELETE as readingDelete, PUT as readingPut } from "@/app/api/v1/me/readings/[date]/route";
+import {
+  JOURNAL_BODY_MAX,
+  JOURNAL_JSON_LIMIT_BYTES,
+  JOURNAL_TITLE_MAX,
+} from "@/app/profile/journal/limits";
+
+const USERS = {
+  vfa_emma: { id: "u1", email: "emma@example.com" },
+  vfa_marcus: { id: "u2", email: "marcus@example.com" },
+} as const;
+const SESSION = { id: "s1", platform: "ios", userId: "u1" };
+
+function req(
+  method: string,
+  path: string,
+  init: { token?: keyof typeof USERS | null; body?: unknown; raw?: string } = {},
+) {
+  const headers: Record<string, string> = { "x-client": "viafidei-ios/3" };
+  const token = init.token === undefined ? "vfa_emma" : init.token;
+  if (token) headers.authorization = `Bearer ${token}`;
+  const text = init.raw ?? (init.body === undefined ? undefined : JSON.stringify(init.body));
+  if (text !== undefined) headers["content-type"] = "application/json";
+  return new NextRequest(new Request(`http://localhost${path}`, { method, headers, body: text }));
+}
+const id = (value: string) => ({ params: Promise.resolve({ id: value }) });
+const day = (value: string) => ({ params: Promise.resolve({ date: value }) });
+const json = async (res: Response) => res.json();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  store.journal = [];
+  store.readings = [];
+  store.clock = 0;
+  store.next = 1;
+  agreementRequired.value = false;
+  rateLimit.mockResolvedValue({ ok: true, remaining: 9, resetAt: Date.now() + 60_000 });
+  authenticateAccessToken.mockImplementation(async (token: string) => {
+    const user = USERS[token as keyof typeof USERS];
+    if (!user) return null;
+    return { user: { ...user, language: "en" }, session: { ...SESSION, userId: user.id } };
+  });
+});
+
+async function makeEntry(
+  fields: { title?: string; body?: string; date?: string },
+  token: keyof typeof USERS = "vfa_emma",
+) {
+  const res = await journalPost(
+    req("POST", "/api/v1/me/journal", { token, body: { title: "T", body: "B", ...fields } }),
+  );
+  expect(res.status).toBe(201);
+  return (await json(res)).entry as { id: string; date: string; createdAt: string };
+}
+
+describe("journal: sign-in and the Agreement", () => {
+  it("answers 401 with no token and with a token that is not valid", async () => {
+    for (const token of [null, "vfa_nobody" as never]) {
+      const list = await journalList(req("GET", "/api/v1/me/journal", { token }));
+      expect(list.status).toBe(401);
+      const one = await journalGetOne(req("GET", "/api/v1/me/journal/x", { token }), id("x"));
+      expect(one.status).toBe(401);
+      const post = await journalPost(
+        req("POST", "/api/v1/me/journal", { token, body: { title: "T", body: "" } }),
+      );
+      expect(post.status).toBe(401);
+      const patch = await journalPatch(
+        req("PATCH", "/api/v1/me/journal/x", { token, body: { title: "T" } }),
+        id("x"),
+      );
+      expect(patch.status).toBe(401);
+      const del = await journalDelete(req("DELETE", "/api/v1/me/journal/x", { token }), id("x"));
+      expect(del.status).toBe(401);
+    }
+    expect(store.journal).toHaveLength(0);
+  });
+
+  it("asks for the Agreement before a write, but still lets the member read and delete", async () => {
+    const entry = await makeEntry({ title: "Mine" });
+    agreementRequired.value = true;
+
+    const post = await journalPost(
+      req("POST", "/api/v1/me/journal", { body: { title: "New", body: "" } }),
+    );
+    expect(post.status).toBe(403);
+    expect((await json(post)).error).toMatchObject({
+      code: "forbidden",
+      reason: "agreement_required",
+    });
+    const patch = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entry.id}`, { body: { title: "Changed" } }),
+      id(entry.id),
+    );
+    expect(patch.status).toBe(403);
+    expect((await json(patch)).error.reason).toBe("agreement_required");
+    expect(store.journal[0]!.title).toBe("Mine");
+
+    expect((await journalList(req("GET", "/api/v1/me/journal"))).status).toBe(200);
+    expect(
+      (await journalGetOne(req("GET", `/api/v1/me/journal/${entry.id}`), id(entry.id))).status,
+    ).toBe(200);
+    expect(
+      (await journalDelete(req("DELETE", `/api/v1/me/journal/${entry.id}`), id(entry.id))).status,
+    ).toBe(204);
+    expect(store.journal).toHaveLength(0);
+  });
+
+  it("answers 429 with Retry-After from the website's own journal bucket", async () => {
+    rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 });
+    const res = await journalPost(
+      req("POST", "/api/v1/me/journal", { body: { title: "T", body: "" } }),
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBeTruthy();
+    expect(rateLimit.mock.calls.map((c) => c[0])).toContain("journal:u1");
+    expect(store.journal).toHaveLength(0);
+
+    const del = await journalDelete(req("DELETE", "/api/v1/me/journal/x"), id("x"));
+    expect(del.status).toBe(429);
+  });
+});
+
+describe("POST /api/v1/me/journal", () => {
+  it("creates an entry with the date it was given, and answers 201 with the entry", async () => {
+    const res = await journalPost(
+      req("POST", "/api/v1/me/journal", {
+        body: { title: "  Advent  ", body: "Line one\r\nLine two", date: "2026-12-01" },
+      }),
+    );
+    expect(res.status).toBe(201);
+    const { entry } = await json(res);
+    expect(entry).toEqual({
+      id: expect.any(String),
+      title: "Advent",
+      body: "Line one\nLine two",
+      date: "2026-12-01",
+      createdAt: expect.stringMatching(/^2026-12-06T/),
+      updatedAt: expect.stringMatching(/^2026-12-06T/),
+      isFavorite: false,
+    });
+    expect(store.journal[0]!.entryDate).toEqual(new Date("2026-12-01T00:00:00Z"));
+    expect(store.journal[0]!.userId).toBe("u1");
+  });
+
+  it("falls back to the day the entry was made when no date is sent", async () => {
+    const entry = await makeEntry({});
+    expect(store.journal[0]!.entryDate).toBeNull();
+    expect(entry.date).toBe(entry.createdAt.slice(0, 10));
+  });
+
+  it("lists the issues for each invalid field", async () => {
+    const cases: Array<[unknown, string]> = [
+      [{ title: "", body: "" }, "title"],
+      [{ title: "   ", body: "" }, "title"],
+      [{ body: "x" }, "title"],
+      [{ title: "x".repeat(JOURNAL_TITLE_MAX + 1), body: "" }, "title"],
+      [{ title: "T", body: "x".repeat(JOURNAL_BODY_MAX + 1) }, "body"],
+      [{ title: "T", body: 5 }, "body"],
+      [{ title: "T", body: "", date: "2026-02-30" }, "date"],
+      [{ title: "T", body: "", date: "1969-12-31" }, "date"],
+      [{ title: "T", body: "", date: "2100-01-01" }, "date"],
+      [{ title: "T", body: "", date: "12/01/2026" }, "date"],
+      [{ title: "T", body: "", date: 20261201 }, "date"],
+    ];
+    for (const [body, path] of cases) {
+      const res = await journalPost(req("POST", "/api/v1/me/journal", { body }));
+      expect(res.status, JSON.stringify(body).slice(0, 60)).toBe(400);
+      const { error } = await json(res);
+      expect(error.code).toBe("invalid_request");
+      expect(error.issues.map((i: { path: string }) => i.path)).toContain(path);
+    }
+    expect(store.journal).toHaveLength(0);
+  });
+
+  it("takes a title of exactly 200 characters, a body of exactly 20,000, and the edges of the date range", async () => {
+    await makeEntry({ title: "t".repeat(JOURNAL_TITLE_MAX), body: "b".repeat(JOURNAL_BODY_MAX) });
+    expect((await makeEntry({ date: "1970-01-01" })).date).toBe("1970-01-01");
+    expect((await makeEntry({ date: "2099-12-31" })).date).toBe("2099-12-31");
+    expect((await makeEntry({ date: "2028-02-29" })).date).toBe("2028-02-29");
+  });
+
+  it("cleans the text as the website does: no NUL, no half of an emoji", async () => {
+    const entry = await makeEntry({ title: "A\0B", body: "x\0y\ud83d" });
+    expect(store.journal.find((r) => r.id === entry.id)).toMatchObject({
+      title: "AB",
+      body: "xy�",
+    });
+  });
+
+  it("takes an entry with no body, and one the website's limit allows that is large once encoded", async () => {
+    await makeEntry({ body: "" });
+    // 20,000 control characters are six bytes each in JSON: 120 KB, still within 128 KB.
+    const heavy = "\u0001".repeat(JOURNAL_BODY_MAX);
+    const res = await journalPost(
+      req("POST", "/api/v1/me/journal", { body: { title: "T", body: heavy } }),
+    );
+    expect(res.status).toBe(201);
+  });
+
+  it("answers 413 too_large over 128 KB, by the declared length or by reading", async () => {
+    const big = JSON.stringify({ title: "T", body: "x".repeat(JOURNAL_JSON_LIMIT_BYTES) });
+    const read = await journalPost(req("POST", "/api/v1/me/journal", { raw: big }));
+    expect(read.status).toBe(413);
+    expect((await json(read)).error).toMatchObject({
+      code: "too_large",
+      limitBytes: JOURNAL_JSON_LIMIT_BYTES,
+    });
+
+    const declared = await journalPost(
+      new NextRequest(
+        new Request("http://localhost/api/v1/me/journal", {
+          method: "POST",
+          headers: {
+            authorization: "Bearer vfa_emma",
+            "content-type": "application/json",
+            "content-length": String(JOURNAL_JSON_LIMIT_BYTES + 1),
+          },
+          body: "{}",
+        }),
+      ),
+    );
+    expect(declared.status).toBe(413);
+    expect(store.journal).toHaveLength(0);
+  });
+
+  it("answers 400 for a body that is not JSON or not sent as JSON", async () => {
+    const bad = await journalPost(req("POST", "/api/v1/me/journal", { raw: "{nope" }));
+    expect(bad.status).toBe(400);
+    const plain = await journalPost(
+      new NextRequest(
+        new Request("http://localhost/api/v1/me/journal", {
+          method: "POST",
+          headers: { authorization: "Bearer vfa_emma", "content-type": "text/plain" },
+          body: JSON.stringify({ title: "T" }),
+        }),
+      ),
+    );
+    expect(plain.status).toBe(400);
+  });
+});
+
+describe("GET /api/v1/me/journal", () => {
+  it("lists by date newest first, then newest created first, whatever the order stored", async () => {
+    const a = await makeEntry({ title: "a", date: "2026-05-01" });
+    const b = await makeEntry({ title: "b", date: "2026-12-01" });
+    const c = await makeEntry({ title: "c", date: "2026-12-01" }); // same day, made later
+    const d = await makeEntry({ title: "d" }); // no date: the day it was made, 2026-12-06
+    const res = await journalList(req("GET", "/api/v1/me/journal"));
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body.items.map((e: { title: string }) => e.title)).toEqual(["d", "c", "b", "a"]);
+    expect(body.items.map((e: { id: string }) => e.id)).toEqual([d.id, c.id, b.id, a.id]);
+    expect(body.page).toEqual({ number: 1, size: 50, total: 4, count: 1 });
+  });
+
+  it("puts an entry made on the website among the dated ones by the day it was made", async () => {
+    await makeEntry({ title: "dated early", date: "2026-01-01" });
+    // A website entry: no entryDate, made on 2026-12-06 (UTC) by the store's clock.
+    store.journal.push({
+      id: "web1",
+      userId: "u1",
+      goalId: null,
+      title: "from the website",
+      body: "",
+      isFavorite: true,
+      entryDate: null,
+      createdAt: new Date("2026-06-15T23:59:00Z"),
+      updatedAt: new Date("2026-12-01T00:00:00Z"),
+    });
+    await makeEntry({ title: "dated late", date: "2026-09-09" });
+    const { items } = await json(await journalList(req("GET", "/api/v1/me/journal")));
+    expect(items.map((e: { title: string }) => e.title)).toEqual([
+      "dated late",
+      "from the website",
+      "dated early",
+    ]);
+    expect(items[1]).toMatchObject({ date: "2026-06-15", isFavorite: true });
+  });
+
+  it("pages, clamps the page size, and reads a bad page as the first", async () => {
+    for (let i = 1; i <= 5; i++) await makeEntry({ title: `e${i}`, date: `2026-01-0${i}` });
+    const page2 = await json(await journalList(req("GET", "/api/v1/me/journal?page=2&pageSize=2")));
+    expect(page2.items.map((e: { title: string }) => e.title)).toEqual(["e3", "e2"]);
+    expect(page2.page).toEqual({ number: 2, size: 2, total: 5, count: 3 });
+    const last = await json(await journalList(req("GET", "/api/v1/me/journal?page=3&pageSize=2")));
+    expect(last.items.map((e: { title: string }) => e.title)).toEqual(["e1"]);
+    const beyond = await json(
+      await journalList(req("GET", "/api/v1/me/journal?page=9&pageSize=2")),
+    );
+    expect(beyond.items).toEqual([]);
+    const huge = await json(await journalList(req("GET", "/api/v1/me/journal?pageSize=5000")));
+    expect(huge.page.size).toBe(100);
+    const junk = await json(
+      await journalList(req("GET", "/api/v1/me/journal?page=abc&pageSize=x")),
+    );
+    expect(junk.page).toMatchObject({ number: 1, size: 50 });
+  });
+
+  it("shows a member only their own entries", async () => {
+    await makeEntry({ title: "Emma's" });
+    await makeEntry({ title: "Marcus's" }, "vfa_marcus");
+    const emma = await json(await journalList(req("GET", "/api/v1/me/journal")));
+    expect(emma.items.map((e: { title: string }) => e.title)).toEqual(["Emma's"]);
+    const marcus = await json(
+      await journalList(req("GET", "/api/v1/me/journal", { token: "vfa_marcus" })),
+    );
+    expect(marcus.items.map((e: { title: string }) => e.title)).toEqual(["Marcus's"]);
+    expect(marcus.page.total).toBe(1);
+  });
+
+  it("is not cached", async () => {
+    const res = await journalList(req("GET", "/api/v1/me/journal"));
+    expect(res.headers.get("cache-control")).toMatch(/no-store|private/);
+  });
+});
+
+describe("GET /api/v1/me/journal/{id}", () => {
+  it("returns the entry, and 404 not_found for an unknown id and for another member's", async () => {
+    const mine = await makeEntry({ title: "Mine", date: "2026-03-03" });
+    const theirs = await makeEntry({ title: "Theirs" }, "vfa_marcus");
+
+    const ok = await journalGetOne(req("GET", `/api/v1/me/journal/${mine.id}`), id(mine.id));
+    expect(ok.status).toBe(200);
+    expect((await json(ok)).entry).toMatchObject({
+      id: mine.id,
+      title: "Mine",
+      date: "2026-03-03",
+    });
+
+    for (const other of [theirs.id, "nothing", "x".repeat(500)]) {
+      const res = await journalGetOne(req("GET", `/api/v1/me/journal/${other}`), id(other));
+      expect(res.status).toBe(404);
+      expect((await json(res)).error.code).toBe("not_found");
+    }
+  });
+});
+
+describe("PATCH /api/v1/me/journal/{id}", () => {
+  it("changes only the fields sent, and never the favorite mark", async () => {
+    const entry = await makeEntry({ title: "Old", body: "Keep", date: "2026-01-01" });
+    store.journal[0]!.isFavorite = true;
+
+    const title = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entry.id}`, { body: { title: "New", isFavorite: false } }),
+      id(entry.id),
+    );
+    expect(title.status).toBe(200);
+    expect((await json(title)).entry).toMatchObject({
+      title: "New",
+      body: "Keep",
+      date: "2026-01-01",
+      isFavorite: true,
+    });
+
+    const both = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entry.id}`, {
+        body: { body: "Rewritten", date: "2026-02-02" },
+      }),
+      id(entry.id),
+    );
+    expect((await json(both)).entry).toMatchObject({
+      title: "New",
+      body: "Rewritten",
+      date: "2026-02-02",
+    });
+  });
+
+  it("gives an entry made on the website a date by changing it", async () => {
+    const entry = await makeEntry({});
+    const res = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entry.id}`, { body: { date: "2025-05-05" } }),
+      id(entry.id),
+    );
+    expect((await json(res)).entry.date).toBe("2025-05-05");
+  });
+
+  it("refuses an empty change, a blank title, and the limits, naming the field", async () => {
+    const entry = await makeEntry({});
+    const cases: Array<[unknown, string]> = [
+      [{}, ""],
+      [{ isFavorite: true }, ""],
+      [{ title: " " }, "title"],
+      [{ title: "x".repeat(JOURNAL_TITLE_MAX + 1) }, "title"],
+      [{ body: "x".repeat(JOURNAL_BODY_MAX + 1) }, "body"],
+      [{ date: "2026-13-01" }, "date"],
+    ];
+    for (const [body, path] of cases) {
+      const res = await journalPatch(
+        req("PATCH", `/api/v1/me/journal/${entry.id}`, { body }),
+        id(entry.id),
+      );
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      const { error } = await json(res);
+      expect(error.code).toBe("invalid_request");
+      expect(error.issues.map((i: { path: string }) => i.path)).toContain(path);
+    }
+    expect(store.journal[0]!.title).toBe("T");
+  });
+
+  it("answers 413 over 128 KB", async () => {
+    const entry = await makeEntry({});
+    const res = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entry.id}`, {
+        raw: JSON.stringify({ body: "x".repeat(JOURNAL_JSON_LIMIT_BYTES) }),
+      }),
+      id(entry.id),
+    );
+    expect(res.status).toBe(413);
+  });
+
+  it("answers 404 for an unknown id and for another member's, and changes nothing", async () => {
+    const theirs = await makeEntry({ title: "Theirs" }, "vfa_marcus");
+    for (const other of [theirs.id, "nothing"]) {
+      const res = await journalPatch(
+        req("PATCH", `/api/v1/me/journal/${other}`, { body: { title: "Mine now" } }),
+        id(other),
+      );
+      expect(res.status).toBe(404);
+      expect((await json(res)).error.code).toBe("not_found");
+    }
+    expect(store.journal[0]!.title).toBe("Theirs");
+  });
+});
+
+describe("DELETE /api/v1/me/journal/{id}", () => {
+  it("deletes with 204, again with 204, and another member's id with 204 and nothing deleted", async () => {
+    const mine = await makeEntry({ title: "Mine" });
+    const theirs = await makeEntry({ title: "Theirs" }, "vfa_marcus");
+
+    const silent = await journalDelete(
+      req("DELETE", `/api/v1/me/journal/${theirs.id}`),
+      id(theirs.id),
+    );
+    expect(silent.status).toBe(204);
+    expect(silent.body).toBeNull();
+    expect(store.journal.map((r) => r.title)).toEqual(["Mine", "Theirs"]);
+
+    for (let i = 0; i < 2; i++) {
+      const res = await journalDelete(req("DELETE", `/api/v1/me/journal/${mine.id}`), id(mine.id));
+      expect(res.status).toBe(204);
+    }
+    expect(store.journal.map((r) => r.title)).toEqual(["Theirs"]);
+
+    const unknown = await journalDelete(req("DELETE", "/api/v1/me/journal/zzz"), id("zzz"));
+    expect(unknown.status).toBe(204);
+  });
+});
+
+describe("saved readings: sign-in, the Agreement and limits", () => {
+  it("answers 401 with no token", async () => {
+    expect((await readingsList(req("GET", "/api/v1/me/readings", { token: null }))).status).toBe(
+      401,
+    );
+    const put = await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-06", { token: null, body: { title: "T" } }),
+      day("2026-12-06"),
+    );
+    expect(put.status).toBe(401);
+    const del = await readingDelete(
+      req("DELETE", "/api/v1/me/readings/2026-12-06", { token: null }),
+      day("2026-12-06"),
+    );
+    expect(del.status).toBe(401);
+  });
+
+  it("asks for the Agreement before saving, not before reading or removing", async () => {
+    await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-06?church=roman", { body: { title: "T" } }),
+      day("2026-12-06"),
+    );
+    agreementRequired.value = true;
+    const put = await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-07", { body: { title: "T" } }),
+      day("2026-12-07"),
+    );
+    expect(put.status).toBe(403);
+    expect((await json(put)).error.reason).toBe("agreement_required");
+    expect(store.readings).toHaveLength(1);
+    expect((await readingsList(req("GET", "/api/v1/me/readings"))).status).toBe(200);
+    const del = await readingDelete(
+      req("DELETE", "/api/v1/me/readings/2026-12-06?church=roman"),
+      day("2026-12-06"),
+    );
+    expect(del.status).toBe(204);
+    expect(store.readings).toHaveLength(0);
+  });
+
+  it("answers 429 with Retry-After from the saved-item limit", async () => {
+    rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 });
+    const put = await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-06", { body: { title: "T" } }),
+      day("2026-12-06"),
+    );
+    expect(put.status).toBe(429);
+    expect(put.headers.get("retry-after")).toBeTruthy();
+    const del = await readingDelete(
+      req("DELETE", "/api/v1/me/readings/2026-12-06"),
+      day("2026-12-06"),
+    );
+    expect(del.status).toBe(429);
+    expect(store.readings).toHaveLength(0);
+  });
+});
+
+describe("PUT and DELETE /api/v1/me/readings/{date}", () => {
+  const put = (
+    date: string,
+    query: string,
+    title: unknown = "Second Sunday of Advent",
+    token?: keyof typeof USERS,
+  ) =>
+    readingPut(
+      req("PUT", `/api/v1/me/readings/${date}${query}`, { token, body: { title } }),
+      day(date),
+    );
+
+  it("saves a reading and answers 200 { savedId, savedAt }", async () => {
+    const res = await put("2026-12-06", "?church=roman&mass=day&variant=extended");
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual({
+      savedId: expect.any(String),
+      savedAt: expect.stringMatching(/^2026-12-06T/),
+    });
+    expect(store.readings[0]).toMatchObject({
+      userId: "u1",
+      date: new Date("2026-12-06T00:00:00Z"),
+      church: "roman",
+      mass: "day",
+      variant: "extended",
+      title: "Second Sunday of Advent",
+    });
+  });
+
+  it("is idempotent: saving again keeps one saved reading and brings the title up to date", async () => {
+    const first = await json(await put("2026-12-06", ""));
+    const again = await json(await put("2026-12-06", "?church=roman", "  Advent II  "));
+    expect(again.savedId).toBe(first.savedId);
+    expect(again.savedAt).toBe(first.savedAt);
+    expect(store.readings).toHaveLength(1);
+    expect(store.readings[0]!.title).toBe("Advent II");
+    expect(store.readings[0]!.church).toBe("roman");
+  });
+
+  it("keeps a different Church, Mass or variant of the same day apart", async () => {
+    await put("2026-12-24", "?church=roman&mass=vigil");
+    await put("2026-12-24", "?church=roman&mass=day");
+    await put("2026-12-24", "?church=byzantine");
+    await put("2026-12-24", "?church=roman");
+    expect(store.readings).toHaveLength(4);
+  });
+
+  it("validates the date, church, mass and variant exactly as GET /readings does", async () => {
+    const cases: Array<[string, string, string]> = [
+      ["2026-02-30", "", "date"],
+      ["1969-12-31", "", "date"],
+      ["2100-01-01", "", "date"],
+      ["today", "", "date"],
+      ["2026-12-06", "?church=klingon", "church"],
+      ["2026-12-06", "?mass=night", "mass"],
+      ["2026-12-06", "?variant=Bad_Key", "variant"],
+      ["2026-12-06", `?variant=${"a".repeat(41)}`, "variant"],
+    ];
+    for (const [date, query, path] of cases) {
+      const saved = await put(date, query);
+      expect(saved.status, date + query).toBe(400);
+      expect((await json(saved)).error.issues.map((i: { path: string }) => i.path)).toContain(path);
+      const removed = await readingDelete(
+        req("DELETE", `/api/v1/me/readings/${date}${query}`),
+        day(date),
+      );
+      expect(removed.status, date + query).toBe(400);
+    }
+    expect(store.readings).toHaveLength(0);
+  });
+
+  it("limits the title to 200 characters and takes a missing one as empty", async () => {
+    expect((await put("2026-12-06", "", "x".repeat(201))).status).toBe(400);
+    expect((await put("2026-12-06", "", "x".repeat(200))).status).toBe(200);
+    expect((await put("2026-12-06", "", 7)).status).toBe(400);
+    const none = await readingPut(req("PUT", "/api/v1/me/readings/2026-12-07"), day("2026-12-07"));
+    expect(none.status).toBe(200);
+    expect(store.readings.find((r) => r.date.toISOString().startsWith("2026-12-07"))!.title).toBe(
+      "",
+    );
+  });
+
+  it("answers 413 for a body over 16 KB", async () => {
+    const res = await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-06", {
+        raw: JSON.stringify({ title: "x".repeat(20_000) }),
+      }),
+      day("2026-12-06"),
+    );
+    expect(res.status).toBe(413);
+  });
+
+  it("removes a saved reading, repeatedly with 204, and never another member's", async () => {
+    await put("2026-12-06", "?church=roman");
+    await put("2026-12-06", "?church=roman", "Marcus saved it too", "vfa_marcus");
+    for (let i = 0; i < 2; i++) {
+      const res = await readingDelete(
+        req("DELETE", "/api/v1/me/readings/2026-12-06?church=roman"),
+        day("2026-12-06"),
+      );
+      expect(res.status).toBe(204);
+    }
+    expect(store.readings.map((r) => r.userId)).toEqual(["u2"]);
+    const never = await readingDelete(
+      req("DELETE", "/api/v1/me/readings/2026-01-01?church=roman"),
+      day("2026-01-01"),
+    );
+    expect(never.status).toBe(204);
+  });
+});
+
+describe("GET /api/v1/me/readings", () => {
+  it("lists the member's saved readings, newest saved first, with mass and variant as null when none", async () => {
+    const save = (date: string, query: string, title: string, token?: keyof typeof USERS) =>
+      readingPut(
+        req("PUT", `/api/v1/me/readings/${date}${query}`, { token, body: { title } }),
+        day(date),
+      );
+    await save("2026-12-25", "?church=roman&mass=day", "Christmas");
+    await save("2026-11-30", "", "First Sunday of Advent");
+    await save("2026-12-01", "", "Not Emma's", "vfa_marcus");
+    await save("2026-12-06", "?church=roman&variant=extended", "Second Sunday of Advent");
+
+    const res = await readingsList(req("GET", "/api/v1/me/readings"));
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body.items).toEqual([
+      {
+        savedId: expect.any(String),
+        savedAt: expect.any(String),
+        date: "2026-12-06",
+        church: "roman",
+        mass: null,
+        variant: "extended",
+        title: "Second Sunday of Advent",
+      },
+      expect.objectContaining({ date: "2026-11-30", church: "roman", mass: null, variant: null }),
+      expect.objectContaining({
+        date: "2026-12-25",
+        mass: "day",
+        variant: null,
+        title: "Christmas",
+      }),
+    ]);
+    expect(body.page).toEqual({ number: 1, size: 50, total: 3, count: 1 });
+  });
+
+  it("pages", async () => {
+    for (let i = 1; i <= 5; i++) {
+      await readingPut(
+        req("PUT", `/api/v1/me/readings/2026-12-0${i}`, { body: { title: `d${i}` } }),
+        day(`2026-12-0${i}`),
+      );
+    }
+    const page = await json(
+      await readingsList(req("GET", "/api/v1/me/readings?page=2&pageSize=2")),
+    );
+    expect(page.items.map((r: { title: string }) => r.title)).toEqual(["d3", "d2"]);
+    expect(page.page).toEqual({ number: 2, size: 2, total: 5, count: 3 });
+    const huge = await json(await readingsList(req("GET", "/api/v1/me/readings?pageSize=9999")));
+    expect(huge.page.size).toBe(100);
+  });
+});
