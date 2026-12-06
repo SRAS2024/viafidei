@@ -7,6 +7,10 @@ import { v12btl } from "./parts/v12b/tl";
 import { v12ctl } from "./parts/v12c/tl";
 import { v12dtl } from "./parts/v12d/tl";
 import { v12etl } from "./parts/v12e/tl";
+import { v13atl } from "./parts/v13a/tl";
+import { v13btl } from "./parts/v13b/tl";
+import { v13ctl } from "./parts/v13c/tl";
+import { v13dtl } from "./parts/v13d/tl";
 
 const base: BaseDict = {
   "tabs.today": "Ngayon",
@@ -354,4 +358,8 @@ export const tl: AppDict = {
   ...v12ctl,
   ...v12dtl,
   ...v12etl,
+  ...v13atl,
+  ...v13btl,
+  ...v13ctl,
+  ...v13dtl,
 };

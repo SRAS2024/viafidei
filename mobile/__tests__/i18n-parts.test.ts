@@ -13,7 +13,7 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 type Dict = Record<string, string>;
 type Parts = Record<string, { dicts: Record<string, Dict>; overrides: readonly string[] }>;
 
-const PARTS = ["s1", "s2", "s3", "v12a", "v12b", "v12c", "v12d", "v12e"] as const;
+const PARTS = ["s1", "s2", "s3", "v12a", "v12b", "v12c", "v12d", "v12e", "v13a", "v13b", "v13c", "v13d"] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 
 /** What is wrong with a set of parts (empty when they keep the rules). */

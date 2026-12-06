@@ -7,6 +7,10 @@ import { v12bzh } from "./parts/v12b/zh";
 import { v12czh } from "./parts/v12c/zh";
 import { v12dzh } from "./parts/v12d/zh";
 import { v12ezh } from "./parts/v12e/zh";
+import { v13azh } from "./parts/v13a/zh";
+import { v13bzh } from "./parts/v13b/zh";
+import { v13czh } from "./parts/v13c/zh";
+import { v13dzh } from "./parts/v13d/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -330,4 +334,8 @@ export const zh: AppDict = {
   ...v12czh,
   ...v12dzh,
   ...v12ezh,
+  ...v13azh,
+  ...v13bzh,
+  ...v13czh,
+  ...v13dzh,
 };

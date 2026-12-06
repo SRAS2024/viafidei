@@ -7,6 +7,10 @@ import { v12bko } from "./parts/v12b/ko";
 import { v12cko } from "./parts/v12c/ko";
 import { v12dko } from "./parts/v12d/ko";
 import { v12eko } from "./parts/v12e/ko";
+import { v13ako } from "./parts/v13a/ko";
+import { v13bko } from "./parts/v13b/ko";
+import { v13cko } from "./parts/v13c/ko";
+import { v13dko } from "./parts/v13d/ko";
 
 const base: BaseDict = {
   "tabs.today": "오늘",
@@ -341,4 +345,8 @@ export const ko: AppDict = {
   ...v12cko,
   ...v12dko,
   ...v12eko,
+  ...v13ako,
+  ...v13bko,
+  ...v13cko,
+  ...v13dko,
 };

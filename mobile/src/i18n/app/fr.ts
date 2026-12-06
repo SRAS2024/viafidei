@@ -7,6 +7,10 @@ import { v12bfr } from "./parts/v12b/fr";
 import { v12cfr } from "./parts/v12c/fr";
 import { v12dfr } from "./parts/v12d/fr";
 import { v12efr } from "./parts/v12e/fr";
+import { v13afr } from "./parts/v13a/fr";
+import { v13bfr } from "./parts/v13b/fr";
+import { v13cfr } from "./parts/v13c/fr";
+import { v13dfr } from "./parts/v13d/fr";
 
 const base: BaseDict = {
   "tabs.today": "Aujourd'hui",
@@ -352,4 +356,8 @@ export const fr: AppDict = {
   ...v12cfr,
   ...v12dfr,
   ...v12efr,
+  ...v13afr,
+  ...v13bfr,
+  ...v13cfr,
+  ...v13dfr,
 };

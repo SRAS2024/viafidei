@@ -7,6 +7,10 @@ import { v12bpt } from "./parts/v12b/pt";
 import { v12cpt } from "./parts/v12c/pt";
 import { v12dpt } from "./parts/v12d/pt";
 import { v12ept } from "./parts/v12e/pt";
+import { v13apt } from "./parts/v13a/pt";
+import { v13bpt } from "./parts/v13b/pt";
+import { v13cpt } from "./parts/v13c/pt";
+import { v13dpt } from "./parts/v13d/pt";
 
 const base: BaseDict = {
   "tabs.today": "Hoje",
@@ -350,4 +354,8 @@ export const pt: AppDict = {
   ...v12cpt,
   ...v12dpt,
   ...v12ept,
+  ...v13apt,
+  ...v13bpt,
+  ...v13cpt,
+  ...v13dpt,
 };

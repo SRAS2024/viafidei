@@ -231,11 +231,11 @@ describe("1.1: version, purpose strings and the profile photo's permissions", ()
   const LOCATION_SENTENCE =
     "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
 
-  it("is 1.2.0, iOS build 5, Android versionCode 5", () => {
+  it("is 1.3.0, iOS build 6, Android versionCode 6", () => {
     const config = load(undefined);
-    expect(config.version).toBe("1.2.0");
-    expect(config.ios?.buildNumber).toBe("5");
-    expect(config.android?.versionCode).toBe(5);
+    expect(config.version).toBe("1.3.0");
+    expect(config.ios?.buildNumber).toBe("6");
+    expect(config.android?.versionCode).toBe(6);
   });
 
   it("the location words are the privacy label's sentence, in every language", () => {
