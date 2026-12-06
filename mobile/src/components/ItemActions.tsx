@@ -4,6 +4,7 @@ import { Alert, Share, View } from "react-native";
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
 import type { PrayAlongTarget } from "@/audio";
+import { magicTapProps } from "@/audio/magicTap";
 import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -16,7 +17,7 @@ import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { site } from "@/theme/tokens";
 import { Box, BoxRow } from "./Boxes";
-import { PrayAlongBox, PrayAlongNote } from "./PrayAlongPlayer";
+import { PrayAlongBox, PrayAlongNote, usePrayAlongUnderWay } from "./PrayAlongPlayer";
 import { formatTime } from "./TimeStepper";
 
 /** Only etviafidei.com links are shared (a payload's URL is checked, never trusted). */
@@ -240,19 +241,30 @@ export function ItemActions({
   url?: string;
   path: string;
   /** The page's pray-along (its megaphone leads the row, as on the website). */
-  prayAlong?: { target: PrayAlongTarget; title: string } | null;
+  prayAlong?: { target: PrayAlongTarget; title: string; anchorId?: string } | null;
   /** What Pray this daily adds; left out where the page is not a prayer to pray each day. */
   daily?: DailyTarget | null;
   children?: ReactNode;
   after?: ReactNode;
 }) {
   const link = shareUrl(url, path);
+  // Magic Tap pauses and resumes the page's prayer while it is under way.
+  const underWay = usePrayAlongUnderWay(prayAlong?.target);
   return (
-    <View style={{ gap: site.actionsGap }} testID="item-actions">
-      <BoxRow>
+    <View
+      style={{ gap: site.actionsGap }}
+      testID="item-actions"
+      {...(prayAlong ? magicTapProps(underWay) : null)}
+    >
+      <BoxRow testID="item-actions-row">
         {children}
         {prayAlong ? (
-          <PrayAlongBox target={prayAlong.target} title={prayAlong.title} path={path} />
+          <PrayAlongBox
+            target={prayAlong.target}
+            title={prayAlong.title}
+            path={path}
+            anchorId={prayAlong.anchorId}
+          />
         ) : null}
         <ShareBox title={item.title} link={link} />
         <FavoriteBox item={item} />

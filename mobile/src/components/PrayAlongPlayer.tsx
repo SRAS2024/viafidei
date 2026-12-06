@@ -231,12 +231,15 @@ export function PrayAlongBox({
   target,
   title,
   path,
+  anchorId,
   testID = "pray-along",
 }: {
   target: PrayAlongTarget;
   title: string;
   /** The page this player is on (the Now praying bar opens it again); default the target's page. */
   path?: string;
+  /** The "Pray along" jump link's target: the cursor lands on the megaphone. */
+  anchorId?: string;
   testID?: string;
 }) {
   const t = useT();
@@ -267,6 +270,7 @@ export function PrayAlongBox({
         label={t(p.main.key, { title })}
         emphasis={p.underWay}
         onPress={p.main.run}
+        anchorId={anchorId}
         testID={`${testID}-main`}
       />
       {p.withStop ? (
@@ -306,11 +310,14 @@ export function PrayAlongPlayer({
   title,
   heading = true,
   path,
+  anchorId,
   testID = "pray-along",
 }: {
   target: PrayAlongTarget;
   title: string;
   heading?: boolean;
+  /** With no heading, the "Pray along" jump link's target is the megaphone itself. */
+  anchorId?: string;
   /** The page this player is on (the Now praying bar opens it again); default the target's page. */
   path?: string;
   testID?: string;
@@ -321,9 +328,21 @@ export function PrayAlongPlayer({
     <View style={{ gap: space.close }} testID={testID} {...magicTapProps(underWay)}>
       {heading ? <AnchorHeading id="pray-along" title={t("prayAlong.heading")} /> : null}
       <BoxRow testID={`${testID}-row`}>
-        <PrayAlongBox target={target} title={title} path={path} testID={testID} />
+        <PrayAlongBox
+          target={target}
+          title={title}
+          path={path}
+          anchorId={heading ? undefined : anchorId}
+          testID={testID}
+        />
       </BoxRow>
       <PrayAlongNote target={target} title={title} testID={testID} />
     </View>
   );
+}
+
+/** Whether this target is the one being prayed (Magic Tap then pauses and resumes it). */
+export function usePrayAlongUnderWay(target: PrayAlongTarget | null | undefined): boolean {
+  const key = target ? targetKey(target) : null;
+  return usePlayer((s) => key !== null && s.key === key && isActiveState(s.state));
 }

@@ -3,6 +3,7 @@
  * and Magic Tap on the root, the element and the in-page player. Each test fails on 854fe4ed.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { targetKey, usePlayer, type PlayerState } from "@/audio";
@@ -151,7 +152,7 @@ describe("the mini-player", () => {
     expect(screen.getByTestId("now-praying-toggle", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("its actions pause, resume and stop; a double tap opens the prayer in Prayers", async () => {
+  it("its actions pause, resume and stop; a double tap opens the prayer in Explore", async () => {
     usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary" });
     await showBar();
     const el = screen.getByTestId("now-praying");
@@ -166,7 +167,7 @@ describe("the mini-player", () => {
     await act(async () => paused.props.onAccessibilityAction(action("stop")));
     expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
     await act(async () => paused.props.onAccessibilityAction(action("activate")));
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/(tabs)/(prayers)/prayers/hail-mary", {
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/(tabs)/(explore)/prayers/hail-mary", {
       withAnchor: true,
     });
   });
@@ -231,20 +232,29 @@ describe("the in-page player", () => {
     ).toBe(false);
   });
 
-  it("one pill while idle; while praying a card with the two equal halves", async () => {
+  it("the website's round megaphone while idle; Pause or Resume with a round Stop while praying", async () => {
     await render(
       <SafeAreaProvider initialMetrics={METRICS}>
         <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" />
       </SafeAreaProvider>,
     );
-    expect(screen.queryByTestId("pray-along-card")).toBeNull();
-    expect(screen.getByRole("button", { name: "Voice and speed" })).toBeTruthy();
+    const idle = screen.getByTestId("pray-along-main");
+    expect(idle.props.accessibilityLabel).toBe("Pray along: Hail Mary");
+    // An icon alone in a circle: its name is only spoken.
+    expect(StyleSheet.flatten(idle.props.style)).toMatchObject({ width: 44, borderRadius: 999 });
+    expect(screen.queryByTestId("pray-along-stop")).toBeNull();
+    expect(screen.getByRole("button", { name: "Voice and speed, 1×" })).toBeTruthy();
     await act(async () => usePlayer.setState({ key: KEY, state: "paused", title: "Hail Mary" }));
-    expect(screen.getByTestId("pray-along-card")).toBeTruthy();
     expect(screen.getByTestId("pray-along-main").props.accessibilityLabel).toBe(
       "Resume praying along: Hail Mary",
     );
-    expect(screen.getByTestId("pray-along-stop")).toBeTruthy();
+    expect(screen.getByTestId("pray-along-stop").props.accessibilityLabel).toBe(
+      "Stop praying along: Hail Mary",
+    );
+    // The state in words under the boxes, for the eye (the screen reader hears it said).
+    expect(
+      screen.getByTestId("pray-along-status", { includeHiddenElements: true }),
+    ).toHaveTextContent("Paused.");
   });
 
   it("Voice and speed open in a sheet that closes with the escape gesture", async () => {
@@ -253,7 +263,7 @@ describe("the in-page player", () => {
         <PrayAlongPlayer target={HAIL_MARY} title="Hail Mary" />
       </SafeAreaProvider>,
     );
-    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed, 1×" }));
     const sheet = screen.getByTestId("pray-along-sheet");
     expect(screen.getByLabelText("Speed").props.accessibilityRole).toBe("radiogroup");
     expect(screen.getByLabelText("Voice").props.accessibilityRole).toBe("radiogroup");

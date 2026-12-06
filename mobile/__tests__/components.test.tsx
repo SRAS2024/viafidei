@@ -2,10 +2,20 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Keyboard, StyleSheet, Text as RNText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { useState } from "react";
+
 import {
   Accordion,
+  Box,
+  BoxRow,
   Button,
   Card,
+  cardLines,
+  dailyReminder,
+  dailyReminderFor,
+  DetailHeader,
+  heroLabel,
+  shareUrl,
   checkboxA11y,
   disclosureA11y,
   ChipGroup,
@@ -250,17 +260,18 @@ describe("a sheet and the keyboard", () => {
 });
 
 describe("rows and cards", () => {
-  it("a card is one stop with its whole sentence", async () => {
+  it("a card is one stop with its whole sentence, each of its lines a sentence", async () => {
     await render(
       <Card
         title="Hail Mary"
         subtitle="Marian prayer"
-        meta={["Marian", "Daily"]}
+        meta={["Marian", "Daily", "Marian prayer"]}
         onPress={() => undefined}
       />,
     );
+    // A line that only says again what is already said is left out ("Marian prayer").
     expect(
-      screen.getByRole("link", { name: "Hail Mary. Marian prayer. Marian, Daily" }),
+      screen.getByRole("link", { name: "Hail Mary. Marian prayer. Marian. Daily" }),
     ).toBeTruthy();
   });
 
@@ -346,5 +357,138 @@ describe("type", () => {
     expect(style.fontFamily).toBe(fonts.serif);
     expect(style.fontVariant).toContain("lining-nums");
     expect(t.props.accessibilityLanguage).toBe("la");
+  });
+});
+
+describe("1.2: the website's boxes", () => {
+  it("a box is the website's small outlined button: 44 pt, 3 pt corners, its whole name spoken", async () => {
+    await render(
+      <Box
+        label="Share"
+        spokenLabel="Share Hail Mary"
+        hint="Sends its address."
+        onPress={() => undefined}
+      />,
+    );
+    const b = screen.getByRole("button", { name: "Share Hail Mary" });
+    expect(b.props.accessibilityHint).toBe("Sends its address.");
+    expect(minHeightOf(b)).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(b.props.style)).toMatchObject({ borderRadius: 3, borderWidth: 1 });
+    // Drawn in capitals, as the website's .vf-btn (the name stays as written).
+    expect(screen.getByText("Share")).toBeTruthy();
+  });
+
+  it("a box that is on or off is a toggle button that says so, filled blue when on", async () => {
+    function Latin() {
+      const [on, setOn] = useState(false);
+      return <Box label="Latin" pressed={on} onPress={() => setOn(!on)} />;
+    }
+    await render(<Latin />);
+    const off = screen.getByRole("togglebutton", { name: "Latin" });
+    expect(off.props.accessibilityState).toMatchObject({ checked: false });
+    const offFill = StyleSheet.flatten(off.props.style).backgroundColor;
+    await fireEvent.press(off);
+    const on = screen.getByRole("togglebutton", { name: "Latin" });
+    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(StyleSheet.flatten(on.props.style).backgroundColor).not.toBe(offFill);
+  });
+
+  it("a busy box says busy and cannot be pressed twice", async () => {
+    const press = jest.fn();
+    await render(<Box label="Download for offline" busy onPress={press} />);
+    const b = screen.getByRole("button", { name: "Download for offline" });
+    expect(b.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    await fireEvent.press(b);
+    expect(press).not.toHaveBeenCalled();
+  });
+
+  it("a round box is an icon alone, the height of the boxes beside it; its name is only spoken", async () => {
+    await render(
+      <Box round icon="megaphone" label="Pray along: Hail Mary" onPress={() => undefined} />,
+    );
+    const b = screen.getByRole("button", { name: "Pray along: Hail Mary" });
+    expect(StyleSheet.flatten(b.props.style)).toMatchObject({ width: 44, minHeight: 44 });
+    expect(screen.queryByText("Pray along: Hail Mary")).toBeNull();
+  });
+
+  it("a row of boxes wraps, 8 pt apart, in the order given (the screen reader's order too)", async () => {
+    await render(
+      <BoxRow label="Hail Mary language" testID="row">
+        <Box label="Latin" pressed={false} onPress={() => undefined} />
+        <Box label="Greek" pressed={false} onPress={() => undefined} />
+      </BoxRow>,
+    );
+    const row = screen.getByTestId("row");
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    });
+    expect(row.props.accessibilityLabel).toBe("Hail Mary language");
+    expect(screen.getAllByRole("togglebutton").map((n) => n.props.accessibilityLabel)).toEqual([
+      "Latin",
+      "Greek",
+    ]);
+  });
+
+  it("an item page's header: the label, then the title as the one heading, then its subtitle", async () => {
+    await render(
+      <DetailHeader
+        eyebrow="Devotion"
+        title="Litany of Loreto (Litany of the Blessed Virgin Mary)"
+        subtitle="Prayed after the Rosary"
+      />,
+    );
+    const heading = screen.getByRole("header");
+    expect(heading.props.accessibilityLabel).toBe(
+      "Litany of Loreto (Litany of the Blessed Virgin Mary)",
+    );
+    expect(heading.props.testID).toBe("screen-title");
+    // The closing bracket is set on its own line, in the lighter voice of the website's prayers.
+    expect(screen.getByText("Litany of Loreto")).toBeTruthy();
+    expect(screen.getByText("(Litany of the Blessed Virgin Mary)")).toBeTruthy();
+    expect(screen.getByText("Devotion")).toBeTruthy();
+    expect(screen.getByText("Prayed after the Rosary")).toBeTruthy();
+  });
+
+  it("pure: a label that repeats the title, a line that repeats it, a shared address", () => {
+    expect(heroLabel("Prayers", "Prayers")).toBeNull();
+    expect(heroLabel("Nine days of prayer", "Novenas")).toBe("Nine days of prayer");
+    expect(heroLabel(null, "Novenas")).toBeNull();
+    expect(cardLines("Hail Mary", "Hail Mary", ["Marian", " ", null, "Marian"])).toEqual([
+      "Marian",
+    ]);
+    expect(shareUrl("https://etviafidei.com/prayers/hail-mary", "/x")).toBe(
+      "https://etviafidei.com/prayers/hail-mary",
+    );
+    // Only etviafidei.com is shared: anything else falls back to the page's own address.
+    expect(shareUrl("https://evil.example/prayers/hail-mary", "/prayers/hail-mary")).toBe(
+      "https://etviafidei.com/prayers/hail-mary",
+    );
+  });
+
+  it("pure: Pray this daily adds 8:00 every day (an Hour at its own time) and finds what it added", () => {
+    const prayer = { kind: "prayer" as const, slug: "hail-mary", title: "Hail Mary" };
+    const r = dailyReminder(prayer, [], 1_000);
+    expect(r).toMatchObject({
+      kind: "prayer",
+      enabled: true,
+      hour: 8,
+      minute: 0,
+      repeat: { kind: "daily" },
+      prayer: { type: "prayer", slug: "hail-mary", title: "Hail Mary" },
+    });
+    expect(dailyReminderFor([r], prayer)).toBe(r);
+    expect(dailyReminderFor([{ ...r, enabled: false }], prayer)).toBeNull();
+    expect(dailyReminderFor([r], { kind: "rosary" })).toBeNull();
+    const vespers = dailyReminder({ kind: "hour", hourKey: "evening" }, []);
+    expect(vespers).toMatchObject({ id: "hour-evening", kind: "hour", repeat: { kind: "daily" } });
+    // An Hour already kept keeps its own time.
+    const kept = { ...vespers, hour: 19, minute: 30, enabled: false };
+    expect(dailyReminder({ kind: "hour", hourKey: "evening" }, [kept])).toMatchObject({
+      hour: 19,
+      minute: 30,
+      enabled: true,
+    });
   });
 });

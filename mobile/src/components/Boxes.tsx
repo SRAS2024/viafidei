@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
   type AccessibilityActionEvent,
@@ -7,8 +7,10 @@ import {
   View,
 } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { radius, site, siteRadius, space } from "@/theme/tokens";
+import { useAnchors } from "./anchors";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
@@ -39,6 +41,7 @@ export function Box({
   drawn,
   accessibilityActions,
   onAccessibilityAction,
+  anchorId,
   testID,
 }: {
   /** The drawn words (and the spoken name unless `spokenLabel` says more). */
@@ -61,9 +64,14 @@ export function Box({
   drawn?: string;
   accessibilityActions?: AccessibilityActionInfo[];
   onAccessibilityAction?: (e: AccessibilityActionEvent) => void;
+  /** An "On this page" link's target: the jump puts the cursor on this box (the website's jump control). */
+  anchorId?: string;
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
+  const ref = useRef<ViewRef>(null);
+  const anchors = useAnchors();
+  useEffect(() => (anchorId ? anchors.register(anchorId, ref) : undefined), [anchors, anchorId]);
   const { fontScale } = useWindowDimensions();
   const iconSize = Math.round(18 * Math.min(fontScale, 2));
   const on = pressed === true;
@@ -72,6 +80,7 @@ export function Box({
   const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
   return (
     <Focusable
+      ref={ref}
       testID={testID}
       accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
       accessibilityLabel={spokenLabel ?? label}

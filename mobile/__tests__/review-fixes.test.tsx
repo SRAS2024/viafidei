@@ -141,7 +141,7 @@ describe("no store is named inside the app (App Review 2.3.10)", () => {
 describe("Pray along's two halves show the verb alone", () => {
   const target = { kind: "prayer" as const, slug: "hail-mary" };
 
-  it("drawn Pause and Stop; spoken whole, with the title", async () => {
+  it("1.2: the page's boxes are the website's round icons, each spoken whole, with the title", async () => {
     await act(async () =>
       usePlayer.setState({ key: targetKey(target), state: "playing", title: "Hail Mary" }),
     );
@@ -154,12 +154,17 @@ describe("Pray along's two halves show the verb alone", () => {
     const stop = screen.getByTestId("pray-along-stop");
     expect(main.props.accessibilityLabel).toBe("Pause praying along: Hail Mary");
     expect(stop.props.accessibilityLabel).toBe("Stop praying along: Hail Mary");
-    expect(screen.getByText("Pause")).toBeTruthy();
-    expect(screen.getByText("Stop")).toBeTruthy();
-    // The status line says "Praying along."; no button draws the whole phrase any more.
+    // Nothing is drawn in a round box: neither the verb nor the whole phrase (the website's
+    // megaphone and stop); the line under the row says "Praying along." for the eye.
+    expect(screen.queryByText(/^(Pause|Stop|Resume)$/)).toBeNull();
     expect(screen.queryByText(/^(Pause|Stop) praying along/i)).toBeNull();
+    expect(
+      screen.getByTestId("pray-along-status", { includeHiddenElements: true }),
+    ).toHaveTextContent("Praying along.");
     await act(async () => usePlayer.setState({ state: "paused" }));
-    expect(screen.getByText("Resume")).toBeTruthy();
+    expect(screen.getByTestId("pray-along-main").props.accessibilityLabel).toBe(
+      "Resume praying along: Hail Mary",
+    );
     await act(async () => usePlayer.setState({ key: null, state: "idle" }));
   });
 

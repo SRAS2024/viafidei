@@ -135,14 +135,8 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
         testID={`day-${d.eyebrow ?? d.title}`}
       >
         <View style={{ gap: space.close }}>
-          {intention ? (
-            <>
-              <Eyebrow accessibilityRole="header">{t("novena.intention")}</Eyebrow>
-              <Text variant="body">{intention}</Text>
-              <Eyebrow accessibilityRole="header">{t("novena.prayersOfDay")}</Eyebrow>
-            </>
-          ) : null}
-          <Blocks blocks={d.body} />
+          {/* As on the website, the day's pray-along is at its top once it is open: it prays
+              this day alone. */}
           {d.prayAlong ? (
             <PrayAlongPlayer
               heading={false}
@@ -151,6 +145,14 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
               title={title}
             />
           ) : null}
+          {intention ? (
+            <>
+              <Eyebrow accessibilityRole="header">{t("novena.intention")}</Eyebrow>
+              <Text variant="body">{intention}</Text>
+              <Eyebrow accessibilityRole="header">{t("novena.prayersOfDay")}</Eyebrow>
+            </>
+          ) : null}
+          <Blocks blocks={d.body} />
         </View>
       </Accordion>
     </View>
