@@ -10,8 +10,13 @@ import { motion } from "@/theme/tokens";
 import { deviceSources } from "./gate";
 import { PermissionStep } from "./PermissionStep";
 import { readPlan, useOnboarding, type OnboardingStep } from "./plan";
+import { whenWelcomeHeard } from "./welcome";
 
-/** The pre-alerts wait this long after the tabs appear, so the entering is seen whole first. */
+/**
+ * The pre-alerts wait this long after the tabs appear, so the entering is seen whole first;
+ * with a screen reader, also until the welcome ("Welcome, Emma. You're signed in.") has been
+ * heard, so the first pre-alert's heading never cuts it off or speaks over it.
+ */
 export const FIRST_ENTRY_DELAY_MS = 700;
 
 /** Not now: the step counts as answered without the system's alert (never asked again here). */
@@ -39,7 +44,7 @@ export function FirstEntry({ active }: { active: boolean }) {
     if (!active || done || plan) return undefined;
     let live = true;
     const id = setTimeout(() => {
-      void readPlan(deviceSources()).then((p) => {
+      void Promise.all([readPlan(deviceSources()), whenWelcomeHeard()]).then(([p]) => {
         if (live && !useSettings.getState().onboardingDone) useOnboarding.getState().begin(p);
       });
     }, FIRST_ENTRY_DELAY_MS);

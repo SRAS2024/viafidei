@@ -28,6 +28,12 @@ import {
   RAIL_WIDTH,
   tabsChrome,
 } from "@/shell/lockupFrame";
+import {
+  createWelcome,
+  WELCOME_HEARD_ANDROID_MS,
+  WELCOME_HEARD_CAP_MS,
+  WELCOME_SAID_AFTER_MS,
+} from "@/onboarding/welcome";
 
 describe("the landing's two animations, as numbers", () => {
   it("the opening takes about 3.4 s; the entering about 4 s after the page slides away", () => {
@@ -296,5 +302,124 @@ describe("the landing's two animations, as numbers", () => {
     // Only the crucifix in the header: the wordmark goes with it and fades.
     const markOnly = lockupMove(mark, word, 24, { ...target, word: null });
     expect(markOnly.word).toEqual({ x: m.mark.x, y: m.mark.y, scale: 0.5, fade: true });
+  });
+});
+
+describe("the welcome after a sign-in, and when it has been heard (F32)", () => {
+  function rig(os: string, reader: boolean) {
+    const said: string[] = [];
+    const timers: { at: number; fn: () => void; live: boolean }[] = [];
+    let now = 0;
+    let finished: ((a: string) => void) | null = null;
+    const w = createWelcome({
+      os,
+      screenReaderOn: async () => reader,
+      say: (text) => said.push(text),
+      onFinished: (listener) => {
+        finished = listener;
+        return () => {
+          finished = null;
+        };
+      },
+      later: (fn, ms) => {
+        const t = { at: now + ms, fn, live: true };
+        timers.push(t);
+        return () => {
+          t.live = false;
+        };
+      },
+    });
+    const flush = async () => {
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+    };
+    const advance = async (ms: number) => {
+      const end = now + ms;
+      await flush();
+      for (;;) {
+        const next = timers.filter((t) => t.live && t.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!next) break;
+        now = next.at;
+        next.live = false;
+        next.fn();
+        await flush();
+      }
+      now = end;
+      await flush();
+    };
+    let heard = false;
+    const watch = () => {
+      heard = false;
+      void w.heard().then(() => {
+        heard = true;
+      });
+    };
+    return { w, said, advance, watch, isHeard: () => heard, finish: (a: string) => finished?.(a) };
+  }
+  const WELCOME = "Welcome, Emma. You're signed in.";
+
+  it("iOS with VoiceOver: heard when VoiceOver says it finished (queued behind the heading)", async () => {
+    const r = rig("ios", true);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(WELCOME_SAID_AFTER_MS - 1);
+    expect(r.said).toEqual([]);
+    await r.advance(1);
+    expect(r.said).toEqual([WELCOME]);
+    await r.advance(3000);
+    expect(r.isHeard()).toBe(false);
+    r.finish("Something else");
+    await r.advance(0);
+    expect(r.isHeard()).toBe(false);
+    r.finish(WELCOME);
+    await r.advance(0);
+    expect(r.isHeard()).toBe(true);
+  });
+
+  it("iOS: never waited for longer than the cap", async () => {
+    const r = rig("ios", true);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(WELCOME_SAID_AFTER_MS + WELCOME_HEARD_CAP_MS - 1);
+    expect(r.isHeard()).toBe(false);
+    await r.advance(1);
+    expect(r.isHeard()).toBe(true);
+  });
+
+  it("Android with TalkBack: heard a phrase's time after it is said", async () => {
+    const r = rig("android", true);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(WELCOME_SAID_AFTER_MS + WELCOME_HEARD_ANDROID_MS - 1);
+    expect(r.said).toEqual([WELCOME]);
+    expect(r.isHeard()).toBe(false);
+    await r.advance(1);
+    expect(r.isHeard()).toBe(true);
+  });
+
+  it("no screen reader: nobody waits for it (it is still said)", async () => {
+    const r = rig("ios", false);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(0);
+    expect(r.isHeard()).toBe(true);
+    await r.advance(WELCOME_SAID_AFTER_MS);
+    expect(r.said).toEqual([WELCOME]);
+  });
+
+  it("cancelled (signed out before the tabs took over): never said, nothing waits", async () => {
+    const r = rig("ios", true);
+    r.w.say(WELCOME);
+    r.watch();
+    r.w.cancel();
+    await r.advance(WELCOME_SAID_AFTER_MS + WELCOME_HEARD_CAP_MS);
+    expect(r.said).toEqual([]);
+    expect(r.isHeard()).toBe(true);
+  });
+
+  it("nothing to say: heard at once", async () => {
+    const r = rig("ios", true);
+    r.watch();
+    await r.advance(0);
+    expect(r.isHeard()).toBe(true);
   });
 });

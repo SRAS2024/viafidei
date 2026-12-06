@@ -663,6 +663,71 @@ describe("the sign-in wall, on the app", () => {
     expect(useGate.getState().entered).toBe(false);
   });
 
+  it("Back from Log in or Create account puts the screen reader on that button again (F31)", async () => {
+    await device();
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    const focusedLabel = () =>
+      (focus.mock.calls.at(-1)?.[0] as { props?: { accessibilityLabel?: string } } | undefined)
+        ?.props?.accessibilityLabel;
+    // The first arrival: the heading.
+    await screen.findByRole("header", { name: "Via Fidei" });
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(focusedLabel()).toBe("Via Fidei");
+    for (const [button, path] of [
+      ["Log in", "/account/sign-in"],
+      ["Create account", "/account/sign-up"],
+    ] as const) {
+      await fireEvent.press(screen.getByRole("button", { name: button }));
+      await waitFor(() => expect(r.getPathname()).toBe(path));
+      focus.mockClear();
+      await act(async () => router.back());
+      await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(focusedLabel()).toBe(button);
+    }
+  });
+
+  it("with a screen reader, the first pre-alert waits until the welcome has been heard (F32)", async () => {
+    await device({ notifications: GRANTED });
+    // The preset's own mocks (spyOn would return them and keep what is set here): undone at
+    // the end so the next tests run without a screen reader.
+    const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+    const listen = AccessibilityInfo.addEventListener as unknown as jest.Mock;
+    let finished: ((e: { announcement: string; success: boolean }) => void) | null = null;
+    reader.mockImplementation(() => Promise.resolve(true));
+    listen.mockImplementation((event: string, handler: never) => {
+      if (event === "announcementFinished") finished = handler;
+      return { remove: () => undefined };
+    });
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      await logIn(r);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+      await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+        timeout: 3000,
+      });
+      // Queued behind the main page's heading, it has not been spoken through yet.
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(screen.queryByTestId("first-entry")).toBeNull();
+      await act(async () => {
+        finished?.({ announcement: "Welcome, Emma. You're signed in.", success: true });
+      });
+      expect(
+        await screen.findByRole("header", { name: "Find parishes near you" }, { timeout: 3000 }),
+      ).toBeTruthy();
+    } finally {
+      reader.mockImplementation(() => Promise.resolve(false));
+      listen.mockImplementation(() => ({ remove: jest.fn() }));
+    }
+  });
+
   it("a sign-in goes back to the landing, through the doors, and into the tabs; the welcome is said", async () => {
     await device({ location: DENIED, notifications: DENIED });
     const r = await renderRouter(APP, { initialUrl: "/" });

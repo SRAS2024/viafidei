@@ -1,5 +1,13 @@
 import { useIsFocused } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -15,7 +23,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import {
+  focusScreenReaderOn,
+  returnTargetOnLeave,
+  ScreenFocusContext,
+  type PressNote,
+  type ScreenFocus,
+  type ViewRef,
+} from "@/a11y";
 import { Paper } from "@/components/Paper";
 import { Text } from "@/components/Text";
 import { haptics } from "@/feedback/haptics";
@@ -50,6 +65,7 @@ import {
 import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
 import { stillness } from "./reveal";
 import { releaseSplashAfterFrames, splashUp, whenSplashGone } from "./splash";
+import { cancelWelcome, sayWelcome } from "./welcome";
 
 /**
  * The website's own logo file (public/crucifix-logo.png, 360 x 491), sharp from the splash's
@@ -69,8 +85,6 @@ const START = {
 const TOP = 24;
 const BOTTOM = 24;
 const BUTTON_GAP = 12;
-/** The welcome is said after the tabs' heading (focused at 450 ms) has been named. */
-export const WELCOME_SAID_AFTER_MS = 1100;
 
 type Values = Record<
   | "fade"
@@ -301,11 +315,35 @@ export function Landing() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still, splashGone]);
 
-  // The heading takes the screen reader once the landing is whole, and again each time the
-  // landing comes back (an account page closed without signing in).
+  // The heading takes the screen reader once the landing is whole (the first arrival, and
+  // after a sign-out). When the landing comes back from the page a button opened (Log in or
+  // Create account closed without signing in), that button has it again: Back keeps your
+  // place, as on every other screen (returnFocus.ts).
+  const lastPress = useRef<PressNote | null>(null);
+  const returnTo = useRef<RefObject<ViewRef | null> | null>(null);
+  const pressFocus = useMemo<ScreenFocus>(
+    () => ({
+      notePress: (ref) => {
+        lastPress.current = { ref, at: Date.now() };
+      },
+      focusHeading: (delayMs = 450) => focusScreenReaderOn(heading, delayMs),
+    }),
+    [],
+  );
+  useEffect(() => {
+    if (focused) return;
+    returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
+    lastPress.current = null;
+  }, [focused]);
   useEffect(() => {
     if (stage !== "ready" || !focused || user) return undefined;
-    return focusScreenReaderOn(heading, 450);
+    const back = returnTo.current;
+    const id = setTimeout(() => {
+      returnTo.current = null;
+      const node = back?.current ?? heading.current;
+      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    }, 450);
+    return () => clearTimeout(id);
   }, [stage, focused, user]);
 
   // --- The entering ---------------------------------------------------------------------
@@ -317,7 +355,8 @@ export function Landing() {
     running.current = null;
     setStage("in");
     enterApp();
-    if (welcome.current) announceAfterClosing(welcome.current, WELCOME_SAID_AFTER_MS);
+    // Said once the tabs' heading has been named; the first entry's pre-alert waits for it.
+    if (welcome.current) sayWelcome(welcome.current);
     welcome.current = "";
   }, []);
 
@@ -440,6 +479,10 @@ export function Landing() {
         whole();
         left.current = false;
         welcome.current = "";
+        cancelWelcome();
+        // Signed out: the heading again, not the button last pressed.
+        returnTo.current = null;
+        lastPress.current = null;
         setPlan(null);
         setLive(true);
         setStage((st) => (st === "entering" || st === "in" ? "ready" : st));
@@ -674,40 +717,42 @@ export function Landing() {
               <CathedralStage width={drawing} colour={v.colour} doors={v.doors} />
             </Animated.View>
           </View>
-          <Animated.View
-            testID="landing-actions"
-            onLayout={(e) => setButtonsHeight(Math.round(e.nativeEvent.layout.height))}
-            pointerEvents={live ? "box-none" : "none"}
-            accessibilityElementsHidden={!live}
-            importantForAccessibility={live ? "auto" : "no-hide-descendants"}
-            style={{
-              zIndex: 1,
-              width: "100%",
-              maxWidth: wide ? ONBOARDING_BUTTON.maxWidth : undefined,
-              alignSelf: "center",
-              gap: BUTTON_GAP,
-              opacity: v.buttons,
-              transform: [{ translateY: entering ? 0 : between(v.buttons, 8, 0) }],
-            }}
-          >
-            <OnboardingButton
-              testID="landing-login"
-              label={t("site:auth.signIn")}
-              onPress={() => {
-                haptics.selection();
-                router.push("/account/sign-in");
+          <ScreenFocusContext value={pressFocus}>
+            <Animated.View
+              testID="landing-actions"
+              onLayout={(e) => setButtonsHeight(Math.round(e.nativeEvent.layout.height))}
+              pointerEvents={live ? "box-none" : "none"}
+              accessibilityElementsHidden={!live}
+              importantForAccessibility={live ? "auto" : "no-hide-descendants"}
+              style={{
+                zIndex: 1,
+                width: "100%",
+                maxWidth: wide ? ONBOARDING_BUTTON.maxWidth : undefined,
+                alignSelf: "center",
+                gap: BUTTON_GAP,
+                opacity: v.buttons,
+                transform: [{ translateY: entering ? 0 : between(v.buttons, 8, 0) }],
               }}
-            />
-            <OnboardingButton
-              testID="landing-create"
-              variant="secondary"
-              label={t("site:auth.toRegister")}
-              onPress={() => {
-                haptics.selection();
-                router.push("/account/sign-up");
-              }}
-            />
-          </Animated.View>
+            >
+              <OnboardingButton
+                testID="landing-login"
+                label={t("site:auth.signIn")}
+                onPress={() => {
+                  haptics.selection();
+                  router.push("/account/sign-in");
+                }}
+              />
+              <OnboardingButton
+                testID="landing-create"
+                variant="secondary"
+                label={t("site:auth.toRegister")}
+                onPress={() => {
+                  haptics.selection();
+                  router.push("/account/sign-up");
+                }}
+              />
+            </Animated.View>
+          </ScreenFocusContext>
           {/* The ivory the doors open onto fills the screen at the end of the zoom. */}
           <Animated.View
             pointerEvents="none"
