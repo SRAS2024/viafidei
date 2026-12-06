@@ -126,3 +126,17 @@ export function savedCounts(
     sacraments: favorites.filter((f) => f.type === "sacrament").length,
   };
 }
+
+/**
+ * The Journals card's quiet count: the journals kept on this phone (src/store/journals.ts),
+ * once their list has come from the server. Before that, and while the server has no journals
+ * yet, the card says no number: a count the phone does not know is never said ("0" would be
+ * wrong for a member who writes on the website).
+ */
+export function savedJournalsCount(journals: {
+  entries: readonly unknown[];
+  fetched: boolean;
+  unavailable: boolean;
+}): number | undefined {
+  return journals.fetched && !journals.unavailable ? journals.entries.length : undefined;
+}

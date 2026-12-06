@@ -10,14 +10,18 @@ import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import fs from "node:fs";
 import path from "node:path";
 import { AccessibilityInfo, Alert, StyleSheet, Text, type AlertButton } from "react-native";
 
+import { ApiError } from "@/api/errors";
 import { translate } from "@/i18n";
+import { APP_DICTIONARIES } from "@/i18n/app";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { isDone, useCompletions } from "@/inbox/completions";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox } from "@/inbox/store";
+import type { JournalEntry } from "@/journal/model";
 import { AFTER_REMOVAL_MS, neighbour } from "@/mycontent/removal";
 import { SACRAMENT_ART } from "@/mycontent/sacramentArt";
 import { useDownloads, type Download } from "@/offline/downloads";
@@ -26,6 +30,7 @@ import type { Reminder, Weekday } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import { useFavorites, type Favorite } from "@/store/favorites";
+import { forgetJournals, useJournals } from "@/store/journals";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSavedReadings, type SavedReading } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
@@ -34,6 +39,9 @@ jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
+/** The bearer calls (the journals' list, src/api/journal.ts): see `journalsServed`. */
+type Send = (method: string, path: string, body?: unknown) => Promise<unknown>;
+const mockSend: jest.MockedFunction<Send> = jest.fn();
 /** No page is served: My Content needs none (the Hours probe answers 404: not served). */
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
@@ -41,7 +49,12 @@ jest.mock("@/api/index", () => {
     throw new ApiError("not_found", 404);
   };
   return {
-    getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
+    getApiClient: () => ({
+      cached: async () => null,
+      get,
+      store: async () => undefined,
+      send: (...a: [string, string, unknown]) => mockSend(...a),
+    }),
     getAccountApi: () => ({
       agreement: async () => null,
       agreementCheck: async () => ({ doc: null, state: "absent" }),
@@ -85,9 +98,30 @@ const ANGELUS: Download = {
   complete: true,
   voice: "female",
 };
+const journal = (id: string, title: string, date: string): JournalEntry => ({
+  id,
+  title,
+  body: "",
+  date,
+  createdAt: `${date}T08:00:00.000Z`,
+  updatedAt: `${date}T08:00:00.000Z`,
+  isFavorite: false,
+});
+const ADVENT_JOURNAL = journal("j1", "Advent", "2026-12-06");
+const RETREAT_JOURNAL = journal("j2", "Retreat", "2026-11-20");
+/** The journals the server's list answers with (Saved › Journals asks each time it opens). */
+let journalsServed: JournalEntry[] = [];
 
 let say: jest.SpyInstance;
 beforeEach(async () => {
+  journalsServed = [];
+  mockSend.mockReset();
+  mockSend.mockImplementation(async (method, p) => {
+    if (method === "GET" && p.startsWith("/me/journal?")) {
+      return { items: journalsServed, page: { hasMore: false } };
+    }
+    throw new ApiError("not_found", 404);
+  });
   say = jest
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
     .mockImplementation(() => undefined);
@@ -131,6 +165,7 @@ afterEach(async () => {
     useDownloads.setState({ items: [], busy: [] });
     useCompletions.setState({ items: [] });
     useSavedReadings.getState().clear();
+    forgetJournals();
   });
 });
 
@@ -184,6 +219,14 @@ describe("Saved (the tab's first page)", () => {
         pending: [],
       }),
     );
+    // Two journals, their list already brought from the server (Saved › Journals did it).
+    await act(async () =>
+      useJournals.setState({
+        owner: "test-member",
+        entries: [ADVENT_JOURNAL, RETREAT_JOURNAL],
+        fetched: true,
+      }),
+    );
     await openSaved();
     expect(await screen.findByTestId("screen-my-content")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Saved" })).toBeTruthy();
@@ -200,14 +243,9 @@ describe("Saved (the tab's first page)", () => {
       "Sacraments",
       "Journals",
     ]);
-    // Hail Mary and the Rosary (prayed) and the Memorare (saved); one reading; Saint Agnes.
-    expect(cards.map((c) => c.props.accessibilityValue?.text)).toEqual([
-      "3",
-      "1",
-      "1",
-      "0",
-      undefined,
-    ]);
+    // Hail Mary and the Rosary (prayed) and the Memorare (saved); one reading; Saint Agnes; two
+    // journals.
+    expect(cards.map((c) => c.props.accessibilityValue?.text)).toEqual(["3", "1", "1", "0", "2"]);
     expect(cards.map((c) => c.props.accessibilityHint)).toEqual([
       "Your prayers and devotions, with their reminders.",
       "The days' readings you saved.",
@@ -216,7 +254,7 @@ describe("Saved (the tab's first page)", () => {
       "Your journals.",
     ]);
     expect(screen.getByTestId("saved-saints-count")).toHaveTextContent("1");
-    expect(screen.queryByTestId("saved-journals-count")).toBeNull();
+    expect(screen.getByTestId("saved-journals-count")).toHaveTextContent("2");
     // Every saved thing of every kind, one quiet row under the cards.
     const all = screen.getByRole("button", { name: "All saved content (2)" });
     expect(all.props.accessibilityHint).toBe("Everything you saved, with filters by kind.");
@@ -229,6 +267,7 @@ describe("Saved (the tab's first page)", () => {
       ["Saved Readings", "/saved/readings", "Saved Readings"],
       ["Saints", "/saved/saints", "Saints"],
       ["Sacraments", "/saved/sacraments", "Sacraments"],
+      ["Journals", "/saved/journals", "Journals"],
     ] as const) {
       await act(async () => router.navigate("/my-content"));
       await fireEvent.press(await screen.findByRole("link", { name }));
@@ -240,6 +279,37 @@ describe("Saved (the tab's first page)", () => {
     await act(async () => router.navigate("/my-content"));
     await fireEvent.press(await screen.findByRole("button", { name: "All saved content (2)" }));
     await waitFor(() => expect(r.getPathname()).toBe("/favorites"));
+  });
+
+  it("Journals opens the journals list, and counts the journals kept here once their list has come", async () => {
+    const r = await openSaved();
+    // Never brought to this phone: no number is said (it would be a guess).
+    const unknown = await screen.findByRole("link", { name: "Journals" });
+    expect(unknown.props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.queryByTestId("saved-journals-count")).toBeNull();
+    journalsServed = [RETREAT_JOURNAL, ADVENT_JOURNAL];
+    await fireEvent.press(unknown);
+    await waitFor(() => expect(r.getPathname()).toBe("/saved/journals"));
+    expect(await screen.findByRole("header", { name: "Journals" })).toBeTruthy();
+    // The member's journals, newest date first, inside the Saved tab.
+    expect(await screen.findByTestId("journal-j1")).toBeTruthy();
+    expect(screen.getAllByTestId(/^journal-j\d$/).map((n) => n.props.testID)).toEqual([
+      "journal-j1",
+      "journal-j2",
+    ]);
+    expect(screen.getByTestId("tab-my-content")).toBeSelected();
+    await act(async () => router.back());
+    await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
+    const journals = () => screen.getByRole("link", { name: "Journals" });
+    expect(journals().props.accessibilityValue?.text).toBe("2");
+    expect(screen.getByTestId("saved-journals-count")).toHaveTextContent("2");
+    // One deleted: the count follows the list kept here.
+    await act(async () => useJournals.getState().remove("j1"));
+    expect(journals().props.accessibilityValue?.text).toBe("1");
+    // A server with no journals yet: no number.
+    await act(async () => useJournals.getState().setUnavailable(true));
+    expect(journals().props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.queryByTestId("saved-journals-count")).toBeNull();
   });
 
   it("the word Saved in every language, and nothing says My Content or Praying any more", () => {
@@ -277,6 +347,45 @@ describe("Saved (the tab's first page)", () => {
         );
       }
     }
+  });
+
+  it("no word the app still uses names the tab My Content, in any of the 12 languages", () => {
+    // The 1.2 tab's name in each language, with the other cases the words used (pl, la, de).
+    const OLD_NAME: Record<string, RegExp> = {
+      en: /My Content/i,
+      es: /Mi contenido/i,
+      fr: /Mon contenu/i,
+      it: /Miei contenuti/i,
+      de: /Meinen? Inhalten?/i,
+      pt: /Meu conteúdo/i,
+      pl: /Moje treści|Moich treści/i,
+      la: /Res meae|Rebus meis|Res meas/i,
+      tl: /Nilalaman Ko/i,
+      vi: /Nội dung (của )?tôi/i,
+      ko: /내 콘텐츠/,
+      zh: /我的内容/,
+    };
+    const naming = new Set(
+      SUPPORTED_LOCALES.flatMap((locale) =>
+        Object.entries(APP_DICTIONARIES[locale])
+          .filter(([, text]) => OLD_NAME[locale].test(text))
+          .map(([key]) => key),
+      ),
+    );
+    // Those words may stay in the dictionaries (retired), but nothing draws or says them.
+    const ROOT = path.join(__dirname, "..");
+    const sources = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) return full === path.join(ROOT, "src", "i18n") ? [] : sources(full);
+        return /\.(ts|tsx)$/.test(e.name) ? [full] : [];
+      });
+    const code = [...sources(path.join(ROOT, "src")), ...sources(path.join(ROOT, "app"))]
+      .map((f) => fs.readFileSync(f, "utf8"))
+      .join("\n");
+    expect(
+      [...naming].filter((key) => code.includes(`"${key}"`) || code.includes(`'${key}'`)),
+    ).toEqual([]);
   });
 });
 

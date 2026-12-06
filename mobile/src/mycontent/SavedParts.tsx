@@ -41,7 +41,10 @@ export function SavedNavCard({
   testID,
 }: {
   title: string;
-  /** How many the page holds (left out when this tab does not know: Journals). */
+  /**
+   * How many the page holds; left out while the phone does not know (Journals, before their
+   * list has come from the server: savedJournalsCount).
+   */
   count?: number;
   hint: string;
   href: string;

@@ -3,10 +3,11 @@ import { View } from "react-native";
 
 import { Button, Screen } from "@/components";
 import { useT } from "@/i18n";
-import { SAVED_PAGES, savedCounts } from "@/mycontent/saved";
+import { SAVED_PAGES, savedCounts, savedJournalsCount } from "@/mycontent/saved";
 import { SavedNavCard, usePrayingList } from "@/mycontent/SavedParts";
 import { useNav } from "@/routes/nav";
 import { useFavorites } from "@/store/favorites";
+import { useJournals } from "@/store/journals";
 import { useSavedReadings } from "@/store/savedReadings";
 import { space } from "@/theme/tokens";
 
@@ -27,6 +28,8 @@ export default function Saved() {
     () => savedCounts(praying, favorites, readings),
     [praying, favorites, readings],
   );
+  // The journals kept on this phone (the Journals page brings their list each time it opens).
+  const journals = useJournals(savedJournalsCount);
 
   return (
     <Screen header="tab" title={t("tabs.saved")} testID="screen-my-content">
@@ -65,6 +68,7 @@ export default function Saved() {
         <SavedNavCard
           testID="saved-journals"
           title={t("saved.journals")}
+          count={journals}
           hint={t("saved.journalsHint")}
           href={SAVED_PAGES.journals}
         />

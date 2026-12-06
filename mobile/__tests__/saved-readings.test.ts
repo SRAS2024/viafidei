@@ -23,6 +23,7 @@ import {
   prayersAndDevotions,
   SAVED_PAGES,
   savedCounts,
+  savedJournalsCount,
   savedSacraments,
   savedSaints,
 } from "@/mycontent/saved";
@@ -537,6 +538,19 @@ describe("what each Saved page lists", () => {
       saints: 5,
       sacraments: 5,
     });
+  });
+
+  it("Journals is counted only once its list has come from the server, and not while it has none", () => {
+    const two = ["j1", "j2"];
+    expect(savedJournalsCount({ entries: two, fetched: true, unavailable: false })).toBe(2);
+    expect(savedJournalsCount({ entries: [], fetched: true, unavailable: false })).toBe(0);
+    // Not brought yet (a new entry or one opened from a link may be kept): no number.
+    expect(savedJournalsCount({ entries: [], fetched: false, unavailable: false })).toBeUndefined();
+    expect(
+      savedJournalsCount({ entries: two, fetched: false, unavailable: false }),
+    ).toBeUndefined();
+    // A server without the journal routes yet.
+    expect(savedJournalsCount({ entries: two, fetched: true, unavailable: true })).toBeUndefined();
   });
 
   it("the five pages in the owner's order, and a painting for each of the seven sacraments (4:5)", () => {
