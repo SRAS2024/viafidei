@@ -2,9 +2,11 @@ import {
   addDays,
   at,
   biweeklyDates,
+  CHAPLET_PATH,
   civil,
   comesRound,
   DAILY_ITEM_TYPES,
+  guideOfKind,
   hasEnded,
   isDailyItemType,
   MAX_PENDING,
@@ -14,6 +16,7 @@ import {
   planSchedule,
   prayedItemType,
   readingsNeedRefresh,
+  ROSARY_PATH,
   weekFrom,
   withoutEnd,
   type ReadingDay,
@@ -248,10 +251,26 @@ describe("stored reminders", () => {
     expect(cleanReminders({ items: out })).toEqual(out);
   });
 
-  it("Pray this daily is for prayers, novenas and devotions; any item type with a page is kept", () => {
-    expect(DAILY_ITEM_TYPES).toEqual(["prayer", "novena", "devotion"]);
+  it("Pray this daily is for prayers, novenas, devotions, guides and practices (1.3); any item type with a page is kept", () => {
+    expect(DAILY_ITEM_TYPES).toEqual([
+      "prayer",
+      "novena",
+      "devotion",
+      "guide",
+      "spiritual-practice",
+    ]);
     expect(isDailyItemType("novena")).toBe(true);
+    // The owner's example: the Examination of Conscience prayed each night or week.
+    expect(isDailyItemType("guide")).toBe(true);
+    expect(isDailyItemType("spiritual-practice")).toBe(true);
     expect(isDailyItemType("saint")).toBe(false);
+    expect(isDailyItemType("sacrament")).toBe(false);
+    // The Rosary's and the Chaplet's guides are prayed as reminders of their own kinds.
+    expect(guideOfKind("rosary")).toBe("how-to-pray-the-rosary");
+    expect(guideOfKind("chaplet")).toBe("how-to-pray-the-divine-mercy-chaplet");
+    expect(guideOfKind("prayer")).toBeNull();
+    expect(ROSARY_PATH).toBe("/guides/how-to-pray-the-rosary");
+    expect(CHAPLET_PATH).toBe("/guides/how-to-pray-the-divine-mercy-chaplet");
     expect(isDailyItemType(undefined)).toBe(false);
     expect(prayedItemType("devotion")).toBe("devotion");
     expect(prayedItemType("guide")).toBe("guide");

@@ -209,6 +209,27 @@ export type ServerFavorite = {
   withdrawn?: { reason?: string | null } | null;
 };
 
+/** A day's readings as `GET /api/v1/readings` names them (docs/api-v1.md §7.9). */
+export type ReadingRef = {
+  date: string;
+  church: string;
+  mass: string | null;
+  variant: string | null;
+};
+
+/** A saved reading as the account lists it (§7.9), newest saved first. */
+export type ServerSavedReading = ReadingRef & { savedId: string; savedAt: string; title: string };
+
+/** Pure and tested: a saved reading's address: its date in the path, the rest in the query. */
+export function savedReadingPath(r: ReadingRef): string {
+  const query = [
+    `church=${encodeURIComponent(r.church)}`,
+    ...(r.mass ? [`mass=${encodeURIComponent(r.mass)}`] : []),
+    ...(r.variant ? [`variant=${encodeURIComponent(r.variant)}`] : []),
+  ];
+  return `/me/readings/${encodeURIComponent(r.date)}?${query.join("&")}`;
+}
+
 export const APP_VERSION_LABEL = (): string => {
   const v = Constants.expoConfig?.version ?? "1.0.0";
   const build =
@@ -512,6 +533,34 @@ export class AccountApi {
       undefined,
       { auth: true },
     );
+  }
+
+  /** §7.9: the readings the member saved, newest saved first (every page, at most 1,000). */
+  async savedReadings(): Promise<ServerSavedReading[]> {
+    const all: ServerSavedReading[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await this.client.send<{
+        items: ServerSavedReading[];
+        page?: { number?: number; count?: number; totalPages?: number; hasMore?: boolean };
+      }>("GET", `/me/readings?page=${page}&pageSize=100`, undefined, { auth: true });
+      const items = res?.items ?? [];
+      all.push(...items);
+      const p = res?.page;
+      const pages = p?.count ?? p?.totalPages;
+      const more = p?.hasMore ?? (pages != null ? page < pages : items.length >= 100);
+      if (!more) break;
+    }
+    return all;
+  }
+
+  /** §7.9: saves a day's readings (again: its title is updated). */
+  putSavedReading(r: ReadingRef, title: string): Promise<unknown> {
+    return this.client.send("PUT", savedReadingPath(r), { title }, { auth: true });
+  }
+
+  /** §7.9: a saved reading leaves the account (204 whether or not it was there). */
+  deleteSavedReading(r: ReadingRef): Promise<unknown> {
+    return this.client.send("DELETE", savedReadingPath(r), undefined, { auth: true });
   }
 }
 

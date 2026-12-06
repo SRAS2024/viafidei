@@ -1,14 +1,13 @@
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Share, useWindowDimensions, View } from "react-native";
+import { useCallback, useRef, useState, type RefObject } from "react";
+import { Share, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { refreshMe, signOut } from "@/account";
 import { confirmDeleteAccount } from "@/account/forms";
 import { AnchorHeading, Button, Notice, Screen, Text, useAnchors } from "@/components";
 import { haptics } from "@/feedback/haptics";
-import { remindersInUse, useHours } from "@/hours/availability";
 import { useT } from "@/i18n";
 import { useDownloads } from "@/offline/downloads";
 import { Avatar } from "@/profile/Avatar";
@@ -19,8 +18,6 @@ import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount, type AccountState } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
-import { useReminders } from "@/store/reminders";
 import { layout, space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
@@ -29,10 +26,6 @@ const SITE = "https://etviafidei.com";
 const ENGLISH_NAME = "Via Fidei - The Way of Faith";
 /** The website's photo on its profile page (5.5rem). */
 const AVATAR = 88;
-/** The dashboard's three panels side by side from this width (the website's 44rem query). */
-const DASH_ACROSS = 704;
-/** Above this text size the panels stay one under another, so every name keeps its room. */
-const DASH_MAX_FONT_SCALE = 1.3;
 /** Log out keeps a comfortable width on a tablet. */
 const BUTTON_MAX = 400;
 /** Settings read in the page's column (736), centred, as the website's settings page. */
@@ -46,16 +39,17 @@ const SETTINGS_COLUMN = {
 type Member = NonNullable<AccountState["user"]>;
 
 /**
- * Profile (1.2, owner): the website's profile page (src/app/profile/page.tsx) with the app's
- * own things, and Settings inside it at the bottom. From the top: any notice (an unverified
- * email, with Enter the 6-digit code and Resend; an Agreement to accept), the photo (change or
- * remove), the name and the email, Settings and Log out as the website's two small buttons,
- * then the website's dashboard
- * (Goals, Favorites, Journals; what lives only on the website opens it). Then Settings, as
- * the website's settings page in its order (Language, Appearance, Audio, Account management,
- * Your Church) with the app's own (Reminders and downloads, Help & about), and Log out last,
- * over the app's name and version. No cathedral: the landing (stream B) is where signed-out
- * people are; the signed-out page here is only a fallback with Log in and Create account.
+ * Profile (1.2, owner; 1.3 R1: only the member's profile and Settings): the website's profile
+ * page (src/app/profile/page.tsx) with Settings inside it at the bottom. From the top: any
+ * notice (an unverified email, with Enter the 6-digit code and Resend; an Agreement to accept),
+ * the photo (change or remove), the name and the email, Settings and Log out as the website's
+ * two small buttons, then Goals (My Goals, Completed Goals, Milestones: the website's, opened
+ * there). Then Settings, as the website's settings page in its order (Language and Prayer
+ * language, Appearance, Audio, Account management, Your Church) with the app's own (Downloads
+ * for offline, Help & about), and Log out last, over the app's name and version. What the member
+ * saved (favorites, journals, the prayers they pray and their reminders) is in the Saved tab.
+ * No cathedral: the landing (stream B) is where signed-out people are; the signed-out page here
+ * is only a fallback with Log in and Create account.
  */
 export default function ProfileScreen() {
   const user = useAccount((a) => a.user);
@@ -107,7 +101,7 @@ function SignedIn({ user }: { user: Member }) {
         <AudioPanel />
         <AccountManagement user={user} />
         <ChurchPanel />
-        <RemindersAndDownloads />
+        <Downloads />
         <HelpAndAbout signedIn />
       </View>
       <LogOut leaving={leaving} onPress={logOut} />
@@ -275,83 +269,37 @@ function AccountNotices({
 }
 
 /**
- * The website's dashboard (.vf-dash): Goals, Favorites and Journals, side by side from 704 pt
- * (one under another on a phone and with large text). Goals, Milestones and the Journal have
- * no API yet: they open etviafidei.com (↗). Saved content is the app's own favorites page.
+ * The website's dashboard (.vf-dash), as Profile keeps it since 1.3 (R1: only the member's
+ * profile and Settings): Goals (My Goals, Completed Goals, Milestones), which have no API yet
+ * and open etviafidei.com (↗). What the member saved (favorites, journals, prayers) is in the
+ * Saved tab.
  */
 function Dashboard() {
   const t = useT();
-  const router = useNav();
-  const { fontScale } = useWindowDimensions();
-  const [width, setWidth] = useState(0);
-  const favorites = useFavorites((f) => f.items.length);
-  const across = width >= DASH_ACROSS && fontScale <= DASH_MAX_FONT_SCALE;
-  const panel = (child: ReactNode) =>
-    across ? <View style={{ flex: 1, flexDirection: "column" }}>{child}</View> : child;
   return (
-    <View style={{ paddingHorizontal: space.gutter, gap: space.tight }} testID="profile-dashboard">
-      <View
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ flexDirection: across ? "row" : "column", gap: space.card }}
-        testID="profile-dashboard-panels"
-      >
-        {panel(
-          <Group title={t("site:profile.section.goals")} stretch={across} testID="group-goals">
-            <GroupRow
-              testID="goals-row"
-              title={t("site:profile.tab.goals")}
-              external
-              onPress={() => openExternal(`${SITE}/profile/goals`)}
-            />
-            <GroupRow
-              testID="completed-goals-row"
-              title={t("site:profile.tab.completedGoals")}
-              external
-              onPress={() => openExternal(`${SITE}/profile/goals/completed`)}
-            />
-            <GroupRow
-              testID="milestones-row"
-              title={t("site:profile.tab.milestones")}
-              external
-              onPress={() => openExternal(`${SITE}/profile/milestones`)}
-            />
-          </Group>,
-        )}
-        {panel(
-          <Group
-            title={t("site:profile.section.favorites")}
-            stretch={across}
-            testID="group-favorites"
-          >
-            <GroupRow
-              testID="favorites-row"
-              title={t("site:profile.tab.allFavorites")}
-              value={String(favorites)}
-              hint={t("profile.favoritesHint")}
-              onPress={() => router.push("/favorites")}
-            />
-          </Group>,
-        )}
-        {panel(
-          <Group
-            title={t("site:profile.section.journals")}
-            stretch={across}
-            testID="group-journals"
-          >
-            <GroupRow
-              testID="journal-row"
-              title={t("site:profile.tab.journal")}
-              external
-              onPress={() => openExternal(`${SITE}/profile/journal`)}
-            />
-            <GroupRow
-              testID="journal-favorites-row"
-              title={t("site:profile.tab.journalFavorites")}
-              external
-              onPress={() => openExternal(`${SITE}/profile/journal?filter=favorites`)}
-            />
-          </Group>,
-        )}
+    // One panel now: it reads in Settings' column (centred on a tablet), not stretched across.
+    <View style={[SETTINGS_COLUMN, { gap: space.tight }]} testID="profile-dashboard">
+      <View style={{ gap: space.card }} testID="profile-dashboard-panels">
+        <Group title={t("site:profile.section.goals")} testID="group-goals">
+          <GroupRow
+            testID="goals-row"
+            title={t("site:profile.tab.goals")}
+            external
+            onPress={() => openExternal(`${SITE}/profile/goals`)}
+          />
+          <GroupRow
+            testID="completed-goals-row"
+            title={t("site:profile.tab.completedGoals")}
+            external
+            onPress={() => openExternal(`${SITE}/profile/goals/completed`)}
+          />
+          <GroupRow
+            testID="milestones-row"
+            title={t("site:profile.tab.milestones")}
+            external
+            onPress={() => openExternal(`${SITE}/profile/milestones`)}
+          />
+        </Group>
       </View>
       <Text variant="meta" tone="faint" testID="profile-website-note">
         {t("profile.onWebsiteNote")}
@@ -431,28 +379,15 @@ function AccountManagement({ user }: { user: Member }) {
 }
 
 /**
- * The app's own: reminders (they live in My Content, so the row opens that tab) and what is
- * kept for offline.
+ * What is kept on this phone for offline (1.3: the prayers and their reminders are in Saved ›
+ * Prayers & Devotions, so this group keeps only Downloads).
  */
-function RemindersAndDownloads() {
+function Downloads() {
   const t = useT();
   const router = useNav();
-  const hoursServed = useHours((h) => h.available);
-  const reminders = useReminders(
-    (r) =>
-      remindersInUse(r.items, hoursServed).filter((x) => x.enabled).length +
-      (r.readings.enabled ? 1 : 0),
-  );
   const downloads = useDownloads((d) => d.items.length);
   return (
-    <Group title={t("profilePage.remindersDownloads")} testID="group-reminders">
-      <GroupRow
-        testID="reminders-row"
-        title={t("profile.reminders")}
-        value={String(reminders)}
-        hint={t("profilePage.remindersHint")}
-        onPress={() => router.navigate("/my-content")}
-      />
+    <Group title={t("profilePage.downloadsGroup")} testID="group-downloads">
       <GroupRow
         testID="downloads-row"
         title={t("profile.downloads")}
@@ -607,7 +542,7 @@ function SignedOut() {
         <AppearancePanel />
         <AudioPanel />
         <ChurchPanel />
-        <RemindersAndDownloads />
+        <Downloads />
         <HelpAndAbout signedIn={false} />
       </View>
       <About />

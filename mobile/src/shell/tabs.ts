@@ -20,7 +20,7 @@ export type TabSpec = {
 export const TABS: readonly TabSpec[] = [
   { name: "(explore)", testId: "explore", title: "tabs.explore", icon: "book" },
   { name: "(parish)", testId: "parish", title: "tabs.myParish", icon: "parish" },
-  { name: "(content)", testId: "my-content", title: "tabs.myContent", icon: "bookmark" },
+  { name: "(content)", testId: "my-content", title: "tabs.saved", icon: "bookmark" },
   { name: "(profile)", testId: "profile", title: "site:nav.profile", icon: "profile" },
 ];
 

@@ -23,6 +23,7 @@ import { promptAgreement } from "@/account/agreementPrompt";
 import {
   AccountApi,
   type ServerFavorite,
+  type ServerSavedReading,
   type ServerSettings,
   type SettingsPatch,
 } from "@/api/account";
@@ -32,6 +33,14 @@ import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
+import {
+  forgetSavedReadings,
+  readingKey,
+  readingRef,
+  useSavedReadings,
+  type SavedReading,
+  type SavedReadingOp,
+} from "@/store/savedReadings";
 import {
   CHURCHES,
   DEFAULT_SETTINGS,
@@ -188,6 +197,117 @@ export function syncFavorites(): Promise<void> {
     favoritesRun = null;
   });
   return favoritesRun;
+}
+
+// ---------------------------------------------------------------------------------------
+// Saved readings (1.3, docs/api-v1.md §7.9)
+
+/**
+ * Pure and tested: the account's saved readings as this phone keeps them, newest saved first,
+ * with the changes made here while the list was on its way (`waiting`, sent next) on top.
+ */
+export function mergeSavedReadings(
+  server: readonly ServerSavedReading[],
+  local: readonly SavedReading[],
+  waiting: readonly SavedReadingOp[],
+): SavedReading[] {
+  const out: SavedReading[] = [];
+  const seen = new Set<string>();
+  for (const s of server) {
+    const ref = readingRef(s);
+    if (!ref || seen.has(readingKey(ref))) continue;
+    seen.add(readingKey(ref));
+    out.push({
+      ...ref,
+      title: typeof s.title === "string" ? s.title : "",
+      savedAt: s.savedAt || new Date().toISOString(),
+    });
+  }
+  for (const op of waiting) {
+    const at = out.findIndex((i) => readingKey(i) === op.key);
+    if (op.op === "delete") {
+      if (at >= 0) out.splice(at, 1);
+      continue;
+    }
+    const savedAt =
+      (at >= 0 ? out[at]!.savedAt : local.find((l) => readingKey(l) === op.key)?.savedAt) ??
+      new Date().toISOString();
+    const kept: SavedReading = { ...op.ref, title: op.title, savedAt };
+    if (at >= 0) out[at] = kept;
+    else out.unshift(kept);
+  }
+  return out;
+}
+
+/**
+ * Sends the waiting changes in order; stops (keeping the rest) when offline, held for the
+ * Agreement, or when the server has no saved readings yet (404 on the route itself: they stay
+ * here and go later). Only a reading the website refuses (400) is dropped.
+ */
+async function flushReadings(a: AccountApi, ops: SavedReadingOp[]): Promise<SavedReadingOp[]> {
+  const left = [...ops];
+  while (left.length) {
+    const op = left[0]!;
+    try {
+      if (op.op === "put") await a.putSavedReading(op.ref, op.title);
+      else await a.deleteSavedReading(op.ref);
+    } catch (e) {
+      if (isAgreementHold(e)) {
+        holdForAgreement();
+        break;
+      }
+      if (!(e instanceof ApiError && e.status === 400)) break;
+    }
+    left.shift();
+  }
+  return left;
+}
+
+let readingsRun: Promise<void> | null = null;
+/** Asked again while a run was on its way: one more run follows it. */
+let readingsAgain = false;
+
+export function syncSavedReadings(): Promise<void> {
+  if (!api || !useAccount.getState().user || useAccount.getState().agreementRequired) {
+    return Promise.resolve();
+  }
+  if (readingsRun) {
+    readingsAgain = true;
+    return readingsRun;
+  }
+  const a = api;
+  readingsRun = (async () => {
+    const userId = useAccount.getState().user?.id ?? null;
+    if (!userId) return;
+    // Another account's readings never reach this one.
+    const owner = useSavedReadings.getState().owner;
+    if (owner !== null && owner !== userId) forgetSavedReadings();
+    const before = useSavedReadings.getState().pending;
+    try {
+      const left = await flushReadings(a, before);
+      if (!stillSignedIn(userId)) return;
+      // What was sent leaves the queue; a change made meanwhile replaces an older one.
+      const meanwhile = useSavedReadings.getState().pending.filter((p) => !before.includes(p));
+      useSavedReadings
+        .getState()
+        .setPending([...left.filter((l) => !meanwhile.some((m) => m.key === l.key)), ...meanwhile]);
+      if (left.length) return;
+      const server = await a.savedReadings();
+      if (!stillSignedIn(userId)) return;
+      const now = useSavedReadings.getState();
+      now.replaceAll(userId, mergeSavedReadings(server, now.items, now.pending), now.pending);
+    } catch (e) {
+      // Offline, or no saved readings on this server yet (404): the list here stays as it is.
+      if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
+    }
+  })().finally(() => {
+    readingsRun = null;
+    if (readingsAgain) {
+      readingsAgain = false;
+      void syncSavedReadings();
+    }
+  });
+  return readingsRun;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -463,7 +583,7 @@ export function startAccountSync(): () => void {
   if (started) return () => undefined;
   started = true;
   const run = () => {
-    void syncSettings().then(syncFavorites);
+    void syncSettings().then(syncFavorites).then(syncSavedReadings);
   };
   run();
   const app = AppState.addEventListener("change", (st) => {
@@ -492,15 +612,21 @@ export function startAccountSync(): () => void {
       setTimeout(() => void syncFavorites(), 300);
     }
   });
+  const unsubReadings = useSavedReadings.subscribe((s, prev) => {
+    if (s.edits !== prev.edits && useAccount.getState().user) {
+      setTimeout(() => void syncSavedReadings(), 300);
+    }
+  });
   return () => {
     started = false;
     app.remove();
     unsubSettings();
     unsubFav();
+    unsubReadings();
   };
 }
 
 /** After signing in, creating an account or accepting the Agreement. */
 export function syncNow(): void {
-  void syncSettings().then(syncFavorites);
+  void syncSettings().then(syncFavorites).then(syncSavedReadings);
 }

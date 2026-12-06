@@ -233,7 +233,11 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
       label={novena ? t("box.prayNovena") : t("box.prayDaily")}
       pressed={on}
       hint={
-        on ? t("box.prayDailyOnHint") : novena ? t("box.prayNovenaHint") : t("box.prayDailyHint")
+        on
+          ? t("saved.prayDailyOnHint")
+          : novena
+            ? t("saved.prayNovenaHint")
+            : t("saved.prayDailyHint")
       }
       onPress={async () => {
         if (existing && on) {
@@ -259,12 +263,12 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
         const time = formatTime(r.hour, r.minute, t.locale);
         announce(
           r.until !== undefined
-            ? t("box.prayNovenaAdded", {
+            ? t("saved.prayNovenaAdded", {
                 time,
                 // The day alone ("14 grudnia", "14. Dezember"): it reads right after "until".
                 date: formatDate(r.until, t.locale, { month: "long", day: "numeric" }),
               })
-            : t("box.prayDailyAdded", { time }),
+            : t("saved.prayDailyAdded", { time }),
         );
       }}
     />

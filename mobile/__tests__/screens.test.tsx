@@ -1,7 +1,15 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Alert, Dimensions, Linking, Share, StyleSheet } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  Dimensions,
+  Linking,
+  Share,
+  StyleSheet,
+  type AlertButton,
+} from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -18,8 +26,9 @@ import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
+import { useSavedReadings } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
-import { calendarFacts } from "@/screens/CalendarParts";
+import { calendarChurchParam, calendarFacts } from "@/screens/CalendarParts";
 import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
 import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/screens/parishes";
@@ -915,6 +924,90 @@ describe("Calendar day (Today's parts)", () => {
     );
   });
 
+  it("Save beside the day's readings keeps them in Saved › Saved Readings: state spoken, said, asked before it goes (1.3)", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => undefined);
+    await act(async () => useSavedReadings.getState().clear());
+    try {
+      await openInApp("/calendar?date=2026-11-28&part=readings");
+      const box = await screen.findByRole("togglebutton", { name: "Save" });
+      expect(box.props.accessibilityState).toMatchObject({ checked: false });
+      expect(box.props.accessibilityHint).toBe("Keeps these readings in Saved Readings, in Saved.");
+      // Under the readings' title line, before the readings themselves.
+      const readings = within(screen.getByTestId("readings"));
+      expect(readings.getByTestId("readings-title")).toBeTruthy();
+      await fireEvent.press(box);
+      expect(useSavedReadings.getState().items).toEqual([
+        expect.objectContaining({
+          date: "2026-11-28",
+          church: "roman",
+          mass: null,
+          variant: null,
+          title: "Saturday of the 34th Week in Ordinary Time",
+        }),
+      ]);
+      expect(useSavedReadings.getState().owner).toBe("test-member");
+      expect(useSavedReadings.getState().pending).toEqual([
+        expect.objectContaining({ op: "put", title: "Saturday of the 34th Week in Ordinary Time" }),
+      ]);
+      expect(said).toHaveBeenCalledWith(
+        "Saturday of the 34th Week in Ordinary Time added to Saved Readings.",
+        { queue: true },
+      );
+      const on = screen.getByRole("togglebutton", { name: "Saved" });
+      expect(on.props.accessibilityState).toMatchObject({ checked: true });
+      expect(on.props.accessibilityHint).toBe(
+        "They are in Saved Readings. Removes them, after asking.",
+      );
+      await fireEvent.press(on);
+      const [title, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
+      expect(title).toBe("Remove these readings from Saved Readings?");
+      expect(useSavedReadings.getState().items).toHaveLength(1);
+      await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
+      expect(useSavedReadings.getState().items).toEqual([]);
+      expect(useSavedReadings.getState().pending).toEqual([
+        expect.objectContaining({ op: "delete" }),
+      ]);
+      expect(said).toHaveBeenCalledWith(
+        "Saturday of the 34th Week in Ordinary Time removed from Saved Readings.",
+        { queue: true },
+      );
+      expect(
+        screen.getByRole("togglebutton", { name: "Save" }).props.accessibilityState,
+      ).toMatchObject({ checked: false });
+    } finally {
+      // Later tests spy on the same functions and read their first call.
+      alert.mockRestore();
+      said.mockRestore();
+      await act(async () => useSavedReadings.getState().clear());
+    }
+  });
+
+  it("a link may name the Church (?church=): the page shows it, the member's setting stays until they choose (1.3)", async () => {
+    await openInApp("/calendar?date=2026-11-28&part=readings&church=byzantine");
+    expect(await screen.findByRole("button", { name: "Church, Byzantine" })).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            c.path === "/today" && c.query.date === "2026-11-28" && c.query.church === "byzantine",
+        ),
+      ).toBe(true),
+    );
+    expect(useSettings.getState().church).toBe("roman");
+    // Choosing a Church here is the member's own choice again.
+    await fireEvent.press(screen.getByRole("button", { name: "Church, Byzantine" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Roman (Latin)" }));
+    expect(useSettings.getState().church).toBe("roman");
+    expect(await screen.findByRole("button", { name: "Church, Roman (Latin)" })).toBeTruthy();
+    // An unknown Church in a link is ignored.
+    expect(calendarChurchParam("martian")).toBeNull();
+    expect(calendarChurchParam("syro-malabar")).toBe("syro-malabar");
+    expect(calendarChurchParam(undefined)).toBeNull();
+  });
+
   it("choosing the vigil Mass loads its readings", async () => {
     await openInApp("/calendar");
     await fireEvent.press(
@@ -1267,7 +1360,7 @@ describe("Item pages", () => {
     expect(useFavorites.getState().items[0]).toMatchObject({ type: "prayer", slug: "hail-mary" });
   });
 
-  it("Pray this daily adds the prayer to My Content with a reminder every day; then it is on", async () => {
+  it("Pray this daily adds the prayer to Saved › Prayers & Devotions with a reminder every day; then it is on", async () => {
     const said = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation(() => undefined);
@@ -1276,7 +1369,7 @@ describe("Item pages", () => {
     const box = await screen.findByRole("togglebutton", { name: "Pray this daily" });
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
     expect(box.props.accessibilityHint).toBe(
-      "Adds it to Praying in My Content, with a reminder every day.",
+      "Adds it to Prayers & Devotions in Saved, with a reminder every day.",
     );
     await fireEvent.press(box);
     await waitFor(() =>
@@ -1294,10 +1387,12 @@ describe("Item pages", () => {
     const on = screen.getByRole("togglebutton", { name: "Pray this daily" });
     expect(on.props.accessibilityState).toMatchObject({ checked: true });
     expect(on.props.accessibilityHint).toBe(
-      "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
+      "It is in Prayers & Devotions, in Saved. Opens its reminder: the time, the days, or remove it.",
     );
     expect(said).toHaveBeenCalledWith(
-      expect.stringMatching(/^Added to Praying in My Content\. A reminder comes every day at 8:00/),
+      expect.stringMatching(
+        /^Added to Prayers & Devotions in Saved\. A reminder comes every day at 8:00/,
+      ),
       { queue: true },
     );
     said.mockRestore();
@@ -1428,12 +1523,12 @@ describe("Item pages", () => {
     );
   });
 
-  it("Pray this novena adds its nine days to My Content; its reminder opens the novena's page (F47)", async () => {
+  it("Pray this novena adds its nine days to Saved › Prayers & Devotions; its reminder opens the novena's page (F47)", async () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
     const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
     expect(box.props.accessibilityHint).toBe(
-      "Adds its nine days to Praying in My Content, with a reminder each day.",
+      "Adds its nine days to Prayers & Devotions in Saved, with a reminder each day.",
     );
     await fireEvent.press(box);
     // Nine days, today the first: its reminder ends after the ninth.
@@ -2143,7 +2238,7 @@ describe("pure helpers", () => {
     expect(parishDirectionsUrl(null)).toBeNull();
   });
 
-  it("Pray this daily is offered for prayers, novenas, devotions, the Rosary and the Chaplet", () => {
+  it("Pray this daily is offered for prayers, novenas, devotions, guides, practices, the Rosary and the Chaplet", () => {
     expect(
       dailyTargetFor(
         { type: "prayer", slug: "hail-mary", title: "Hail Mary" },
@@ -2179,9 +2274,38 @@ describe("pure helpers", () => {
         "/guides/how-to-pray-the-divine-mercy-chaplet",
       ),
     ).toEqual({ kind: "chaplet" });
-    // Not things prayed each day: a saint, another guide.
+    // 1.3: any guide or spiritual practice too (the owner's example: the Examination of
+    // Conscience prayed each night or week); its reminder opens its page.
+    expect(
+      dailyTargetFor(
+        { type: "guide", slug: "examination-of-conscience", title: "Examination of Conscience" },
+        "/guides/examination-of-conscience",
+      ),
+    ).toEqual({
+      kind: "prayer",
+      type: "guide",
+      slug: "examination-of-conscience",
+      title: "Examination of Conscience",
+    });
+    expect(
+      dailyTargetFor(
+        { type: "spiritual-practice", slug: "lectio-divina", title: "Lectio Divina" },
+        "/spiritual-life/lectio-divina",
+      ),
+    ).toEqual({
+      kind: "prayer",
+      type: "spiritual-practice",
+      slug: "lectio-divina",
+      title: "Lectio Divina",
+    });
+    // Not things prayed each day: a saint, a sacrament.
     expect(dailyTargetFor({ type: "saint", slug: "s", title: "S" }, "/saints/s")).toBeNull();
-    expect(dailyTargetFor({ type: "guide", slug: "g", title: "G" }, "/guides/g")).toBeNull();
+    expect(
+      dailyTargetFor(
+        { type: "sacrament", slug: "baptism", title: "Baptism" },
+        "/sacraments/baptism",
+      ),
+    ).toBeNull();
   });
 
   it("mentions split at UTF-16 offsets; bad ranges are ignored", () => {
@@ -2222,15 +2346,17 @@ describe("Reminders and the Hours", () => {
     useHours.setState({ available: false });
   });
 
-  it("1.1's Reminders page is My Content now: an old link opens it (F50)", async () => {
+  it("1.1's Reminders page is the Saved tab now: an old link opens it, Prayers & Devotions one tap away (F50)", async () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     await act(async () => router.push("/reminders"));
     await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
+    await fireEvent.press(await screen.findByRole("link", { name: "Prayers & Devotions" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/saved/prayers-devotions"));
     expect(await screen.findByRole("button", { name: "Add a prayer" })).toBeTruthy();
   });
 
   it("until the website serves the Hours, nothing offers an Hour (App Review 2.1)", async () => {
-    await openInApp("/my-content");
+    await openInApp("/saved/prayers-devotions");
     await waitFor(() => expect(calls.some((c) => c.path === "/hours/morning")).toBe(true));
     await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
     expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
@@ -2256,7 +2382,7 @@ describe("Reminders and the Hours", () => {
     };
     FIXTURES["/hours/morning"] = () => hour;
     FIXTURES["/hours/evening"] = () => hour;
-    await openInApp("/my-content");
+    await openInApp("/saved/prayers-devotions");
     await waitFor(() => expect(useHours.getState().available).toBe(true));
     await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
     expect(await screen.findByTestId("kind-hour")).toBeTruthy();
@@ -2307,7 +2433,7 @@ describe("Reminders and the Hours", () => {
     ).toEqual(["Readings", "Saints", "Prayer", "Hours"]);
   });
 
-  it("every time in My Content is in one format, the language's own (12 or 24 hours)", async () => {
+  it("every time in Saved › Prayers & Devotions is in one format, the language's own (12 or 24 hours)", async () => {
     await act(async () =>
       useReminders.setState({
         items: [
@@ -2325,7 +2451,7 @@ describe("Reminders and the Hours", () => {
       }),
     );
     try {
-      await openInApp("/my-content");
+      await openInApp("/saved/prayers-devotions");
       // The readings at 8:00 in the morning, the Rosary at 8:00 in the evening.
       expect(await screen.findByText(/^Daily at 8:00\sAM$/)).toBeTruthy();
       expect(screen.getByText(/^Daily at 8:00\sPM$/)).toBeTruthy();
@@ -2349,7 +2475,7 @@ describe("Reminders and the Hours", () => {
   });
 
   it("the reminder editor offers what, how often, the day and an adjustable time", async () => {
-    await openInApp("/my-content");
+    await openInApp("/saved/prayers-devotions");
     await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
     expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("radio", { name: "Weekly" }));

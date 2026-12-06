@@ -12,6 +12,7 @@ import { resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
+import { forgetSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
 import {
@@ -32,6 +33,8 @@ export const locale = () => resolveLocale(useSettings.getState().locale, deviceL
 function forgetAccountHere(): void {
   const user = useAccount.getState().user;
   useAccount.getState().clear();
+  // Saved readings are the account's only: they leave the phone with it (1.3).
+  forgetSavedReadings();
   if (user) {
     useAccount.getState().setPrevious({
       id: user.id,

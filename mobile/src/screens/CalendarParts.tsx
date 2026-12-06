@@ -28,6 +28,8 @@ import {
   useAnchors,
 } from "@/components";
 import { useT, type Translate } from "@/i18n";
+import { SaveReadingsBox } from "@/mycontent/SaveReadingsBox";
+import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
@@ -256,6 +258,16 @@ export function calendarMassParam(v: unknown): "vigil" | "day" | null {
 }
 
 /**
+ * 1.3: the calendar's `?church=` (a saved reading opens in the Church it was saved under): one
+ * of the Churches the app knows, or null.
+ */
+export function calendarChurchParam(v: unknown): Church | null {
+  return typeof v === "string" && (CHURCHES as readonly string[]).includes(v)
+    ? (v as Church)
+    : null;
+}
+
+/**
  * Opened at the readings (`?part=readings`: the main page's "Read today's Mass readings", an
  * anticipated Mass's link, the readings' reminder): once the readings are drawn, the page
  * scrolls to their heading and the screen reader lands on it. After the screen's own heading
@@ -301,6 +313,8 @@ function CalendarReadings({
   const readings: Readings | null | undefined =
     mass && chosen.data?.readings ? chosen.data.readings : data.readings;
   if (!readings) return null;
+  // The Mass whose readings are drawn (the chosen one once they have come).
+  const shownMass = mass && chosen.data?.readings ? mass : null;
   const titleLine = [
     readings.title,
     readings.lectionaryNumber
@@ -316,17 +330,26 @@ function CalendarReadings({
         readings={readings}
         inset={0}
         title={
-          titleLine ? (
-            <Text
-              variant="note"
-              italic
-              tone="soft"
-              accessibilityLabel={spoken(titleLine)}
-              testID="readings-title"
-            >
-              {titleLine}
-            </Text>
-          ) : undefined
+          <>
+            {titleLine ? (
+              <Text
+                variant="note"
+                italic
+                tone="soft"
+                accessibilityLabel={spoken(titleLine)}
+                testID="readings-title"
+              >
+                {titleLine}
+              </Text>
+            ) : null}
+            {/* 1.3: Save keeps these readings in Saved › Saved Readings. */}
+            <SaveReadingsBox
+              date={readings.date || data.date}
+              church={church}
+              mass={shownMass}
+              title={readings.title ?? ""}
+            />
+          </>
         }
         onChooseMass={(variant) => {
           const m = readings.masses?.find((x) => (x.variant ?? "day") === (variant ?? "day"));

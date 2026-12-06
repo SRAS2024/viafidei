@@ -26,12 +26,14 @@ import { DangerLink } from "@/mycontent/EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
 import {
+  CHAPLET_GUIDE,
   civil,
   HOURS,
   isDailyItemType,
   novenaEnd,
   prayedItemType,
   READINGS_HOUR,
+  ROSARY_GUIDE,
   withoutEnd,
   type HourKey,
   type Reminder,
@@ -107,9 +109,15 @@ export default function EditReminderScreen() {
   const hoursServed = useHours((s) => s.available);
   const ensureFavorite = useFavorites((s) => s.ensure);
   const favorites = useFavorites((s) => s.items);
-  // The favorites that may be prayed each day: prayers, novenas and devotions.
+  // The favorites that may be prayed each day: prayers, novenas, devotions, guides and spiritual
+  // practices (the Rosary's and the Chaplet's guides are offered as the Rosary and the Chaplet).
   const favoritePrayers = useMemo(
-    () => favorites.filter((f) => isDailyItemType(f.type)),
+    () =>
+      favorites.filter(
+        (f) =>
+          isDailyItemType(f.type) &&
+          !(f.type === "guide" && (f.slug === ROSARY_GUIDE || f.slug === CHAPLET_GUIDE)),
+      ),
     [favorites],
   );
   const preset =
@@ -181,7 +189,7 @@ export default function EditReminderScreen() {
         if (res === "unavailable") announce(t("reminders.readings.unavailable"));
       });
       router.back();
-      announceAfterClosing(t("myContent.said.added", { title: t("reminders.readings.title") }));
+      announceAfterClosing(t("saved.said.added", { title: t("reminders.readings.title") }));
       return;
     }
     // A novena newly chosen here is prayed for its nine days, today the first (as Pray this
@@ -230,7 +238,7 @@ export default function EditReminderScreen() {
         ? t("reminders.saved")
         : kept.kind === "prayer"
           ? t("reminders.savedPrayer")
-          : t("myContent.said.added", { title: reminderTitle(kept, t) }),
+          : t("saved.said.added", { title: reminderTitle(kept, t) }),
     );
   };
 
@@ -240,7 +248,7 @@ export default function EditReminderScreen() {
     stopPraying(existing.id);
     useCompletions.getState().forget(existing.id);
     router.back();
-    announceAfterClosing(t("myContent.said.removed", { title }));
+    announceAfterClosing(t("saved.said.removed", { title }));
   };
 
   // What may be added: the Hours once the website serves them (and not one already prayed),
@@ -427,21 +435,21 @@ export default function EditReminderScreen() {
         <Toggle
           testID="reminder-notify"
           label={t("myContent.remindMe")}
-          detail={t("myContent.remindMeDetail")}
+          detail={t("saved.remindMeDetail")}
           value={notify}
           onChange={setNotify}
         />
       </View>
       <View style={{ padding: space.gutter, gap: space.close }}>
         <Button
-          label={existing ? t("myContent.saveChanges") : t("myContent.addToPraying")}
+          label={existing ? t("myContent.saveChanges") : t("saved.addToPrayers")}
           testID="reminder-save"
           onPress={() => void onSave()}
         />
         {existing ? (
           <View style={{ alignItems: "center" }}>
             <DangerLink
-              label={t("myContent.action.remove")}
+              label={t("saved.action.remove")}
               testID="reminder-delete"
               onPress={onRemove}
             />
