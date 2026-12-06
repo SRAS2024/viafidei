@@ -200,6 +200,8 @@ export type ScreenProps<T = unknown> = {
   home?: boolean;
   /** "stack": what Back does (default: back in this tab). Also VoiceOver's escape. */
   onBack?: () => void;
+  /** "stack": Back's hint, when `onBack` does something else than go back. */
+  backHint?: string;
   /** "stack": Back even on a tab's first page (default: Back everywhere but a tab's first page). */
   backShown?: boolean;
   /** "stack" and "tab": a text button at the top right. */
@@ -295,6 +297,7 @@ export function Screen<T = unknown>({
   searchSection,
   home = false,
   onBack,
+  backHint,
   backShown,
   headerAction,
 }: ScreenProps<T>) {
@@ -574,6 +577,7 @@ export function Screen<T = unknown>({
         compactTitle={(mode === "stack" || mode === "modal") && (compact || fill)}
         onClose={onClose}
         onBack={onBack}
+        backHint={backHint}
         backShown={showBack}
         headerAction={headerAction}
         slot={session ? <SessionCompleteButton reminderId={session} /> : undefined}

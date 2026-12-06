@@ -198,6 +198,8 @@ function MineState({ parish }: { parish: MyParish }) {
         header="stack"
         backShown
         onBack={ask}
+        // Back asks first (P2): the screen reader says so before it is pressed.
+        backHint={t("myParish.backHint")}
         title={parish.title}
         titleHidden
         scroll="fill"

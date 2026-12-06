@@ -6,6 +6,7 @@
  */
 export const v12een = {
   "myParish.ask": "Do you want to change or remove this as your parish?",
+  "myParish.backHint": "Asks whether to change or remove this as your parish.",
   "myParish.manage": "Change or remove parish",
   "myParish.removed": "{name} is no longer your parish.",
   "profilePage.settingsHint": "Goes to Settings, further down this page.",

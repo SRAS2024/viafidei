@@ -452,6 +452,19 @@ describe("the other headers as drawn", () => {
     expect(flat(screen.getByTestId("app-bar-title", hidden).props.style).flex).toBe(1);
   });
 
+  it("Back says what it does when it does something else than go back (F48)", async () => {
+    const ask = jest.fn();
+    await show(<AppBar mode="stack" title="Holy Name" onBack={ask} backHint="Asks first." />);
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back.props.accessibilityHint).toBe("Asks first.");
+    await fireEvent.press(back);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await show(<AppBar mode="stack" title="Hail Mary" />);
+    expect(
+      screen.getAllByRole("button", { name: "Back" }).at(-1)!.props.accessibilityHint,
+    ).toBeUndefined();
+  });
+
   it("a modal has Close on the left and nothing else; Close closes it", async () => {
     const onClose = jest.fn();
     await show(<AppBar mode="modal" title="Log in" onClose={onClose} />);

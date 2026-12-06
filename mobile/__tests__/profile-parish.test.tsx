@@ -1437,6 +1437,10 @@ describe("Parish tab", () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
+    // The screen reader hears what Back does before it is pressed (F48).
+    expect(mockScreens.get("screen-parish")!.backHint).toBe(
+      "Asks whether to change or remove this as your parish.",
+    );
     await act(async () => (mockScreens.get("screen-parish")!.onBack as () => void)());
     expect(alert).toHaveBeenCalledTimes(1);
     const [title, body, buttons, options] = alert.mock.calls[0]!;

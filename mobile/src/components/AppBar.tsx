@@ -323,12 +323,20 @@ function IconButton({
 }
 
 /** The leading Back arrow; it was the menu's X when the menu opened this page (E4). */
-function BackArrow({ onPress, icon }: { onPress: () => void; icon: number }) {
+function BackArrow({
+  onPress,
+  icon,
+  hint,
+}: {
+  onPress: () => void;
+  icon: number;
+  hint?: string;
+}) {
   const t = useT();
   const { colors } = useTheme();
   const [from] = useState<Glyph>(() => (takeMenuChoice() ? "close" : "arrow"));
   return (
-    <IconButton testID="header-back" label={t("nav.back")} onPress={onPress}>
+    <IconButton testID="header-back" label={t("nav.back")} hint={hint} onPress={onPress}>
       <MorphIcon from={from} to="arrow" size={icon} color={colors.ink} />
     </IconButton>
   );
@@ -546,6 +554,7 @@ export function AppBar({
   compactTitle = false,
   onClose,
   onBack,
+  backHint,
   backShown,
   headerAction,
   slot,
@@ -566,6 +575,8 @@ export function AppBar({
   onClose?: () => void;
   /** What Back does (default: back in this tab's stack). */
   onBack?: () => void;
+  /** Back's hint, when it does something else than go back (My Parish asks first). */
+  backHint?: string;
   /** False: no Back (a tab's first page drawn as a pushed one). Default true. */
   backShown?: boolean;
   headerAction?: HeaderAction;
@@ -671,7 +682,7 @@ export function AppBar({
 
   const leading =
     plan.leading === "back" ? (
-      <BackArrow onPress={back} icon={icon} />
+      <BackArrow onPress={back} icon={icon} hint={backHint} />
     ) : plan.leading === "menuClose" ? (
       <IconButton
         testID="header-menu-close"
