@@ -38,17 +38,20 @@ import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { measuredHeaderLockup, tabsChrome } from "@/shell/lockupFrame";
 import { useAccount } from "@/store/account";
+import { useTheme } from "@/theme";
 import { useWindowClass } from "@/theme/layout";
 import { tracking } from "@/theme/tokens";
-import { CATHEDRAL_ASPECT, CathedralStage } from "./Cathedral";
+import { CATHEDRAL_ASPECT, CathedralStage, NightShade } from "./Cathedral";
 import { enterApp, usePhase } from "./gate";
 import {
   barTarget,
+  bloomReach,
   ENTERING,
   ENTERING_SETTLE_MS,
   estimateWordWidth,
   HERO,
   landingCathedralWidth,
+  LEGIBLE,
   letterWindow,
   lockupMove,
   MARK_START_SCALE,
@@ -97,6 +100,7 @@ type Values = Record<
   | "colour"
   | "doors"
   | "zoom"
+  | "bloom"
   | "veil"
   | "move",
   Animated.Value
@@ -104,6 +108,19 @@ type Values = Record<
 
 type Move = ReturnType<typeof lockupMove>;
 type Zoom = ReturnType<typeof zoomInto>;
+
+/** 0 → 1 across a window of a beat's progress (or 1 → 0, `falling`), held outside it. */
+function across(
+  value: Animated.Value,
+  [from, to]: readonly [number, number],
+  falling = false,
+): Animated.AnimatedInterpolation<number> {
+  return value.interpolate({
+    inputRange: [from, to],
+    outputRange: falling ? [1, 0] : [0, 1],
+    extrapolate: "clamp",
+  });
+}
 
 function timeline(
   values: Values,
@@ -128,8 +145,9 @@ function timeline(
  * The landing (1.2; the owner's words: "all it should be is the cathedral image with Via
  * Fidei above it ... and below that across the bottom 'Log in' and below that 'Create
  * Account'"). The app's only page while signed out: the crucifix and VIA FIDEI at the top
- * (the screen's heading, "Via Fidei"), the Augustine Journal's cathedral in Via Fidei's
- * colours, Log in across the bottom and Create account under it. Nothing else.
+ * (the screen's heading, "Via Fidei"), the owner's cathedral drawn in the theme's ink (1.3:
+ * a line drawing made from his picture), Log in across the bottom and Create account under it.
+ * Nothing else.
  *
  * Each time it opens it plays the opening (landingMotion.ts); after a sign-in or a new
  * account it plays the entering and lets the person in. Both are skipped by a tap anywhere;
@@ -145,6 +163,7 @@ export function Landing() {
   const screen = useWindowDimensions();
   const { fontScale } = screen;
   const { windowClass } = useWindowClass();
+  const { colors, scheme } = useTheme();
   const wide = windowClass !== "compact";
   const user = useAccount((s) => s.user);
   const phase = usePhase();
@@ -162,6 +181,7 @@ export function Landing() {
     colour: new Animated.Value(0),
     doors: new Animated.Value(0),
     zoom: new Animated.Value(0),
+    bloom: new Animated.Value(0),
     veil: new Animated.Value(0),
     move: new Animated.Value(0),
   }));
@@ -236,7 +256,7 @@ export function Landing() {
     ),
   );
   const measured = useRef(false);
-  const [plan, setPlan] = useState<{ move: Move; zoom: Zoom } | null>(null);
+  const [plan, setPlan] = useState<{ move: Move; zoom: Zoom; bloom: number } | null>(null);
 
   // --- The opening ----------------------------------------------------------------------
 
@@ -406,7 +426,12 @@ export function Landing() {
         }),
         measured: measuredHeaderLockup(screen),
       });
-      setPlan({ move: lockupMove(mark, word, heroWord, target), zoom: zoomInto(b.stage, screen) });
+      const zoom = zoomInto(b.stage, screen);
+      setPlan({
+        move: lockupMove(mark, word, heroWord, target),
+        zoom,
+        bloom: bloomReach(b.stage, screen, zoom),
+      });
       setStage("entering");
     }, ENTERING_SETTLE_MS);
     return () => clearTimeout(id);
@@ -433,7 +458,9 @@ export function Landing() {
       {
         buttons: Easing.out(Easing.quad),
         colour: Easing.inOut(Easing.quad),
+        // Slow at first, then on into the light.
         zoom: Easing.in(Easing.cubic),
+        bloom: Easing.in(Easing.quad),
         veil: Easing.linear,
       },
       { buttons: 0 },
@@ -458,10 +485,12 @@ export function Landing() {
       whole();
       ready();
     } else if (stage === "entering") {
-      // Straight to the last frame: the ivory, the lockup in the header's place.
+      // Straight to the last frame: the paper, the lockup in the header's place.
       running.current?.stop();
       running.current = null;
-      for (const k of ["colour", "doors", "zoom", "veil", "move"] as const) v[k].setValue(1);
+      for (const k of ["colour", "doors", "zoom", "bloom", "veil", "move"] as const) {
+        v[k].setValue(1);
+      }
       v.buttons.setValue(0);
       finish();
     }
@@ -475,7 +504,9 @@ export function Landing() {
         if (!prev.user || s.user) return;
         running.current?.stop();
         running.current = null;
-        for (const k of ["colour", "doors", "zoom", "veil", "move"] as const) v[k].setValue(0);
+        for (const k of ["colour", "doors", "zoom", "bloom", "veil", "move"] as const) {
+          v[k].setValue(0);
+        }
         whole();
         left.current = false;
         welcome.current = "";
@@ -548,6 +579,24 @@ export function Landing() {
       }),
     [v.write],
   );
+
+  // The lockup stays legible over what the entering passes behind it (landingMotion.ts
+  // LEGIBLE): the night picture (a shade at the top; on the light theme the letters turn
+  // ivory), then the light (on the dark theme the letters turn charcoal).
+  const night = useMemo(
+    () =>
+      Animated.multiply(
+        across(v.colour, LEGIBLE.night.colour),
+        across(v.bloom, LEGIBLE.night.bloom, true),
+      ),
+    [v],
+  );
+  const day = useMemo(
+    () =>
+      Animated.multiply(across(v.bloom, LEGIBLE.day.bloom), across(v.veil, LEGIBLE.day.veil, true)),
+    [v],
+  );
+  const turn = scheme === "dark" ? day : night;
 
   const move = plan?.move;
   const zoom = plan?.zoom;
@@ -677,23 +726,43 @@ export function Landing() {
                 ],
               }}
             >
-              {WORDMARK.map((letter, i) => (
-                <Animated.View key={i} style={{ opacity: letters[i] }}>
-                  <Text
-                    variant="wordmarkBar"
-                    allowFontScaling={false}
-                    numberOfLines={1}
-                    style={{
-                      fontSize: heroWord,
-                      lineHeight: Math.round(heroWord * 1.3),
-                      // The header's tracking on both systems, the lockup centred.
-                      ...wordmarkLetterSpacing(i, spacing, Platform.OS),
-                    }}
-                  >
-                    {letter}
-                  </Text>
-                </Animated.View>
-              ))}
+              {WORDMARK.map((letter, i) => {
+                const look = {
+                  fontSize: heroWord,
+                  lineHeight: Math.round(heroWord * 1.3),
+                  // The header's tracking on both systems, the lockup centred.
+                  ...wordmarkLetterSpacing(i, spacing, Platform.OS),
+                };
+                return (
+                  <Animated.View key={i} style={{ opacity: letters[i] }}>
+                    <Text
+                      variant="wordmarkBar"
+                      allowFontScaling={false}
+                      numberOfLines={1}
+                      style={look}
+                    >
+                      {letter}
+                    </Text>
+                    {plan ? (
+                      // The same letter in the paper's colour, over it while the entering
+                      // passes something dark (light theme) or light (dark theme) behind it.
+                      <Animated.View
+                        testID={`landing-letter-turn-${i}`}
+                        style={{ position: "absolute", left: 0, top: 0, opacity: turn }}
+                      >
+                        <Text
+                          variant="wordmarkBar"
+                          allowFontScaling={false}
+                          numberOfLines={1}
+                          style={[look, { color: colors.paper }]}
+                        >
+                          {letter}
+                        </Text>
+                      </Animated.View>
+                    ) : null}
+                  </Animated.View>
+                );
+              })}
             </Animated.View>
           </Animated.View>
           <View
@@ -723,7 +792,13 @@ export function Landing() {
                 ],
               }}
             >
-              <CathedralStage width={drawing} colour={v.colour} doors={v.doors} />
+              <CathedralStage
+                width={drawing}
+                colour={v.colour}
+                doors={v.doors}
+                bloom={v.bloom}
+                bloomTo={plan?.bloom}
+              />
             </Animated.View>
           </View>
           <ScreenFocusContext value={pressFocus}>
@@ -762,7 +837,14 @@ export function Landing() {
               />
             </Animated.View>
           </ScreenFocusContext>
-          {/* The ivory the doors open onto fills the screen at the end of the zoom. */}
+          {plan ? (
+            <NightShade
+              width={screen.width}
+              height={insets.top + TOP + HERO.markHeight + LEGIBLE.shade.below}
+              opacity={night}
+            />
+          ) : null}
+          {/* The page's paper comes back over the light the doors opened onto. */}
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, { zIndex: 2, opacity: v.veil }]}
