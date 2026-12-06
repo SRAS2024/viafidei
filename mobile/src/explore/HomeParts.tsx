@@ -19,15 +19,37 @@ import { NUMERALS, type SectionNumber } from "./homeWords";
 export const ONE_COLUMN_SCALE = 1.3;
 
 /**
- * Pure and tested: how many columns the page's compositions take in `width` points at
- * `fontScale` (the website's container sizes: 2 from 600, 3 from 900; enlarged text steps a
- * composition down exactly as a narrow screen does).
+ * The website's container sizes for the home page (globals.css, `@container vf-home`), in
+ * points of a section's content width (the page's width less its two gutters): section II's
+ * parts go two across from 40rem (the readings across the row, split in two inside) and three
+ * from 58rem; Begin here, the featured rail of six and the closing pair stand side by side from
+ * 44rem (a rail of four, two across, from 40rem).
+ */
+export const HOME_CONTAINER = { two: 640, wide: 704, three: 928 } as const;
+
+/**
+ * Pure and tested: section II's columns in a section `width` points wide at `fontScale`
+ * (enlarged text steps a composition down exactly as a narrow screen does).
  */
 export function homeColumns(width: number, fontScale: number): 1 | 2 | 3 {
-  if (fontScale > ONE_COLUMN_SCALE) return 1;
-  if (width >= 900) return 3;
-  if (width >= 600) return 2;
+  if (width <= 0 || fontScale > ONE_COLUMN_SCALE) return 1;
+  if (width >= HOME_CONTAINER.three) return 3;
+  if (width >= HOME_CONTAINER.two) return 2;
   return 1;
+}
+
+/** Pure and tested: whether Begin here and the closing pair stand side by side (44rem). */
+export function homeWide(width: number, fontScale: number): boolean {
+  return width >= HOME_CONTAINER.wide && fontScale <= ONE_COLUMN_SCALE;
+}
+
+/**
+ * Pure and tested: the featured rail's columns for `count` cards in a section `width` points
+ * wide (FeaturedRail's .vf-grid--2 from 40rem, .vf-grid--3 from 44rem; one column below).
+ */
+export function railColumnsAt(cols: 2 | 3, width: number, fontScale: number): 1 | 2 | 3 {
+  if (fontScale > ONE_COLUMN_SCALE) return 1;
+  return width >= (cols === 3 ? HOME_CONTAINER.wide : HOME_CONTAINER.two) ? cols : 1;
 }
 
 /**
@@ -81,19 +103,31 @@ export function Grid({
   columns,
   gap = 20,
   children,
+  testID,
 }: {
   columns: number;
   gap?: number;
   children: ReactNode;
+  /** Names the grid, and each of its rows `<testID>-row-<n>`. */
+  testID?: string;
 }) {
   const items = Children.toArray(children).filter(Boolean);
-  if (columns <= 1) return <View style={{ gap }}>{items}</View>;
+  if (columns <= 1)
+    return (
+      <View style={{ gap }} testID={testID}>
+        {items}
+      </View>
+    );
   const rows: ReactNode[][] = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
   return (
-    <View style={{ gap }}>
+    <View style={{ gap }} testID={testID}>
       {rows.map((row, r) => (
-        <View key={r} style={{ flexDirection: "row", gap, alignItems: "stretch" }}>
+        <View
+          key={r}
+          testID={testID ? `${testID}-row-${r}` : undefined}
+          style={{ flexDirection: "row", gap, alignItems: "stretch" }}
+        >
           {row.map((cell, c) => (
             <View key={c} style={{ flex: 1, minWidth: 0 }}>
               {cell}

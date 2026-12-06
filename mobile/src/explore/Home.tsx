@@ -35,6 +35,7 @@ import {
   HomeCard,
   LinkAction,
   LinkRows,
+  railColumnsAt,
   SectionHead,
   SkeletonLine,
   Subhead,
@@ -136,12 +137,11 @@ export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null>
   );
 }
 
-/** I. Begin here (HomeBeginHere.tsx): the welcome beside the first five places to go. */
-export function HomeBeginHere({ columns }: { columns: number }) {
+/** I. Begin here (HomeBeginHere.tsx): the welcome beside the first five places to go (44rem). */
+export function HomeBeginHere({ wide }: { wide: boolean }) {
   const t = useT();
   const nav = useNav();
   const { colors } = useTheme();
-  const wide = columns > 1;
   return (
     <View testID="home-begin">
       <SectionHead n={1} title={t("site:home.quickLinks.title")} />
@@ -291,19 +291,25 @@ function ReadingsPart({
   date,
   readings,
   loading,
+  split = false,
 }: {
   day: LiturgicalDay | null;
   date: string;
   readings: Readings | null;
   loading: boolean;
+  /**
+   * Across the section's row (two columns, 40rem): split in two inside, as the website's
+   * .vf-home-part--readings: the day and its facts on the left, the way to the readings and
+   * the calendar's link on the right (read in that order).
+   */
+  split?: boolean;
 }) {
   const t = useT();
   const nav = useNav();
   const facts = day ? dayFacts(day, t) : [];
   const others = day ? otherMasses(readings) : [];
-  return (
-    <HomeCard testID="home-readings">
-      <Subhead ruled>{t("site:home.readings.title")}</Subhead>
+  const about = (
+    <>
       {day ? (
         // The app's addition: the day's celebration, as 1.1's Today opened with it.
         <View accessible testID="home-celebration" style={{ marginBottom: space.close }}>
@@ -339,30 +345,55 @@ function ReadingsPart({
             ? [0, 1, 2, 3].map((i) => <SkeletonLine key={i} width={i % 2 ? "50%" : "80%"} />)
             : null}
       </View>
-      <View style={{ marginTop: 14, maxWidth: 384 }}>
-        <Button
-          label={t("site:home.readings.read")}
-          block
-          testID="home-read-readings"
-          onPress={() => nav.push(`/calendar?date=${date}&part=readings`)}
-        />
-        {others.map(({ mass, which }) => (
-          <LinkAction
-            key={mass.url}
-            label={massLabel(t, mass, date)}
-            testID={`home-mass-${which}`}
-            onPress={() => nav.push(`/calendar?date=${date}&mass=${which}&part=readings`)}
-          />
-        ))}
-      </View>
-      <View style={{ flexGrow: 1 }} />
-      <View style={{ paddingTop: space.close }}>
+    </>
+  );
+  const go = (
+    <View style={{ marginTop: split ? 0 : 14, maxWidth: 384 }} testID="home-readings-go">
+      <Button
+        label={t("site:home.readings.read")}
+        block
+        testID="home-read-readings"
+        onPress={() => nav.push(`/calendar?date=${date}&part=readings`)}
+      />
+      {others.map(({ mass, which }) => (
         <LinkAction
-          label={t("site:home.readings.calendar")}
-          testID="home-open-calendar"
-          onPress={() => nav.push("/calendar")}
+          key={mass.url}
+          label={massLabel(t, mass, date)}
+          testID={`home-mass-${which}`}
+          onPress={() => nav.push(`/calendar?date=${date}&mass=${which}&part=readings`)}
         />
-      </View>
+      ))}
+    </View>
+  );
+  const calendar = (
+    <View style={{ paddingTop: split ? 10 : space.close }}>
+      <LinkAction
+        label={t("site:home.readings.calendar")}
+        testID="home-open-calendar"
+        onPress={() => nav.push("/calendar")}
+      />
+    </View>
+  );
+  return (
+    <HomeCard testID="home-readings">
+      <Subhead ruled>{t("site:home.readings.title")}</Subhead>
+      {split ? (
+        // The website's two inner columns, 4rem apart.
+        <View style={{ flexDirection: "row", columnGap: 64 }} testID="home-readings-split">
+          <View style={{ flex: 1, minWidth: 0 }}>{about}</View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {go}
+            {calendar}
+          </View>
+        </View>
+      ) : (
+        <>
+          {about}
+          {go}
+          <View style={{ flexGrow: 1 }} />
+          {calendar}
+        </>
+      )}
     </HomeCard>
   );
 }
@@ -593,6 +624,7 @@ export function HomeTodaySection({
       date={date}
       readings={data?.readings ?? null}
       loading={loading}
+      split={columns === 2}
     />
   );
   const prayer = (
@@ -650,16 +682,18 @@ export function HomeTodaySection({
  * III. Featured prayers (HomeFeatured.tsx): the website's six prayers of the day as cards, each
  * with its category ("General" names none). `items` null: their shapes while the library is read.
  */
-export function HomeFeatured({ items, columns }: { items: ItemSummary[] | null; columns: number }) {
+export function HomeFeatured({ items, width }: { items: ItemSummary[] | null; width: number }) {
   const t = useT();
   const nav = useNav();
+  const { fontScale } = useWindowDimensions();
   const english = t.locale !== "en" ? "en" : undefined;
   const count = items?.length ?? FEATURED_COUNT;
-  const cols = columns === 1 ? 1 : Math.min(columns, railColumns(count));
+  // The website's rail: six cards three across from 44rem (an iPad held upright), else one.
+  const cols = railColumnsAt(railColumns(count), width, fontScale);
   return (
     <View testID="home-featured">
       <SectionHead n={3} title={t("site:home.featured.title")} />
-      <Grid columns={cols}>
+      <Grid columns={cols} testID="home-featured-grid">
         {items
           ? items.map((p) => (
               <EntryCard
@@ -686,8 +720,8 @@ export function HomeFeatured({ items, columns }: { items: ItemSummary[] | null; 
   );
 }
 
-/** IV. The tagline, with the two closing panels (HomeMission.tsx). */
-export function HomeMission({ columns }: { columns: number }) {
+/** IV. The tagline, with the two closing panels (HomeMission.tsx), side by side from 44rem. */
+export function HomeMission({ wide }: { wide: boolean }) {
   const t = useT();
   const panel = (title: MessageKey, body: MessageKey, testID: string) => (
     <HomeCard key={testID} testID={testID}>
@@ -700,7 +734,7 @@ export function HomeMission({ columns }: { columns: number }) {
   return (
     <View testID="home-mission">
       <SectionHead n={4} title={t("site:brand.tagline")} />
-      <Grid columns={columns > 1 ? 2 : 1}>
+      <Grid columns={wide ? 2 : 1}>
         {[
           panel("site:home.mission.title", "site:home.mission.body", "home-mission-panel"),
           panel("site:home.catholic.title", "site:home.catholic.body", "home-catholic-panel"),

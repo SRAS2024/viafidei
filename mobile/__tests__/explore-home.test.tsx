@@ -10,7 +10,7 @@ import { Dimensions, StyleSheet } from "react-native";
 
 import type { ItemSummary } from "@/api/types";
 import { otherMasses } from "@/explore/Home";
-import { dateOnOneLine, homeColumns } from "@/explore/HomeParts";
+import { dateOnOneLine, homeColumns, homeWide, railColumnsAt } from "@/explore/HomeParts";
 import {
   cardMeta,
   dayFacts,
@@ -247,11 +247,32 @@ describe("the main page's words and choices (pure)", () => {
     expect(railColumns(6)).toBe(3);
     expect(railColumns(4)).toBe(2);
     expect(railColumns(3)).toBe(3);
+    // Section II, by the section's content width: two across from 40rem, three from 58rem.
     expect(homeColumns(390, 1)).toBe(1);
+    expect(homeColumns(639, 1)).toBe(1);
+    expect(homeColumns(640, 1)).toBe(2);
     expect(homeColumns(700, 1)).toBe(2);
+    expect(homeColumns(927, 1)).toBe(2);
+    expect(homeColumns(928, 1)).toBe(3);
     expect(homeColumns(1000, 1)).toBe(3);
     // Enlarged text steps a composition down exactly as a narrow screen does.
     expect(homeColumns(1000, 1.5)).toBe(1);
+    // Begin here and the closing pair: side by side from 44rem.
+    expect(homeWide(703, 1)).toBe(false);
+    expect(homeWide(704, 1)).toBe(true);
+    expect(homeWide(1000, 1.5)).toBe(false);
+    // The rail of six: three across from 44rem, one below; a rail of four two across from 40rem.
+    expect(railColumnsAt(3, 703, 1)).toBe(1);
+    expect(railColumnsAt(3, 704, 1)).toBe(3);
+    expect(railColumnsAt(2, 639, 1)).toBe(1);
+    expect(railColumnsAt(2, 640, 1)).toBe(2);
+    expect(railColumnsAt(3, 1000, 1.5)).toBe(1);
+    // An iPad held upright (744 to 834 pt, 32 pt of gutters): the readings across the row, split,
+    // then the prayer and the saints two across; six featured prayers in two rows of three.
+    for (const ipad of [744, 820, 834]) {
+      expect(homeColumns(ipad - 32, 1)).toBe(2);
+      expect(railColumnsAt(railColumns(6), ipad - 32, 1)).toBe(3);
+    }
     // Section II's date: one line from 34rem (the iPad's 1032 pt); the weekday alone on a phone.
     expect(dateOnOneLine(1032 - 32, 1)).toBe(true);
     expect(dateOnOneLine(744 - 32, 1)).toBe(true);
@@ -437,6 +458,37 @@ describe("the main page as drawn", () => {
     expect(lines()).toEqual([whole]);
     // One heading either way: "2. Sunday, December 6, 2026".
     expect(screen.getByTestId("home-date").props.accessibilityLabel).toBe(header);
+  });
+
+  it("on an iPad held upright the page is the website's at that width (F37)", async () => {
+    const window = { width: 820, height: 1180, scale: 2, fontScale: 1 };
+    const before = Dimensions.get("window");
+    Dimensions.set({ window, screen: window });
+    try {
+      await renderRouter(APP, { initialUrl: "/" });
+      const page = await screen.findByTestId("home-page");
+      await act(async () => {
+        fireEvent(page, "layout", {
+          nativeEvent: { layout: { width: 820, height: 4000, x: 0, y: 0 } },
+        });
+      });
+      // II. The readings across the row, split in two inside: the day and its facts on the
+      // left; the way to the readings and the calendar's link on the right.
+      const split = await screen.findByTestId("home-readings-split");
+      const [left, right] = split.children as unknown as Parameters<typeof within>[0][];
+      expect(within(left!).getByTestId("home-facts")).toBeTruthy();
+      expect(within(right!).getByTestId("home-read-readings")).toBeTruthy();
+      expect(within(right!).getByTestId("home-open-calendar")).toBeTruthy();
+      // III. Six featured prayers in two rows of three.
+      await waitFor(() =>
+        expect(screen.getAllByTestId(/^home-featured-grid-row-/)).toHaveLength(2),
+      );
+      for (const row of screen.getAllByTestId(/^home-featured-grid-row-/)) {
+        expect(within(row).getAllByTestId(/^home-featured-prayer-/)).toHaveLength(3);
+      }
+    } finally {
+      Dimensions.set({ window: before, screen: before });
+    }
   });
 
   it("the readings and the whole feast list open the calendar (1.1's Today, a tap away)", async () => {

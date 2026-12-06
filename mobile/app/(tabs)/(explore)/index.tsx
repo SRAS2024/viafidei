@@ -12,7 +12,7 @@ import {
   HomeMission,
   HomeTodaySection,
 } from "@/explore/Home";
-import { dateOnOneLine, homeColumns } from "@/explore/HomeParts";
+import { dateOnOneLine, homeColumns, homeWide } from "@/explore/HomeParts";
 import { featuredCards, featuredDayKey } from "@/explore/homeWords";
 import { usePrayerLibrary } from "@/explore/usePrayerLibrary";
 import { haptics } from "@/feedback/haptics";
@@ -59,8 +59,11 @@ export default function ExploreHome() {
   const featured = featuredCards(library.items, library.failed, dayKey);
 
   const [width, setWidth] = useState(0);
-  const columns = homeColumns(width, fontScale);
-  const dateOneLine = dateOnOneLine(width - 2 * space.gutter, fontScale);
+  // The website sizes each section by its content (the page less its gutters).
+  const content = width > 0 ? width - 2 * space.gutter : 0;
+  const columns = homeColumns(content, fontScale);
+  const wide = homeWide(content, fontScale);
+  const dateOneLine = dateOnOneLine(content, fontScale);
 
   const [refreshing, setRefreshing] = useState(false);
   const before = useRef<Today | null>(null);
@@ -112,7 +115,7 @@ export default function ExploreHome() {
         }}
       >
         <HomeHero headingRef={headingRef} />
-        <HomeBeginHere columns={columns} />
+        <HomeBeginHere wide={wide} />
         <HomeTodaySection
           date={date}
           data={shown}
@@ -122,8 +125,8 @@ export default function ExploreHome() {
           dateOneLine={dateOneLine}
           notices={<DayNotices day={today} failed={failed} shown={shown} />}
         />
-        <HomeFeatured items={featured} columns={columns} />
-        <HomeMission columns={columns} />
+        <HomeFeatured items={featured} width={content} />
+        <HomeMission wide={wide} />
       </View>
     </Screen>
   );
