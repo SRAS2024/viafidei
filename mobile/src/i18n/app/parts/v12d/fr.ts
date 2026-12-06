@@ -53,6 +53,8 @@ export const v12dfr: V12DDict = {
     "Une notification à cette heure. Désactivé, la prière reste dans Mes prières.",
   "myContent.prayerFromPage": "Ou ouvrez n’importe quelle prière et choisissez Prier chaque jour.",
   "myContent.findPrayer": "Trouver une prière",
+  "myContent.findNovena": "Trouver une neuvaine",
+  "myContent.findDevotion": "Trouver une dévotion",
   "myContent.addToPraying": "Ajouter à Mes prières",
   "myContent.saveChanges": "Enregistrer",
   "myContent.session.hint": "Marque cette prière comme priée aujourd’hui et revient en arrière.",

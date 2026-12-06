@@ -52,6 +52,8 @@ export const v12dla: V12DDict = {
     "Nuntius hac hora. Exstincto monito, oratio in Orationibus meis manet.",
   "myContent.prayerFromPage": "Vel aperi quamvis orationem et elige Cotidie ora.",
   "myContent.findPrayer": "Quaere orationem",
+  "myContent.findNovena": "Quaere novendiale",
+  "myContent.findDevotion": "Quaere devotionem",
   "myContent.addToPraying": "Adde Orationibus meis",
   "myContent.saveChanges": "Serva",
   "myContent.session.hint": "Hanc orationem hodie oratam notat et redit.",

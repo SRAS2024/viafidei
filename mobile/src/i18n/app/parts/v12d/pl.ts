@@ -52,6 +52,8 @@ export const v12dpl: V12DDict = {
     "Powiadomienie o tej porze. Gdy jest wyłączone, modlitwa zostaje w Moich modlitwach.",
   "myContent.prayerFromPage": "Albo otwórz dowolną modlitwę i wybierz Módl się codziennie.",
   "myContent.findPrayer": "Znajdź modlitwę",
+  "myContent.findNovena": "Znajdź nowennę",
+  "myContent.findDevotion": "Znajdź nabożeństwo",
   "myContent.addToPraying": "Dodaj do Moich modlitw",
   "myContent.saveChanges": "Zapisz",
   "myContent.session.hint": "Oznacza tę modlitwę jako odmówioną dziś i wraca.",

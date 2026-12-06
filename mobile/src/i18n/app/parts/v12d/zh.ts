@@ -47,6 +47,8 @@ export const v12dzh: V12DDict = {
   "myContent.remindMeDetail": "在此时间发送通知。关闭后，该祈祷仍保留在“我的祈祷”中。",
   "myContent.prayerFromPage": "或打开任一祈祷，选择“每天祈祷”。",
   "myContent.findPrayer": "查找祈祷",
+  "myContent.findNovena": "查找九日敬礼",
+  "myContent.findDevotion": "查找敬礼",
   "myContent.addToPraying": "添加到“我的祈祷”",
   "myContent.saveChanges": "保存",
   "myContent.session.hint": "将此祈祷标记为今天已祈祷并返回。",

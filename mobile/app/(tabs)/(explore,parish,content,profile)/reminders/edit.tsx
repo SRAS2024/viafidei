@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { announce, announceAfterClosing } from "@/a11y";
 import {
   Button,
+  ButtonRow,
   ChipGroup,
   FieldLabel,
   formatTime,
@@ -185,8 +186,7 @@ export default function EditReminderScreen() {
     }
     // A novena newly chosen here is prayed for its nine days, today the first (as Pray this
     // novena on its page); one already being prayed keeps its days.
-    const novena =
-      r.kind === "prayer" && r.prayer && prayedItemType(r.prayer.type) === "novena";
+    const novena = r.kind === "prayer" && r.prayer && prayedItemType(r.prayer.type) === "novena";
     const sameNovena =
       novena &&
       existing?.kind === "prayer" &&
@@ -315,13 +315,30 @@ export default function EditReminderScreen() {
             <Text variant="meta" tone="faint">
               {t("myContent.prayerFromPage")}
             </Text>
-            <Button
-              variant="secondary"
-              icon="search"
-              label={t("myContent.findPrayer")}
-              testID="reminder-find-prayer"
-              onPress={() => router.push("/explore/prayers")}
-            />
+            {/* Pray this daily is on a prayer's, a novena's and a devotion's page (F58). */}
+            <ButtonRow testID="reminder-find">
+              <Button
+                variant="secondary"
+                icon="search"
+                label={t("myContent.findPrayer")}
+                testID="reminder-find-prayer"
+                onPress={() => router.push("/explore/prayers")}
+              />
+              <Button
+                variant="secondary"
+                icon="search"
+                label={t("myContent.findNovena")}
+                testID="reminder-find-novena"
+                onPress={() => router.push("/explore/novenas")}
+              />
+              <Button
+                variant="secondary"
+                icon="search"
+                label={t("myContent.findDevotion")}
+                testID="reminder-find-devotion"
+                onPress={() => router.push("/explore/devotions")}
+              />
+            </ButtonRow>
           </View>
         </View>
       ) : null}

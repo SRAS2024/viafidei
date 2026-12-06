@@ -52,6 +52,8 @@ export const v12des: V12DDict = {
     "Una notificación a esta hora. Si la desactivas, la oración sigue en Mis oraciones.",
   "myContent.prayerFromPage": "O abre cualquier oración y elige Rezar a diario.",
   "myContent.findPrayer": "Buscar una oración",
+  "myContent.findNovena": "Buscar una novena",
+  "myContent.findDevotion": "Buscar una devoción",
   "myContent.addToPraying": "Añadir a Mis oraciones",
   "myContent.saveChanges": "Guardar",
   "myContent.session.hint": "Marca esta oración como rezada hoy y vuelve atrás.",

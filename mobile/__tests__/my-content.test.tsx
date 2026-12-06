@@ -7,7 +7,7 @@
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
 import { AccessibilityInfo, Alert, StyleSheet, Text, type AlertButton } from "react-native";
 
@@ -511,6 +511,23 @@ describe("the reminder editor and a novena's nine days (F47)", () => {
         }),
       ]),
     );
+  });
+
+  it("choosing a prayer, the editor finds one among the prayers, novenas or devotions (each prays daily)", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await act(async () => router.navigate("/my-content"));
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" })),
+    );
+    await screen.findByTestId("screen-reminder-edit");
+    await act(async () => fireEvent.press(screen.getByTestId("kind-prayer")));
+    const finds = within(screen.getByTestId("reminder-find"))
+      .getAllByRole("button")
+      .map((b) => b.props.accessibilityLabel as string);
+    expect(finds).toEqual(["Find a prayer", "Find a novena", "Find a devotion"]);
+    // The owner's own example, Liturgy of the Hours, is a devotion.
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Find a devotion" })));
+    await waitFor(() => expect(r.getPathname()).toBe("/explore/devotions"));
   });
 });
 

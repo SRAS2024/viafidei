@@ -54,6 +54,8 @@ export const v12dde: V12DDict = {
     "Eine Mitteilung zu dieser Zeit. Ausgeschaltet bleibt das Gebet in „Meine Gebete“.",
   "myContent.prayerFromPage": "Oder öffnen Sie ein Gebet und wählen Sie Täglich beten.",
   "myContent.findPrayer": "Gebet suchen",
+  "myContent.findNovena": "Novene suchen",
+  "myContent.findDevotion": "Andacht suchen",
   "myContent.addToPraying": "Zu „Meine Gebete“ hinzufügen",
   "myContent.saveChanges": "Speichern",
   "myContent.session.hint": "Markiert dieses Gebet als heute gebetet und geht zurück.",

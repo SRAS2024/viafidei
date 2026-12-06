@@ -55,6 +55,8 @@ export const v12den = {
   "myContent.remindMeDetail": "A notification at this time. Off, the prayer stays in Praying.",
   "myContent.prayerFromPage": "Or open any prayer and choose Pray this daily.",
   "myContent.findPrayer": "Find a prayer",
+  "myContent.findNovena": "Find a novena",
+  "myContent.findDevotion": "Find a devotion",
   "myContent.addToPraying": "Add to Praying",
   "myContent.saveChanges": "Save",
   "myContent.session.hint": "Marks this prayer as prayed today and goes back.",

@@ -52,6 +52,8 @@ export const v12dvi: V12DDict = {
   "myContent.remindMeDetail": "Một thông báo vào giờ này. Khi tắt, kinh vẫn ở trong Kinh tôi đọc.",
   "myContent.prayerFromPage": "Hoặc mở bất kỳ kinh nào và chọn Cầu nguyện mỗi ngày.",
   "myContent.findPrayer": "Tìm một kinh",
+  "myContent.findNovena": "Tìm một tuần cửu nhật",
+  "myContent.findDevotion": "Tìm một lòng sùng kính",
   "myContent.addToPraying": "Thêm vào Kinh tôi đọc",
   "myContent.saveChanges": "Lưu",
   "myContent.session.hint": "Đánh dấu kinh này là đã cầu nguyện hôm nay và quay lại.",

@@ -50,6 +50,8 @@ export const v12dko: V12DDict = {
   "myContent.remindMeDetail": "이 시간에 알림을 보냅니다. 끄면 기도는 내 기도에 그대로 남습니다.",
   "myContent.prayerFromPage": "또는 기도 페이지에서 매일 기도하기를 고르세요.",
   "myContent.findPrayer": "기도 찾기",
+  "myContent.findNovena": "9일 기도 찾기",
+  "myContent.findDevotion": "신심 찾기",
   "myContent.addToPraying": "내 기도에 추가",
   "myContent.saveChanges": "저장",
   "myContent.session.hint": "이 기도를 오늘 바친 것으로 표시하고 돌아갑니다.",

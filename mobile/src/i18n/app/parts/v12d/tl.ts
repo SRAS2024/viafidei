@@ -54,6 +54,8 @@ export const v12dtl: V12DDict = {
     "Isang notification sa oras na ito. Kapag naka-off, mananatili ang dasal sa Mga dasal ko.",
   "myContent.prayerFromPage": "O buksan ang anumang dasal at piliin ang Ipagdasal araw-araw.",
   "myContent.findPrayer": "Maghanap ng dasal",
+  "myContent.findNovena": "Maghanap ng nobena",
+  "myContent.findDevotion": "Maghanap ng debosyon",
   "myContent.addToPraying": "Idagdag sa Mga dasal ko",
   "myContent.saveChanges": "I-save",
   "myContent.session.hint": "Minamarkahang nadasal na ngayon ang dasal na ito at bumabalik.",

@@ -54,6 +54,8 @@ export const v12dit: V12DDict = {
     "Una notifica a quest’ora. Se disattivato, la preghiera resta in «Le mie preghiere».",
   "myContent.prayerFromPage": "Oppure apri qualsiasi preghiera e scegli Prega ogni giorno.",
   "myContent.findPrayer": "Trova una preghiera",
+  "myContent.findNovena": "Trova una novena",
+  "myContent.findDevotion": "Trova una devozione",
   "myContent.addToPraying": "Aggiungi a «Le mie preghiere»",
   "myContent.saveChanges": "Salva",
   "myContent.session.hint": "Segna questa preghiera come pregata oggi e torna indietro.",
