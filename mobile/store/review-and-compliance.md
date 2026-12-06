@@ -30,7 +30,7 @@ nothing has been entered in App Store Connect or Play Console.
 
 ## App information (App Store Connect)
 
-- Name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2) (the App Store record was created under it on 2026-12-05;
+- Name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2; the owner changed it in App Store Connect and Play Console on 2026-12-06) (the App Store record was created under it on 2026-12-05;
   "Via Fidei" alone is taken). Localized names, subtitles and the rest: `listings/<lang>.md`.
 - Bundle ID: com.averentium.viafidei. Primary language: English (U.S.).
 - Category: primary **Reference**, secondary **Lifestyle**. (Hallow, a Catholic prayer app, uses
@@ -52,9 +52,9 @@ nothing has been entered in App Store Connect or Play Console.
 - EU trader status (Digital Services Act) is set once for the developer account that also publishes Help;
   confirm it is current before release.
 - Version release: release manually after approval, so the day is the owner's choice.
-- What's New: the listing files hold 1.2's (the new design in four tabs; an account now needed), in every
-  language, for App Store Connect's What's New and Google Play's release notes, entered with the 1.2
-  submission.
+- What's New: the listing files hold 1.3's (the Saved tab with journals and saved readings, Profile for the
+  profile and Settings only, search from an icon, entering a cathedral), in every language, for App Store
+  Connect's What's New and Google Play's release notes, entered with the 1.3 submission.
 
 ## App Review information (App Store Connect)
 
@@ -73,19 +73,19 @@ nothing has been entered in App Store Connect or Play Console.
   (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. The notes
   below say what the account is for; if Apple still refuses, the answer is a reply in Resolution Center (or a way
   in without an account), the owner's choice.
-- **1.2 notes (staged: paste them only with the 1.2 submission; while 1.1.0 (4) is in review its notes stay).**
+- **1.3 notes (staged: paste them only with the 1.3 submission; while 1.1.0 (4) is in review its notes stay).**
   Notes for the reviewer (paste; replace nothing, the credentials go in their own fields):
 
 ```text
-Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), My Content (the prayers the person is praying, with their reminders) and Profile (the account and Settings).
+Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (the profile and Settings).
 
-Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free, with no purchases, and is what the app is built around: it keeps the person's favorites, My Parish and settings (language, appearance, the calendar's Church) the same on this device, their other devices and the website, etviafidei.com, where the same account has its goals, milestones and journal. The Profile tab shows the account's photo, name and email, with Settings below.
+Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free, with no purchases, and is what the app is built around: it keeps the person's favorites, My Parish and settings (language, appearance, the calendar's Church) the same on this device, their other devices and the website, etviafidei.com, where the same account has its goals and milestones. Journals and saved readings are the member's own content, synced with the account. The Profile tab shows the account's photo, name and email, with Settings below.
 
 First entry: after Log in, the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
 
 Create account: month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and acceptance of the Via Fidei Agreement. The privacy policy is linked on the Create account page itself (and on Support), so it can be read before any account exists. A verification email follows; its 6-digit code can be entered at once or later (Not now goes on). The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
 
-Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?", then for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
+Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?" and confirms first, then asks for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
 
 My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Explore > the menu (three lines) > Parishes > search, or Parishes near me > choose a parish > Make this my parish.
 
@@ -93,7 +93,7 @@ Location: approximate (about 1 km), used only when the person taps Parishes near
 
 Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > search for Hail Mary, open it, choose Pray along, then lock the device.
 
-Notifications: reminders are scheduled on the device (My Content > Add a prayer, or Pray this daily on a prayer's page; Profile > Reminders opens My Content). There is no push service.
+Notifications: reminders are scheduled on the device (Saved > Prayers & Devotions > Add a prayer, or Pray this daily on a prayer's page). There is no push service.
 
 The app has no ads, no tracking, no purchases and no payments of any kind; a parish's own giving page always opens in the browser, never in the app. Links to official texts, licences and maps open in the device's browser or Maps app.
 ```
@@ -139,7 +139,7 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 
 ## Google Play Console: store settings and App content
 
-- App name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2) (the Play app was created under it on 2026-12-05). Default
+- App name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2; changed in Play Console on 2026-12-06) (the Play app was created under it on 2026-12-05). Default
   language: English (United States), en-US. App, not game. Free.
 - Category: **Books & Reference**. Tags: add the offered tags that fit (for example religion or prayer).
 - Contact details: see URLs above.
@@ -148,7 +148,7 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
   paper; 8 phone screenshots per language at 1080 × 2400.
 - App content:
   - Privacy policy: https://etviafidei.com/privacy
-  - App access (1.2, staged with the 1.2 submission): "All or some functionality is restricted", with the
+  - App access (1.3, staged with the 1.3 submission): "All or some functionality is restricted", with the
     demo account and the words "Sign-in is required: the app opens on Log in. Tap Log in, enter the demo
     account's email and password, then Log in." (1.1: "Sign-in is optional: Profile > Log in."; the owner
     types the credentials).

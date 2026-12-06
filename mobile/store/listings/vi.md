@@ -33,8 +33,8 @@ Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nh
 BỐN THẺ
 • Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
-• Nội dung tôi: những kinh nguyện bạn đang đọc, cùng lời nhắc của chúng
-• Hồ sơ: tài khoản, mục yêu thích và cài đặt của bạn
+• Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
+• Hồ sơ: hồ sơ và cài đặt của bạn
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -69,7 +69,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt, nhật ký, bài đọc đã lưu và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -88,7 +88,7 @@ mân côi,tuần cửu nhật,thánh lễ,tin mừng,phụng vụ,lòng thương
 ### What's New
 
 ```text
-Via Fidei 1.2 theo thiết kế của website, với bốn thẻ: Khám phá mở trang chủ của website, với mọi phần trong menu; Giáo xứ tôi hiển thị website riêng của giáo xứ bạn; Nội dung tôi giữ những kinh nguyện bạn đang đọc và lời nhắc của chúng; Hồ sơ chứa tài khoản và cài đặt của bạn. Giờ đây cần có tài khoản miễn phí để dùng ứng dụng.
+Via Fidei 1.3 có thẻ mới Đã lưu, gồm kinh nguyện và việc sùng kính, bài đọc đã lưu, các thánh, các bí tích và nhật ký, tất cả được giữ cùng tài khoản của bạn. Hồ sơ giờ chỉ còn hồ sơ và cài đặt của bạn. Tìm kiếm mở từ một biểu tượng ở trên cùng, và ứng dụng mở ra bằng cách bước vào một nhà thờ chính tòa.
 ```
 
 ## Google Play
@@ -113,8 +113,8 @@ Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nh
 BỐN THẺ
 • Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
-• Nội dung tôi: những kinh nguyện bạn đang đọc, cùng lời nhắc của chúng
-• Hồ sơ: tài khoản, mục yêu thích và cài đặt của bạn
+• Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
+• Hồ sơ: hồ sơ và cài đặt của bạn
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -149,7 +149,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt, nhật ký, bài đọc đã lưu và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -162,7 +162,7 @@ Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm c
 ### Release notes
 
 ```text
-Via Fidei 1.2 theo thiết kế của website, với bốn thẻ: Khám phá mở trang chủ của website, với mọi phần trong menu; Giáo xứ tôi hiển thị website riêng của giáo xứ bạn; Nội dung tôi giữ những kinh nguyện bạn đang đọc và lời nhắc của chúng; Hồ sơ chứa tài khoản và cài đặt của bạn. Giờ đây cần có tài khoản miễn phí để dùng ứng dụng.
+Via Fidei 1.3 có thẻ mới Đã lưu, gồm kinh nguyện và việc sùng kính, bài đọc đã lưu, các thánh, các bí tích và nhật ký, tất cả được giữ cùng tài khoản của bạn. Hồ sơ giờ chỉ còn hồ sơ và cài đặt của bạn. Tìm kiếm mở từ một biểu tượng ở trên cùng, và ứng dụng mở ra bằng cách bước vào một nhà thờ chính tòa.
 ```
 
 ## Screenshot captions

@@ -33,8 +33,8 @@ Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary 
 CZTERY KARTY
 • Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
-• Moje treści: modlitwy, które odmawiasz, z ich przypomnieniami
-• Profil: Twoje konto, ulubione i ustawienia
+• Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
+• Profil: Twój profil i ustawienia
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -69,7 +69,7 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o VoiceOver, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia, dzienniki, zapisane czytania i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
@@ -88,7 +88,7 @@ różaniec,nowenna,msza,ewangelia,liturgia,kalendarz,koronka,miłosierdzie,paraf
 ### What's New
 
 ```text
-Via Fidei 1.2 ma wygląd serwisu internetowego, w czterech kartach: Odkrywaj otwiera stronę główną serwisu, ze wszystkimi częściami w menu; Moja parafia pokazuje własną stronę Twojej parafii; Moje treści przechowują modlitwy, które odmawiasz, i ich przypomnienia; Profil zawiera Twoje konto i ustawienia. Do korzystania z aplikacji potrzebne jest teraz bezpłatne konto.
+Via Fidei 1.3 wprowadza nową kartę Zapisane: Twoje modlitwy i nabożeństwa, zapisane czytania, święci, sakramenty i dzienniki, wszystko przechowywane na Twoim koncie. Profil zawiera teraz tylko Twój profil i ustawienia. Wyszukiwanie otwiera się z ikony u góry, a aplikacja otwiera się wejściem do katedry.
 ```
 
 ## Google Play
@@ -113,8 +113,8 @@ Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary 
 CZTERY KARTY
 • Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
-• Moje treści: modlitwy, które odmawiasz, z ich przypomnieniami
-• Profil: Twoje konto, ulubione i ustawienia
+• Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
+• Profil: Twój profil i ustawienia
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -149,7 +149,7 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia, dzienniki, zapisane czytania i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
@@ -162,7 +162,7 @@ Warunki i prywatność: Umowa Via Fidei, https://etviafidei.com/agreement
 ### Release notes
 
 ```text
-Via Fidei 1.2 ma wygląd serwisu internetowego, w czterech kartach: Odkrywaj otwiera stronę główną serwisu, ze wszystkimi częściami w menu; Moja parafia pokazuje własną stronę Twojej parafii; Moje treści przechowują modlitwy, które odmawiasz, i ich przypomnienia; Profil zawiera Twoje konto i ustawienia. Do korzystania z aplikacji potrzebne jest teraz bezpłatne konto.
+Via Fidei 1.3 wprowadza nową kartę Zapisane: Twoje modlitwy i nabożeństwa, zapisane czytania, święci, sakramenty i dzienniki, wszystko przechowywane na Twoim koncie. Profil zawiera teraz tylko Twój profil i ustawienia. Wyszukiwanie otwiera się z ikony u góry, a aplikacja otwiera się wejściem do katedry.
 ```
 
 ## Screenshot captions

@@ -32,8 +32,8 @@ Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere
 QUATTRO SCHEDE
 • Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
 • Mia parrocchia: il sito della tua parrocchia, dentro l'app
-• Miei contenuti: le preghiere che stai pregando, con i loro promemoria
-• Profilo: il tuo account, i tuoi preferiti e le impostazioni
+• Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
+• Profilo: il tuo profilo e le impostazioni
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -68,7 +68,7 @@ PER TUTTI
 • Pensata per VoiceOver, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
+• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni, diari, letture salvate e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
@@ -87,7 +87,7 @@ rosario,novena,messa,vangelo,liturgia,calendario,coroncina,misericordia,parrocch
 ### What's New
 
 ```text
-Via Fidei 1.2 segue il design del sito, in quattro schede: Esplora apre la home page del sito, con tutte le sue parti nel menu; Mia parrocchia mostra il sito della tua parrocchia; Miei contenuti tiene le preghiere che stai pregando e i loro promemoria; Profilo riunisce il tuo account e le impostazioni. Ora serve un account gratuito per usare l'app.
+Via Fidei 1.3 porta una nuova scheda, Salvati, con le tue preghiere e devozioni, letture salvate, santi, sacramenti e diari, tutto conservato con il tuo account. Profilo ora contiene solo il tuo profilo e le impostazioni. La ricerca si apre da un'icona in alto, e l'app si apre entrando in una cattedrale.
 ```
 
 ## Google Play
@@ -112,8 +112,8 @@ Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere
 QUATTRO SCHEDE
 • Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
 • Mia parrocchia: il sito della tua parrocchia, dentro l'app
-• Miei contenuti: le preghiere che stai pregando, con i loro promemoria
-• Profilo: il tuo account, i tuoi preferiti e le impostazioni
+• Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
+• Profilo: il tuo profilo e le impostazioni
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -148,7 +148,7 @@ PER TUTTI
 • Pensata per TalkBack, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
+• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni, diari, letture salvate e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
@@ -161,7 +161,7 @@ Termini e privacy: l'Accordo di Via Fidei, https://etviafidei.com/agreement
 ### Release notes
 
 ```text
-Via Fidei 1.2 segue il design del sito, in quattro schede: Esplora apre la home page del sito, con tutte le sue parti nel menu; Mia parrocchia mostra il sito della tua parrocchia; Miei contenuti tiene le preghiere che stai pregando e i loro promemoria; Profilo riunisce il tuo account e le impostazioni. Ora serve un account gratuito per usare l'app.
+Via Fidei 1.3 porta una nuova scheda, Salvati, con le tue preghiere e devozioni, letture salvate, santi, sacramenti e diari, tutto conservato con il tuo account. Profilo ora contiene solo il tuo profilo e le impostazioni. La ricerca si apre da un'icona in alto, e l'app si apre entrando in una cattedrale.
 ```
 
 ## Screenshot captions

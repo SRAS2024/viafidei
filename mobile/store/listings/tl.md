@@ -28,8 +28,8 @@ Ang Via Fidei, "ang daan ng pananampalataya", ay isang tahimik na kasama sa pagd
 APAT NA TAB
 • Galugarin: ang home page ng website, kasama ang bawat bahagi ng Via Fidei sa menu nito
 • Parokya Ko: ang sariling website ng iyong parokya, sa loob mismo ng app
-• Nilalaman Ko: ang mga dasal na iyong dinarasal, kasama ang mga paalala nito
-• Profile: ang iyong account, mga paborito at Settings
+• Naka-save: ang iyong mga dasal at debosyon kasama ang mga paalala, mga naka-save na pagbasa, mga santo, mga sakramento at mga journal
+• Profile: ang iyong profile at Settings
 
 NGAYON
 • Ang pagdiriwang ng araw, ang panahong liturhiko at ang kulay liturhiko, laging nakasulat din sa salita
@@ -64,7 +64,7 @@ PARA SA LAHAT
 • Dinisenyo para sa TalkBack, may malalaking titik, dark mode at reduced motion
 • Maghanap sa lahat, una ang mga eksaktong tugma
 • Sa 12 wika: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 at 中文. Nakasulat sa Ingles ang mga pahina; kapag may machine translation, malinaw itong may marka.
-• Isang libreng account, na gagawin mo o papasukan mo sa unang pagbukas ng Via Fidei, ang nagdadala ng iyong mga paborito, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
+• Isang libreng account, na gagawin mo o papasukan mo sa unang pagbukas ng Via Fidei, ang nagdadala ng iyong mga paborito, setting, journal, naka-save na pagbasa at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
 
 LIBRE, WALANG ADS
 Libre ang Via Fidei. Walang ads, subscription, in-app purchase o tracking.
@@ -77,7 +77,7 @@ Mga tuntunin at privacy: ang Kasunduan ng Via Fidei, https://etviafidei.com/agre
 ### Release notes
 
 ```text
-Sinusundan ng Via Fidei 1.2 ang disenyo ng website, sa apat na tab: binubuksan ng Galugarin ang home page ng website, kasama ang bawat bahagi sa menu; ipinapakita ng Parokya Ko ang sariling website ng iyong parokya; iniingatan ng Nilalaman Ko ang mga dasal na iyong dinarasal at ang mga paalala nito; nasa Profile ang iyong account at Settings. Kailangan na ngayon ng libreng account para magamit ang app.
+May bagong tab ang Via Fidei 1.3, ang Naka-save, kasama ang iyong mga dasal at debosyon, naka-save na pagbasa, mga santo, sakramento at journal, lahat ay iniingatan sa iyong account. Ang Profile ay para na lamang sa iyong profile at Settings. Bumubukas ang paghahanap mula sa icon sa itaas, at bumubukas ang app sa pagpasok sa isang katedral.
 ```
 
 ## Screenshot captions

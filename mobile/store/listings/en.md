@@ -39,8 +39,8 @@ Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and lear
 FOUR TABS
 • Explore: the website's home page, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
-• My Content: the prayers you are praying, with their reminders
-• Profile: your account, your favorites and Settings
+• Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
+• Profile: your profile and Settings
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -75,7 +75,7 @@ FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings, journals, saved readings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -94,7 +94,7 @@ rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,
 ### What's New
 
 ```text
-Via Fidei 1.2 follows the website's own design, in four tabs: Explore opens on the website's home page, with every part in its menu; My Parish shows your parish's own website; My Content keeps the prayers you are praying, with their reminders; Profile holds your account and Settings. A free account is now needed to use the app.
+Via Fidei 1.3 brings a new Saved tab with your prayers and devotions, saved readings, saints, sacraments and journals, all kept with your account. Profile now holds only your profile and Settings. Search opens from an icon at the top, and the app opens by entering a cathedral.
 ```
 
 ## Google Play
@@ -119,8 +119,8 @@ Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and lear
 FOUR TABS
 • Explore: the website's home page, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
-• My Content: the prayers you are praying, with their reminders
-• Profile: your account, your favorites and Settings
+• Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
+• Profile: your profile and Settings
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -155,7 +155,7 @@ FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings, journals, saved readings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -168,7 +168,7 @@ Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
 ### Release notes
 
 ```text
-Via Fidei 1.2 follows the website's own design, in four tabs: Explore opens on the website's home page, with every part in its menu; My Parish shows your parish's own website; My Content keeps the prayers you are praying, with their reminders; Profile holds your account and Settings. A free account is now needed to use the app.
+Via Fidei 1.3 brings a new Saved tab with your prayers and devotions, saved readings, saints, sacraments and journals, all kept with your account. Profile now holds only your profile and Settings. Search opens from an icon at the top, and the app opens by entering a cathedral.
 ```
 
 ## Screenshot captions
