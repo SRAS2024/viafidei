@@ -8,4 +8,5 @@ export const v12epl: V12EDict = {
   "profilePage.remindersDownloads": "Przypomnienia i pobrane",
   "profilePage.remindersHint": "Otwiera Moje treści.",
   "profilePage.version": "Wersja {version}",
+  "profilePage.appName": "Via Fidei - Droga Wiary",
 };

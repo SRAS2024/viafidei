@@ -8,4 +8,5 @@ export const v12evi: V12EDict = {
   "profilePage.remindersDownloads": "Lời nhắc và tải về",
   "profilePage.remindersHint": "Mở Nội dung tôi.",
   "profilePage.version": "Phiên bản {version}",
+  "profilePage.appName": "Via Fidei - Đường Đức Tin",
 };

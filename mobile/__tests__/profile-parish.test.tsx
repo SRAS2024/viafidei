@@ -1831,7 +1831,7 @@ describe("Profile", () => {
     expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
     // The website's Log out under the name, and Log out as the last thing on the page.
     expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(2);
-    // The app's name as the stores show it (English in every language), then its version.
+    // The app's name as the stores show it in this language, then its version.
     expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith");
     expect(screen.getByTestId("version")).toHaveTextContent(/^Version/);
   });
@@ -2098,6 +2098,16 @@ it("Profile changes the look and the language at once", async () => {
   // Signed in (1.2), the page's heading is the member's name; its Settings and its tab change.
   expect(await screen.findByRole("header", { name: "Ajustes" })).toBeTruthy();
   expect(screen.getByRole("tab", { name: "Perfil" })).toBeTruthy();
+  // The app's name with the website's tagline in Spanish, said in Spanish (no English mark).
+  const name = screen.getByTestId("app-name");
+  expect(name).toHaveTextContent("Via Fidei - El Camino de la Fe");
+  expect(name.props.accessibilityLanguage).toBeUndefined();
+  // Filipino keeps the English name (the tagline is too long for the stores): said in English.
+  await act(async () => useSettings.getState().setLocale("tl"));
+  await waitFor(() =>
+    expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith"),
+  );
+  expect(screen.getByTestId("app-name").props.accessibilityLanguage).toBe("en");
 });
 
 describe("Downloads", () => {

@@ -12,6 +12,7 @@ export const v12een = {
   "profilePage.remindersDownloads": "Reminders and downloads",
   "profilePage.remindersHint": "Opens My Content.",
   "profilePage.version": "Version {version}",
+  "profilePage.appName": "Via Fidei - The Way of Faith",
 } as const;
 
 export type V12EKey = keyof typeof v12een;

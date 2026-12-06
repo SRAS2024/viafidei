@@ -8,4 +8,5 @@ export const v12etl: V12EDict = {
   "profilePage.remindersDownloads": "Mga paalala at download",
   "profilePage.remindersHint": "Binubuksan ang Nilalaman Ko.",
   "profilePage.version": "Bersyon {version}",
+  "profilePage.appName": "Via Fidei - The Way of Faith",
 };

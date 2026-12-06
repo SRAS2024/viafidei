@@ -8,4 +8,5 @@ export const v12eko: V12EDict = {
   "profilePage.remindersDownloads": "알림 및 다운로드",
   "profilePage.remindersHint": "내 콘텐츠를 엽니다.",
   "profilePage.version": "버전 {version}",
+  "profilePage.appName": "Via Fidei - 믿음의 길",
 };

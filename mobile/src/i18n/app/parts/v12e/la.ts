@@ -8,4 +8,5 @@ export const v12ela: V12EDict = {
   "profilePage.remindersDownloads": "Admonitiones et res depromptae",
   "profilePage.remindersHint": "Res meas aperit.",
   "profilePage.version": "Versio {version}",
+  "profilePage.appName": "Via Fidei",
 };

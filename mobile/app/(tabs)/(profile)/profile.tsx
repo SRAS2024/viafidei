@@ -25,8 +25,8 @@ import { layout, space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
 const SITE = "https://etviafidei.com";
-/** The app's name as the stores show it, in English in every language. */
-const STORE_NAME = "Via Fidei - The Way of Faith";
+/** The app's name in English (the stores' name where the tagline does not fit: Filipino). */
+const ENGLISH_NAME = "Via Fidei - The Way of Faith";
 /** The website's photo on its profile page (5.5rem). */
 const AVATAR = 88;
 /** The dashboard's three panels side by side from this width (the website's 44rem query). */
@@ -525,6 +525,9 @@ function LogOut({ leaving, onPress }: { leaving: boolean; onPress: () => void })
 /** The app's name (as the stores show it) and its version. */
 function About() {
   const t = useT();
+  // The name as the stores show it in this language: "Via Fidei - " and the website's tagline
+  // (store/README.md); Latin, whose tagline is the same two words, "Via Fidei" alone.
+  const name = t("profilePage.appName");
   return (
     <View
       style={{
@@ -535,8 +538,14 @@ function About() {
       }}
       testID="about"
     >
-      <Text variant="meta" tone="soft" lang="en" style={{ textAlign: "center" }} testID="app-name">
-        {STORE_NAME}
+      <Text
+        variant="meta"
+        tone="soft"
+        lang={name === ENGLISH_NAME && t.locale !== "en" ? "en" : undefined}
+        style={{ textAlign: "center" }}
+        testID="app-name"
+      >
+        {name}
       </Text>
       <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="version">
         {t("profilePage.version", { version: Constants.expoConfig?.version ?? "" })}

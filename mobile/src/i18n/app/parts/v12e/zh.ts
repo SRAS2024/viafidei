@@ -8,4 +8,5 @@ export const v12ezh: V12EDict = {
   "profilePage.remindersDownloads": "提醒和下载",
   "profilePage.remindersHint": "打开“我的内容”。",
   "profilePage.version": "版本 {version}",
+  "profilePage.appName": "Via Fidei - 信仰之路",
 };
