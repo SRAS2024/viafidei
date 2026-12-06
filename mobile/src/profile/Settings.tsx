@@ -2,11 +2,13 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { Labelled, ListRow, SegmentedControl, Sheet, Text } from "@/components";
-import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT } from "@/i18n";
+import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT, type MessageKey } from "@/i18n";
 import {
+  CHURCHES,
   PRAYER_LANGUAGES,
   useSettings,
   type Appearance,
+  type Church,
   type PrayerLanguage,
   type Rate,
   type Voice,
@@ -14,37 +16,29 @@ import {
 import { space } from "@/theme/tokens";
 import { Group, GroupItem, GroupRow } from "./Group";
 
+const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
+
 /**
- * Profile → Settings (DESIGN-1.1 §5.1-4): the look, the language, the prayer language, and
- * the voice and speed of Pray along. Kept on this device, and with the account when signed
- * in (src/sync/account.ts). The Church stays on the Calendar tab. The choices' own feedback
- * (selection haptics) belongs to the shared controls (S3's SegmentedControl and ListRow).
+ * Profile → Settings (1.2): the website's settings page (src/app/profile/settings/page.tsx)
+ * as panels, in its order: Language, Appearance, Audio (the voice and speed of Pray along),
+ * then, after Account management (drawn by Profile), Your Church. The app's own words stay:
+ * the prayer language with the language, the speed with the voice. Kept on this device, and
+ * with the account when signed in (src/sync/account.ts). The choices' own feedback
+ * (selection haptics) belongs to the shared controls (SegmentedControl and ListRow).
  */
-export function SettingsGroup() {
+export function LanguagePanel() {
   const t = useT();
   const s = useSettings();
   const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
   const prayerName = (l: PrayerLanguage | null) =>
     l ? t(`site:prayerLanguage.${l}`) : t("profile.prayerLanguageAuto");
-
   return (
     <>
-      <Group title={t("site:nav.settings")} testID="group-settings">
-        <GroupItem>
-          <Labelled label={t("site:profile.settings.section.appearance")}>
-            <SegmentedControl<Appearance>
-              testID="appearance"
-              label={t("site:profile.settings.section.appearance")}
-              value={s.appearance}
-              onChange={s.setAppearance}
-              options={[
-                { key: "light", label: t("appearance.light") },
-                { key: "dark", label: t("appearance.dark") },
-                { key: "system", label: t("appearance.system") },
-              ]}
-            />
-          </Labelled>
-        </GroupItem>
+      <Group
+        title={t("site:profile.settings.section.language")}
+        fineprint={t("site:profile.settings.languageHint")}
+        testID="group-language"
+      >
         <GroupRow
           testID="language-row"
           title={t("site:profile.settings.section.language")}
@@ -59,37 +53,7 @@ export function SettingsGroup() {
           role="button"
           onPress={() => setSheet("prayer")}
         />
-        <GroupItem>
-          <Labelled label={t("site:profile.settings.audio.voice")}>
-            <SegmentedControl<Voice>
-              testID="voice"
-              label={t("site:profile.settings.audio.voice")}
-              value={s.voice}
-              onChange={s.setVoice}
-              options={[
-                { key: "female", label: t("site:profile.settings.audio.female") },
-                { key: "male", label: t("site:profile.settings.audio.male") },
-              ]}
-            />
-          </Labelled>
-          <Labelled label={t("profile.speed")}>
-            <SegmentedControl<"1" | "1.25" | "1.5">
-              testID="speed"
-              label={t("profile.speed")}
-              value={String(s.rate) as "1" | "1.25" | "1.5"}
-              onChange={(k) => s.setRate(Number(k) as Rate)}
-              options={(["1", "1.25", "1.5"] as const).map((k) => ({
-                key: k,
-                label: t("profile.rate", { rate: k }),
-              }))}
-            />
-          </Labelled>
-          <Text variant="meta" tone="faint">
-            {t("profile.audioNoteLive")}
-          </Text>
-        </GroupItem>
       </Group>
-
       <Sheet
         visible={sheet === "language"}
         title={t("site:profile.settings.section.language")}
@@ -146,6 +110,127 @@ export function SettingsGroup() {
               onPress={() => {
                 s.setPrayerLanguage(l);
                 setSheet(null);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
+/** The website's Appearance panel: Light, Dark, or the device's own (the app's third choice). */
+export function AppearancePanel() {
+  const t = useT();
+  const appearance = useSettings((s) => s.appearance);
+  const setAppearance = useSettings((s) => s.setAppearance);
+  return (
+    <Group
+      title={t("site:profile.settings.section.appearance")}
+      body={t("site:profile.settings.section.appearance.body")}
+      testID="group-settings"
+    >
+      <GroupItem>
+        <SegmentedControl<Appearance>
+          testID="appearance"
+          label={t("site:profile.settings.section.appearance")}
+          value={appearance}
+          onChange={setAppearance}
+          options={[
+            { key: "light", label: t("appearance.light") },
+            { key: "dark", label: t("appearance.dark") },
+            { key: "system", label: t("appearance.system") },
+          ]}
+        />
+      </GroupItem>
+    </Group>
+  );
+}
+
+/** The website's Audio panel (the voice that prays along), with the app's speed. */
+export function AudioPanel() {
+  const t = useT();
+  const s = useSettings();
+  return (
+    <Group
+      title={t("site:profile.settings.section.audio")}
+      body={t("site:profile.settings.section.audio.body")}
+      fineprint={t("profile.audioNoteLive")}
+      testID="group-audio"
+    >
+      <GroupItem>
+        <Labelled label={t("site:profile.settings.audio.voice")}>
+          <SegmentedControl<Voice>
+            testID="voice"
+            label={t("site:profile.settings.audio.voice")}
+            value={s.voice}
+            onChange={s.setVoice}
+            options={[
+              { key: "female", label: t("site:profile.settings.audio.female") },
+              { key: "male", label: t("site:profile.settings.audio.male") },
+            ]}
+          />
+        </Labelled>
+        <Labelled label={t("profile.speed")}>
+          <SegmentedControl<"1" | "1.25" | "1.5">
+            testID="speed"
+            label={t("profile.speed")}
+            value={String(s.rate) as "1" | "1.25" | "1.5"}
+            onChange={(k) => s.setRate(Number(k) as Rate)}
+            options={(["1", "1.25", "1.5"] as const).map((k) => ({
+              key: k,
+              label: t("profile.rate", { rate: k }),
+            }))}
+          />
+        </Labelled>
+      </GroupItem>
+    </Group>
+  );
+}
+
+/**
+ * The website's Catholic rite panel ("Your Church"): the Church whose calendar is shown, the
+ * same choice as the calendar's own (one setting).
+ */
+export function ChurchPanel() {
+  const t = useT();
+  const church = useSettings((s) => s.church);
+  const setChurch = useSettings((s) => s.setChurch);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Group title={t("site:rite.label")} body={t("site:rite.help")} testID="group-church">
+        <GroupRow
+          testID="church-row"
+          title={t("calendar.church")}
+          value={t(churchName(church))}
+          hint={t("calendar.churchHint")}
+          role="button"
+          onPress={() => setOpen(true)}
+        />
+      </Group>
+      <Sheet
+        visible={open}
+        title={t("calendar.church")}
+        onClose={() => setOpen(false)}
+        testID="church-sheet"
+      >
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+          <Text variant="meta" tone="faint">
+            {t("calendar.churchNote")}
+          </Text>
+        </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("calendar.church")}>
+          {CHURCHES.map((c) => (
+            <ListRow
+              key={c}
+              testID={`church-${c}`}
+              title={t(churchName(c))}
+              role="radio"
+              selected={church === c}
+              onPress={() => {
+                setChurch(c);
+                setOpen(false);
               }}
             />
           ))}

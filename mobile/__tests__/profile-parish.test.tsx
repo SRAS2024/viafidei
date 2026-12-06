@@ -4,6 +4,11 @@
  * out, Delete account (Are you sure?, then the password), Log out and their focus and
  * announcements; the Parish tab's states A–E and D′, the locked web view's wiring, Near me
  * only on a tap, and Make this my parish. The setup is a copy of screens.test.tsx's.
+ *
+ * 1.2 (stream E): Profile is the website's profile page with Settings at its bottom (no
+ * cathedral, no two panes); My Parish is the parish's website alone under a slim bar whose
+ * back arrow asks "Do you want to change or remove this as your parish?", and Confirm opens
+ * the parish as the website's card (Choose another parish, Remove as my parish).
  */
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
@@ -42,6 +47,21 @@ jest.mock("expo-location", () => ({
   })),
   getLastKnownPositionAsync: jest.fn(async () => null),
 }));
+/**
+ * The props each screen was last drawn with, by its test id: the 1.2 header contract
+ * (`header="stack"`, `backShown`, `onBack`), which stream A's bar draws. The real Screen draws.
+ */
+const mockScreens = new Map<string, Record<string, unknown>>();
+jest.mock("@/components/Screen", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require("react") as typeof import("react");
+  const actual = jest.requireActual("@/components/Screen") as typeof import("@/components/Screen");
+  function Screen(props: Parameters<typeof actual.Screen>[0]) {
+    if (props.testID) mockScreens.set(props.testID, props as Record<string, unknown>);
+    return React.createElement(actual.Screen, props);
+  }
+  return { ...actual, Screen };
+});
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Location = require("expo-location") as {
   requestForegroundPermissionsAsync: jest.Mock;
@@ -875,24 +895,33 @@ describe("Parish tab", () => {
     ).toBeTruthy();
   });
 
-  it("B: the parish's own website under its card: the host line, then the toolbar, then the site", async () => {
+  it("B: only the website under the slim bar: the name is the heading (its site said after it), the old toolbar its actions", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
-    expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
-    expect(
-      screen.getByLabelText("Website of Holy Name Cathedral, holynamecathedral.org"),
-    ).toBeTruthy();
-    const toolbar = screen.getByTestId("parish-toolbar");
-    expect(toolbar.props.accessibilityRole).toBe("toolbar");
-    const names = within(toolbar)
-      .getAllByRole("button")
-      .map((b) => b.props.accessibilityLabel);
-    // Not "Back": the bar's Back leaves the screen; these move within the parish's site.
-    expect(names).toEqual(["Previous page", "Next page", "Stop loading", "Open in browser"]);
-    expect(within(toolbar).getByRole("button", { name: "Previous page" })).toBeDisabled();
-    expect(
-      within(toolbar).getByRole("button", { name: "Open in browser" }).props.accessibilityHint,
-    ).toBe("Opens holynamecathedral.org outside Via Fidei.");
+    const heading = await screen.findByRole("header", { name: "Holy Name Cathedral" });
+    expect(heading.props.testID).toBe("parish-web-heading");
+    expect(heading.props.accessibilityValue).toEqual({ text: "holynamecathedral.org" });
+    // Not "Back": the bar's back arrow asks about the parish; these move within its site.
+    expect(heading.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
+      "Stop loading",
+      "Open in browser",
+      "Change or remove parish",
+    ]);
+    // The 1.2 bar (stream A draws it): the back arrow on the tab's first page, which asks;
+    // the name at the top centre; the site fills the rest.
+    const bar = mockScreens.get("screen-parish")!;
+    expect(bar).toMatchObject({
+      header: "stack",
+      backShown: true,
+      title: "Holy Name Cathedral",
+      titleHidden: true,
+      scroll: "fill",
+    });
+    expect(typeof bar.onBack).toBe("function");
+    // Nothing else around the site: no card, no host line, no toolbar.
+    for (const id of ["my-parish", "my-parish-title", "parish-host-line", "parish-toolbar"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
     const w = webview();
     expect(w.props.source).toEqual({ uri: "https://www.holynamecathedral.org/" });
     // No label of its own: the screen reader enters the site's own headings and links.
@@ -908,13 +937,14 @@ describe("Parish tab", () => {
       thirdPartyCookiesEnabled: false,
       // An array, the native prop's type: Android's props parser crashed on the string.
       dataDetectorTypes: ["none"],
+      // iOS: the site's own back and forward swipes, and pull to reload (the toolbar is gone).
+      allowsBackForwardNavigationGestures: true,
+      pullToRefreshEnabled: true,
     });
     expect(w.props.injectedJavaScriptBeforeContentLoaded).toContain("__vfGuard");
-    // The card's heading comes before the host line, the toolbar and the site.
+    // The heading is read first, then the site.
     const order = treeText();
-    expect(order.indexOf("my-parish-title")).toBeLessThan(order.indexOf("parish-host-line"));
-    expect(order.indexOf("parish-host-line")).toBeLessThan(order.indexOf("parish-toolbar"));
-    expect(order.indexOf("parish-toolbar")).toBeLessThan(order.indexOf("parish-webview"));
+    expect(order.indexOf("parish-web-heading")).toBeLessThan(order.indexOf("parish-webview"));
   });
 
   it("B: the site's pages load in place; another site, a giving page and mail open outside only when tapped", async () => {
@@ -1213,15 +1243,15 @@ describe("Parish tab", () => {
     ).toBeTruthy();
   });
 
-  it("B: loaded is the web view's load end: the bar goes and Reload shows, though Android's finish still says loading", async () => {
+  it("B: loaded is the web view's load end: the progress bar goes and Reload is offered, though Android's finish still says loading", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
     const bar = () => screen.queryByTestId("parish-web-progress", { includeHiddenElements: true });
     const tools = () =>
-      within(screen.getByTestId("parish-toolbar"))
-        .getAllByRole("button")
-        .map((b) => b.props.accessibilityLabel);
+      (
+        screen.getByTestId("parish-web-heading").props.accessibilityActions as { label: string }[]
+      ).map((a) => a.label);
     expect(bar()).toBeTruthy();
     // Android: the finish event carries `loading: true` while its progress is under 100, and
     // its navigation state follows the load end (the French tablet's bar never went away).
@@ -1237,30 +1267,31 @@ describe("Parish tab", () => {
       webview().props.onNavigationStateChange(end);
     });
     expect(bar()).toBeNull();
-    expect(tools()).toEqual(["Previous page", "Next page", "Reload", "Open in browser"]);
+    expect(tools()).toEqual(["Reload", "Open in browser", "Change or remove parish"]);
     // A page the person opens next shows its progress again, until its own end.
     const next = { ...end, url: "https://www.stpaultheapostle.org/mass-times", canGoBack: true };
     await act(async () => webview().props.onNavigationStateChange(next));
     expect(bar()).toBeTruthy();
     expect(tools()).toContain("Stop loading");
+    expect(tools()).toContain("Previous page");
     await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 1 } }));
     expect(bar()).toBeNull();
   });
 
-  it("B: the site starts only once the Parish tab is shown; its minute runs only while the tab is shown", async () => {
+  it("B: the site starts only once the My Parish tab is shown; its minute runs only while the tab is shown", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/" });
-    await screen.findByRole("header", { name: "Today" });
-    // iOS keeps every tab mounted from launch: the parish's site is not loaded behind Today.
+    await screen.findByRole("tab", { name: "My Parish" });
+    // iOS keeps every tab mounted from launch: the parish's site is not loaded behind Explore.
     expect(screen.queryByTestId("parish-webview", { includeHiddenElements: true })).toBeNull();
     await wait(120_000);
-    await fireEvent.press(screen.getByRole("tab", { name: "Parish" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
     expect(await screen.findByTestId("parish-webview")).toBeTruthy();
     await wait(40_000);
     // Away from the tab (or the app), the first load waits as long as it takes.
-    await fireEvent.press(screen.getByRole("tab", { name: "Today" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
     await wait(300_000);
-    await fireEvent.press(screen.getByRole("tab", { name: "Parish" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
     expect(cantShow()).toBeNull();
     expect(webview()).toBeTruthy();
     // Shown again: a minute more with nothing at all from the site is D.
@@ -1270,12 +1301,11 @@ describe("Parish tab", () => {
     ).toBeTruthy();
   });
 
-  it("B at the largest text: the page scrolls; the name is never cut; the site keeps 320 pt or more", async () => {
+  it("B at the largest text: the site fills the screen under the bar, with no scroller around it; the name is said whole", async () => {
     // The tests' window is 750 x 1334 at 2x text (React Native's own test device).
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
-    // The web view sits inside the screen's scroller (the page scrolls around it).
     type Node = { type?: unknown; props?: { testID?: string }; children?: unknown[] };
     const within_ = (n: Node, id: string): boolean =>
       n.props?.testID === id ||
@@ -1288,20 +1318,14 @@ describe("Parish tab", () => {
       }
       return null;
     };
+    // The site scrolls itself: no scroller of the page's around it to cut it off.
     const page = scroller(screen.getByTestId("screen-parish") as unknown as Node);
-    expect(page && within_(page, "parish-webview-box")).toBe(true);
-    const box = screen.getByTestId("parish-webview-box");
-    const height = (box.props.style as { height?: number }).height ?? 0;
-    expect(height).toBeGreaterThanOrEqual(320);
-    // Compact card: the eyebrow and the whole name (no line limit); kind · place is said with
-    // the name and shown in the ⋯ menu instead.
-    const heading = screen.getByRole("header", { name: "Holy Name Cathedral" });
-    expect(within(heading).getByText("Holy Name Cathedral").props.numberOfLines).toBeUndefined();
-    expect(heading.props.accessibilityValue?.text).toMatch(/Chicago/);
-    // Card, host line, toolbar, site: the same order as ever.
-    const order = treeText();
-    expect(order.indexOf("my-parish-title")).toBeLessThan(order.indexOf("parish-host-line"));
-    expect(order.indexOf("parish-toolbar")).toBeLessThan(order.indexOf("parish-webview"));
+    expect(page !== null && within_(page, "parish-webview-box")).toBe(false);
+    expect(screen.getByTestId("parish-webview-box").props.style).toMatchObject({ flex: 1 });
+    // The bar draws the name on one line (cut short if it must); the heading says it whole.
+    const heading = screen.getByTestId("parish-web-heading");
+    expect(heading.props.accessibilityLabel).toBe("Holy Name Cathedral");
+    expect(heading.props.accessibilityRole).toBe("header");
   });
 
   it("C: no website listed: the card, the sentence and Change parish", async () => {
@@ -1310,6 +1334,10 @@ describe("Parish tab", () => {
     expect(await screen.findByText("No website is listed for this parish yet.")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Saint No Site" })).toBeTruthy();
     expect(screen.queryByTestId("parish-webview")).toBeNull();
+    // No website, no bar's question: the card's own Choose another parish and Remove.
+    expect(mockScreens.get("screen-parish")?.header ?? "tab").toBe("tab");
+    expect(screen.getByRole("button", { name: "Choose another parish" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove as my parish" })).toBeTruthy();
   });
 
   it("C without the field (a server from before websites): the card alone, no sentence", async () => {
@@ -1374,27 +1402,136 @@ describe("Parish tab", () => {
     }
   });
 
-  it("the card's ⋯ menu: Parish page, Directions, Change parish, Open website in browser (also as actions)", async () => {
+  it("the back arrow asks 'Do you want to change or remove this as your parish?': Cancel keeps the site, Confirm opens its card", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
-    const heading = await screen.findByRole("header", { name: "Holy Name Cathedral" });
-    expect(heading.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
+    await screen.findByTestId("parish-webview");
+    await act(async () => (mockScreens.get("screen-parish")!.onBack as () => void)());
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, body, buttons, options] = alert.mock.calls[0]!;
+    expect(title).toBe("Do you want to change or remove this as your parish?");
+    expect(body).toBeUndefined();
+    expect((buttons as AlertButton[]).map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Confirm", undefined],
+    ]);
+    expect(options).toEqual({ cancelable: true });
+    // Cancel: the site stays as it was.
+    await act(async () => (buttons as AlertButton[])[0]!.onPress?.());
+    expect(screen.getByTestId("parish-webview")).toBeTruthy();
+    expect(screen.queryByTestId("screen-parish-manage")).toBeNull();
+    // The same question from the heading's actions, and from VoiceOver's escape on the site
+    // while it has no page to go back to.
+    await act(async () =>
+      fireEvent(screen.getByTestId("parish-web-heading"), "accessibilityAction", {
+        nativeEvent: { actionName: "manage" },
+      }),
+    );
+    expect(alert).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      fireEvent(screen.getByTestId("parish-webview-box"), "accessibilityEscape"),
+    );
+    expect(alert).toHaveBeenCalledTimes(3);
+    // With a page to go back to, VoiceOver's escape goes back in the site instead.
+    await act(async () =>
+      webview().props.onNavigationStateChange({
+        url: "https://www.holynamecathedral.org/mass",
+        canGoBack: true,
+        canGoForward: false,
+        loading: false,
+      }),
+    );
+    await act(async () =>
+      fireEvent(screen.getByTestId("parish-webview-box"), "accessibilityEscape"),
+    );
+    expect(alert).toHaveBeenCalledTimes(3);
+    // Confirm: the parish as the website's parish card, over the site.
+    await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
+    const card = await screen.findByTestId("screen-parish-manage");
+    expect(mockScreens.get("screen-parish-manage")).toMatchObject({ header: "stack" });
+    const name = within(card).getByRole("header", { name: "Holy Name Cathedral" });
+    expect(name.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
       "Parish page",
       "Directions",
-      "Change parish",
+      "Choose another parish",
+      "Remove as my parish",
       "Open website in browser",
     ]);
+    expect(within(card).getByText("My parish")).toBeTruthy();
+    expect(within(card).getByTestId("my-parish-kind")).toHaveTextContent("Parish");
     expect(
-      screen.getByRole("button", { name: "Parish options for Holy Name Cathedral" }),
+      within(card).getByLabelText(
+        "Address: 10472 Beach Boulevard, Jacksonville, Florida 32246, United States",
+      ),
     ).toBeTruthy();
-    // Change parish: choosing again, with Keep my parish to go back.
-    await act(async () =>
-      fireEvent(heading, "accessibilityAction", { nativeEvent: { actionName: "change" } }),
-    );
+    for (const label of [
+      "Directions",
+      "Parish page",
+      "Choose another parish",
+      "Remove as my parish",
+      "Open website in browser",
+    ]) {
+      expect(within(card).getByRole("button", { name: label })).toBeTruthy();
+    }
+    const ids = [
+      "my-parish-title",
+      "my-parish-address",
+      "card-directions",
+      "card-page",
+      "card-choose",
+      "card-remove",
+      "card-website",
+    ];
+    const text = treeText();
+    expect([...ids].sort((a, b) => text.indexOf(`"${a}"`) - text.indexOf(`"${b}"`))).toEqual(ids);
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await fireEvent.press(within(card).getByRole("button", { name: "Open website in browser" }));
+    expect(open).toHaveBeenCalledWith("https://www.holynamecathedral.org/");
+    open.mockRestore();
+    alert.mockRestore();
+  });
+
+  it("the card's Choose another parish: the chooser, with Keep my parish back to the site", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    await act(async () => (mockScreens.get("screen-parish")!.onBack as () => void)());
+    await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
+    await fireEvent.press(await screen.findByRole("button", { name: "Choose another parish" }));
     expect(await screen.findByRole("header", { name: "Choose your parish" })).toBeTruthy();
+    expect(screen.queryByTestId("screen-parish-manage")).toBeNull();
+    expect(screen.getByRole("button", { name: "Parishes near me" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Keep my parish" }));
-    expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+    expect(await screen.findByTestId("parish-webview")).toBeTruthy();
     expect(useSettings.getState().myParish?.slug).toBe("holy-name-cathedral");
+    alert.mockRestore();
+  });
+
+  it("the card's Remove as my parish: no parish, the chooser, then '… is no longer your parish.' is said", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    await act(async () => (mockScreens.get("screen-parish")!.onBack as () => void)());
+    await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove as my parish" }));
+    expect(await screen.findByRole("header", { name: "Choose your parish" })).toBeTruthy();
+    expect(useSettings.getState().myParish).toBeNull();
+    expect(screen.queryByTestId("screen-parish-manage")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Keep my parish" })).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    expect(said.mock.calls.map((c) => c[0])).toContain(
+      "Holy Name Cathedral is no longer your parish.",
+    );
+    said.mockRestore();
+    alert.mockRestore();
   });
 
   it("Make this my parish: the Parish tab focuses the parish's name, then says it is now yours", async () => {
@@ -1415,9 +1552,10 @@ describe("Parish tab", () => {
       jest.advanceTimersByTime(900);
     });
     const at = (entry: string) => log.indexOf(entry);
-    expect(at("focus:my-parish-title")).toBeGreaterThanOrEqual(0);
+    // A parish with a website: the website's heading (the bar says the name at the top).
+    expect(at("focus:parish-web-heading")).toBeGreaterThanOrEqual(0);
     expect(at("said:Holy Name Cathedral is now your parish.")).toBeGreaterThan(
-      at("focus:my-parish-title"),
+      at("focus:parish-web-heading"),
     );
     focus.mockRestore();
     said.mockRestore();
@@ -1466,48 +1604,52 @@ describe("Profile", () => {
     mockAccountApi.deleteAccount.mockResolvedValue(undefined);
   });
 
-  it.each([
-    ["signed out", false],
-    ["signed in", true],
-  ])(
-    "%s: one column on a medium window (an iPad in portrait); two on an expanded one, the photo's 360 pt wide",
-    async (_name, signedIn) => {
-      const window = (width: number) => {
-        const w = { width, height: 1180, scale: 2, fontScale: 1 };
-        Dimensions.set({ window: w, screen: w });
-      };
-      const restore = Dimensions.get("window");
-      try {
-        if (signedIn) await signIn();
-        window(820);
-        await renderRouter(APP, { initialUrl: "/profile" });
-        await screen.findByTestId("screen-profile");
-        expect(screen.queryByTestId("columns")).toBeNull();
-        await act(async () => window(1180));
-        const columns = await screen.findByTestId("columns");
-        expect(columns).toBeTruthy();
-        expect(screen.getByTestId("column-left").props.style).toMatchObject({ width: 360 });
-        expect(screen.getByTestId("column-right").props.style).toMatchObject({ maxWidth: 560 });
-      } finally {
-        Dimensions.set({ window: restore, screen: restore });
-      }
-    },
-  );
+  it("the dashboard: Goals, Favorites and Journals side by side from 704 pt, as the website's; one under another on a phone or with large text", async () => {
+    const window = (width: number, fontScale: number) => {
+      const w = { width, height: 1180, scale: 2, fontScale };
+      Dimensions.set({ window: w, screen: w });
+    };
+    const restore = Dimensions.get("window");
+    try {
+      await signIn();
+      window(1180, 1);
+      await renderRouter(APP, { initialUrl: "/profile" });
+      const panels = () => screen.getByTestId("profile-dashboard-panels");
+      const laidOut = (width: number) =>
+        act(async () =>
+          fireEvent(panels(), "layout", {
+            nativeEvent: { layout: { x: 0, y: 0, width, height: 300 } },
+          }),
+        );
+      await screen.findByTestId("profile-dashboard");
+      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
+      await laidOut(1048);
+      expect(panels().props.style).toMatchObject({ flexDirection: "row" });
+      await laidOut(703);
+      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
+      await laidOut(1048);
+      await act(async () => window(1180, 1.5));
+      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
+      // One page now (1.1's two panes are gone): Settings follow the dashboard.
+      expect(screen.queryByTestId("columns")).toBeNull();
+    } finally {
+      Dimensions.set({ window: restore, screen: restore });
+    }
+  });
 
-  it("signed out: the 'Profile' heading, the cathedral (hidden), Create account and Log in, then what works without an account", async () => {
+  it("signed out (a moment, before the landing takes over): the 'Profile' heading, no cathedral, Log in and Create account, then Settings", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
     await renderRouter(APP, { initialUrl: "/profile" });
     expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
-    expect(screen.queryByTestId("cathedral")).toBeNull();
-    expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText("The Way of Faith")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    // The cathedral is the landing's (stream B), never Profile's.
+    expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
     expect(screen.getByTestId("sync-note")).toHaveTextContent(
       "With an account, your favorites, settings and My parish follow you on your other devices and on the website.",
     );
-    // Nothing of an account's: no website group, no Account management, no Log out.
-    expect(screen.queryByTestId("group-website")).toBeNull();
+    // Nothing of an account's: no dashboard, no Account management, no Log out.
+    expect(screen.queryByTestId("profile-dashboard")).toBeNull();
     expect(screen.queryByTestId("group-account")).toBeNull();
     expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
@@ -1517,12 +1659,18 @@ describe("Profile", () => {
     expect(useSettings.getState().rate).toBe(1.25);
     await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
     expect(useSettings.getState().voice).toBe("male");
-    expect(order(["group-faith", "group-settings", "group-help", "version"])).toEqual([
-      "group-faith",
+    const ids = [
+      "profile-signed-out",
+      "anchor-settings",
+      "group-language",
       "group-settings",
+      "group-audio",
+      "group-church",
+      "group-reminders",
       "group-help",
       "version",
-    ]);
+    ];
+    expect(order([...ids].reverse())).toEqual(ids);
     // The Agreement could not be loaded here: the row opens the website's page.
     const agreement = screen.getByTestId("agreement-row");
     expect(agreement.props.accessibilityLabel).toBe("The Via Fidei Agreement");
@@ -1545,74 +1693,126 @@ describe("Profile", () => {
     spy.mockRestore();
   });
 
-  it("signed in, just like the website: photo and name, Your faith, the website's pages, Settings, Account management (Delete last), Help, Log out", async () => {
+  it("signed in, as the website's profile: photo, name, email, Settings and Log out; the dashboard; Settings in the website's order; Log out last", async () => {
     await signIn();
     await renderRouter(APP, { initialUrl: "/profile" });
     expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
     const avatar = screen.getByRole("button", { name: "Profile photo" });
     expect(avatar.props.accessibilityValue).toEqual({ text: "none" });
     expect(screen.getByTestId("profile-email")).toHaveTextContent("emma.dawson@example.com");
-    expect(
-      order([
-        "version",
-        "account-sign-out",
-        "group-help",
-        "delete-row",
-        "agreement-row",
-        "email-row",
-        "password-row",
-        "name-row",
-        "group-account",
-        "group-settings",
-        "milestones-row",
-        "goals-row",
-        "journal-row",
-        "group-website",
-        "downloads-row",
-        "reminders-row",
-        "favorites-row",
-        "profile-email",
-        "profile-name",
-        "avatar",
-      ]),
-    ).toEqual([
+    expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
+    const ids = [
       "avatar",
       "profile-name",
       "profile-email",
-      "favorites-row",
-      "reminders-row",
-      "downloads-row",
-      "group-website",
-      "journal-row",
+      "profile-settings",
+      "profile-log-out",
+      "group-goals",
       "goals-row",
+      "completed-goals-row",
       "milestones-row",
+      "group-favorites",
+      "favorites-row",
+      "group-journals",
+      "journal-row",
+      "journal-favorites-row",
+      "profile-website-note",
+      "anchor-settings",
+      "group-language",
+      "language-row",
+      "prayer-language-row",
       "group-settings",
+      "group-audio",
       "group-account",
       "name-row",
       "password-row",
       "email-row",
       "agreement-row",
       "delete-row",
+      "group-church",
+      "church-row",
+      "group-reminders",
+      "reminders-row",
+      "downloads-row",
       "group-help",
+      "support-row",
+      "share-app",
+      "sources-row",
       "account-sign-out",
+      "app-name",
       "version",
-    ]);
+    ];
+    expect(order([...ids].reverse())).toEqual(ids);
+    // Each panel is one of the page's headings, as on the website.
+    for (const name of [
+      "Goals",
+      "Favorites",
+      "Journals",
+      "Settings",
+      "Language",
+      "Appearance",
+      "Audio",
+      "Account management",
+      "Your Church",
+      "Reminders and downloads",
+      "Help & about",
+    ]) {
+      expect(screen.getByRole("header", { name })).toBeTruthy();
+    }
+    // What lives only on the website opens it (↗), with the website's own names.
     const journal = screen.getByRole("link", { name: "Journal" });
     expect(journal.props.accessibilityHint).toBe("Opens in your browser.");
     expect(screen.getByRole("link", { name: "My Goals" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Milestones" })).toBeTruthy();
-    expect(
-      screen.getByText(
-        "These open etviafidei.com in your browser. Log in there with the same account.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByTestId("profile-website-note")).toHaveTextContent(
+      "These open etviafidei.com in your browser. Log in there with the same account.",
+    );
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await fireEvent.press(journal);
     expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/journal");
+    await fireEvent.press(screen.getByRole("link", { name: "Completed Goals" }));
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/goals/completed");
+    await fireEvent.press(screen.getByRole("link", { name: "Favorite journals" }));
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/journal?filter=favorites");
     open.mockRestore();
-    expect(screen.getByRole("header", { name: "Account management" })).toBeTruthy();
+    // Saved content is the app's own favorites, with their count.
+    expect(screen.getByRole("link", { name: "Saved content, 0" })).toBeTruthy();
     expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
     expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
+    // The website's Log out under the name, and Log out as the last thing on the page.
+    expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(2);
+    // The app's name as the stores show it (English in every language), then its version.
+    expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith");
+    expect(screen.getByTestId("version")).toHaveTextContent(/^Version/);
+  });
+
+  it("Settings under the name takes the page, and the screen reader, down to Settings", async () => {
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    const button = await screen.findByRole("button", { name: "Settings" });
+    expect(button.props.accessibilityHint).toBe("Goes to Settings, further down this page.");
+    const { log, restore } = listen();
+    await act(async () => fireEvent.press(button));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(log).toContain("focus:anchor-settings");
+    restore();
+  });
+
+  it("Your Church is the calendar's own choice; Reminders opens My Content", async () => {
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    const church = await screen.findByRole("button", { name: "Church, Roman (Latin)" });
+    expect(church.props.accessibilityHint).toBe("Chooses the Church whose calendar is shown.");
+    await fireEvent.press(church);
+    await fireEvent.press(await screen.findByRole("radio", { name: "Byzantine" }));
+    expect(useSettings.getState().church).toBe("byzantine");
+    expect(await screen.findByRole("button", { name: "Church, Byzantine" })).toBeTruthy();
+    const reminders = screen.getByRole("link", { name: /^Reminders, \d+$/ });
+    expect(reminders.props.accessibilityHint).toBe("Opens My Content.");
+    await fireEvent.press(reminders);
+    await waitFor(() => expect(screen.getByRole("tab", { name: "My Content" })).toBeSelected());
   });
 
   it("Delete account: Are you sure? first, then the password; a wrong one is not announced, the field says it", async () => {
@@ -1686,7 +1886,9 @@ describe("Profile", () => {
   it("Log out: the signed-out Profile's heading is focused, then 'You're signed out' is said", async () => {
     await signIn();
     await renderRouter(APP, { initialUrl: "/profile" });
-    const logOut = await screen.findByRole("button", { name: "Log out" });
+    // The last thing on the page (the website's own, under the name, does the same).
+    const logOut = await screen.findByTestId("account-sign-out");
+    expect(within(logOut).getByText("Log out", { exact: false })).toBeTruthy();
     const { log, restore } = listen();
     await act(async () => fireEvent.press(logOut));
     expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
