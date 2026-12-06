@@ -712,10 +712,12 @@ export function AppBar({
   });
   // Pushed pages: the title takes all the room between two equal sides (each as wide as the
   // wider of Back and the page's own buttons), so it stays centred and is cut only when two
-  // lines cannot hold it (a parish's whole name, top and centre, as on its website).
+  // lines cannot hold it (a parish's whole name, top and centre, as on its website). A side is
+  // never narrower than what it holds (a minimum, not a width): a fixed width would squeeze a
+  // worded button such as the session page's Complete to "C..", and measure it that small.
   const sideWidth = Math.max(sides.leading, sides.trailing, minTarget);
   const side = {
-    width: sideWidth,
+    minWidth: sideWidth,
     flexDirection: "row" as const,
     alignItems: "center" as const,
   };

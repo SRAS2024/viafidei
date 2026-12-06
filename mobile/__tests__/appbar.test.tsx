@@ -451,8 +451,13 @@ describe("the other headers as drawn", () => {
     await fireEvent(end.children[0] as never, "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 71.5, height: 44 } },
     });
-    expect(flat(screen.getByTestId("app-bar-start", hidden).props.style).width).toBe(72);
-    expect(flat(screen.getByTestId("app-bar-end", hidden).props.style).width).toBe(72);
+    for (const id of ["app-bar-start", "app-bar-end"]) {
+      const style = flat(screen.getByTestId(id, hidden).props.style);
+      expect(style.minWidth).toBe(72);
+      // A minimum, never a fixed width: a worded button (the session page's Complete) keeps
+      // its whole word, and is measured at its own width, not squeezed to the narrower side's.
+      expect(style.width).toBeUndefined();
+    }
     expect(flat(screen.getByTestId("app-bar-title", hidden).props.style).flex).toBe(1);
   });
 
