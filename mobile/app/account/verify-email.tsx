@@ -12,6 +12,7 @@ import {
 } from "@/account/verify";
 import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount } from "@/store/account";
@@ -32,6 +33,8 @@ type Lead = "sent" | "notSent" | "expired";
  */
 export default function VerifyEmailScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const router = useNav();
   const user = useAccount((s) => s.user);
   const { sent, created } = useLocalSearchParams<{ sent?: string; created?: string }>();
@@ -97,7 +100,7 @@ export default function VerifyEmailScreen() {
 
   if (!user) {
     return (
-      <Screen header="modal" title={title} testID="screen-verify-email">
+      <Screen header={header} title={title} testID="screen-verify-email">
         <FormPanel>
           <Notice text={t("site:auth.verify.code.signIn")} testID="verify-sign-in-note" />
           <Button
@@ -116,7 +119,7 @@ export default function VerifyEmailScreen() {
     const text =
       verified === "now" ? t("site:auth.verify.success") : t("site:auth.verify.alreadyVerified");
     return (
-      <Screen header="modal" title={title} testID="screen-verify-email">
+      <Screen header={header} title={title} testID="screen-verify-email">
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
           <View ref={doneRef} accessible accessibilityLabel={text} testID="verify-done">
             <Notice text={text} />
@@ -136,7 +139,7 @@ export default function VerifyEmailScreen() {
   const error = refusal ? codeRefusalText(t, refusal.kind, refusal.triesLeft) : null;
   return (
     <Screen
-      header="modal"
+      header={header}
       title={title}
       lede={lead === "sent" ? t("site:auth.verify.code.sent", { email }) : undefined}
       ledeTestID="verify-lead"

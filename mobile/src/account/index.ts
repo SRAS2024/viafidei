@@ -215,9 +215,16 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
   };
 }
 
+/**
+ * Signs out. The phone forgets the account whatever the server answers, so the sign-in wall
+ * (src/onboarding/gate.ts) brings the landing back at once.
+ */
 export async function signOut(): Promise<void> {
-  await getAccountApi().logout();
-  forgetAccountHere();
+  try {
+    await getAccountApi().logout();
+  } finally {
+    forgetAccountHere();
+  }
 }
 
 /**

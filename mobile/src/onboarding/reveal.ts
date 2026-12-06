@@ -3,7 +3,8 @@ import { AccessibilityInfo, Animated, Easing } from "react-native";
 
 export type RevealStep = { delay: number; duration: number };
 
-async function stillness(): Promise<boolean> {
+/** Reduce Motion is on, or a screen reader is running: nothing moves. */
+export async function stillness(): Promise<boolean> {
   const [reduce, reader] = await Promise.all([
     AccessibilityInfo.isReduceMotionEnabled().catch(() => false),
     AccessibilityInfo.isScreenReaderEnabled().catch(() => false),

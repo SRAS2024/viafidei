@@ -1,11 +1,12 @@
 import { useState } from "react";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announce } from "@/a11y";
 import { signIn } from "@/account";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 
 /**
@@ -17,6 +18,8 @@ import { useNav } from "@/routes/nav";
  */
 export default function SignInScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const router = useNav();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,9 +45,8 @@ export default function SignInScreen() {
       if (res.agreement) {
         router.replace("/account/agreement");
       } else {
-        // The account screens close; the screen beneath is named first, then this is said.
+        // Back to the landing, which opens its doors and says the welcome (1.2).
         router.back();
-        announceAfterClosing(t("account.signedIn"));
       }
     } catch (e) {
       setHeld(
@@ -60,7 +62,7 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      header="modal"
+      header={header}
       title={t("site:auth.signIn")}
       lede={t("site:auth.signInSubtitle")}
       testID="screen-sign-in"

@@ -1,5 +1,4 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,8 +23,9 @@ const REVEAL = [{ delay: 0, duration: motion.normal }] as const;
 /**
  * A pre-alert (DESIGN-1.1 §3.2; the HIG's privacy guidance): before the system asks, a calm
  * page says why, in the words the privacy label uses. It has exactly one button, Continue,
- * which opens the system's alert; whatever the answer, the next step follows. No skip and no
- * close: a refusal is final and never asked again here.
+ * which opens the system's alert; whatever the answer, the next step follows. A refusal is
+ * final and never asked again here. In 1.2 it is drawn over the tabs right after the first
+ * entry (FirstEntry.tsx), once per device.
  *
  * VoiceOver and TalkBack land on the heading; then the words, the note and Continue. On a
  * phone Continue sits at the bottom, under the thumb; on a tablet it stays with the words, the
@@ -38,7 +38,7 @@ export function PermissionStep({
   body,
   ask,
 }: {
-  step: Exclude<OnboardingStep, "welcome">;
+  step: OnboardingStep;
   glyph: GlyphName;
   title: string;
   body: string;
@@ -54,7 +54,8 @@ export function PermissionStep({
   const [asking, setAsking] = useState(false);
   const [shown] = useReveal(REVEAL);
 
-  useFocusEffect(useCallback(() => focusScreenReaderOn(heading, 450), []));
+  // Each step is drawn fresh (keyed by step): the screen reader lands on its heading.
+  useEffect(() => focusScreenReaderOn(heading, 450), []);
 
   const onContinue = async () => {
     if (asking) return;

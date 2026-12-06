@@ -2,11 +2,14 @@ import { useEffect } from "react";
 
 import { useNav } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
+import { markTabsMounted, tabsShowing } from "./gate";
 
 /**
- * A content link (a prayer, a parish, …) that arrives before the first-open flow is over
- * (DESIGN-1.1 §2.2, §3.1) waits here, in memory only, and opens in its tab once the tabs are
- * on screen. A verify-email link is not held: that screen opens over the first-open screens.
+ * A content link (a prayer, a parish, a reminder's page, …) that arrives while the tabs are
+ * not showing (signed out on the landing, still entering, or a launch that has not opened them
+ * yet) waits here, in memory only, and opens in its tab once the tabs are on screen
+ * (DESIGN-1.1 §2.2; 1.2 sign-in wall). A verify-email link is not held: that page opens over
+ * the landing.
  */
 let held: string | null = null;
 
@@ -23,13 +26,13 @@ export function takeHeldLink(): string | null {
 /** The splash waits this long at most for saved settings (as the root layout does). */
 const HYDRATION_CAP_MS = 4000;
 
-function opensOverOnboarding(route: string): boolean {
+function opensOverLanding(route: string): boolean {
   return route === "/" || route === "/verify-email" || route.startsWith("/verify-email?");
 }
 
-/** Pure on the current settings: the route to open now ("/" while the flow is not over). */
+/** Pure on the current state: the route to open now ("/" while the tabs are not showing). */
 export function routeNow(route: string): string {
-  if (useSettings.getState().onboardingDone || opensOverOnboarding(route)) return route;
+  if (tabsShowing() || opensOverLanding(route)) return route;
   holdLink(route);
   return "/";
 }
@@ -52,18 +55,27 @@ function settingsHydrated(): Promise<void> {
 }
 
 /**
- * For +native-intent: an incoming route, or "/" while it waits for the first-open flow. At a
- * cold start the saved settings may still be loading; the answer then waits for them (the
- * splash is still up).
+ * For +native-intent: an incoming route, or "/" while it waits for the tabs. At a cold start
+ * nothing is mounted yet, so a content link always waits and the tabs open it (signed in: at
+ * once; signed out: after the sign-in). The answer waits for the saved settings (the splash
+ * is still up).
  */
 export function placeIncoming(route: string): string | Promise<string> {
   if (useSettings.persist.hasHydrated()) return routeNow(route);
   return settingsHydrated().then(() => routeNow(route));
 }
 
-/** Mounted by the tab layouts: the held link opens in its own tab, its first page under it. */
+/**
+ * Mounted by the tab layouts (iOS and Android both call it): it marks the tabs as showing
+ * (tabsShowing(), true exactly while they are mounted), and the held link opens in its own
+ * tab, its first page under it.
+ */
 export function useOpenHeldLink(): void {
   const router = useNav();
+  useEffect(() => {
+    markTabsMounted(true);
+    return () => markTabsMounted(false);
+  }, []);
   useEffect(() => {
     const route = takeHeldLink();
     if (!route) return undefined;
