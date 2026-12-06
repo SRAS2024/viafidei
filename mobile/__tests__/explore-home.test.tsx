@@ -9,6 +9,7 @@ import path from "node:path";
 import { Dimensions, StyleSheet } from "react-native";
 
 import type { ItemSummary } from "@/api/types";
+import { otherMasses } from "@/explore/Home";
 import { dateOnOneLine, homeColumns } from "@/explore/HomeParts";
 import {
   cardMeta,
@@ -259,6 +260,33 @@ describe("the main page's words and choices (pure)", () => {
     expect(dateOnOneLine(0, 1)).toBe(false);
   });
 
+  it("the anticipated Masses: every Mass but the one shown, by the website's ?mass=", () => {
+    const mass = (variant: string | null, which: string, isActive = false) => ({
+      variant,
+      label: which,
+      isActive,
+      url: `https://etviafidei.com/liturgy/readings?date=2026-12-05&mass=${which}`,
+    });
+    expect(otherMasses(null)).toEqual([]);
+    expect(
+      otherMasses({ date: "", title: "", sections: [], masses: [mass(null, "day", true)] }),
+    ).toEqual([]);
+    const day = mass(null, "day", true);
+    const vigil = mass("evening", "vigil");
+    expect(
+      otherMasses({ date: "", title: "", sections: [], masses: [day, vigil] }).map((o) => o.which),
+    ).toEqual(["vigil"]);
+    // None marked as shown: the first is the day's own.
+    expect(
+      otherMasses({
+        date: "",
+        title: "",
+        sections: [],
+        masses: [{ ...day, isActive: false }, vigil],
+      }).map((o) => o.which),
+    ).toEqual(["vigil"]);
+  });
+
   it("the readings part's facts, in the website's order, in words", () => {
     const facts = dayFacts(
       {
@@ -417,6 +445,47 @@ describe("the main page as drawn", () => {
       await screen.findByRole("button", { name: "Read today's Mass readings" }),
     );
     await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
+    // At the readings themselves, for the day the page shows (the website's ?date=).
+    expect(r.getSearchParams().part).toBe("readings");
+    expect(r.getSearchParams().date).toBe("2026-12-06");
+  });
+
+  it("on a Saturday the anticipated Mass follows the button, as on the website (F36)", async () => {
+    const today = mockFixtures["/today"] as Record<string, unknown>;
+    const saved = today.readings;
+    today.readings = {
+      date: "2026-12-06",
+      title: "Saturday",
+      sections: [],
+      masses: [
+        {
+          variant: null,
+          label: "Sunday Mass",
+          isActive: true,
+          url: "https://etviafidei.com/liturgy/readings?date=2026-12-06&mass=day",
+        },
+        {
+          variant: "evening",
+          label: "Immaculate Conception Vigil (Sunday evening)",
+          isActive: false,
+          url: "https://etviafidei.com/liturgy/readings?date=2026-12-06&mass=vigil",
+        },
+      ],
+    };
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      const link = await screen.findByRole("link", {
+        name: "Immaculate Conception Vigil (Sunday evening)",
+      });
+      // Right under "Read today's Mass readings", in the readings part.
+      expect(within(screen.getByTestId("home-readings")).getByTestId("home-mass-vigil")).toBe(link);
+      await fireEvent.press(link);
+      await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
+      expect(r.getSearchParams().mass).toBe("vigil");
+      expect(r.getSearchParams().part).toBe("readings");
+    } finally {
+      today.readings = saved;
+    }
   });
 
   it("the Hours, once served, are the day's fourth part", async () => {

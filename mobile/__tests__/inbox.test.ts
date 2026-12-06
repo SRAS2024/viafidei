@@ -144,7 +144,7 @@ describe("where a reminder opens (C2: in My Content, as a session)", () => {
     );
     // The readings open on the calendar as the session "readings".
     expect(notificationRoute({ url: "/" }, "readings:2026-12-06")).toBe(
-      "/(tabs)/(content)/calendar?session=readings",
+      "/(tabs)/(content)/calendar?session=readings&part=readings",
     );
     // A moment of prayer has no page: My Content itself (1.1 sent "/").
     expect(notificationRoute({ url: "/" }, "r:rem-4")).toBe(MY_CONTENT_PATH);
@@ -224,7 +224,7 @@ describe("where a reminder opens (C2: in My Content, as a session)", () => {
       "/(tabs)/(content)/prayers/hail-mary?title=Hail%20Mary&session=rem-1",
     );
     expect(inboxHref({ ...entry, kind: "readings", reminderId: undefined })).toBe(
-      "/(tabs)/(content)/calendar?session=readings",
+      "/(tabs)/(content)/calendar?session=readings&part=readings",
     );
     expect(inboxHref({ ...entry, reminderId: undefined, url: "/saints/saint-agnes" })).toBe(
       "/saints/saint-agnes",
@@ -561,7 +561,7 @@ describe("Praying (My Content)", () => {
     ]);
     expect(list.find((p) => p.id === READINGS_SESSION)).toMatchObject({
       edit: null,
-      href: "/(tabs)/(content)/calendar?session=readings",
+      href: "/(tabs)/(content)/calendar?session=readings&part=readings",
     });
     expect(list[0]!.edit).toBe("/reminders/edit?id=kept");
   });

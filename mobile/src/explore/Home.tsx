@@ -4,7 +4,14 @@ import { useWindowDimensions, View } from "react-native";
 
 import { spoken, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
-import type { ItemDetail, ItemSummary, LiturgicalDay, PrayerBody, Today } from "@/api/types";
+import type {
+  ItemDetail,
+  ItemSummary,
+  LiturgicalDay,
+  PrayerBody,
+  Readings,
+  Today,
+} from "@/api/types";
 import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
 import { isActiveState, noteOrigin, registerOnScreen } from "@/audio/nowPraying";
 import { Button, ButtonRow } from "@/components/Button";
@@ -16,6 +23,8 @@ import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { massOf } from "@/screens/DayView";
+import { massLabel } from "@/screens/liturgyWords";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -251,11 +260,47 @@ function HomePrayAlong({
   );
 }
 
-/** Section II's first part (LiturgicalToday.tsx): the day's facts and the way to its readings. */
-function ReadingsPart({ day, loading }: { day: LiturgicalDay | null; loading: boolean }) {
+/**
+ * The anticipated Masses a day's readings offer besides the one shown (the website's
+ * massOptions(date).slice(1)): this evening's vigil on a Saturday or the eve of a holy day.
+ * Pure and tested.
+ */
+export function otherMasses(
+  readings: Readings | null | undefined,
+): { mass: NonNullable<Readings["masses"]>[number]; which: "vigil" | "day" }[] {
+  const masses = readings?.masses ?? [];
+  if (masses.length < 2) return [];
+  const shown = Math.max(
+    0,
+    masses.findIndex((m) => m.isActive),
+  );
+  return masses.flatMap((mass, i) => {
+    const which = i === shown ? null : massOf(mass.url);
+    return which ? [{ mass, which }] : [];
+  });
+}
+
+/**
+ * Section II's first part (LiturgicalToday.tsx): the day's facts and the way to its readings.
+ * "Read today's Mass readings" opens the calendar at the readings (the screen reader lands on
+ * them, as the website opens the readings page); the anticipated Masses follow it, as on the
+ * website, each opening the calendar at the readings with that Mass chosen.
+ */
+function ReadingsPart({
+  day,
+  date,
+  readings,
+  loading,
+}: {
+  day: LiturgicalDay | null;
+  date: string;
+  readings: Readings | null;
+  loading: boolean;
+}) {
   const t = useT();
   const nav = useNav();
   const facts = day ? dayFacts(day, t) : [];
+  const others = day ? otherMasses(readings) : [];
   return (
     <HomeCard testID="home-readings">
       <Subhead ruled>{t("site:home.readings.title")}</Subhead>
@@ -299,8 +344,16 @@ function ReadingsPart({ day, loading }: { day: LiturgicalDay | null; loading: bo
           label={t("site:home.readings.read")}
           block
           testID="home-read-readings"
-          onPress={() => nav.push("/calendar")}
+          onPress={() => nav.push(`/calendar?date=${date}&part=readings`)}
         />
+        {others.map(({ mass, which }) => (
+          <LinkAction
+            key={mass.url}
+            label={massLabel(t, mass, date)}
+            testID={`home-mass-${which}`}
+            onPress={() => nav.push(`/calendar?date=${date}&mass=${which}&part=readings`)}
+          />
+        ))}
       </View>
       <View style={{ flexGrow: 1 }} />
       <View style={{ paddingTop: space.close }}>
@@ -533,7 +586,15 @@ export function HomeTodaySection({
   const t = useT();
   const heading = todayHeadingParts(date, t.locale);
   const cal = data?.calendar ?? null;
-  const readings = <ReadingsPart key="readings" day={data?.day ?? null} loading={loading} />;
+  const readings = (
+    <ReadingsPart
+      key="readings"
+      day={data?.day ?? null}
+      date={date}
+      readings={data?.readings ?? null}
+      loading={loading}
+    />
+  );
   const prayer = (
     <PrayerPart key="prayer" item={data?.prayerOfTheDay ?? null} loading={loading && !data} />
   );

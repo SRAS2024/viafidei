@@ -51,9 +51,12 @@ export function sessionHref(path: string, session: string, title?: string): stri
   return `${IN_MY_CONTENT}${pathname}?${query.join("&")}`;
 }
 
-/** The day's readings as a session (My Content's Praying, the readings' notification). */
+/**
+ * The day's readings as a session (My Content's Praying, the readings' notification), opened
+ * at the readings themselves (the calendar's `part=readings`), not at the calendar's top.
+ */
 export function readingsSessionHref(): string {
-  return sessionHref(READINGS_PATH, READINGS_SESSION);
+  return `${sessionHref(READINGS_PATH, READINGS_SESSION)}&part=readings`;
 }
 
 /** Pure and tested: a prayer of My Content opened to pray (null: it has no page, a moment of prayer). */

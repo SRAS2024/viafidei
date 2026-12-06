@@ -7,7 +7,7 @@
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
@@ -25,6 +25,7 @@ import {
   Notice,
   ReadingsView,
   Text,
+  useAnchors,
 } from "@/components";
 import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -249,14 +250,51 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
   );
 }
 
+/** The calendar's `?mass=` (the website's readings link): the Mass to open with, or null. */
+export function calendarMassParam(v: unknown): "vigil" | "day" | null {
+  return v === "vigil" || v === "day" ? v : null;
+}
+
+/**
+ * Opened at the readings (`?part=readings`: the main page's "Read today's Mass readings", an
+ * anticipated Mass's link, the readings' reminder): once the readings are drawn, the page
+ * scrolls to their heading and the screen reader lands on it. After the screen's own heading
+ * focus (450 ms), so that one does not take it back.
+ */
+export const READINGS_JUMP_MS = 500;
+
 /**
  * The day's readings as the website's calendar shows them: the choice of Mass, then the Mass
  * shown ("Saturday of the Thirty-fourth Week in Ordinary Time · Lectionary 508"), then the
  * readings and their credits. Under the app's "Readings" heading, which the chips jump to.
  */
-function CalendarReadings({ data, church }: { data: Today; church: string }) {
+function CalendarReadings({
+  data,
+  church,
+  initialMass = null,
+  jump = false,
+  onJumped,
+}: {
+  data: Today;
+  church: string;
+  /** The Mass a link asked for (the vigil on a Saturday). */
+  initialMass?: "vigil" | "day" | null;
+  /** Open at the readings: scroll to their heading and put the screen reader on it, once. */
+  jump?: boolean;
+  onJumped?: () => void;
+}) {
   const t = useT();
-  const [mass, setMass] = useState<"vigil" | "day" | null>(null);
+  const anchors = useAnchors();
+  const [mass, setMass] = useState<"vigil" | "day" | null>(initialMass);
+  const hasReadings = Boolean(data.readings);
+  useEffect(() => {
+    if (!jump || !hasReadings) return undefined;
+    const id = setTimeout(() => {
+      anchors.jumpTo("day-readings");
+      onJumped?.();
+    }, READINGS_JUMP_MS);
+    return () => clearTimeout(id);
+  }, [jump, hasReadings, anchors, onJumped]);
   const chosen = useApiResource<ReadingsResponse>(mass ? "/readings" : null, {
     query: { date: data.date, mass: mass ?? undefined, church },
   });
@@ -309,12 +347,20 @@ export function CalendarDayResult({
   church,
   what,
   isToday,
+  mass = null,
+  jumpToReadings = false,
+  onJumped,
 }: {
   day: ResourceState<Today>;
   date: string;
   church: string;
   what: string;
   isToday: boolean;
+  /** The Mass a link asked for, for this day. */
+  mass?: "vigil" | "day" | null;
+  /** A link asked for the readings: they take the screen reader once drawn. */
+  jumpToReadings?: boolean;
+  onJumped?: () => void;
 }) {
   const { shown, failed } = dayResult(day, date, church);
   return (
@@ -326,7 +372,13 @@ export function CalendarDayResult({
           <CalendarDayHeader data={shown} date={date} />
           {/* The app's own: chips that jump to the day's parts (Today's, 1.1). */}
           <DayChips data={shown} hoursShown={isToday} inset={0} />
-          <CalendarReadings data={shown} church={church} />
+          <CalendarReadings
+            data={shown}
+            church={church}
+            initialMass={mass}
+            jump={jumpToReadings}
+            onJumped={onJumped}
+          />
         </View>
       ) : null}
     </View>

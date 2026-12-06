@@ -895,6 +895,25 @@ describe("Calendar day (Today's parts)", () => {
     expect(asked().map((c) => c.query.date)).toEqual(asked().map(() => "2026-12-25"));
   });
 
+  it("a link to the readings (?part=readings) scrolls to them and puts the screen reader on them", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    await openInApp("/calendar?date=2026-11-28&part=readings");
+    await screen.findByTestId("anchor-day-readings");
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    const node = focus.mock.calls.at(-1)?.[0] as { props?: { testID?: string } } | undefined;
+    expect(node?.props?.testID).toBe("anchor-day-readings");
+    focus.mockRestore();
+  });
+
+  it("an anticipated Mass's link (?mass=vigil) opens the calendar with that Mass chosen", async () => {
+    await openInApp("/calendar?date=2026-11-28&mass=vigil&part=readings");
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/readings" && c.query.mass === "vigil")).toBe(true),
+    );
+  });
+
   it("choosing the vigil Mass loads its readings", async () => {
     await openInApp("/calendar");
     await fireEvent.press(
