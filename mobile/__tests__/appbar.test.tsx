@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { resetA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { AppBar, appBarPlan } from "@/components";
-import { searchBarName } from "@/components/AppBar";
+import { SEARCH_FIELD_MAX_WIDE, searchBarName, searchFieldMax } from "@/components/AppBar";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
 import { light, type } from "@/theme/tokens";
@@ -325,6 +325,31 @@ describe("Explore's header as drawn", () => {
     expect(searchBarName("short", fr)).toBe("Recherche: Rechercher une prière");
     const zh = { label: "搜索祈祷文", full: "搜索祈祷文", short: "搜索" };
     expect(searchBarName("short", zh)).toBe("搜索祈祷文");
+  });
+
+  it("pure: on any tablet the field stops at a field's width (F42)", () => {
+    expect(searchFieldMax(false, "compact")).toBeUndefined();
+    expect(searchFieldMax(false, "medium")).toBe(SEARCH_FIELD_MAX_WIDE);
+    expect(searchFieldMax(false, "expanded")).toBe(SEARCH_FIELD_MAX_WIDE);
+    // An iPad's floating tab bar asks for a little less.
+    expect(searchFieldMax(true, "expanded")).toBe(260);
+  });
+
+  it("an Android tablet: the field stops at 320 instead of running across the bar (F42)", async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    try {
+      windowOf(1280);
+      await show(<AppBar mode="explore" searchSection="prayers" />);
+      expect(flat(screen.getByTestId("header-search").props.style).maxWidth).toBe(320);
+      windowOf(390);
+      await show(<AppBar mode="explore" searchSection="prayers" />);
+      expect(
+        flat(screen.getAllByTestId("header-search").at(-1)!.props.style).maxWidth,
+      ).toBeUndefined();
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    }
   });
 
   it("large text: the mark alone and the magnifier alone, each still named", async () => {

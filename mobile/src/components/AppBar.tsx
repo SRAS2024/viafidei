@@ -20,7 +20,7 @@ import { useNav } from "@/routes/nav";
 import { LIST_SEARCH, sectionSearchHref } from "@/screens/search";
 import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
-import { useIsPadRegular, useTheme } from "@/theme";
+import { useIsPadRegular, useTheme, windowClassFor, type WindowClass } from "@/theme";
 import { motion, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
@@ -133,6 +133,18 @@ export function searchBarName(
 
 /** On an iPad the search bar keeps clear of the system's floating tab bar in the middle. */
 const SEARCH_FIELD_MAX_PAD = 260;
+/** On any other medium or expanded window (an Android tablet too) the field stops here. */
+export const SEARCH_FIELD_MAX_WIDE = 320;
+
+/**
+ * Pure and tested: the widest the search field is drawn. A phone's field takes what the row
+ * leaves; on a tablet it stops at a field's width instead of running across the bar, on
+ * Android as on iPad (whose floating tab bar asks for a little less).
+ */
+export function searchFieldMax(padRegular: boolean, windowClass: WindowClass): number | undefined {
+  if (padRegular) return SEARCH_FIELD_MAX_PAD;
+  return windowClass === "compact" ? undefined : SEARCH_FIELD_MAX_WIDE;
+}
 
 export type AppBarPlan = {
   /** What stands at the top left, before the lockup. */
@@ -330,11 +342,12 @@ function BackArrow({ onPress, icon }: { onPress: () => void; icon: number }) {
 function SearchBar({
   section,
   icon,
-  padRegular,
+  maxField,
 }: {
   section?: SectionKey;
   icon: number;
-  padRegular: boolean;
+  /** The widest the field is drawn (searchFieldMax); none on a phone. */
+  maxField: number | undefined;
 }) {
   const t = useT();
   const router = useNav();
@@ -369,7 +382,7 @@ function SearchBar({
   };
   const room = Math.max(
     0,
-    Math.min(width - space.tight, padRegular ? SEARCH_FIELD_MAX_PAD : Number.POSITIVE_INFINITY),
+    Math.min(width - space.tight, maxField ?? Number.POSITIVE_INFINITY),
   );
   const content = searchFieldContent({
     room: width > 0 ? room : 0,
@@ -436,7 +449,7 @@ function SearchBar({
           onPress={open}
           style={{
             flex: 1,
-            maxWidth: padRegular ? SEARCH_FIELD_MAX_PAD : undefined,
+            maxWidth: maxField,
             minHeight: minTarget,
             justifyContent: "center",
           }}
@@ -782,7 +795,11 @@ export function AppBar({
             <AppBarLockup markRef={reports ? lockupMark : undefined} markAlone={!wordmark} />
           ) : null}
           {plan.trailing.includes("search") ? (
-            <SearchBar section={searchSection} icon={icon} padRegular={padRegular} />
+            <SearchBar
+              section={searchSection}
+              icon={icon}
+              maxField={searchFieldMax(padRegular, windowClassFor(window.width))}
+            />
           ) : (
             <View style={{ flex: 1 }} />
           )}
