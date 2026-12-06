@@ -418,6 +418,15 @@ describe("the main page as drawn", () => {
     );
     expect(screen.queryByText("Catholic prayer · Latin text")).toBeNull();
     expect(await screen.findByRole("button", { name: "Pray along: Hail Mary" })).toBeTruthy();
+    // The same boxes as on the prayer's own page (F44): the website's round megaphone, then
+    // Voice and speed; never a pill.
+    const main = screen.getByTestId("home-pray-along-main");
+    expect(StyleSheet.flatten(main.props.style)).toMatchObject({ width: 44, borderRadius: 999 });
+    expect(
+      within(screen.getByTestId("home-pray-along-row")).getByRole("button", {
+        name: "Voice and speed, 1×",
+      }),
+    ).toBeTruthy();
     // "Pray it in full" is only drawn: the prayer is already one stop.
     expect(screen.queryByRole("link", { name: "Pray it in full" })).toBeNull();
     const saints = within(screen.getByTestId("home-saints-list")).getAllByRole("link");

@@ -1,5 +1,4 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, type ReactNode, type RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken, type ViewRef } from "@/a11y";
@@ -12,20 +11,18 @@ import type {
   Readings,
   Today,
 } from "@/api/types";
-import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
-import { isActiveState, noteOrigin, registerOnScreen } from "@/audio/nowPraying";
-import { Button, ButtonRow } from "@/components/Button";
+import type { PrayAlongTarget } from "@/audio";
+import { Button } from "@/components/Button";
 import { Focusable, pressedLook } from "@/components/Focusable";
 import { Notice } from "@/components/Notice";
+import { PrayAlongPlayer } from "@/components/PrayAlongPlayer";
 import { Text } from "@/components/Text";
-import { haptics } from "@/feedback/haptics";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { massOf } from "@/screens/DayView";
 import { massLabel } from "@/screens/liturgyWords";
-import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import {
@@ -194,7 +191,11 @@ export function HomeBeginHere({ wide }: { wide: boolean }) {
   );
 }
 
-/** Pray along from the prayer of the day (1.1's Today feature), in the part's own place. */
+/**
+ * Pray along from the prayer of the day (1.1's Today feature), in the part's own place: the
+ * same boxes as on the prayer's own page (PrayAlongBox: the round megaphone, then Pause or
+ * Resume with a round Stop, and Voice and speed), the state in words under them.
+ */
 function HomePrayAlong({
   target,
   title,
@@ -204,58 +205,15 @@ function HomePrayAlong({
   title: string;
   path: string | null;
 }) {
-  const t = useT();
-  const key = targetKey(target);
-  const rate = useSettings((s) => s.rate);
-  const mine = usePlayer((s) => s.key === key);
-  const state = usePlayer((s) => s.state);
-  const underWay = mine && isActiveState(state);
-  // While the main page is on screen this is the prayer's player (no second Now praying bar).
-  useFocusEffect(useCallback(() => registerOnScreen(key), [key]));
-  if (!underWay) {
-    return (
-      <View style={{ alignItems: "flex-start", marginTop: space.close }}>
-        <Button
-          label={t("site:prayAlong.play", { title: "" }).replace(/[\s:：]+$/u, "")}
-          spokenLabel={t("site:prayAlong.play", { title })}
-          icon="megaphone"
-          pill
-          testID="home-pray-along"
-          onPress={() => {
-            haptics.light();
-            noteOrigin(key, path);
-            void getPlayer().start(target, title, rate);
-          }}
-        />
-      </View>
-    );
-  }
-  const paused = state === "paused";
   return (
     <View style={{ marginTop: space.close }}>
-      <ButtonRow>
-        <Button
-          label={paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort")}
-          spokenLabel={t(paused ? "site:prayAlong.resume" : "site:prayAlong.pause", { title })}
-          icon={paused ? "play" : "pause"}
-          pill
-          testID="home-pray-along-main"
-          onPress={() => {
-            haptics.selection();
-            if (paused) getPlayer().resume();
-            else getPlayer().pause();
-          }}
-        />
-        <Button
-          variant="secondary"
-          label={t("prayAlong.stopShort")}
-          spokenLabel={t("site:prayAlong.stop", { title })}
-          icon="stop"
-          pill
-          testID="home-pray-along-stop"
-          onPress={() => getPlayer().stop()}
-        />
-      </ButtonRow>
+      <PrayAlongPlayer
+        target={target}
+        title={title}
+        heading={false}
+        path={path ?? undefined}
+        testID="home-pray-along"
+      />
     </View>
   );
 }
