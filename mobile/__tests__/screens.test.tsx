@@ -9,7 +9,9 @@ import { splitMentions, spokenLine } from "@/components";
 import { resetHoursProbe, useHours } from "@/hours/availability";
 import { sessionHrefFor } from "@/inbox/open";
 import { signedInForTests } from "@/onboarding/gate";
+import { translate } from "@/i18n";
 import { pathFor } from "@/reminders/model";
+import { menuEntries } from "@/routes/hub";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -962,6 +964,44 @@ describe("Section lists", () => {
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Hail Mary. Marian prayer" })).toBeNull();
+  });
+
+  it("every entry of the bookshelf menu opens the app's own page for it (A's menu, these pages)", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    const heading = (href: string) =>
+      href === "/parishes"
+        ? "Parishes"
+        : href === "/calendar"
+          ? "Liturgical Calendar"
+          : translate("en", sectionHero(href.replace("/explore/", "") as never).title);
+    const opened: string[] = [];
+    for (const entry of menuEntries().filter((e) => e.href !== "/")) {
+      await fireEvent.press(await screen.findByRole("button", { name: "Open menu" }));
+      await fireEvent.press(await screen.findByTestId(`menu-${entry.key}`));
+      await waitFor(() => expect(r.getPathname()).toBe(entry.href));
+      expect(await screen.findByRole("header", { name: heading(entry.href) })).toBeTruthy();
+      expect(screen.queryByRole("header", { name: "Page not found" })).toBeNull();
+      opened.push(entry.href);
+    }
+    expect(opened).toEqual([
+      "/explore/prayers",
+      "/explore/litanies",
+      "/explore/devotions",
+      "/explore/novenas",
+      "/explore/saints",
+      "/explore/our-lady",
+      "/explore/doctors",
+      "/explore/popes",
+      "/explore/sacraments",
+      "/parishes",
+      "/explore/spiritual-life",
+      "/explore/guides",
+      "/explore/liturgy",
+      "/calendar",
+      "/explore/rites",
+      "/explore/history",
+      "/explore/church-documents",
+    ]);
   });
 
   it("a website section link opens the app's list", () => {

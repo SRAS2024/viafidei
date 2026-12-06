@@ -1513,6 +1513,25 @@ describe("Parish tab", () => {
     alert.mockRestore();
   });
 
+  it("the drawn back arrow at the top left (stream A's bar) is the one that asks; it never leaves the site", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    const r = await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    // On the tab's first page the arrow is drawn all the same (backShown), the name beside it
+    // (drawn only: the screen reader hears the name from the site's heading).
+    const bar = within(screen.getByTestId("app-bar"));
+    expect(bar.getByTestId("app-bar-title", { includeHiddenElements: true })).toHaveTextContent(
+      "Holy Name Cathedral",
+    );
+    await fireEvent.press(bar.getByRole("button", { name: "Back" }));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]![0]).toBe("Do you want to change or remove this as your parish?");
+    expect(r.getPathname()).toBe("/parish");
+    expect(screen.getByTestId("parish-webview")).toBeTruthy();
+    alert.mockRestore();
+  });
+
   it("the card's Choose another parish: the chooser, with Keep my parish back to the site", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await keep("holy-name-cathedral", "Holy Name Cathedral");

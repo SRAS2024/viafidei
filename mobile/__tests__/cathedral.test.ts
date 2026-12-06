@@ -241,3 +241,40 @@ describe("the landing's cathedral, in layers (1.2)", () => {
     expect(cathedralPoint(520, 130, -4)).toEqual({ x: 260, y: 0 });
   });
 });
+
+describe("the cathedral is drawn only on the landing (1.2, L3)", () => {
+  const ROOT = path.join(__dirname, "..");
+  function sources(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return sources(full);
+      return /\.(ts|tsx)$/.test(e.name) ? [full] : [];
+    });
+  }
+  const imports = (file: string) =>
+    [
+      ...fs.readFileSync(file, "utf8").matchAll(/(?:from|import|require\()\s*["']([^"']+)["']/g),
+    ].map((m) => m[1]!);
+  const files = [...sources(path.join(ROOT, "src")), ...sources(path.join(ROOT, "app"))].map((f) =>
+    path.relative(ROOT, f),
+  );
+
+  it("only the landing's own files import the drawing (Cathedral, cathedralArt, the SVG)", () => {
+    const drawing = /(^|\/)(Cathedral|cathedralArt)$|augustine-cathedral/;
+    const outside = files.filter(
+      (f) =>
+        !f.startsWith(`src${path.sep}onboarding${path.sep}`) &&
+        imports(path.join(ROOT, f)).some((i) => drawing.test(i)),
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it("only the landing route opens the Landing (no cathedral in Profile or anywhere else)", () => {
+    const opening = files.filter(
+      (f) =>
+        !f.startsWith(`src${path.sep}onboarding${path.sep}`) &&
+        imports(path.join(ROOT, f)).some((i) => /(^|\/)onboarding\/Landing$/.test(i)),
+    );
+    expect(opening).toEqual([path.join("app", "landing.tsx")]);
+  });
+});
