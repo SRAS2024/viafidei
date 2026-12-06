@@ -14,6 +14,7 @@ import { isDone, useCompletions } from "@/inbox/completions";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox } from "@/inbox/store";
 import { useDownloads, type Download } from "@/offline/downloads";
+import { signedInForTests } from "@/onboarding/gate";
 import type { Reminder, Weekday } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
@@ -105,6 +106,8 @@ beforeEach(async () => {
       ],
     });
     useDownloads.setState({ items: [ANGELUS], busy: [] });
+    // 1.2's sign-in wall: My Content is the signed-in app's (signed out: the landing).
+    signedInForTests();
   });
 });
 afterEach(async () => {
@@ -122,10 +125,7 @@ afterEach(async () => {
 
 const said = () => say.mock.calls.map((c) => c[0] as string);
 
-/**
- * Opens the My Content tab as its tab bar does. (An initial URL of /my-content goes through
- * +native-intent, whose list of incoming pages does not have My Content yet: it opens Today.)
- */
+/** Opens the My Content tab as its tab bar does (from the Explore main page). */
 async function openMyContent() {
   await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.navigate("/my-content"));

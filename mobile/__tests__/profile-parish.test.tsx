@@ -10,6 +10,7 @@
  * back arrow asks "Do you want to change or remove this as your parish?", and Confirm opens
  * the parish as the website's card (Choose another parish, Remove as my parish).
  */
+import { Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
 import {
@@ -25,12 +26,15 @@ import { ApiError } from "@/api/errors";
 
 import { initialVariant } from "@/components";
 import { useDownloads, type Download } from "@/offline/downloads";
+import { signedInForTests } from "@/onboarding/gate";
 import { FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { useSettings } from "@/store/settings";
 import { resetParishChecks } from "@/screens/myParish";
+import FavoritesScreen from "../app/(tabs)/(explore,parish,content,profile)/favorites";
+import ProfileScreen from "../app/(tabs)/(profile)/profile";
 
 jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -676,6 +680,19 @@ jest.mock("@/api/index", () => {
 
 const APP = path.join(__dirname, "..", "app");
 
+/**
+ * One page alone, outside 1.2's sign-in wall: what it draws signed out, in the moment between a
+ * sign-out and the landing taking over (the app itself shows only the landing signed out).
+ */
+async function outsideTheWall(initialUrl: string, page: string, Page: () => React.ReactNode) {
+  const Plain = () => <Stack screenOptions={{ headerShown: false }} />;
+  const tab = page.split("/").slice(0, 2).join("/");
+  return renderRouter(
+    { _layout: Plain, "(tabs)/_layout": Plain, [`${tab}/_layout`]: Plain, [page]: Page },
+    { initialUrl },
+  );
+}
+
 const REACT_ELEMENTS = new Set([
   Symbol.for("react.transitional.element"),
   Symbol.for("react.element"),
@@ -711,6 +728,8 @@ beforeEach(async () => {
     useLists.setState({ lists: {} });
     useSettings.setState({ parishNotice: null });
     useAccount.setState({ user: null, syncedUserId: null });
+    // 1.2's sign-in wall: every page here is the signed-in app's (signed out: the landing).
+    signedInForTests();
   });
   resetParishChecks();
 });
@@ -1641,7 +1660,8 @@ describe("Profile", () => {
 
   it("signed out (a moment, before the landing takes over): the 'Profile' heading, no cathedral, Log in and Create account, then Settings", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
-    await renderRouter(APP, { initialUrl: "/profile" });
+    await act(async () => useAccount.setState({ user: null }));
+    await outsideTheWall("/profile", "(tabs)/(profile)/profile", ProfileScreen);
     expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
     // The cathedral is the landing's (stream B), never Profile's.
     expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
@@ -1860,10 +1880,10 @@ describe("Profile", () => {
     alert.mockRestore();
   });
 
-  it("Delete account with the right password: Profile signed out, its heading focused, then 'deleted' said", async () => {
+  it("Delete account with the right password: the landing takes over, then 'deleted' is said", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
     await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
     await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
     const { log, restore } = listen();
@@ -1871,36 +1891,37 @@ describe("Profile", () => {
     await act(async () =>
       fireEvent.press(screen.getByRole("button", { name: "Delete my account" })),
     );
-    expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
-    await act(async () => {
-      jest.advanceTimersByTime(900);
-    });
+    // 1.2's sign-in wall: signed out, the landing alone (stream B's), never a signed-out Profile.
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(useAccount.getState().user).toBeNull();
-    const said = log.indexOf(
-      "said:Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
+    await waitFor(
+      () =>
+        expect(log).toContain(
+          "said:Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
+        ),
+      { timeout: 3000 },
     );
-    expect(said).toBeGreaterThan(log.indexOf("focus:screen-title"));
-    expect(log.indexOf("focus:screen-title")).toBeGreaterThanOrEqual(0);
     restore();
     alert.mockRestore();
   });
 
-  it("Log out: the signed-out Profile's heading is focused, then 'You're signed out' is said", async () => {
+  it("Log out: the landing takes over, then 'You're signed out' is said", async () => {
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
     // The last thing on the page (the website's own, under the name, does the same).
     const logOut = await screen.findByTestId("account-sign-out");
     expect(within(logOut).getByText("Log out", { exact: false })).toBeTruthy();
     const { log, restore } = listen();
     await act(async () => fireEvent.press(logOut));
-    expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
-    await act(async () => {
-      jest.advanceTimersByTime(900);
-    });
+    // 1.2's sign-in wall: signed out, the landing alone (stream B's), never a signed-out Profile.
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(mockAccountApi.logout).toHaveBeenCalled();
-    const said = log.indexOf("said:You're signed out. Your favorites stay on this device.");
-    expect(log.indexOf("focus:screen-title")).toBeGreaterThanOrEqual(0);
-    expect(said).toBeGreaterThan(log.indexOf("focus:screen-title"));
+    await waitFor(
+      () => expect(log).toContain("said:You're signed out. Your favorites stay on this device."),
+      { timeout: 3000 },
+    );
     restore();
   });
 
@@ -1926,14 +1947,17 @@ describe("Profile", () => {
         .getState()
         .toggle({ id: "s1", type: "saint", slug: "saint-agnes", title: "Saint Agnes" });
     });
-    await renderRouter(APP, { initialUrl: "/favorites" });
-    const rows = await screen.findAllByRole("link");
+    const r = await renderRouter(APP, { initialUrl: "/favorites" });
+    // A cold-start link waits for the tabs (1.2's sign-in wall), then opens in My Content.
+    await waitFor(() => expect(r.getPathname()).toBe("/favorites"));
+    const rows = within(await screen.findByTestId("screen-favorites")).getAllByRole("link");
     const names = rows.map((r) => r.props.accessibilityLabel);
     expect(names.indexOf("Saint Agnes")).toBeLessThan(names.indexOf("Hail Mary"));
   });
 
   it("favorites say where they are kept: this device, or the account on every device and the website", async () => {
-    await renderRouter(APP, { initialUrl: "/favorites" });
+    await act(async () => useAccount.setState({ user: null }));
+    await outsideTheWall("/favorites", "(tabs)/(content)/favorites", FavoritesScreen);
     expect(await screen.findByTestId("favorites-where")).toHaveTextContent(
       "Kept on this device. Sign in, and your favorites follow you to your other devices and to the website.",
     );
@@ -1991,7 +2015,9 @@ it("Profile changes the look and the language at once", async () => {
   await fireEvent.press(await screen.findByRole("radio", { name: "Dark" }));
   expect(useSettings.getState().appearance).toBe("dark");
   await act(async () => useSettings.getState().setLocale("es"));
-  expect(await screen.findByRole("header", { name: "Perfil" })).toBeTruthy();
+  // Signed in (1.2), the page's heading is the member's name; its Settings and its tab change.
+  expect(await screen.findByRole("header", { name: "Ajustes" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Perfil" })).toBeTruthy();
 });
 
 describe("Downloads", () => {

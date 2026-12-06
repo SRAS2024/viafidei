@@ -340,7 +340,9 @@ describe("deleting the account clears the member's data on this phone", () => {
     // "Are you sure?" was asked before this screen opened (Profile's alert): one press deletes.
     await act(async () => fireEvent.press(screen.getByTestId("delete-submit")));
     expect(mockDelete).toHaveBeenCalledWith("correct horse");
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/profile");
+    // 1.2: signed out now, so the sign-in wall takes the page away to the landing (stream B's
+    // useSignOutExit, tested through this page in onboarding.test); it no longer goes to Profile.
+    expect(mockRouter.dismissTo).not.toHaveBeenCalledWith("/profile");
     await wait(800);
     expect(said).toHaveBeenCalledWith(
       "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",

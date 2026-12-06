@@ -459,7 +459,12 @@ describe("1.2: the bell and its notifications (E6)", () => {
     await home();
     await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
     await fireEvent.press(screen.getByTestId("inbox-n1"));
-    expect(String(mockRouter.push.mock.calls[0]![0])).toMatch(/\/prayers\/the-rosary\?session=r1/);
+    // As a tapped notification does (openInboxEntry): the prayer in My Content, as the
+    // reminder's session (Back + Complete), named at once, My Content's first page under it.
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      "/(tabs)/(content)/prayers/the-rosary?title=Pray%20the%20Rosary&session=r1",
+      { withAnchor: true },
+    );
     expect(screen.queryByTestId("notifications-panel")).toBeNull();
   });
 

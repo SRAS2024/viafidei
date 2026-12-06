@@ -15,7 +15,10 @@ import {
   takeMenuChoice,
   type NavLike,
 } from "@/explore/navigation";
+import { markTabsMounted, resetGate, signedInForTests } from "@/onboarding/gate";
+import { takeHeldLink } from "@/onboarding/heldLink";
 import { currentTab, inOwningTab, inTab, isTabRoot, owningTab, useNav } from "@/routes/nav";
+import { useAccount } from "@/store/account";
 
 describe("a plain path opens inside the current tab", () => {
   it.each([
@@ -96,11 +99,22 @@ describe("links and notifications open in the tab that owns the content", () => 
     ["https://evil.example/prayers/hail-mary", "/"],
     ["https://etviafidei.com/verify-email", "/verify-email"],
   ])("the system path %s opens %s", async (input, route) => {
-    // Once the saved settings are read (a finished first open) the answer is at once.
+    // Signed in with the tabs on screen: once the saved settings are read (a finished first
+    // open) the answer is at once.
+    signedInForTests();
+    markTabsMounted(true);
     expect(redirectSystemPath({ path: input, initial: true })).toBe(route);
     await expect(
       Promise.resolve(redirectSystemPath({ path: input, initial: false })),
     ).resolves.toBe(route);
+    expect(takeHeldLink()).toBeNull();
+    // Behind the sign-in wall (1.2): the same page waits, and the tabs open it after the
+    // entry; only the main page and verify-email answer at once.
+    resetGate();
+    useAccount.setState({ user: null });
+    const waits = route !== "/" && route !== "/verify-email";
+    expect(redirectSystemPath({ path: input, initial: true })).toBe(waits ? "/" : route);
+    expect(takeHeldLink()).toBe(waits ? route : null);
   });
 });
 

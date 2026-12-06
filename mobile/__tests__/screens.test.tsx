@@ -7,6 +7,7 @@ import { ApiError } from "@/api/errors";
 
 import { splitMentions, spokenLine } from "@/components";
 import { resetHoursProbe, useHours } from "@/hours/availability";
+import { signedInForTests } from "@/onboarding/gate";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -670,6 +671,8 @@ beforeEach(async () => {
     useLists.setState({ lists: {} });
     useSettings.setState({ parishNotice: null });
     useAccount.setState({ user: null, syncedUserId: null });
+    // 1.2's sign-in wall: every page here is the signed-in app's (signed out: the landing).
+    signedInForTests();
   });
   resetParishChecks();
 });
@@ -947,7 +950,9 @@ describe("Section lists", () => {
   });
 
   it("offline, a new search never lists the previous results under it", async () => {
-    await renderRouter(APP, { initialUrl: "/explore/prayers" });
+    const r = await renderRouter(APP, { initialUrl: "/explore/prayers" });
+    // A cold-start link waits for the tabs (1.2's sign-in wall), then opens over the main page.
+    await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
     expect(await screen.findByRole("link", { name: "Hail Mary. Marian prayer" })).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
@@ -960,7 +965,8 @@ describe("Section lists", () => {
   it("a website section link opens the app's list", () => {
     expect(routeForIncoming("https://etviafidei.com/litanies")).toBe("/explore/litanies");
     expect(routeForIncoming("https://etviafidei.com/history")).toBe("/explore/history");
-    expect(routeForIncoming("https://etviafidei.com/parishes")).toBe("/parish");
+    // 1.2: the website's parish list is the app's (Explore, under Sacraments), not My Parish.
+    expect(routeForIncoming("https://etviafidei.com/parishes")).toBe("/parishes");
   });
 });
 
@@ -1452,7 +1458,9 @@ describe("Calendar", () => {
   });
 
   it("offline, another day never shows the previous day's feast; a saved day says it is saved", async () => {
-    await renderRouter(APP, { initialUrl: "/calendar" });
+    const r = await renderRouter(APP, { initialUrl: "/calendar" });
+    // A cold-start link waits for the tabs (1.2's sign-in wall), then opens over the main page.
+    await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
     expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("button", { name: "Next week" }));

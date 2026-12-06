@@ -20,6 +20,7 @@ import { GLYPHS } from "@/explore/MorphIcon";
 import { entryLabel, whenLabel } from "@/explore/NotificationsPanel";
 import { useHours } from "@/hours/availability";
 import { translate, type Translate } from "@/i18n";
+import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
 const prayer = (n: number): ItemSummary => ({
@@ -241,6 +242,8 @@ describe("the main page as drawn", () => {
   beforeEach(async () => {
     await act(async () => useSettings.setState({ appearance: "light", locale: null }));
     useHours.setState({ available: false });
+    // 1.2's sign-in wall: the main page is the signed-in app's (signed out: the landing).
+    signedInForTests();
   });
 
   it("I. Begin here: the welcome, Spiritual Life, and the five first places to go", async () => {

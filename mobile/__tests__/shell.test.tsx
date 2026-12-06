@@ -3,6 +3,7 @@ import { router, Stack } from "expo-router";
 import path from "node:path";
 import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
 
+import { signedInForTests } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { OUTSIDE_TABS, shellChromeFor, useShellChrome } from "@/shell/chrome";
 import { TAB_TITLES_MAX, TABS } from "@/shell/tabs";
@@ -137,6 +138,8 @@ beforeEach(async () => {
   mockWindow.fontScale = 1;
   nowPraying().setState({ on: false });
   await act(async () => useSettings.setState({ appearance: "light", locale: null }));
+  // 1.2's sign-in wall: the app is used signed in (signed out it is the landing alone).
+  signedInForTests();
 });
 
 afterEach(() => {
@@ -185,14 +188,15 @@ it("a website link opens the item's page, with Back", async () => {
   await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
   await waitFor(() => expect(screen.getByRole("header", { name: "Hail Mary" })).toBeTruthy());
   expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+  // The website's Share box, named with what it shares (stream C).
+  expect(screen.getByRole("button", { name: "Share Hail Mary" })).toBeTruthy();
 });
 
 it("Explore prayers opens the prayers list, which opens a prayer", async () => {
   const r = await renderRouter(APP, { initialUrl: "/" });
   await fireEvent.press(await screen.findByRole("button", { name: "Explore prayers" }));
   await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
-  const row = await screen.findByRole("link", { name: "Hail Mary, Marian prayer" });
+  const row = await screen.findByRole("link", { name: "Hail Mary. Marian prayer" });
   await fireEvent.press(row);
   await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));
 });
