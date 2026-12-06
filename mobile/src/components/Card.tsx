@@ -69,18 +69,24 @@ export function summaryLinesFor(title: string, wanted = 4): number {
   return Math.max(2, wanted + 1 - titleLines);
 }
 
-/** Pure and tested: the card's lines under its title, in order, without repeats of the title. */
+/**
+ * Pure and tested: the card's lines under its title, in order, without repeats of the title.
+ * `keepSubtitle` keeps the first line even when the title holds its words: a parish's kind
+ * ("Parish" under "St. Mary Parish") is always printed, as the website's ParishCard does.
+ */
 export function cardLines(
   title: string,
   subtitle: string | undefined,
   meta: readonly (string | null | undefined)[] | undefined,
+  keepSubtitle = false,
 ): string[] {
   const out: string[] = [];
-  for (const line of [subtitle, ...(meta ?? [])]) {
+  [subtitle, ...(meta ?? [])].forEach((line, i) => {
     const l = line?.trim();
-    if (!l || lineRepeatsTitle(title, l) || out.includes(l)) continue;
+    if (!l || out.includes(l)) return;
+    if (!(keepSubtitle && i === 0) && lineRepeatsTitle(title, l)) return;
     out.push(l);
-  }
+  });
   return out;
 }
 
@@ -98,7 +104,9 @@ export function cardLines(
 export function Card({
   title,
   subtitle,
+  keepSubtitle,
   excerpt,
+  address,
   meta,
   theme,
   action,
@@ -112,7 +120,14 @@ export function Card({
   title: string;
   /** The first short line under the title (the website's meta). */
   subtitle?: string;
+  /** Prints the subtitle even when the title holds its words (a parish's kind). */
+  keepSubtitle?: boolean;
   excerpt?: string;
+  /**
+   * A postal address, one line per part, never cut: the website's .vf-address on a parish
+   * card (Cormorant 500, 18 / 1.45, ink-soft). Spoken as one phrase after the short lines.
+   */
+  address?: readonly string[];
   /** More short lines, one under another. */
   meta?: readonly (string | null | undefined)[];
   /** A thematic sentence under the title (a novena's intention), in italic. */
@@ -130,9 +145,10 @@ export function Card({
   const { colors } = useTheme();
   const frameLook = useCardFrame();
   const { fontScale } = useWindowDimensions();
-  const lines = cardLines(title, subtitle, meta);
+  const lines = cardLines(title, subtitle, meta, keepSubtitle);
   const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : undefined;
-  const label = spoken([title, ...lines, themeLine, excerpt].filter(Boolean).join(". "));
+  const where = address?.length ? address.join(", ") : undefined;
+  const label = spoken([title, ...lines, themeLine, where, excerpt].filter(Boolean).join(". "));
   // As the website: the description is cut to a few lines so a list stays easy to scan (the
   // whole of it is spoken, and the page shows it); with large text nothing is cut.
   const clamp = fontScale > 1.3 ? undefined : summaryLinesFor(title);
@@ -165,6 +181,21 @@ export function Card({
           }}
         >
           {themeLine}
+        </Text>
+      ) : null}
+      {address?.length ? (
+        <Text
+          variant="note"
+          tone="soft"
+          testID={testID ? `${testID}-address` : undefined}
+          style={{
+            marginTop: space.close,
+            fontFamily: fonts.serif,
+            fontSize: site.summary.size,
+            lineHeight: Math.round(site.summary.size * site.summary.line),
+          }}
+        >
+          {address.join("\n")}
         </Text>
       ) : null}
       {excerpt ? (

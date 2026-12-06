@@ -458,6 +458,15 @@ describe("1.2: the website's boxes", () => {
     expect(cardLines("Hail Mary", "Hail Mary", ["Marian", " ", null, "Marian"])).toEqual([
       "Marian",
     ]);
+    // A parish's kind is always printed, as the website's ParishCard (keepSubtitle).
+    expect(cardLines("St. Mary Parish", "Parish", ["2 km away"])).toEqual(["2 km away"]);
+    expect(cardLines("St. Mary Parish", "Parish", ["2 km away"], true)).toEqual([
+      "Parish",
+      "2 km away",
+    ]);
+    expect(cardLines("Cathedral of St. Peter", "Cathedral", ["Cathedral"], true)).toEqual([
+      "Cathedral",
+    ]);
     expect(shareUrl("https://etviafidei.com/prayers/hail-mary", "/x")).toBe(
       "https://etviafidei.com/prayers/hail-mary",
     );

@@ -30,9 +30,12 @@ export function ParishListCard({
   return (
     <Card
       title={p.title}
+      // As the website's ParishCard: the kind is always printed ("Parish" under "St. Mary
+      // Parish"), and the address is a block of its own that is never cut.
       subtitle={kind ?? undefined}
+      keepSubtitle
       meta={[distance]}
-      excerpt={address.length ? address.join("\n") : undefined}
+      address={address}
       onPress={() =>
         router.push(
           pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? `/parishes/${p.slug}`,

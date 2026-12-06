@@ -1314,6 +1314,8 @@ describe("Item pages", () => {
         "Address: 10472 Beach Boulevard, Jacksonville, Florida 32246, United States",
       ),
     ).toBeTruthy();
+    // The website shows the address alone between its rules: "Address" is spoken, not drawn.
+    expect(within(header).queryByText("Address")).toBeNull();
     const row = within(header).getByTestId("item-actions-row");
     expect(
       within(row)
@@ -1525,9 +1527,13 @@ describe("Parishes", () => {
     // A card is one stop: its name, its kind, where it is.
     expect(
       await screen.findByRole("link", {
-        name: "Blessed Trinity Catholic Church. Parish. Jacksonville, Florida\nUnited States",
+        name: "Blessed Trinity Catholic Church. Parish. Jacksonville, Florida, United States",
       }),
     ).toBeTruthy();
+    // As the website's .vf-address: a block of its own, one line per part, never cut.
+    const address = screen.getByTestId(`parish-card-${PARISH_ROW.slug}-address`);
+    expect(address.props.numberOfLines).toBeUndefined();
+    expect(address.props.children).toBe("Jacksonville, Florida\nUnited States");
     expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
@@ -1635,6 +1641,29 @@ describe("Parishes: the website's locator row, count and maps buttons (F18, F21)
   afterEach(() => {
     FIXTURES["/catalog"] = catalog;
     FIXTURES["/parishes"] = directory;
+  });
+
+  it("a card always prints its kind, even when the name holds it (F38)", async () => {
+    FIXTURES["/parishes"] = () => ({
+      items: [
+        {
+          ...PARISH_ROW,
+          id: "pa7",
+          slug: "cathedral-of-saint-peter",
+          title: "Cathedral of Saint Peter",
+          designationLabel: "Cathedral",
+        },
+      ],
+      page: page(1, 1),
+    });
+    await openInApp("/parishes");
+    const card = await screen.findByTestId("parish-card-cathedral-of-saint-peter");
+    expect(within(card).getByText("Cathedral")).toBeTruthy();
+    expect(
+      within(card).getByRole("link", {
+        name: "Cathedral of Saint Peter. Cathedral. Jacksonville, Florida, United States",
+      }),
+    ).toBeTruthy();
   });
 
   it("the filter and Use my location side by side, then the directory's size under them", async () => {

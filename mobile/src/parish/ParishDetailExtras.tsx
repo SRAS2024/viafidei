@@ -4,7 +4,7 @@ import { Alert, View } from "react-native";
 
 import { announce } from "@/a11y";
 import type { ItemDetail, ParishBody } from "@/api/types";
-import { Box, FieldLabel, Focusable, ItemActions, Text } from "@/components";
+import { Box, Focusable, ItemActions, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
@@ -111,7 +111,8 @@ export function ParishDetailExtras({
         </Text>
       ) : null}
       {b.addressLines?.length ? (
-        // The website's .vf-address on a parish page: ruled above and below, the body's size.
+        // The website's .vf-address on a parish page: the address alone between its rules, at
+        // the body's size. "Address" is spoken before it, not drawn.
         <View
           accessible
           accessibilityLabel={`${t("parish.address")}: ${b.addressLines.join(", ")}`}
@@ -122,12 +123,8 @@ export function ParishDetailExtras({
             borderBottomWidth: 1,
             borderColor: colors.rule,
             paddingVertical: 12,
-            gap: 2,
           }}
         >
-          <FieldLabel tone="faint" hidden={false}>
-            {t("parish.address")}
-          </FieldLabel>
           <Text variant="factValue" lang={b.addressLang ?? undefined}>
             {b.addressLines.join("\n")}
           </Text>
