@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { resetA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { AppBar, appBarPlan } from "@/components";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
+import { useLists } from "@/store/lists";
 import { light, type } from "@/theme/tokens";
 
 const mockChrome = { tabAccessory: false };
@@ -200,6 +201,13 @@ describe("Explore's header as drawn", () => {
     await fireEvent.press(search);
     // Search opens inside the section's tab, with the keyboard up.
     expect(String(mockRouter.push.mock.calls[0]![0])).toMatch(/\/search\?section=prayers&focus=1$/);
+    // The list's filter rides along, so a search can be narrowed by category (F13).
+    useLists.getState().set("prayers", { filter: "marian" });
+    await fireEvent.press(search);
+    expect(String(mockRouter.push.mock.lastCall![0])).toMatch(
+      /\/search\?section=prayers&filter=marian&focus=1$/,
+    );
+    useLists.setState({ lists: {} });
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });

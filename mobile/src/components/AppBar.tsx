@@ -17,7 +17,9 @@ import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
+import { sectionSearchHref } from "@/screens/search";
 import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
+import { useLists } from "@/store/lists";
 import { useIsPadRegular, useTheme } from "@/theme";
 import { motion, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -320,8 +322,11 @@ function SearchBar({
     ? t("explore.searchIn", { section: t(sectionTitle(section)) })
     : t("site:nav.search");
   const short = t("site:nav.search");
+  // The list's filter rides along, so a search can be narrowed by category (the website's).
   const open = () =>
-    router.push(section ? `/search?section=${section}&focus=1` : "/search?focus=1");
+    router.push(
+      sectionSearchHref(section, section ? useLists.getState().lists[section]?.filter : null),
+    );
   const onLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     setWidth((v) => (Math.abs(v - w) < 1 ? v : w));

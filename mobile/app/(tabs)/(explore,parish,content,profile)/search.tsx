@@ -3,8 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
+import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
-import type { HistoryEvent, ItemSummary, SearchPage, SectionKey } from "@/api/types";
+import type {
+  Catalog,
+  HistoryEvent,
+  ItemSummary,
+  ParishSummary,
+  SearchPage,
+  SectionKey,
+} from "@/api/types";
 import {
   Box,
   BoxRow,
@@ -19,13 +27,25 @@ import {
   Text,
   TextField,
 } from "@/components";
-import { pluralMessage, useT } from "@/i18n";
+import { deviceLocaleTags, pluralMessage, useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { LIST_SEARCH, searchFocus, searchPath, searchScope, TYPES } from "@/screens/search";
-import { HistoryRow } from "@/screens/SectionParts";
+import { usesMiles } from "@/screens/distance";
+import { ParishListCard } from "@/screens/ParishListCard";
+import {
+  LIST_SEARCH,
+  searchFilter,
+  searchFocus,
+  searchPath,
+  searchQuery,
+  searchScope,
+  spokenTogether,
+  TYPES,
+} from "@/screens/search";
+import { filterLabel, HistoryRow, SectionCard } from "@/screens/SectionParts";
 import { sectionHero } from "@/screens/sections";
-import { space } from "@/theme/tokens";
+import { gridColumnsFor, useWindowClass } from "@/theme";
+import { site, space } from "@/theme/tokens";
 
 type Result = ItemSummary & { place?: string | null };
 
@@ -47,9 +67,12 @@ function ResultRow({ item }: { item: Result }) {
 
 /**
  * Search (the website's /search): one search across everything, exact titles first; or, from
- * a section's page (the Explore header's search bar), a search kept to that section, with
- * "Search all of Via Fidei" to widen it. The page's title says which ("Search prayers"); the
- * keyboard is up when it was opened to type.
+ * a section's page (the Explore header's search bar), a search kept to that section and to
+ * the filter its list was showing (the website's list search keeps the active filter), its
+ * results drawn as that section's own cards (a parish's with Get directions and Set as my
+ * parish). The filter is named under the field and in the results line, with Remove filter
+ * and "Search all of Via Fidei" to widen it. The page's title says which ("Search prayers");
+ * the keyboard is up when it was opened to type.
  */
 export default function SearchScreen() {
   const t = useT();
@@ -57,9 +80,11 @@ export default function SearchScreen() {
     q?: string;
     types?: string;
     section?: string;
+    filter?: string;
     focus?: string;
   }>();
   const [scope, setScope] = useState<SectionKey | null>(() => searchScope(params.section));
+  const [chosen, setChosen] = useState<string | null>(() => searchFilter(params.filter));
   const [text, setText] = useState(params.q ?? "");
   const [q, setQ] = useState(params.q ?? "");
   const [focus] = useState(() => searchFocus(params.focus, params.q));
@@ -71,12 +96,27 @@ export default function SearchScreen() {
     return () => clearTimeout(id);
   }, [text]);
 
-  const results = usePagedList<Result, SearchPage>(q ? searchPath(scope) : null, {
-    q,
-    types,
-    pageSize: 30,
-  });
+  // The section's filters (cached from its page): their words, and the one a section always
+  // keeps when it has no "All" (Our Lady: Titles).
+  const catalog = useApiResource<Catalog>(scope ? "/catalog" : null);
+  const meta = scope ? catalog.data?.sections.find((s) => s.key === scope) : undefined;
+  const filter = scope ? (chosen ?? meta?.defaultFilter ?? null) : null;
+  const option = filter ? meta?.filters?.find((f) => f.key === filter) : undefined;
+  const filterName =
+    scope && filter ? filterLabel(t, scope, filter, option?.label ?? "") || null : null;
+  const filtered = filterName ? t("scope.filtered", { filter: filterName }) : null;
+  const canWiden = Boolean(scope && chosen && !meta?.defaultFilter);
+
+  const results = usePagedList<Result, SearchPage>(
+    q ? searchPath(scope) : null,
+    searchQuery(scope, { q, types, filter, pageSize: 30 }),
+  );
   const count = results.page?.total ?? 0;
+  const miles = usesMiles(t.locale, deviceLocaleTags());
+  // A section's results are its own cards: a grid on a wide window, as its list page.
+  const cards = scope !== null && scope !== "history";
+  const { windowClass, multiColumn } = useWindowClass();
+  const numColumns = cards ? gridColumnsFor(windowClass, multiColumn) : 1;
   const data = results.first;
   const sectionTitle = scope ? t(sectionHero(scope).title) : null;
   const title = scope
@@ -85,19 +125,29 @@ export default function SearchScreen() {
       : t("scope.searchIn", { section: sectionTitle ?? "" })
     : t("site:search.title");
 
+  // A section's results line, as the website's list search: how many, and the filter kept.
+  const found =
+    scope && q && data && count
+      ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+      : null;
+  const resultsLine = [found, filtered].filter(Boolean).join(" · ");
+
   useEffect(() => {
     if (q && results.status === "ready" && data) {
       announce(
         scope
-          ? count
-            ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-            : t("site:listSearch.none", { query: q })
+          ? spokenTogether(
+              count
+                ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+                : t("site:listSearch.none", { query: q }),
+              filtered,
+            )
           : count
             ? t("site:search.resultsCount", { count, query: q })
             : t("site:search.noResults"),
       );
     }
-  }, [q, results.status, data, count, t, scope]);
+  }, [q, results.status, data, count, t, scope, filtered]);
 
   // Everywhere: the exact matches under their heading, then the rest under theirs (as the
   // website's groups); in a section: its own order.
@@ -120,15 +170,30 @@ export default function SearchScreen() {
       titleHidden
       headingRef={heroRef}
       testID="screen-search"
+      wide={numColumns > 1}
       list={{
         data: entries,
         keyExtractor: (e) =>
           e.kind === "heading" ? `h:${e.title}` : `${e.item.type}:${e.item.id ?? e.item.slug}`,
+        gap: cards ? site.gridGap : undefined,
+        numColumns,
         renderItem: (e) =>
           e.kind === "heading" ? (
             <SectionHeader title={e.title} />
           ) : scope === "history" ? (
             <HistoryRow e={e.item as unknown as HistoryEvent} />
+          ) : scope ? (
+            <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
+              {scope === "parishes" ? (
+                <ParishListCard
+                  p={e.item as unknown as ParishSummary}
+                  miles={miles}
+                  fill={numColumns > 1}
+                />
+              ) : (
+                <SectionCard item={e.item} section={scope} fill={numColumns > 1} />
+              )}
+            </View>
           ) : (
             <ResultRow item={e.item} />
           ),
@@ -166,8 +231,29 @@ export default function SearchScreen() {
           autoCorrect={false}
           clearButtonMode="while-editing"
         />
+        {scope && (resultsLine || filtered) ? (
+          <Text
+            variant="meta"
+            tone="faint"
+            style={{ textAlign: "center" }}
+            testID="search-results-line"
+          >
+            {resultsLine || filtered}
+          </Text>
+        ) : null}
         {scope ? (
           <BoxRow align="center">
+            {canWiden ? (
+              <Box
+                label={t("scope.clearFilter")}
+                hint={t("scope.clearFilterHint")}
+                onPress={() => {
+                  setChosen(null);
+                  announce(t("scope.clearFilterDone"));
+                }}
+                testID="search-clear-filter"
+              />
+            ) : null}
             <Box
               label={t("scope.everywhere")}
               hint={t("scope.everywhereHint")}

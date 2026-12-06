@@ -41,6 +41,46 @@ export function searchPath(scope: SectionKey | null): string {
   return scope ? `/sections/${scope}/items` : "/search";
 }
 
+/** A filter's key as the API takes it ("marian", "basilica", a history theme). */
+const FILTER = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/** Pure and tested: a filter carried in a search's address (anything malformed: none). */
+export function searchFilter(filter: unknown): string | null {
+  return typeof filter === "string" && FILTER.test(filter) ? filter : null;
+}
+
+/**
+ * Pure and tested: the Explore header's search bar on a section's page opens Search kept to
+ * that section, with the list's filter riding along (the website's ListSearch keeps the active
+ * filter as a hidden field), keyboard up.
+ */
+export function sectionSearchHref(section: SectionKey | undefined, filter?: string | null): string {
+  if (!section) return "/search?focus=1";
+  const kept = searchFilter(filter);
+  return `/search?section=${section}${kept ? `&filter=${kept}` : ""}&focus=1`;
+}
+
+/**
+ * Pure and tested: what a search asks: everywhere, the words and the kinds; in a section, the
+ * words and the section's filter (a theme on Church History), as its list page asks.
+ */
+export function searchQuery(
+  scope: SectionKey | null,
+  opts: { q: string; types?: string; filter?: string | null; pageSize: number },
+): Record<string, string | number | undefined> {
+  const { q, types, filter, pageSize } = opts;
+  if (!scope) return { q, types, pageSize };
+  if (scope === "history") return { q, theme: filter ?? undefined, pageSize };
+  return { q, filter: filter ?? undefined, pageSize };
+}
+
+/** Pure and tested: two things said as one announcement, each its own sentence. */
+export function spokenTogether(first: string, second: string | null): string {
+  if (!second) return first;
+  if (/[。！？]$/u.test(first)) return `${first}${second}`;
+  return /[.!?…]$/u.test(first) ? `${first} ${second}` : `${first}. ${second}`;
+}
+
 /**
  * Pure and tested: the keyboard comes up when the search was opened to type (the Explore
  * header's search bar sends focus=1, as does a plain "/search"); a link that already carries

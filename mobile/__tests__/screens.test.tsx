@@ -21,7 +21,15 @@ import { useSettings } from "@/store/settings";
 import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
 import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/screens/parishes";
-import { searchFocus, searchPath, searchScope } from "@/screens/search";
+import {
+  searchFilter,
+  searchFocus,
+  searchPath,
+  searchQuery,
+  searchScope,
+  sectionSearchHref,
+  spokenTogether,
+} from "@/screens/search";
 import {
   matchSacrament,
   OPEN_ACTION,
@@ -1633,6 +1641,66 @@ describe("Search", () => {
     expect(screen.getByRole("header", { name: "More results" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Rosary Chapel, Parish, Paducah, KY" })).toBeTruthy();
   });
+
+  it("a section's search keeps its list's filter (F13): named, asked with the words, and removable", async () => {
+    await act(async () => useLists.getState().set("prayers", { filter: "marian" }));
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    await openInApp("/explore/prayers");
+    await fireEvent.press(await screen.findByRole("button", { name: "Search Prayers" }));
+    const field = await screen.findByTestId("search-field");
+    expect(screen.getByTestId("search-results-line")).toHaveTextContent("Filter: Marian");
+    await fireEvent.changeText(field, "hail");
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (c) =>
+            c.path === "/sections/prayers/items" &&
+            c.query.q === "hail" &&
+            c.query.filter === "marian",
+        ),
+      ).toBeTruthy(),
+    );
+    // The results are the section's own cards, and the line names the filter.
+    expect(await screen.findByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
+    expect(screen.getByTestId("search-results-line")).toHaveTextContent(
+      "31 results for “hail” · Filter: Marian",
+    );
+    await waitFor(() =>
+      expect(said).toHaveBeenCalledWith("31 results for “hail”. Filter: Marian", { queue: true }),
+    );
+    // Widened: the whole section, the same words.
+    calls.length = 0;
+    await fireEvent.press(screen.getByRole("button", { name: "Remove filter" }));
+    await waitFor(() =>
+      expect(
+        calls.find(
+          (c) =>
+            c.path === "/sections/prayers/items" &&
+            c.query.q === "hail" &&
+            c.query.filter === undefined,
+        ),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByRole("button", { name: "Remove filter" })).toBeNull();
+    // The list page keeps its own filter.
+    expect(useLists.getState().lists.prayers?.filter).toBe("marian");
+    said.mockRestore();
+  });
+
+  it("a search of the parishes shows the directory's cards, with Set as my parish (F9)", async () => {
+    await openInApp("/search?section=parishes&focus=1");
+    await fireEvent.changeText(await screen.findByTestId("search-field"), "trinity");
+    const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
+    expect(
+      within(card).getByRole("togglebutton", {
+        name: "Set Blessed Trinity Catholic Church as my parish",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(card).getByRole("button", { name: "Look up Blessed Trinity Catholic Church in Maps" }),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.path === "/parishes" && c.query.q === "trinity")).toBeTruthy();
+  });
 });
 
 describe("Calendar", () => {
@@ -1815,6 +1883,38 @@ describe("pure helpers", () => {
     expect(searchFocus(undefined, undefined)).toBe(true);
     expect(searchFocus(undefined, "rosary")).toBe(false);
     expect(searchFocus("0", undefined)).toBe(false);
+  });
+
+  it("a section's search carries its list's filter, and asks for it as the list does", () => {
+    expect(sectionSearchHref("prayers", "marian")).toBe(
+      "/search?section=prayers&filter=marian&focus=1",
+    );
+    expect(sectionSearchHref("prayers", null)).toBe("/search?section=prayers&focus=1");
+    expect(sectionSearchHref("prayers", "a b&c")).toBe("/search?section=prayers&focus=1");
+    expect(sectionSearchHref(undefined, "marian")).toBe("/search?focus=1");
+    expect(searchFilter("church-fathers")).toBe("church-fathers");
+    expect(searchFilter("Marian")).toBeNull();
+    expect(searchFilter(["marian"])).toBeNull();
+    expect(searchQuery(null, { q: "x", types: "prayer", filter: "marian", pageSize: 30 })).toEqual({
+      q: "x",
+      types: "prayer",
+      pageSize: 30,
+    });
+    expect(searchQuery("history", { q: "x", filter: "councils", pageSize: 30 })).toEqual({
+      q: "x",
+      theme: "councils",
+      pageSize: 30,
+    });
+    expect(searchQuery("parishes", { q: "x", filter: "basilica", pageSize: 30 })).toEqual({
+      q: "x",
+      filter: "basilica",
+      pageSize: 30,
+    });
+    expect(spokenTogether("3 results", "Filter: Marian")).toBe("3 results. Filter: Marian");
+    expect(spokenTogether("Nothing here matches “x”.", "Filter: Marian")).toBe(
+      "Nothing here matches “x”. Filter: Marian",
+    );
+    expect(spokenTogether("3 results", null)).toBe("3 results");
   });
 
   it("a listing without a point is looked up in Maps by its name and town (the website's)", () => {
