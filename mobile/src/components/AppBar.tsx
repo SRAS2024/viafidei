@@ -1,60 +1,109 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
+import {
+  Animated,
+  Image,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useA11yFlag, useReduceMotion } from "@/a11y";
+import { useA11yFlag, useReduceMotion, type ViewRef } from "@/a11y";
+import type { SectionKey } from "@/api/types";
+import { goToMainPage, takeMenuChoice, usePageNavigation } from "@/explore/navigation";
+import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
+import { sectionTitle } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
-import { useShellChrome } from "@/shell/chrome";
+import { LOCKUP } from "@/shell/lockupFrame";
 import { useIsPadRegular, useTheme } from "@/theme";
-import { motion, size, space, tracking, type } from "@/theme/tokens";
+import { motion, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 const MARK = require("../../assets/images/header-mark.png");
 
-export type AppBarMode = "tab" | "stack" | "modal";
+/**
+ * 1.2 contract 2: "explore" (Explore's pages: the lockup, the bell on the main page or a search
+ * bar elsewhere, the ≡ menu), "menu" (the bookshelf menu: its X), "tab" (the other tabs' first
+ * pages: the lockup), "stack" (pushed pages in the other tabs: Back), "modal" (the account
+ * pages: Close).
+ */
+export type AppBarMode = "explore" | "menu" | "tab" | "stack" | "modal";
+
+/** A text button at the bar's top right (1.2 contract 2: `headerAction`). */
+export type HeaderAction = { label: string; onPress: () => void; testID?: string; hint?: string };
+
+/** The bell on the Explore main page (E6): its panel is the Screen's. */
+export type BellState = {
+  open: boolean;
+  unread: number;
+  onToggle: () => void;
+  ref?: Ref<ViewRef>;
+};
 
 /** The bar's words grow with the reader's text size, never past 1.5x (chrome, as the tab bar). */
-const BAR_TEXT_MAX = 1.5;
+const BAR_TEXT_MAX = LOCKUP.wordmark.maxScale;
 /** The bar's icons keep pace with its words, up to this. */
 const ICON_MAX = 1.35;
+/** Narrower than this, the search bar is drawn as its magnifier alone. */
+export const SEARCH_FIELD_MIN = 120;
+/** On an iPad the search bar keeps clear of the system's floating tab bar in the middle. */
+const SEARCH_FIELD_MAX_PAD = 260;
+
+export type AppBarPlan = {
+  /** What stands at the top left, before the lockup. */
+  leading: "none" | "back" | "close" | "menuClose";
+  lockup: boolean;
+  /** The compact title in the middle (pushed pages and modals). */
+  title: boolean;
+  /** What stands at the top right, in order. */
+  trailing: ("bell" | "search" | "menu" | "action" | "slot")[];
+};
 
 /**
- * Pure and tested: what the bar draws (DESIGN-1.1 §2.4).
- * - Phones, tab roots: the lockup centred, Search on the right.
- * - iPad (not compact): the lockup at the leading edge (the system tab bar floats at the top
- *   centre), Search on the right.
- * - Android tablets with the rail: no bar on tab roots (the rail carries the lockup and
- *   Search); pushed screens show only Back and the compact title.
- * - Pushed screens: Back on the left, the compact title in the middle, Search on the right.
- * - The account modals: Close on the left, the compact title, no Search.
+ * Pure and tested: what the bar draws (1.2 contract 2).
+ * - explore, the main page: the lockup at the top left; the bell, then ≡ at the top right.
+ * - explore, any other page: Back, the lockup; the search bar, then ≡.
+ * - menu: the X (the ≡ turned into it), the lockup.
+ * - tab (the other tabs' first pages): the lockup, where Explore has it; a page's action.
+ * - stack: Back (unless a tab's first page that does not ask for it), the compact title, then a
+ *   page's action, or the slot (Complete, on a prayer opened from a reminder).
+ * - modal: Close, the compact title.
  */
 export function appBarPlan(opts: {
   mode: AppBarMode;
-  padRegular: boolean;
-  brandInRail: boolean;
-  searchInRail: boolean;
-  showSearch: boolean;
-}): {
-  shown: boolean;
-  left: "none" | "lockup" | "back" | "close";
-  center: "none" | "lockup" | "title";
-  search: boolean;
-} {
-  const { mode, padRegular, brandInRail, searchInRail, showSearch } = opts;
-  if (mode === "tab") {
-    if (brandInRail) return { shown: false, left: "none", center: "none", search: false };
-    return {
-      shown: true,
-      left: padRegular ? "lockup" : "none",
-      center: padRegular ? "none" : "lockup",
-      search: showSearch,
-    };
+  home?: boolean;
+  back?: boolean;
+  action?: boolean;
+  slot?: boolean;
+}): AppBarPlan {
+  const { mode, home = false, back = true, action = false, slot = false } = opts;
+  switch (mode) {
+    case "explore":
+      return {
+        leading: home ? "none" : "back",
+        lockup: true,
+        title: false,
+        trailing: home ? ["bell", "menu"] : ["search", "menu"],
+      };
+    case "menu":
+      return { leading: "menuClose", lockup: true, title: false, trailing: [] };
+    case "tab":
+      return { leading: "none", lockup: true, title: false, trailing: action ? ["action"] : [] };
+    case "modal":
+      return { leading: "close", lockup: false, title: true, trailing: [] };
+    default:
+      return {
+        leading: back ? "back" : "none",
+        lockup: false,
+        title: true,
+        trailing: slot ? ["slot"] : action ? ["action"] : [],
+      };
   }
-  if (mode === "modal") return { shown: true, left: "close", center: "title", search: false };
-  return { shown: true, left: "back", center: "title", search: showSearch && !searchInRail };
 }
 
 /** Liquid Glass is drawn on iOS 26+ only, and never with Reduce Transparency or more contrast. */
@@ -70,38 +119,42 @@ function glassAvailable(): boolean {
 }
 
 /**
- * The crucifix and the wordmark as one button that goes to Today ("Via Fidei, Today"). With
- * large text only the mark is drawn (the name is still spoken). Long-press shows the Large
- * Content Viewer on iOS.
+ * The crucifix and the wordmark as one button (the website's HeaderBrand): it goes back to the
+ * Explore main page from any page of any tab ("Via Fidei, Home"). With large text only the mark
+ * is drawn (the name is still spoken). Long-press shows the Large Content Viewer on iOS. Where
+ * it stands is src/shell/lockupFrame.ts.
  */
 export function AppBarLockup() {
   const t = useT();
   const router = useNav();
+  const navigation = usePageNavigation();
   const { minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const markOnly = fontScale > 1.3;
+  const markOnly = fontScale > LOCKUP.markOnlyAbove;
   return (
     <Focusable
       testID="header-home"
       accessibilityRole="button"
-      accessibilityLabel={t("nav.homeMark")}
+      accessibilityLabel={t("explore.lockup")}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle="Via Fidei"
-      onPress={() => router.navigate("/")}
+      onPress={() => {
+        if (!goToMainPage(navigation)) router.navigate("/");
+      }}
       style={{
         minHeight: minTarget,
         minWidth: minTarget,
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        gap: space.close - 2,
-        paddingHorizontal: space.tight,
+        gap: LOCKUP.gap,
+        paddingHorizontal: LOCKUP.left - LOCKUP.rowPadding,
+        flexShrink: 0,
       }}
     >
       {/* The website's own crucifix logo (the same artwork in both themes). */}
       <Image
         source={MARK}
-        style={{ width: size.markBar.w, height: size.markBar.h }}
+        style={{ width: LOCKUP.mark.w, height: LOCKUP.mark.h }}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
@@ -110,7 +163,7 @@ export function AppBarLockup() {
         <Text
           variant="wordmarkBar"
           numberOfLines={1}
-          style={{ letterSpacing: type.wordmarkBar.size * tracking.wordmark }}
+          style={{ letterSpacing: LOCKUP.wordmark.letterSpacing }}
           maxFontSizeMultiplier={BAR_TEXT_MAX}
         >
           VIA FIDEI
@@ -120,32 +173,240 @@ export function AppBarLockup() {
   );
 }
 
+/** A 44 pt (48 dp) square button holding one icon. */
+function IconButton({
+  testID,
+  label,
+  hint,
+  value,
+  expanded,
+  onPress,
+  children,
+  buttonRef,
+}: {
+  testID: string;
+  label: string;
+  hint?: string;
+  value?: string;
+  expanded?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+  buttonRef?: Ref<ViewRef>;
+}) {
+  const { minTarget } = useTheme();
+  return (
+    <Focusable
+      ref={buttonRef}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityValue={value ? { text: value } : undefined}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      onPress={onPress}
+      style={{
+        minHeight: minTarget,
+        minWidth: minTarget,
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      {children}
+    </Focusable>
+  );
+}
+
+/** The leading Back arrow; it was the menu's X when the menu opened this page (E4). */
+function BackArrow({ onPress, icon }: { onPress: () => void; icon: number }) {
+  const t = useT();
+  const { colors } = useTheme();
+  const [from] = useState<Glyph>(() => (takeMenuChoice() ? "close" : "arrow"));
+  return (
+    <IconButton testID="header-back" label={t("nav.back")} onPress={onPress}>
+      <MorphIcon from={from} to="arrow" size={icon} color={colors.ink} />
+    </IconButton>
+  );
+}
+
 /**
- * The app bar on every screen (DESIGN-1.1 §2.4; replaces 1.0's Header). Transparent while
- * the page is at its top; once content scrolls under it, Liquid Glass tinted with the paper
- * (iOS 26+), else the paper at 0.94 with a hairline (solid paper and the stronger rule with
- * Reduce Transparency or Increase Contrast). The change cross-fades (instant with Reduce
- * Motion). On a pushed screen the compact title fades in once the large title has scrolled
- * away; it is only drawn (the screen's heading already says it), never read twice.
+ * The search bar of an Explore section (E2, E8): a button drawn as a field ("Search Prayers")
+ * that opens search inside the section, with the keyboard up. Where the row has too little room
+ * (a narrow phone, large text) it is the magnifier alone, with the same name.
+ */
+function SearchBar({
+  section,
+  icon,
+  padRegular,
+}: {
+  section?: SectionKey;
+  icon: number;
+  padRegular: boolean;
+}) {
+  const t = useT();
+  const router = useNav();
+  const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
+  const label = section
+    ? t("explore.searchIn", { section: t(sectionTitle(section)) })
+    : t("site:nav.search");
+  const open = () =>
+    router.push(section ? `/search?section=${section}&focus=1` : "/search?focus=1");
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    setWidth((v) => (Math.abs(v - w) < 1 ? v : w));
+  };
+  const iconOnly = fontScale > LOCKUP.markOnlyAbove || (width > 0 && width < SEARCH_FIELD_MIN);
+  return (
+    <View
+      onLayout={onLayout}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        paddingLeft: space.tight,
+      }}
+    >
+      {iconOnly ? (
+        <IconButton testID="header-search" label={label} hint={t("nav.searchHint")} onPress={open}>
+          <Icon name="search" size={icon} />
+        </IconButton>
+      ) : (
+        <Focusable
+          testID="header-search"
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={t("nav.searchHint")}
+          accessibilityShowsLargeContentViewer
+          accessibilityLargeContentTitle={label}
+          onPress={open}
+          style={{
+            flex: 1,
+            maxWidth: padRegular ? SEARCH_FIELD_MAX_PAD : undefined,
+            minHeight: minTarget,
+            justifyContent: "center",
+          }}
+        >
+          {/* Drawn as the website's field: a hairline edge, small corners, the paper's white. */}
+          <View
+            testID="header-search-field"
+            style={{
+              minHeight: 36,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space.tight - 2,
+              paddingHorizontal: space.close - 2,
+              borderWidth: 1,
+              borderColor: colors.ruleControl,
+              borderRadius: 3,
+              backgroundColor: colors.surfaceInput,
+            }}
+          >
+            <Icon name="search" size={18} color={colors.inkFaint} />
+            <Text
+              variant="meta"
+              tone="faint"
+              numberOfLines={1}
+              maxFontSizeMultiplier={BAR_TEXT_MAX}
+              style={{ flexShrink: 1 }}
+            >
+              {label}
+            </Text>
+          </View>
+        </Focusable>
+      )}
+    </View>
+  );
+}
+
+/** The bell (E6): the red dot at its top right while a notification is unread. */
+function Bell({ bell, icon }: { bell: BellState; icon: number }) {
+  const t = useT();
+  const { colors } = useTheme();
+  const dot = Math.round(icon / 3);
+  return (
+    <IconButton
+      testID="header-bell"
+      buttonRef={bell.ref}
+      label={t("bell.label")}
+      hint={t(bell.open ? "bell.hintClose" : "bell.hint")}
+      value={bell.unread > 0 ? t("bell.unread", { count: bell.unread }) : undefined}
+      expanded={bell.open}
+      onPress={bell.onToggle}
+    >
+      <View style={{ width: icon, height: icon }}>
+        <Icon name="bell" size={icon} />
+        {bell.unread > 0 ? (
+          <View
+            testID="header-bell-dot"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              width: dot + 3,
+              height: dot + 3,
+              borderRadius: (dot + 3) / 2,
+              borderWidth: 1.5,
+              borderColor: colors.paper,
+              backgroundColor: colors.destructive,
+            }}
+          />
+        ) : null}
+      </View>
+    </IconButton>
+  );
+}
+
+/**
+ * The app bar on every screen (DESIGN-1.1 §2.4, 1.2 contract 2). Transparent while the page
+ * is at its top; once content scrolls under it, Liquid Glass tinted with the paper (iOS 26+),
+ * else the paper at 0.94 with a hairline (solid paper and the stronger rule with Reduce
+ * Transparency or Increase Contrast). The change cross-fades (instant with Reduce Motion). On
+ * a pushed screen the compact title fades in once the large title has scrolled away; it is
+ * only drawn (the screen's heading already says it), never read twice.
+ *
+ * The screen reader meets the bar's controls in the order they are drawn: Back (or the X), the
+ * lockup, then the bell or the search bar, then the menu.
  */
 export function AppBar({
   mode = "tab",
   title,
-  showSearch = true,
+  home = false,
+  searchSection,
+  bell,
   scrolled = false,
   compactTitle = false,
   onClose,
+  onBack,
+  backShown,
+  headerAction,
+  slot,
 }: {
   mode?: AppBarMode;
   /** The compact title (pushed screens and modals). */
   title?: string;
-  showSearch?: boolean;
+  /** Explore's main page (the bell instead of the search bar). */
+  home?: boolean;
+  /** The section a search bar searches (Explore pages). */
+  searchSection?: SectionKey;
+  bell?: BellState;
   /** Content is under the bar. */
   scrolled?: boolean;
   /** The large title has scrolled away: the compact title shows. */
   compactTitle?: boolean;
   /** Close in a modal (default: back). */
   onClose?: () => void;
+  /** What Back does (default: back in this tab's stack). */
+  onBack?: () => void;
+  /** False: no Back (a tab's first page drawn as a pushed one). Default true. */
+  backShown?: boolean;
+  headerAction?: HeaderAction;
+  /** Drawn at the top right (Complete, on a prayer opened from a reminder). */
+  slot?: ReactNode;
 }) {
   const { colors, minTarget } = useTheme();
   const t = useT();
@@ -154,17 +415,16 @@ export function AppBar({
   const reduceMotion = useReduceMotion();
   const reduceTransparency = useA11yFlag("reduceTransparency");
   const highContrast = useA11yFlag("highContrast");
-  const chrome = useShellChrome();
   const padRegular = useIsPadRegular();
   const { fontScale } = useWindowDimensions();
   const plan = appBarPlan({
     mode,
-    padRegular,
-    brandInRail: chrome.brandInRail,
-    searchInRail: chrome.searchInRail,
-    showSearch,
+    home,
+    back: backShown ?? true,
+    action: Boolean(headerAction),
+    slot: Boolean(slot),
   });
-  const icon = Math.round(24 * Math.min(fontScale, ICON_MAX));
+  const icon = Math.round(size.toolbar * 0.55 * Math.min(fontScale, ICON_MAX));
   const solid = reduceTransparency || highContrast;
   const [glass] = useState(() => glassAvailable());
   const useGlass = glass && !solid;
@@ -189,10 +449,7 @@ export function AppBar({
       Animated.timing(named, { toValue: to, duration: motion.fast, useNativeDriver: true }).start();
   }, [compactTitle, reduceMotion, named]);
 
-  if (!plan.shown) return null;
-
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const slot = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const };
+  const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
   // leave an empty band above Close (React Navigation's own header drops it there too).
   const top = mode === "modal" && Platform.OS === "ios" ? space.tight : insets.top;
@@ -215,13 +472,56 @@ export function AppBar({
     );
   }
 
+  const leading =
+    plan.leading === "back" ? (
+      <BackArrow onPress={back} icon={icon} />
+    ) : plan.leading === "menuClose" ? (
+      <IconButton
+        testID="header-menu-close"
+        label={t("site:nav.menu.close")}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      >
+        <MorphIcon from="menu" to="close" size={icon} color={colors.ink} />
+      </IconButton>
+    ) : plan.leading === "close" ? (
+      <TextButton testID="header-close" label={t("nav.close")} onPress={onClose ?? back} />
+    ) : null;
+  const trailing = plan.trailing.map((item) => {
+    if (item === "bell") return bell ? <Bell key="bell" bell={bell} icon={icon} /> : null;
+    if (item === "menu")
+      return (
+        <IconButton
+          key="menu"
+          testID="header-menu"
+          label={t("site:nav.menu.open")}
+          hint={t("menu.hint")}
+          onPress={() => router.push("/menu")}
+        >
+          <MorphIcon from="menu" to="menu" size={icon} color={colors.ink} />
+        </IconButton>
+      );
+    if (item === "slot") return <View key="slot">{slot}</View>;
+    if (item === "action" && headerAction)
+      return (
+        <TextButton
+          key="action"
+          testID={headerAction.testID ?? "header-action"}
+          label={headerAction.label}
+          hint={headerAction.hint}
+          onPress={headerAction.onPress}
+        />
+      );
+    return null;
+  });
+  const side = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const };
+
   return (
     <View
       testID="app-bar"
       style={{
         paddingTop: top,
-        paddingLeft: Math.max(insets.left, space.tight),
-        paddingRight: Math.max(insets.right, 2),
+        paddingLeft: insets.left + LOCKUP.rowPadding,
+        paddingRight: insets.right + space.hair,
       }}
     >
       {glassView ?? (
@@ -239,107 +539,90 @@ export function AppBar({
           ]}
         />
       )}
-      <View style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}>
-        <View style={[slot, { justifyContent: "flex-start" }]}>
-          {plan.left === "lockup" ? <AppBarLockup /> : null}
-          {plan.left === "back" ? (
-            <Focusable
-              testID="header-back"
-              accessibilityRole="button"
-              accessibilityLabel={t("nav.back")}
-              accessibilityShowsLargeContentViewer
-              accessibilityLargeContentTitle={t("nav.back")}
-              onPress={back}
-              style={{
-                minHeight: minTarget,
-                minWidth: minTarget,
-                flexDirection: "row",
-                alignItems: "center",
-                paddingRight: space.tight,
-              }}
-            >
-              <Icon name="back" color={colors.link} size={icon} />
-              <Text
-                variant="meta"
-                tone="link"
-                weight="medium"
-                importantForAccessibility="no"
-                accessibilityElementsHidden
-                maxFontSizeMultiplier={BAR_TEXT_MAX}
-                numberOfLines={1}
-              >
-                {t("nav.back")}
-              </Text>
-            </Focusable>
-          ) : null}
-          {plan.left === "close" ? (
-            <Focusable
-              testID="header-close"
-              accessibilityRole="button"
-              accessibilityLabel={t("nav.close")}
-              accessibilityShowsLargeContentViewer
-              accessibilityLargeContentTitle={t("nav.close")}
-              onPress={onClose ?? back}
-              style={{
-                minHeight: minTarget,
-                minWidth: minTarget,
-                justifyContent: "center",
-                paddingHorizontal: space.tight,
-              }}
+      {plan.title ? (
+        // Pushed pages and modals: the compact title centred between two equal sides.
+        <View style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}>
+          <View style={[side, { justifyContent: "flex-start" }]}>{leading}</View>
+          {title ? (
+            <Animated.View
+              testID="app-bar-title"
+              style={{ opacity: named, flexShrink: 1, maxWidth: "56%" }}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
             >
               <Text
-                variant="action"
-                tone="link"
-                weight="medium"
-                maxFontSizeMultiplier={BAR_TEXT_MAX}
+                variant="compactTitle"
                 numberOfLines={1}
+                ellipsizeMode="middle"
+                maxFontSizeMultiplier={BAR_TEXT_MAX}
+                style={{ textAlign: "center" }}
               >
-                {t("nav.close")}
+                {title}
               </Text>
-            </Focusable>
+            </Animated.View>
           ) : null}
+          <View style={[side, { justifyContent: "flex-end" }]}>{trailing}</View>
         </View>
-        {plan.center === "lockup" ? <AppBarLockup /> : null}
-        {plan.center === "title" && title ? (
-          <Animated.View
-            testID="app-bar-title"
-            style={{ opacity: named, flexShrink: 1, maxWidth: "56%" }}
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden
-          >
-            <Text
-              variant="compactTitle"
-              numberOfLines={1}
-              ellipsizeMode="middle"
-              maxFontSizeMultiplier={BAR_TEXT_MAX}
-              style={{ textAlign: "center" }}
-            >
-              {title}
-            </Text>
-          </Animated.View>
-        ) : null}
-        <View style={[slot, { justifyContent: "flex-end" }]}>
-          {plan.search ? (
-            <Focusable
-              testID="header-search"
-              accessibilityRole="button"
-              accessibilityLabel={t("site:nav.search")}
-              accessibilityHint={t("nav.searchHint")}
-              accessibilityShowsLargeContentViewer
-              accessibilityLargeContentTitle={t("site:nav.search")}
-              onPress={() => router.push("/search")}
-              style={{
-                minHeight: minTarget,
-                minWidth: minTarget,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon name="search" size={icon} />
-            </Focusable>
-          ) : null}
+      ) : (
+        // Explore, the menu and the tabs' first pages: the lockup at the top left.
+        <View style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}>
+          {leading}
+          {plan.lockup ? <AppBarLockup /> : null}
+          {plan.trailing.includes("search") ? (
+            <SearchBar section={searchSection} icon={icon} padRegular={padRegular} />
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          {trailing}
         </View>
-      </View>
+      )}
     </View>
   );
+}
+
+/** A text button in the bar (Close, a page's action): the link colour, sentence case. */
+function TextButton({
+  testID,
+  label,
+  hint,
+  onPress,
+}: {
+  testID: string;
+  label: string;
+  hint?: string;
+  onPress: () => void;
+}) {
+  const { minTarget } = useTheme();
+  return (
+    <Focusable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      onPress={onPress}
+      style={{
+        minHeight: minTarget,
+        minWidth: minTarget,
+        justifyContent: "center",
+        paddingHorizontal: space.tight,
+      }}
+    >
+      <Text
+        variant="action"
+        tone="link"
+        weight="medium"
+        maxFontSizeMultiplier={BAR_TEXT_MAX}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Focusable>
+  );
+}
+
+/** The bar's height on this device (the safe area's top and the row), for what sits under it. */
+export function appBarHeight(insetsTop: number): number {
+  return insetsTop + LOCKUP.row[Platform.OS === "android" ? "android" : "ios"];
 }

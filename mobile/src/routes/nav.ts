@@ -2,7 +2,7 @@ import { useRouter, useSegments, type Href, type ImperativeRouter } from "expo-r
 import { useMemo } from "react";
 
 /**
- * Navigation inside the tabs (DESIGN-1.1 §2.2). Every tab has its own stack, and the pages
+ * Navigation inside the tabs (DESIGN-1.1 §2.2; four tabs in 1.2). Every tab has its own stack, and the pages
  * (prayers, saints, search, favorites, …) live in the shared group
  * app/(tabs)/(explore,parish,content,profile)/, so each tab has its own copy of them.
  * A plain path ("/prayers/hail-mary") is placed in the current tab's group, so the page opens
@@ -21,6 +21,34 @@ export const TAB_ROOTS: ReadonlyMap<string, TabGroup> = new Map([
   ["/my-content", "(content)"],
   ["/profile", "(profile)"],
 ]);
+
+/** Each tab's first page as its route segment ("" for Explore's index, which has none). */
+const ROOT_SEGMENT: Readonly<Record<TabGroup, string>> = {
+  "(explore)": "",
+  "(parish)": "parish",
+  "(content)": "my-content",
+  "(profile)": "profile",
+};
+
+/**
+ * Pure and tested: whether the focused route is a tab's first page (its segments:
+ * ["(tabs)", "(explore)"] for Explore's main page, ["(tabs)", "(parish)", "parish"], …).
+ */
+export function isTabRoot(segments: readonly string[]): boolean {
+  const tab = currentTab(segments);
+  if (!tab) return false;
+  const rest = segments.slice(2).filter((s) => s !== "index");
+  const root = ROOT_SEGMENT[tab];
+  return root === "" ? rest.length === 0 : rest.length === 1 && rest[0] === root;
+}
+
+/**
+ * A page opened from a prayer reminder carries `?session=<reminderId>` (1.2 contract): its
+ * header shows Back and Complete. Arriving from outside (a notification), it opens in My
+ * Content, where the person's prayers live.
+ */
+export const SESSION_PARAM = "session";
+const SESSION_QUERY = /(?:^|[?&])session=[^&#]+/;
 
 /** The shared pages, by their first path segment, and the tab that owns each. */
 const SHARED: ReadonlyMap<string, TabGroup> = new Map([
@@ -47,7 +75,7 @@ const SHARED: ReadonlyMap<string, TabGroup> = new Map([
   ["reminders", "(content)"],
   ["support", "(profile)"],
   // The sources list is reached from Profile; one page's sources (/sources/for/<id>) belong
-  // with the pages, in Prayers (see owningTab).
+  // with the pages, in Explore (see owningTab).
   ["sources", "(profile)"],
 ]);
 
@@ -62,8 +90,11 @@ function split(path: string): { pathname: string; rest: string } {
  * root screen). Null for anything that is not a shared page.
  */
 export function owningTab(path: string): TabGroup | null {
-  const { pathname } = split(path);
+  const { pathname, rest } = split(path);
   if (TAB_ROOTS.has(pathname)) return null;
+  if (SESSION_QUERY.test(rest.split("#")[0] ?? "")) {
+    return SHARED.has(pathname.split("/").filter(Boolean)[0] ?? "") ? "(content)" : null;
+  }
   const parts = pathname.split("/").filter(Boolean);
   const first = parts[0] ?? "";
   if (first === "sources" && parts[1] === "for") return "(explore)";

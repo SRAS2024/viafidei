@@ -25,9 +25,9 @@ function useKeyboardShown(): boolean {
 }
 
 /**
- * Android on a compact window (every phone; DESIGN-1.1 §2.5): five equal destinations in a
- * 64 dp bar on the paper (a card's step above it in dark), a hairline on top, edge to edge
- * above the system's navigation. TalkBack reads each "Prayers, tab, selected".
+ * Android on a compact window (every phone; DESIGN-1.1 §2.5): 1.2's four equal destinations
+ * in a 64 dp bar on the paper (a card's step above it in dark), a hairline on top, edge to
+ * edge above the system's navigation. TalkBack reads each "Explore, tab, selected".
  */
 export function M3NavigationBar(props: BottomTabBarProps) {
   const t = useT();

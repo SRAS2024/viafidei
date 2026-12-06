@@ -8,6 +8,20 @@ export const v12aen = {
   "tabs.explore": "Explore",
   "tabs.myParish": "My Parish",
   "tabs.myContent": "My Content",
+  "explore.lockup": "Via Fidei, Home",
+  "explore.searchIn": "Search {section}",
+  "explore.fact": "{label}: {value}",
+  "menu.title": "Contents",
+  "menu.hint": "Lists every part of Via Fidei.",
+  "bell.label": "Notifications",
+  "bell.hint": "Shows your notifications.",
+  "bell.hintClose": "Hides your notifications.",
+  "bell.unread": "Unread: {count}",
+  "inbox.empty": "No notifications yet.",
+  "inbox.emptyBody": "When a prayer you asked to be reminded of is due, it appears here.",
+  "inbox.unread": "Unread",
+  "inbox.today": "Today, {time}",
+  "inbox.yesterday": "Yesterday, {time}",
 } as const;
 
 export type V12AKey = keyof typeof v12aen;

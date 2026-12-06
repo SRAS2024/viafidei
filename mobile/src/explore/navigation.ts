@@ -1,0 +1,106 @@
+import { useNavigation } from "expo-router";
+
+/**
+ * Explore's own moves (1.2, E3–E5): the bookshelf menu keeps the Explore stack bounded, and
+ * the lockup goes back to the main page from anywhere. They act on React Navigation's state
+ * (the stack under the current page, the tab bar above it), which expo-router's paths cannot
+ * say.
+ */
+
+/** The navigation calls used here (a stack's or the tab bar's navigation object). */
+export type NavLike = {
+  getState: () => unknown;
+  getParent: () => NavLike | undefined;
+  dispatch: (action: { type: string; payload?: unknown; target?: string }) => void;
+  navigate: (name: string) => void;
+};
+
+type RouteLike = { key: string; name: string; state?: StateLike };
+type StateLike = { key?: string; index?: number; routes: RouteLike[]; type?: string };
+
+// A unit test's expo-router mock may not have useNavigation (nor a navigator to give).
+const useNavigationOrNull: () => NavLike | null =
+  typeof useNavigation === "function"
+    ? () => {
+        try {
+          return useNavigation() as unknown as NavLike;
+        } catch {
+          return null;
+        }
+      }
+    : () => null;
+
+/**
+ * The navigation object of the page this is drawn in (its stack), or null where there is none
+ * (a component drawn alone, as in a unit test).
+ */
+export function usePageNavigation(): NavLike | null {
+  return useNavigationOrNull();
+}
+
+/**
+ * Pure and tested: the stack to keep when a choice is made in the menu (E3/E4, "no unbounded
+ * stack"). The menu is the stack's top; under it may be pages opened from an earlier visit to
+ * the menu ([main page, menu, Prayers, menu]). Only the first page and this menu are kept, so
+ * the choice lands as [main page, menu, chosen page]. Null when there is nothing to remove.
+ */
+export function prunedForChoice<S extends { index?: number; routes: readonly unknown[] }>(
+  state: S,
+): S | null {
+  const top = state.index ?? state.routes.length - 1;
+  if (top < 2 || state.routes.length < 3) return null;
+  return { ...state, routes: [state.routes[0], state.routes[top]], index: 1 };
+}
+
+/** Removes the pages between the first page and the menu, before the menu opens a choice. */
+export function pruneUnderMenu(navigation: NavLike | null): void {
+  if (!navigation) return;
+  const state = navigation.getState() as StateLike | undefined;
+  const pruned = state ? prunedForChoice(state) : null;
+  if (pruned) navigation.dispatch({ type: "RESET", payload: pruned });
+}
+
+/** Back to the stack's first page (the menu's "Home"). */
+export function popToFirst(navigation: NavLike | null): boolean {
+  if (!navigation) return false;
+  const state = navigation.getState() as StateLike | undefined;
+  if ((state?.index ?? 0) > 0) navigation.dispatch({ type: "POP_TO_TOP" });
+  return true;
+}
+
+/**
+ * The lockup (E5): the Explore main page, from any page of any tab. Explore's stack goes back
+ * to its first page (with the usual slide when Explore is on screen), then the Explore tab is
+ * chosen. False when there is no navigation to act on (the caller then opens "/").
+ */
+export function goToMainPage(navigation: NavLike | null): boolean {
+  let tabs: NavLike | undefined = navigation ?? undefined;
+  while (tabs) {
+    const state = tabs.getState() as StateLike | undefined;
+    if (state?.routes?.some((r) => r.name === "(explore)")) break;
+    tabs = tabs.getParent();
+  }
+  if (!tabs) return false;
+  const explore = (tabs.getState() as StateLike).routes.find((r) => r.name === "(explore)");
+  const stack = explore?.state;
+  if (stack?.key && (stack.index ?? 0) > 0) {
+    tabs.dispatch({ type: "POP_TO_TOP", target: stack.key });
+  }
+  tabs.navigate("(explore)");
+  return true;
+}
+
+/** A choice in the menu, so the page it opens can turn the X into its back arrow (E4). */
+let choiceAt = 0;
+const CHOICE_FRESH_MS = 1500;
+
+export function noteMenuChoice(now = Date.now()): void {
+  choiceAt = now;
+}
+
+/** True once, for the page opened by the menu's latest choice (taken when its header mounts). */
+export function takeMenuChoice(now = Date.now()): boolean {
+  const fresh = choiceAt > 0 && now - choiceAt < CHOICE_FRESH_MS;
+  choiceAt = 0;
+  return fresh;
+}

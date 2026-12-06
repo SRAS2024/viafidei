@@ -14,14 +14,15 @@ import { useWindowClass } from "@/theme/layout";
 import { fonts } from "@/theme/tokens";
 
 /**
- * iPhone and iPad (DESIGN-1.1 §2.3): the system's own tab bar (UITabBarController). On iOS 26
- * it is Liquid Glass and VoiceOver reads each item as "Today, tab, 1 of 5, selected"; on iPad
+ * iPhone and iPad (DESIGN-1.1 §2.3): the system's own tab bar (UITabBarController) with 1.2's
+ * four tabs (Explore, My Parish, My Content, Profile). On iOS 26 it is Liquid Glass and
+ * VoiceOver reads each item as "Explore, tab, 1 of 4, selected"; on iPad
  * it floats at the top and its button turns it into a sidebar (Split View 1/3 gets the bottom
  * bar). From Extra Large text up the iPad keeps the tab bar alone, so every title stays whole.
  * Each tab is its own stack, so a page opened in a tab stays under its bar.
  *
  * While reading, the iOS 26 bar shrinks to the current tab as the page scrolls down, except
- * while VoiceOver runs: then it never shrinks, so all five tabs stay in the swipe order.
+ * while VoiceOver runs: then it never shrinks, so all four tabs stay in the swipe order.
  * The Now praying accessory is there only while a prayer is being prayed elsewhere (an empty
  * accessory would still draw a glass capsule).
  */
