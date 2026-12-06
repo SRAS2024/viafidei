@@ -69,18 +69,27 @@ export function SacramentArtCard({ sacrament, f }: { sacrament: SacramentKey; f:
         onPress={open}
         style={({ pressed }) => [pressedLook(pressed, reduceMotion)]}
       >
-        <Image
-          source={SACRAMENT_ART[sacrament]}
-          resizeMode="cover"
-          accessible={false}
-          accessibilityIgnoresInvertColors
-          testID={`sacrament-art-${f.slug}-painting`}
+        {/* The frame holds the painting's shape (the card's width, 4:5) and the picture fills
+            it. On the Image itself the shape lost: React Native puts the file's own size
+            (1200 × 1500) under an Image's style, and that height beat the aspect ratio, so the
+            painting stood 1500 points tall. */}
+        <View
+          testID={`sacrament-art-${f.slug}-frame`}
           style={{
             width: "100%",
             aspectRatio: SACRAMENT_ART_ASPECT,
             backgroundColor: colors.surfacePressed,
           }}
-        />
+        >
+          <Image
+            source={SACRAMENT_ART[sacrament]}
+            resizeMode="cover"
+            accessible={false}
+            accessibilityIgnoresInvertColors
+            testID={`sacrament-art-${f.slug}-painting`}
+            style={{ width: "100%", height: "100%" }}
+          />
+        </View>
         <View
           style={{
             paddingHorizontal: site.cardPadX,

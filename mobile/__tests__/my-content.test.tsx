@@ -873,14 +873,20 @@ describe("Saved › Sacraments (K1)", () => {
     expect(screen.getByRole("link", { name: `Holy Communion${ART}` })).toBeTruthy();
     expect(screen.getByRole("link", { name: `Matrimony${ART}` })).toBeTruthy();
     expect(screen.getByTestId("sacrament-art-matrimony")).toHaveTextContent(/Matrimony/);
-    // Its painting: the card's full width, 4:5, inside the card's one stop.
+    // Its painting: the card's full width, 4:5, inside the card's one stop. The frame holds the
+    // shape and the picture fills it.
     const painting = screen.getByTestId("sacrament-art-baptism-painting");
     expect(painting.props.source).toEqual(SACRAMENT_ART.BAPTISM);
     expect(painting.props.accessible).toBe(false);
-    expect(StyleSheet.flatten(painting.props.style)).toMatchObject({
-      width: "100%",
-      aspectRatio: 4 / 5,
-    });
+    expect(
+      StyleSheet.flatten(screen.getByTestId("sacrament-art-baptism-frame").props.style),
+    ).toMatchObject({ width: "100%", aspectRatio: 4 / 5 });
+    // React Native draws an Image with its file's own size (1200 × 1500) under the style given;
+    // with that, the picture must still fill the frame (on the simulator a fixed 1500-point
+    // height won over the aspect ratio).
+    expect(StyleSheet.flatten([{ width: 1200, height: 1500 }, painting.props.style])).toMatchObject(
+      { width: "100%", height: "100%" },
+    );
     expect(screen.getByTestId("sacrament-art-the-holy-eucharist-painting").props.source).toEqual(
       SACRAMENT_ART.EUCHARIST,
     );
