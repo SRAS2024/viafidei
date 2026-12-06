@@ -64,6 +64,11 @@ jest.mock("expo-notifications", () => ({
   dismissAllNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "id"),
   setNotificationChannelAsync: jest.fn(async () => undefined),
+  // 1.2's notifications inbox (src/inbox/feed.ts, session.ts): Notification Center is empty
+  // and nothing arrives while open, unless a test says otherwise.
+  getPresentedNotificationsAsync: jest.fn(async () => []),
+  dismissNotificationAsync: jest.fn(async () => undefined),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: () => undefined })),
   SchedulableTriggerInputTypes: { DAILY: "daily", WEEKLY: "weekly", DATE: "date" },
   // expo-notifications' own values (not Android's NotificationManager numbers).
   AndroidImportance: { MIN: 3, LOW: 4, DEFAULT: 5, HIGH: 6 },

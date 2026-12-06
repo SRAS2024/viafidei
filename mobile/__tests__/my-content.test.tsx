@@ -5,6 +5,7 @@
  * Complete button of a prayer opened from a reminder.
  */
 import * as Haptics from "expo-haptics";
+import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import path from "node:path";
@@ -323,6 +324,15 @@ describe("Complete (a prayer opened from its reminder)", () => {
   };
 
   it("marks it prayed today, with the success haptic, goes back and says so there", async () => {
+    // Its notification still in Notification Center goes (the shared expo-notifications mock);
+    // another prayer's stays.
+    jest
+      .mocked(Notifications.getPresentedNotificationsAsync)
+      .mockResolvedValueOnce([
+        { request: { identifier: "r:rem-1" } },
+        { request: { identifier: "r:rem-2" } },
+      ] as never);
+    jest.mocked(Notifications.dismissNotificationAsync).mockClear();
     await renderRouter(routes, { initialUrl: "/my-content" });
     await act(async () => router.push("/prayer"));
     const button = await screen.findByRole("button", { name: "Complete" });
@@ -336,6 +346,8 @@ describe("Complete (a prayer opened from its reminder)", () => {
     expect(await screen.findByText("My Content page")).toBeTruthy();
     expect(screen).toHavePathname("/my-content");
     await waitFor(() => expect(said()).toContain("Marked as prayed."), { timeout: 3000 });
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith("r:rem-1");
+    expect(Notifications.dismissNotificationAsync).not.toHaveBeenCalledWith("r:rem-2");
   });
 
   it("once prayed it reads Prayed (selected); pressed, the mark comes off and the page stays", async () => {
