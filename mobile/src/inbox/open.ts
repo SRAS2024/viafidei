@@ -86,7 +86,10 @@ export function notificationRoute(
   const path = safePath(d.url);
   // A moment of prayer (in 1.1 its page was "/") opens My Content.
   if (!path || path === MY_CONTENT_PATH) return MY_CONTENT_PATH;
-  return sessionHref(path, reminderId, path.startsWith("/prayers/") ? title : undefined);
+  // An item's reminder (a prayer, a novena, a devotion) is titled with the item's name; 1.1's
+  // data had no kind, and its items were all prayers.
+  const named = d.kind === "prayer" || path.startsWith("/prayers/");
+  return sessionHref(path, reminderId, named ? title : undefined);
 }
 
 /**
@@ -99,11 +102,9 @@ export function inboxHref(entry: InboxEntry): string {
   const path = safePath(entry.url);
   if (entry.reminderId && SESSION_ID.test(entry.reminderId)) {
     if (!path || path === MY_CONTENT_PATH) return MY_CONTENT_PATH;
-    return sessionHref(
-      path,
-      entry.reminderId,
-      path.startsWith("/prayers/") ? entry.title : undefined,
-    );
+    // An item's reminder (a prayer, a novena, a devotion) is titled with the item's name.
+    const named = entry.kind === "prayer" || path.startsWith("/prayers/");
+    return sessionHref(path, entry.reminderId, named ? entry.title : undefined);
   }
   return path ?? "/";
 }

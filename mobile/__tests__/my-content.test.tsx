@@ -175,6 +175,44 @@ describe("My Content", () => {
     expect(screen.getByRole("button", { name: "All downloads (1)" })).toBeTruthy();
   });
 
+  it("a novena and a devotion prayed each day say what they are and open their own page (1.2)", async () => {
+    const daily = { enabled: true, minute: 0, repeat: { kind: "daily" as const } };
+    await act(async () =>
+      useReminders.setState({
+        items: [
+          ...hourReminders(),
+          {
+            ...daily,
+            id: "rem-dev",
+            kind: "prayer",
+            hour: 9,
+            prayer: { type: "devotion", slug: "first-saturdays", title: "First Saturdays" },
+          },
+          {
+            ...daily,
+            id: "rem-nov",
+            kind: "prayer",
+            hour: 6,
+            prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+          },
+        ],
+      }),
+    );
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await act(async () => router.navigate("/my-content"));
+    const devotion = await screen.findByRole("link", { name: "First Saturdays" });
+    expect(devotion.props.accessibilityValue.text).toMatch(
+      /^Due today at 9:00\sAM\. Devotion\. Daily at 9:00\sAM$/,
+    );
+    // Its name already says it is a novena: no line repeats it.
+    expect(
+      screen.getByRole("link", { name: "Divine Mercy Novena" }).props.accessibilityValue.text,
+    ).toMatch(/^Due today at 6:00\sAM\. Daily at 6:00\sAM$/);
+    await fireEvent.press(devotion);
+    await waitFor(() => expect(r.getPathname()).toBe("/devotions/first-saturdays"));
+    expect(r.getSearchParams()).toMatchObject({ session: "rem-dev", title: "First Saturdays" });
+  });
+
   it("Mark as prayed from the card's actions: recorded, felt and said; then Mark as not prayed", async () => {
     await openMyContent();
     const hail = await screen.findByRole("link", { name: "Hail Mary" });

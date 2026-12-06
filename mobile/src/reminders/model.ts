@@ -1,3 +1,6 @@
+import type { ItemType } from "@/api/types";
+import { pathForItem, SEGMENT_TYPES } from "@/routes/links";
+
 /**
  * Reminders (owner items 18-20 and 33), kept on the phone only. Pure and tested: the
  * schedule turns the reminders into at most MAX_PENDING notification requests, because
@@ -43,7 +46,12 @@ export type Reminder = {
   hour: number;
   minute: number;
   repeat: Repeat;
-  prayer?: { type: string; slug: string; title: string };
+  /**
+   * What a "prayer" reminder prays: an item with a page of its own. 1.1 stored only prayers
+   * (type "prayer"); since 1.2 also a novena or a devotion ("Pray this daily" on its page), and
+   * the type gives the page it opens (pathFor). A missing or unknown type reads as a prayer.
+   */
+  prayer?: PrayedItem;
   hourKey?: HourKey;
   /**
    * 1.2: false while its reminder is off (no notification): the prayer stays in My Content,
@@ -51,6 +59,31 @@ export type Reminder = {
    */
   notify?: boolean;
 };
+
+/** The item a "prayer" reminder prays (Reminder.prayer). */
+export type PrayedItem = { type: string; slug: string; title: string };
+
+/**
+ * 1.2: the kinds of item whose page offers "Pray this daily" (and that Add a prayer offers from
+ * the favorites): prayers, novenas and devotions. The Rosary, the Chaplet and the Hours have
+ * reminder kinds of their own.
+ */
+export const DAILY_ITEM_TYPES: readonly ItemType[] = ["prayer", "novena", "devotion"];
+
+export function isDailyItemType(type: unknown): type is ItemType {
+  return typeof type === "string" && (DAILY_ITEM_TYPES as readonly string[]).includes(type);
+}
+
+/** Every item type with a page of its own (the website's /<segment>/<slug>). */
+const TYPES_WITH_PAGES: ReadonlySet<string> = new Set(Object.values(SEGMENT_TYPES).flat());
+
+/**
+ * Pure and tested: the item type a reminder prays, as its page knows it. A type with no page
+ * of its own, or none at all, reads as a prayer: 1.1 stored only prayers.
+ */
+export function prayedItemType(type: unknown): ItemType {
+  return typeof type === "string" && TYPES_WITH_PAGES.has(type) ? (type as ItemType) : "prayer";
+}
 
 export type ReadingDay = { date: string; celebration: string | null };
 
@@ -157,7 +190,11 @@ export function pathFor(r: Reminder): string {
     case "chaplet":
       return CHAPLET_PATH;
     case "prayer":
-      return r.prayer ? `/prayers/${r.prayer.slug}` : "/";
+      // The item's own page (/prayers/…, /novenas/…, /devotions/…), by its type.
+      return r.prayer
+        ? (pathForItem({ type: prayedItemType(r.prayer.type), slug: r.prayer.slug }) ??
+            `/prayers/${r.prayer.slug}`)
+        : "/";
     case "hour":
       return `/hours/${r.hourKey ?? "morning"}`;
     default:

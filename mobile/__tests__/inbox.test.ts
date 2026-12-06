@@ -30,7 +30,7 @@ import {
 import { belongsTo, completeSession, undoSession } from "@/inbox/session";
 import { INBOX_MAX, useInbox, type InboxEntry } from "@/inbox/store";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
-import { prayingList } from "@/mycontent/praying";
+import { prayedKindOf, prayingList } from "@/mycontent/praying";
 import {
   addDays,
   at,
@@ -164,6 +164,51 @@ describe("where a reminder opens (C2: in My Content, as a session)", () => {
     expect(sessionHref(MY_CONTENT_PATH, "rem-1")).toBe(MY_CONTENT_PATH);
     expect(sessionHrefFor(base({ id: "g", kind: "general" }))).toBeNull();
     expect(sessionHrefFor(base({ id: "r1" }))).toBe(`/(tabs)/(content)${ROSARY_PATH}?session=r1`);
+  });
+
+  it("a novena or a devotion prayed each day opens its own page, named, as its session (1.2)", () => {
+    const novena = base({
+      id: "rem-9",
+      kind: "prayer",
+      prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+    });
+    const req = planSchedule([novena], OFF, new Date(2026, 11, 6, 7, 0))[0]!;
+    const data = notificationData(req);
+    expect(data).toMatchObject({
+      url: "/novenas/divine-mercy-novena",
+      kind: "prayer",
+      reminderId: "rem-9",
+    });
+    const href =
+      "/(tabs)/(content)/novenas/divine-mercy-novena?title=Divine%20Mercy%20Novena&session=rem-9";
+    expect(notificationRoute(data, req.id, "Divine Mercy Novena")).toBe(href);
+    expect(sessionHrefFor(novena)).toBe(href);
+    expect(
+      inboxHref({
+        id: "r:rem-9@2026-12-06",
+        reminderId: "rem-9",
+        kind: "prayer",
+        title: "Divine Mercy Novena",
+        url: "/novenas/divine-mercy-novena",
+        firedAt: "2026-12-06T14:00:00.000Z",
+      }),
+    ).toBe(href);
+    const devotion = base({
+      id: "rem-8",
+      kind: "prayer",
+      prayer: { type: "devotion", slug: "first-saturdays", title: "First Saturdays" },
+    });
+    expect(sessionHrefFor(devotion)).toBe(
+      "/(tabs)/(content)/devotions/first-saturdays?title=First%20Saturdays&session=rem-8",
+    );
+    // My Content's card says what it is (a novena, a devotion); a prayer needs no such line.
+    expect(prayedKindOf(novena)).toBe("novena");
+    expect(prayedKindOf(devotion)).toBe("devotion");
+    expect(
+      prayedKindOf(base({ kind: "prayer", prayer: { type: "prayer", slug: "x", title: "X" } })),
+    ).toBeNull();
+    expect(prayedKindOf(base({}))).toBeNull();
+    expect(prayedKindOf(undefined)).toBeNull();
   });
 
   it("an inbox entry opens as its notification does", () => {

@@ -42,7 +42,7 @@ import { useT } from "@/i18n";
 import { ParishDetailExtras, SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { CHAPLET_PATH, ROSARY_PATH } from "@/reminders/model";
+import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
 import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
@@ -178,14 +178,19 @@ function prayAlongOf(d: ItemDetail): PrayAlongTarget | null {
     : null;
 }
 
-/** Pure and tested: what Pray this daily adds from this page, if it is one to pray each day. */
+/**
+ * Pure and tested: what Pray this daily adds from this page, if it is one to pray each day: a
+ * prayer, a novena or a devotion (its reminder opens this page), the Rosary or the Chaplet.
+ */
 export function dailyTargetFor(
   d: Pick<ItemDetail, "type" | "slug" | "title">,
   path: string,
 ): DailyTarget | null {
-  if (d.type === "prayer") return { kind: "prayer", slug: d.slug, title: d.title };
   if (path === ROSARY_PATH) return { kind: "rosary" };
   if (path === CHAPLET_PATH) return { kind: "chaplet" };
+  if (isDailyItemType(d.type)) {
+    return { kind: "prayer", type: d.type, slug: d.slug, title: d.title };
+  }
   return null;
 }
 

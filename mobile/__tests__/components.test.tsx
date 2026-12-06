@@ -468,7 +468,12 @@ describe("1.2: the website's boxes", () => {
   });
 
   it("pure: Pray this daily adds 8:00 every day (an Hour at its own time) and finds what it added", () => {
-    const prayer = { kind: "prayer" as const, slug: "hail-mary", title: "Hail Mary" };
+    const prayer = {
+      kind: "prayer" as const,
+      type: "prayer" as const,
+      slug: "hail-mary",
+      title: "Hail Mary",
+    };
     const r = dailyReminder(prayer, [], 1_000);
     expect(r).toMatchObject({
       kind: "prayer",
@@ -481,6 +486,26 @@ describe("1.2: the website's boxes", () => {
     expect(dailyReminderFor([r], prayer)).toBe(r);
     expect(dailyReminderFor([{ ...r, enabled: false }], prayer)).toBeNull();
     expect(dailyReminderFor([r], { kind: "rosary" })).toBeNull();
+    // 1.2: a novena (or a devotion) is prayed each day the same way, keeping its own type; a
+    // novena and a prayer of the same name are two different things to pray.
+    const novena = {
+      kind: "prayer" as const,
+      type: "novena" as const,
+      slug: "saint-joseph",
+      title: "Novena to Saint Joseph",
+    };
+    const n = dailyReminder(novena, [], 2_000);
+    expect(n).toMatchObject({
+      kind: "prayer",
+      hour: 8,
+      repeat: { kind: "daily" },
+      prayer: { type: "novena", slug: "saint-joseph", title: "Novena to Saint Joseph" },
+    });
+    expect(dailyReminderFor([n], novena)).toBe(n);
+    expect(dailyReminderFor([n], { ...prayer, slug: "saint-joseph" })).toBeNull();
+    // A reminder stored by 1.1 (always a prayer) is found from the prayer's page.
+    const v11 = { ...r, prayer: { type: "prayer", slug: "hail-mary", title: "Hail Mary" } };
+    expect(dailyReminderFor([v11], prayer)).toBe(v11);
     const vespers = dailyReminder({ kind: "hour", hourKey: "evening" }, []);
     expect(vespers).toMatchObject({ id: "hour-evening", kind: "hour", repeat: { kind: "daily" } });
     // An Hour already kept keeps its own time.

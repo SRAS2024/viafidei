@@ -1,6 +1,13 @@
+import type { ItemType } from "@/api/types";
 import { READINGS_SESSION } from "@/inbox/completions";
 import { readingsSessionHref, sessionHrefFor } from "@/inbox/open";
-import { READINGS_HOUR, type ReadingsPlan, type Reminder, type Repeat } from "@/reminders/model";
+import {
+  prayedItemType,
+  READINGS_HOUR,
+  type ReadingsPlan,
+  type Reminder,
+  type Repeat,
+} from "@/reminders/model";
 
 /** One prayer of My Content's Praying: a reminder, or the day's readings. */
 export type PrayingItem = {
@@ -53,4 +60,14 @@ export function prayingList(items: readonly Reminder[], readings: ReadingsPlan):
     .map((p, i) => ({ p, i }))
     .sort((a, b) => a.p.hour * 60 + a.p.minute - (b.p.hour * 60 + b.p.minute) || a.i - b.i)
     .map(({ p }) => p);
+}
+
+/**
+ * Pure and tested: what kind of item a prayer of Praying is, when it is not a plain prayer (1.2:
+ * a novena or a devotion added with Pray this daily), so its card can say so; null otherwise.
+ */
+export function prayedKindOf(r: Reminder | undefined): ItemType | null {
+  if (r?.kind !== "prayer" || !r.prayer) return null;
+  const type = prayedItemType(r.prayer.type);
+  return type === "prayer" ? null : type;
 }

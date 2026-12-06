@@ -14,7 +14,8 @@ import { formatDate } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { CardFoot, DangerLink, EntryCard, type CardAction } from "./EntryCard";
-import type { PrayingItem } from "./praying";
+import { favoriteGroup, lineRepeatsTitle } from "./kinds";
+import { prayedKindOf, type PrayingItem } from "./praying";
 
 /**
  * One prayer of My Content's Praying, as a website card: its name (opens it to pray, as a
@@ -60,7 +61,14 @@ export function PrayingCard({
               }),
             }
           : undefined;
-  const lines = [when(item), item.notify ? null : t("myContent.reminderOff")];
+  // A novena or a devotion says what it is first (as the website's cards), unless its name does.
+  const kind = prayedKindOf(item.reminder);
+  const kindLine = kind ? t(favoriteGroup(kind).one) : null;
+  const lines = [
+    kindLine && !lineRepeatsTitle(title, kindLine) ? kindLine : null,
+    when(item),
+    item.notify ? null : t("myContent.reminderOff"),
+  ];
 
   const complete = () => {
     if (completeSession(item.id)) {

@@ -22,10 +22,13 @@ import { useHours } from "@/hours/availability";
 import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { DangerLink } from "@/mycontent/EntryCard";
+import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
 import {
   civil,
   HOURS,
+  isDailyItemType,
+  prayedItemType,
   READINGS_HOUR,
   type HourKey,
   type Reminder,
@@ -79,7 +82,7 @@ function GroupLabel({ children }: { children: string }) {
  * prayer), how often (daily, weekly, every two weeks on a chosen day), when, and whether to be
  * reminded (off, the prayer stays in Praying without a notification). A prayer is also made a
  * favorite and downloaded for offline use, as in 1.1. A prayer's page can open this with
- * `?type=prayer&slug=…&title=…` already chosen.
+ * `?type=prayer&slug=…&title=…` already chosen (a novena's or a devotion's with its own type).
  */
 export default function EditReminderScreen() {
   const t = useT();
@@ -100,10 +103,18 @@ export default function EditReminderScreen() {
   const hoursServed = useHours((s) => s.available);
   const ensureFavorite = useFavorites((s) => s.ensure);
   const favorites = useFavorites((s) => s.items);
-  const favoritePrayers = useMemo(() => favorites.filter((f) => f.type === "prayer"), [favorites]);
+  // The favorites that may be prayed each day: prayers, novenas and devotions.
+  const favoritePrayers = useMemo(
+    () => favorites.filter((f) => isDailyItemType(f.type)),
+    [favorites],
+  );
   const preset =
-    params.type === "prayer" && params.slug && SLUG.test(params.slug)
-      ? { type: "prayer", slug: params.slug, title: (params.title ?? params.slug).slice(0, 200) }
+    isDailyItemType(params.type) && params.slug && SLUG.test(params.slug)
+      ? {
+          type: params.type,
+          slug: params.slug,
+          title: (params.title ?? params.slug).slice(0, 200),
+        }
       : undefined;
   const [r, setR] = useState<Reminder>(
     () =>
@@ -175,14 +186,16 @@ export default function EditReminderScreen() {
     const { notify: _was, ...rest } = kept;
     save(notify ? rest : { ...rest, notify: false });
     if (kept.kind === "prayer" && kept.prayer) {
+      // What it prays, as its page has it: a prayer, a novena or a devotion.
+      const type = prayedItemType(kept.prayer.type);
       ensureFavorite({
         id: kept.prayer.slug,
-        type: "prayer",
+        type,
         slug: kept.prayer.slug,
         title: kept.prayer.title,
       });
       void downloadItem({
-        type: "prayer",
+        type,
         slug: kept.prayer.slug,
         title: kept.prayer.title,
       }).catch(() => undefined);
@@ -250,17 +263,22 @@ export default function EditReminderScreen() {
       {choice === "prayer" && !existing && !preset ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
-          {favoritePrayers.map((f) => (
-            <ListRow
-              key={f.slug}
-              role="radio"
-              selected={r.prayer?.slug === f.slug}
-              title={f.title}
-              onPress={() =>
-                setR({ ...r, prayer: { type: "prayer", slug: f.slug, title: f.title } })
-              }
-            />
-          ))}
+          {favoritePrayers.map((f) => {
+            // A novena or a devotion says what it is, unless its name already does.
+            const kind = f.type === "prayer" ? null : t(favoriteGroup(f.type).one);
+            return (
+              <ListRow
+                key={`${f.type}:${f.slug}`}
+                role="radio"
+                selected={r.prayer?.slug === f.slug && prayedItemType(r.prayer.type) === f.type}
+                title={f.title}
+                detail={kind && !lineRepeatsTitle(f.title, kind) ? kind : undefined}
+                onPress={() =>
+                  setR({ ...r, prayer: { type: f.type, slug: f.slug, title: f.title } })
+                }
+              />
+            );
+          })}
           <View
             style={{ paddingHorizontal: space.gutter, paddingTop: space.tight, gap: space.tight }}
           >

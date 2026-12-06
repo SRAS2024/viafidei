@@ -9,7 +9,7 @@ import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
-import { HOURS, type HourKey, type Reminder } from "@/reminders/model";
+import { HOURS, prayedItemType, type HourKey, type Reminder } from "@/reminders/model";
 import { askPermission } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
@@ -126,9 +126,12 @@ export function DownloadBox({ item }: { item: Item }) {
   );
 }
 
-/** What "Pray this daily" adds to My Content: a prayer, the Rosary, the Chaplet, or an Hour. */
+/**
+ * What "Pray this daily" adds to My Content: an item prayed each day (a prayer, a novena or a
+ * devotion: its type gives the page its reminder opens), the Rosary, the Chaplet, or an Hour.
+ */
 export type DailyTarget =
-  | { kind: "prayer"; slug: string; title: string }
+  | { kind: "prayer"; type: ItemType; slug: string; title: string }
   | { kind: "rosary" }
   | { kind: "chaplet" }
   | { kind: "hour"; hourKey: HourKey };
@@ -138,7 +141,13 @@ export function dailyReminderFor(items: readonly Reminder[], target: DailyTarget
   return (
     items.find((r) => {
       if (!r.enabled) return false;
-      if (target.kind === "prayer") return r.kind === "prayer" && r.prayer?.slug === target.slug;
+      if (target.kind === "prayer") {
+        return (
+          r.kind === "prayer" &&
+          r.prayer?.slug === target.slug &&
+          prayedItemType(r.prayer.type) === target.type
+        );
+      }
       if (target.kind === "hour") return r.kind === "hour" && r.hourKey === target.hourKey;
       return r.kind === target.kind;
     }) ?? null
@@ -173,7 +182,7 @@ export function dailyReminder(
     repeat: { kind: "daily" },
     prayer:
       target.kind === "prayer"
-        ? { type: "prayer", slug: target.slug, title: target.title.slice(0, 200) }
+        ? { type: target.type, slug: target.slug, title: target.title.slice(0, 200) }
         : undefined,
   };
 }
@@ -210,7 +219,7 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
         const r = dailyReminder(target, useReminders.getState().items);
         save(r);
         if (target.kind === "prayer") {
-          void downloadItem({ type: "prayer", slug: target.slug, title: target.title }).catch(
+          void downloadItem({ type: target.type, slug: target.slug, title: target.title }).catch(
             () => undefined,
           );
         }

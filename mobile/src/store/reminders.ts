@@ -2,7 +2,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { HOURS, type HourKey, type ReadingDay, type Reminder } from "@/reminders/model";
+import {
+  HOURS,
+  prayedItemType,
+  type HourKey,
+  type ReadingDay,
+  type Reminder,
+} from "@/reminders/model";
 
 /** The reminders on this phone (never synced: they belong to this phone's clock). */
 export type RemindersState = {
@@ -45,7 +51,11 @@ export function hourReminders(): Reminder[] {
   }));
 }
 
-/** Pure and tested: only well-formed reminders survive what was stored; the Hours are always there. */
+/**
+ * Pure and tested: only well-formed reminders survive what was stored; the Hours are always there.
+ * A prayer reminder keeps the type of what it prays (1.2: a novena or a devotion too); one stored
+ * by 1.1 (always type "prayer") or with no known type is read as a prayer, so none is lost.
+ */
 export function cleanReminders(persisted: unknown): Reminder[] {
   const p = (persisted && typeof persisted === "object" ? persisted : {}) as { items?: unknown };
   const raw = Array.isArray(p.items) ? p.items : [];
@@ -78,7 +88,18 @@ export function cleanReminders(persisted: unknown): Reminder[] {
   // `notify` is kept only as false (off); anything else is the default, on.
   const tidy = (r: Reminder): Reminder => {
     const { notify, ...rest } = r;
-    return notify === false ? { ...rest, notify: false } : rest;
+    const kept =
+      r.kind === "prayer" && r.prayer
+        ? {
+            ...rest,
+            prayer: {
+              type: prayedItemType(r.prayer.type),
+              slug: r.prayer.slug,
+              title: r.prayer.title,
+            },
+          }
+        : rest;
+    return notify === false ? { ...kept, notify: false } : kept;
   };
   const hours = hourReminders().map((h) => ok.find((r) => r.id === h.id) ?? h);
   return [...hours, ...ok.filter((r) => r.kind !== "hour").slice(0, 40)].map(tidy);

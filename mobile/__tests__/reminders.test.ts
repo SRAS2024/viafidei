@@ -3,9 +3,12 @@ import {
   at,
   biweeklyDates,
   civil,
+  DAILY_ITEM_TYPES,
+  isDailyItemType,
   MAX_PENDING,
   pathFor,
   planSchedule,
+  prayedItemType,
   readingsNeedRefresh,
   weekFrom,
   type ReadingDay,
@@ -94,6 +97,16 @@ describe("a tap opens the exact screen", () => {
     ).toBe("/prayers/memorare");
     expect(pathFor(base({ kind: "hour", hourKey: "evening" }))).toBe("/hours/evening");
     expect(routeForIncoming("/hours/evening")).toBe("/hours/evening");
+    // 1.2: a novena or a devotion prayed each day opens its own page, and the link check lets
+    // it through; an item reminder of 1.1 (or of no known type) opens a prayer's page.
+    const item = (type: string, slug: string) =>
+      base({ kind: "prayer", prayer: { type, slug, title: "T" } });
+    expect(pathFor(item("novena", "divine-mercy-novena"))).toBe("/novenas/divine-mercy-novena");
+    expect(pathFor(item("devotion", "first-saturdays"))).toBe("/devotions/first-saturdays");
+    expect(routeForIncoming("/novenas/divine-mercy-novena")).toBe("/novenas/divine-mercy-novena");
+    expect(routeForIncoming("/devotions/first-saturdays")).toBe("/devotions/first-saturdays");
+    expect(pathFor(item("no-such-type", "memorare"))).toBe("/prayers/memorare");
+    expect(pathFor(item("", "memorare"))).toBe("/prayers/memorare");
     expect(routeForIncoming("/hours/vespers-bogus")).toBe("/");
     expect(routeForIncoming("/reminders")).toBe("/reminders");
   });
@@ -119,6 +132,57 @@ describe("stored reminders", () => {
     expect(out.map((r) => r.id)).not.toContain("bad");
     expect(out.map((r) => r.id)).not.toContain("p");
   });
+  it("1.1's prayer reminders stay as they were; 1.2's novenas and devotions keep their type", () => {
+    const v11 = base({
+      id: "v11",
+      kind: "prayer",
+      prayer: { type: "prayer", slug: "memorare", title: "Memorare" },
+    });
+    const novena = base({
+      id: "nov",
+      kind: "prayer",
+      notify: false,
+      prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+    });
+    const devotion = base({
+      id: "dev",
+      kind: "prayer",
+      prayer: { type: "devotion", slug: "first-saturdays", title: "First Saturdays" },
+    });
+    const noType = {
+      ...base({ id: "old", kind: "prayer" }),
+      prayer: { slug: "angelus", title: "The Angelus" },
+    };
+    const unknown = base({
+      id: "odd",
+      kind: "prayer",
+      prayer: { type: "pilgrimage", slug: "lourdes", title: "Lourdes" },
+    });
+    const out = cleanReminders({ items: [v11, novena, devotion, noType, unknown] });
+    const byId = (id: string) => out.find((r) => r.id === id);
+    // The 1.1 reminder is unchanged, field for field.
+    expect(byId("v11")).toEqual(v11);
+    expect(byId("nov")).toEqual(novena);
+    expect(byId("dev")).toEqual(devotion);
+    // No type, or one with no page: kept, as a prayer (1.1 wrote only prayers).
+    expect(byId("old")?.prayer).toEqual({ type: "prayer", slug: "angelus", title: "The Angelus" });
+    expect(byId("odd")?.prayer?.type).toBe("prayer");
+    expect(pathFor(byId("nov")!)).toBe("/novenas/divine-mercy-novena");
+    // Stored and read again: the same.
+    expect(cleanReminders({ items: out })).toEqual(out);
+  });
+
+  it("Pray this daily is for prayers, novenas and devotions; any item type with a page is kept", () => {
+    expect(DAILY_ITEM_TYPES).toEqual(["prayer", "novena", "devotion"]);
+    expect(isDailyItemType("novena")).toBe(true);
+    expect(isDailyItemType("saint")).toBe(false);
+    expect(isDailyItemType(undefined)).toBe(false);
+    expect(prayedItemType("devotion")).toBe("devotion");
+    expect(prayedItemType("guide")).toBe("guide");
+    expect(prayedItemType("history-event")).toBe("prayer");
+    expect(prayedItemType(42)).toBe("prayer");
+  });
+
   it("a week is fetched again when fewer than three days remain", () => {
     const days = weekFrom("2026-11-28").map((date) => ({ date, celebration: null }));
     expect(readingsNeedRefresh(days, "2026-11-28")).toBe(false);

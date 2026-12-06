@@ -7,7 +7,9 @@ import { ApiError } from "@/api/errors";
 
 import { splitMentions, spokenLine } from "@/components";
 import { resetHoursProbe, useHours } from "@/hours/availability";
+import { sessionHrefFor } from "@/inbox/open";
 import { signedInForTests } from "@/onboarding/gate";
+import { pathFor } from "@/reminders/model";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -1197,6 +1199,36 @@ describe("Item pages", () => {
     );
   });
 
+  it("Pray this daily on a novena adds it to My Content; its reminder opens the novena's page", async () => {
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+    await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
+    await fireEvent.press(await screen.findByRole("togglebutton", { name: "Pray this daily" }));
+    await waitFor(() =>
+      expect(useReminders.getState().items.filter((r) => r.kind !== "hour")).toEqual([
+        expect.objectContaining({
+          kind: "prayer",
+          enabled: true,
+          repeat: { kind: "daily" },
+          prayer: {
+            type: "novena",
+            slug: "divine-mercy-novena",
+            title: "Divine Mercy Novena",
+          },
+        }),
+      ]),
+    );
+    const r = useReminders.getState().items.find((x) => x.kind === "prayer")!;
+    // The notification and My Content open the novena itself, as a session, named at once.
+    expect(pathFor(r)).toBe("/novenas/divine-mercy-novena");
+    expect(sessionHrefFor(r)).toBe(
+      `/(tabs)/(content)/novenas/divine-mercy-novena?title=Divine%20Mercy%20Novena&session=${r.id}`,
+    );
+    expect(
+      screen.getByRole("togglebutton", { name: "Pray this daily" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+  });
+
   it("a novena day sets its intention apart from its prayers and links the authorized text", async () => {
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
     const day = await screen.findByRole("button", {
@@ -1624,7 +1656,7 @@ describe("pure helpers", () => {
     expect(parishDirectionsUrl(null)).toBeNull();
   });
 
-  it("Pray this daily is offered for a prayer, the Rosary and the Chaplet only", () => {
+  it("Pray this daily is offered for prayers, novenas, devotions, the Rosary and the Chaplet", () => {
     expect(
       dailyTargetFor(
         { type: "prayer", slug: "hail-mary", title: "Hail Mary" },
@@ -1632,8 +1664,21 @@ describe("pure helpers", () => {
       ),
     ).toEqual({
       kind: "prayer",
+      type: "prayer",
       slug: "hail-mary",
       title: "Hail Mary",
+    });
+    expect(dailyTargetFor({ type: "novena", slug: "n", title: "N" }, "/novenas/n")).toEqual({
+      kind: "prayer",
+      type: "novena",
+      slug: "n",
+      title: "N",
+    });
+    expect(dailyTargetFor({ type: "devotion", slug: "d", title: "D" }, "/devotions/d")).toEqual({
+      kind: "prayer",
+      type: "devotion",
+      slug: "d",
+      title: "D",
     });
     expect(
       dailyTargetFor(
@@ -1647,7 +1692,9 @@ describe("pure helpers", () => {
         "/guides/how-to-pray-the-divine-mercy-chaplet",
       ),
     ).toEqual({ kind: "chaplet" });
-    expect(dailyTargetFor({ type: "novena", slug: "n", title: "N" }, "/novenas/n")).toBeNull();
+    // Not things prayed each day: a saint, another guide.
+    expect(dailyTargetFor({ type: "saint", slug: "s", title: "S" }, "/saints/s")).toBeNull();
+    expect(dailyTargetFor({ type: "guide", slug: "g", title: "G" }, "/guides/g")).toBeNull();
   });
 
   it("mentions split at UTF-16 offsets; bad ranges are ignored", () => {
