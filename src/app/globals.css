@@ -6913,7 +6913,9 @@
       color: HighlightText !important;
       border-color: Highlight !important;
       box-shadow: none !important;
-      outline-color: CanvasText;
+      /* Over the focus ring's colour below, which comes later at the same weight: the
+         site's blue there all but vanishes on a dark system canvas. */
+      outline-color: CanvasText !important;
     }
   }
 
@@ -7034,6 +7036,14 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
+  }
+
+  /* Forced colours would paint the plate in the system's canvas; on a dark one Visa's
+     blue and Discover's black letters sink out of sight. The marks keep their plate. */
+  @media (forced-colors: active) {
+    .vf-give-brand {
+      forced-color-adjust: none;
+    }
   }
 
   /* The room Stripe's card form takes once drawn (298px on the live page in Safari's

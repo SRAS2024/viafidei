@@ -47,6 +47,9 @@ describe("the chosen amount", () => {
     expect(body).toContain("forced-color-adjust: none");
     expect(body).toContain("background: Highlight !important");
     expect(body).toContain("color: HighlightText !important");
+    // The focus ring around it in the system's text colour: the site's blue ring, set
+    // later at the same weight, measured 2:1 on a dark system canvas in Chromium.
+    expect(body).toContain("outline-color: CanvasText !important");
   });
 
   it("keeps the check mark, so the choice is never colour alone", () => {
@@ -61,5 +64,11 @@ describe("the accepted card marks", () => {
     expect(plate).toContain("background: #ffffff");
     expect(plate).toContain("aspect-ratio: 39 / 25");
     expect(plate).toContain("height: 2rem");
+  });
+
+  it("keep the white plate in forced colours, where Visa's blue and Discover's black would sink", () => {
+    const at = css.indexOf("@media (forced-colors: active) {\n    .vf-give-brand {");
+    expect(at, "a forced-colours rule for the plate").toBeGreaterThan(-1);
+    expect(css.slice(at, css.indexOf("}", at))).toContain("forced-color-adjust: none");
   });
 });
