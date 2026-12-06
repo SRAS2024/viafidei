@@ -39,16 +39,31 @@ import {
   MARK_START_SCALE,
   OPENING,
   openingStart,
+  SPLASH,
   STILL_FADE_MS,
   WORDMARK,
+  wordmarkLetterSpacing,
   zoomInto,
   type Beat,
   type Box,
 } from "./landingMotion";
 import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
 import { stillness } from "./reveal";
+import { releaseSplashAfterFrames, splashUp, whenSplashGone } from "./splash";
 
-const MARK = require("../../assets/images/header-mark.png");
+/**
+ * The website's own logo file (public/crucifix-logo.png, 360 x 491), sharp from the splash's
+ * size down to the lockup's. (The header keeps its 26 x 36 pt mark.)
+ */
+const MARK = require("../../assets/images/landing-mark.png");
+/**
+ * The crucifix at the splash's size. It is laid out at that size and drawn smaller, never
+ * larger: an image is never stretched past the size it was loaded for.
+ */
+const START = {
+  width: HERO.markWidth * MARK_START_SCALE,
+  height: HERO.markHeight * MARK_START_SCALE,
+};
 
 /** The lockup's distance under the safe area's top, and the buttons' over its bottom. */
 const TOP = 24;
@@ -59,6 +74,7 @@ export const WELCOME_SAID_AFTER_MS = 1100;
 
 type Values = Record<
   | "fade"
+  | "cover"
   | "mark"
   | "write"
   | "rise"
@@ -123,6 +139,7 @@ export function Landing() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [v] = useState<Values>(() => ({
     fade: new Animated.Value(1),
+    cover: new Animated.Value(0),
     mark: new Animated.Value(0),
     write: new Animated.Value(0),
     rise: new Animated.Value(0),
@@ -139,6 +156,20 @@ export function Landing() {
   const [still, setStill] = useState<boolean | null>(null);
   const [live, setLive] = useState(false);
   const running = useRef<Animated.CompositeAnimation | null>(null);
+  // A launch: the landing opens under the native splash and starts where it ends, the crucifix
+  // where the splash drew it, on the splash's ivory (in dark mode too), until the splash goes.
+  const [fromSplash] = useState(splashUp);
+  const [splashGone, setSplashGone] = useState(() => !splashUp());
+  useEffect(() => {
+    if (splashGone) return undefined;
+    let on = true;
+    void whenSplashGone().then(() => {
+      if (on) setSplashGone(true);
+    });
+    return () => {
+      on = false;
+    };
+  }, [splashGone]);
 
   // Sizes. The wordmark keeps to one line whatever the text size (it never wraps).
   const heroWord = Math.min(
@@ -212,10 +243,25 @@ export function Landing() {
       if (!on) return;
       setStill(s);
       if (!s) return;
-      // Nothing moves: the landing fades in, already whole.
+      // Nothing moves.
       whole();
-      v.fade.setValue(0);
       ready();
+      if (fromSplash) {
+        // The splash's crucifix, drawn again over the landing, cross-fades to the landing,
+        // whole, once the splash is gone.
+        v.cover.setValue(1);
+        void whenSplashGone().then(() => {
+          if (!on) return;
+          Animated.timing(v.cover, {
+            toValue: 0,
+            duration: STILL_FADE_MS,
+            useNativeDriver: true,
+          }).start();
+        });
+        return;
+      }
+      // The landing fades in, already whole.
+      v.fade.setValue(0);
       Animated.timing(v.fade, {
         toValue: 1,
         duration: STILL_FADE_MS,
@@ -225,11 +271,11 @@ export function Landing() {
     return () => {
       on = false;
     };
-  }, [whole, ready, v]);
+  }, [whole, ready, v, fromSplash]);
 
   useEffect(() => {
-    if (still !== false || stage !== "opening") return undefined;
-    // The lockup is measured (or its estimate stands): the crucifix appears.
+    if (still !== false || stage !== "opening" || !splashGone) return undefined;
+    // The lockup is measured (or its estimate stands) and the splash is gone: the opening plays.
     let showing: ReturnType<typeof setTimeout> | undefined;
     const go = setTimeout(
       () => {
@@ -251,9 +297,9 @@ export function Landing() {
       clearTimeout(go);
       if (showing) clearTimeout(showing);
     };
-    // Once, when stillness is known.
+    // Once, when stillness is known and the splash is gone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [still]);
+  }, [still, splashGone]);
 
   // The heading takes the screen reader once the landing is whole, and again each time the
   // landing comes back (an account page closed without signing in).
@@ -422,6 +468,8 @@ export function Landing() {
       measured.current = true;
       setStart(openingStart(boxes.current.lockup, HERO.markWidth, screen));
     }
+    // The first frame draws the crucifix where the splash does: the splash can go.
+    if (fromSplash) releaseSplashAfterFrames();
   };
   const onMark = (e: LayoutChangeEvent) => {
     boxes.current.mark = e.nativeEvent.layout;
@@ -465,6 +513,20 @@ export function Landing() {
   return (
     <Animated.View style={{ flex: 1, opacity: v.fade }} testID="landing">
       <Paper />
+      {fromSplash ? (
+        // The splash's ivory under everything at first, giving way to the page's own paper
+        // while the crucifix holds (the first beat).
+        <Animated.View
+          testID="landing-splash-ground"
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: SPLASH.ground, opacity: between(v.mark, 1, 0) },
+          ]}
+        />
+      ) : null}
       <ScrollView
         ref={scroll}
         scrollEnabled={stage === "ready"}
@@ -513,11 +575,15 @@ export function Landing() {
             }}
           >
             <Animated.View
+              testID="landing-mark"
               onLayout={onMark}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={{
-                opacity: v.mark,
+                width: HERO.markWidth,
+                height: HERO.markHeight,
+                // From the splash it is already there; else it appears.
+                opacity: fromSplash ? 1 : v.mark,
                 transform: [
                   { translateX: between(v.move, 0, move?.mark.x ?? 0) },
                   { translateY: between(v.move, 0, move?.mark.y ?? 0) },
@@ -532,7 +598,14 @@ export function Landing() {
             >
               <Image
                 source={MARK}
-                style={{ width: HERO.markWidth, height: HERO.markHeight }}
+                style={{
+                  position: "absolute",
+                  left: (HERO.markWidth - START.width) / 2,
+                  top: (HERO.markHeight - START.height) / 2,
+                  width: START.width,
+                  height: START.height,
+                  transform: [{ scale: 1 / MARK_START_SCALE }],
+                }}
                 resizeMode="contain"
                 accessibilityIgnoresInvertColors
               />
@@ -561,9 +634,8 @@ export function Landing() {
                     style={{
                       fontSize: heroWord,
                       lineHeight: Math.round(heroWord * 1.3),
-                      letterSpacing: spacing,
-                      // The spacing after the last letter would push the lockup off centre.
-                      marginRight: i === WORDMARK.length - 1 ? -spacing : 0,
+                      // The header's tracking on both systems, the lockup centred.
+                      ...wordmarkLetterSpacing(i, spacing, Platform.OS),
                     }}
                   >
                     {letter}
@@ -645,6 +717,32 @@ export function Landing() {
           </Animated.View>
         </View>
       </ScrollView>
+      {fromSplash ? (
+        // Nothing moves (Reduce Motion, a screen reader): the splash, drawn again, cross-fades
+        // to the landing, whole.
+        <Animated.View
+          testID="landing-splash-cover"
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: SPLASH.ground,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: v.cover,
+            },
+          ]}
+        >
+          <Image
+            source={MARK}
+            style={{ width: START.width, height: START.height }}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 }

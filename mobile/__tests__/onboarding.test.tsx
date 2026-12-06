@@ -9,12 +9,14 @@ import { render } from "@testing-library/react-native";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import fs from "node:fs";
 import path from "node:path";
-import { AccessibilityInfo, Animated, Text } from "react-native";
+import { AccessibilityInfo, Animated, StyleSheet, Text } from "react-native";
 
 import { deleteAccount, resetBootForTests, signOut } from "@/account";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
+import { MARK_START_SCALE, OPENING, SPLASH, STILL_FADE_MS } from "@/onboarding/landingMotion";
+import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboarding/splash";
 import {
   accountPresentation,
   gatePhase,
@@ -162,6 +164,7 @@ async function device({
   await act(async () => {
     resetGate();
     resetBootForTests();
+    resetSplashForTests();
     useOnboarding.setState({ plan: null, step: null });
     // Stores save as they change: the device is emptied after, then the settings read again.
     await AsyncStorage.clear();
@@ -536,6 +539,77 @@ describe("the sign-in wall, on the app", () => {
     expect(tabsShowing()).toBe(false);
   });
 
+  it("a launch signed out starts where the splash ends; the splash goes once that frame is drawn", async () => {
+    await device({ still: false });
+    const timing = jest.spyOn(Animated, "timing");
+    // The opening's first beat: the crucifix holds while the splash's ivory gives way.
+    const firstBeat = [expect.anything(), expect.objectContaining({ ...OPENING.mark, toValue: 1 })];
+    await renderRouter(APP, { initialUrl: "/" });
+    const heading = await screen.findByRole("header", { name: "Via Fidei" });
+    const look = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+    // The crucifix is already there at the splash's size (the image laid out at that size)...
+    const mark = look("landing-mark");
+    expect(mark.opacity).toBe(1);
+    const scale = (mark.transform as Record<string, number>[]).find((t) => "scale" in t)!.scale;
+    expect(scale).toBeCloseTo(MARK_START_SCALE, 5);
+    // ...on the splash's ivory (in dark mode too), which gives way to the page as it holds.
+    expect(look("landing-splash-ground")).toMatchObject({
+      backgroundColor: SPLASH.ground,
+      opacity: 1,
+    });
+    // The splash stays until the landing has drawn that first frame; nothing moves under it.
+    expect(splashUp()).toBe(true);
+    expect(timing).not.toHaveBeenCalledWith(...firstBeat);
+    await act(async () => {
+      fireEvent(heading, "layout", {
+        nativeEvent: { layout: { x: 81, y: 83, width: 229, height: 60 } },
+      });
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(40);
+    });
+    expect(splashUp()).toBe(false);
+    // Then the opening plays: the ivory gives way, the buttons come at its end.
+    expect(await screen.findByRole("button", { name: "Log in" }, { timeout: 5000 })).toBeTruthy();
+    expect(timing).toHaveBeenCalledWith(...firstBeat);
+  });
+
+  it("the splash never waits for the landing more than a second", async () => {
+    await device({ still: false });
+    await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    expect(splashUp()).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(SPLASH_HAND_OFF_MAX_MS);
+    });
+    expect(splashUp()).toBe(false);
+  });
+
+  it("with Reduce Motion, the splash's crucifix cross-fades to the landing, whole", async () => {
+    await device();
+    const timing = jest.spyOn(Animated, "timing");
+    const crossFade = [
+      expect.anything(),
+      expect.objectContaining({ toValue: 0, duration: STILL_FADE_MS }),
+    ];
+    await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    const cover = () =>
+      StyleSheet.flatten(
+        screen.getByTestId("landing-splash-cover", { includeHiddenElements: true }).props.style,
+      );
+    // Drawn again over the landing (which is already whole) while the splash is up...
+    expect(cover()).toMatchObject({ backgroundColor: SPLASH.ground, opacity: 1 });
+    expect(timing).not.toHaveBeenCalledWith(...crossFade);
+    // ...it fades once the splash has gone.
+    await act(async () => {
+      jest.advanceTimersByTime(SPLASH_HAND_OFF_MAX_MS);
+    });
+    expect(splashUp()).toBe(false);
+    expect(timing).toHaveBeenCalledWith(...crossFade);
+  });
+
   it("VoiceOver and TalkBack land on the heading", async () => {
     const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     await device();
@@ -701,6 +775,8 @@ describe("the sign-in wall, on the app", () => {
     await waitFor(() => expect(tabsShowing()).toBe(true));
     expect(r.getPathname()).toBe("/");
     expect(screen.queryByTestId("landing", { includeHiddenElements: true })).toBeNull();
+    // The splash went as soon as the launch was resolved.
+    expect(splashUp()).toBe(false);
   });
 
   it("a saved account whose sign-in is gone opens on the landing", async () => {
@@ -776,8 +852,12 @@ describe("the sign-in wall, on the app", () => {
     expect(screen.queryByTestId("native-tabs")).toBeNull();
     expect(tabsShowing()).toBe(false);
     expect(useGate.getState().entered).toBe(false);
-    // The opening plays: the buttons come at its end.
+    // The opening plays (no splash to start from: the crucifix appears, on the page's paper);
+    // the buttons come at its end.
     expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.queryByTestId("landing-splash-ground", { includeHiddenElements: true }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
     expect(await screen.findByRole("button", { name: "Log in" }, { timeout: 5000 })).toBeTruthy();
   });

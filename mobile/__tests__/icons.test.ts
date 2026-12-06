@@ -65,6 +65,16 @@ describe("the papyrus icon's files", () => {
     expect(fs.readFileSync(path.join(images, "icon.png"))).not.toEqual(fs.readFileSync(source));
   });
 
+  it("the landing's crucifix is the website's own logo file, byte for byte (360 x 491, with alpha)", () => {
+    const site = path.join(__dirname, "../../public/crucifix-logo.png");
+    expect(png(path.join(images, "landing-mark.png"))).toMatchObject({
+      width: 360,
+      height: 491,
+      colorType: RGBA,
+    });
+    expect(fs.readFileSync(path.join(images, "landing-mark.png"))).toEqual(fs.readFileSync(site));
+  });
+
   it("the review sheet is never committed", () => {
     const ignore = fs.readFileSync(path.join(__dirname, "../.gitignore"), "utf8");
     expect(ignore).toMatch(/^\/assets\/images\/icon-preview-sheet\.png$/m);

@@ -4,9 +4,11 @@ import { CATHEDRAL_ASPECT, DOORWAY } from "./cathedralArt";
 /*
  * The landing's two animations as numbers (pure and tested; Landing.tsx plays them).
  *
- * Opening (each time the landing opens, about 3.4 s): the crucifix appears front and centre;
- * it slides left while VIA FIDEI writes itself out to its right, letter by letter; the lockup
- * floats to the top; the cathedral and the two buttons appear.
+ * Opening (each time the landing opens, about 3.4 s): the crucifix is front and centre (at a
+ * launch exactly where the splash drew it, on the splash's ivory, which gives way to the page;
+ * else it appears there); it slides left and shrinks while VIA FIDEI writes itself out to its
+ * right, letter by letter; the lockup floats to the top; the cathedral and the two buttons
+ * appear.
  *
  * Entering (after a sign-in or a new account, about 3.7 s): the buttons go; the cathedral
  * paints itself in from the ground up; its doors swing open onto the lit ivory interior; the
@@ -61,8 +63,37 @@ export function letterWindow(i: number, n = WORDMARK.length): [number, number] {
  */
 export const HERO = { markWidth: 44, markHeight: 60, word: 24, gap: 14, maxScale: 1.25 } as const;
 
-/** The crucifix starts a little larger, front and centre. */
-export const MARK_START_SCALE = 1.3;
+/**
+ * The native splash (app.config.ts, expo-splash-screen): the 1024 px splash image drawn 200 pt
+ * wide in the middle of the screen, on ivory in both themes. Its crucifix (the website's logo,
+ * 360 x 491) is 758 of the image's 1024 px tall: on screen about 148 pt tall and 109 wide, its
+ * centre at the screen's. The landing's first frame draws its crucifix exactly there.
+ */
+export const SPLASH = {
+  imageWidth: 200,
+  ground: "#FBF8F1",
+  markHeight: (200 * 758) / 1024,
+} as const;
+
+/** The crucifix starts where the splash drew it: about 2.47 times the lockup's 44 x 60. */
+export const MARK_START_SCALE = SPLASH.markHeight / HERO.markHeight;
+
+/**
+ * Each letter of the landing's wordmark is its own text (it writes itself out). iOS adds the
+ * letter-spacing after each one (the last one's is taken back, so the lockup stays centred);
+ * Android adds letter-spacing only between the glyphs of one text, so there each letter keeps
+ * its distance by a margin: the same tracking as the header's lockup it hands over to.
+ */
+export function wordmarkLetterSpacing(
+  i: number,
+  spacing: number,
+  os: string,
+  n: number = WORDMARK.length,
+): { letterSpacing: number; marginRight: number } {
+  const last = i === n - 1;
+  if (os === "android") return { letterSpacing: 0, marginRight: last ? 0 : spacing };
+  return { letterSpacing: spacing, marginRight: last ? -spacing : 0 };
+}
 
 export type Box = { x: number; y: number; width: number; height: number };
 

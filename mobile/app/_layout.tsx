@@ -2,7 +2,6 @@ import {
   usePathname,
   DarkTheme,
   DefaultTheme,
-  SplashScreen,
   Stack,
   ThemeProvider as NavigationTheme,
   type ErrorBoundaryProps,
@@ -20,6 +19,7 @@ import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
 import { accountPresentation, useRootGate, useSignOutExit, type Gate } from "@/onboarding/gate";
+import { holdSplash, releaseSplash, SPLASH_HAND_OFF_MAX_MS } from "@/onboarding/splash";
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
@@ -33,7 +33,7 @@ import { useSettings } from "@/store/settings";
 import { ThemeProvider, useTheme } from "@/theme";
 import { light, space } from "@/theme/tokens";
 
-void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+holdSplash();
 const SPLASH_HOLD_MAX_MS = 4000;
 
 /** The splash stays until saved settings are read, so the first frame is already in the right look. */
@@ -177,8 +177,16 @@ export default function RootLayout() {
   // Under the splash: the saved settings and account, then who is signed in (the Keychain).
   const gate = useRootGate(hydrated);
   useEffect(() => {
-    if (gate.ready) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [gate.ready]);
+    if (!gate.ready) return undefined;
+    // Signed in, the tabs come at once: the splash goes now. Signed out, the landing lets it go
+    // once its first frame draws the crucifix where the splash does; never later than this.
+    if (gate.phase === "in") {
+      releaseSplash();
+      return undefined;
+    }
+    const cap = setTimeout(releaseSplash, SPLASH_HAND_OFF_MAX_MS);
+    return () => clearTimeout(cap);
+  }, [gate.ready, gate.phase]);
   if (!gate.ready) return null;
   return (
     <SafeAreaProvider>
@@ -197,6 +205,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const locale = useSettings.getState().locale ?? DEFAULT_LOCALE;
   const message = translate(locale, "error.generic");
   useEffect(() => {
+    // Whatever failed, the splash never stays over this page.
+    releaseSplash();
     AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
   return (

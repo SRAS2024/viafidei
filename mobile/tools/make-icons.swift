@@ -14,6 +14,9 @@
 //   header-mark.png / @2x / @3x  26 x 36 pt mark for the app header: the website header's own
 //                            logo file (public/crucifix-logo.png, transparent), scaled, so it
 //                            sits on the page colour in both themes as the website's does.
+//   landing-mark.png         the website header's logo file as it is (360 x 491, transparent):
+//                            the landing's crucifix, drawn from the native splash's size
+//                            (about 109 x 148 pt) down to the lockup's 44 x 60, never enlarged.
 import AppKit
 import CoreGraphics
 import Foundation
@@ -100,3 +103,9 @@ for (mult, suffix) in [(1, ""), (2, "@2x"), (3, "@3x")] {
   c.draw(headerLogo, in: CGRect(x: (Double(w) - drawW) / 2, y: 0, width: drawW, height: drawH))
   save(c.makeImage()!, "header-mark\(suffix).png")
 }
+
+// 4. Landing mark: the website header's logo file, byte for byte.
+let landingDest = outDir.appendingPathComponent("landing-mark.png")
+try? FileManager.default.removeItem(at: landingDest)
+try! FileManager.default.copyItem(at: URL(fileURLWithPath: args[2]), to: landingDest)
+print("copied landing-mark.png (the website's logo file, byte for byte)")

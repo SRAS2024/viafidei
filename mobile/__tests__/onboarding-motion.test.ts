@@ -1,9 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { DOORWAY } from "@/onboarding/cathedralArt";
 import {
   ENTERING,
   ENTERING_SETTLE_MS,
   HERO,
+  MARK_START_SCALE,
   OPENING,
+  SPLASH,
   WORDMARK,
   barTarget,
   endOf,
@@ -11,6 +16,7 @@ import {
   letterWindow,
   lockupMove,
   openingStart,
+  wordmarkLetterSpacing,
   zoomInto,
 } from "@/onboarding/landingMotion";
 import {
@@ -66,6 +72,43 @@ describe("the landing's two animations, as numbers", () => {
 
   it("the lockup is the website's header brand: a 44 x 60 crucifix, the wordmark at 24, 14 apart", () => {
     expect([HERO.markWidth, HERO.markHeight, HERO.word, HERO.gap]).toEqual([44, 60, 24, 14]);
+  });
+
+  it("the opening starts where the native splash ends: its crucifix's size, on its ivory", () => {
+    // app.config.ts: the 1024 px splash image, 200 pt wide, on ivory in both themes.
+    const config = fs.readFileSync(path.join(__dirname, "../app.config.ts"), "utf8");
+    const splash = config.slice(config.indexOf('"expo-splash-screen"'));
+    expect(splash).toMatch(/imageWidth: 200,/);
+    expect(splash).toMatch(/backgroundColor: IVORY,\s*dark: \{[^}]*backgroundColor: IVORY \}/);
+    expect(config).toMatch(new RegExp(`IVORY = "${SPLASH.ground}"`));
+    expect(SPLASH.imageWidth).toBe(200);
+    // Its crucifix is 758 of the image's 1024 px: about 148 pt tall, 2.47 times the lockup's.
+    expect(HERO.markHeight * MARK_START_SCALE).toBeCloseTo(148.05, 2);
+    expect(HERO.markWidth * MARK_START_SCALE).toBeCloseTo(108.6, 1);
+    expect(MARK_START_SCALE).toBeCloseTo(2.467, 3);
+  });
+
+  it("VIA FIDEI keeps the header's tracking on both systems, the lockup centred", () => {
+    const spacing = 2.4;
+    for (const os of ["ios", "android"]) {
+      const letters = WORDMARK.map((_, i) => wordmarkLetterSpacing(i, spacing, os));
+      // Each letter's spacing plus its margin: eight gaps between nine letters, none after.
+      const total = letters.reduce((sum, l) => sum + l.letterSpacing + l.marginRight, 0);
+      expect(total).toBeCloseTo(8 * spacing, 6);
+    }
+    // Android spaces one-letter texts by their margin (it adds letter-spacing only inside a text).
+    expect(wordmarkLetterSpacing(0, spacing, "android")).toEqual({
+      letterSpacing: 0,
+      marginRight: spacing,
+    });
+    expect(wordmarkLetterSpacing(8, spacing, "android")).toEqual({
+      letterSpacing: 0,
+      marginRight: 0,
+    });
+    expect(wordmarkLetterSpacing(8, spacing, "ios")).toEqual({
+      letterSpacing: spacing,
+      marginRight: -spacing,
+    });
   });
 
   it("the opening starts with the crucifix in the middle of the screen", () => {
