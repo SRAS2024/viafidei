@@ -64,7 +64,9 @@ export default function JournalPage() {
         align="start"
         testID="screen-journal"
       >
-        {state === "gone" || !id ? (
+        {/* Read, then gone from the phone (deleted here as the page leaves, or found deleted
+            on the website by a save): it is no longer here; no failure is said. */}
+        {state === "gone" || state === "ready" || !id ? (
           <EmptyState testID="journal-gone" text={t("journals.gone")} />
         ) : state === "loading" ? null : (
           <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>

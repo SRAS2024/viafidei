@@ -256,6 +256,10 @@ describe("reading a journal", () => {
     expect(useJournals.getState().entries).toHaveLength(0);
     // Back to where it was opened from (the delete's own going back has finished).
     await waitFor(() => expect(screen.queryByTestId("screen-journal")).toBeNull());
+    await act(async () => jest.advanceTimersByTime(1000));
+    // Said once it is gone, and nothing on the way out says something went wrong.
+    expect(said()).toContain("Journal deleted.");
+    expect(said().filter((s) => /problem on our side/.test(s))).toEqual([]);
   });
 
   it("Cancel leaves the journal alone", async () => {
