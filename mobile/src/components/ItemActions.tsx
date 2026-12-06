@@ -75,8 +75,9 @@ export function FavoriteBox({ item }: { item: Item }) {
   return (
     <Box
       testID="favorite"
-      label={t("site:save.favorite")}
-      drawn={fav ? t("site:save.favorited") : t("site:save.favorite")}
+      // Named by the word it shows, as the website's button (SaveButton: "Favorited",
+      // aria-pressed), so Voice Control finds it by what is drawn.
+      label={fav ? t("site:save.favorited") : t("site:save.favorite")}
       pressed={fav}
       hint={t("item.favoriteHint")}
       onPress={() => {

@@ -9,6 +9,8 @@ export const v12ctl: V12CDict = {
     "Nasa Mga dasal ko na ito sa Nilalaman Ko. May paalala araw-araw sa ganap na {time}.",
   "box.setParish": "Gawing aking parokya",
   "box.setParishHint": "Ipinapakita ito sa tab na Parokya Ko.",
+  "box.setParishOnHint":
+    "Ito ang iyong parokya, nasa tab na Parokya Ko. Magtatanong muna bago ito alisin.",
   "box.removeParishConfirm": "Alisin ito bilang iyong parokya?",
   "box.parishRemoved": "Ang {name} ay hindi na iyong parokya.",
   "hero.ourLady.eyebrow": "Ang Mahal na Birheng Maria",
@@ -50,10 +52,10 @@ export const v12ctl: V12CDict = {
   "hero.calendar.eyebrow": "Ang Taon ng Simbahan",
   "hero.calendar.subtitle":
     "Ang taunang ikot ng mga panahon at araw na ipinagdiriwang sa tradisyong Kristiyano.",
-  "box.setParishNamed": "Gawing aking parokya ang {name}",
+  "box.setParishNamed": "Gawing aking parokya: {name}",
   "parish.directions": "Kumuha ng direksiyon",
   "parishes.mapsSearch": "Hanapin sa Maps",
-  "parishes.mapsSearchFor": "Hanapin ang {name} sa Maps",
+  "parishes.mapsSearchFor": "Hanapin sa Maps: {name}",
   "parishes.mapsSearchHint": "Hinahanap ang lugar na ito sa Maps.",
   "parishes.directoryCount": "Mga parokya sa direktoryo: {count}.",
   "scope.filtered": "Naka-filter sa: {filter}",

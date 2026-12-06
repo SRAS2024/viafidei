@@ -1236,11 +1236,11 @@ describe("Item pages", () => {
     const fav = await screen.findByRole("togglebutton", { name: "Favorite" });
     expect(fav.props.accessibilityState).toMatchObject({ checked: false });
     await fireEvent.press(fav);
-    expect(
-      screen.getByRole("togglebutton", { name: "Favorite" }).props.accessibilityState,
-    ).toMatchObject({
-      checked: true,
-    });
+    // Once on it is named by the word it shows, as the website's button ("Favorited").
+    const on = screen.getByRole("togglebutton", { name: "Favorited" });
+    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(on).getByText("Favorited")).toBeTruthy();
+    expect(screen.queryByRole("togglebutton", { name: "Favorite" })).toBeNull();
     expect(useFavorites.getState().items[0]).toMatchObject({ type: "prayer", slug: "hail-mary" });
   });
 
@@ -1325,15 +1325,20 @@ describe("Item pages", () => {
     ).toBeTruthy();
   });
 
-  it("Set as my parish, once on, is drawn My Parish and asks before it is taken away", async () => {
+  it("Set as my parish, once on, is drawn and named My Parish and asks before it is taken away", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await act(async () => useSettings.getState().setMyParish(PARISH_ROW));
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
-    const pin = await screen.findByRole("togglebutton", { name: "Set as my parish" });
+    // Named by the words it shows (Voice Control), the state on, the hint saying what a press does.
+    const pin = await screen.findByRole("togglebutton", { name: "My Parish" });
     expect(pin.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
+    expect(pin.props.accessibilityHint).toBe(
+      "It is your parish, in the My Parish tab. Asks before removing it.",
+    );
+    expect(screen.queryByRole("togglebutton", { name: "Set as my parish" })).toBeNull();
     await fireEvent.press(pin);
     expect(alert).toHaveBeenCalledWith("Remove this as your parish?", undefined, expect.any(Array));
     expect(useSettings.getState().myParish?.slug).toBe(PARISH_ROW.slug);
@@ -1517,7 +1522,7 @@ describe("Parishes", () => {
     // The card's boxes: the website's maps button (here Look it up in Maps: no point), then
     // the app's own.
     const pin = within(card).getByRole("togglebutton", {
-      name: "Set Blessed Trinity Catholic Church as my parish",
+      name: "Set as my parish: Blessed Trinity Catholic Church",
     });
     expect(pin.props.accessibilityState).toMatchObject({ checked: false });
     expect(within(pin).getByText("Set as my parish")).toBeTruthy();
@@ -1534,12 +1539,11 @@ describe("Parishes", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/parish"));
   });
 
-  it("a card's Set as my parish is drawn My Parish once it is the phone's parish", async () => {
+  it("a card's Set as my parish is drawn and named My Parish once it is the phone's parish", async () => {
     await act(async () => useSettings.getState().setMyParish(PARISH_ROW));
     await openInApp("/parishes");
-    const pin = await screen.findByRole("togglebutton", {
-      name: "Set Blessed Trinity Catholic Church as my parish",
-    });
+    const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
+    const pin = within(card).getByRole("togglebutton", { name: "My Parish" });
     expect(pin.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
   });
@@ -1671,7 +1675,7 @@ describe("Parishes: the website's locator row, count and maps buttons (F18, F21)
     });
     await openInApp("/parishes");
     const look = await screen.findByRole("button", {
-      name: "Look up Blessed Trinity Catholic Church in Maps",
+      name: "Look it up in Maps: Blessed Trinity Catholic Church",
     });
     expect(within(look).getByText("Look it up in Maps")).toBeTruthy();
     await fireEvent.press(look);
@@ -1680,7 +1684,7 @@ describe("Parishes: the website's locator row, count and maps buttons (F18, F21)
     );
     const go = screen.getByRole("button", { name: "Get directions to Saint Joseph" });
     expect(within(go).getByText("Get directions")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Look up Saint Joseph in Maps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Look it up in Maps: Saint Joseph" })).toBeNull();
     open.mockRestore();
   });
 });
@@ -1766,11 +1770,13 @@ describe("Search", () => {
     const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
     expect(
       within(card).getByRole("togglebutton", {
-        name: "Set Blessed Trinity Catholic Church as my parish",
+        name: "Set as my parish: Blessed Trinity Catholic Church",
       }),
     ).toBeTruthy();
     expect(
-      within(card).getByRole("button", { name: "Look up Blessed Trinity Catholic Church in Maps" }),
+      within(card).getByRole("button", {
+        name: "Look it up in Maps: Blessed Trinity Catholic Church",
+      }),
     ).toBeTruthy();
     expect(calls.find((c) => c.path === "/parishes" && c.query.q === "trinity")).toBeTruthy();
   });

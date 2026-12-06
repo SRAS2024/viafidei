@@ -21,7 +21,7 @@ import { noteNowYours } from "./nowYours";
  * boxes right after Favorite (the owner likened it to the website's Favorite box) and on each
  * card of the parish list (there `named`: "Set {name} as my parish" is said,
  * so each card's box says which parish it sets). A toggle button that is on for the parish
- * this phone keeps as its own, drawn "My Parish" then. Setting it goes to the My Parish tab,
+ * this phone keeps as its own, drawn and named "My Parish" then. Setting it goes to the My Parish tab,
  * where the parish's card and website now show (back to the tab's first page when the page
  * was opened in that tab, or over to it from another; that tab's pages stay as they were).
  * Its name is focused there first, then "{name} is now your parish" is said. Taking it away
@@ -44,11 +44,13 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
   return (
     <Box
       testID={named ? `pin-parish-${parish.slug}` : "pin-parish"}
-      label={t("box.setParish")}
-      spokenLabel={named ? t("box.setParishNamed", { name: parish.title }) : undefined}
-      drawn={pinned ? t("tabs.myParish") : undefined}
+      // The drawn words begin the spoken name (Voice Control finds it by them): "Set as my
+      // parish" ("Set as my parish: {name}" on a card), and once it is on, "My Parish" (only
+      // one parish can be, so a card needs no name then).
+      label={pinned ? t("tabs.myParish") : t("box.setParish")}
+      spokenLabel={!pinned && named ? t("box.setParishNamed", { name: parish.title }) : undefined}
       pressed={pinned}
-      hint={pinned ? undefined : t("box.setParishHint")}
+      hint={pinned ? t("box.setParishOnHint") : t("box.setParishHint")}
       onPress={() => {
         if (!pinned) {
           makeMine();

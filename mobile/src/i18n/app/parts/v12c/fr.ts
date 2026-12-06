@@ -9,6 +9,8 @@ export const v12cfr: V12CDict = {
     "C'est maintenant dans Mes prières, dans Mon contenu. Un rappel viendra chaque jour à {time}.",
   "box.setParish": "Choisir comme ma paroisse",
   "box.setParishHint": "L'affiche dans l'onglet Ma paroisse.",
+  "box.setParishOnHint":
+    "C'est votre paroisse, dans l'onglet Ma paroisse. Demande avant de la retirer.",
   "box.removeParishConfirm": "La retirer comme votre paroisse ?",
   "box.parishRemoved": "{name} n'est plus votre paroisse.",
   "hero.ourLady.eyebrow": "La Bienheureuse Vierge Marie",
@@ -50,10 +52,10 @@ export const v12cfr: V12CDict = {
   "hero.calendar.eyebrow": "L'année de l'Église",
   "hero.calendar.subtitle":
     "Le cycle annuel des temps et des jours observés dans la tradition chrétienne.",
-  "box.setParishNamed": "Choisir {name} comme ma paroisse",
+  "box.setParishNamed": "Choisir comme ma paroisse : {name}",
   "parish.directions": "Itinéraire",
   "parishes.mapsSearch": "Rechercher dans Plans",
-  "parishes.mapsSearchFor": "Rechercher {name} dans Plans",
+  "parishes.mapsSearchFor": "Rechercher dans Plans : {name}",
   "parishes.mapsSearchHint": "Recherche ce lieu dans Plans.",
   "parishes.directoryCount": "{count} paroisses dans l'annuaire.",
   "scope.filtered": "Filtre : {filter}",

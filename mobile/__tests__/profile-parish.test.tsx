@@ -826,9 +826,9 @@ describe("parishes that were withdrawn or moved", () => {
     expect(useFavorites.getState().items.map((f) => [f.id, f.slug, f.title])).toEqual([
       ["pa2", "saint-anne-and-saint-joachim", "Saint Anne and Saint Joachim"],
     ]);
-    // Set as my parish already says it is (1.2: a toggle button, on).
+    // Set as my parish already says it is (1.2: a toggle button, on, named My Parish).
     expect(
-      screen.getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+      screen.getByRole("togglebutton", { name: "My Parish" }).props.accessibilityState,
     ).toMatchObject({ checked: true });
   });
 

@@ -98,6 +98,25 @@ describe("the streams' word parts", () => {
     }
   });
 
+  it("a box's spoken name begins with the words it draws, in every language (Voice Control)", () => {
+    // [spoken key, drawn key]: a box drawn with the second is named by the first.
+    const pairs = [
+      ["box.setParishNamed", "box.setParish"],
+      ["parishes.directionsTo", "parish.directions"],
+      ["parishes.mapsSearchFor", "parishes.mapsSearch"],
+    ] as const;
+    const problems: string[] = [];
+    for (const lang of LANGS) {
+      const dict = APP_DICTIONARIES[lang as keyof typeof APP_DICTIONARIES] as Dict;
+      for (const [spoken, drawn] of pairs) {
+        const said = dict[spoken]!.replace("{name}", "Saint Joseph").toLocaleLowerCase(lang);
+        if (!said.startsWith(dict[drawn]!.toLocaleLowerCase(lang)))
+          problems.push(`${lang}: "${dict[spoken]}" does not begin with "${dict[drawn]}"`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   describe("the checker finds each broken rule", () => {
     const base = ["account.syncNote", "nav.back"];
     const full = (words: Dict) => Object.fromEntries(LANGS.map((l) => [l, { ...words }]));
