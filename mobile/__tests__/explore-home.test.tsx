@@ -4,18 +4,24 @@
  * app under expo-router), asserted on the accessibility tree.
  */
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { createHash } from "node:crypto";
 import path from "node:path";
+import { Dimensions, StyleSheet } from "react-native";
 
 import type { ItemSummary } from "@/api/types";
-import { homeColumns } from "@/explore/HomeParts";
+import { dateOnOneLine, homeColumns } from "@/explore/HomeParts";
 import {
   cardMeta,
   dayFacts,
   FALLBACK_FEATURED,
-  featuredForDay,
+  featuredCards,
+  featuredDayKey,
+  prayerExcerpt,
   railColumns,
   todayHeadingParts,
+  websiteFeatured,
 } from "@/explore/homeWords";
+import { md5Hex } from "@/explore/md5";
 import { GLYPHS } from "@/explore/MorphIcon";
 import { entryLabel, whenLabel } from "@/explore/NotificationsPanel";
 import { useHours } from "@/hours/availability";
@@ -23,14 +29,18 @@ import { translate, type Translate } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
+// As the prayer list serves them: the record's kind line, and the category ("General" none).
 const prayer = (n: number): ItemSummary => ({
   id: `p${n}`,
   type: "prayer",
   slug: `prayer-${n}`,
   title: `Prayer ${n}`,
-  subtitle: n % 2 ? "Marian" : "General",
+  subtitle: "Catholic prayer · Latin text",
+  ...(n % 2 ? { meta: ["Marian"] } : {}),
   url: "",
 });
+/** Postgres's md5(), as the website orders its featured prayers. */
+const pgMd5 = (text: string) => createHash("md5").update(text, "utf8").digest("hex");
 const saint = (n: number): ItemSummary => ({
   id: `s${n}`,
   type: "saint",
@@ -61,13 +71,13 @@ const mockFixtures: Record<string, unknown> = {
       title: `Saint ${n}`,
       url: "",
     })),
+    // As /today serves it: the record's kind line, no category, no words.
     prayerOfTheDay: {
       id: "p1",
       type: "prayer",
       slug: "hail-mary",
       title: "Hail Mary",
-      subtitle: "Marian",
-      excerpt: "Hail Mary, full of grace.",
+      subtitle: "Catholic prayer · Latin text",
       url: "",
     },
   },
@@ -77,23 +87,42 @@ const mockFixtures: Record<string, unknown> = {
     slug: "hail-mary",
     title: "Hail Mary",
     url: "",
-    body: {},
+    body: {
+      category: "marian",
+      categoryLabel: "Marian",
+      prayer: {
+        slug: "hail-mary",
+        title: "Hail Mary",
+        url: "",
+        shown: "en",
+        variants: [
+          {
+            code: "en",
+            label: "English",
+            lang: "en",
+            status: "received",
+            text: "Hail Mary, full of grace,\n   the Lord is with thee.",
+          },
+        ],
+      },
+    },
     prayAlong: { kind: "prayer", slug: "hail-mary" },
     language: { requested: "en", shown: "en", machineTranslated: false },
   },
-  "/sections/prayers/items": {
+  // The whole library in pages of 100 (page 2 is the last).
+  "/sections/prayers/items|1": {
     section: "prayers",
     filter: null,
     q: "",
-    items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-      id: `p${n}`,
-      type: "prayer",
-      slug: `prayer-${n}`,
-      title: `Prayer ${n}`,
-      subtitle: "Marian",
-      url: "",
-    })),
-    page: { number: 1, size: 60, total: 8, count: 8 },
+    items: Array.from({ length: 100 }, (_, i) => prayer(i + 1)),
+    page: { number: 1, size: 100, total: 130, count: 2 },
+  },
+  "/sections/prayers/items|2": {
+    section: "prayers",
+    filter: null,
+    q: "",
+    items: Array.from({ length: 30 }, (_, i) => prayer(i + 101)),
+    page: { number: 2, size: 100, total: 130, count: 2 },
   },
 };
 
@@ -102,9 +131,11 @@ jest.mock("@/api/index", () => {
   return {
     getApiClient: () => ({
       cached: async () => null,
-      get: async (p: string) => {
-        if (!(p in mockFixtures)) throw new ApiError("not_found", 404);
-        return { data: mockFixtures[p], source: "network", stale: false };
+      get: async (p: string, opts?: { query?: { page?: number } }) => {
+        const paged = opts?.query?.page ? `${p}|${opts.query.page}` : p;
+        const key = paged in mockFixtures ? paged : p;
+        if (!(key in mockFixtures)) throw new ApiError("not_found", 404);
+        return { data: mockFixtures[key], source: "network", stale: false };
       },
       store: async () => undefined,
     }),
@@ -141,29 +172,74 @@ describe("the main page's words and choices (pure)", () => {
     });
   });
 
-  it("six featured prayers, the same all day, others tomorrow; the website's three without any", () => {
-    const items = Array.from({ length: 40 }, (_, i) => prayer(i + 1));
-    const today = featuredForDay(items, "2026-12-06");
-    expect(today).toHaveLength(6);
-    expect(featuredForDay(items, "2026-12-06")).toEqual(today);
-    expect(featuredForDay(items, "2026-12-07")).not.toEqual(today);
-    expect(new Set(today.map((p) => p.id)).size).toBe(6);
-    expect(featuredForDay([], "2026-12-06")).toEqual(FALLBACK_FEATURED);
-    expect(featuredForDay(null, "2026-12-06").map((p) => p.title)).toEqual([
+  it("md5 as Postgres writes it (the website's featured order)", () => {
+    expect(md5Hex("")).toBe("d41d8cd98f00b204e9800998ecf8427e");
+    expect(md5Hex("The quick brown fox jumps over the lazy dog")).toBe(
+      "9e107d9d372bb6826bd81d3542a419d6",
+    );
+    for (const text of ["cmf0q8x1z0000abcd2026-12-06", "x".repeat(56), "Ave María ✝ 祈祷"]) {
+      expect(md5Hex(text)).toBe(pgMd5(text));
+    }
+  });
+
+  it("the website's six featured prayers: md5(id || day), the same all day, others tomorrow", () => {
+    const library = Array.from({ length: 130 }, (_, i) => prayer(i + 1));
+    const today = websiteFeatured(library, "2026-12-06");
+    // listFeaturedPrayers: ORDER BY md5("id" || dayKey) LIMIT 6.
+    const expected = [...library]
+      .sort((a, b) => (pgMd5(a.id + "2026-12-06") < pgMd5(b.id + "2026-12-06") ? -1 : 1))
+      .slice(0, 6);
+    expect(today).toEqual(expected);
+    expect(websiteFeatured(library, "2026-12-06")).toEqual(today);
+    expect(websiteFeatured(library, "2026-12-07")).not.toEqual(today);
+    // The library's order does not matter; a prayer read twice counts once; only prayers.
+    expect(websiteFeatured([...library].reverse(), "2026-12-06")).toEqual(today);
+    expect(websiteFeatured([...library, ...library, saint(1)], "2026-12-06")).toEqual(today);
+    // The website's day is the date in UTC.
+    expect(featuredDayKey(new Date("2026-12-06T23:30:00-05:00"))).toBe("2026-12-07");
+  });
+
+  it("section III's cards: the six once read; the website's three when none can be; none while read", () => {
+    const library = Array.from({ length: 20 }, (_, i) => prayer(i + 1));
+    expect(featuredCards(library, false, "2026-12-06")).toEqual(
+      websiteFeatured(library, "2026-12-06"),
+    );
+    expect(featuredCards(null, false, "2026-12-06")).toBeNull();
+    expect(featuredCards(null, true, "2026-12-06")).toEqual(FALLBACK_FEATURED);
+    expect(featuredCards([], false, "2026-12-06")).toEqual(FALLBACK_FEATURED);
+    expect(featuredCards([saint(1)], false, "2026-12-06")?.map((p) => p.title)).toEqual([
       "Pater Noster",
       "Ave Maria",
       "Anima Christi",
     ]);
-    // Only prayers are featured.
-    expect(featuredForDay([saint(1)], "2026-12-06")).toEqual(FALLBACK_FEATURED);
   });
 
-  it("a card's kind line; 'General' names no kind", () => {
+  it("a card's line is the category, never the kind line; 'General' names none", () => {
     expect(cardMeta(prayer(1))).toBe("Marian");
     expect(cardMeta(prayer(2))).toBeNull();
-    expect(cardMeta({ ...prayer(2), subtitle: undefined, meta: ["Eucharistic"] })).toBe(
-      "Eucharistic",
-    );
+    expect(cardMeta({ ...prayer(2), meta: ["General"] })).toBeNull();
+    expect(cardMeta(FALLBACK_FEATURED[0]!)).toBe("Dominical");
+  });
+
+  it("the prayer of the day's italic lines: its first text, flat, at most 220 characters", () => {
+    const body = (text: string, lang = "en") => ({
+      prayer: {
+        slug: "x",
+        title: "X",
+        url: "",
+        shown: lang,
+        variants: [{ code: lang, label: "", lang, status: "received", text }],
+      },
+    });
+    expect(prayerExcerpt(body("Hail Mary,\n  full of grace."))).toEqual({
+      text: "Hail Mary, full of grace.",
+      lang: "en",
+    });
+    const long = prayerExcerpt(body(`${"word ".repeat(60)}end`))!;
+    // Cut at 217 characters (even inside a word), then the ellipsis, as the website.
+    expect(long.text).toBe(`${"word ".repeat(43)}wo…`);
+    expect(prayerExcerpt(body("  ", "la"))).toBeNull();
+    expect(prayerExcerpt(null)).toBeNull();
   });
 
   it("the rail's columns and the page's compositions", () => {
@@ -175,6 +251,12 @@ describe("the main page's words and choices (pure)", () => {
     expect(homeColumns(1000, 1)).toBe(3);
     // Enlarged text steps a composition down exactly as a narrow screen does.
     expect(homeColumns(1000, 1.5)).toBe(1);
+    // Section II's date: one line from 34rem (the iPad's 1032 pt); the weekday alone on a phone.
+    expect(dateOnOneLine(1032 - 32, 1)).toBe(true);
+    expect(dateOnOneLine(744 - 32, 1)).toBe(true);
+    expect(dateOnOneLine(402 - 32, 1)).toBe(false);
+    expect(dateOnOneLine(1032 - 32, 2)).toBe(false);
+    expect(dateOnOneLine(0, 1)).toBe(false);
   });
 
   it("the readings part's facts, in the website's order, in words", () => {
@@ -272,10 +354,20 @@ describe("the main page as drawn", () => {
     expect(screen.getByLabelText("Sunday cycle: A")).toBeTruthy();
     expect(screen.getByLabelText("Weekday cycle: II")).toBeTruthy();
     expect(screen.getByText("Second Sunday of Advent")).toBeTruthy();
-    // The prayer of the day: one link (title, kind, words), then Pray along.
+    // The prayer of the day: one link (title, category, its first words in italics), then Pray
+    // along; never the record's kind line.
     expect(
-      screen.getByRole("link", { name: "Hail Mary. Marian. Hail Mary, full of grace." }),
+      await screen.findByRole("link", {
+        name: "Hail Mary. Marian. Hail Mary, full of grace, the Lord is with thee.",
+      }),
     ).toBeTruthy();
+    expect(screen.getByTestId("home-prayer-excerpt")).toHaveTextContent(
+      "Hail Mary, full of grace, the Lord is with thee.",
+    );
+    expect(StyleSheet.flatten(screen.getByTestId("home-prayer-excerpt").props.style)).toEqual(
+      expect.objectContaining({ fontStyle: "italic" }),
+    );
+    expect(screen.queryByText("Catholic prayer · Latin text")).toBeNull();
     expect(await screen.findByRole("button", { name: "Pray along: Hail Mary" })).toBeTruthy();
     // "Pray it in full" is only drawn: the prayer is already one stop.
     expect(screen.queryByRole("link", { name: "Pray it in full" })).toBeNull();
@@ -288,6 +380,35 @@ describe("the main page as drawn", () => {
       "Saint 5",
     ]);
     expect(screen.getByRole("link", { name: "See more saints (1)" })).toBeTruthy();
+  });
+
+  it("the date is one line where the section has room for it (34rem), the weekday alone on a phone", async () => {
+    await renderRouter(APP, { initialUrl: "/" });
+    const page = await screen.findByTestId("home-page");
+    const lines = () =>
+      within(screen.getByTestId("home-date"))
+        .getAllByText(/./, { includeHiddenElements: true })
+        .map((line) => line.props.children as string)
+        .filter((line) => line !== "II.");
+    const header = screen.getByTestId("home-date").props.accessibilityLabel as string;
+    const whole = header.replace(/^2\. /, "");
+    const { fontScale } = Dimensions.get("window");
+    await act(async () => {
+      fireEvent(page, "layout", {
+        nativeEvent: { layout: { width: 380, height: 4000, x: 0, y: 0 } },
+      });
+    });
+    expect(lines()).toHaveLength(2);
+    expect(lines().join(" ")).toBe(whole);
+    const wide = Math.ceil(544 * fontScale) + 32 + 1;
+    await act(async () => {
+      fireEvent(page, "layout", {
+        nativeEvent: { layout: { width: wide, height: 4000, x: 0, y: 0 } },
+      });
+    });
+    expect(lines()).toEqual([whole]);
+    // One heading either way: "2. Sunday, December 6, 2026".
+    expect(screen.getByTestId("home-date").props.accessibilityLabel).toBe(header);
   });
 
   it("the readings and the whole feast list open the calendar (1.1's Today, a tap away)", async () => {
@@ -317,21 +438,27 @@ describe("the main page as drawn", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/hours/evening"));
   });
 
-  it("III. six featured prayers as cards; IV. the tagline and its two panels", async () => {
+  it("III. the website's six featured prayers as cards; IV. the tagline and its two panels", async () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     const featured = await screen.findByTestId("home-featured");
     expect(within(featured).getByRole("header", { name: "3. Featured prayers" })).toBeTruthy();
+    // From the whole library (both pages), in the website's order, each with its category.
+    const library = Array.from({ length: 130 }, (_, i) => prayer(i + 1));
+    const six = websiteFeatured(library, featuredDayKey());
     await waitFor(() =>
-      expect(within(featured).getAllByRole("link", { name: /^Prayer \d\. Marian$/ })).toHaveLength(
-        6,
-      ),
+      expect(
+        within(featured)
+          .getAllByRole("link")
+          .map((l) => l.props.accessibilityLabel),
+      ).toEqual(six.map((p) => [p.title, cardMeta(p)].filter(Boolean).join(". "))),
     );
+    expect(within(featured).queryByText("Catholic prayer · Latin text")).toBeNull();
     const mission = screen.getByTestId("home-mission");
     expect(within(mission).getByRole("header", { name: "4. The Way of Faith" })).toBeTruthy();
     expect(within(mission).getByRole("header", { name: "Our mission" })).toBeTruthy();
     expect(within(mission).getByRole("header", { name: "What is Catholicism?" })).toBeTruthy();
     const card = within(featured).getAllByRole("link")[0]!;
     await fireEvent.press(card);
-    await waitFor(() => expect(r.getPathname()).toMatch(/^\/prayers\/prayer-\d$/));
+    await waitFor(() => expect(r.getPathname()).toMatch(/^\/prayers\/prayer-\d+$/));
   });
 });

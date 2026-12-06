@@ -31,6 +31,15 @@ export function homeColumns(width: number, fontScale: number): 1 | 2 | 3 {
 }
 
 /**
+ * Pure and tested: whether section II's date is one line in a section `width` points wide
+ * (globals.css .vf-home-date: the weekday takes its own line under 34rem, in the reader's
+ * text size, so larger text steps down exactly as a narrow screen does).
+ */
+export function dateOnOneLine(width: number, fontScale: number): boolean {
+  return width > 0 && width / fontScale >= 544;
+}
+
+/**
  * A section's head (HomeSectionHead.tsx): the numeral (I.–IV.) over the title, centred. One
  * heading for the screen reader: "1. Begin here" (a voice reads "I." as the pronoun, so the
  * digit is said, as on the website).
@@ -253,6 +262,7 @@ export function EntryCard({
   action,
   onPress,
   lang,
+  metaLang,
   testID,
 }: {
   title: string;
@@ -260,6 +270,8 @@ export function EntryCard({
   action: string;
   onPress: () => void;
   lang?: string;
+  /** The line's language when it is not the reader's (the fallback cards' English). */
+  metaLang?: string;
   testID?: string;
 }) {
   const frame = useCardFrame();
@@ -281,7 +293,7 @@ export function EntryCard({
         {title}
       </Text>
       {meta ? (
-        <Text variant="meta" tone="faint" style={{ marginTop: 6 }}>
+        <Text variant="meta" tone="faint" lang={metaLang} style={{ marginTop: 6 }}>
           {meta}
         </Text>
       ) : null}
@@ -290,6 +302,24 @@ export function EntryCard({
         {action} →
       </Text>
     </Focusable>
+  );
+}
+
+/** An entry card's shape while its prayer is read (unseen by the screen reader). */
+export function EntryCardPlaceholder({ testID }: { testID?: string }) {
+  const frame = useCardFrame();
+  return (
+    <View
+      aria-hidden
+      testID={testID}
+      style={[frame, { flexGrow: 1, paddingTop: 20, paddingHorizontal: 22, paddingBottom: 22 }]}
+    >
+      <SkeletonLine width="85%" height={18} />
+      <SkeletonLine width="55%" height={18} />
+      <SkeletonLine width="30%" />
+      <View style={{ flexGrow: 1 }} />
+      <SkeletonLine width="20%" />
+    </View>
   );
 }
 

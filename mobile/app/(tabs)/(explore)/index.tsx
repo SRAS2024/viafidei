@@ -3,7 +3,7 @@ import { RefreshControl, useWindowDimensions, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
-import type { SectionPage, Today } from "@/api/types";
+import type { Today } from "@/api/types";
 import { Screen } from "@/components";
 import {
   HomeBeginHere,
@@ -12,8 +12,9 @@ import {
   HomeMission,
   HomeTodaySection,
 } from "@/explore/Home";
-import { homeColumns } from "@/explore/HomeParts";
-import { featuredForDay } from "@/explore/homeWords";
+import { dateOnOneLine, homeColumns } from "@/explore/HomeParts";
+import { featuredCards, featuredDayKey } from "@/explore/homeWords";
+import { usePrayerLibrary } from "@/explore/usePrayerLibrary";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { dayResult, DayNotices } from "@/screens/DayView";
@@ -36,11 +37,15 @@ export default function ExploreHome() {
   const church = useSettings((s) => s.church);
   const headingRef = useRef<ViewRef>(null);
   const [date, setDate] = useState(() => civilDate(new Date()));
+  // The website's featured prayers change with the day in UTC (its server's day).
+  const [dayKey, setDayKey] = useState(() => featuredDayKey());
   // A device left open past midnight moves on to the new day when it comes back.
   useEffect(() => {
     const id = setInterval(() => {
       const now = civilDate(new Date());
       setDate((d) => (d === now ? d : now));
+      const key = featuredDayKey();
+      setDayKey((k) => (k === key ? k : key));
     }, 60_000);
     return () => clearInterval(id);
   }, []);
@@ -49,13 +54,13 @@ export default function ExploreHome() {
   });
   const { shown, failed } = dayResult(today, date, church);
   const loading = today.status === "loading";
-  const prayers = useApiResource<SectionPage>("/sections/prayers/items", {
-    query: { pageSize: 60 },
-  });
-  const featured = featuredForDay(prayers.data?.items, date);
+  // Section III: the website's six of the day, from the whole prayer library.
+  const library = usePrayerLibrary();
+  const featured = featuredCards(library.items, library.failed, dayKey);
 
   const [width, setWidth] = useState(0);
   const columns = homeColumns(width, fontScale);
+  const dateOneLine = dateOnOneLine(width - 2 * space.gutter, fontScale);
 
   const [refreshing, setRefreshing] = useState(false);
   const before = useRef<Today | null>(null);
@@ -87,13 +92,15 @@ export default function ExploreHome() {
             before.current = today.data;
             setRefreshing(true);
             setDate(civilDate(new Date()));
+            setDayKey(featuredDayKey());
             today.reload();
-            prayers.reload();
+            library.reload();
           }}
         />
       }
     >
       <View
+        testID="home-page"
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
           setWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
@@ -112,6 +119,7 @@ export default function ExploreHome() {
           loading={loading}
           failed={failed !== null}
           columns={columns}
+          dateOneLine={dateOneLine}
           notices={<DayNotices day={today} failed={failed} shown={shown} />}
         />
         <HomeFeatured items={featured} columns={columns} />

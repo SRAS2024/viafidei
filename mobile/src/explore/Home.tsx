@@ -4,7 +4,7 @@ import { useWindowDimensions, View } from "react-native";
 
 import { spoken, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
-import type { ItemDetail, ItemSummary, LiturgicalDay, Today } from "@/api/types";
+import type { ItemDetail, ItemSummary, LiturgicalDay, PrayerBody, Today } from "@/api/types";
 import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
 import { isActiveState, noteOrigin, registerOnScreen } from "@/audio/nowPraying";
 import { Button, ButtonRow } from "@/components/Button";
@@ -21,6 +21,7 @@ import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import {
   EntryCard,
+  EntryCardPlaceholder,
   Grid,
   HomeCard,
   LinkAction,
@@ -32,7 +33,10 @@ import {
 import {
   cardMeta,
   dayFacts,
+  FALLBACK_FEATURED,
+  FEATURED_COUNT,
   HOME_HOURS,
+  prayerExcerpt,
   QUICK_LINKS,
   railColumns,
   SAINTS_SHOWN,
@@ -310,21 +314,28 @@ function ReadingsPart({ day, loading }: { day: LiturgicalDay | null; loading: bo
   );
 }
 
-/** Section II's second part (HomePrayerOfTheDay.tsx): the day's prayer, and Pray along. */
+/**
+ * Section II's second part (HomePrayerOfTheDay.tsx): the day's prayer as the website shows it
+ * (its title, its category, its first lines in italics), then the app's Pray along.
+ */
 function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: boolean }) {
   const t = useT();
   const nav = useNav();
   const { fontScale } = useWindowDimensions();
   const path = item ? pathForItem(item) : null;
-  // The prayer's own page says whether it can be prayed aloud (as 1.1's Today).
-  const detail = useApiResource<ItemDetail>(
+  // The prayer's own page gives its category, its words and whether it can be prayed aloud.
+  const detail = useApiResource<ItemDetail<PrayerBody>>(
     item?.type === "prayer" ? `/items/prayer/${encodeURIComponent(item.slug)}` : null,
   );
   const pa = detail.data?.prayAlong;
   const target: PrayAlongTarget | null = pa
     ? { kind: pa.kind as PrayAlongTarget["kind"], slug: pa.slug, day: pa.day, set: pa.set }
     : null;
-  const meta = item ? cardMeta(item) : null;
+  const body = detail.data?.body ?? null;
+  // The category in the reader's language ("General" names none), never the kind line.
+  const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item) : null);
+  const excerpt = item?.excerpt ? { text: item.excerpt } : prayerExcerpt(body);
+  const reading = item?.type === "prayer" && !body && detail.status === "loading";
   const open = () => {
     if (path) nav.push(path);
   };
@@ -335,29 +346,40 @@ function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: bool
         <>
           <Focusable
             accessibilityRole="link"
-            accessibilityLabel={spoken([item.title, meta, item.excerpt].filter(Boolean).join(". "))}
+            accessibilityLabel={spoken(
+              [item.title, meta, excerpt?.text].filter(Boolean).join(". "),
+            )}
             testID="home-prayer-link"
             onPress={open}
             style={({ pressed }) => pressedLook(pressed, true)}
           >
-            <Text variant="cardTitle" tone="link">
-              {item.title}
-            </Text>
+            {/* The title in ink, as the website's card (its link colour is for the pointer). */}
+            <Text variant="cardTitle">{item.title}</Text>
             {meta ? (
-              <Text variant="meta" tone="faint" style={{ marginTop: 6 }}>
+              <Text variant="meta" tone="faint" style={{ marginTop: 6 }} testID="home-prayer-meta">
                 {meta}
               </Text>
             ) : null}
-            {item.excerpt ? (
+            {excerpt ? (
               <Text
                 variant="note"
                 tone="soft"
                 italic
+                lang={excerpt.lang && excerpt.lang !== t.locale ? excerpt.lang : undefined}
                 style={{ marginTop: space.tight }}
                 numberOfLines={fontScale > 1.3 ? undefined : 4}
+                testID="home-prayer-excerpt"
               >
-                {item.excerpt}
+                {excerpt.text}
               </Text>
+            ) : reading ? (
+              // The words' room while they are read, so Pray along does not jump down.
+              <View aria-hidden style={{ marginTop: space.tight }}>
+                <SkeletonLine width="25%" />
+                <SkeletonLine />
+                <SkeletonLine width="90%" />
+                <SkeletonLine width="75%" />
+              </View>
             ) : null}
           </Focusable>
           {target ? <HomePrayAlong target={target} title={item.title} path={path} /> : null}
@@ -496,6 +518,7 @@ export function HomeTodaySection({
   failed,
   notices,
   columns,
+  dateOneLine = false,
 }: {
   date: string;
   data: Today | null;
@@ -504,6 +527,8 @@ export function HomeTodaySection({
   /** The day's notices (offline, the calendar not served, a failure with Retry). */
   notices?: ReactNode;
   columns: number;
+  /** The date on one line (dateOnOneLine): else the weekday takes its own, as on a phone. */
+  dateOneLine?: boolean;
 }) {
   const t = useT();
   const heading = todayHeadingParts(date, t.locale);
@@ -525,7 +550,7 @@ export function HomeTodaySection({
       <SectionHead
         n={2}
         title={heading.whole}
-        lines={[heading.first, heading.second]}
+        lines={dateOneLine ? [heading.whole] : [heading.first, heading.second]}
         testID="home-date"
       />
       {notices}
@@ -560,31 +585,41 @@ export function HomeTodaySection({
   );
 }
 
-/** III. Featured prayers (HomeFeatured.tsx): six prayers of the day as cards. */
-export function HomeFeatured({ items, columns }: { items: ItemSummary[]; columns: number }) {
+/**
+ * III. Featured prayers (HomeFeatured.tsx): the website's six prayers of the day as cards, each
+ * with its category ("General" names none). `items` null: their shapes while the library is read.
+ */
+export function HomeFeatured({ items, columns }: { items: ItemSummary[] | null; columns: number }) {
   const t = useT();
   const nav = useNav();
   const english = t.locale !== "en" ? "en" : undefined;
-  const cols = columns === 1 ? 1 : Math.min(columns, railColumns(items.length));
+  const count = items?.length ?? FEATURED_COUNT;
+  const cols = columns === 1 ? 1 : Math.min(columns, railColumns(count));
   return (
     <View testID="home-featured">
       <SectionHead n={3} title={t("site:home.featured.title")} />
       <Grid columns={cols}>
-        {items.map((p) => (
-          <EntryCard
-            key={p.id}
-            testID={`home-featured-${p.slug}`}
-            title={p.title}
-            // The cards' titles are the stored English, as on the website.
-            lang={p.translated ? undefined : english}
-            meta={cardMeta(p)}
-            action={t("site:common.open")}
-            onPress={() => {
-              const path = pathForItem(p) ?? `/prayers/${encodeURIComponent(p.slug)}`;
-              nav.push(path);
-            }}
-          />
-        ))}
+        {items
+          ? items.map((p) => (
+              <EntryCard
+                key={p.id}
+                testID={`home-featured-${p.slug}`}
+                title={p.title}
+                // The cards' titles are the stored English, as on the website.
+                lang={p.translated ? undefined : english}
+                meta={cardMeta(p)}
+                // Only the fallback cards' categories are English.
+                metaLang={FALLBACK_FEATURED.includes(p) ? english : undefined}
+                action={t("site:common.open")}
+                onPress={() => {
+                  const path = pathForItem(p) ?? `/prayers/${encodeURIComponent(p.slug)}`;
+                  nav.push(path);
+                }}
+              />
+            ))
+          : Array.from({ length: FEATURED_COUNT }, (_, i) => (
+              <EntryCardPlaceholder key={i} testID="home-featured-placeholder" />
+            ))}
       </Grid>
     </View>
   );

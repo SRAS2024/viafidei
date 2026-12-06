@@ -1,7 +1,8 @@
-import type { ItemSummary, LiturgicalDay } from "@/api/types";
+import type { ItemSummary, LiturgicalDay, PrayerBody } from "@/api/types";
 import { normalizeLiturgicalColor } from "@/components/LiturgicalColorBar";
 import type { MessageKey, Translate } from "@/i18n";
 import { seasonLabel } from "@/screens/liturgyWords";
+import { md5Hex } from "./md5";
 
 /**
  * The Explore main page's words and choices (E1), as the website's home page makes them
@@ -30,14 +31,17 @@ export const SAINTS_SHOWN = 5;
 /** Section III holds six prayers (listFeaturedPrayers). */
 export const FEATURED_COUNT = 6;
 
-/** The website's cards when no prayer can be read (HomeFeatured.tsx's FALLBACK_PRAYERS). */
+/**
+ * The website's cards when no prayer can be read (HomeFeatured.tsx's FALLBACK_PRAYERS): their
+ * category lines are English, as there.
+ */
 export const FALLBACK_FEATURED: readonly ItemSummary[] = [
   {
     id: "fallback-1",
     type: "prayer",
     slug: "pater-noster",
     title: "Pater Noster",
-    subtitle: "Dominical",
+    meta: ["Dominical"],
     url: "",
   },
   {
@@ -45,7 +49,7 @@ export const FALLBACK_FEATURED: readonly ItemSummary[] = [
     type: "prayer",
     slug: "ave-maria",
     title: "Ave Maria",
-    subtitle: "Marian",
+    meta: ["Marian"],
     url: "",
   },
   {
@@ -53,52 +57,72 @@ export const FALLBACK_FEATURED: readonly ItemSummary[] = [
     type: "prayer",
     slug: "anima-christi",
     title: "Anima Christi",
-    subtitle: "Eucharistic",
+    meta: ["Eucharistic"],
     url: "",
   },
 ];
 
-function hash(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+/** The website's day for its featured prayers: the date in UTC (page.tsx's dayKey). */
+export function featuredDayKey(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
 }
 
 /**
- * The day's featured prayers: `count` of the prayers the app can read, chosen from the date
- * alone, so the set is the same all day and different tomorrow (as the website's rail). With
- * none, the website's three fallback cards.
+ * The website's featured prayers for `dayKey` (listFeaturedPrayers): every published prayer
+ * ordered by md5(id || dayKey), the first `count`. The same six as the website's home all day,
+ * six others tomorrow.
  */
-export function featuredForDay(
-  items: readonly ItemSummary[] | null | undefined,
-  date: string,
+export function websiteFeatured(
+  library: readonly ItemSummary[],
+  dayKey: string,
   count = FEATURED_COUNT,
 ): ItemSummary[] {
-  const pool = (items ?? []).filter((i) => i.type === "prayer");
-  if (!pool.length) return [...FALLBACK_FEATURED];
-  // A shuffle seeded by the date (xorshift over the date's hash).
-  let seed = hash(date) || 1;
-  const next = () => {
-    seed ^= seed << 13;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    return (seed >>> 0) / 4294967296;
-  };
-  const order = [...pool];
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [order[i], order[j]] = [order[j]!, order[i]!];
+  const seen = new Set<string>();
+  const keyed: { item: ItemSummary; key: string }[] = [];
+  for (const item of library) {
+    if (item.type !== "prayer" || seen.has(item.id)) continue;
+    seen.add(item.id);
+    keyed.push({ item, key: md5Hex(`${item.id}${dayKey}`) });
   }
-  return order.slice(0, count);
+  keyed.sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
+  return keyed.slice(0, count).map((k) => k.item);
 }
 
-/** A card's line under the title: the prayer's kind; "General" names no kind (as the website). */
+/**
+ * Section III's cards: the website's six once the whole library is read; its three fallback
+ * cards when none can be (offline with no copy, or no prayer published); null while it loads.
+ */
+export function featuredCards(
+  library: readonly ItemSummary[] | null,
+  failed: boolean,
+  dayKey: string,
+): ItemSummary[] | null {
+  if (!library) return failed ? [...FALLBACK_FEATURED] : null;
+  const six = websiteFeatured(library, dayKey);
+  return six.length ? six : [...FALLBACK_FEATURED];
+}
+
+/**
+ * A prayer card's line under the title: its category in the reader's language (the prayer
+ * list's meta), as the website's cards; "General" names no type. Never the record's kind line.
+ */
 export function cardMeta(item: ItemSummary): string | null {
-  const line = item.subtitle?.trim() || item.meta?.[0]?.trim() || "";
+  const line = item.meta?.[0]?.trim() ?? "";
   return line && line.toLowerCase() !== "general" ? line : null;
+}
+
+/**
+ * The prayer of the day's italic lines (prayer-of-the-day.ts excerptOf): the prayer's first
+ * text, on one line, at most 220 characters. In the language the app shows the prayer in.
+ */
+export function prayerExcerpt(
+  body: PrayerBody | null | undefined,
+): { text: string; lang?: string } | null {
+  const first = body?.prayer?.variants?.[0];
+  const flat = (first?.text ?? "").replace(/\s+/g, " ").trim();
+  if (!flat) return null;
+  const text = flat.length > 220 ? `${flat.slice(0, 217).trimEnd()}…` : flat;
+  return first?.lang ? { text, lang: first.lang } : { text };
 }
 
 /** How many columns the featured cards take (FeaturedRail.tsx's railColumns). */

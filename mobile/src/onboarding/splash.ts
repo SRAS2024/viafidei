@@ -6,6 +6,7 @@
  * splash's ivory (landingMotion.ts SPLASH), so the hand-off cannot be seen. The root layout
  * lets it go anyway SPLASH_HAND_OFF_MAX_MS after the launch is resolved.
  */
+import { isRunningInExpoGo } from "expo";
 import { SplashScreen } from "expo-router";
 import { setOptions } from "expo-splash-screen";
 
@@ -23,7 +24,8 @@ export function holdSplash(): void {
   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
   try {
     // iOS only (Android ignores it): a sub-pixel difference from the landing's first frame melts.
-    setOptions({ fade: true, duration: 200 });
+    // Expo Go keeps its own splash (and only warns).
+    if (!isRunningInExpoGo()) setOptions({ fade: true, duration: 200 });
   } catch {
     // A native build without the option: the splash simply goes.
   }
