@@ -17,7 +17,8 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
-  are the journal routes (§7.8: JSON up to 128 KB, over it 413) and the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
+  are the journal routes (§7.8: JSON up to 128 KB, over it 413), a saved reading (§7.9: over
+  16 KB is a 413) and the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
   as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
@@ -108,20 +109,20 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                                                                      |
-| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                            |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                        |
-| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`               |
-| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                            |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                         |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                             |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)   |
-| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8); `error.limitBytes` |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                      |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                 |
-| 500    | `server_error`    | unexpected; retry with backoff                                                                                            |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                            |
+| Status | `code`            | When                                                                                                                                                                |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                                                                      |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                                                                  |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                         |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                      |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                   |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                                                                       |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                             |
+| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8), a saved reading's body over 16 KB (§7.9); `error.limitBytes` |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                           |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                      |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                                                                      |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
