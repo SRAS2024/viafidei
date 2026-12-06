@@ -33,7 +33,7 @@ import {
 } from "@/a11y";
 import type { SectionKey } from "@/api/types";
 import { NotificationsPanel } from "@/explore/NotificationsPanel";
-import { inboxHref } from "@/inbox/open";
+import { openInboxEntry } from "@/inbox/open";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox, useUnreadCount, type InboxEntry } from "@/inbox/store";
 import { currentTab, isTabRoot, SESSION_PARAM, useNav } from "@/routes/nav";
@@ -542,8 +542,7 @@ export function Screen<T = unknown>({
     (entry: InboxEntry) => {
       setBellOpen(false);
       markAllRead();
-      // TODO(merge): openInboxEntry(router, entry) from @/inbox/open (stream D) does this.
-      router.push(inboxHref(entry), { withAnchor: true });
+      openInboxEntry(router, entry);
     },
     [markAllRead, router],
   );
