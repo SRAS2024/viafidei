@@ -1,5 +1,7 @@
 import { useNavigation, useRootNavigationState } from "expo-router";
 
+import { sectionForItem } from "@/screens/sections";
+
 /**
  * Explore's own moves (1.2, E3–E5): the bookshelf menu keeps the Explore stack bounded, and
  * the lockup goes back to the main page from anywhere. They act on React Navigation's state
@@ -145,7 +147,9 @@ export function useRouteUnderMenu(): RouteLike | undefined {
 
 /**
  * Pure and tested: the menu entry for the page the menu was opened from, so that entry is
- * marked as the current one, as the website's menu marks it (aria-current).
+ * marked as the current one, as the website's menu marks it (aria-current): a section's list,
+ * and any page inside it (a prayer's page marks Prayers; a parish's, Parishes), found as the
+ * item page finds the section its search covers (sectionForItem).
  */
 export function entryForRoute(
   route: { name: string; params?: Record<string, unknown> } | undefined,
@@ -158,5 +162,6 @@ export function entryForRoute(
     return typeof section === "string" ? section : null;
   }
   if (name === "calendar" || name === "parishes") return name;
-  return null;
+  const item = /^([a-z-]+)\/\[slug\]$/.exec(name);
+  return item ? (sectionForItem(item[1]!) ?? null) : null;
 }

@@ -221,7 +221,13 @@ describe("1.2: the bookshelf menu keeps the Explore stack bounded (E3/E4)", () =
     );
     expect(entryForRoute({ name: "calendar" })).toBe("calendar");
     expect(entryForRoute({ name: "parishes/index" })).toBe("parishes");
-    expect(entryForRoute({ name: "prayers/[slug]" })).toBeNull();
+    // A page inside a section marks its section, as the website's menu does (F40).
+    expect(entryForRoute({ name: "prayers/[slug]" })).toBe("prayers");
+    expect(entryForRoute({ name: "parishes/[slug]" })).toBe("parishes");
+    expect(entryForRoute({ name: "our-lady/[slug]" })).toBe("our-lady");
+    expect(entryForRoute({ name: "liturgy-history/[slug]" })).toBe("liturgy");
+    expect(entryForRoute({ name: "hours/[hour]" })).toBeNull();
+    expect(entryForRoute({ name: "search" })).toBeNull();
     expect(entryForRoute(undefined)).toBeNull();
   });
 

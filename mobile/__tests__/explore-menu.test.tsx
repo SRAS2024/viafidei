@@ -3,7 +3,7 @@
  * menu page under expo-router. Assertions are on the accessibility tree and the stack itself.
  */
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { AccessibilityInfo } from "react-native";
 
@@ -28,6 +28,9 @@ function Section() {
 function Calendar() {
   return <Screen header="explore" title="Calendar" testID="page" />;
 }
+function Prayer() {
+  return <Screen header="explore" searchSection="prayers" title="Hail Mary" testID="page" />;
+}
 
 const FILES = {
   _layout: StackLayout,
@@ -47,6 +50,7 @@ const FILES = {
   "(tabs)/(content)/my-content": () => <Screen header="tab" title="My Content" />,
   "(tabs)/(explore,content)/explore/[section]": Section,
   "(tabs)/(explore,content)/calendar": Calendar,
+  "(tabs)/(explore,content)/prayers/[slug]": Prayer,
 };
 
 type NavState = { index?: number; routes: { name: string; state?: NavState }[] };
@@ -163,6 +167,14 @@ it("the stack never grows: the menu from a section, another choice → [main, me
   await fireEvent.press(screen.getByRole("link", { name: "Liturgical Calendar" }));
   await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
   expect(exploreStack(r.getRouterState() as NavState)).toEqual(["index", "menu", "calendar"]);
+});
+
+it("opened from a prayer's page, the menu marks Prayers, as the website's does (F40)", async () => {
+  await renderRouter(FILES as never, { initialUrl: "/" });
+  await act(async () => router.push("/prayers/hail-mary"));
+  await openMenu();
+  expect(screen.getByTestId("menu-prayers")).toBeSelected();
+  expect(screen.getByTestId("menu-home")).not.toBeSelected();
 });
 
 it("Home in the menu, and the lockup anywhere, go back to the main page (E5)", async () => {
