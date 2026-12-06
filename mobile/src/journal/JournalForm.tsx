@@ -15,10 +15,11 @@ import { DatePicker } from "@/components/DatePicker";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
+import { useAccount } from "@/store/account";
 import { NEW_DRAFT, useJournals } from "@/store/journals";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
-import { saveJournal } from "./actions";
+import { keepDraft, saveJournal } from "./actions";
 import { failureMessage } from "./failure";
 import { FORMAT_BAR_ID, FormatBarHost } from "./FormatBar";
 import {
@@ -80,7 +81,9 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
   const [selection, setSelection] = useState<Selection>({ start: body.length, end: body.length });
   const [forced, setForced] = useState<Selection | undefined>(undefined);
 
-  // Keep the writing as a draft (resting 0.6 s after the last key), and when the page closes.
+  // Keep the writing as a draft (resting 0.6 s after the last key), and when the page closes:
+  // for the member who opened it only (a page closed by signing out keeps nothing).
+  const [me] = useState(() => useAccount.getState().user?.id ?? null);
   const latest = useRef({ title, body, date });
   useEffect(() => {
     latest.current = { title, body, date };
@@ -95,9 +98,7 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
       if (finished.current) return;
       const f = latest.current;
       const current = useJournals.getState().drafts[key];
-      useJournals
-        .getState()
-        .setDraft(key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
+      keepDraft(me, key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
     }, DRAFT_DELAY_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,9 +108,7 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
       if (finished.current) return;
       const f = latest.current;
       const current = useJournals.getState().drafts[key];
-      useJournals
-        .getState()
-        .setDraft(key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
+      keepDraft(me, key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],

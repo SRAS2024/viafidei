@@ -87,11 +87,9 @@ export const useJournals = create<JournalsState>()(
     (set, get) => ({
       ...EMPTY,
       claim: (userId) => {
-        const { owner } = get();
-        if (owner === userId) return;
-        // Another account's words never reach this one; an unclaimed store (nobody signed in
-        // when it was written) belongs to whoever is here now.
-        set(owner === null ? { owner: userId } : { ...EMPTY, owner: userId });
+        // Only this member's words are kept: another account's, and any kept with nobody
+        // signed in (they can only be someone's who has gone), are dropped first.
+        if (get().owner !== userId) set({ ...EMPTY, owner: userId });
       },
       setList: (entries) => set({ entries: sortJournals(entries), fetched: true }),
       upsert: (entry) =>

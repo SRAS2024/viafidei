@@ -13,6 +13,7 @@ import { AccessibilityInfo, ActionSheetIOS, Alert, type AlertButton } from "reac
 
 import { ApiError } from "@/api/errors";
 import { clearAccountDataHere, handOver, signOut } from "@/account";
+import { refreshJournals, saveJournal } from "@/journal/actions";
 import { todayDate, type JournalEntry } from "@/journal/model";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
@@ -487,7 +488,7 @@ describe("the phone forgets the journals with the account", () => {
   };
 
   it("on sign-out", async () => {
-    act(fill);
+    await act(async () => fill());
     await act(async () => signOut());
     expect(useJournals.getState().entries).toEqual([]);
     expect(useJournals.getState().drafts).toEqual({});
@@ -495,23 +496,75 @@ describe("the phone forgets the journals with the account", () => {
   });
 
   it("when the account is deleted", async () => {
-    act(fill);
+    await act(async () => fill());
     await act(async () => clearAccountDataHere());
     expect(useJournals.getState().entries).toEqual([]);
     expect(useJournals.getState().drafts).toEqual({});
   });
 
   it("when a different account takes the phone's place", async () => {
-    act(fill);
-    act(() => useAccount.getState().setPrevious({ id: ME, favorites: [], parishId: null }));
-    act(() => handOver("u2"));
+    await act(async () => fill());
+    await act(async () =>
+      useAccount.getState().setPrevious({ id: ME, favorites: [], parishId: null }),
+    );
+    await act(async () => handOver("u2"));
     expect(useJournals.getState().entries).toEqual([]);
   });
 
-  it("another account's cached journals are never shown to this one", () => {
-    act(fill);
-    act(() => useJournals.getState().claim("u2"));
+  it("another account's cached journals are never shown to this one", async () => {
+    await act(async () => fill());
+    await act(async () => useJournals.getState().claim("u2"));
     expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().owner).toBe("u2");
+  });
+
+  // The account can go while a request is on its way: its answer is not this phone's to keep.
+  it("a list that comes back after the account signed out is not kept", async () => {
+    let answer!: (v: unknown) => void;
+    mockSend.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const asked = refreshJournals();
+    await act(async () => signOut());
+    await act(async () => {
+      answer({ items: [ADVENT], page: { number: 1, size: 100, total: 1, count: 1 } });
+      await asked;
+    });
+    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().fetched).toBe(false);
+  });
+
+  it("a save answered after the account signed out leaves no draft on the phone", async () => {
+    let fail!: (e: unknown) => void;
+    mockSend.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    const saving = saveJournal(null, { title: "Private", body: "Words", date: "2026-12-06" });
+    await act(async () => signOut());
+    await act(async () => {
+      fail(new ApiError("offline", 0));
+      await saving;
+    });
+    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState().owner).toBeNull();
+  });
+
+  it("an editor left open keeps nothing on the phone when the account signs out", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "Private");
+    await fireEvent.changeText(screen.getByTestId("journal-body"), "My own words.");
+    // Signing out brings the landing back: the tabs, and the editor with them, close (its
+    // resting timer goes with it; what it writes as it closes is all there is to check).
+    await act(async () => signOut());
+    await waitFor(() => expect(screen.queryByTestId("journal-title")).toBeNull());
+    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState().owner).toBeNull();
+  });
+
+  it("words left with no account are never handed to the next one", async () => {
+    await act(async () => {
+      forgetJournals();
+      useJournals.setState({ entries: [ADVENT], fetched: true });
+    });
+    await act(async () => useJournals.getState().claim("u2"));
+    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().fetched).toBe(false);
     expect(useJournals.getState().owner).toBe("u2");
   });
 });
