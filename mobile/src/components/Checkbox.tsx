@@ -2,7 +2,7 @@ import type { ComponentRef, Ref } from "react";
 import { Platform, View } from "react-native";
 
 import { useTheme } from "@/theme";
-import { border, radius, space } from "@/theme/tokens";
+import { border, siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
@@ -65,7 +65,7 @@ export function Checkbox({
           width: 26,
           height: 26,
           marginTop: 2,
-          borderRadius: radius.small,
+          borderRadius: siteRadius.control,
           borderWidth: border.focusRing,
           // Unticked, the control edge colour (3:1 on the page); in error, the error colour
           // for text, so the edge keeps 3:1 against dark paper too; ticked, the blue fill

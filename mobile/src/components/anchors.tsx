@@ -5,7 +5,7 @@ import type { ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
@@ -126,7 +126,7 @@ export function JumpChips({
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: space.close + 4,
-            borderRadius: radius.chip,
+            borderRadius: siteRadius.control,
             borderWidth: 1,
             borderColor: colors.ruleControl,
             backgroundColor: pressed ? colors.surfacePressed : colors.surfaceCard,

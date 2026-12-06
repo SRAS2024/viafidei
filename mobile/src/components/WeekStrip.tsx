@@ -6,7 +6,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
 import { civilDate, formatDate, fromCivil, inRange, weekDates } from "@/screens/time";
 import { useTheme } from "@/theme";
-import { liturgical, radius, space, type LiturgicalColor } from "@/theme/tokens";
+import { liturgical, type LiturgicalColor, siteRadius, space } from "@/theme/tokens";
 import { IconButton } from "./Button";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
@@ -160,7 +160,7 @@ export function WeekStrip({
           alignItems: "center",
           justifyContent: "center",
           gap: 2,
-          borderRadius: radius.control,
+          borderRadius: siteRadius.control,
           borderWidth: selected ? 1 : isToday ? 1.5 : 0,
           borderColor: colors.accentEdge ?? colors.accent,
           backgroundColor: selected

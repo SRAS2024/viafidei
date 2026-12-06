@@ -274,7 +274,7 @@ describe("disclosure cards", () => {
     expect(trigger.props.accessibilityState).toMatchObject({ expanded: false });
   });
 
-  it("is drawn as a card: the website's fill and hairline edge, the app's 12 pt corners", async () => {
+  it("is drawn as a card: the website's fill, hairline edge and 3 pt corners (1.2)", async () => {
     await render(
       <Accordion title="Hail Mary" testID="h">
         <View />
@@ -282,7 +282,7 @@ describe("disclosure cards", () => {
     );
     const s = styleOf(screen.getByTestId("h-card"));
     expect(s.borderWidth).toBe(1);
-    expect(s.borderRadius).toBe(12);
+    expect(s.borderRadius).toBe(3);
     expect(s.backgroundColor).toBe(light.surfaceCard);
   });
 });
@@ -349,7 +349,7 @@ describe("empty pages and forms", () => {
     expect(flat(screen.getByText("Nothing yet.").props.style).textAlign).toBe("center");
   });
 
-  it("a form sits on a card (the website's fill, the app's 12 pt corners)", async () => {
+  it("a form sits on a card (the website's fill and 3 pt corners, 1.2)", async () => {
     await render(
       <FormPanel testID="f">
         <View />
@@ -357,7 +357,7 @@ describe("empty pages and forms", () => {
     );
     const s = styleOf(screen.getByTestId("f"));
     expect(s.backgroundColor).toBe(light.surfaceCard);
-    expect(s.borderRadius).toBe(12);
+    expect(s.borderRadius).toBe(3);
   });
 
   it("two text actions sit at the two ends of one line", async () => {

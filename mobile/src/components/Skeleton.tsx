@@ -2,7 +2,7 @@ import { useWindowDimensions, View } from "react-native";
 
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { radius, size, space, type, type TypeRole } from "@/theme/tokens";
+import { radius, siteRadius, size, space, type, type TypeRole } from "@/theme/tokens";
 import { MAX_SCALE } from "./Text";
 
 /** Pure and tested: the height one line of a type role takes at a text size, as Text draws it. */
@@ -70,7 +70,7 @@ export function Skeleton({
                   width: w,
                   height: lineHeightFor("chip", fontScale) + 2 * space.close,
                   minHeight: minTarget,
-                  borderRadius: radius.chip,
+                  borderRadius: siteRadius.control,
                   borderWidth: 1,
                   borderColor: colors.skeleton,
                 }}
@@ -114,7 +114,7 @@ export function Skeleton({
               style={{
                 borderWidth: 1,
                 borderColor: colors.rule,
-                borderRadius: radius.card,
+                borderRadius: siteRadius.control,
                 backgroundColor: colors.surfaceCard,
                 padding: space.card,
                 gap: space.hair,

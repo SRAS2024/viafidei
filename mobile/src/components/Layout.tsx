@@ -2,7 +2,7 @@ import { Children, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
 import { Text } from "./Text";
 
@@ -53,7 +53,7 @@ export function FormPanel({
         backgroundColor: colors.surfaceCard,
         borderWidth: 1,
         borderColor: colors.rule,
-        borderRadius: radius.card,
+        borderRadius: siteRadius.control,
       }}
     >
       {children}
