@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
-import { listJournalEntries } from "@/lib/data/journal";
+import { listJournalEntriesByDate } from "@/lib/data/journal";
+import { journalDateOf } from "@/lib/data/journal-date";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { PageHero } from "@/components/ui/PageHero";
@@ -51,9 +52,9 @@ export default async function JournalPage({
     leaveWarning: t("profile.journal.leaveWarning"),
     locale,
   };
-  let entries: Awaited<ReturnType<typeof listJournalEntries>> = [];
+  let entries: Awaited<ReturnType<typeof listJournalEntriesByDate>>["entries"] = [];
   try {
-    entries = await listJournalEntries(user.id, { favoritesOnly });
+    entries = (await listJournalEntriesByDate(user.id, { favoritesOnly })).entries;
   } catch (err) {
     logPageError({ route: "/profile/journal", entityType: "JournalEntry", error: err });
   }
@@ -112,8 +113,13 @@ export default async function JournalPage({
             <article key={e.id} className="vf-panel">
               <h2 className="vf-entry-title">{e.title}</h2>
               <p className="vf-entry-meta">
-                <time dateTime={e.updatedAt.toISOString()}>
-                  {e.updatedAt.toLocaleDateString(locale, { dateStyle: "long" })}
+                {/* The date the entry is listed by: the one given in an app, else the day it
+                    was made. A calendar date, so no time zone may move it. */}
+                <time dateTime={journalDateOf(e)}>
+                  {(e.entryDate ?? e.createdAt).toLocaleDateString(locale, {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  })}
                 </time>
               </p>
               <p className="vf-panel-text whitespace-pre-wrap">{e.body}</p>

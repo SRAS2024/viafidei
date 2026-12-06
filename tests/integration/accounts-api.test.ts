@@ -1124,6 +1124,14 @@ describe("the apps' account API (real DB)", () => {
   it("deletes the account and everything that is the member's, at once", async () => {
     await prisma.journalEntry.create({ data: { userId, title: "Advent", body: "A private note" } });
     await prisma.goal.create({ data: { userId, title: "Pray the Rosary daily" } });
+    await prisma.userSavedReading.create({
+      data: {
+        userId,
+        date: new Date("2026-12-06T00:00:00Z"),
+        church: "roman",
+        title: "Second Sunday of Advent",
+      },
+    });
     const wrong = await meDelete(
       call("/api/v1/me", { method: "DELETE", token: access, body: { currentPassword: PASSWORD } }),
     );
@@ -1141,6 +1149,7 @@ describe("the apps' account API (real DB)", () => {
     expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
     for (const count of [
       prisma.journalEntry.count({ where: { userId } }),
+      prisma.userSavedReading.count({ where: { userId } }),
       prisma.goal.count({ where: { userId } }),
       prisma.userSavedContent.count({ where: { userId } }),
       prisma.appSession.count({ where: { userId } }),

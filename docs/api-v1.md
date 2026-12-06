@@ -16,8 +16,8 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - HTTPS only, JSON (`application/json; charset=utf-8`), UTF-8, dates as ISO 8601
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
-  (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The one
-  exception is the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
+  (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
+  are the journal routes (§7.8: JSON up to 128 KB, over it 413) and the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
   as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
@@ -108,20 +108,20 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                                                                    |
-| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                          |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                      |
-| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`             |
-| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                          |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                       |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                           |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4) |
-| 413    | `too_large`       | the profile photo is over 350 KB, or its JSON body over 720,896 bytes; `error.limitBytes` (§7.7)                        |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                    |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                               |
-| 500    | `server_error`    | unexpected; retry with backoff                                                                                          |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                          |
+| Status | `code`            | When                                                                                                                      |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                            |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                        |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`               |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                            |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                         |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                             |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)   |
+| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8); `error.limitBytes` |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                      |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                 |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                                            |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                            |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
@@ -1293,6 +1293,14 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                                                                                 | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                                                                              | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                                                                                                        |
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
+| `GET /me/journal` 🔒                    | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8)                        | 400                                                                                                                                                                                                                                                                                             |
+| `GET /me/journal/{id}` 🔒               | —                                                                                                                                                                              | 200 `{ entry }`                                                                                                        | 404 `not_found` (unknown, or another member's)                                                                                                                                                                                                                                                  |
+| `POST /me/journal` 🔒                   | `{ title, body?, date? }` (§7.8)                                                                                                                                               | 201 `{ entry }`                                                                                                        | 400 `invalid_request` + `issues`; 403 `agreement_required`; 413 `too_large`; 429                                                                                                                                                                                                                |
+| `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }` (§7.8)                                                                                                                                          | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 413; 429                                                                                                                                                                                                                                                    |
+| `DELETE /me/journal/{id}` 🔒            | —                                                                                                                                                                              | 204 (idempotent: an unknown or another member's id deletes nothing and also answers 204)                               | 429                                                                                                                                                                                                                                                                                             |
+| `GET /me/readings` 🔒                   | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [{ savedId, savedAt, date, church, mass, variant, title }], page }`, newest saved first (§7.9)           | 400                                                                                                                                                                                                                                                                                             |
+| `PUT /me/readings/{date}` 🔒            | `?church=&mass=&variant=`, body `{ title }` (§7.9)                                                                                                                             | 200 `{ savedId, savedAt }` (idempotent; saving again updates the title)                                                | 400; 403 `agreement_required`; 413; 429                                                                                                                                                                                                                                                         |
+| `DELETE /me/readings/{date}` 🔒         | `?church=&mass=&variant=`                                                                                                                                                      | 204 (idempotent)                                                                                                       | 400; 429                                                                                                                                                                                                                                                                                        |
 | `GET /me/settings` 🔒                   | —                                                                                                                                                                              | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                                                                       | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                                                                                                             |
 | `PUT /me/photo` 🔒                      | the photo: its bytes as the body (`Content-Type: image/jpeg`, …), or `{ dataUrl }` (§7.7)                                                                                      | 200 `{ user }` with the new `photoUrl`; the photo it replaces is deleted                                               | 400 (`empty`, bad JSON or data URL); 403 `agreement_required`; 413 `too_large`; 422 `unsupported_type` / `heic_unsupported` / `too_many_pixels` / `invalid_image`; 429; 503 `busy` / `photo_unavailable`                                                                                        |
@@ -1395,7 +1403,7 @@ it silently.
 
 `DELETE /me` (and the website's Settings → Account → Delete account) erases at once: the
 account with the name and email address, journal entries, goals and their checklists,
-milestones, favorites, settings and profile photo, set on the website or in an app (unless
+milestones, favorites, saved readings, settings and profile photo, set on the website or in an app (unless
 another account uses the same image), every app and website session, outstanding reset and
 verification links, the member's name, address and connection details in the audit log, and
 the member's Via Fidei support conversations (on the Averentium support desk). Only a record
@@ -1674,6 +1682,75 @@ The app shows its own words for these (the website's are `site:profile.avatar.sa
 `.error`, `.unsupported` for `unsupported_type`, `heic_unsupported` and `invalid_image`, and
 `.tooLarge` for 413 and `too_many_pixels`). Deleting the account (§7.4) deletes the photo with
 everything else, wherever it was set.
+
+### 7.8 Journals
+
+The member's journal, the same entries as the website's Profile > Journal (one account, one
+journal: an entry written in an app is on the website at once, and the other way round). All
+routes are 🔒; none is ever cached.
+
+`JournalEntry` = `{ id, title, body, date, createdAt, updatedAt, isFavorite }`.
+
+- `title`, `body`: plain text. Formatting is Markdown-style marks typed into the text, exactly
+  the marks the website's editor inserts (`**bold**`, `_italic_`, `## ` heading, `> ` quote,
+  `- ` bullet, `1. ` numbered), so the text reads the same everywhere.
+- `date`: `"YYYY-MM-DD"`, a calendar date with no time zone. It is the date the member gave the
+  entry (the apps' "Date", today by default), or, for an entry that has none (every entry made on
+  the website, and any sent without `date`), the UTC date of `createdAt`. The website's journal
+  page shows and sorts by this same date.
+- `isFavorite` is the website's Favorite mark. The API shows it and never changes it.
+
+**List.** `GET /me/journal?page=&pageSize=` answers `{ items, page }` (`page` as §1.7) ordered by
+`date` newest first, then by `createdAt` newest first.
+
+**Create.** `POST /me/journal` with `{ title, body?, date? }`, answered `201 { entry }`.
+Writes need the Agreement (`403 agreement_required`) and share the website's journal limit: 30
+writes a minute per account (`userWrite`, key `journal:<id>`), then `429` with `Retry-After`.
+
+**Change.** `PATCH /me/journal/{id}` with any of `{ title, body, date }` (at least one), answered
+`200 { entry }`. Fields not sent are left as they are; the last write wins. Another member's id
+is `404 not_found`, as is an id that does not exist.
+
+**Delete.** `DELETE /me/journal/{id}` answers `204` whether or not the entry existed, and never
+deletes another member's entry. Like removing a favorite it works before the Agreement is
+accepted.
+
+| Field   | Rule (a `400 invalid_request` with `error.issues: [{ path, message }]` when broken)                            |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| `title` | required; trimmed; 1 to 200 characters                                                                         |
+| `body`  | at most 20,000 characters; may be empty on create                                                              |
+| `date`  | a real calendar date, `1970-01-01` to `2099-12-31`; optional                                                   |
+| both    | cleaned as the website cleans them: CRLF becomes LF, NUL characters and half-emoji are removed before counting |
+
+**Size.** A journal request body may be up to **128 KB** (the website's limit: an entry within
+its field limits always fits, even full of characters JSON writes as six bytes). Above that:
+`413 too_large` with `error.limitBytes`, whether the length is declared or only found by
+reading. The body must be `application/json`.
+
+### 7.9 Saved readings
+
+The day's readings a member saved (Saved > Readings in the apps). Only the reference and the
+title are kept, never the readings' text; the app opens the saved day with `GET /readings`. The
+automatic week of readings an app downloads for offline is not saved readings and never appears
+here. Deleting the account (§7.4) deletes them.
+
+A reading is named as `GET /readings` names it: `{date}` in the path (`YYYY-MM-DD`, 1970 to
+2099), `church` (a value of `/calendars`, default `roman`; send the one the app sends to
+`GET /readings`), `mass` (`vigil` or `day`, optional) and `variant` (a formulary key,
+optional). Each of the four is part of the identity: the same day under another Church, or
+the vigil and the day Mass, are separate saved readings. Validation is the same as
+`GET /readings`: `400 invalid_request` with `issues`.
+
+- `GET /me/readings?page=&pageSize=` answers `{ items, page }`, newest saved first. An item is
+  `{ savedId, savedAt, date: "YYYY-MM-DD", church, mass: string | null, variant: string | null, title }`.
+- `PUT /me/readings/{date}?church=&mass=&variant=` with `{ title }` (what the day was called,
+  "Second Sunday of Advent"; at most 200 characters; trimmed; missing is empty) answers
+  `200 { savedId, savedAt }`. It is idempotent: saving again keeps the one row and its
+  `savedAt`, and brings the title up to date. Needs the Agreement (`403 agreement_required`);
+  the `savedItem` limit (60 a minute per account, shared with favorites) gives `429`. A body over
+  16 KB is `413 too_large`.
+- `DELETE /me/readings/{date}?church=&mass=&variant=` answers `204` whether or not it was saved,
+  and works before the Agreement is accepted.
 
 ## 8. Versioning
 
