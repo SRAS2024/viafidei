@@ -209,6 +209,10 @@ it("a link the app does not know opens the main page; an unknown in-app address 
   await waitFor(() => expect(r.getPathname()).toBe("/"));
   await act(async () => router.push("/no/such/page"));
   expect(await screen.findByRole("header", { name: "Page not found" })).toBeTruthy();
+  // 1.2 has no Today tab: its button names the page it opens, the Explore main page.
+  expect(screen.queryByText("Go to Today")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Go to the main page" }));
+  await waitFor(() => expect(r.getPathname()).toBe("/"));
 });
 
 describe("iOS: the system's tab bar (native tabs)", () => {

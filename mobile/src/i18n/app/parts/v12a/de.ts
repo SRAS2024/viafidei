@@ -19,4 +19,7 @@ export const v12ade: V12ADict = {
   "inbox.unread": "Ungelesen",
   "inbox.today": "Heute, {time}",
   "inbox.yesterday": "Gestern, {time}",
+  "notFound.action": "Zur Startseite",
+  "calendar.churchNote":
+    "Die Startseite und der Kalender folgen der Kirche, die Sie wählen. Ist der eigene Kalender einer Kirche noch nicht in Via Fidei, sagt die App das, statt die Tage einer anderen Kirche zu zeigen.",
 };

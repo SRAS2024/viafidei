@@ -19,4 +19,7 @@ export const v12avi: V12ADict = {
   "inbox.unread": "Chưa đọc",
   "inbox.today": "Hôm nay, {time}",
   "inbox.yesterday": "Hôm qua, {time}",
+  "notFound.action": "Đến Trang chủ",
+  "calendar.churchNote":
+    "Trang chủ và Lịch theo Giáo hội bạn chọn. Nếu lịch riêng của một Giáo hội chưa có trong Via Fidei, ứng dụng sẽ nói rõ thay vì hiển thị ngày của Giáo hội khác.",
 };

@@ -19,4 +19,7 @@ export const v12ala: V12ADict = {
   "inbox.unread": "Non lectum",
   "inbox.today": "Hodie, {time}",
   "inbox.yesterday": "Heri, {time}",
+  "notFound.action": "Ad paginam principalem",
+  "calendar.churchNote":
+    "Pagina principalis et Calendarium Ecclesiam a te electam sequuntur. Ubi calendarium proprium Ecclesiae nondum in Via Fidei est, applicatio id dicit, non dies alterius Ecclesiae ostendit.",
 };

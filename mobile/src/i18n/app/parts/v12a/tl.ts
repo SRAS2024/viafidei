@@ -19,4 +19,7 @@ export const v12atl: V12ADict = {
   "inbox.unread": "Hindi pa nababasa",
   "inbox.today": "Ngayon, {time}",
   "inbox.yesterday": "Kahapon, {time}",
+  "notFound.action": "Pumunta sa pangunahing pahina",
+  "calendar.churchNote":
+    "Sinusunod ng pangunahing pahina at ng Kalendaryo ang Simbahang pipiliin mo. Kung wala pa sa Via Fidei ang sariling kalendaryo ng isang Simbahan, sasabihin iyon ng app sa halip na ipakita ang mga araw ng ibang Simbahan.",
 };

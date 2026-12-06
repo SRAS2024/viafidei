@@ -23,6 +23,9 @@ export const v12aen = {
   "inbox.unread": "Unread",
   "inbox.today": "Today, {time}",
   "inbox.yesterday": "Yesterday, {time}",
+  "notFound.action": "Go to the main page",
+  "calendar.churchNote":
+    "The main page and the Calendar follow the Church you choose. Where a Church's own calendar is not yet in Via Fidei, the app says so instead of showing another Church's days.",
 } as const;
 
 export type V12AKey = keyof typeof v12aen;

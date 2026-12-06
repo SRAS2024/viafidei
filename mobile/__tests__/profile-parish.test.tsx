@@ -1971,6 +1971,12 @@ describe("Profile", () => {
     const church = await screen.findByRole("button", { name: "Church, Roman (Latin)" });
     expect(church.props.accessibilityHint).toBe("Chooses the Church whose calendar is shown.");
     await fireEvent.press(church);
+    // 1.2 has no Today tab: the main page and the Calendar follow the Church chosen.
+    expect(
+      within(await screen.findByTestId("church-sheet")).getByText(
+        /^The main page and the Calendar follow the Church you choose\./,
+      ),
+    ).toBeTruthy();
     await fireEvent.press(await screen.findByRole("radio", { name: "Byzantine" }));
     expect(useSettings.getState().church).toBe("byzantine");
     expect(await screen.findByRole("button", { name: "Church, Byzantine" })).toBeTruthy();

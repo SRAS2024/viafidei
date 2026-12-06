@@ -19,4 +19,7 @@ export const v12aes: V12ADict = {
   "inbox.unread": "Sin leer",
   "inbox.today": "Hoy, {time}",
   "inbox.yesterday": "Ayer, {time}",
+  "notFound.action": "Ir a la página principal",
+  "calendar.churchNote":
+    "La página principal y el Calendario siguen la Iglesia que elijas. Si el calendario propio de una Iglesia aún no está en Via Fidei, la aplicación lo dice en lugar de mostrar los días de otra Iglesia.",
 };
