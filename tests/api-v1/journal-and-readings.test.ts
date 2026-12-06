@@ -77,9 +77,12 @@ const { store, prismaStub } = vi.hoisted(() => {
         Object.assign(row, data, { updatedAt: now() });
         return row;
       }),
-      delete: vi.fn(async ({ where }: { where: { id: string } }) => {
-        store.journal = store.journal.filter((r) => r.id !== where.id);
-        return {};
+      deleteMany: vi.fn(async ({ where }: { where: { id: string; userId: string } }) => {
+        const before = store.journal.length;
+        store.journal = store.journal.filter(
+          (r) => !(r.id === where.id && r.userId === where.userId),
+        );
+        return { count: before - store.journal.length };
       }),
     },
     goal: { findFirst: vi.fn(async () => null) },
