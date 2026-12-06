@@ -7,7 +7,15 @@ import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-li
 import { Pressable, Text } from "react-native";
 
 import { redirectSystemPath } from "../app/+native-intent";
-import { currentTab, inOwningTab, inTab, owningTab, useNav } from "@/routes/nav";
+import {
+  entryForRoute,
+  goToMainPage,
+  noteMenuChoice,
+  prunedForChoice,
+  takeMenuChoice,
+  type NavLike,
+} from "@/explore/navigation";
+import { currentTab, inOwningTab, inTab, isTabRoot, owningTab, useNav } from "@/routes/nav";
 
 describe("a plain path opens inside the current tab", () => {
   it.each([
@@ -79,9 +87,11 @@ describe("links and notifications open in the tab that owns the content", () => 
   it.each([
     ["https://etviafidei.com/prayers/hail-mary", "/(tabs)/(explore)/prayers/hail-mary"],
     ["viafidei://novenas/st-joseph", "/(tabs)/(explore)/novenas/st-joseph"],
-    ["https://etviafidei.com/parishes/holy-name", "/(tabs)/(parish)/parishes/holy-name"],
-    ["https://etviafidei.com/liturgical-calendar", "/calendar"],
-    ["https://etviafidei.com/parishes", "/parish"],
+    // 1.2: parishes are Explore's (under Sacraments, as on the website), the calendar too.
+    ["https://etviafidei.com/parishes/holy-name", "/(tabs)/(explore)/parishes/holy-name"],
+    ["https://etviafidei.com/liturgical-calendar", "/(tabs)/(explore)/calendar"],
+    ["https://etviafidei.com/parishes", "/(tabs)/(explore)/parishes"],
+    ["https://etviafidei.com/prayers", "/(tabs)/(explore)/explore/prayers"],
     ["https://etviafidei.com/", "/"],
     ["https://evil.example/prayers/hail-mary", "/"],
     ["https://etviafidei.com/verify-email", "/verify-email"],
@@ -110,15 +120,15 @@ const FILES = {
   // A tab navigator shows only the screens its layout declares.
   "(tabs)/_layout": () => (
     <Tabs screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="(today)" />
-      <Tabs.Screen name="(prayers)" />
+      <Tabs.Screen name="(explore)" />
+      <Tabs.Screen name="(content)" />
     </Tabs>
   ),
-  "(tabs)/(today)/_layout": { default: StackLayout, unstable_settings: { anchor: "index" } },
-  "(tabs)/(today)/index": () => <Go to="/prayers/hail-mary" />,
-  "(tabs)/(prayers)/_layout": { default: StackLayout, unstable_settings: { anchor: "prayers" } },
-  "(tabs)/(prayers)/prayers": () => <Go to="/prayers/hail-mary" />,
-  "(tabs)/(today,prayers)/prayers/[slug]": Page,
+  "(tabs)/(explore)/_layout": { default: StackLayout, unstable_settings: { anchor: "index" } },
+  "(tabs)/(explore)/index": () => <Go to="/prayers/hail-mary" />,
+  "(tabs)/(content)/_layout": { default: StackLayout, unstable_settings: { anchor: "my-content" } },
+  "(tabs)/(content)/my-content": () => <Go to="/prayers/hail-mary" />,
+  "(tabs)/(explore,content)/prayers/[slug]": Page,
   "account/sign-in": () => <Go to="/prayers/hail-mary" />,
 };
 
@@ -134,17 +144,110 @@ function focusedStack(state: NavState | undefined): string[] {
   return names;
 }
 
+describe("1.2: a reminder's page, the tabs' first pages", () => {
+  it("a page opened from a reminder (?session=) opens in My Content, Back and Complete on it", () => {
+    expect(owningTab("/prayers/hail-mary?session=r1")).toBe("(content)");
+    expect(inOwningTab("/prayers/hail-mary?session=r1")).toBe(
+      "/(tabs)/(content)/prayers/hail-mary?session=r1",
+    );
+    expect(inOwningTab("/hours/morning?session=r-2")).toBe(
+      "/(tabs)/(content)/hours/morning?session=r-2",
+    );
+    // Inside a tab it stays in that tab, as every plain path.
+    expect(inTab("/prayers/hail-mary?session=r1", "(explore)")).toBe(
+      "/(tabs)/(explore)/prayers/hail-mary?session=r1",
+    );
+    // Not a shared page: left as it is.
+    expect(owningTab("/no/such?session=r1")).toBeNull();
+  });
+
+  it.each([
+    [["(tabs)", "(explore)"], true],
+    [["(tabs)", "(explore)", "index"], true],
+    [["(tabs)", "(explore)", "menu"], false],
+    [["(tabs)", "(explore)", "explore", "[section]"], false],
+    [["(tabs)", "(parish)", "parish"], true],
+    [["(tabs)", "(content)", "my-content"], true],
+    [["(tabs)", "(content)", "prayers", "[slug]"], false],
+    [["(tabs)", "(profile)", "profile"], true],
+    [["account", "sign-in"], false],
+  ])("%j is a tab's first page: %s", (segments, root) => {
+    expect(isTabRoot(segments)).toBe(root);
+  });
+});
+
+describe("1.2: the bookshelf menu keeps the Explore stack bounded (E3/E4)", () => {
+  const r = (name: string) => ({ key: `${name}-k`, name });
+
+  it("a choice keeps only the main page and the menu under the page it opens", () => {
+    const state = {
+      key: "stack",
+      index: 3,
+      routes: [r("index"), r("menu"), r("explore/[section]"), r("menu")],
+    };
+    expect(prunedForChoice(state)).toEqual({
+      key: "stack",
+      index: 1,
+      routes: [r("index"), r("menu")],
+    });
+    // Nothing between the main page and the menu: nothing to take out.
+    expect(prunedForChoice({ index: 1, routes: [r("index"), r("menu")] })).toBeNull();
+  });
+
+  it("the menu marks the page it was opened from", () => {
+    expect(entryForRoute({ name: "index" })).toBe("home");
+    expect(entryForRoute({ name: "explore/[section]", params: { section: "saints" } })).toBe(
+      "saints",
+    );
+    expect(entryForRoute({ name: "calendar" })).toBe("calendar");
+    expect(entryForRoute({ name: "parishes/index" })).toBe("parishes");
+    expect(entryForRoute({ name: "prayers/[slug]" })).toBeNull();
+    expect(entryForRoute(undefined)).toBeNull();
+  });
+
+  it("the page a choice opens turns the X into its back arrow once, while the choice is fresh", () => {
+    noteMenuChoice(1_000);
+    expect(takeMenuChoice(1_500)).toBe(true);
+    expect(takeMenuChoice(1_600)).toBe(false);
+    noteMenuChoice(1_000);
+    expect(takeMenuChoice(4_000)).toBe(false);
+  });
+
+  it("the lockup brings Explore's stack back to its main page, from any tab (E5)", () => {
+    const actions: unknown[] = [];
+    const explore = { key: "explore-stack", index: 2, routes: [r("index"), r("menu"), r("x")] };
+    const tabs: NavLike = {
+      getState: () => ({ routes: [{ key: "e", name: "(explore)", state: explore }] }),
+      getParent: () => undefined,
+      dispatch: (a) => actions.push(a),
+      navigate: (name) => actions.push({ navigate: name }),
+    };
+    const page: NavLike = {
+      getState: () => ({ routes: [r("profile")] }),
+      getParent: () => tabs,
+      dispatch: () => undefined,
+      navigate: () => undefined,
+    };
+    expect(goToMainPage(page)).toBe(true);
+    expect(actions).toEqual([
+      { type: "POP_TO_TOP", target: "explore-stack" },
+      { navigate: "(explore)" },
+    ]);
+    expect(goToMainPage(null)).toBe(false);
+  });
+});
+
 describe("useNav with expo-router", () => {
   it.each([
-    ["/", "(today)"],
-    ["/prayers", "(prayers)"],
+    ["/", "(explore)"],
+    ["/my-content", "(content)"],
   ])("from %s, a prayer opens in %s with the tab's first page under it", async (url, tab) => {
     const r = await renderRouter(FILES as never, { initialUrl: url });
     await fireEvent.press(await screen.findByRole("button", { name: "Go" }));
     await waitFor(() => expect(r.getSegments()).toEqual(["(tabs)", tab, "prayers", "[slug]"]));
     expect(r.getPathname()).toBe("/prayers/hail-mary");
     expect(focusedStack(r.getRouterState() as NavState)).toEqual([
-      tab === "(today)" ? "index" : "prayers",
+      tab === "(explore)" ? "index" : "my-content",
       "prayers/[slug]",
     ]);
   });
@@ -153,10 +256,10 @@ describe("useNav with expo-router", () => {
     const r = await renderRouter(FILES as never, { initialUrl: "/account/sign-in" });
     await fireEvent.press(await screen.findByRole("button", { name: "Go" }));
     await waitFor(() =>
-      expect(r.getSegments()).toEqual(["(tabs)", "(prayers)", "prayers", "[slug]"]),
+      expect(r.getSegments()).toEqual(["(tabs)", "(explore)", "prayers", "[slug]"]),
     );
     // Back from the page goes to the tab's first page.
-    expect(focusedStack(r.getRouterState() as NavState)).toEqual(["prayers", "prayers/[slug]"]);
+    expect(focusedStack(r.getRouterState() as NavState)).toEqual(["index", "prayers/[slug]"]);
   });
 });
 

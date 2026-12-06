@@ -112,7 +112,8 @@ function placePath(path: string, group: TabGroup | null): string {
   // Relative paths and paths that already name their group are left as given.
   if (!path.startsWith("/") || path.startsWith("/(")) return path;
   const { pathname, rest } = split(path);
-  const owner = owningTab(pathname);
+  // The whole path: a reminder's `?session=` decides the owner (My Content).
+  const owner = owningTab(path);
   if (!owner) return path; // a tab root, account/…, verify-email, or an unknown path
   return `/(tabs)/${group ?? owner}${pathname}${rest}`;
 }

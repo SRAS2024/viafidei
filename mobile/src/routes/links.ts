@@ -82,10 +82,13 @@ const SAME_NAME = new Set([
   "sources",
 ]);
 
+/** The tabs' first pages: a link to one opens the tab itself (never with a session). */
+const TAB_ROOT_PATHS = new Set(["/", "/parish", "/my-content", "/profile"]);
+
 export function routeForIncoming(input: string): string {
   const route = routeOf(input);
   // A notification's path (no scheme) may name the reminder it is for; a web link never does.
-  if (route === "/" || /^[a-z][a-z0-9+.-]*:/i.test(input.trim())) return route;
+  if (TAB_ROOT_PATHS.has(route) || /^[a-z][a-z0-9+.-]*:/i.test(input.trim())) return route;
   const query = input.includes("?") ? input.slice(input.indexOf("?") + 1).split("#")[0]! : "";
   const pair = query.split("&").find((p) => p.startsWith("session="));
   const id = pair ? safeDecode(pair.slice(8)) : "";

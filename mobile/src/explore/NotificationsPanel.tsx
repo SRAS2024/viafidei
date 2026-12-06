@@ -54,9 +54,13 @@ export function whenLabel(firedAt: string, now: Date, t: Translate): string {
  * it says, when), then whether it is unread.
  */
 export function entryLabel(entry: InboxEntry, when: string, t: Translate): string {
-  return [entry.title, entry.body, when, entry.readAt ? null : t("inbox.unread")]
-    .filter((part): part is string => Boolean(part && part.trim()))
-    .join(". ");
+  const parts = [entry.title, entry.body, when, entry.readAt ? null : t("inbox.unread")]
+    .map((part) => part?.trim() ?? "")
+    .filter(Boolean);
+  // Each part is its own sentence (a part that already ends one keeps its own stop).
+  return parts
+    .map((part, i) => (i < parts.length - 1 && !/[.!?。！？…]$/u.test(part) ? `${part}.` : part))
+    .join(" ");
 }
 
 /**

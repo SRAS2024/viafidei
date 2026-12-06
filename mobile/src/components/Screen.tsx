@@ -254,8 +254,9 @@ export type ScreenProps<T = unknown> = {
  * 1.1 (DESIGN-1.1 §2.4, §4, §9.1-4):
  * - the app bar is transparent at the top and takes its ground once content scrolls under
  *   it; on a pushed screen its compact title fades in when the large title scrolls away;
- * - `header="modal"` puts Close on the left; Android tablets' tab roots draw no bar (the rail
- *   carries the lockup), so the title is the first thing;
+ * - `header="modal"` puts Close on the left; 1.2: every screen draws its own bar on every
+ *   device (the Android rail carries only the tabs), Explore's with the lockup, the bell or a
+ *   search bar, and the ≡ menu (contract 2);
  * - `columns` are two panes when the window is wide enough and the text not too large;
  * - after any navigation the heading is focused at 450 ms; when the screen comes back after a
  *   press opened another page, the pressed element is focused instead (Back keeps your place);
@@ -541,7 +542,8 @@ export function Screen<T = unknown>({
     (entry: InboxEntry) => {
       setBellOpen(false);
       markAllRead();
-      router.push(inboxHref(entry));
+      // TODO(merge): openInboxEntry(router, entry) from @/inbox/open (stream D) does this.
+      router.push(inboxHref(entry), { withAnchor: true });
     },
     [markAllRead, router],
   );
@@ -564,7 +566,8 @@ export function Screen<T = unknown>({
         searchSection={searchSection}
         bell={bell}
         scrolled={fill || scrolled}
-        compactTitle={mode === "stack" && compact}
+        // A page that fills the screen draws no title of its own: the bar names it at once.
+        compactTitle={(mode === "stack" || mode === "modal") && (compact || fill)}
         onClose={onClose}
         onBack={onBack}
         backShown={showBack}
