@@ -2368,3 +2368,46 @@ describe("Sources", () => {
     expect(screen.getByRole("link", { name: "All sources" })).toBeTruthy();
   });
 });
+
+describe("Related items (F45)", () => {
+  const saint = FIXTURES["/items/saint/saint-catherine-laboure"]!;
+  afterEach(() => {
+    FIXTURES["/items/saint/saint-catherine-laboure"] = saint;
+  });
+
+  it("as the website's related links: a subheading, then plain link lines, each one stop", async () => {
+    FIXTURES["/items/saint/saint-catherine-laboure"] = () => ({
+      ...SAINT,
+      related: [
+        {
+          id: "cmphailmary0001",
+          type: "prayer",
+          slug: "hail-mary",
+          title: "Hail Mary",
+          url: "https://etviafidei.com/prayers/hail-mary",
+        },
+        {
+          id: "n1",
+          type: "novena",
+          slug: "divine-mercy-novena",
+          title: "Divine Mercy Novena",
+          url: "https://etviafidei.com/novenas/divine-mercy-novena",
+        },
+      ],
+    });
+    const r = await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    const related = await screen.findByTestId("item-related");
+    expect(within(related).getByRole("header", { name: "Related" })).toBeTruthy();
+    const links = within(related).getAllByRole("link");
+    expect(links.map((l) => l.props.accessibilityLabel)).toEqual([
+      "Hail Mary",
+      "Divine Mercy Novena",
+    ]);
+    // A link's words in the link colour, underlined: no rows with arrows.
+    expect(StyleSheet.flatten(within(links[0]!).getByText("Hail Mary").props.style)).toEqual(
+      expect.objectContaining({ textDecorationLine: "underline" }),
+    );
+    await act(async () => fireEvent.press(links[0]!));
+    await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));
+  });
+});

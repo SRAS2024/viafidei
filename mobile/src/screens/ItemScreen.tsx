@@ -32,8 +32,8 @@ import {
   PrayAlongPlayer,
   PrayerAccordions,
   PrayerView,
+  pressedLook,
   Screen,
-  SectionHeader,
   Skeleton,
   Text,
   useAnchors,
@@ -286,6 +286,7 @@ const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
 export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES }) {
   const t = useT();
   const router = useNav();
+  const { minTarget } = useTheme();
   const { slug, title: passedTitle } = useLocalSearchParams<{ slug: string; title?: string }>();
   const headingRef = useRef<ViewRef>(null);
   const types = SEGMENT_TYPES[segment];
@@ -560,18 +561,42 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             </View>
           ) : null}
           {d.related?.length ? (
-            <View style={{ paddingTop: space.wide }}>
-              <SectionHeader title={t("item.related")} />
-              {d.related.map((r) => {
-                const p = pathForItem(r);
-                return (
-                  <ListRow
-                    key={`${r.type}:${r.slug}`}
-                    title={r.title}
-                    onPress={p ? () => router.push(p) : undefined}
-                  />
-                );
-              })}
+            // The website's related links (RelatedContentLinks): a subheading, then a plain
+            // list of links in the reading column, each one stop for the screen reader.
+            <View
+              style={{ paddingHorizontal: space.gutter, paddingTop: space.related }}
+              testID="item-related"
+            >
+              <AnchorHeading id="related" title={t("item.related")} />
+              <View accessibilityRole="list" style={{ marginTop: space.tight }}>
+                {d.related.map((r) => {
+                  const p = pathForItem(r);
+                  return p ? (
+                    <Focusable
+                      key={`${r.type}:${r.slug}`}
+                      accessibilityRole="link"
+                      accessibilityLabel={r.title}
+                      onPress={() => router.push(p)}
+                      testID={`related-${r.type}-${r.slug}`}
+                      style={({ pressed }) => [
+                        { minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" },
+                        pressedLook(pressed, true),
+                      ]}
+                    >
+                      <Text variant="body" tone="link" style={{ textDecorationLine: "underline" }}>
+                        {r.title}
+                      </Text>
+                    </Focusable>
+                  ) : (
+                    <View
+                      key={`${r.type}:${r.slug}`}
+                      style={{ minHeight: minTarget, justifyContent: "center" }}
+                    >
+                      <Text variant="body">{r.title}</Text>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
