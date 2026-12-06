@@ -5,7 +5,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
-import { render } from "@testing-library/react-native";
+import { render, renderHook } from "@testing-library/react-native";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,6 +21,7 @@ import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboard
 import {
   accountPresentation,
   gatePhase,
+  keptPresentation,
   landingAllowed,
   launchStep,
   markTabsMounted,
@@ -30,7 +31,9 @@ import {
   resolveLaunch,
   signedInForTests,
   tabsShowing,
+  useAccountHeader,
   useGate,
+  type AccountPresentation,
 } from "@/onboarding/gate";
 import {
   nextStep,
@@ -298,6 +301,26 @@ describe("the gate: who sees what", () => {
       presentation: "modal",
       animation: "slide_from_bottom",
     });
+  });
+
+  it("an account page keeps the presentation and header it was opened with, signed out under it", async () => {
+    const seen = new Map<string, AccountPresentation>();
+    const sheet = accountPresentation(true, false, "ios");
+    expect(keptPresentation(seen, "account-1", sheet)).toBe(sheet);
+    // Signed out while the sheet is on screen: it stays a sheet until it is dismissed...
+    expect(keptPresentation(seen, "account-1", accountPresentation(false, false, "ios"))).toBe(
+      sheet,
+    );
+    // ...and the next time the group opens, it is a page of the landing.
+    expect(keptPresentation(seen, "account-2", accountPresentation(false, false, "ios"))).toEqual(
+      expect.objectContaining({ presentation: "card" }),
+    );
+    signedInForTests();
+    const { result } = await renderHook(() => useAccountHeader());
+    expect(result.current).toBe("modal");
+    await act(async () => useAccount.setState({ user: null }));
+    expect(result.current).toBe("modal");
+    resetGate();
   });
 });
 
@@ -805,6 +828,33 @@ describe("the sign-in wall, on the app", () => {
     expect(rootStack(r)).toEqual(["landing"]);
     expect(useAccount.getState().user).toBeNull();
     expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
+      timeout: 3000,
+    });
+  });
+
+  it("Delete account from the landing's Agreement (signed in, before the doors): back to the landing", async () => {
+    await device({ location: DENIED, notifications: DENIED });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+    // Signed in, the Agreement waiting; its "Delete instead" opens Delete account as a page.
+    await act(async () => useAccount.getState().setUser(mockEmma, { required: true }));
+    await act(async () => {
+      router.push("/account/delete");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/account/delete"));
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    const field = await screen.findByLabelText(translate("en", "site:account.delete.password"));
+    await fireEvent.changeText(field, "a-password");
+    await fireEvent.press(
+      screen.getByRole("button", { name: translate("en", "site:account.delete.submit") }),
+    );
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(useAccount.getState().user).toBeNull();
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
     await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
       timeout: 3000,
     });

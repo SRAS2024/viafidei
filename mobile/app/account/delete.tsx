@@ -9,7 +9,7 @@ import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import { tabsShowing } from "@/onboarding/gate";
+import { tabsShowing, useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
@@ -26,6 +26,9 @@ import { space } from "@/theme/tokens";
 export default function DeleteAccountScreen() {
   const t = useT();
   const router = useNav();
+  // Profile's modal (Close), or a page of the landing (Back): from its Agreement, signed in but
+  // not yet through the doors.
+  const header = useAccountHeader();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +52,11 @@ export default function DeleteAccountScreen() {
       await deleteAccount(password);
       setPassword("");
       haptics.success();
-      // 1.2: signed out, the landing takes over (stream B's gate); while the tabs still show,
-      // back to Profile as before. Either way the outcome is said once the page has settled.
+      // 1.2: signed out, the landing takes over: from inside, the gate's exit dismisses the
+      // modal; from the landing's Agreement, back to the landing here. While the tabs still
+      // show, back to Profile as before. Either way the outcome is said once the page has settled.
       if (tabsShowing()) router.dismissTo("/profile");
+      else if (header === "stack") router.dismissTo("/landing");
       announceAfterClosing(t("account.deleted"));
     } catch (e) {
       if (e instanceof ApiError && e.reason === "wrong_password") {
@@ -72,7 +77,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <Screen
-      header="modal"
+      header={header}
       title={t("site:account.delete.heading")}
       headingRef={passwordRef as unknown as RefObject<ViewRef | null>}
       testID="screen-delete-account"

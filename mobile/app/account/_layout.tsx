@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Platform } from "react-native";
 
 import { useReduceMotion } from "@/a11y";
@@ -18,7 +18,9 @@ import { useStackOptions } from "@/shell/stack";
 export default function AccountStack() {
   const base = useStackOptions();
   const reduceMotion = useReduceMotion();
-  const inside = usePhase() === "in";
+  const phase = usePhase();
+  // The group keeps the look it was opened with, even when one of its pages signs out.
+  const [inside] = useState(phase === "in");
   // Inside the app the pages within the modal keep the 1.1 pushes.
   const options = useMemo(() => {
     if (inside) return base;

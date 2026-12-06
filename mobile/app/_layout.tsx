@@ -18,7 +18,14 @@ import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
-import { accountPresentation, useRootGate, useSignOutExit, type Gate } from "@/onboarding/gate";
+import {
+  accountPresentation,
+  keptPresentation,
+  useRootGate,
+  useSignOutExit,
+  type AccountPresentation,
+  type Gate,
+} from "@/onboarding/gate";
 import { holdSplash, releaseSplash, SPLASH_HAND_OFF_MAX_MS } from "@/onboarding/splash";
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
@@ -130,12 +137,19 @@ function Navigation({ gate }: { gate: Gate }) {
   const inside = gate.phase === "in";
   // Signed out from inside: the landing alone, nothing left over it.
   useSignOutExit(inside);
+  // Each account page keeps the presentation it was opened with (a sheet that signs the member
+  // out stays a sheet until the exit dismisses it).
+  const [presented] = useState(() => new Map<string, AccountPresentation>());
   const screenOptions = useCallback(
-    ({ route }: { route: { name: string } }) =>
-      isAccountRoute(route.name)
-        ? { ...stackOptions, ...accountPresentation(inside, reduceMotion, Platform.OS) }
-        : stackOptions,
-    [stackOptions, reduceMotion, inside],
+    ({ route }: { route: { name: string; key?: string } }) => {
+      if (!isAccountRoute(route.name)) return stackOptions;
+      const now = accountPresentation(inside, reduceMotion, Platform.OS);
+      return {
+        ...stackOptions,
+        ...(route.key ? keptPresentation(presented, route.key, now) : now),
+      };
+    },
+    [stackOptions, reduceMotion, inside, presented],
   );
   // The landing and the tabs replace one another with a cross-fade (a cross-fade is kept with
   // Reduce Motion: it does not move), and neither can be swiped away.

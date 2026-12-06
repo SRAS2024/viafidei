@@ -102,7 +102,11 @@ export function usePhase(): Phase {
  * 1.1 modal with Close.
  */
 export function useAccountHeader(): "stack" | "modal" {
-  return usePhase() === "in" ? "modal" : "stack";
+  const phase = usePhase();
+  // Kept as the page was opened: a page that signs the member out (Delete account, the
+  // Agreement's Not now) keeps its Close until it is dismissed.
+  const [header] = useState<"stack" | "modal">(phase === "in" ? "modal" : "stack");
+  return header;
 }
 
 /**
@@ -110,15 +114,17 @@ export function useAccountHeader(): "stack" | "modal" {
  * slides in from the right (a cross-fade with Reduce Motion), with Back and the edge swipe.
  * Inside the app: the 1.1 modal (a sheet on iOS, a slide-up on Android).
  */
+export type AccountPresentation = {
+  presentation: "card" | "modal";
+  gestureEnabled?: boolean;
+  animation?: "slide_from_right" | "fade" | "slide_from_bottom" | "none";
+};
+
 export function accountPresentation(
   inside: boolean,
   reduceMotion: boolean,
   os: string,
-): {
-  presentation: "card" | "modal";
-  gestureEnabled?: boolean;
-  animation?: "slide_from_right" | "fade" | "slide_from_bottom" | "none";
-} {
+): AccountPresentation {
   if (!inside) {
     return {
       presentation: "card",
@@ -130,6 +136,22 @@ export function accountPresentation(
     return { presentation: "modal", animation: reduceMotion ? "none" : "slide_from_bottom" };
   }
   return { presentation: "modal" };
+}
+
+/**
+ * Pure and tested: an account page keeps the presentation it was opened with, by its route
+ * key. A sheet that signs the member out stays a sheet until the exit dismisses it: the native
+ * stack cannot turn a presented modal into a pushed page while it is on screen.
+ */
+export function keptPresentation(
+  seen: Map<string, AccountPresentation>,
+  key: string,
+  now: AccountPresentation,
+): AccountPresentation {
+  const kept = seen.get(key);
+  if (kept) return kept;
+  seen.set(key, now);
+  return now;
 }
 
 /** The entering animation is over (or skipped): the tabs may open. */
