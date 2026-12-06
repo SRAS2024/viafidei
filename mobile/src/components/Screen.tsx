@@ -157,6 +157,15 @@ export type ScreenProps<T = unknown> = {
   lede?: string;
   /** "modal": the account screens (Close on the left, no search). */
   header?: "tab" | "stack" | "modal" | "none";
+  /**
+   * 1.2 contract (stream A draws it; typed here by stream E so its pages compile): on
+   * `header="stack"`, what the back arrow does instead of going back (the My Parish website's
+   * "change or remove" question), and whether the arrow shows on a tab's first page.
+   */
+  onBack?: () => void;
+  backShown?: boolean;
+  /** 1.2 contract (stream A): a trailing action in a stack header. */
+  headerAction?: { label: string; onPress: () => void; testID?: string; hint?: string };
   /** "center" for hubs, lists and forms; "start" for a page to read. */
   align?: "center" | "start";
   /** "fill": no ScrollView; the body fills the screen at full width (the header stays). */

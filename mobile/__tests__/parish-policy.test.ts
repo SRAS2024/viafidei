@@ -24,7 +24,6 @@ import {
   SPOKEN_CAP_MS,
   SPOKEN_WAIT_ANDROID_MS,
 } from "@/parish/openOutside";
-import { hostLineParts, MIN_WEB_HEIGHT, parishWebHeight } from "@/parish/ParishWebView";
 import { parishWebState } from "@/parish/state";
 
 const HOLY: Scope = { root: "holyname.org", exact: false, pathPrefix: "" };
@@ -586,33 +585,7 @@ describe("opening outside the app", () => {
   });
 });
 
-describe("the host line and the parish's state", () => {
-  it("the name may be cut short; the separator (with spaces that do not break) and the host never", () => {
-    expect(
-      hostLineParts("Website of {name} · {host}", "Holy Name Cathedral", "holyname.org"),
-    ).toEqual({
-      lead: "Website of Holy Name Cathedral",
-      sep: " · ",
-      host: "holyname.org",
-    });
-    expect(hostLineParts("{name}的网站 · {host}", "圣名堂", "holyname.org")).toEqual({
-      lead: "圣名堂的网站",
-      sep: " · ",
-      host: "holyname.org",
-    });
-    expect(hostLineParts("Witryna: {name} · {host}", "Katedra", "katedra.pl").lead).toBe(
-      "Witryna: Katedra",
-    );
-  });
-
-  it("the site keeps at least 320 pt (60% of the room) while the page around it scrolls", () => {
-    // iPhone 17 Pro at the largest text: 874 tall, 62 + 34 of system bars, a 50 pt tab bar.
-    expect(parishWebHeight(874, 96, 50)).toBe(437);
-    // A small phone: never under 320.
-    expect(parishWebHeight(568, 40, 50)).toBe(320);
-    expect(MIN_WEB_HEIGHT).toBe(320);
-  });
-
+describe("the parish's state", () => {
   const state = (website: unknown, over: Record<string, unknown> = {}) =>
     parishWebState({
       body: website === "absent" ? {} : { website: website as never },

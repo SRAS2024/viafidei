@@ -2,7 +2,7 @@ import * as Location from "expo-location";
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Linking, TextInput, View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, spoken, type ViewRef } from "@/a11y";
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import { usePagedList } from "@/api/paged";
@@ -11,7 +11,7 @@ import {
   Button,
   ButtonRow,
   Eyebrow,
-  ListRow,
+  Focusable,
   Notice,
   Skeleton,
   Text,
@@ -24,7 +24,9 @@ import { useNav } from "@/routes/nav";
 import { parishDistance, usesMiles } from "@/screens/distance";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
+import { webPanel } from "@/profile/look";
 import { dismissParishNotice } from "@/sync/account";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
 /**
@@ -99,8 +101,11 @@ function SearchAnchor({
   return null;
 }
 
-/** Pure and tested: kind · place · distance, the distance in the reader's one unit. */
-export function parishDetail(p: ParishSummary, t: Translate, miles: boolean): string {
+/**
+ * Pure: what a directory card says under the name, line by line as the website's
+ * (.vf-entry-meta): what the church is, where it is, and how far, in the reader's one unit.
+ */
+export function parishLines(p: ParishSummary, t: Translate, miles: boolean): string[] {
   const where = [p.place, p.country].filter(Boolean).join(", ");
   const d = parishDistance(p, miles);
   const distance = d
@@ -111,7 +116,49 @@ export function parishDetail(p: ParishSummary, t: Translate, miles: boolean): st
         }),
       })
     : null;
-  return [p.designationLabel, where, distance].filter(Boolean).join(" · ");
+  return [p.designationLabel, where, distance].filter((x): x is string => Boolean(x));
+}
+
+/**
+ * One parish as the website's directory card (ParishCard's list variant, .vf-entry): the
+ * name in the card-title serif, then its lines in the small sans. The whole card is the link
+ * (to the parish's page, where it can be made My parish), one stop for the screen reader.
+ */
+function ParishEntry({
+  parish,
+  lines,
+  onPress,
+}: {
+  parish: ParishSummary;
+  lines: string[];
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Focusable
+      testID={`parish-entry-${parish.slug}`}
+      accessibilityRole="link"
+      accessibilityLabel={spoken([parish.title, ...lines].join(", "))}
+      onPress={onPress}
+      style={({ pressed }) => [
+        webPanel(colors),
+        {
+          marginHorizontal: space.gutter,
+          gap: space.hair + 2,
+          borderColor: pressed ? colors.ruleControl : colors.rule,
+        },
+      ]}
+    >
+      <Text variant="cardTitle" textBreakStrategy="balanced" lineBreakStrategyIOS="push-out">
+        {parish.title}
+      </Text>
+      {lines.map((line, i) => (
+        <Text key={i} variant="meta" tone="faint">
+          {line}
+        </Text>
+      ))}
+    </Focusable>
+  );
 }
 
 type Near =
@@ -202,8 +249,10 @@ export function ParishChooser({
   return (
     <View testID="parish-chooser">
       <View style={{ padding: space.gutter, gap: space.close }}>
+        {/* The website's locator button (.vf-locator: outlined, "Use my location"). */}
         <Button
           testID="near-me"
+          variant="secondary"
           label={t("parish.nearMe")}
           busy={near.state === "asking"}
           block
@@ -254,14 +303,16 @@ export function ParishChooser({
               </Text>
             ) : null}
           </View>
-          {near.page.items.map((p) => (
-            <ListRow
-              key={`near-${p.id}`}
-              title={p.title}
-              detail={parishDetail(p, t, miles)}
-              onPress={() => open(p)}
-            />
-          ))}
+          <View style={{ gap: space.close }}>
+            {near.page.items.map((p) => (
+              <ParishEntry
+                key={`near-${p.id}`}
+                parish={p}
+                lines={parishLines(p, t, miles)}
+                onPress={() => open(p)}
+              />
+            ))}
+          </View>
         </View>
       ) : null}
 
@@ -298,14 +349,16 @@ export function ParishChooser({
           </Text>
         </View>
       ) : null}
-      {list.items.map((p) => (
-        <ListRow
-          key={p.id}
-          title={p.title}
-          detail={parishDetail(p, t, miles)}
-          onPress={() => open(p)}
-        />
-      ))}
+      <View style={{ gap: space.close }}>
+        {list.items.map((p) => (
+          <ParishEntry
+            key={p.id}
+            parish={p}
+            lines={parishLines(p, t, miles)}
+            onPress={() => open(p)}
+          />
+        ))}
+      </View>
       {list.hasMore ? (
         <View style={{ padding: space.gutter }}>
           <Button

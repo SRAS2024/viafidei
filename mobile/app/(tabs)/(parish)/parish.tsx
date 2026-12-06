@@ -1,16 +1,16 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
-import { BottomTabBarHeightContext } from "expo-router/js-tabs";
-import { use, useCallback, useRef, useState, type ComponentRef } from "react";
-import { Platform, TextInput, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { TextInput, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
-import { Accordion, Button, EmptyState, Notice, Screen, Skeleton } from "@/components";
+import { Button, EmptyState, Eyebrow, Notice, Screen, Skeleton, Text } from "@/components";
 import { useT } from "@/i18n";
+import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
-import { ParishWebView, parishWebHeight } from "@/parish/ParishWebView";
+import { ParishWebView } from "@/parish/ParishWebView";
 import { takeNowYours } from "@/parish/nowYours";
 import { useOnline } from "@/parish/online";
 import { useOpenOutside } from "@/parish/openOutside";
@@ -20,40 +20,27 @@ import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { checkMyParish } from "@/screens/myParish";
 import { useSettings, type MyParish } from "@/store/settings";
-import { useSafeInsets, useWindowClass } from "@/theme/layout";
-import { layout, space } from "@/theme/tokens";
+import { space } from "@/theme/tokens";
 
 /**
- * The Parish tab (DESIGN-1.1 §6): the My parish card, and the parish's own website right
- * under it, locked to that site. Without a parish, choosing one (Parishes near me, search).
- * States: A choose (A′ with the "no longer listed" notice), B the website, C no website,
- * D can't show it here (Open website), D′ a social or link page (opens in the browser),
- * E offline.
+ * My Parish, the second tab (1.2, owner): the parish's own website and nothing else, under a
+ * slim bar with a back arrow at the top left and the parish's name at the top centre. The
+ * back arrow asks "Do you want to change or remove this as your parish?" (Cancel, Confirm);
+ * Confirm opens the management page (app/(tabs)/(parish)/parish-manage.tsx). Without a
+ * website (none listed, one that can't be shown here, one that is a social page, offline),
+ * the parish as the website's parish card with Choose another parish and Remove as my
+ * parish; without a parish, choosing one (Parishes near me, search) in the website's look.
  *
- * Two panes only on an expanded window (the card and other parishes in a 360 pt pane, the
- * site beside it); a medium window keeps the phone's order: card, host line, toolbar, site.
+ * States (DESIGN-1.1 §6.1, unchanged): A choose (A′ with the "no longer listed" notice),
+ * B the website, C no website, D can't show it here (Open website), D′ a social or link page
+ * (opens in the browser), E offline.
  */
-
-/** Two panes from this window class (DESIGN-1.1 §4.4: the 360 pt pane on expanded only). */
-const PANES = "expanded" as const;
-
-/**
- * The site's height while the page around it scrolls (large text, where the card and the
- * host line take much of the screen): 60% of the room between the bars, at least 320.
- */
-function useParishWebHeight(): number {
-  const { height } = useWindowDimensions();
-  const insets = useSafeInsets();
-  // Android's navigation bar reports its height; iOS's tab bar floats over the content.
-  const tabBar = use(BottomTabBarHeightContext) ?? (Platform.OS === "android" ? 80 : 50);
-  return parishWebHeight(height, insets.top + insets.bottom, tabBar);
-}
 
 /**
  * True from the first time this page is on screen. iOS mounts every tab at launch (the
- * system's tab bar), so without it the parish's site loaded behind Today at every launch, in a
- * web view that was not on screen (its first load ended as "can't show"); now it starts when the
- * person opens the Parish tab, and stays while they go elsewhere.
+ * system's tab bar), so without it the parish's site loaded behind Explore at every launch, in
+ * a web view that was not on screen (its first load ended as "can't show"); now it starts when
+ * the person opens the My Parish tab, and stays while they go elsewhere.
  */
 function useOpenedOnce(): boolean {
   const focused = useIsFocused();
@@ -65,8 +52,12 @@ function useOpenedOnce(): boolean {
 
 export default function ParishScreen() {
   const myParish = useSettings((s) => s.myParish);
-  // "Change parish": the chooser, until another parish is chosen (or Keep my parish).
-  const [changingFrom, setChangingFrom] = useState<string | null>(null);
+  // "Choose another parish": the chooser, until another parish is chosen (or Keep my parish).
+  const changingFrom = useParishChange((c) => c.from);
+  // Another parish chosen (or none kept): the change is over.
+  useEffect(() => {
+    if (changingFrom && myParish?.id !== changingFrom) useParishChange.getState().end();
+  }, [changingFrom, myParish?.id]);
   // Checked while the tab is shown: under a parish page opened from a link, this page is
   // mounted but hidden, and that page answers for the parish itself.
   useFocusEffect(
@@ -75,30 +66,77 @@ export default function ParishScreen() {
     }, [myParish]),
   );
   if (!myParish || changingFrom === myParish.id) {
-    return <ChooseState key="choose" keeping={myParish ? () => setChangingFrom(null) : null} />;
+    return (
+      <ChooseState
+        key="choose"
+        keeping={myParish ? () => useParishChange.getState().end() : null}
+      />
+    );
   }
-  return (
-    <MineState key={myParish.id} parish={myParish} onChange={() => setChangingFrom(myParish.id)} />
-  );
+  return <MineState key={myParish.id} parish={myParish} />;
 }
 
-/** State A (and A′): choosing a parish. */
+/**
+ * State A (and A′): choosing a parish, opened as the website's parish directory is
+ * (src/app/parishes: "Find a parish" over the title, the lede, the locator, the search, then
+ * the cards).
+ */
 function ChooseState({ keeping }: { keeping: (() => void) | null }) {
   const t = useT();
   const notice = useSettings((s) => s.parishNotice);
   const myParish = useSettings((s) => s.myParish);
   const { choose } = useLocalSearchParams<{ choose?: string }>();
-  const { multiColumn, windowClass } = useWindowClass();
-  const twoPanes = multiColumn && windowClass === PANES;
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const chooser = (
-    <>
+  const headingRef = useRef<ViewRef>(null);
+  return (
+    <Screen
+      title={t("parish.choose.title")}
+      titleHidden
+      headingRef={headingRef}
+      testID="screen-parish"
+    >
+      {/* .vf-page-hero: the eyebrow, the title and the lede, centred. */}
+      <View
+        style={{
+          alignItems: "center",
+          paddingHorizontal: space.gutter,
+          paddingTop: space.close,
+          paddingBottom: space.tight,
+          gap: space.tight,
+        }}
+      >
+        <Eyebrow align="center">{t("parish.search")}</Eyebrow>
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={t("parish.choose.title")}
+          testID="parish-choose-title"
+        >
+          <Text
+            variant="pageTitle"
+            style={{ textAlign: "center" }}
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+          >
+            {t("parish.choose.title")}
+          </Text>
+        </View>
+        <Text
+          variant="lede"
+          tone="soft"
+          style={{ textAlign: "center" }}
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+        >
+          {t("parish.choose.lede")}
+        </Text>
+      </View>
       {notice && !myParish ? (
         <WithdrawnNotice notice={notice} searchRef={searchRef} chooseNow={choose === "1"} />
       ) : null}
-      <ParishChooser searchRef={searchRef} />
       {keeping ? (
-        <View style={{ alignItems: "center", paddingTop: space.tight }}>
+        <View style={{ alignItems: "center" }}>
           <Button
             variant="quiet"
             label={t("parish.cancelChange")}
@@ -107,40 +145,17 @@ function ChooseState({ keeping }: { keeping: (() => void) | null }) {
           />
         </View>
       ) : null}
-    </>
-  );
-  return (
-    <Screen
-      title={t("parish.choose.title")}
-      lede={t("parish.choose.lede")}
-      largeTitle
-      testID="screen-parish"
-      {...(twoPanes
-        ? {
-            columns: {
-              left: chooser,
-              right: <EmptyState text={t("parish.emptyRight")} testID="parish-empty-right" />,
-              leftWidth: layout.pane,
-              minClass: PANES,
-            },
-          }
-        : { children: chooser })}
-    />
+      <ParishChooser searchRef={searchRef} />
+    </Screen>
   );
 }
 
-/** States B–E: the chosen parish, its card, and its website (or why it is not shown here). */
-function MineState({ parish, onChange }: { parish: MyParish; onChange: () => void }) {
+/** States B–E: the chosen parish's website, or its card and why the website is not shown. */
+function MineState({ parish }: { parish: MyParish }) {
   const t = useT();
   const router = useNav();
   const online = useOnline();
   const openOutside = useOpenOutside();
-  const { multiColumn, windowClass, fontScale } = useWindowClass();
-  const twoPanes = multiColumn && windowClass === PANES;
-  // Large text on a phone (and a tablet's single column): the page scrolls, and the site
-  // keeps a height of its own under the card, the host line and the toolbar.
-  const scrolling = !twoPanes && fontScale > 1.3;
-  const webHeight = useParishWebHeight();
   const opened = useOpenedOnce();
   const headingRef = useRef<ViewRef>(null);
   const detail = useApiResource<ItemDetail<ParishBody>>(
@@ -168,103 +183,94 @@ function MineState({ parish, onChange }: { parish: MyParish; onChange: () => voi
     router.push(
       pathForItem({ type: "parish", slug: parish.slug, title: parish.title }) ?? "/parish",
     );
-  const website = body?.website?.url ?? null;
-  const card = (expanded: boolean) => (
-    <MyParishCard
-      parish={parish}
-      body={body}
-      websiteUrl={website}
-      expanded={expanded}
-      headingRef={headingRef}
-      onOpenPage={openPage}
-      onChange={onChange}
-    />
-  );
-  const web =
-    state.kind !== "web" ? null : opened ? (
-      <ParishWebView
-        key={state.url}
-        parishName={parish.title}
-        startUrl={state.url}
-        scope={state.scope}
-        onCantShow={() => setFailedUrl(body?.website?.url ?? state.url)}
-        webHeight={scrolling ? webHeight : undefined}
-      />
-    ) : (
-      // Its place, until the tab is first opened (the page around it is already laid out).
-      <View style={scrolling ? { height: webHeight } : { flex: 1 }} testID="parish-web-waiting" />
-    );
+  const ask = () => askChangeOrRemove(t, () => router.push(MANAGE_PATH));
   const retry = () => {
     setFailedUrl(null);
     detail.reload();
   };
-  const other = (
-    <StateContent state={state} onChange={onChange} openOutside={openOutside} retry={retry} />
-  );
 
-  if (twoPanes) {
+  // B (and while the parish's page loads, which is most often B): literally just the
+  // website under the slim bar.
+  if (state.kind === "web" || state.kind === "loading") {
     return (
       <Screen
+        key="web"
+        header="stack"
+        backShown
+        onBack={ask}
         title={parish.title}
         titleHidden
+        scroll="fill"
         headingRef={headingRef}
-        scroll={web ? "fill" : true}
-        testID="screen-parish"
-        columns={{
-          left: (
-            <>
-              {card(true)}
-              <OtherParishes />
-            </>
-          ),
-          right: <View style={{ flex: 1, minHeight: 320 }}>{web ?? other}</View>,
-          leftWidth: layout.pane,
-          minClass: PANES,
-        }}
-      />
-    );
-  }
-  if (web) {
-    return (
-      <Screen
-        title={parish.title}
-        titleHidden
-        headingRef={headingRef}
-        scroll={scrolling ? true : "fill"}
         testID="screen-parish"
       >
-        {card(false)}
-        {web}
+        {state.kind === "web" && opened ? (
+          <ParishWebView
+            key={state.url}
+            parishName={parish.title}
+            startUrl={state.url}
+            scope={state.scope}
+            headingRef={headingRef}
+            onManage={ask}
+            onCantShow={() => setFailedUrl(body?.website?.url ?? state.url)}
+          />
+        ) : (
+          <>
+            <View
+              ref={headingRef}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={parish.title}
+              testID="parish-web-heading"
+              style={{ height: 1, alignSelf: "stretch" }}
+            />
+            {state.kind === "loading" ? (
+              <Skeleton what={t("tabs.myParish")} rows={4} />
+            ) : (
+              // Its place, until the tab is first opened (the page around it is laid out).
+              <View style={{ flex: 1 }} testID="parish-web-waiting" />
+            )}
+          </>
+        )}
       </Screen>
     );
   }
   return (
-    <Screen title={parish.title} titleHidden headingRef={headingRef} testID="screen-parish">
-      {card(true)}
-      {other}
+    <Screen
+      key="card"
+      title={parish.title}
+      titleHidden
+      headingRef={headingRef}
+      testID="screen-parish"
+    >
+      <MyParishCard
+        parish={parish}
+        body={body}
+        headingRef={headingRef}
+        onOpenPage={openPage}
+        onChoose={() => useParishChange.getState().begin(parish.id)}
+        onRemove={() => removeMyParish(t, parish)}
+      />
+      <StateContent state={state} openOutside={openOutside} retry={retry} />
     </Screen>
   );
 }
 
-/** What shows in place of the website (states C, D, D′, E; and while the page loads). */
+/** What shows under the card in place of the website (states C, D, D′, E). */
 function StateContent({
   state,
-  onChange,
   openOutside,
   retry,
 }: {
   state: ParishWebState;
-  onChange: () => void;
   openOutside: (url: string) => void;
   retry: () => void;
 }) {
   const t = useT();
   switch (state.kind) {
-    case "loading":
-      return <Skeleton what={t("tabs.parish")} rows={4} />;
     case "offline":
       return (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
           <Notice
             live
             tone="offline"
@@ -281,19 +287,8 @@ function StateContent({
           />
         </View>
       );
-    case "unknown":
-      // A server from before websites (§6.6): the card alone, no sentence.
-      return null;
     case "none":
-      return (
-        <EmptyState
-          text={t("parish.web.none")}
-          testID="parish-no-website"
-          action={
-            <Button variant="secondary" label={t("parish.changeParish")} onPress={onChange} />
-          }
-        />
-      );
+      return <EmptyState text={t("parish.web.none")} testID="parish-no-website" />;
     case "cantShow":
       return (
         <EmptyState
@@ -332,20 +327,10 @@ function StateContent({
           }
         />
       );
+    // A server from before websites (§6.6): the card alone, no sentence.
+    case "unknown":
+    case "loading":
     case "web":
       return null;
   }
-}
-
-/** Tablets: Parishes near me and search under the card, folded until wanted. */
-function OtherParishes() {
-  const t = useT();
-  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
-  return (
-    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide }}>
-      <Accordion title={t("parish.otherParishes")}>
-        <ParishChooser searchRef={searchRef} />
-      </Accordion>
-    </View>
-  );
 }
