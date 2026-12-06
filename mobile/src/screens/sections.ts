@@ -40,7 +40,11 @@ const HEROES: Record<SectionKey, SectionHero> = {
     title: "site:litanies.title",
     subtitle: "site:litanies.subtitle",
   },
-  saints: { eyebrow: "site:nav.saints", title: "site:saints.title", subtitle: "site:saints.subtitle" },
+  saints: {
+    eyebrow: "site:nav.saints",
+    title: "site:saints.title",
+    subtitle: "site:saints.subtitle",
+  },
   "our-lady": {
     eyebrow: "hero.ourLady.eyebrow",
     title: "site:nav.spiritualGuidance",
@@ -51,7 +55,11 @@ const HEROES: Record<SectionKey, SectionHero> = {
     title: "site:nav.doctors",
     subtitle: "hero.doctors.subtitle",
   },
-  popes: { eyebrow: "hero.popes.eyebrow", title: "site:nav.popes", subtitle: "hero.popes.subtitle" },
+  popes: {
+    eyebrow: "hero.popes.eyebrow",
+    title: "site:nav.popes",
+    subtitle: "hero.popes.subtitle",
+  },
   sacraments: {
     eyebrow: "site:nav.sacraments",
     title: "site:sacraments.title",
@@ -67,9 +75,21 @@ const HEROES: Record<SectionKey, SectionHero> = {
     title: "site:spiritualLife.title",
     subtitle: "site:spiritualLife.subtitle",
   },
-  guides: { eyebrow: "site:guides.eyebrow", title: "site:guides.title", subtitle: "site:guides.subtitle" },
-  liturgy: { eyebrow: "site:nav.liturgy", title: "site:liturgy.title", subtitle: "site:liturgy.subtitle" },
-  rites: { eyebrow: "hero.rites.eyebrow", title: "site:nav.rites", subtitle: "hero.rites.subtitle" },
+  guides: {
+    eyebrow: "site:guides.eyebrow",
+    title: "site:guides.title",
+    subtitle: "site:guides.subtitle",
+  },
+  liturgy: {
+    eyebrow: "site:nav.liturgy",
+    title: "site:liturgy.title",
+    subtitle: "site:liturgy.subtitle",
+  },
+  rites: {
+    eyebrow: "hero.rites.eyebrow",
+    title: "site:nav.rites",
+    subtitle: "hero.rites.subtitle",
+  },
   history: { title: "hero.history.title" },
   "church-documents": {
     eyebrow: "hero.documents.eyebrow",

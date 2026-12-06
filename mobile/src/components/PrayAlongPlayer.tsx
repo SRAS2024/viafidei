@@ -140,7 +140,11 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   // screen or a call holds it instead, and Resume then goes on preparing).
   const main =
     state === "preparing"
-      ? { key: "site:prayAlong.stop" as const, icon: "stop" as const, run: () => getPlayer().stop() }
+      ? {
+          key: "site:prayAlong.stop" as const,
+          icon: "stop" as const,
+          run: () => getPlayer().stop(),
+        }
       : state === "paused"
         ? {
             key: "site:prayAlong.resume" as const,

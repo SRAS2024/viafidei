@@ -12,7 +12,8 @@ export const v12czh: V12CDict = {
   "hero.ourLady.eyebrow": "荣福童贞玛利亚",
   "hero.ourLady.subtitle": "天主之母玛利亚的各种称号。",
   "hero.doctors.eyebrow": "教会的伟大导师",
-  "hero.doctors.subtitle": "教会圣师是因其著作、教导与圣德而对神学或教义作出卓越贡献、并为教会所承认的圣人。",
+  "hero.doctors.subtitle":
+    "教会圣师是因其著作、教导与圣德而对神学或教义作出卓越贡献、并为教会所承认的圣人。",
   "hero.popes.eyebrow": "历任罗马教宗",
   "hero.popes.subtitle": "圣伯多禄的继承人。",
   "hero.rites.eyebrow": "天主教会",
@@ -20,8 +21,10 @@ export const v12czh: V12CDict = {
   "hero.documents.eyebrow": "训导权",
   "hero.documents.subtitle": "通谕、大公会议文献、要理问答与教会法典——均链接至其官方来源。",
   "hero.novenas.eyebrow": "九日祈祷",
-  "hero.novenas.subtitle": "九日敬礼是在九天内（通常连续）所做的祈祷，用以祈求特别的恩宠或准备庆节。它效法宗徒们在耶稣升天与圣神降临之间同玛利亚一起祈祷的九天。",
-  "hero.parishes.subtitle": "天主教堂区、小堂、朝圣地、主教座堂和圣殿——使用您的位置查找最近的一处。",
+  "hero.novenas.subtitle":
+    "九日敬礼是在九天内（通常连续）所做的祈祷，用以祈求特别的恩宠或准备庆节。它效法宗徒们在耶稣升天与圣神降临之间同玛利亚一起祈祷的九天。",
+  "hero.parishes.subtitle":
+    "天主教堂区、小堂、朝圣地、主教座堂和圣殿——使用您的位置查找最近的一处。",
   "hero.history.title": "教会历史",
   "hero.sacraments.initiation": "基督徒入门圣事",
   "hero.sacraments.healing": "治疗圣事",

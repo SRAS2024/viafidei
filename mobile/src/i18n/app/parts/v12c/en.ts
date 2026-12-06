@@ -7,7 +7,8 @@
 export const v12cen = {
   "box.prayDaily": "Pray this daily",
   "box.prayDailyHint": "Adds it to Praying in My Content, with a reminder every day.",
-  "box.prayDailyOnHint": "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
+  "box.prayDailyOnHint":
+    "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
   "box.prayDailyAdded": "Added to Praying in My Content. A reminder comes every day at {time}.",
   "box.setParish": "Set as my parish",
   "box.setParishHint": "Shows it in the My Parish tab.",
@@ -16,16 +17,21 @@ export const v12cen = {
   "hero.ourLady.eyebrow": "The Blessed Virgin Mary",
   "hero.ourLady.subtitle": "The different titles of Mary, the Mother of God.",
   "hero.doctors.eyebrow": "The Church's great teachers",
-  "hero.doctors.subtitle": "A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness.",
+  "hero.doctors.subtitle":
+    "A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness.",
   "hero.popes.eyebrow": "The Roman Pontiffs",
   "hero.popes.subtitle": "The successors of Saint Peter.",
   "hero.rites.eyebrow": "The Catholic Church",
-  "hero.rites.subtitle": "The liturgical traditions of the one Catholic Church — the Latin (Roman) Rite and the Eastern Catholic rites — each with its own history.",
+  "hero.rites.subtitle":
+    "The liturgical traditions of the one Catholic Church — the Latin (Roman) Rite and the Eastern Catholic rites — each with its own history.",
   "hero.documents.eyebrow": "The Magisterium",
-  "hero.documents.subtitle": "Encyclicals, council documents, the Catechism, and Canon Law — each linked to its official source.",
+  "hero.documents.subtitle":
+    "Encyclicals, council documents, the Catechism, and Canon Law — each linked to its official source.",
   "hero.novenas.eyebrow": "Nine days of prayer",
-  "hero.novenas.subtitle": "A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost.",
-  "hero.parishes.subtitle": "Catholic parishes, chapels, shrines, cathedrals, and basilicas — use your location to find the nearest.",
+  "hero.novenas.subtitle":
+    "A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost.",
+  "hero.parishes.subtitle":
+    "Catholic parishes, chapels, shrines, cathedrals, and basilicas — use your location to find the nearest.",
   "hero.history.title": "Church History",
   "hero.sacraments.initiation": "Sacraments of Christian Initiation",
   "hero.sacraments.healing": "Sacraments of Healing",

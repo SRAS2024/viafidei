@@ -56,9 +56,7 @@ function sameWord(a: string, b: string): boolean {
 export function lineRepeatsTitle(title: string, line: string): boolean {
   const titleWords = words(title);
   const lineWords = words(line);
-  return (
-    lineWords.length > 0 && lineWords.every((w) => titleWords.some((o) => sameWord(w, o)))
-  );
+  return lineWords.length > 0 && lineWords.every((w) => titleWords.some((o) => sameWord(w, o)));
 }
 
 /**
