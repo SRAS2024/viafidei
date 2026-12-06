@@ -11,7 +11,8 @@ import {
   type PlaylistSource,
   type PlayerState,
 } from "@/audio/engine";
-import { prayAlongQuery } from "@/audio";
+import { getPlayer, prayAlongQuery } from "@/audio";
+import { useAccount } from "@/store/account";
 import { clipFileName } from "@/offline/clips";
 
 const clip = (n: number, ready = true) => ({
@@ -782,6 +783,28 @@ describe("behind the lock screen (no JS timers)", () => {
     r.lockPlay();
     expect(r.log.at(-1)).toBe("stop");
     expect(r.engine.state.state).toBe("finished");
+  });
+});
+
+describe("signed out", () => {
+  it("Pray along stops: nothing goes on praying over the landing", () => {
+    const emma = {
+      id: "emma",
+      email: "emma.dawson@example.com",
+      firstName: "Emma",
+      lastName: "Dawson",
+      emailVerified: true,
+    };
+    useAccount.setState({ user: emma });
+    const stop = jest.spyOn(getPlayer(), "stop");
+    useAccount.setState({ user: null });
+    expect(stop).toHaveBeenCalledTimes(1);
+    // Only a sign-out stops it.
+    useAccount.setState({ user: emma });
+    useAccount.setState({ user: { ...emma, firstName: "Em" } });
+    expect(stop).toHaveBeenCalledTimes(1);
+    useAccount.setState({ user: null });
+    stop.mockRestore();
   });
 });
 

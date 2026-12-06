@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import { getApiClient } from "@/api";
 import { localClipFor } from "@/offline/clips";
+import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { PrayAlongEngine, type Playlist, type PrayAlongTarget, type Snapshot } from "./engine";
 
@@ -58,6 +59,12 @@ export const usePlayer = create<Snapshot>(() => ({
 }));
 
 let engine: PrayAlongEngine | null = null;
+
+// Signed out (Log out, Delete account, the server ending the session): Pray along stops. The
+// landing has no Now praying control, so nothing may go on praying over it.
+useAccount.subscribe((s, prev) => {
+  if (prev.user && !s.user) engine?.stop();
+});
 
 export function getPlayer(): PrayAlongEngine {
   if (!engine) {
