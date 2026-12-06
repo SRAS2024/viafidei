@@ -4,7 +4,10 @@
  * that changes a base word must be listed in ./overrides.ts. Every language file of this part has exactly
  * these keys (a missing or extra one is a type error).
  */
-export const v13aen = {} as const;
+export const v13aen = {
+  "nav.searchOpenHint": "Opens the search field.",
+  "nav.searchClose": "Close search",
+} as const;
 
 export type V13AKey = keyof typeof v13aen;
 export type V13ADict = Record<V13AKey, string>;

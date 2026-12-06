@@ -2,10 +2,10 @@
  * 1.2: Explore's bookshelf menu (E3/E4) and the lockup (E5), with the real Explore stack and
  * menu page under expo-router. Assertions are on the accessibility tree and the stack itself.
  */
-import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 
 import { Screen } from "@/components";
 import { exploreStackOf } from "@/explore/navigation";
@@ -87,7 +87,7 @@ afterEach(() => jest.restoreAllMocks());
 
 async function openMenu() {
   await fireEvent.press(await screen.findByRole("button", { name: "Open menu" }));
-  return screen.findByRole("header", { name: "Contents" });
+  return screen.findByTestId("menu-home");
 }
 
 it("the ≡ opens the bookshelf: Close menu at the top left, every part of the website", async () => {
@@ -103,6 +103,31 @@ it("the ≡ opens the bookshelf: Close menu at the top left, every part of the w
   // No Profile or Settings (the app's own Profile tab has them).
   expect(screen.queryByRole("link", { name: "Profile" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+});
+
+it("no 'Contents' heading is drawn, every label is centred, the current page has a mark (1.3 M1)", async () => {
+  await renderRouter(FILES as never, { initialUrl: "/" });
+  await act(async () => router.push("/prayers/hail-mary"));
+  await openMenu();
+  expect(screen.queryByText("Contents")).toBeNull();
+  expect(screen.queryByRole("header", { name: "Contents" })).toBeNull();
+  for (const key of ["home", "prayers", "litanies", "parishes", "church-documents"]) {
+    const row = screen.getByTestId(`menu-${key}`);
+    const flat = StyleSheet.flatten(
+      typeof row.props.style === "function" ? row.props.style({ pressed: false }) : row.props.style,
+    );
+    expect(flat.alignItems).toBe("center");
+    expect(flat.paddingLeft ?? flat.paddingHorizontal).toBe(
+      flat.paddingRight ?? flat.paddingHorizontal,
+    );
+    expect(
+      StyleSheet.flatten(within(row).getByText(row.props.accessibilityLabel).props.style).textAlign,
+    ).toBe("center");
+  }
+  // The mark sits under the current page's word, and only there; it is also spoken as selected.
+  expect(screen.getByTestId("menu-prayers-mark")).toBeTruthy();
+  expect(screen.queryByTestId("menu-home-mark")).toBeNull();
+  expect(screen.getByTestId("menu-prayers")).toBeSelected();
 });
 
 it("each sub-entry is spoken with its group: Parishes, under Sacraments (E7, not only indented)", async () => {

@@ -244,37 +244,44 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
 }
 
 /**
- * The one small link at the very end of a page to the sources it draws on, as on the
- * website: it says "Sources", and a screen reader hears "Sources for <title>, link", so it
- * makes sense out of context (the rotor's Links).
+ * One quiet credit line at the foot of an item page (1.3 X1): a licence or copyright notice
+ * that must stand on the page itself. A line with an address opens it in the browser.
  */
-export function SourcesLink({ id, title }: { id: string; title: string }) {
+function CreditLine({ text, url }: { text: string; url: string | null | undefined }) {
   const t = useT();
-  const router = useNav();
-  const { colors } = useTheme();
-  if (!/^[a-z0-9]{8,64}$/i.test(id)) return null;
-  const name = title.trim().slice(0, TITLE_MAX);
   return (
     <Focusable
-      testID="sources-link"
-      accessibilityRole="link"
-      accessibilityLabel={t("site:sources.linkLabel", { title: name })}
-      onPress={() =>
-        router.push(
-          `/sources/for/${encodeURIComponent(id)}${name ? `?title=${encodeURIComponent(name)}` : ""}`,
-        )
-      }
+      testID="credit-line"
+      accessibilityRole={url ? "link" : "text"}
+      accessibilityLabel={text}
+      accessibilityHint={url ? t("common.opensBrowser") : undefined}
+      disabled={!url}
+      onPress={() => openExternal(url)}
       style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
     >
-      <Text
-        variant="meta"
-        tone="link"
-        style={{ textDecorationLine: "underline", color: colors.link }}
-      >
-        {t("site:sources.link")}
+      <Text variant="meta" tone="faint">
+        {text}
       </Text>
     </Focusable>
   );
+}
+
+/** Pure and tested: the credit lines of an item page: its credit, then its notices, each once. */
+export function creditLines(d: {
+  credit?: { text: string; url?: string } | null;
+  notices?: { text: string; url: string | null }[];
+}): { text: string; url: string | null }[] {
+  const all = [
+    ...(d.credit?.text ? [{ text: d.credit.text, url: d.credit.url ?? null }] : []),
+    ...(Array.isArray(d.notices) ? d.notices : []),
+  ];
+  const seen = new Set<string>();
+  return all.filter((l) => {
+    const text = typeof l?.text === "string" ? l.text.trim() : "";
+    if (!text || seen.has(text)) return false;
+    seen.add(text);
+    return true;
+  });
 }
 
 const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
@@ -601,21 +608,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           ) : null}
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
             {entry ? <FootActions item={entry} daily={dailyTargetFor(d, path)} /> : null}
-            {d.credit ? (
-              <Focusable
-                accessibilityRole={d.credit.url ? "link" : "text"}
-                accessibilityLabel={d.credit.text}
-                accessibilityHint={d.credit.url ? t("common.opensBrowser") : undefined}
-                disabled={!d.credit.url}
-                onPress={() => openExternal(d.credit?.url)}
-                style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
-              >
-                <Text variant="meta" tone="faint">
-                  {d.credit.text}
-                </Text>
-              </Focusable>
-            ) : null}
-            <SourcesLink id={d.id} title={d.title} />
+            {creditLines(d).map((l) => (
+              <CreditLine key={l.text} text={l.text} url={l.url} />
+            ))}
           </View>
         </MentionProvider>
       ) : null}

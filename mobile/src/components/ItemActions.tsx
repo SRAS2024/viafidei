@@ -331,7 +331,7 @@ export function ItemActions({
 
 /**
  * The app's own boxes, in the website's look, at the foot of a page (after its content, before
- * its credits and Sources): Pray this daily (a prayer, the Rosary, the Chaplet), Download for
+ * its credit lines): Pray this daily (a prayer, the Rosary, the Chaplet), Download for
  * offline, then `children`.
  */
 export function FootActions({

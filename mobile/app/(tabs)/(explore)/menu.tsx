@@ -1,4 +1,7 @@
+import { useRef } from "react";
 import { View } from "react-native";
+
+import type { ViewRef } from "@/a11y";
 
 import { Focusable } from "@/components/Focusable";
 import { Screen } from "@/components/Screen";
@@ -21,8 +24,8 @@ import { space } from "@/theme/tokens";
  * The Explore tab's bookshelf (E3/E4): the ≡ opens this page, which slides in from the right
  * across the whole screen, the ≡ turning into the X at its top left (the X, the left-edge
  * swipe and Android's Back close it). It lists everything the website's menu lists but Profile
- * and Settings (the app has its Profile tab), each parent followed by its sub-tabs (indented, and
- * each spoken with its group: "Parishes, under Sacraments"), set apart by very faint lines. A choice slides one more page in, whose X has become the back arrow (back to
+ * and Settings (the app has its Profile tab), each parent followed by its sub-tabs (every label centred, no
+ * heading drawn; each sub-tab spoken with its group: "Parishes, under Sacraments"), set apart by very faint lines. A choice slides one more page in, whose X has become the back arrow (back to
  * this page). The stack never grows past [main page, menu, chosen page]: the pages an earlier
  * choice opened are taken out before the new one opens. Home goes back to the main page.
  */
@@ -32,6 +35,9 @@ export default function ExploreMenu() {
   const navigation = usePageNavigation();
   const { colors, minTarget } = useTheme();
   const current = entryForRoute(useRouteUnderMenu());
+  // No heading is drawn (1.3 M1): the screen reader lands on the page the reader came from, else Home.
+  const landing = useRef<ViewRef>(null);
+  const landingKey = current ?? "home";
 
   const choose = (entry: MenuEntry) => {
     if (entry.href === "/") {
@@ -44,7 +50,14 @@ export default function ExploreMenu() {
   };
 
   return (
-    <Screen header="menu" title={t("menu.title")} align="start" testID="explore-menu">
+    <Screen
+      header="menu"
+      title={t("menu.title")}
+      titleHidden
+      headingRef={landing}
+      align="start"
+      testID="explore-menu"
+    >
       <View accessibilityRole="list" style={{ paddingTop: space.tight, paddingBottom: space.wide }}>
         {menuEntries().map((entry, i) => {
           const parent = entry.level === 0;
@@ -56,18 +69,18 @@ export default function ExploreMenu() {
           return (
             <View key={entry.key}>
               {i > 0 ? (
-                // Very faint lines between the entries, from where each one's words begin.
+                // Very faint lines between the entries, the same inset on both sides.
                 <View
                   style={{
                     height: 1,
-                    marginLeft: space.gutter + (parent ? 0 : space.wide),
-                    marginRight: space.gutter,
+                    marginHorizontal: space.gutter,
                     backgroundColor: colors.rule,
                     opacity: 0.7,
                   }}
                 />
               ) : null}
               <Focusable
+                ref={entry.key === landingKey ? landing : undefined}
                 testID={`menu-${entry.key}`}
                 accessibilityRole="link"
                 accessibilityLabel={label}
@@ -75,36 +88,35 @@ export default function ExploreMenu() {
                 accessibilityState={here ? { selected: true } : undefined}
                 onPress={() => choose(entry)}
                 style={({ pressed }) => ({
-                  flexDirection: "row",
                   alignItems: "center",
+                  justifyContent: "center",
                   minHeight: Math.max(minTarget, parent ? 60 : 52),
                   paddingVertical: parent ? space.close + 4 : space.close,
-                  paddingLeft: space.gutter + (parent ? 0 : space.wide),
-                  paddingRight: space.gutter,
+                  paddingHorizontal: space.gutter,
                   backgroundColor: pressed ? colors.surfacePressed : "transparent",
                 })}
               >
+                <Text
+                  variant={parent ? "cardTitle" : "rowTitle"}
+                  tone={parent ? "ink" : "soft"}
+                  style={{ textAlign: "center" }}
+                >
+                  {label}
+                </Text>
                 {here ? (
-                  // The page the menu was opened from: a short mark in the accent, as the
-                  // website marks its current entry.
+                  // The page the menu was opened from: a short accent rule under its centred
+                  // word (never colour alone: the row is also spoken as selected).
                   <View
+                    testID={`menu-${entry.key}-mark`}
                     style={{
-                      position: "absolute",
-                      left: parent ? 6 : space.gutter + space.wide - 10,
-                      width: 3,
-                      height: 22,
-                      borderRadius: 1.5,
+                      width: 28,
+                      height: 2,
+                      marginTop: space.hair + 2,
+                      borderRadius: 1,
                       backgroundColor: colors.accent,
                     }}
                   />
                 ) : null}
-                <Text
-                  variant={parent ? "cardTitle" : "rowTitle"}
-                  tone={parent ? "ink" : "soft"}
-                  style={{ flex: 1 }}
-                >
-                  {label}
-                </Text>
               </Focusable>
             </View>
           );

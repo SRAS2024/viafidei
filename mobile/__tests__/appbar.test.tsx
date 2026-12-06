@@ -4,12 +4,13 @@
  * Back, a page's action or Complete). Assertions are on the accessibility tree.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Dimensions, Platform, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { resetA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { AppBar, appBarPlan } from "@/components";
 import { SEARCH_FIELD_MAX_WIDE, searchBarName, searchFieldMax } from "@/components/AppBar";
+import { sectionSearchHref } from "@/screens/search";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
 import { light, type } from "@/theme/tokens";
@@ -193,123 +194,113 @@ describe("Explore's header as drawn", () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith("/");
   });
 
-  it("a section: Back, the lockup, 'Search prayers' (a field), then the menu", async () => {
+  it("a section: Back, the full lockup, the 'Search prayers' magnifier, then the menu", async () => {
     await show(<AppBar mode="explore" searchSection="prayers" />);
     expect(order()).toEqual(["Back", "Via Fidei, Home", "Search prayers", "Open menu"]);
+    // The wordmark is back on section pages (the icon leaves room for it).
+    expect(screen.getByText("VIA FIDEI")).toBeTruthy();
     const search = screen.getByRole("button", { name: "Search prayers" });
-    expect(search.props.accessibilityHint).toBe("Opens search.");
-    expect(screen.getByTestId("header-search-field")).toBeTruthy();
-    await fireEvent.press(search);
-    // Search opens inside the section's tab, with the keyboard up.
-    expect(String(mockRouter.push.mock.calls[0]![0])).toMatch(/\/search\?section=prayers&focus=1$/);
-    // The list's filter rides along, so a search can be narrowed by category (F13).
-    useLists.getState().set("prayers", { filter: "marian" });
-    await fireEvent.press(search);
-    expect(String(mockRouter.push.mock.lastCall![0])).toMatch(
-      /\/search\?section=prayers&filter=marian&focus=1$/,
-    );
-    useLists.setState({ lists: {} });
+    expect(search.props.accessibilityHint).toBe("Opens the search field.");
+    expect(search.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.queryByTestId("header-search-input")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  describe("a section's search bar on phones: whole words, never cut (E2)", () => {
-    /** Lays the bar out as a phone `width` wide would, with the words' natural widths. */
-    async function layOut(width: number, words: { full: number; short: number }) {
-      const layout = (w: number) => ({
-        nativeEvent: { layout: { x: 0, y: 0, width: w, height: 44 } },
-      });
-      // The row: the window less the bar's padding (8 at the left, 4 at the right).
-      await fireEvent(screen.getByTestId("app-bar-row"), "layout", layout(width - 12));
-      await fireEvent(
-        screen.getByTestId("header-search-measure-full", hidden),
-        "layout",
-        layout(words.full),
+  describe("the magnifier opens a real search field (1.3 S1)", () => {
+    const open = async (section: "prayers" | "parishes" = "prayers") => {
+      await show(<AppBar mode="explore" searchSection={section} />);
+      await fireEvent.press(screen.getByTestId("header-search"));
+      return screen.getByTestId("header-search-input");
+    };
+
+    it("opens a labelled field and a Close button, and the lockup gives way", async () => {
+      const field = await open();
+      expect(field.props.accessibilityLabel).toBe("Search prayers");
+      expect(field.props.placeholder).toBe("Search prayers");
+      expect(field.props.returnKeyType).toBe("search");
+      expect(field.props.autoFocus).toBe(true);
+      expect(screen.queryByText("VIA FIDEI")).toBeNull();
+      expect(order()).toEqual(["Back", "Close search", "Open menu"]);
+      expect(screen.queryByTestId("header-search")).toBeNull();
+    });
+
+    it("parishes: the placeholder is the website's field words, the label the page's", async () => {
+      const field = await open("parishes");
+      expect(field.props.placeholder).toBe("Name, city or postal code");
+      expect(field.props.accessibilityLabel).toBe("Search by name, city or postal code");
+    });
+
+    it("submitting opens the section's results with the words, then closes the field", async () => {
+      const field = await open();
+      await fireEvent.changeText(field, "  holy rosary ");
+      await fireEvent(field, "submitEditing");
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        expect.stringMatching(/\/search\?section=prayers&q=holy%20rosary$/),
+        expect.anything(),
       );
-      await fireEvent(
-        screen.getByTestId("header-search-measure-short", hidden),
-        "layout",
-        layout(words.short),
-      );
-      // The search bar's box: what the row leaves after Back, the lockup and the menu.
-      const lockup = screen.queryByText("VIA FIDEI") ? 174.1 : 44;
-      await fireEvent(
-        screen.getByTestId("header-search-box"),
-        "layout",
-        layout(width - 12 - 88 - lockup),
-      );
-    }
-    const words = () => screen.getByTestId("header-search-words").props.children as string;
-
-    for (const width of [375, 390, 402]) {
-      it(`${width} pt: the crucifix alone, and "Search prayers" whole in the field`, async () => {
-        windowOf(width);
-        await show(<AppBar mode="explore" searchSection="prayers" />);
-        // "Search prayers" measures 108.5 pt on VF S3 iPhone (Inter 15).
-        await layOut(width, { full: 108.5, short: 49 });
-        expect(screen.queryByText("VIA FIDEI")).toBeNull();
-        expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
-        expect(screen.getByTestId("header-search-field")).toBeTruthy();
-        expect(words()).toBe("Search prayers");
-        expect(order()).toEqual(["Back", "Via Fidei, Home", "Search prayers", "Open menu"]);
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      expect(screen.getByTestId("header-search").props.accessibilityState).toEqual({
+        expanded: false,
       });
-    }
-
-    it("375 pt: the longest section name still fits whole", async () => {
-      windowOf(375);
-      await show(<AppBar mode="explore" searchSection="church-documents" />);
-      await layOut(375, { full: 172, short: 49 });
-      expect(words()).toBe("Search Church documents");
     });
 
-    it("words that cannot fit whole: the short 'Search', else the magnifier (named in full)", async () => {
-      windowOf(375);
-      await show(<AppBar mode="explore" searchSection="spiritual-life" />);
-      await layOut(375, { full: 400, short: 49 });
-      expect(words()).toBe("Search");
-      expect(screen.getByRole("button", { name: "Search spiritual practices" })).toBeTruthy();
-      await layOut(375, { full: 400, short: 260 });
-      expect(screen.queryByTestId("header-search-field")).toBeNull();
-      expect(screen.getByRole("button", { name: "Search spiritual practices" })).toBeTruthy();
+    it("the list's filter rides along", async () => {
+      useLists.getState().set("prayers", { filter: "marian" });
+      const field = await open();
+      await fireEvent.changeText(field, "ave");
+      await fireEvent(field, "submitEditing");
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        expect.stringMatching(/\/search\?section=prayers&filter=marian&q=ave$/),
+        expect.anything(),
+      );
+      useLists.setState({ lists: {} });
     });
 
-    it("parishes: the website's own field words, named as drawn; the page's words when cut short (F39)", async () => {
-      windowOf(390);
-      await show(<AppBar mode="explore" searchSection="parishes" />);
-      await layOut(390, { full: 170, short: 49 });
-      expect(words()).toBe("Name, city or postal code");
-      expect(screen.getByRole("button", { name: "Name, city or postal code" })).toBeTruthy();
-      await layOut(390, { full: 400, short: 49 });
-      expect(words()).toBe("Search");
-      expect(
-        screen.getByRole("button", { name: "Search by name, city or postal code" }),
-      ).toBeTruthy();
+    it("an empty submit, Close and a blur with nothing typed all put it away", async () => {
+      let field = await open();
+      await fireEvent(field, "submitEditing");
+      expect(mockRouter.push).not.toHaveBeenCalled();
+      expect(screen.getByTestId("header-search")).toBeTruthy();
+      field = await (async () => {
+        await fireEvent.press(screen.getByTestId("header-search"));
+        return screen.getByTestId("header-search-input");
+      })();
+      await fireEvent.press(screen.getByRole("button", { name: "Close search" }));
+      expect(screen.getByRole("button", { name: "Search prayers" })).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("header-search"));
+      await fireEvent(screen.getByTestId("header-search-input"), "blur");
+      expect(screen.getByRole("button", { name: "Search prayers" })).toBeTruthy();
+      expect(field).toBeTruthy();
     });
 
-    it("the page's own words: Our Lady's bar says what its search page says (F39)", async () => {
-      windowOf(402);
-      await show(<AppBar mode="explore" searchSection="our-lady" />);
-      await layOut(402, { full: 170, short: 49 });
-      expect(words()).toBe("Search titles and apparitions");
-      expect(screen.getByRole("button", { name: "Search titles and apparitions" })).toBeTruthy();
+    it("a blur with words typed keeps the field open", async () => {
+      const field = await open();
+      await fireEvent.changeText(field, "ros");
+      await fireEvent(field, "blur");
+      expect(screen.getByTestId("header-search-input")).toBeTruthy();
     });
 
-    it("a wide window keeps the wordmark beside the field", async () => {
-      windowOf(900);
-      await show(<AppBar mode="explore" searchSection="prayers" />);
-      await layOut(900, { full: 108.5, short: 49 });
-      expect(screen.getByText("VIA FIDEI")).toBeTruthy();
-      expect(words()).toBe("Search prayers");
-    });
-
-    it("the main page keeps the wordmark (no search bar there)", async () => {
-      windowOf(375);
-      await show(<AppBar mode="explore" home bell={bell()} />);
-      await fireEvent(screen.getByTestId("app-bar-row"), "layout", {
-        nativeEvent: { layout: { x: 0, y: 0, width: 363, height: 44 } },
+    it("the escape gesture closes it", async () => {
+      await open();
+      await act(async () => {
+        screen.getByTestId("header-search-open").props.onAccessibilityEscape();
       });
-      expect(screen.getByText("VIA FIDEI")).toBeTruthy();
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
     });
+
+    it("Reduce Motion: the field is whole at once", async () => {
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+      await open();
+      await act(async () => {});
+      expect(flat(screen.getByTestId("header-search-open").props.style).opacity).toBe(1);
+    });
+  });
+
+  it("pure: a search's address carries its words", () => {
+    expect(sectionSearchHref("prayers", null, "a b&c")).toBe("/search?section=prayers&q=a%20b%26c");
+    expect(sectionSearchHref(undefined, null, "rosary")).toBe("/search?q=rosary");
+    expect(sectionSearchHref("prayers", null, "   ")).toBe("/search?section=prayers&focus=1");
   });
 
   it("pure: the bar's name begins with the words it draws, in any language (F39)", () => {
@@ -339,30 +330,25 @@ describe("Explore's header as drawn", () => {
     expect(searchFieldMax(true, "expanded")).toBe(260);
   });
 
-  it("an Android tablet: the field stops at 320 instead of running across the bar (F42)", async () => {
+  it("an Android tablet: the open field stops at 320 instead of running across the bar (F42)", async () => {
     const os = Platform.OS;
     Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
     try {
       windowOf(1280);
       await show(<AppBar mode="explore" searchSection="prayers" />);
-      expect(flat(screen.getByTestId("header-search").props.style).maxWidth).toBe(320);
-      windowOf(390);
-      await show(<AppBar mode="explore" searchSection="prayers" />);
-      expect(
-        flat(screen.getAllByTestId("header-search").at(-1)!.props.style).maxWidth,
-      ).toBeUndefined();
+      await fireEvent.press(screen.getByTestId("header-search"));
+      expect(flat(screen.getByTestId("header-search-open").props.style).maxWidth).toBe(320);
     } finally {
       Object.defineProperty(Platform, "OS", { value: os, configurable: true });
     }
   });
 
-  it("large text: the mark alone and the magnifier alone, each still named", async () => {
+  it("large text: the mark alone and the magnifier, each still named", async () => {
     windowOf(390, 1.5);
     await show(<AppBar mode="explore" searchSection="saints" />);
     expect(screen.queryByText("VIA FIDEI")).toBeNull();
     expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Search saints" })).toBeTruthy();
-    expect(screen.queryByTestId("header-search-field")).toBeNull();
   });
 
   it("the menu: 'Close menu' at the top left, then the lockup; nothing else", async () => {
