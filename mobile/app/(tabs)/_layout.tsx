@@ -11,9 +11,10 @@ import { useWindowClass } from "@/theme/layout";
 
 /**
  * Android (and any platform without its own layout file; iOS uses _layout.ios.tsx): Material 3
- * adaptive navigation (DESIGN-1.1 §2.5). A compact window (every phone) has the bottom
- * navigation bar; a medium or expanded one (tablets, unfolded phones) has the navigation rail
- * at the start edge, which also carries the crucifix (Today) and Search. Each tab is its own
+ * adaptive navigation (DESIGN-1.1 §2.5) with 1.2's four tabs, Explore · My Parish · My
+ * Content · Profile. A compact window (every phone) has the bottom navigation bar; a medium or
+ * expanded one (tablets, unfolded phones) has the navigation rail at the start edge. Each
+ * page draws its own header (the lockup, the bell or search, the menu). Each tab is its own
  * stack; pressing the current tab again goes back to its first page.
  */
 export default function TabsLayout() {

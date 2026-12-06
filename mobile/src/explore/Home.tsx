@@ -1,0 +1,615 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, type ReactNode, type RefObject } from "react";
+import { useWindowDimensions, View } from "react-native";
+
+import { spoken, type ViewRef } from "@/a11y";
+import { useApiResource } from "@/api/hooks";
+import type { ItemDetail, ItemSummary, LiturgicalDay, Today } from "@/api/types";
+import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
+import { isActiveState, noteOrigin, registerOnScreen } from "@/audio/nowPraying";
+import { Button, ButtonRow } from "@/components/Button";
+import { Focusable, pressedLook } from "@/components/Focusable";
+import { Notice } from "@/components/Notice";
+import { Text } from "@/components/Text";
+import { haptics } from "@/feedback/haptics";
+import { useHours } from "@/hours/availability";
+import { useT, type MessageKey } from "@/i18n";
+import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
+import { useSettings } from "@/store/settings";
+import { useTheme } from "@/theme";
+import { space } from "@/theme/tokens";
+import {
+  EntryCard,
+  Grid,
+  HomeCard,
+  LinkAction,
+  LinkRows,
+  SectionHead,
+  SkeletonLine,
+  Subhead,
+} from "./HomeParts";
+import {
+  cardMeta,
+  dayFacts,
+  HOME_HOURS,
+  QUICK_LINKS,
+  railColumns,
+  SAINTS_SHOWN,
+  todayHeadingParts,
+} from "./homeWords";
+
+/**
+ * The Explore main page's sections (E1), in the website home page's order and look
+ * (src/app/page.tsx): the hero, I. Begin here, II. the day (the readings' facts, the prayer of
+ * the day, the day's saints, and the app's Hours), III. Featured prayers, IV. the tagline with
+ * the two closing panels. Everything 1.1's Today tab had stays a tap away: the readings and the
+ * Mass or vigil choice (the calendar page), the saints, the prayer with Pray along, the Hours.
+ */
+
+/** The hero (HomeHero.tsx): the tagline, a short rule, the page's title, the lede, two buttons. */
+export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null> }) {
+  const t = useT();
+  const nav = useNav();
+  const { colors } = useTheme();
+  return (
+    <View style={{ alignItems: "center", paddingTop: 4 }} testID="home-hero">
+      <Text variant="subsection" italic tone="soft" style={{ textAlign: "center" }}>
+        {t("site:brand.tagline")}
+      </Text>
+      <View
+        aria-hidden
+        style={{
+          height: 1,
+          width: 56,
+          marginVertical: 12,
+          backgroundColor: colors.ink,
+          opacity: 0.4,
+        }}
+      />
+      <View
+        ref={headingRef}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={t("site:home.title")}
+        testID="home-title"
+      >
+        <Text
+          variant="display"
+          style={{ textAlign: "center" }}
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+        >
+          {t("site:home.title")}
+        </Text>
+      </View>
+      <Text
+        variant="lede"
+        tone="soft"
+        style={{ textAlign: "center", marginTop: 16, maxWidth: 640 }}
+        textBreakStrategy="balanced"
+      >
+        {t("site:home.lede")}
+      </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: space.close,
+          marginTop: space.wide,
+          alignSelf: "stretch",
+        }}
+      >
+        <View style={{ flexGrow: 0, flexShrink: 1, flexBasis: 240, minWidth: 200 }}>
+          <Button
+            label={t("site:home.ctaExplore")}
+            block
+            testID="home-explore-prayers"
+            onPress={() => nav.push("/explore/prayers")}
+          />
+        </View>
+        <View style={{ flexGrow: 0, flexShrink: 1, flexBasis: 240, minWidth: 200 }}>
+          <Button
+            label={t("site:home.ctaProfile")}
+            variant="secondary"
+            block
+            testID="home-profile"
+            onPress={() => nav.navigate("/profile")}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** I. Begin here (HomeBeginHere.tsx): the welcome beside the first five places to go. */
+export function HomeBeginHere({ columns }: { columns: number }) {
+  const t = useT();
+  const nav = useNav();
+  const { colors } = useTheme();
+  const wide = columns > 1;
+  return (
+    <View testID="home-begin">
+      <SectionHead n={1} title={t("site:home.quickLinks.title")} />
+      <HomeCard padded={false}>
+        <View style={{ flexDirection: wide ? "row" : "column" }}>
+          <View
+            style={{
+              flex: wide ? 5 : undefined,
+              justifyContent: "center",
+              paddingVertical: wide ? 32 : space.wide,
+              paddingHorizontal: wide ? 32 : 22,
+            }}
+          >
+            <Subhead>{t("site:home.newcomer.title")}</Subhead>
+            <Text variant="body" tone="soft">
+              {t("site:home.newcomer.body")}
+            </Text>
+            <View style={{ marginTop: 20, alignItems: "flex-start" }}>
+              <Button
+                label={t("site:nav.spiritualLife")}
+                testID="home-spiritual-life"
+                onPress={() => nav.push("/explore/spiritual-life")}
+              />
+            </View>
+          </View>
+          <View
+            style={{
+              flex: wide ? 7 : undefined,
+              justifyContent: "center",
+              paddingHorizontal: 22,
+              paddingVertical: space.tight,
+              borderTopWidth: wide ? 0 : 1,
+              borderLeftWidth: wide ? 1 : 0,
+              borderColor: colors.rule,
+            }}
+          >
+            <LinkRows
+              testID="home-quick-links"
+              rows={QUICK_LINKS.map((link) => ({
+                key: link.href,
+                label: t(link.key),
+                testID: `home-ql-${link.href.split("/").pop()}`,
+                onPress: () => nav.push(link.href),
+              }))}
+            />
+          </View>
+        </View>
+      </HomeCard>
+    </View>
+  );
+}
+
+/** Pray along from the prayer of the day (1.1's Today feature), in the part's own place. */
+function HomePrayAlong({
+  target,
+  title,
+  path,
+}: {
+  target: PrayAlongTarget;
+  title: string;
+  path: string | null;
+}) {
+  const t = useT();
+  const key = targetKey(target);
+  const rate = useSettings((s) => s.rate);
+  const mine = usePlayer((s) => s.key === key);
+  const state = usePlayer((s) => s.state);
+  const underWay = mine && isActiveState(state);
+  // While the main page is on screen this is the prayer's player (no second Now praying bar).
+  useFocusEffect(useCallback(() => registerOnScreen(key), [key]));
+  if (!underWay) {
+    return (
+      <View style={{ alignItems: "flex-start", marginTop: space.close }}>
+        <Button
+          label={t("site:prayAlong.play", { title: "" }).replace(/[\s:：]+$/u, "")}
+          spokenLabel={t("site:prayAlong.play", { title })}
+          icon="megaphone"
+          pill
+          testID="home-pray-along"
+          onPress={() => {
+            haptics.light();
+            noteOrigin(key, path);
+            void getPlayer().start(target, title, rate);
+          }}
+        />
+      </View>
+    );
+  }
+  const paused = state === "paused";
+  return (
+    <View style={{ marginTop: space.close }}>
+      <ButtonRow>
+        <Button
+          label={paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort")}
+          spokenLabel={t(paused ? "site:prayAlong.resume" : "site:prayAlong.pause", { title })}
+          icon={paused ? "play" : "pause"}
+          pill
+          testID="home-pray-along-main"
+          onPress={() => {
+            haptics.selection();
+            if (paused) getPlayer().resume();
+            else getPlayer().pause();
+          }}
+        />
+        <Button
+          variant="secondary"
+          label={t("prayAlong.stopShort")}
+          spokenLabel={t("site:prayAlong.stop", { title })}
+          icon="stop"
+          pill
+          testID="home-pray-along-stop"
+          onPress={() => getPlayer().stop()}
+        />
+      </ButtonRow>
+    </View>
+  );
+}
+
+/** Section II's first part (LiturgicalToday.tsx): the day's facts and the way to its readings. */
+function ReadingsPart({ day, loading }: { day: LiturgicalDay | null; loading: boolean }) {
+  const t = useT();
+  const nav = useNav();
+  const facts = day ? dayFacts(day, t) : [];
+  return (
+    <HomeCard testID="home-readings">
+      <Subhead ruled>{t("site:home.readings.title")}</Subhead>
+      {day ? (
+        // The app's addition: the day's celebration, as 1.1's Today opened with it.
+        <View accessible testID="home-celebration" style={{ marginBottom: space.close }}>
+          <Text variant="rowTitle" lang={day.lang}>
+            {day.celebration}
+          </Text>
+          {day.holyDayOfObligation && day.obligationLabel ? (
+            <Text variant="meta" weight="medium" style={{ marginTop: 2 }}>
+              {day.obligationLabel}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={{ gap: space.tight }} testID="home-facts">
+        {day
+          ? facts.map((f) => (
+              <View
+                key={f.key}
+                accessible
+                accessibilityLabel={spoken(t("explore.fact", { label: f.label, value: f.value }))}
+                testID={`home-fact-${f.key}`}
+                style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16 }}
+              >
+                <Text variant="fieldLabel" tone="faint" style={{ width: "42%", paddingTop: 2 }}>
+                  {f.label}
+                </Text>
+                <Text variant="factValue" style={{ flex: 1, minWidth: 120 }}>
+                  {f.value}
+                </Text>
+              </View>
+            ))
+          : loading
+            ? [0, 1, 2, 3].map((i) => <SkeletonLine key={i} width={i % 2 ? "50%" : "80%"} />)
+            : null}
+      </View>
+      <View style={{ marginTop: 14, maxWidth: 384 }}>
+        <Button
+          label={t("site:home.readings.read")}
+          block
+          testID="home-read-readings"
+          onPress={() => nav.push("/calendar")}
+        />
+      </View>
+      <View style={{ flexGrow: 1 }} />
+      <View style={{ paddingTop: space.close }}>
+        <LinkAction
+          label={t("site:home.readings.calendar")}
+          testID="home-open-calendar"
+          onPress={() => nav.push("/calendar")}
+        />
+      </View>
+    </HomeCard>
+  );
+}
+
+/** Section II's second part (HomePrayerOfTheDay.tsx): the day's prayer, and Pray along. */
+function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: boolean }) {
+  const t = useT();
+  const nav = useNav();
+  const { fontScale } = useWindowDimensions();
+  const path = item ? pathForItem(item) : null;
+  // The prayer's own page says whether it can be prayed aloud (as 1.1's Today).
+  const detail = useApiResource<ItemDetail>(
+    item?.type === "prayer" ? `/items/prayer/${encodeURIComponent(item.slug)}` : null,
+  );
+  const pa = detail.data?.prayAlong;
+  const target: PrayAlongTarget | null = pa
+    ? { kind: pa.kind as PrayAlongTarget["kind"], slug: pa.slug, day: pa.day, set: pa.set }
+    : null;
+  const meta = item ? cardMeta(item) : null;
+  const open = () => {
+    if (path) nav.push(path);
+  };
+  return (
+    <HomeCard testID="home-prayer">
+      <Subhead ruled>{t("site:home.prayerOfDay.title")}</Subhead>
+      {item ? (
+        <>
+          <Focusable
+            accessibilityRole="link"
+            accessibilityLabel={spoken([item.title, meta, item.excerpt].filter(Boolean).join(". "))}
+            testID="home-prayer-link"
+            onPress={open}
+            style={({ pressed }) => pressedLook(pressed, true)}
+          >
+            <Text variant="cardTitle" tone="link">
+              {item.title}
+            </Text>
+            {meta ? (
+              <Text variant="meta" tone="faint" style={{ marginTop: 6 }}>
+                {meta}
+              </Text>
+            ) : null}
+            {item.excerpt ? (
+              <Text
+                variant="note"
+                tone="soft"
+                italic
+                style={{ marginTop: space.tight }}
+                numberOfLines={fontScale > 1.3 ? undefined : 4}
+              >
+                {item.excerpt}
+              </Text>
+            ) : null}
+          </Focusable>
+          {target ? <HomePrayAlong target={target} title={item.title} path={path} /> : null}
+          <View style={{ flexGrow: 1 }} />
+          <View style={{ paddingTop: space.close }}>
+            <LinkAction
+              label={t("site:home.prayerOfDay.prayInFull")}
+              hidden
+              testID="home-pray-in-full"
+              onPress={open}
+            />
+          </View>
+        </>
+      ) : loading ? (
+        <View aria-hidden>
+          <SkeletonLine width="90%" height={20} />
+          <SkeletonLine width="60%" height={20} />
+          <SkeletonLine width="25%" />
+          <SkeletonLine />
+          <SkeletonLine width="75%" />
+        </View>
+      ) : (
+        <LinkAction
+          label={t("site:home.prayerOfDay.browse")}
+          testID="home-browse-prayers"
+          onPress={() => nav.push("/explore/prayers")}
+        />
+      )}
+    </HomeCard>
+  );
+}
+
+/** Section II's third part (HomeToday.tsx): up to five of the day's saints. */
+function SaintsPart({
+  saints,
+  loading,
+  failed,
+}: {
+  saints: ItemSummary[] | null;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const t = useT();
+  const nav = useNav();
+  const shown = (saints ?? []).slice(0, SAINTS_SHOWN);
+  const more = (saints?.length ?? 0) - shown.length;
+  return (
+    <HomeCard testID="home-saints">
+      <Subhead ruled>{t("site:saints.today.title")}</Subhead>
+      {failed ? (
+        <Text variant="note" tone="soft">
+          {t("site:home.saints.error")}
+        </Text>
+      ) : saints && shown.length ? (
+        <>
+          <LinkRows
+            compact
+            testID="home-saints-list"
+            rows={shown.map((s) => ({
+              key: s.id,
+              label: s.title,
+              testID: `home-saint-${s.slug}`,
+              onPress: () => {
+                const p = pathForItem(s);
+                if (p) nav.push(p);
+              },
+            }))}
+          />
+          <View style={{ flexGrow: 1 }} />
+          <View style={{ paddingTop: space.close }}>
+            <LinkAction
+              label={
+                more > 0
+                  ? t("site:home.saints.seeMore", { count: String(more) })
+                  : t("site:home.saints.fullList")
+              }
+              testID="home-saints-more"
+              // The calendar's day lists every saint of the feast (the website's /saints/today).
+              onPress={() => nav.push("/calendar")}
+            />
+          </View>
+        </>
+      ) : saints ? (
+        <View style={{ gap: space.tight }}>
+          <Text variant="note" tone="soft">
+            {t("site:home.saints.none")}
+          </Text>
+          <LinkAction
+            label={t("site:home.saints.browseAll")}
+            testID="home-saints-browse"
+            onPress={() => nav.push("/explore/saints")}
+          />
+        </View>
+      ) : loading ? (
+        <View aria-hidden>
+          {(["60%", "80%", "50%", "75%", "60%"] as const).map((w, i) => (
+            <SkeletonLine key={i} width={w} height={16} />
+          ))}
+        </View>
+      ) : null}
+    </HomeCard>
+  );
+}
+
+/** The app's fourth part, once the Hours are served: the principal Hours (1.1's Today). */
+function HoursPart() {
+  const t = useT();
+  const nav = useNav();
+  const available = useHours((s) => s.available);
+  if (!available) return null;
+  return (
+    <HomeCard testID="home-hours">
+      <Subhead ruled>{t("site:label.guide.liturgyOfTheHours")}</Subhead>
+      <LinkRows
+        compact
+        rows={HOME_HOURS.map((h) => ({
+          key: h,
+          label: t(`hours.${h}` as MessageKey),
+          testID: `home-hours-${h}`,
+          onPress: () => nav.push(`/hours/${h}`),
+        }))}
+      />
+    </HomeCard>
+  );
+}
+
+/**
+ * II. The day (HomeTodaySection.tsx): the reader's date as the heading, then the readings'
+ * facts, the prayer of the day and the day's saints as balanced parts (three across on a wide
+ * window, the readings above the other two on a medium one), then the Hours.
+ */
+export function HomeTodaySection({
+  date,
+  data,
+  loading,
+  failed,
+  notices,
+  columns,
+}: {
+  date: string;
+  data: Today | null;
+  loading: boolean;
+  failed: boolean;
+  /** The day's notices (offline, the calendar not served, a failure with Retry). */
+  notices?: ReactNode;
+  columns: number;
+}) {
+  const t = useT();
+  const heading = todayHeadingParts(date, t.locale);
+  const cal = data?.calendar ?? null;
+  const readings = <ReadingsPart key="readings" day={data?.day ?? null} loading={loading} />;
+  const prayer = (
+    <PrayerPart key="prayer" item={data?.prayerOfTheDay ?? null} loading={loading && !data} />
+  );
+  const saints = (
+    <SaintsPart
+      key="saints"
+      saints={data ? (data.saints ?? []) : null}
+      loading={loading}
+      failed={failed && !data}
+    />
+  );
+  return (
+    <View testID="home-today">
+      <SectionHead
+        n={2}
+        title={heading.whole}
+        lines={[heading.first, heading.second]}
+        testID="home-date"
+      />
+      {notices}
+      {cal && !cal.available ? (
+        <View style={{ marginBottom: space.gutter }}>
+          <Notice text={cal.message ?? t("calendar.notAvailable")} testID="church-unavailable" />
+        </View>
+      ) : null}
+      {cal?.note ? (
+        <View style={{ marginBottom: space.gutter }}>
+          <Notice text={cal.note} />
+        </View>
+      ) : null}
+      <View style={{ gap: 20 }}>
+        {columns >= 3 ? (
+          <Grid columns={3}>{[readings, prayer, saints]}</Grid>
+        ) : columns === 2 ? (
+          <>
+            {readings}
+            <Grid columns={2}>{[prayer, saints]}</Grid>
+          </>
+        ) : (
+          <>
+            {readings}
+            {prayer}
+            {saints}
+          </>
+        )}
+        <HoursPart />
+      </View>
+    </View>
+  );
+}
+
+/** III. Featured prayers (HomeFeatured.tsx): six prayers of the day as cards. */
+export function HomeFeatured({ items, columns }: { items: ItemSummary[]; columns: number }) {
+  const t = useT();
+  const nav = useNav();
+  const english = t.locale !== "en" ? "en" : undefined;
+  const cols = columns === 1 ? 1 : Math.min(columns, railColumns(items.length));
+  return (
+    <View testID="home-featured">
+      <SectionHead n={3} title={t("site:home.featured.title")} />
+      <Grid columns={cols}>
+        {items.map((p) => (
+          <EntryCard
+            key={p.id}
+            testID={`home-featured-${p.slug}`}
+            title={p.title}
+            // The cards' titles are the stored English, as on the website.
+            lang={p.translated ? undefined : english}
+            meta={cardMeta(p)}
+            action={t("site:common.open")}
+            onPress={() => {
+              const path = pathForItem(p) ?? `/prayers/${encodeURIComponent(p.slug)}`;
+              nav.push(path);
+            }}
+          />
+        ))}
+      </Grid>
+    </View>
+  );
+}
+
+/** IV. The tagline, with the two closing panels (HomeMission.tsx). */
+export function HomeMission({ columns }: { columns: number }) {
+  const t = useT();
+  const panel = (title: MessageKey, body: MessageKey, testID: string) => (
+    <HomeCard key={testID} testID={testID}>
+      <Subhead>{t(title)}</Subhead>
+      <Text variant="body" tone="soft">
+        {t(body)}
+      </Text>
+    </HomeCard>
+  );
+  return (
+    <View testID="home-mission">
+      <SectionHead n={4} title={t("site:brand.tagline")} />
+      <Grid columns={columns > 1 ? 2 : 1}>
+        {[
+          panel("site:home.mission.title", "site:home.mission.body", "home-mission-panel"),
+          panel("site:home.catholic.title", "site:home.catholic.body", "home-catholic-panel"),
+        ]}
+      </Grid>
+    </View>
+  );
+}

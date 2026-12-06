@@ -1,6 +1,7 @@
-// The iOS tab bar's icons (DESIGN-1.1 §2.5): template PNGs drawn from the app's own line icons,
-// so the native tab bar, the Android bar and rail (src/components/Icon.tsx) and the website
-// show the same five drawings. There is no SF Symbol for a church, so all five are ours.
+// The iOS tab bar's icons (DESIGN-1.1 §2.5; 1.2's four tabs): template PNGs drawn from the app's
+// own line icons, so the native tab bar and the Android bar and rail (src/components/Icon.tsx)
+// show the same four drawings: an open book (Explore), the parish church (My Parish), a
+// bookmark (My Content) and the profile. There is no SF Symbol for a church, so all are ours.
 //
 //   node tools/make-tab-icons.mjs            writes assets/tab-icons/<name>.png, @2x, @3x
 //   node tools/make-tab-icons.mjs --check    renders into memory and compares (exit 1 on a change)
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
 
-const NAMES = ["today", "prayers", "calendar", "parish", "profile"];
+const NAMES = ["book", "parish", "bookmark", "profile"];
 const CANVAS_PT = 25;
 const SCALES = [1, 2, 3];
 

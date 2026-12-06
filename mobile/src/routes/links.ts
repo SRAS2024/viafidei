@@ -50,7 +50,11 @@ const HOSTS = new Set(["etviafidei.com", "www.etviafidei.com"]);
 /**
  * Turns any incoming link (https://etviafidei.com/…, viafidei://…, or a path) into an app
  * route. Only known shapes pass; queries and fragments are dropped; anything else opens
- * Today, so a crafted link can never reach a screen with arbitrary parameters.
+ * the Explore main page, so a crafted link can never reach a screen with arbitrary
+ * parameters. 1.2: the website's sections open the app's section pages (/prayers →
+ * /explore/prayers), its parish directory the parish list (/parishes), its liturgical
+ * calendar and readings the calendar. A reminder's own path (a notification, never a web
+ * link) keeps its `session` (1.2 contract: the page shows Back and Complete).
  */
 const HOUR_KEYS = new Set([
   "office-of-readings",
@@ -62,7 +66,45 @@ const HOUR_KEYS = new Set([
   "night",
 ]);
 
+/** A reminder's id as the scheduler writes it (letters, digits, - and _). */
+const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Website paths (one segment) that are app pages of the same name. */
+const SAME_NAME = new Set([
+  "calendar",
+  "parish",
+  "profile",
+  "my-content",
+  "favorites",
+  "reminders",
+  "downloads",
+  "support",
+  "sources",
+]);
+
+/** The tabs' first pages: a link to one opens the tab itself (never with a session). */
+const TAB_ROOT_PATHS = new Set(["/", "/parish", "/my-content", "/profile"]);
+
 export function routeForIncoming(input: string): string {
+  const route = routeOf(input);
+  // A notification's path (no scheme) may name the reminder it is for; a web link never does.
+  if (TAB_ROOT_PATHS.has(route) || /^[a-z][a-z0-9+.-]*:/i.test(input.trim())) return route;
+  const query = input.includes("?") ? input.slice(input.indexOf("?") + 1).split("#")[0]! : "";
+  const pair = query.split("&").find((p) => p.startsWith("session="));
+  const id = pair ? safeDecode(pair.slice(8)) : "";
+  if (!SESSION_ID.test(id)) return route;
+  return `${route}${route.includes("?") ? "&" : "?"}session=${id}`;
+}
+
+function safeDecode(v: string): string {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return "";
+  }
+}
+
+function routeOf(input: string): string {
   let path = input.trim();
   const m = path.match(/^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)(.*)$/i);
   if (m) {
@@ -96,20 +138,8 @@ export function routeForIncoming(input: string): string {
       }
       return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
     }
-    if (
-      [
-        "calendar",
-        "parish",
-        "profile",
-        "prayers",
-        "favorites",
-        "reminders",
-        "downloads",
-        "support",
-        "sources",
-      ].includes(first)
-    )
-      return `/${first}`;
+    if (SAME_NAME.has(first)) return `/${first}`;
+    if (first === "prayers") return "/explore/prayers";
     if (first === "verify-email") {
       // The verification email's "Verify email" link (docs/api-v1.md §7.6): its token is the
       // one query kept. Without one, the screen offers the code (signed in) or opens Today.
@@ -123,10 +153,14 @@ export function routeForIncoming(input: string): string {
       return VERIFY_TOKEN.test(token) ? `/verify-email?token=${token}` : "/verify-email";
     }
     if (first === "liturgical-calendar") return "/calendar";
-    if (first === "parishes") return "/parish";
+    if (first === "parishes") return "/parishes";
     if (SECTION_PATHS.has(first)) return `/explore/${first}`;
     return "/";
   }
+  // The website's readings page: the day's readings are on the app's calendar.
+  if (parts.length === 2 && first === "liturgy" && second === "readings") return "/calendar";
+  // The website's settings live in the app's Profile tab.
+  if (parts.length === 2 && first === "profile" && second === "settings") return "/profile";
   if (parts.length === 2 && first === "i" && ID.test(second)) return `/i/${second}`;
   // The website's /sources/for/<id> (one page's sources), by the item's stable id.
   if (parts.length === 3 && first === "sources" && second === "for" && ITEM_ID.test(parts[2]!))

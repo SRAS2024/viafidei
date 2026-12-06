@@ -1,16 +1,18 @@
 /**
- * The app bar (DESIGN-1.1 §2.4). Each test fails on 854fe4ed (1.0's Header: the lockup at the
- * left, no compact title, no modal mode, no iPad or rail plans).
+ * The app bar (DESIGN-1.1 §2.4; 1.2 contract 2: Explore's header with the lockup at the top
+ * left, the bell on the main page and a search bar elsewhere, the ≡ menu; pushed pages with
+ * Back, a page's action or Complete). Assertions are on the accessibility tree.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Dimensions, Platform, StyleSheet } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Dimensions, Platform, StyleSheet, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { resetA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { AppBar, appBarPlan } from "@/components";
+import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { light, type } from "@/theme/tokens";
 
-const mockChrome = { brandInRail: false, searchInRail: false, tabAccessory: false };
+const mockChrome = { tabAccessory: false };
 jest.mock("@/shell/chrome", () => ({ useShellChrome: () => mockChrome }));
 const mockRouter = {
   push: jest.fn(),
@@ -42,117 +44,229 @@ async function show(el: React.ReactElement) {
   await render(<SafeAreaProvider initialMetrics={PHONE}>{el}</SafeAreaProvider>);
 }
 
+/** The bar's controls in the order the screen reader meets them. */
+const order = () =>
+  within(screen.getByTestId("app-bar"))
+    .getAllByRole(/^(button|link)$/)
+    .map((e) => e.props.accessibilityLabel as string);
+
 beforeEach(() => {
   windowOf(390);
-  Object.assign(mockChrome, { brandInRail: false, searchInRail: false, tabAccessory: false });
+  Object.assign(mockChrome, { tabAccessory: false });
   resetA11yFlags();
   jest.clearAllMocks();
 });
 
-describe("what the bar draws", () => {
-  it("phones: the lockup centred on tab roots; Back, title and Search on pushed screens", () => {
-    const base = { padRegular: false, brandInRail: false, searchInRail: false, showSearch: true };
-    expect(appBarPlan({ ...base, mode: "tab" })).toEqual({
-      shown: true,
-      left: "none",
-      center: "lockup",
-      search: true,
-    });
-    expect(appBarPlan({ ...base, mode: "stack" })).toEqual({
-      shown: true,
-      left: "back",
-      center: "title",
-      search: true,
+describe("what the bar draws (1.2 contract 2)", () => {
+  it("Explore's main page: the lockup at the top left; the bell, then the menu", () => {
+    expect(appBarPlan({ mode: "explore", home: true })).toEqual({
+      leading: "none",
+      lockup: true,
+      title: false,
+      trailing: ["bell", "menu"],
     });
   });
 
-  it("iPad in regular width: the lockup at the leading edge, Search trailing", () => {
-    const plan = appBarPlan({
-      mode: "tab",
-      padRegular: true,
-      brandInRail: false,
-      searchInRail: false,
-      showSearch: true,
-    });
-    expect(plan).toMatchObject({ left: "lockup", center: "none", search: true });
-  });
-
-  it("Android tablets with the rail: no bar on tab roots; pushed screens keep Back and the title", () => {
-    const rail = { padRegular: false, brandInRail: true, searchInRail: true, showSearch: true };
-    expect(appBarPlan({ ...rail, mode: "tab" }).shown).toBe(false);
-    expect(appBarPlan({ ...rail, mode: "stack" })).toEqual({
-      shown: true,
-      left: "back",
-      center: "title",
-      search: false,
+  it("Explore's other pages: Back, the lockup; a search bar instead of the bell (E2, E8)", () => {
+    expect(appBarPlan({ mode: "explore" })).toEqual({
+      leading: "back",
+      lockup: true,
+      title: false,
+      trailing: ["search", "menu"],
     });
   });
 
-  it("the account modals: Close on the left and no Search", () => {
-    expect(
-      appBarPlan({
-        mode: "modal",
-        padRegular: false,
-        brandInRail: false,
-        searchInRail: false,
-        showSearch: true,
-      }),
-    ).toEqual({ shown: true, left: "close", center: "title", search: false });
+  it("the menu: the X at the top left (E3)", () => {
+    expect(appBarPlan({ mode: "menu" })).toEqual({
+      leading: "menuClose",
+      lockup: true,
+      title: false,
+      trailing: [],
+    });
+  });
+
+  it("the other tabs' first pages: the lockup where Explore has it, and a page's action", () => {
+    expect(appBarPlan({ mode: "tab" })).toMatchObject({ leading: "none", lockup: true });
+    expect(appBarPlan({ mode: "tab", action: true }).trailing).toEqual(["action"]);
+  });
+
+  it("pushed pages: Back and the title; the page's action, or Complete from a reminder", () => {
+    expect(appBarPlan({ mode: "stack" })).toEqual({
+      leading: "back",
+      lockup: false,
+      title: true,
+      trailing: [],
+    });
+    expect(appBarPlan({ mode: "stack", back: false }).leading).toBe("none");
+    expect(appBarPlan({ mode: "stack", action: true }).trailing).toEqual(["action"]);
+    // Complete wins over a page's own action.
+    expect(appBarPlan({ mode: "stack", action: true, slot: true }).trailing).toEqual(["slot"]);
+  });
+
+  it("the account modals: Close on the left, the title, nothing else", () => {
+    expect(appBarPlan({ mode: "modal" })).toEqual({
+      leading: "close",
+      lockup: false,
+      title: true,
+      trailing: [],
+    });
+  });
+
+  it("the lockup's place, for the landing's animation to end on (stream B)", () => {
+    expect(lockupMarkFrame({ top: 47, left: 0 }, "ios")).toEqual({
+      x: 16,
+      y: 47 + 7,
+      width: LOCKUP.mark.w,
+      height: LOCKUP.mark.h,
+    });
+    expect(lockupMarkFrame({ top: 24, left: 48 }, "android")).toEqual({
+      x: 64,
+      y: 24 + 9,
+      width: 22,
+      height: 30,
+    });
   });
 });
 
-describe("the bar as drawn", () => {
-  it("the lockup is one button, 'Via Fidei, Today', with the Large Content Viewer", async () => {
-    await show(<AppBar mode="tab" />);
-    const lockup = screen.getByRole("button", { name: "Via Fidei, Today" });
+describe("Explore's header as drawn", () => {
+  const bell = (over: Partial<{ open: boolean; unread: number }> = {}) => ({
+    open: false,
+    unread: 0,
+    onToggle: jest.fn(),
+    ...over,
+  });
+
+  it("main page: 'Via Fidei, Home', then Notifications, then Open menu", async () => {
+    await show(<AppBar mode="explore" home bell={bell()} />);
+    expect(order()).toEqual(["Via Fidei, Home", "Notifications", "Open menu"]);
+    const lockup = screen.getByRole("button", { name: "Via Fidei, Home" });
     expect(lockup.props.accessibilityShowsLargeContentViewer).toBe(true);
     expect(lockup.props.accessibilityLargeContentTitle).toBe("Via Fidei");
     // The wordmark is Cormorant 17 at .34em, and grows to 1.5x at most (chrome).
     const word = screen.getByText("VIA FIDEI");
     expect(flat(word.props.style).fontSize).toBe(type.wordmarkBar.size);
     expect(word.props.maxFontSizeMultiplier).toBe(1.5);
-    expect(screen.getByRole("button", { name: "Search" }).props.accessibilityHint).toBe(
-      "Opens search.",
-    );
+    // No search on the main page (E8), no Back.
+    expect(screen.queryByTestId("header-search")).toBeNull();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  it("phones centre the lockup between two equal sides; the iPad puts it first", async () => {
-    type Node = { props: { testID?: string }; children: Node[] };
-    const barRow = () => (screen.getByTestId("app-bar") as unknown as Node).children[1];
-    await show(<AppBar mode="tab" />);
-    // Phone: [empty side] [lockup] [side with Search].
-    expect(barRow().children[1].props.testID).toBe("header-home");
-    expect(barRow().children[0].children).toHaveLength(0);
-
-    const pad = jest
-      .spyOn(Platform as unknown as { isPad: boolean }, "isPad", "get")
-      .mockReturnValue(true);
-    windowOf(1032);
-    try {
-      await show(<AppBar mode="tab" />);
-      // iPad: the lockup is inside the leading side, not between the sides.
-      expect(barRow().children[0].children[0].props.testID).toBe("header-home");
-    } finally {
-      pad.mockRestore();
-    }
+  it("the lockup stands first, at the top left, 16 pt in", async () => {
+    await show(<AppBar mode="explore" home bell={bell()} />);
+    type Node = { props: { testID?: string; style?: unknown }; children: Node[] };
+    const bar = screen.getByTestId("app-bar") as unknown as Node;
+    const row = bar.children[1]!;
+    expect(row.children[0]!.props.testID).toBe("header-home");
+    const pad = flat(bar.props.style).paddingLeft as number;
+    const own = flat(screen.getByTestId("header-home").props.style).paddingHorizontal as number;
+    expect(pad + own).toBe(LOCKUP.left);
   });
 
-  it("with large text the lockup shows the mark only (the name is still spoken)", async () => {
+  it("the bell: no dot while all is read; the red dot and the count once one is unread", async () => {
+    await show(<AppBar mode="explore" home bell={bell()} />);
+    const quiet = screen.getByRole("button", { name: "Notifications" });
+    expect(quiet.props.accessibilityValue?.text).toBeUndefined();
+    expect(quiet.props.accessibilityHint).toBe("Shows your notifications.");
+    expect(quiet.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.queryByTestId("header-bell-dot", hidden)).toBeNull();
+
+    await show(<AppBar mode="explore" home bell={bell({ unread: 2, open: true })} />);
+    const loud = screen.getByRole("button", { name: "Notifications" });
+    expect(loud.props.accessibilityValue).toEqual({ text: "Unread: 2" });
+    expect(loud.props.accessibilityState).toEqual({ expanded: true });
+    expect(loud.props.accessibilityHint).toBe("Hides your notifications.");
+    expect(flat(screen.getByTestId("header-bell-dot", hidden).props.style).backgroundColor).toBe(
+      light.destructive,
+    );
+  });
+
+  it("the bell and the menu do what they say", async () => {
+    const b = bell();
+    await show(<AppBar mode="explore" home bell={b} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    expect(b.onToggle).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Open menu" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/menu");
+    await fireEvent.press(screen.getByRole("button", { name: "Via Fidei, Home" }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/");
+  });
+
+  it("a section: Back, the lockup, 'Search Prayers' (a field), then the menu", async () => {
+    await show(<AppBar mode="explore" searchSection="prayers" />);
+    expect(order()).toEqual(["Back", "Via Fidei, Home", "Search Prayers", "Open menu"]);
+    const search = screen.getByRole("button", { name: "Search Prayers" });
+    expect(search.props.accessibilityHint).toBe("Opens search.");
+    expect(screen.getByTestId("header-search-field")).toBeTruthy();
+    await fireEvent.press(search);
+    // Search opens inside the section's tab, with the keyboard up.
+    expect(String(mockRouter.push.mock.calls[0]![0])).toMatch(/\/search\?section=prayers&focus=1$/);
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("large text: the mark alone and the magnifier alone, each still named", async () => {
     windowOf(390, 1.5);
-    await show(<AppBar mode="tab" />);
+    await show(<AppBar mode="explore" searchSection="saints" />);
     expect(screen.queryByText("VIA FIDEI")).toBeNull();
-    expect(screen.getByRole("button", { name: "Via Fidei, Today" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search Saints" })).toBeTruthy();
+    expect(screen.queryByTestId("header-search-field")).toBeNull();
   });
 
-  it("Android tablets with the rail draw no bar on tab roots", async () => {
-    Object.assign(mockChrome, { brandInRail: true, searchInRail: true });
-    await show(<AppBar mode="tab" />);
-    expect(screen.queryByTestId("app-bar")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Via Fidei, Today" })).toBeNull();
-    await show(<AppBar mode="stack" title="Hail Mary" />);
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+  it("the menu: 'Close menu' at the top left, then the lockup; nothing else", async () => {
+    await show(<AppBar mode="menu" />);
+    expect(order()).toEqual(["Close menu", "Via Fidei, Home"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the other headers as drawn", () => {
+  it("a tab's first page: the lockup at the top left, and its action at the top right", async () => {
+    const onPress = jest.fn();
+    await show(
+      <AppBar mode="tab" headerAction={{ label: "Edit", onPress, testID: "edit-parish" }} />,
+    );
+    expect(order()).toEqual(["Via Fidei, Home", "Edit"]);
+    await fireEvent.press(screen.getByTestId("edit-parish"));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pushed page: Back (its own onBack when given) and the page's action", async () => {
+    const onBack = jest.fn();
+    await show(
+      <AppBar
+        mode="stack"
+        title="Hail Mary"
+        onBack={onBack}
+        headerAction={{ label: "Done", onPress: jest.fn() }}
+      />,
+    );
+    expect(order()).toEqual(["Back", "Done"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it("backShown false: no Back on a tab's first page drawn as a pushed page", async () => {
+    await show(<AppBar mode="stack" title="My Parish" backShown={false} />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("a prayer opened from a reminder: Back, and the slot (Complete) at the top right", async () => {
+    await show(
+      <AppBar
+        mode="stack"
+        title="Hail Mary"
+        headerAction={{ label: "Done", onPress: jest.fn() }}
+        slot={
+          <Text accessibilityRole="button" accessibilityLabel="Complete">
+            Complete
+          </Text>
+        }
+      />,
+    );
+    expect(order()).toEqual(["Back", "Complete"]);
   });
 
   it("the compact title is only drawn: hidden from the screen reader, never read twice", async () => {
@@ -167,10 +281,10 @@ describe("the bar as drawn", () => {
     );
   });
 
-  it("a modal has Close on the left and no Search; Close closes it", async () => {
+  it("a modal has Close on the left and nothing else; Close closes it", async () => {
     const onClose = jest.fn();
     await show(<AppBar mode="modal" title="Log in" onClose={onClose} />);
-    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    expect(order()).toEqual(["Close"]);
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });

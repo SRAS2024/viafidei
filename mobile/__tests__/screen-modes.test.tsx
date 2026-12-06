@@ -1,6 +1,7 @@
 /**
- * Screen's 1.1 modes (DESIGN-1.1 §8.2, §10.2): fill, columns, footer, the large title, the
- * Now praying row, Android's rail. Each test fails on 854fe4ed (none of these existed).
+ * Screen's modes (DESIGN-1.1 §8.2, §10.2): fill, columns, footer, the large title, the Now
+ * praying row; 1.2 (contract 2): Explore's header, the bell and its panel, a reminder's
+ * Complete, Back's own action. Assertions are on the accessibility tree.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
@@ -12,24 +13,32 @@ import type { ViewRef } from "@/a11y";
 import { targetKey, usePlayer } from "@/audio";
 import { registerOnScreen, useNowPrayingStore } from "@/audio/nowPraying";
 import { Screen, Text } from "@/components";
-import { columnFrame } from "@/components/Screen";
+import { barModeFor, columnFrame } from "@/components/Screen";
+import { useInbox, type InboxEntry } from "@/inbox/store";
 import { availableWidth, windowClassFor } from "@/theme/layout";
 import { type } from "@/theme/tokens";
 
-const mockChrome = { brandInRail: false, searchInRail: false, tabAccessory: false };
+const mockChrome = { tabAccessory: false };
 jest.mock("@/shell/chrome", () => ({ useShellChrome: () => mockChrome }));
+/** The focused route's segments and the page's params, as a test says. */
+const mockRoute: { segments: string[]; params: Record<string, string> } = {
+  segments: [],
+  params: {},
+};
+const mockRouter = {
+  push: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  dismissTo: jest.fn(),
+  canGoBack: () => true,
+};
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
-    useSegments: () => [],
-    useRouter: () => ({
-      push: jest.fn(),
-      navigate: jest.fn(),
-      back: jest.fn(),
-      replace: jest.fn(),
-      dismissTo: jest.fn(),
-      canGoBack: () => true,
-    }),
+    useSegments: () => mockRoute.segments,
+    useLocalSearchParams: () => mockRoute.params,
+    useRouter: () => mockRouter,
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
   };
 });
@@ -73,7 +82,11 @@ function order(ids: string[]): string[] {
 
 beforeEach(() => {
   windowOf(390);
-  Object.assign(mockChrome, { brandInRail: false, searchInRail: false, tabAccessory: false });
+  Object.assign(mockChrome, { tabAccessory: false });
+  mockRoute.segments = [];
+  mockRoute.params = {};
+  jest.clearAllMocks();
+  useInbox.setState({ entries: [] });
   usePlayer.setState({ key: null, state: "idle", title: "" });
   useNowPrayingStore.setState({ onScreen: {}, origin: null });
 });
@@ -270,30 +283,193 @@ describe("the Now praying row (Android, iOS < 26)", () => {
   });
 });
 
-describe("Android tablets with the rail", () => {
-  it("a tab root draws no bar and starts under the status bar; pushed screens keep Back", async () => {
-    Object.assign(mockChrome, { brandInRail: true, searchInRail: true });
+const hidden = { includeHiddenElements: true } as const;
+
+describe("1.2: every screen draws its own bar (contract 2)", () => {
+  it("Android tablets too: the rail carries only the tabs, the page has the lockup", async () => {
     await show(<Screen title="Prayers" testID="root" />);
-    expect(screen.queryByTestId("app-bar")).toBeNull();
-    expect(flat(screen.getByTestId("root").props.style).paddingTop).toBe(47);
-    await show(<Screen header="stack" title="Hail Mary" />);
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getByTestId("app-bar")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
+    expect(flat(screen.getByTestId("root").props.style).paddingTop).toBeUndefined();
+    expect(screen.queryByTestId("status-strip", hidden)).toBeNull();
   });
 
-  it("once content scrolls under the status bar, a strip with the bar's scrolled look gives it an edge", async () => {
-    Object.assign(mockChrome, { brandInRail: true, searchInRail: true });
-    await show(<Screen title="Today" testID="root" />);
-    const strip = () =>
-      flat(screen.getByTestId("status-strip", { includeHiddenElements: true }).props.style);
-    expect(strip()).toMatchObject({ height: 47, opacity: 0, borderBottomWidth: 1 });
-    await act(async () =>
-      scrollers()[0]!.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 120 } } }),
+  it.each([
+    ["explore", "(explore)", false, "explore"],
+    ["explore", "(content)", false, "stack"],
+    ["menu", "(profile)", false, "stack"],
+    ["explore", null, false, "explore"],
+    ["tab", "(parish)", true, "stack"],
+    ["explore", "(explore)", true, "stack"],
+    ["modal", null, true, "modal"],
+    ["none", "(explore)", true, "none"],
+  ] as const)(
+    "header %s in %s (from a reminder: %s) is drawn as %s",
+    (header, tab, session, mode) => {
+      expect(barModeFor(header, { session, tab })).toBe(mode);
+    },
+  );
+
+  it("an Explore page in another tab: Back and no search or menu (search is Explore's)", async () => {
+    mockRoute.segments = ["(tabs)", "(content)", "explore", "[section]"];
+    await show(<Screen header="explore" searchSection="prayers" title="Prayers" />);
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByTestId("header-search")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
+  });
+
+  it("a page opened from a reminder: Back at the top left, Complete at the top right", async () => {
+    mockRoute.segments = ["(tabs)", "(content)", "prayers", "[slug]"];
+    mockRoute.params = { session: "r1" };
+    await show(<Screen header="explore" searchSection="prayers" title="Hail Mary" />);
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getByTestId("session-complete")).toBeTruthy();
+    expect(screen.queryByTestId("header-search")).toBeNull();
+    // An id the scheduler would never write is no session.
+    mockRoute.params = { session: "bad id" };
+    mockRoute.segments = ["(tabs)", "(explore)", "prayers", "[slug]"];
+    await show(<Screen header="explore" searchSection="prayers" title="Hail Mary" />);
+    expect(screen.queryByTestId("session-complete")).toBeNull();
+    expect(screen.getByRole("button", { name: "Search Prayers" })).toBeTruthy();
+  });
+
+  it("My Parish's website: Back on a tab's first page does the page's own thing, escape too", async () => {
+    mockRoute.segments = ["(tabs)", "(parish)", "parish"];
+    const onBack = jest.fn();
+    const heading = createRef<ViewRef>();
+    await show(
+      <Screen
+        header="stack"
+        backShown
+        onBack={onBack}
+        titleHidden
+        scroll="fill"
+        headingRef={heading}
+        title="St. Mary's"
+        testID="parish"
+      >
+        <View ref={heading} accessible accessibilityRole="header" accessibilityLabel="St. Mary's" />
+      </Screen>,
     );
-    expect(strip().opacity).toBe(1);
-    // Phones and pushed screens have the bar's own ground instead.
-    Object.assign(mockChrome, { brandInRail: false, searchInRail: false });
-    await show(<Screen title="Today" />);
-    expect(screen.queryByTestId("status-strip", { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    (screen.getByTestId("parish").props.onAccessibilityEscape as () => void)();
+    expect(onBack).toHaveBeenCalledTimes(2);
+    // The page fills the screen: the bar names it at once, on one line, only drawn.
+    const title = screen.getByTestId("app-bar-title", hidden);
+    expect(flat(title.props.style).opacity).toBe(1);
+    expect(screen.getByText("St. Mary's", hidden).props.numberOfLines).toBe(1);
+    expect(screen.queryByTestId("header-search")).toBeNull();
+  });
+
+  it("a tab's first page drawn as a pushed page has no Back unless it asks", async () => {
+    mockRoute.segments = ["(tabs)", "(parish)", "parish"];
+    await show(<Screen header="stack" title="My Parish" testID="root" />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.getByTestId("root").props.onAccessibilityEscape).toBeUndefined();
+  });
+
+  it("a page's action stands at the top right of its bar", async () => {
+    const onPress = jest.fn();
+    mockRoute.segments = ["(tabs)", "(content)", "reminders"];
+    await show(
+      <Screen header="stack" title="Reminders" headerAction={{ label: "Add", onPress }} />,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Add" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("1.2: the bell and its notifications (E6)", () => {
+  const entry = (over: Partial<InboxEntry> = {}): InboxEntry => ({
+    id: "n1",
+    reminderId: "r1",
+    kind: "prayer" as InboxEntry["kind"],
+    title: "Pray the Rosary",
+    body: "It is time to pray.",
+    url: "/prayers/the-rosary",
+    firedAt: new Date().toISOString(),
+    ...over,
+  });
+
+  async function home() {
+    mockRoute.segments = ["(tabs)", "(explore)"];
+    await show(<Screen header="explore" home title="Explore" testID="home" />);
+    await act(async () =>
+      fireEvent(screen.getByTestId("app-bar").parent!, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 91 } },
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("the main page's bell: a red dot and the count while one is unread", async () => {
+    useInbox.setState({ entries: [entry(), entry({ id: "n2", readAt: "2026-12-01T00:00:00Z" })] });
+    await home();
+    const bell = screen.getByRole("button", { name: "Notifications" });
+    expect(bell.props.accessibilityValue.text).toBe("Unread: 1");
+    expect(screen.getByTestId("header-bell-dot", hidden)).toBeTruthy();
+    expect(screen.queryByTestId("header-search")).toBeNull();
+  });
+
+  it("opens under the header: its heading, then every notification; the page behind is hidden", async () => {
+    useInbox.setState({ entries: [entry()] });
+    await home();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    const panel = screen.getByTestId("notifications-panel");
+    expect(panel.props.accessibilityViewIsModal).toBe(true);
+    expect(flat(panel.props.style).top).toBe(91);
+    expect(screen.getByRole("header", { name: "Notifications" })).toBeTruthy();
+    const row = screen.getByRole("link", { name: /^Pray the Rosary\. It is time to pray\. / });
+    expect(row.props.accessibilityLabel).toMatch(/\. Unread$/);
+    // Only the panel is reachable: the bar and the page are hidden from the screen reader.
+    expect(screen.queryByRole("button", { name: "Via Fidei, Home" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+
+  it("closing marks everything read: by Close, the dimmed page, or the escape", async () => {
+    useInbox.setState({ entries: [entry()] });
+    await home();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
+    expect(useInbox.getState().entries.every((e) => e.readAt)).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Notifications" }).props.accessibilityValue?.text,
+    ).toBeUndefined();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    await fireEvent.press(screen.getByTestId("notifications-backdrop", hidden));
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    await act(async () =>
+      (screen.getByTestId("notifications-panel").props.onAccessibilityEscape as () => void)(),
+    );
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
+  });
+
+  it("a notification opens its page, the reminder's session with it", async () => {
+    useInbox.setState({ entries: [entry()] });
+    await home();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    await fireEvent.press(screen.getByTestId("inbox-n1"));
+    expect(String(mockRouter.push.mock.calls[0]![0])).toMatch(/\/prayers\/the-rosary\?session=r1/);
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
+  });
+
+  it("nothing yet: the panel says so", async () => {
+    await home();
+    expect(
+      screen.getByRole("button", { name: "Notifications" }).props.accessibilityValue?.text,
+    ).toBeUndefined();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    expect(screen.getByText("No notifications yet.")).toBeTruthy();
   });
 });
 

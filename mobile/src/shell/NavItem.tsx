@@ -63,7 +63,7 @@ export function tabItems(
 /**
  * One destination: the indicator pill with its 24 dp line icon, and the label under it,
  * always shown. The whole item is the target (role tab, its selected state, the label as its
- * name: "Prayers, tab, selected"). The pill grows from 32 to 56 dp when the tab is chosen;
+ * name: "Explore, tab, selected"). The pill grows from 32 to 56 dp when the tab is chosen;
  * with Remove animations it is simply there.
  */
 export function NavItem({ item, style }: { item: TabItem; style?: object }) {

@@ -1,7 +1,10 @@
 import type { SectionKey } from "@/api/types";
 import type { MessageKey } from "@/i18n";
 
-/** The website's navigation groups, in its order (HeaderNav.tsx); parishes have their own tab. */
+/**
+ * The website's navigation groups, in its order (HeaderNav.tsx), as the content sections the
+ * app lists (app/(tabs)/…/explore/[section].tsx reads its known sections and titles here).
+ */
 export const HUB_GROUPS: {
   title: MessageKey;
   sections: { key: SectionKey; title: MessageKey }[];
@@ -47,3 +50,76 @@ export const HUB_GROUPS: {
     ],
   },
 ];
+
+/** A section's name as the website's navigation says it ("Prayers", "Our Lady"). */
+export function sectionTitle(key: SectionKey): MessageKey {
+  if (key === "parishes") return "site:nav.parishes";
+  for (const group of HUB_GROUPS) {
+    const found = group.sections.find((s) => s.key === key);
+    if (found) return found.title;
+  }
+  return "site:nav.search";
+}
+
+/** One entry of the Explore menu: the website's words and the app page it opens. */
+export type MenuEntry = { key: string; title: MessageKey; href: string };
+export type MenuGroup = MenuEntry & { items: MenuEntry[] };
+
+const section = (key: SectionKey, title: MessageKey): MenuEntry => ({
+  key,
+  title,
+  href: `/explore/${key}`,
+});
+
+/**
+ * 1.2: the Explore tab's bookshelf menu (E3) = the website's NAV_GROUPS (HeaderNav.tsx), in its
+ * order, each parent followed by its sub-tabs; Profile and Settings are left out (the app has
+ * its own Profile tab). Parishes is under Sacraments and the Liturgical Calendar under
+ * Liturgy, as on the website.
+ */
+export const MENU_GROUPS: readonly MenuGroup[] = [
+  { key: "home", title: "site:nav.home", href: "/", items: [] },
+  {
+    ...section("prayers", "site:nav.prayers"),
+    items: [
+      section("litanies", "site:nav.litanies"),
+      section("devotions", "site:nav.devotions"),
+      section("novenas", "site:nav.novenas"),
+    ],
+  },
+  {
+    ...section("saints", "site:nav.saintsTab"),
+    items: [
+      section("our-lady", "site:nav.spiritualGuidance"),
+      section("doctors", "site:nav.doctors"),
+      section("popes", "site:nav.popes"),
+    ],
+  },
+  {
+    ...section("sacraments", "site:nav.sacraments"),
+    items: [
+      { key: "parishes", title: "site:nav.parishes", href: "/parishes" },
+      section("spiritual-life", "site:nav.spiritualLife"),
+    ],
+  },
+  { ...section("guides", "site:nav.guides"), items: [] },
+  {
+    ...section("liturgy", "site:nav.liturgy"),
+    items: [
+      { key: "calendar", title: "site:nav.liturgicalCalendar", href: "/calendar" },
+      section("rites", "site:nav.rites"),
+    ],
+  },
+  {
+    ...section("history", "site:nav.history"),
+    items: [section("church-documents", "site:nav.churchDocuments")],
+  },
+];
+
+/** The menu's entries in reading order: each parent, then its sub-tabs. */
+export function menuEntries(): (MenuEntry & { level: 0 | 1 })[] {
+  return MENU_GROUPS.flatMap((g) => [
+    { key: g.key, title: g.title, href: g.href, level: 0 as const },
+    ...g.items.map((i) => ({ ...i, level: 1 as const })),
+  ]);
+}

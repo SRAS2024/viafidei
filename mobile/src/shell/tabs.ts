@@ -10,34 +10,38 @@ import type { TabGroup } from "@/routes/nav";
  */
 export type TabSpec = {
   name: TabGroup;
-  /** The test id stays the 1.0 one (tab-index, tab-prayers, …): XCUITest and the sweeps use it. */
+  /** The test id (tab-explore, tab-parish, tab-my-content, tab-profile): XCUITest uses it. */
   testId: string;
   title: MessageKey;
-  icon: Extract<IconName, "today" | "prayers" | "parish" | "profile">;
+  /** 1.2: an open book (Explore), the parish church, a bookmark (My Content), the profile. */
+  icon: Extract<IconName, "book" | "parish" | "bookmark" | "profile">;
 };
 
 export const TABS: readonly TabSpec[] = [
-  { name: "(explore)", testId: "explore", title: "tabs.explore", icon: "today" },
+  { name: "(explore)", testId: "explore", title: "tabs.explore", icon: "book" },
   { name: "(parish)", testId: "parish", title: "tabs.myParish", icon: "parish" },
-  { name: "(content)", testId: "my-content", title: "tabs.myContent", icon: "prayers" },
+  { name: "(content)", testId: "my-content", title: "tabs.myContent", icon: "bookmark" },
   { name: "(profile)", testId: "profile", title: "site:nav.profile", icon: "profile" },
 ];
 
 /**
  * The iOS tab bar's template images (assets/tab-icons, made by tools/make-tab-icons.mjs from
- * the same drawings as the Android icons): black on transparent, tinted by the system.
+ * the same drawings as the Android icons in Icon.tsx): black on transparent, tinted by the
+ * system.
  */
 export const TAB_ICONS: Record<TabSpec["icon"], ImageSourcePropType> = {
-  today: require("../../assets/tab-icons/today.png"),
-  prayers: require("../../assets/tab-icons/prayers.png"),
+  book: require("../../assets/tab-icons/book.png"),
   parish: require("../../assets/tab-icons/parish.png"),
+  bookmark: require("../../assets/tab-icons/bookmark.png"),
   profile: require("../../assets/tab-icons/profile.png"),
 };
 
 /**
- * The five titles together, in characters, that the iPad's top tab bar still shows whole at its
- * largest titles (from Extra Extra Large up), without the sidebar's button: measured on the
- * 13-inch iPad, iPadOS 26.5 and 27, 42 fitted (French) and 43 did not (Latin's "Orationes").
+ * The tab titles together, in characters, that the iPad's top tab bar still shows whole at its
+ * largest titles (from Extra Extra Large up), without the sidebar's button: measured in 1.1
+ * with five tabs on the 13-inch iPad, iPadOS 26.5 and 27, 42 fitted (French) and 43 did not
+ * (Latin's "Orationes"). 1.2 has four tabs, so four titles of the same total length have one
+ * item's padding more to spare; the limit is kept (every language's four titles fit it).
  */
 export const TAB_TITLES_MAX = 42;
 

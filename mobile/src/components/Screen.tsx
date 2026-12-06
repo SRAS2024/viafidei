@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useSegments } from "expo-router";
 import {
   use,
   useCallback,
@@ -31,13 +31,18 @@ import {
   type ScreenFocus,
   type ViewRef,
 } from "@/a11y";
-import { useNav } from "@/routes/nav";
+import type { SectionKey } from "@/api/types";
+import { NotificationsPanel } from "@/explore/NotificationsPanel";
+import { inboxHref } from "@/inbox/open";
+import { SessionCompleteButton } from "@/inbox/SessionComplete";
+import { useInbox, useUnreadCount, type InboxEntry } from "@/inbox/store";
+import { currentTab, isTabRoot, SESSION_PARAM, useNav } from "@/routes/nav";
 import { useShellChrome } from "@/shell/chrome";
-import { useTheme, useWindowClass } from "@/theme";
+import { useWindowClass } from "@/theme";
 import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, type Anchors } from "./anchors";
-import { AppBar } from "./AppBar";
+import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
 import { NowPraying, useNowPrayingVisible } from "./NowPraying";
 import { Paper } from "./Paper";
@@ -91,6 +96,31 @@ export type ScreenList<T> = {
    */
   numColumns?: number;
 };
+
+/** A reminder's id in `?session=` (1.2 contract 2), as the scheduler writes it. */
+const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+type Params = Record<string, string | string[] | undefined>;
+/** The page's own route params; none where the Screen is drawn outside a route (a unit test). */
+const usePageParams: () => Params =
+  typeof useLocalSearchParams === "function" ? () => useLocalSearchParams() as Params : () => ({});
+
+/**
+ * Pure and tested: the bar a page gets (1.2 contract 2). A prayer opened from a reminder
+ * (`?session=`) is a pushed page with Complete, whatever it asked for; an Explore page opened
+ * in another tab (My Content, Profile, My Parish) is a pushed page of that tab, with Back.
+ */
+export function barModeFor(
+  header: NonNullable<ScreenProps["header"]>,
+  opts: { session: boolean; tab: string | null },
+): AppBarMode | "none" {
+  if (header === "none" || header === "modal") return header;
+  if (opts.session) return "stack";
+  if ((header === "explore" || header === "menu") && opts.tab && opts.tab !== "(explore)") {
+    return "stack";
+  }
+  return header;
+}
 
 /** The heading is focused this long after a screen appears (DESIGN-1.1 §9.1-4). */
 export const HEADING_FOCUS_MS = 450;
@@ -155,8 +185,25 @@ export type ScreenProps<T = unknown> = {
    */
   titlePending?: boolean;
   lede?: string;
-  /** "modal": the account screens (Close on the left, no search). */
-  header?: "tab" | "stack" | "modal" | "none";
+  /**
+   * 1.2 contract 2. "explore": Explore's pages (the lockup; the bell on the main page, a search
+   * bar elsewhere; the ≡ menu; Back when the page is not the main page). "menu": the bookshelf
+   * menu (the X). "tab": the other tabs' first pages (the lockup at the top left). "stack":
+   * pushed pages in the other tabs (Back). "modal": the account screens (Close on the left).
+   * An Explore page opened in another tab, and any page opened from a reminder
+   * (`?session=<id>`), is drawn as "stack" (the latter with Complete at the top right).
+   */
+  header?: "explore" | "menu" | "tab" | "stack" | "modal" | "none";
+  /** Explore: the section the header's search bar searches ("Search Prayers"). */
+  searchSection?: SectionKey;
+  /** Explore's main page: the bell (and its panel) instead of the search bar. */
+  home?: boolean;
+  /** "stack": what Back does (default: back in this tab). Also VoiceOver's escape. */
+  onBack?: () => void;
+  /** "stack": Back even on a tab's first page (default: Back everywhere but a tab's first page). */
+  backShown?: boolean;
+  /** "stack" and "tab": a text button at the top right. */
+  headerAction?: HeaderAction;
   /** "center" for hubs, lists and forms; "start" for a page to read. */
   align?: "center" | "start";
   /** "fill": no ScrollView; the body fills the screen at full width (the header stays). */
@@ -207,8 +254,9 @@ export type ScreenProps<T = unknown> = {
  * 1.1 (DESIGN-1.1 §2.4, §4, §9.1-4):
  * - the app bar is transparent at the top and takes its ground once content scrolls under
  *   it; on a pushed screen its compact title fades in when the large title scrolls away;
- * - `header="modal"` puts Close on the left; Android tablets' tab roots draw no bar (the rail
- *   carries the lockup), so the title is the first thing;
+ * - `header="modal"` puts Close on the left; 1.2: every screen draws its own bar on every
+ *   device (the Android rail carries only the tabs), Explore's with the lockup, the bell or a
+ *   search bar, and the ≡ menu (contract 2);
  * - `columns` are two panes when the window is wide enough and the text not too large;
  * - after any navigation the heading is focused at 450 ms; when the screen comes back after a
  *   press opened another page, the pressed element is focused instead (Back keeps your place);
@@ -244,6 +292,11 @@ export function Screen<T = unknown>({
   handle,
   wide = false,
   reading = false,
+  searchSection,
+  home = false,
+  onBack,
+  backShown,
+  headerAction,
 }: ScreenProps<T>) {
   const titleRef = useRef<ViewRef>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -251,7 +304,6 @@ export function Screen<T = unknown>({
   const contentRef = useRef<ViewRef>(null);
   const insets = useSafeInsets();
   const router = useNav();
-  const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const chrome = useShellChrome();
   const { windowClass, multiColumn } = useWindowClass();
@@ -263,6 +315,25 @@ export function Screen<T = unknown>({
     setScreenWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
   }, []);
   const nowPraying = useNowPrayingVisible();
+  const segments = useSegments() as readonly string[];
+  const params = usePageParams();
+  const sessionParam = params[SESSION_PARAM];
+  const session =
+    typeof sessionParam === "string" && SESSION_ID.test(sessionParam) ? sessionParam : null;
+  const mode = barModeFor(header, { session: session !== null, tab: currentTab(segments) });
+  const tabRoot = isTabRoot(segments);
+  const showBack = backShown ?? !tabRoot;
+  // The bell's panel (Explore's main page only, E6).
+  const bellShown = mode === "explore" && home;
+  const unread = useUnreadCount();
+  const markAllRead = useInbox((st) => st.markAllRead);
+  const [bellOpen, setBellOpen] = useState(false);
+  const bellOpenRef = useRef(false);
+  useEffect(() => {
+    bellOpenRef.current = bellOpen;
+  }, [bellOpen]);
+  const bellRef = useRef<ViewRef>(null);
+  const [barBottom, setBarBottom] = useState(0);
   const focused = useRef(false);
   const focusTarget = headingRef ?? titleRef;
 
@@ -293,8 +364,14 @@ export function Screen<T = unknown>({
         focused.current = false;
         cancel();
         returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
+        // Leaving the page closes the bell's panel; what it showed has been seen.
+        if (bellOpenRef.current) {
+          bellOpenRef.current = false;
+          setBellOpen(false);
+          markAllRead();
+        }
       };
-    }, [focusTarget, returnFocus]),
+    }, [focusTarget, returnFocus, markAllRead]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -360,7 +437,7 @@ export function Screen<T = unknown>({
   }, []);
 
   const centred = align === "center";
-  const large = largeTitle ?? header === "tab";
+  const large = largeTitle ?? mode === "tab";
   // Centred lines are balanced, so a last line of one word does not look like a mistake
   // (Android balances; iOS pushes a lone word back to the line before).
   const balance = centred
@@ -450,37 +527,99 @@ export function Screen<T = unknown>({
     scrollEventThrottle: 32,
   };
 
-  const appBar =
-    header !== "none" ? (
-      <AppBar
-        mode={header}
-        title={title}
-        scrolled={fill || scrolled}
-        compactTitle={header !== "tab" && compact}
-        onClose={onClose}
-      />
-    ) : null;
-  // Android tablets' tab roots have no bar (the rail carries the lockup): the safe area is
-  // then the screen's own.
-  const barless = header === "none" || (header === "tab" && chrome.brandInRail);
-  const showNowPraying = nowPraying && !chrome.tabAccessory && header !== "modal";
   // VoiceOver's escape does what the bar's Close (a modal) or Back (a pushed screen) does.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const escape = header === "modal" ? (onClose ?? goBack) : header === "stack" ? goBack : undefined;
+  const closeBell = useCallback(() => {
+    setBellOpen(false);
+    markAllRead();
+    // Back to the bell, which says it is collapsed now.
+    setTimeout(() => {
+      const node = bellRef.current;
+      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    }, 200);
+  }, [markAllRead]);
+  const openEntry = useCallback(
+    (entry: InboxEntry) => {
+      setBellOpen(false);
+      markAllRead();
+      // TODO(merge): openInboxEntry(router, entry) from @/inbox/open (stream D) does this.
+      router.push(inboxHref(entry), { withAnchor: true });
+    },
+    [markAllRead, router],
+  );
+  const bell: BellState | undefined = bellShown
+    ? {
+        open: bellOpen,
+        unread,
+        ref: bellRef,
+        onToggle: () => (bellOpen ? closeBell() : setBellOpen(true)),
+      }
+    : undefined;
+  const panelOpen = bellShown && bellOpen;
+
+  const appBar =
+    mode !== "none" ? (
+      <AppBar
+        mode={mode}
+        title={title}
+        home={home}
+        searchSection={searchSection}
+        bell={bell}
+        scrolled={fill || scrolled}
+        // A page that fills the screen draws no title of its own: the bar names it at once.
+        compactTitle={(mode === "stack" || mode === "modal") && (compact || fill)}
+        onClose={onClose}
+        onBack={onBack}
+        backShown={showBack}
+        headerAction={headerAction}
+        slot={session ? <SessionCompleteButton reminderId={session} /> : undefined}
+      />
+    ) : null;
+  const showNowPraying = nowPraying && !chrome.tabAccessory && mode !== "modal";
+  const escape =
+    mode === "modal"
+      ? (onClose ?? goBack)
+      : mode === "stack"
+        ? showBack
+          ? (onBack ?? goBack)
+          : undefined
+        : mode === "menu" || (mode === "explore" && !home)
+          ? goBack
+          : panelOpen
+            ? closeBell
+            : undefined;
+  // While the bell's panel is open it is all the screen reader reaches (E6).
+  const behindPanel = panelOpen
+    ? ({
+        importantForAccessibility: "no-hide-descendants",
+        accessibilityElementsHidden: true,
+      } as const)
+    : null;
 
   return (
     <ScreenFocusContext value={screenFocus}>
       <AnchorContext value={anchors}>
         <View
-          style={{ flex: 1, paddingTop: barless && header !== "none" ? insets.top : 0 }}
+          style={{ flex: 1 }}
           testID={testID}
           onAccessibilityEscape={escape}
           onLayout={onRootLayout}
         >
           <Paper />
-          {appBar}
+          {appBar ? (
+            <View
+              {...behindPanel}
+              onLayout={(e) => {
+                const { y, height } = e.nativeEvent.layout;
+                setBarBottom(y + height);
+              }}
+            >
+              {appBar}
+            </View>
+          ) : null}
           {list ? (
             <FlatList
+              {...behindPanel}
               key={`columns-${numColumns}`}
               ref={listRef}
               {...scrollProps}
@@ -521,44 +660,37 @@ export function Screen<T = unknown>({
               windowSize={21}
             />
           ) : fill ? (
-            <View style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}>
+            <View
+              {...behindPanel}
+              style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}
+            >
               {head}
               {footer}
             </View>
           ) : scroll ? (
-            <ScrollView ref={scrollRef} {...scrollProps}>
+            <ScrollView ref={scrollRef} {...scrollProps} {...behindPanel}>
               <View ref={contentRef} collapsable={false}>
                 {head}
                 {footer}
               </View>
             </ScrollView>
           ) : (
-            <View style={[{ flex: 1 }, column]}>
+            <View {...behindPanel} style={[{ flex: 1 }, column]}>
               {head}
               {footer}
             </View>
           )}
-          {showNowPraying ? <NowPraying placement="bar" /> : null}
-          {barless && header === "tab" ? (
-            // Android tablets' tab roots (no bar): once content scrolls under the status bar,
-            // a strip of the bar's scrolled look (paper at 0.94 and its hairline) gives the cut
-            // an edge, as the bar's own ground does elsewhere.
-            <View
-              pointerEvents="none"
-              aria-hidden
-              importantForAccessibility="no-hide-descendants"
-              testID="status-strip"
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: insets.top,
-                opacity: scrolled ? 1 : 0,
-                backgroundColor: colors.barSolid,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.rule,
-              }}
+          {showNowPraying ? (
+            <View {...behindPanel}>
+              <NowPraying placement="bar" />
+            </View>
+          ) : null}
+          {bellShown ? (
+            <NotificationsPanel
+              open={bellOpen}
+              top={barBottom}
+              onClose={closeBell}
+              onOpenEntry={openEntry}
             />
           ) : null}
         </View>
