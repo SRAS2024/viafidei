@@ -17,7 +17,7 @@ import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
-import { sectionSearchHref } from "@/screens/search";
+import { LIST_SEARCH, sectionSearchHref } from "@/screens/search";
 import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
 import { useIsPadRegular, useTheme } from "@/theme";
@@ -88,7 +88,7 @@ export function searchKeepsWordmark(opts: {
 
 /**
  * Pure and tested: what the search bar draws in `room` (its own width; 0 until measured): the
- * whole "Search Prayers" when it fits, else the short "Search", else the magnifier alone (the
+ * whole "Search prayers" when it fits, else the short "Search", else the magnifier alone (the
  * website's phone header). A word is never cut. Above 1.3x text it is the magnifier.
  */
 export function searchFieldContent(opts: {
@@ -106,6 +106,31 @@ export function searchFieldContent(opts: {
   if (opts.short > 0 && opts.short + FIELD_CHROME <= opts.room) return "short";
   return "icon";
 }
+/** Whether `text` begins with the word `word` (a whole word; Chinese has no spaces between). */
+function beginsWithWord(text: string, word: string): boolean {
+  const a = text.toLocaleLowerCase();
+  const b = word.toLocaleLowerCase();
+  if (!b || !a.startsWith(b)) return false;
+  const next = a.slice(b.length, b.length + 1);
+  return !next || !/[\p{L}\p{N}]/u.test(next) || /\p{Script=Han}/u.test(next);
+}
+
+/**
+ * Pure and tested: the search bar's spoken name for what it draws. Voice Control finds a
+ * control by the words it shows, so those words begin its name: the whole words when they are
+ * drawn (a parish search shows the website's "Name, city or postal code"); the page's own
+ * words when the short "Search" or the magnifier is drawn, led by "Search" where they do not
+ * already begin with it ("Suche: Gebete durchsuchen").
+ */
+export function searchBarName(
+  content: "full" | "short" | "icon",
+  words: { label: string; full: string; short: string },
+): string {
+  if (content === "full") return words.full;
+  if (content === "icon" || beginsWithWord(words.label, words.short)) return words.label;
+  return `${words.short}: ${words.label}`;
+}
+
 /** On an iPad the search bar keeps clear of the system's floating tab bar in the middle. */
 const SEARCH_FIELD_MAX_PAD = 260;
 
@@ -298,8 +323,8 @@ function BackArrow({ onPress, icon }: { onPress: () => void; icon: number }) {
 }
 
 /**
- * The search bar of an Explore section (E2, E8): a button drawn as a field ("Search Prayers")
- * that opens search inside the section, with the keyboard up. Where the row has too little room
+ * The search bar of an Explore section (E2, E8): a button drawn as a field, in the words of the
+ * page it opens ("Search prayers"), that opens search inside the section, with the keyboard up. Where the row has too little room
  * (a narrow phone, large text) it is the magnifier alone, with the same name.
  */
 function SearchBar({
@@ -318,9 +343,16 @@ function SearchBar({
   const [width, setWidth] = useState(0);
   // The words' own widths (drawn unseen, on one line), so the field never cuts a word.
   const [words, setWords] = useState({ full: 0, short: 0 });
-  const label = section
-    ? t("explore.searchIn", { section: t(sectionTitle(section)) })
-    : t("site:nav.search");
+  // The words of the page it opens: the website's list search ("Search the Doctors of the
+  // Church"), or "Search Liturgy" where the website has none.
+  const listWords = section ? LIST_SEARCH[section] : undefined;
+  const label = listWords
+    ? t(listWords)
+    : section
+      ? t("explore.searchIn", { section: t(sectionTitle(section)) })
+      : t("site:nav.search");
+  // Drawn when they fit: those words, or for parishes the website's own shorter field words.
+  const full = section === "parishes" ? t("site:listSearch.parishesPlaceholder") : label;
   const short = t("site:nav.search");
   // The list's filter rides along, so a search can be narrowed by category (the website's).
   const open = () =>
@@ -345,6 +377,7 @@ function SearchBar({
     short: words.short,
     fontScale,
   });
+  const name = searchBarName(content, { label, full, short });
   const measuring = (key: "full" | "short", text: string) => (
     <Text
       key={key}
@@ -385,21 +418,21 @@ function SearchBar({
           opacity: 0,
         }}
       >
-        {measuring("full", label)}
+        {measuring("full", full)}
         {measuring("short", short)}
       </View>
       {content === "icon" ? (
-        <IconButton testID="header-search" label={label} hint={t("nav.searchHint")} onPress={open}>
+        <IconButton testID="header-search" label={name} hint={t("nav.searchHint")} onPress={open}>
           <Icon name="search" size={icon} />
         </IconButton>
       ) : (
         <Focusable
           testID="header-search"
           accessibilityRole="button"
-          accessibilityLabel={label}
+          accessibilityLabel={name}
           accessibilityHint={t("nav.searchHint")}
           accessibilityShowsLargeContentViewer
-          accessibilityLargeContentTitle={label}
+          accessibilityLargeContentTitle={name}
           onPress={open}
           style={{
             flex: 1,
@@ -432,7 +465,7 @@ function SearchBar({
               maxFontSizeMultiplier={BAR_TEXT_MAX}
               style={{ flexShrink: 1 }}
             >
-              {content === "full" ? label : short}
+              {content === "full" ? full : short}
             </Text>
           </View>
         </Focusable>

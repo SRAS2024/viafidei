@@ -139,7 +139,7 @@ it("a choice slides its page over the menu, with Back to the menu (E4)", async (
     "explore/[section]",
   ]);
   // The section's header: Back, the lockup, its search bar, the menu.
-  expect(screen.getByRole("button", { name: "Search Prayers" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Search prayers" })).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Back" }));
   await waitFor(() => expect(r.getPathname()).toBe("/menu"));
 });

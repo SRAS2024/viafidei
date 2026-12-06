@@ -330,7 +330,7 @@ describe("1.2: every screen draws its own bar (contract 2)", () => {
     mockRoute.segments = ["(tabs)", "(explore)", "prayers", "[slug]"];
     await show(<Screen header="explore" searchSection="prayers" title="Hail Mary" />);
     expect(screen.queryByTestId("session-complete")).toBeNull();
-    expect(screen.getByRole("button", { name: "Search Prayers" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search prayers" })).toBeTruthy();
   });
 
   it("My Parish's website: Back on a tab's first page does the page's own thing, escape too", async () => {

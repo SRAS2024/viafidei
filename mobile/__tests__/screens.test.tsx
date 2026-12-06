@@ -932,8 +932,11 @@ describe("Section lists", () => {
     expect(heading.props.testID).toBe("screen-title");
     expect(screen.getByText("Nine days of prayer")).toBeTruthy();
     expect(screen.getByText(/^A novena is a prayer made over nine days/)).toBeTruthy();
-    // No search field of its own: the Explore header's search looks in this section.
-    expect(screen.queryByLabelText("Search novenas")).toBeNull();
+    // No search field of its own: the Explore header's search bar, in the same words as the
+    // website's list search, looks in this section.
+    expect(screen.getAllByLabelText("Search novenas").map((n) => n.props.testID)).toEqual([
+      "header-search",
+    ]);
     // Each card is one stop: its title, then its sentence.
     expect(
       await screen.findByRole("link", {
@@ -1771,7 +1774,7 @@ describe("Search", () => {
     await act(async () => useLists.getState().set("prayers", { filter: "marian" }));
     const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
     await openInApp("/explore/prayers");
-    await fireEvent.press(await screen.findByRole("button", { name: "Search Prayers" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Search prayers" }));
     const field = await screen.findByTestId("search-field");
     expect(screen.getByTestId("search-results-line")).toHaveTextContent("Filter: Marian");
     await fireEvent.changeText(field, "hail");

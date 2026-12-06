@@ -9,6 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { resetA11yFlags, useA11yFlags } from "@/a11y/flags";
 import { AppBar, appBarPlan } from "@/components";
+import { searchBarName } from "@/components/AppBar";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
 import { light, type } from "@/theme/tokens";
@@ -192,10 +193,10 @@ describe("Explore's header as drawn", () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith("/");
   });
 
-  it("a section: Back, the lockup, 'Search Prayers' (a field), then the menu", async () => {
+  it("a section: Back, the lockup, 'Search prayers' (a field), then the menu", async () => {
     await show(<AppBar mode="explore" searchSection="prayers" />);
-    expect(order()).toEqual(["Back", "Via Fidei, Home", "Search Prayers", "Open menu"]);
-    const search = screen.getByRole("button", { name: "Search Prayers" });
+    expect(order()).toEqual(["Back", "Via Fidei, Home", "Search prayers", "Open menu"]);
+    const search = screen.getByRole("button", { name: "Search prayers" });
     expect(search.props.accessibilityHint).toBe("Opens search.");
     expect(screen.getByTestId("header-search-field")).toBeTruthy();
     await fireEvent.press(search);
@@ -241,16 +242,16 @@ describe("Explore's header as drawn", () => {
     const words = () => screen.getByTestId("header-search-words").props.children as string;
 
     for (const width of [375, 390, 402]) {
-      it(`${width} pt: the crucifix alone, and "Search Prayers" whole in the field`, async () => {
+      it(`${width} pt: the crucifix alone, and "Search prayers" whole in the field`, async () => {
         windowOf(width);
         await show(<AppBar mode="explore" searchSection="prayers" />);
-        // "Search Prayers" measures 108.5 pt on VF S3 iPhone (Inter 15).
+        // "Search prayers" measures 108.5 pt on VF S3 iPhone (Inter 15).
         await layOut(width, { full: 108.5, short: 49 });
         expect(screen.queryByText("VIA FIDEI")).toBeNull();
         expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
         expect(screen.getByTestId("header-search-field")).toBeTruthy();
-        expect(words()).toBe("Search Prayers");
-        expect(order()).toEqual(["Back", "Via Fidei, Home", "Search Prayers", "Open menu"]);
+        expect(words()).toBe("Search prayers");
+        expect(order()).toEqual(["Back", "Via Fidei, Home", "Search prayers", "Open menu"]);
       });
     }
 
@@ -258,7 +259,7 @@ describe("Explore's header as drawn", () => {
       windowOf(375);
       await show(<AppBar mode="explore" searchSection="church-documents" />);
       await layOut(375, { full: 172, short: 49 });
-      expect(words()).toBe("Search Church Documents");
+      expect(words()).toBe("Search Church documents");
     });
 
     it("words that cannot fit whole: the short 'Search', else the magnifier (named in full)", async () => {
@@ -266,10 +267,31 @@ describe("Explore's header as drawn", () => {
       await show(<AppBar mode="explore" searchSection="spiritual-life" />);
       await layOut(375, { full: 400, short: 49 });
       expect(words()).toBe("Search");
-      expect(screen.getByRole("button", { name: "Search Spiritual Life" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Search spiritual practices" })).toBeTruthy();
       await layOut(375, { full: 400, short: 260 });
       expect(screen.queryByTestId("header-search-field")).toBeNull();
-      expect(screen.getByRole("button", { name: "Search Spiritual Life" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Search spiritual practices" })).toBeTruthy();
+    });
+
+    it("parishes: the website's own field words, named as drawn; the page's words when cut short (F39)", async () => {
+      windowOf(390);
+      await show(<AppBar mode="explore" searchSection="parishes" />);
+      await layOut(390, { full: 170, short: 49 });
+      expect(words()).toBe("Name, city or postal code");
+      expect(screen.getByRole("button", { name: "Name, city or postal code" })).toBeTruthy();
+      await layOut(390, { full: 400, short: 49 });
+      expect(words()).toBe("Search");
+      expect(
+        screen.getByRole("button", { name: "Search by name, city or postal code" }),
+      ).toBeTruthy();
+    });
+
+    it("the page's own words: Our Lady's bar says what its search page says (F39)", async () => {
+      windowOf(402);
+      await show(<AppBar mode="explore" searchSection="our-lady" />);
+      await layOut(402, { full: 170, short: 49 });
+      expect(words()).toBe("Search titles and apparitions");
+      expect(screen.getByRole("button", { name: "Search titles and apparitions" })).toBeTruthy();
     });
 
     it("a wide window keeps the wordmark beside the field", async () => {
@@ -277,7 +299,7 @@ describe("Explore's header as drawn", () => {
       await show(<AppBar mode="explore" searchSection="prayers" />);
       await layOut(900, { full: 108.5, short: 49 });
       expect(screen.getByText("VIA FIDEI")).toBeTruthy();
-      expect(words()).toBe("Search Prayers");
+      expect(words()).toBe("Search prayers");
     });
 
     it("the main page keeps the wordmark (no search bar there)", async () => {
@@ -290,12 +312,27 @@ describe("Explore's header as drawn", () => {
     });
   });
 
+  it("pure: the bar's name begins with the words it draws, in any language (F39)", () => {
+    const en = { label: "Search prayers", full: "Search prayers", short: "Search" };
+    expect(searchBarName("full", en)).toBe("Search prayers");
+    expect(searchBarName("short", en)).toBe("Search prayers");
+    expect(searchBarName("icon", en)).toBe("Search prayers");
+    const de = { label: "Gebete durchsuchen", full: "Gebete durchsuchen", short: "Suche" };
+    expect(searchBarName("short", de)).toBe("Suche: Gebete durchsuchen");
+    expect(searchBarName("icon", de)).toBe("Gebete durchsuchen");
+    // "Recherche" is not the word "Rechercher"; Chinese needs no space after its word.
+    const fr = { label: "Rechercher une prière", full: "Rechercher une prière", short: "Recherche" };
+    expect(searchBarName("short", fr)).toBe("Recherche: Rechercher une prière");
+    const zh = { label: "搜索祈祷文", full: "搜索祈祷文", short: "搜索" };
+    expect(searchBarName("short", zh)).toBe("搜索祈祷文");
+  });
+
   it("large text: the mark alone and the magnifier alone, each still named", async () => {
     windowOf(390, 1.5);
     await show(<AppBar mode="explore" searchSection="saints" />);
     expect(screen.queryByText("VIA FIDEI")).toBeNull();
     expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Search Saints" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search saints" })).toBeTruthy();
     expect(screen.queryByTestId("header-search-field")).toBeNull();
   });
 
