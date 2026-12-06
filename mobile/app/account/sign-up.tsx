@@ -21,6 +21,7 @@ import {
 import { strongPassword } from "@/account/forms";
 import { useT } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
+import { holdLink } from "@/onboarding/heldLink";
 import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
@@ -72,6 +73,11 @@ const NO_CHECKS: AgreementChecks = { agreement: false, faith: false, guardian: f
  * before the account is made. Under 13: no account. 13 to 17: a parent or guardian agrees
  * (one more box, ticked by the member). The server's own age answers are shown and spoken.
  */
+/** The code page that follows a new account, once the tabs show (sent=0: the email failed). */
+export function verifyAfterEntry(sent: boolean | null): string {
+  return `/account/verify-email?created=1${sent === false ? "&sent=0" : ""}`;
+}
+
 export default function SignUpScreen() {
   const t = useT();
   // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
@@ -189,12 +195,12 @@ export default function SignUpScreen() {
           parentConsent: minor && checks.guardian,
         },
       });
-      // Next: the verification email's code (never required; "Not now" goes on). The
-      // screen says the account was made once it has been named.
-      router.replace({
-        pathname: "/account/verify-email",
-        params: { created: "1", ...(made.verificationEmailSent === false ? { sent: "0" } : {}) },
-      });
+      // Back to the landing, which opens its doors and says the welcome, as after a sign-in
+      // (1.2). Then the verification email's code opens over the tabs, as Profile's modal:
+      // never required ("Not now" goes on; Profile keeps Verify email), and it says the
+      // account was made once it has been named.
+      holdLink(verifyAfterEntry(made.verificationEmailSent));
+      router.back();
     } catch (e) {
       const reason = e instanceof ApiError ? e.reason : undefined;
       if (

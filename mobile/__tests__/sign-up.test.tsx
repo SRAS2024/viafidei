@@ -59,7 +59,9 @@ jest.mock("@/account", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import SignUpScreen from "../app/account/sign-up";
+import { takeHeldLink } from "@/onboarding/heldLink";
+// eslint-disable-next-line import/first
+import SignUpScreen, { verifyAfterEntry } from "../app/account/sign-up";
 
 /** Chooses the month and year of birth the way a person does: open the list, pick one. */
 async function chooseBirth(month: number, year: number) {
@@ -144,31 +146,29 @@ describe("sign-up when the Agreement check fails", () => {
     });
   });
 
-  it("once the account is made, the verification email's code screen opens in its place", async () => {
+  it("once the account is made: back to the landing (the doors, the welcome), the code page after", async () => {
     mockAnswers.push({ doc: null, state: "absent" });
     mockRouter.replace.mockClear();
+    mockRouter.back.mockClear();
     await renderSignUp();
     await fillDetails();
     await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
     expect(mockSignUp).toHaveBeenCalledTimes(1);
-    expect(mockRouter.replace).toHaveBeenCalledWith({
-      pathname: "/account/verify-email",
-      params: { created: "1" },
-    });
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    // The verification email's code opens over the tabs once they show.
+    expect(takeHeldLink()).toBe("/account/verify-email?created=1");
     expect(screen.queryByTestId("sign-up-error")).toBeNull();
   });
 
-  it("an email that could not be sent is said on the code screen (sent=0)", async () => {
+  it("an email that could not be sent is said on the code page (sent=0)", async () => {
     mockAnswers.push({ doc: null, state: "absent" });
-    mockRouter.replace.mockClear();
     mockSignUp.mockImplementationOnce(async () => ({ verificationEmailSent: false }));
     await renderSignUp();
     await fillDetails();
     await act(async () => fireEvent.press(screen.getByTestId("sign-up-submit")));
-    expect(mockRouter.replace).toHaveBeenCalledWith({
-      pathname: "/account/verify-email",
-      params: { created: "1", sent: "0" },
-    });
+    expect(takeHeldLink()).toBe("/account/verify-email?created=1&sent=0");
+    expect(verifyAfterEntry(null)).toBe("/account/verify-email?created=1");
   });
 
   it("a server that has no Agreement yet (404) gets the account without one", async () => {

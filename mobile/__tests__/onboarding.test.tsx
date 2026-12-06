@@ -16,6 +16,7 @@ import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
 import { redirectSystemPath } from "../app/+native-intent";
+import { verifyAfterEntry } from "../app/account/sign-up";
 import { MARK_START_SCALE, OPENING, SPLASH, STILL_FADE_MS } from "@/onboarding/landingMotion";
 import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboarding/splash";
 import {
@@ -858,6 +859,27 @@ describe("the sign-in wall, on the app", () => {
     await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
       timeout: 3000,
     });
+  });
+
+  it("after Create account: the doors and the welcome first, then the code page as Profile's modal", async () => {
+    await device({ location: DENIED, notifications: DENIED });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-up"));
+    // What the page does once the account is made (sign-up.test.tsx): the code page is held,
+    // the account is set, the page goes back to the landing.
+    holdLink(verifyAfterEntry(true));
+    await act(async () => useAccount.getState().setUser({ ...mockEmma, emailVerified: false }));
+    await act(async () => router.back());
+    await waitFor(() => expect(r.getPathname()).toBe("/account/verify-email"), {
+      timeout: 4000,
+    });
+    expect(tabsShowing()).toBe(true);
+    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+      timeout: 3000,
+    });
+    // Over the tabs, with Close (Not now goes on into the app).
+    expect(await screen.findByRole("button", { name: "Close" })).toBeTruthy();
   });
 
   it("Log out pressed in Profile: the landing alone; the outcome said", async () => {
