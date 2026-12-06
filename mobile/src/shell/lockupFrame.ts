@@ -37,11 +37,12 @@ export const RAIL_WIDTH = 96;
 /**
  * An iPad window that is not compact: the system's floating tab bar stands at the top of every
  * tab, and the tab's safe area starts under it. Measured on "VF S3 iPad" (iPadOS 26, 1032 pt):
- * the header's row starts at 96 pt under a 24 pt status bar. The first entering after an
- * install uses this; every later one uses the frame the header itself reported
+ * the header's row starts at 96 pt, 64 under the window's 32 pt top inset (the landing's; 72
+ * assumed a 24 pt one and ended the entering 8 pt under the header). The first entering of a
+ * launch uses this; every later one uses the frame the header itself reported
  * (noteHeaderLockup), so a sidebar or another iPadOS keeps it exact.
  */
-export const PAD_TAB_BAR = 72;
+export const PAD_TAB_BAR = 64;
 
 export type Frame = { x: number; y: number; width: number; height: number };
 

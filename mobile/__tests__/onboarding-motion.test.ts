@@ -188,12 +188,13 @@ describe("the landing's two animations, as numbers", () => {
       left: 0,
       top: 0,
     });
-    // iPad (VF S3 iPad, 1032 pt): the header's row starts at 96 under a 24 pt status bar.
+    // iPad (VF S3 iPad, 1032 pt): the header's row starts at 96, under the window's 32 pt top
+    // inset (measured on the device: the entering ended 8 pt low with 72 for a 24 pt inset).
     const pad = tabsChrome({ os: "ios", windowClass: "expanded", isPad: true, insetsLeft: 0 });
     expect(pad).toEqual({ left: 0, top: PAD_TAB_BAR });
     const onPad = barTarget({
       os: "ios",
-      insets: { top: 24, left: 0 },
+      insets: { top: 32, left: 0 },
       fontScale: 1,
       heroMarkWidth: 44,
       chrome: pad,
