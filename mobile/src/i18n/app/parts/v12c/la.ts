@@ -2,17 +2,17 @@ import type { V12CDict } from "./en";
 
 export const v12cla: V12CDict = {
   "box.prayDaily": "Cotidie ora",
-  "box.prayDailyHint": "Orationibus meis in Rebus meis addit, cum monitione cotidiana.",
+  "box.prayDailyHint": "Orationibus meis in Rebus meis addit, cum monito cotidiano.",
   "box.prayDailyOnHint":
-    "Est in Orationibus meis, in Rebus meis. Monitionem aperit: horam, dies, aut eam tolle.",
+    "Est in Orationibus meis, in Rebus meis. Monitum aperit: horam, dies, aut id tolle.",
   "box.prayDailyAdded":
-    "Nunc est in Orationibus meis, in Rebus meis. Monitio cotidie hora {time} veniet.",
+    "Nunc est in Orationibus meis, in Rebus meis. Monitum cotidie hora {time} veniet.",
   "box.prayNovena": "Hoc novendiale ora",
   "box.prayNovenaHint":
     "Novem dies eius Orationibus meis in Rebus meis addit, cum monito cotidiano.",
   "box.prayNovenaAdded":
     "Nunc est in Orationibus meis, in Rebus meis, per novem dies, usque ad {date}. Monitum cotidie hora {time} veniet.",
-  "box.setParish": "Paroeciam meam facere",
+  "box.setParish": "Fac paroeciam meam",
   "box.setParishHint": "Eam in pagina Paroecia mea ostendit.",
   "box.setParishOnHint": "Paroecia tua est, in pagina Paroecia mea. Rogat antequam removeatur.",
   "box.removeParishConfirm": "Hanc ut paroeciam tuam removere?",
@@ -46,16 +46,16 @@ export const v12cla: V12CDict = {
   "sacrament.anointing": "Unctio infirmorum",
   "sacrament.holyOrders": "Ordo",
   "sacrament.matrimony": "Matrimonium",
-  "scope.in": "In {section}",
-  "scope.everywhere": "In tota Via Fidei quaerere",
-  "scope.searchIn": "Quaerere in {section}",
-  "parishes.showDirectory": "Totum indicem ostendere",
+  "scope.in": "Pars: {section}",
+  "scope.everywhere": "Quaere in tota Via Fidei",
+  "scope.searchIn": "Quaere: {section}",
+  "parishes.showDirectory": "Ostende totum indicem",
   "parishes.directionsTo": "Iter quaere: {name}",
   "scope.everywhereHint": "In tota Via Fidei quaerit, non in hac parte tantum.",
   "scope.everywhereDone": "Nunc in tota Via Fidei quaeritur.",
   "hero.calendar.eyebrow": "Annus Ecclesiae",
   "hero.calendar.subtitle": "Annuus cursus temporum et dierum in traditione christiana servatorum.",
-  "box.setParishNamed": "Paroeciam meam facere: {name}",
+  "box.setParishNamed": "Fac paroeciam meam: {name}",
   "parish.directions": "Iter quaere",
   "parishes.mapsSearch": "In Tabulis quaere",
   "parishes.mapsSearchFor": "In Tabulis quaere: {name}",
