@@ -28,6 +28,26 @@ describe("Give page words", () => {
     }
   });
 
+  it("names the accepted cards once, as the row's one name, in every language", () => {
+    for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
+      const name = dict["give.card.brands"]!;
+      for (const brand of [
+        "Visa",
+        "Mastercard",
+        "American Express",
+        "Discover",
+        "Diners Club",
+        "JCB",
+        "UnionPay",
+      ]) {
+        expect(name, `${locale} ${brand}`).toContain(brand);
+      }
+    }
+    expect(ENGLISH["give.card.brands"]).toBe(
+      "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay",
+    );
+  });
+
   it("translates every phrase that is not a name", () => {
     for (const [locale, dict] of Object.entries(GIVE_DICTIONARIES)) {
       if (locale === "en") continue;
