@@ -18,8 +18,8 @@ export const NOTIFICATION_COLOR = "#1F3A8A";
  */
 export const DEVELOPMENT_BUILD = process.env.APP_VARIANT === "development";
 export const APP_VERSION = "1.1.0";
-export const IOS_BUILD_NUMBER = "3";
-export const ANDROID_VERSION_CODE = 3;
+export const IOS_BUILD_NUMBER = "4";
+export const ANDROID_VERSION_CODE = 4;
 
 /**
  * The location purpose string: word for word what the privacy label says (Coarse Location, sent
