@@ -351,6 +351,21 @@ describe("writing a journal", () => {
     });
   });
 
+  it("a refused Save takes the screen reader to the field, which speaks its error", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-body"), "Some words");
+    const moved: string[] = [];
+    jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+      const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+      if (type === "focus" && id) moved.push(id);
+    });
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    await act(async () => jest.advanceTimersByTime(200));
+    // Nothing is announced (the error is not a live region): the field says it with its name.
+    expect(moved).toContain("journal-title");
+    expect(said()).not.toContain("Add a title to save this journal.");
+  });
+
   it("the six buttons are named and write the website's marks at the cursor, saying so", async () => {
     await open("/saved/journals/new");
     const body = await screen.findByTestId("journal-body");

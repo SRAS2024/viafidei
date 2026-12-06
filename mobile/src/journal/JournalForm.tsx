@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, View } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
+import { focusField } from "@/account/forms";
 import type { JournalFailure } from "@/api/journal";
 import { Button } from "@/components/Button";
 import { Focusable } from "@/components/Focusable";
@@ -140,8 +141,9 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
     setChecked(true);
     const found = check({ title, body });
     if (found.title || found.body) {
-      // Say what is wrong and put the cursor in that field (the field speaks its error).
-      (found.title ? titleRef : bodyRef).current?.focus();
+      // Say what is wrong and put the cursor in that field (the field speaks its error): the
+      // keyboard and the screen reader both, as the account forms do.
+      focusField(found.title ? titleRef : bodyRef);
       return;
     }
     setSaving(true);
