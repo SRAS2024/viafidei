@@ -1,36 +1,37 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshControl } from "react-native";
+import { RefreshControl, useWindowDimensions, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
-import type { Today } from "@/api/types";
+import type { SectionPage, Today } from "@/api/types";
 import { Screen } from "@/components";
+import {
+  HomeBeginHere,
+  HomeFeatured,
+  HomeHero,
+  HomeMission,
+  HomeTodaySection,
+} from "@/explore/Home";
+import { homeColumns } from "@/explore/HomeParts";
+import { featuredForDay } from "@/explore/homeWords";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import {
-  DayAside,
-  DayBodySkeleton,
-  DayChips,
-  DayHeader,
-  DayNotices,
-  DayReadings,
-  dayResult,
-} from "@/screens/DayView";
+import { dayResult, DayNotices } from "@/screens/DayView";
 import { civilDate, deviceTimeZone } from "@/screens/time";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
+import { space } from "@/theme/tokens";
 
 /**
- * Today (DESIGN-1.1 §4.1): a curated page for the day, grouped by purpose. The centred
- * header (the date and "Today", the celebration as the large title, the colour, the cycles,
- * the calendar), chips that jump to each part, then the readings in full, the saints, the
- * prayer of the day (Pray along without leaving Today) and, once served, the Hours. On an
- * expanded window the readings are the left column and the rest the right one, in the same
- * reading order as on a phone.
+ * The Explore tab's main page (1.2, E1): the website's home page, section by section, with the
+ * app's data. Its header is Explore's: the lockup, the bell (and its notifications), the ≡
+ * menu. The page's heading is the hero's title; the day (section II) follows the phone's own
+ * date, across midnight; pull to refresh asks again.
  */
-export default function TodayScreen() {
+export default function ExploreHome() {
   const t = useT();
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const church = useSettings((s) => s.church);
   const headingRef = useRef<ViewRef>(null);
   const [date, setDate] = useState(() => civilDate(new Date()));
@@ -47,6 +48,14 @@ export default function TodayScreen() {
   });
   const { shown, failed } = dayResult(today, date, church);
   const loading = today.status === "loading";
+  const prayers = useApiResource<SectionPage>("/sections/prayers/items", {
+    query: { pageSize: 60 },
+  });
+  const featured = featuredForDay(prayers.data?.items, date);
+
+  const [width, setWidth] = useState(0);
+  const columns = homeColumns(width, fontScale);
+
   const [refreshing, setRefreshing] = useState(false);
   const before = useRef<Today | null>(null);
   // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
@@ -59,10 +68,13 @@ export default function TodayScreen() {
 
   return (
     <Screen
-      title={t("tabs.today")}
+      header="explore"
+      home
+      title={t("tabs.explore")}
       titleHidden
       headingRef={headingRef}
-      testID="screen-today"
+      wide
+      testID="screen-explore"
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -75,34 +87,35 @@ export default function TodayScreen() {
             setRefreshing(true);
             setDate(civilDate(new Date()));
             today.reload();
+            prayers.reload();
           }}
         />
       }
-      columns={
-        shown
-          ? {
-              left: <DayReadings key={`${date}|${church}`} data={shown} church={church} />,
-              right: <DayAside data={shown} variant="today" />,
-              leftFlex: 1.6,
-              rightFlex: 1,
-              leftMaxWidth: 640,
-              rightMinWidth: 320,
-              rightMaxWidth: 380,
-              minClass: "expanded",
-            }
-          : undefined
-      }
     >
-      <DayHeader
-        variant="today"
-        date={date}
-        data={shown}
-        loading={loading}
-        headingRef={headingRef}
-      />
-      <DayNotices day={today} failed={failed} shown={shown} />
-      {loading && !shown ? <DayBodySkeleton what={t("tabs.today")} /> : null}
-      {shown ? <DayChips data={shown} /> : null}
+      <View
+        onLayout={(e) => {
+          const w = e.nativeEvent.layout.width;
+          setWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
+        }}
+        style={{
+          paddingHorizontal: space.gutter,
+          paddingTop: space.wide,
+          gap: columns > 1 ? space.sectionWide : space.section,
+        }}
+      >
+        <HomeHero headingRef={headingRef} />
+        <HomeBeginHere columns={columns} />
+        <HomeTodaySection
+          date={date}
+          data={shown}
+          loading={loading}
+          failed={failed !== null}
+          columns={columns}
+          notices={<DayNotices day={today} failed={failed} shown={shown} />}
+        />
+        <HomeFeatured items={featured} columns={columns} />
+        <HomeMission columns={columns} />
+      </View>
     </Screen>
   );
 }
