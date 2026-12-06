@@ -9,7 +9,7 @@
 ### Name
 
 ```text
-Via Fidei: Katholische Gebete
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -89,7 +89,7 @@ Erste Version von Via Fidei: die Lesungen und Heiligen des Tages, über tausend 
 ### Title
 
 ```text
-Via Fidei: Katholische Gebete
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

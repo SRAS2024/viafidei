@@ -10,7 +10,7 @@
 ### Name
 
 ```text
-Via Fidei: Kinh Công giáo
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -90,7 +90,7 @@ Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ng�
 ### Title
 
 ```text
-Via Fidei: Kinh Công giáo
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

@@ -44,7 +44,7 @@ localizations, checked 2026-12-04).
 ## Names
 
 "Via Fidei" alone is taken on the App Store, so the App Store record (created 2026-12-05) and the
-Google Play app are both named **Via Fidei: Catholic Prayers**; the home-screen name stays "Via Fidei".
+Google Play app are both named **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2); the home-screen name stays "Via Fidei".
 Each other language has its own name, the same on both stores, with the subtitle naming the rest
 ("Saints, readings & parishes" in English):
 

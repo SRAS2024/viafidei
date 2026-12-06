@@ -9,7 +9,7 @@
 ### Name
 
 ```text
-Via Fidei: Preghiera cattolica
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -89,7 +89,7 @@ Prima versione di Via Fidei: le letture e i santi del giorno, più di mille preg
 ### Title
 
 ```text
-Via Fidei: Preghiera cattolica
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

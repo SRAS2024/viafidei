@@ -12,7 +12,7 @@
 ### Name
 
 ```text
-Via Fidei: 天主教祈祷文
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -92,7 +92,7 @@ Via Fidei 首个版本：当日读经与圣人、一千多篇祈祷文、指南�
 ### Title
 
 ```text
-Via Fidei: 天主教祈祷文
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

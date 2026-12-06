@@ -10,14 +10,13 @@
 ### Name
 
 ```text
-Via Fidei: Catholic Prayers
+Via Fidei - The Way of Faith
 ```
 
 (App Store record created 2026-12-05 under this name, and the Google Play app under the same one:
 "Via Fidei" alone is already taken on the App Store. The home-screen name stays "Via Fidei"
-(CFBundleDisplayName). Every other language has its own "Via Fidei: …" name, the same on both stores
-(`listings/<lang>.md`); App Store Connect refuses a localized name another app already uses, so check
-each when entering it, and fall back to this English name for that language if one is refused.)
+(CFBundleDisplayName). Since 1.2 every language uses this same name, "Via Fidei - The Way of Faith" (the owner's
+name for the app), on both stores.)
 
 ### Subtitle
 
@@ -96,7 +95,7 @@ The first release of Via Fidei: the day's readings and saints, more than 1,000 p
 ### Title
 
 ```text
-Via Fidei: Catholic Prayers
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

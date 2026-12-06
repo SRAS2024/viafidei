@@ -10,7 +10,7 @@
 ### Name
 
 ```text
-Via Fidei: Oraciones católicas
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -90,7 +90,7 @@ Primera versión de Via Fidei: las lecturas y los santos del día, más de mil o
 ### Title
 
 ```text
-Via Fidei: Oraciones católicas
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

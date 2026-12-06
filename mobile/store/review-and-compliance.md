@@ -30,7 +30,7 @@ nothing has been entered in App Store Connect or Play Console.
 
 ## App information (App Store Connect)
 
-- Name: **Via Fidei: Catholic Prayers** (the App Store record was created under it on 2026-12-05;
+- Name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2) (the App Store record was created under it on 2026-12-05;
   "Via Fidei" alone is taken). Localized names, subtitles and the rest: `listings/<lang>.md`.
 - Bundle ID: com.averentium.viafidei. Primary language: English (U.S.).
 - Category: primary **Reference**, secondary **Lifestyle**. (Hallow, a Catholic prayer app, uses
@@ -126,7 +126,7 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 
 ## Google Play Console: store settings and App content
 
-- App name: **Via Fidei: Catholic Prayers** (the Play app was created under it on 2026-12-05). Default
+- App name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2) (the Play app was created under it on 2026-12-05). Default
   language: English (United States), en-US. App, not game. Free.
 - Category: **Books & Reference**. Tags: add the offered tags that fit (for example religion or prayer).
 - Contact details: see URLs above.

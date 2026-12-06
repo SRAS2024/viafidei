@@ -11,7 +11,7 @@
 ### Name
 
 ```text
-Via Fidei: 가톨릭 기도문
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -91,7 +91,7 @@ Via Fidei 첫 버전: 오늘의 독서와 성인, 천 개가 넘는 기도문, �
 ### Title
 
 ```text
-Via Fidei: 가톨릭 기도문
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

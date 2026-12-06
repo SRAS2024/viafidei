@@ -11,7 +11,7 @@
 ### Title
 
 ```text
-Via Fidei: Katolikong Dasal
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

@@ -10,7 +10,7 @@
 ### Name
 
 ```text
-Via Fidei: Modlitwy katolickie
+Via Fidei - The Way of Faith
 ```
 
 ### Subtitle
@@ -90,7 +90,7 @@ Pierwsza wersja Via Fidei: czytania i święci dnia, ponad tysiąc modlitw, prze
 ### Title
 
 ```text
-Via Fidei: Modlitwy katolickie
+Via Fidei - The Way of Faith
 ```
 
 ### Short description

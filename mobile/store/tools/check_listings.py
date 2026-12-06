@@ -189,10 +189,10 @@ def main():
             report.append((lang, section, field, n, limit, unit, u16))
             if n > limit or (unit == "chars" and u16 > limit):
                 problems.append(f"{where}: {n} {unit} (UTF-16 {u16}) > {limit}")
-            # "Via Fidei" alone is taken on the App Store (record created 2026-12-05 as "Via
-            # Fidei: Catholic Prayers"): every name is "Via Fidei" + ":" + words in the language.
-            if field in ("Name", "Title") and not re.fullmatch(r"Via Fidei ?: \S.*", text):
-                problems.append(f"{where}: the name must be 'Via Fidei: <words>'")
+            # "Via Fidei" alone is taken on the App Store. Since 1.2 the owner's name for the app
+            # is "Via Fidei - The Way of Faith", the same in every language on both stores.
+            if field in ("Name", "Title") and text != "Via Fidei - The Way of Faith":
+                problems.append(f"{where}: the name must be 'Via Fidei - The Way of Faith'")
             hits = words_in(text, GIVING, GIVING_CJK)
             if hits:
                 problems.append(f"{where}: mentions giving ({', '.join(hits)})")
