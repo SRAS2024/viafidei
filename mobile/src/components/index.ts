@@ -17,6 +17,7 @@ export { LiturgicalColorBar, normalizeLiturgicalColor } from "./LiturgicalColorB
 export { ListRow } from "./ListRow";
 export { Notice } from "./Notice";
 export { Paper } from "./Paper";
+export { PrivacyNote } from "./PrivacyNote";
 export {
   COLUMN,
   HEADING_FOCUS_MS,

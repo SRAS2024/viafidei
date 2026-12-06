@@ -4,7 +4,16 @@ import { Linking, Platform, View } from "react-native";
 import { announce } from "@/a11y";
 import { locale as appLocale } from "@/account";
 import { apiBase, getSession } from "@/api";
-import { Button, Focusable, FormPanel, Notice, Screen, Text, TextField } from "@/components";
+import {
+  Button,
+  Focusable,
+  FormPanel,
+  Notice,
+  PrivacyNote,
+  Screen,
+  Text,
+  TextField,
+} from "@/components";
 import { useT } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
@@ -188,9 +197,12 @@ export default function SupportScreen() {
               textAlignVertical="top"
               maxLength={LIMITS.message}
             />
-            <Text variant="meta" tone="faint">
-              {`${t("site:support.privacy.before")}${t("site:support.privacy.link")}${t("site:support.privacy.after")}`}
-            </Text>
+            <PrivacyNote
+              testID="support-privacy"
+              before={t("site:support.privacy.before")}
+              link={t("site:support.privacy.link")}
+              after={t("site:support.privacy.after")}
+            />
             <Button
               label={t("site:support.submit")}
               busy={busy}

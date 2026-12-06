@@ -447,3 +447,19 @@ describe("the form's own guardian box and the keyboard", () => {
     );
   });
 });
+
+describe("the privacy policy before any account exists (F33, App Review 5.1.1)", () => {
+  it("the website's privacy line is on Create account: one link, opened in the browser", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Linking } = require("react-native") as typeof import("react-native");
+    const open = jest.spyOn(Linking, "openURL").mockImplementation(async () => undefined);
+    await renderSignUp();
+    const link = screen.getByRole("link", {
+      name: "By selecting create account, you agree to our privacy policy.",
+    });
+    expect(link.props.accessibilityHint).toBe("Opens in your browser.");
+    await act(async () => fireEvent.press(link));
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/privacy");
+    open.mockRestore();
+  });
+});

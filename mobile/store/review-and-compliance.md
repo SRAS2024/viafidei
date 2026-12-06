@@ -62,7 +62,13 @@ nothing has been entered in App Store Connect or Play Console.
 - Sign-in: **required since 1.2** (the app opens on Log in and Create account; there is no Continue without an
   account). The demo account the owner made on 2026-12-05 (never an agent on etviafidei.com, with a mailbox the
   owner controls) is saved in App Store Connect (App Review Information, "Sign-in required") and in Play Console
-  (App access). Delete account in review deletes it: the owner may need a fresh one for each review.
+  (App access). Delete account in review deletes it, and since 1.2 nothing in the app works without an account,
+  so a deleted demo account locks the next review out entirely: **keep a spare demo account** (made the same way,
+  never used), and put it in both consoles before each submission if the first one is gone.
+- Privacy policy inside the app (5.1.1(i)): with the sign-in wall, Support (where 1.1 named it) is reachable only
+  after an account exists, so 1.2 adds the website's own privacy line to Create account ("By selecting create
+  account, you agree to our privacy policy.", a link that opens https://etviafidei.com/privacy) and makes
+  Support's line a link too.
 - Risk to tell the owner before submitting: 1.1 kept "Continue without an account" for Guideline 5.1.1(v)
   (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. The notes
   below say what the account is for; if Apple still refuses, the answer is a reply in Resolution Center (or a way
@@ -77,7 +83,7 @@ Sign-in is required: the app opens on Log in and Create account. Please use the 
 
 First entry: after Log in, the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
 
-Create account: month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and acceptance of the Via Fidei Agreement. A verification email follows; its 6-digit code can be entered at once or later (Not now goes on). The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
+Create account: month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and acceptance of the Via Fidei Agreement. The privacy policy is linked on the Create account page itself (and on Support), so it can be read before any account exists. A verification email follows; its 6-digit code can be entered at once or later (Not now goes on). The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
 
 Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?", then for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
 

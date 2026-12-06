@@ -14,6 +14,7 @@ import {
   Checkbox,
   FormPanel,
   Notice,
+  PrivacyNote,
   Screen,
   TextActions,
   TextField,
@@ -379,6 +380,14 @@ export default function SignUpScreen() {
               />
             </>
           ) : null}
+          {/* The website's privacy line before its submit (RegisterForm): reachable before
+              any account exists, as the privacy policy must be. */}
+          <PrivacyNote
+            testID="sign-up-privacy"
+            before={t("site:auth.privacyNotice.before")}
+            link={t("site:auth.privacyNotice.linkText")}
+            after={t("site:auth.privacyNotice.after")}
+          />
           <Button
             label={doc ? t("account.continue") : t("site:auth.submitRegister")}
             busy={busy}

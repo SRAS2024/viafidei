@@ -180,6 +180,9 @@ function routeOf(input: string): string {
 /** The Agreement on the website: opened there when the app could not load it (offline). */
 export const AGREEMENT_URL = "https://etviafidei.com/agreement";
 
+/** The privacy policy on the website (Part 2 of the Agreement), linked from the forms. */
+export const PRIVACY_URL = "https://etviafidei.com/privacy";
+
 /**
  * Opens a web page outside the app (an official text, Maps, a licence). Only https, so a
  * stored or received address can never start another app's scheme or a script.

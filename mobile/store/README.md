@@ -102,8 +102,9 @@ the pictures (`screenshots-plan.md`, "Making them again").
 ## What the texts say, and why
 
 - Only what the build does: prayers, saints, the liturgical calendar and the day's readings, guides,
-  novenas, the parish directory, reminders, offline downloads, pray-along audio, search, favorites, an
-  optional account that can be deleted in the app. Free, no ads, no purchases, no tracking.
+  novenas, the parish directory, reminders, offline downloads, pray-along audio, search, favorites, a
+  free account (needed to use the app since 1.2; 1.1 kept it optional) that can be deleted in the app.
+  Free, no ads, no purchases, no tracking.
 - **No giving**, anywhere (owner, 2026-11-28 and 2026-12-04). "No purchases" is said; giving is not
   mentioned at all.
 - Not claimed, because the build does not have them yet: Liturgy of the Hours texts, Eastern Catholic
@@ -159,5 +160,7 @@ the reason for each answer. The app's privacy manifest mirrors the Apple answers
      Downloads, "Readings saved on this phone"); in English and some other languages the half-width
      Pause / Stop praying-along buttons wrap to three lines on Android.
 9. **App Review demo account:** the owner created it and saved its sign-in in App Store Connect (App
-   Review Information) and Play Console (App access) on 2026-12-05. Delete account in review deletes it:
-   a fresh one may be needed for the next review.
+   Review Information) and Play Console (App access) on 2026-12-05. Delete account in review deletes it,
+   and since 1.2 the app cannot be used without an account: keep a **spare** demo account ready (same
+   rules: the owner makes it, never an agent on etviafidei.com) and check before each submission that
+   the one in both consoles still signs in.
