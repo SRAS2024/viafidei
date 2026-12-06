@@ -1,19 +1,24 @@
-import { Share } from "react-native";
+import type { ReactNode } from "react";
+import { Alert, Share, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
+import type { PrayAlongTarget } from "@/audio";
+import { magicTapProps } from "@/audio/magicTap";
 import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
+import { HOURS, type HourKey, type Reminder } from "@/reminders/model";
+import { askPermission } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
-import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
-import { Button, ButtonRow, useInButtonRow } from "./Button";
-import { Focusable } from "./Focusable";
-import { Text } from "./Text";
+import { useReminders } from "@/store/reminders";
+import { site } from "@/theme/tokens";
+import { Box, BoxRow } from "./Boxes";
+import { PrayAlongBox, PrayAlongNote, usePrayAlongUnderWay } from "./PrayAlongPlayer";
+import { formatTime } from "./TimeStepper";
 
 /** Only etviafidei.com links are shared (a payload's URL is checked, never trusted). */
 export function shareUrl(url: string | undefined, fallbackPath: string): string {
@@ -21,152 +26,272 @@ export function shareUrl(url: string | undefined, fallbackPath: string): string 
   return `https://etviafidei.com${fallbackPath}`;
 }
 
-/** Share (the page's etviafidei.com address) and Favorite (kept on this phone for now). */
-export function ItemActions({
-  item,
-  url,
-  path,
-}: {
-  item: { id: string; type: ItemType; slug: string; title: string; subtitle?: string };
-  url?: string;
-  path: string;
-}) {
+type Item = { id: string; type: ItemType; slug: string; title: string; subtitle?: string };
+
+/** Share: the page's etviafidei.com address (the website's Share, "Share Hail Mary"). */
+export function ShareBox({ title, link }: { title: string; link: string }) {
+  const t = useT();
+  return (
+    <Box
+      label={t("common.share")}
+      spokenLabel={t("site:share.item", { title })}
+      hint={t("item.shareHint")}
+      testID="share"
+      onPress={() => void Share.share({ message: link, url: link, title })}
+    />
+  );
+}
+
+/**
+ * Favorite, as the website's save button: "Favorite", then "Favorited" filled blue. Taking a
+ * favorite away asks first, as the website does ("Remove this from your favorites?"). Kept on
+ * this phone at once and with the account once the Agreement is accepted.
+ */
+export function FavoriteBox({ item }: { item: Item }) {
+  const t = useT();
+  const fav = useIsFavorite(item.type, item.slug);
+  const toggle = useFavorites((s) => s.toggle);
+  const flip = () => {
+    const on = toggle({
+      id: item.id,
+      type: item.type,
+      slug: item.slug,
+      title: item.title,
+      subtitle: item.subtitle,
+    });
+    // Saved: the success feeling (DESIGN-1.1 §9.6); removed: none.
+    if (on) haptics.success();
+    announce(
+      on
+        ? t("item.favorited", { title: item.title })
+        : t("item.unfavorited", { title: item.title }),
+    );
+    // The account takes it once the Agreement is accepted, which is shown now (as the
+    // website's save button does).
+    const account = useAccount.getState();
+    if (on && account.user && account.agreementRequired) promptAgreement("favorite");
+  };
+  return (
+    <Box
+      testID="favorite"
+      label={t("site:save.favorite")}
+      drawn={fav ? t("site:save.favorited") : t("site:save.favorite")}
+      pressed={fav}
+      hint={t("item.favoriteHint")}
+      onPress={() => {
+        if (!fav) {
+          flip();
+          return;
+        }
+        Alert.alert(t("site:save.confirmRemove"), undefined, [
+          { text: t("site:save.cancel"), style: "cancel" },
+          { text: t("site:save.remove"), style: "destructive", onPress: flip },
+        ]);
+      }}
+    />
+  );
+}
+
+/** Download for offline (pages and their pray-along audio); once downloaded it opens Downloads. */
+export function DownloadBox({ item }: { item: Item }) {
   const t = useT();
   const router = useNav();
   const key = `${item.type}:${item.slug}`;
   const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
   const working = useDownloads((s) => s.busy.includes(key));
-  const fav = useIsFavorite(item.type, item.slug);
-  const toggle = useFavorites((s) => s.toggle);
-  const link = shareUrl(url, path);
-  // Equal widths, two to a row (an odd last one takes the row), stacked with large text.
   return (
-    <ButtonRow testID="item-actions">
-      <Button
-        variant="secondary"
-        label={t("common.share")}
-        hint={t("item.shareHint")}
-        testID="share"
-        onPress={() => void Share.share({ message: link, url: link, title: item.title })}
-      />
-      {item.type === "prayer" ? (
-        <Button
-          variant="secondary"
-          label={t("reminders.setForPrayer")}
-          hint={t("reminders.setForPrayerHint")}
-          testID="set-reminder"
-          onPress={() =>
-            router.push(
-              `/reminders/edit?type=prayer&slug=${encodeURIComponent(item.slug)}&title=${encodeURIComponent(item.title.slice(0, 200))}`,
-            )
-          }
-        />
-      ) : null}
-      {item.type !== "parish" ? (
-        <Button
-          variant="secondary"
-          label={downloaded ? t("downloads.saved") : t("downloads.download")}
-          hint={downloaded ? t("downloads.savedHint") : t("downloads.downloadHint")}
-          busy={working}
-          testID="download"
-          onPress={() => {
-            if (downloaded) {
-              router.push("/downloads");
-              return;
-            }
-            void downloadItem({ type: item.type, slug: item.slug, title: item.title }).then(
-              () => {
-                haptics.success();
-                announce(t("downloads.done", { title: item.title }));
-              },
-              () => {
-                haptics.error();
-                announce(t("downloads.failed", { title: item.title }));
-              },
-            );
-          }}
-        />
-      ) : null}
-      <FavoriteToggle
-        fav={fav}
-        label={t("site:save.favorite")}
-        drawn={fav ? t("site:save.favorited") : t("site:save.favorite")}
-        hint={t("item.favoriteHint")}
-        onPress={() => {
-          const on = toggle({
-            id: item.id,
-            type: item.type,
-            slug: item.slug,
-            title: item.title,
-            subtitle: item.subtitle,
-          });
-          // Saved: the success feeling (DESIGN-1.1 §9.6); removed: none.
-          if (on) haptics.success();
-          announce(
-            on
-              ? t("item.favorited", { title: item.title })
-              : t("item.unfavorited", { title: item.title }),
+    <Box
+      icon="download"
+      label={downloaded ? t("downloads.saved") : t("downloads.download")}
+      hint={downloaded ? t("downloads.savedHint") : t("downloads.downloadHint")}
+      busy={working}
+      testID="download"
+      onPress={() => {
+        if (downloaded) {
+          router.push("/downloads");
+          return;
+        }
+        void downloadItem({ type: item.type, slug: item.slug, title: item.title }).then(
+          () => {
+            haptics.success();
+            announce(t("downloads.done", { title: item.title }));
+          },
+          () => {
+            haptics.error();
+            announce(t("downloads.failed", { title: item.title }));
+          },
+        );
+      }}
+    />
+  );
+}
+
+/** What "Pray this daily" adds to My Content: a prayer, the Rosary, the Chaplet, or an Hour. */
+export type DailyTarget =
+  | { kind: "prayer"; slug: string; title: string }
+  | { kind: "rosary" }
+  | { kind: "chaplet" }
+  | { kind: "hour"; hourKey: HourKey };
+
+/** Pure and tested: the reminder that already prays this target each day, if any. */
+export function dailyReminderFor(items: readonly Reminder[], target: DailyTarget): Reminder | null {
+  return (
+    items.find((r) => {
+      if (!r.enabled) return false;
+      if (target.kind === "prayer") return r.kind === "prayer" && r.prayer?.slug === target.slug;
+      if (target.kind === "hour") return r.kind === "hour" && r.hourKey === target.hourKey;
+      return r.kind === target.kind;
+    }) ?? null
+  );
+}
+
+/** Pure and tested: the reminder "Pray this daily" adds (8:00 every day; an Hour at its own time). */
+export function dailyReminder(
+  target: DailyTarget,
+  items: readonly Reminder[],
+  now = Date.now(),
+): Reminder {
+  if (target.kind === "hour") {
+    const hour = HOURS.find((h) => h.key === target.hourKey) ?? HOURS[1]!;
+    const kept = items.find((r) => r.kind === "hour" && r.hourKey === target.hourKey);
+    return {
+      id: `hour-${target.hourKey}`,
+      kind: "hour",
+      hour: kept?.hour ?? hour.hour,
+      minute: kept?.minute ?? hour.minute,
+      repeat: { kind: "daily" },
+      hourKey: target.hourKey,
+      enabled: true,
+    };
+  }
+  return {
+    id: `rem-${now.toString(36)}`,
+    kind: target.kind,
+    enabled: true,
+    hour: 8,
+    minute: 0,
+    repeat: { kind: "daily" },
+    prayer:
+      target.kind === "prayer"
+        ? { type: "prayer", slug: target.slug, title: target.title.slice(0, 200) }
+        : undefined,
+  };
+}
+
+/**
+ * Pray this daily (1.2): one press adds this prayer to the prayers you pray each day in My
+ * Content, with a reminder every day at 8:00 (an Hour at its own time), and keeps the prayer
+ * on this phone for offline praying. Once added the box is on ("Pray this daily, toggle
+ * button, on") and opens that reminder: its time, its days, or Remove.
+ */
+export function PrayDailyBox({ target }: { target: DailyTarget }) {
+  const t = useT();
+  const router = useNav();
+  const items = useReminders((s) => s.items);
+  const save = useReminders((s) => s.save);
+  const existing = dailyReminderFor(items, target);
+  return (
+    <Box
+      testID="pray-daily"
+      icon="clock"
+      label={t("box.prayDaily")}
+      pressed={existing !== null}
+      hint={existing ? t("box.prayDailyOnHint") : t("box.prayDailyHint")}
+      onPress={async () => {
+        if (existing) {
+          router.push(`/reminders/edit?id=${encodeURIComponent(existing.id)}`);
+          return;
+        }
+        if (!(await askPermission())) {
+          haptics.error();
+          Alert.alert(t("reminders.denied"));
+          return;
+        }
+        const r = dailyReminder(target, useReminders.getState().items);
+        save(r);
+        if (target.kind === "prayer") {
+          void downloadItem({ type: "prayer", slug: target.slug, title: target.title }).catch(
+            () => undefined,
           );
-          // Kept on this phone at once; the account takes it once the Agreement is
-          // accepted, which is shown now (as the website's save button does).
-          const account = useAccount.getState();
-          if (on && account.user && account.agreementRequired) promptAgreement("favorite");
-        }}
-      />
-    </ButtonRow>
+        }
+        haptics.success();
+        announce(t("box.prayDailyAdded", { time: formatTime(r.hour, r.minute, t.locale) }));
+      }}
+    />
   );
 }
 
 /**
- * Favorite: a toggle button drawn as the website's save button (outlined; the blue fill of
- * "selected" once favorited). Spoken "Favorite, toggle button, checked".
+ * A page's actions in the website's row of boxes (.vf-detail-actions), under its title, as
+ * the website places them: Pray along (the megaphone, with the app's speed box), Share and
+ * Favorite. `children` come first (a parish's Directions). The state of a prayer under way is
+ * written under the row. The app's own boxes are at the page's foot (FootActions): the owner's
+ * rule since 1.0 is the title, then the content, then the actions, except where the website
+ * puts a box.
  */
-function FavoriteToggle({
-  fav,
-  label,
-  drawn,
-  hint,
-  onPress,
+export function ItemActions({
+  item,
+  url,
+  path,
+  prayAlong,
+  children,
 }: {
-  fav: boolean;
-  label: string;
-  drawn: string;
-  hint: string;
-  onPress: () => void;
+  item: Item;
+  url?: string;
+  path: string;
+  /** The page's pray-along (its megaphone leads the row, as on the website). */
+  prayAlong?: { target: PrayAlongTarget; title: string; anchorId?: string } | null;
+  children?: ReactNode;
 }) {
-  const { colors, minTarget } = useTheme();
-  const inRow = useInButtonRow();
+  const link = shareUrl(url, path);
+  // Magic Tap pauses and resumes the page's prayer while it is under way.
+  const underWay = usePrayAlongUnderWay(prayAlong?.target);
   return (
-    <Focusable
-      testID="favorite"
-      accessibilityRole="togglebutton"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: fav }}
-      accessibilityHint={hint}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: minTarget,
-        alignSelf: inRow ? "stretch" : undefined,
-        flexGrow: inRow ? 1 : undefined,
-        paddingHorizontal: space.gutter + 4,
-        paddingVertical: space.tight,
-        borderRadius: radius.control,
-        borderWidth: 1,
-        borderColor: fav ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
-        backgroundColor: fav ? colors.accent : pressed ? colors.surfacePressed : "transparent",
-        alignItems: "center",
-        justifyContent: "center",
-      })}
+    <View
+      style={{ gap: site.actionsGap }}
+      testID="item-actions"
+      {...(prayAlong ? magicTapProps(underWay) : null)}
     >
-      <Text
-        variant="button"
-        weight="medium"
-        uppercase
-        tone={fav ? "onAccent" : "ink"}
-        style={{ textAlign: "center" }}
-      >
-        {drawn}
-      </Text>
-    </Focusable>
+      <BoxRow testID="item-actions-row">
+        {children}
+        {prayAlong ? (
+          <PrayAlongBox
+            target={prayAlong.target}
+            title={prayAlong.title}
+            path={path}
+            anchorId={prayAlong.anchorId}
+          />
+        ) : null}
+        <ShareBox title={item.title} link={link} />
+        <FavoriteBox item={item} />
+      </BoxRow>
+      {prayAlong ? <PrayAlongNote target={prayAlong.target} title={prayAlong.title} /> : null}
+    </View>
+  );
+}
+
+/**
+ * The app's own boxes, in the website's look, at the foot of a page (after its content, before
+ * its credits and Sources): Pray this daily (a prayer, the Rosary, the Chaplet), Download for
+ * offline, then `children` (a parish's Set as my parish).
+ */
+export function FootActions({
+  item,
+  daily,
+  children,
+}: {
+  item: Item;
+  /** What Pray this daily adds; left out where the page is not a prayer to pray each day. */
+  daily?: DailyTarget | null;
+  children?: ReactNode;
+}) {
+  const download = item.type !== "parish";
+  if (!daily && !download && !children) return null;
+  return (
+    <BoxRow testID="foot-actions-row">
+      {daily ? <PrayDailyBox target={daily} /> : null}
+      {download ? <DownloadBox item={item} /> : null}
+      {children}
+    </BoxRow>
   );
 }

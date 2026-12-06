@@ -3,17 +3,17 @@ import { View } from "react-native";
 import { haptics } from "@/feedback/haptics";
 import { useLocale } from "@/i18n";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
-import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 export type ChipOption<K extends string> = { key: K; label: string; count?: number };
 
 /**
- * The website's filter chips: one choice at a time, spoken as a radio group
- * ("Marian, 2 of 6, selected"). 1.1: capsules; the chosen one on the soft blue with a tick
- * (never colour alone) and a blue edge.
+ * The website's filter chips (.vf-chip): one choice at a time, spoken as a radio group
+ * ("Marian, 2 of 6, selected"). 1.2, as the website again: Inter 500 14 in sentence case,
+ * the control edge, the website's 3 pt corners; the chosen one filled with the action blue,
+ * its words white (a fill, not a hue alone, so it reads in grey too).
  */
 export function ChipGroup<K extends string>({
   label,
@@ -59,31 +59,29 @@ export function ChipGroup<K extends string>({
             }}
             style={({ pressed }) => ({
               minHeight: minTarget,
+              minWidth: minTarget,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
-              gap: space.hair + 2,
-              paddingHorizontal: space.close + 4,
-              borderRadius: radius.chip,
+              paddingHorizontal: 14,
+              paddingVertical: 6,
+              borderRadius: siteRadius.control,
               borderWidth: 1,
-              borderColor: selected ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
+              borderColor: selected
+                ? (colors.accentEdge ?? (pressed ? colors.accentPressed : colors.accent))
+                : pressed
+                  ? colors.ink
+                  : colors.ruleControl,
               backgroundColor: selected
-                ? colors.accentSoft
+                ? pressed
+                  ? colors.accentPressed
+                  : colors.accent
                 : pressed
                   ? colors.surfacePressed
                   : "transparent",
             })}
           >
-            {selected ? (
-              <View aria-hidden>
-                <Icon name="check" size={16} color={colors.link} />
-              </View>
-            ) : null}
-            <Text
-              variant="chip"
-              weight="medium"
-              style={selected ? { color: colors.link } : undefined}
-            >
+            <Text variant="chip" weight="medium" tone={selected ? "onAccent" : "soft"}>
               {text}
             </Text>
           </Focusable>

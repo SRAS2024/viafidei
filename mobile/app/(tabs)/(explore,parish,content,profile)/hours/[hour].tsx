@@ -1,13 +1,26 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
 import { View } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
-import { Blocks, Eyebrow, Focusable, Notice, Screen, Skeleton, Text } from "@/components";
+import {
+  BoxRow,
+  Blocks,
+  DetailHeader,
+  Eyebrow,
+  Focusable,
+  Notice,
+  PrayDailyBox,
+  Screen,
+  Skeleton,
+  Text,
+} from "@/components";
 import type { Block } from "@/api/types";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { openExternal } from "@/routes/links";
-import { deviceTimeZone, civilDate } from "@/screens/time";
+import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
 import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { space } from "@/theme/tokens";
@@ -24,8 +37,11 @@ type HourAnswer = {
 };
 
 /**
- * One Hour of the Liturgy of the Hours, opened by its reminder: the free parts in Via
- * Fidei, then, at the bottom, the reference to the full approved text (owner decision).
+ * One Hour of the Liturgy of the Hours, opened by its reminder or the Calendar's day, in the
+ * website's detail look (1.2): "Liturgy of the Hours" over the Hour's name and the day, the
+ * free parts in Via Fidei, then the app's Pray this daily box (the Hour's own daily reminder,
+ * at its own time), then, at the bottom, the reference to the full approved text (owner
+ * decision).
  * Only once the website serves the texts (src/hours/availability.ts); until then a link or
  * an old reminder that reaches this screen opens Today instead of an empty page.
  */
@@ -37,6 +53,7 @@ export default function HourScreen() {
 
 function Hour() {
   const t = useT();
+  const headingRef = useRef<ViewRef>(null);
   const { hour } = useLocalSearchParams<{ hour: string }>();
   const key = isHourKey(hour) ? hour : "morning";
   const church = useSettings((s) => s.church);
@@ -47,7 +64,23 @@ function Hour() {
   });
   const d = res.data;
   return (
-    <Screen header="stack" align="start" title={name} testID="screen-hour">
+    <Screen
+      header="explore"
+      searchSection="liturgy"
+      align="start"
+      title={name}
+      titleHidden
+      headingRef={headingRef}
+      testID="screen-hour"
+      reading
+    >
+      <DetailHeader
+        eyebrow={t("site:label.guide.liturgyOfTheHours")}
+        title={name}
+        subtitle={d?.date ? formatDate(d.date, t.locale) : null}
+        headingRef={headingRef}
+        testID="hour-header"
+      />
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {res.status === "loading" && !d ? <Skeleton what={name} layout="detail" /> : null}
         {!d && res.status === "error" ? (
@@ -58,13 +91,19 @@ function Hour() {
           />
         ) : null}
         {d?.parts?.map((p) => (
-          <View key={p.heading} style={{ gap: space.tight }}>
+          <View key={p.heading} style={{ gap: space.tight, paddingBottom: space.close }}>
             <Text variant="subsection" accessibilityRole="header">
               {p.heading}
             </Text>
             <Blocks blocks={p.body} />
           </View>
         ))}
+        {/* The app's own box at the foot, in the website's look. */}
+        <View style={{ paddingTop: space.wide }}>
+          <BoxRow testID="foot-actions-row">
+            <PrayDailyBox target={{ kind: "hour", hourKey: key }} />
+          </BoxRow>
+        </View>
         {d?.fullText ? (
           <View style={{ paddingTop: space.related, gap: space.tight }} testID="hour-full-text">
             <Eyebrow accessibilityRole="header">{t("hours.fullText")}</Eyebrow>

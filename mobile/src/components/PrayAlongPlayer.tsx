@@ -11,14 +11,16 @@ import { useT, type MessageKey } from "@/i18n";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
 import { space } from "@/theme/tokens";
 import { AnchorHeading } from "./anchors";
-import { Button, ButtonRow } from "./Button";
-import { useCardFrame } from "./Card";
+import { Box, BoxRow } from "./Boxes";
 import { Labelled } from "./Layout";
 import { SegmentedControl } from "./SegmentedControl";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
 
-/** The verb drawn on each half while praying along (inside the website's whole phrase). */
+/**
+ * The short verb for each of the website's whole phrases (Now praying and Today draw it beside
+ * their icon; the boxes here are the website's round icons and only speak the whole phrase).
+ */
 export const HALF_LABEL: Partial<Record<MessageKey, MessageKey>> = {
   "site:prayAlong.pause": "prayAlong.pauseShort",
   "site:prayAlong.resume": "prayAlong.resumeShort",
@@ -101,41 +103,14 @@ export function VoiceAndSpeedSheet({
   );
 }
 
-/**
- * Pray along with one text (a prayer, a novena day, a Rosary set, a guide). The player is
- * shared by the whole app: starting here stops any other. Every change of state is said.
- *
- * 1.1 (DESIGN-1.1 §4.7): one primary pill while idle; while praying, a compact card with the
- * two equal halves (Pause or Resume, and Stop: the row never moves) and the state; Voice and
- * speed in a sheet. While its screen is focused the page's player tells the app it is on
- * screen, so the global Now praying bar is not drawn twice. Magic Tap pauses and resumes.
- */
-export function PrayAlongPlayer({
-  target,
-  title,
-  heading = true,
-  path,
-  testID = "pray-along",
-}: {
-  target: PrayAlongTarget;
-  title: string;
-  heading?: boolean;
-  /** The page this player is on (the Now praying bar opens it again); default the target's page. */
-  path?: string;
-  testID?: string;
-}) {
+/** The state of one text's pray-along, its words, and what its buttons do (one place for both). */
+function usePrayAlong(target: PrayAlongTarget, title: string, path: string | undefined) {
   const t = useT();
   const key = targetKey(target);
   const snap = usePlayer();
   const mine = snap.key === key;
   const state = mine ? snap.state : "idle";
   const rate = useSettings((s) => s.rate);
-  const frame = useCardFrame();
-  const [settings, setSettings] = useState(false);
-
-  // On screen while the page is focused: the global Now praying bar stays away.
-  useFocusEffect(useCallback(() => registerOnScreen(key), [key]));
-
   const status =
     state === "preparing"
       ? t("site:prayAlong.status.loading")
@@ -152,33 +127,10 @@ export function PrayAlongPlayer({
                 : state === "error" && snap.error
                   ? t(ERROR_KEY[snap.error])
                   : "";
-
   // Offline with only the other voice downloaded: it plays in that voice, and says so.
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";
-
-  const said = useRef<string>("");
-  useEffect(() => {
-    if (!mine) return;
-    const base = state === "preparing" ? t("site:prayAlong.preparing", { title }) : status;
-    const text = state === "playing" && voiceNote ? `${base} ${voiceNote}` : base;
-    const tag = `${state}|${snap.error ?? ""}|${voiceNote ? "v" : ""}`;
-    if (text && said.current !== tag) {
-      said.current = tag;
-      announce(text);
-    }
-  }, [mine, state, status, snap.error, t, title, voiceNote]);
-
   const active = state === "playing" || state === "waiting";
-  // A full-width button shows the website's words without the title ("Pray along"); the
-  // two halves while praying show the verb alone ("Pause", "Stop"), so neither wraps. The
-  // screen reader hears the whole name ("Pause praying along: Hail Mary"), which holds the
-  // drawn words (tested in every language), so Voice Control finds it by them too.
-  const drawn = (k: MessageKey) => t(k, { title: "" }).replace(/[\s:：]+$/u, "");
-  const half = (k: MessageKey) => {
-    const short = HALF_LABEL[k];
-    return short ? t(short) : drawn(k);
-  };
   const start = () => {
     haptics.light();
     noteOrigin(key, path ?? pathForTarget(target));
@@ -188,11 +140,7 @@ export function PrayAlongPlayer({
   // screen or a call holds it instead, and Resume then goes on preparing).
   const main =
     state === "preparing"
-      ? {
-          key: "site:prayAlong.stop" as const,
-          icon: "stop" as const,
-          run: () => getPlayer().stop(),
-        }
+      ? { key: "site:prayAlong.stop" as const, icon: "stop" as const, run: () => getPlayer().stop() }
       : state === "paused"
         ? {
             key: "site:prayAlong.resume" as const,
@@ -212,93 +160,189 @@ export function PrayAlongPlayer({
               },
             }
           : { key: "site:prayAlong.play" as const, icon: "megaphone" as const, run: start };
-  const underWay = mine && isActiveState(state);
-  const withStop = mine && (active || state === "paused");
-  const mainButton = (
-    <Button
-      label={withStop ? half(main.key) : drawn(main.key)}
-      spokenLabel={t(main.key, { title })}
-      icon={main.icon}
-      onPress={main.run}
-      large={!underWay}
-      pill={!underWay}
-      testID={`${testID}-main`}
-    />
+  return {
+    key,
+    mine,
+    state,
+    rate,
+    status,
+    voiceNote,
+    main,
+    underWay: mine && isActiveState(state),
+    withStop: mine && (active || state === "paused"),
+    error: snap.error,
+  };
+}
+
+/**
+ * The state of a pray-along in words, for the eye (the screen reader hears them as they
+ * change): small print on a line of its own under the row of boxes, as the website's
+ * .vf-pray-along-note, so the boxes beside the megaphone never move.
+ */
+export function PrayAlongNote({
+  target,
+  title,
+  testID = "pray-along",
+}: {
+  target: PrayAlongTarget;
+  title: string;
+  testID?: string;
+}) {
+  const p = usePrayAlong(target, title, undefined);
+  if (!p.status && !p.voiceNote) return null;
+  return (
+    <View aria-hidden style={{ gap: 2 }}>
+      {p.status ? (
+        <Text
+          variant="meta"
+          tone={p.state === "error" ? "error" : "faint"}
+          testID={`${testID}-status`}
+          style={{ fontSize: 13, lineHeight: 18 }}
+        >
+          {p.status}
+        </Text>
+      ) : null}
+      {p.voiceNote ? (
+        <Text
+          variant="meta"
+          tone="faint"
+          testID={`${testID}-voice-note`}
+          style={{ fontSize: 13, lineHeight: 18 }}
+        >
+          {p.voiceNote}
+        </Text>
+      ) : null}
+    </View>
   );
-  const settingsButton = (
-    <View style={{ alignItems: underWay ? "flex-start" : "center" }}>
-      <Button
-        variant="quiet"
+}
+
+/**
+ * Pray along in the website's look (PrayAlongButton): a round megaphone among the page's
+ * boxes; while a prayer is under way it is Pause or Resume, drawn in the link colour, with a
+ * round Stop beside it. The app's Voice and speed box (the speed it prays at, "1×") stands
+ * beside them and opens the voice and speed in a sheet. Each box speaks its whole name
+ * ("Pray along: Hail Mary", "Stop praying along: Hail Mary"); every change of state is said.
+ *
+ * Drawn inside a row of boxes (a fragment): `PrayAlongNote` draws the state's words under it.
+ * While its screen is focused the page's player tells the app it is on screen, so the global
+ * Now praying bar is not drawn twice. Magic Tap pauses and resumes (PrayAlongPlayer).
+ */
+export function PrayAlongBox({
+  target,
+  title,
+  path,
+  anchorId,
+  testID = "pray-along",
+}: {
+  target: PrayAlongTarget;
+  title: string;
+  /** The page this player is on (the Now praying bar opens it again); default the target's page. */
+  path?: string;
+  /** The "Pray along" jump link's target: the cursor lands on the megaphone. */
+  anchorId?: string;
+  testID?: string;
+}) {
+  const t = useT();
+  const p = usePrayAlong(target, title, path);
+  const [settings, setSettings] = useState(false);
+
+  // On screen while the page is focused: the global Now praying bar stays away.
+  useFocusEffect(useCallback(() => registerOnScreen(p.key), [p.key]));
+
+  const said = useRef<string>("");
+  useEffect(() => {
+    if (!p.mine) return;
+    const base = p.state === "preparing" ? t("site:prayAlong.preparing", { title }) : p.status;
+    const text = p.state === "playing" && p.voiceNote ? `${base} ${p.voiceNote}` : base;
+    const tag = `${p.state}|${p.error ?? ""}|${p.voiceNote ? "v" : ""}`;
+    if (text && said.current !== tag) {
+      said.current = tag;
+      announce(text);
+    }
+  }, [p.mine, p.state, p.status, p.error, t, title, p.voiceNote]);
+
+  const speed = t("profile.rate", { rate: String(p.rate) });
+  return (
+    <>
+      <Box
+        round
+        icon={p.main.icon}
+        label={t(p.main.key, { title })}
+        emphasis={p.underWay}
+        onPress={p.main.run}
+        anchorId={anchorId}
+        testID={`${testID}-main`}
+      />
+      {p.withStop ? (
+        <Box
+          round
+          icon="stop"
+          label={t("site:prayAlong.stop", { title })}
+          onPress={() => getPlayer().stop()}
+          testID={`${testID}-stop`}
+        />
+      ) : null}
+      <Box
+        drawn={speed}
         label={t("player.voiceAndSpeed")}
-        icon="sliders"
+        spokenLabel={`${t("player.voiceAndSpeed")}, ${speed}`}
         onPress={() => setSettings(true)}
         testID={`${testID}-settings`}
       />
-    </View>
-  );
-  const lines = (
-    <>
-      {status ? (
-        <Text
-          variant="note"
-          tone={state === "error" ? "error" : "soft"}
-          testID={`${testID}-status`}
-          style={underWay ? undefined : { textAlign: "center" }}
-        >
-          {status}
-        </Text>
-      ) : null}
-      {voiceNote ? (
-        <Text variant="note" tone="soft" testID={`${testID}-voice-note`}>
-          {voiceNote}
-        </Text>
-      ) : null}
-    </>
-  );
-
-  return (
-    <View style={{ gap: space.gutter }} testID={testID} {...magicTapProps(underWay)}>
-      {heading ? <AnchorHeading id="pray-along" title={t("prayAlong.heading")} /> : null}
-      {underWay ? (
-        // Praying: a compact card. The halves never move while the state changes.
-        <View
-          style={[frame, { padding: space.gutter, gap: space.close }]}
-          testID={`${testID}-card`}
-        >
-          <Text variant="cardTitle" numberOfLines={2}>
-            {title}
-          </Text>
-          {lines}
-          {withStop ? (
-            <ButtonRow>
-              {mainButton}
-              <Button
-                variant="secondary"
-                label={half("site:prayAlong.stop")}
-                spokenLabel={t("site:prayAlong.stop", { title })}
-                icon="stop"
-                onPress={() => getPlayer().stop()}
-                testID={`${testID}-stop`}
-              />
-            </ButtonRow>
-          ) : (
-            mainButton
-          )}
-          {settingsButton}
-        </View>
-      ) : (
-        <>
-          {mainButton}
-          {lines}
-          {settingsButton}
-        </>
-      )}
       <VoiceAndSpeedSheet
         visible={settings}
         onClose={() => setSettings(false)}
-        active={mine}
+        active={p.mine}
         testID={testID}
       />
+    </>
+  );
+}
+
+/**
+ * Pray along with one text (a prayer, a novena day, a Rosary set, a guide), as a part of a
+ * page: an optional "Pray along" heading (a jump link's target), the website's boxes, and the
+ * state in words under them. The player is shared by the whole app: starting here stops any
+ * other. Magic Tap pauses and resumes while it is under way.
+ */
+export function PrayAlongPlayer({
+  target,
+  title,
+  heading = true,
+  path,
+  anchorId,
+  testID = "pray-along",
+}: {
+  target: PrayAlongTarget;
+  title: string;
+  heading?: boolean;
+  /** With no heading, the "Pray along" jump link's target is the megaphone itself. */
+  anchorId?: string;
+  /** The page this player is on (the Now praying bar opens it again); default the target's page. */
+  path?: string;
+  testID?: string;
+}) {
+  const t = useT();
+  const underWay = usePlayer((s) => s.key === targetKey(target) && isActiveState(s.state));
+  return (
+    <View style={{ gap: space.close }} testID={testID} {...magicTapProps(underWay)}>
+      {heading ? <AnchorHeading id="pray-along" title={t("prayAlong.heading")} /> : null}
+      <BoxRow testID={`${testID}-row`}>
+        <PrayAlongBox
+          target={target}
+          title={title}
+          path={path}
+          anchorId={heading ? undefined : anchorId}
+          testID={testID}
+        />
+      </BoxRow>
+      <PrayAlongNote target={target} title={title} testID={testID} />
     </View>
   );
+}
+
+/** Whether this target is the one being prayed (Magic Tap then pauses and resumes it). */
+export function usePrayAlongUnderWay(target: PrayAlongTarget | null | undefined): boolean {
+  const key = target ? targetKey(target) : null;
+  return usePlayer((s) => key !== null && s.key === key && isActiveState(s.state));
 }

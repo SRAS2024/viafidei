@@ -43,6 +43,15 @@ export function inRange(date: string): boolean {
   return date >= "1970-01-01" && date <= "2099-12-31";
 }
 
+/**
+ * Pure and tested: a day asked for in the Calendar's address (/calendar?date=2026-12-25), or
+ * null when it is not a real civil date the calendar covers (then the Calendar opens on today).
+ */
+export function calendarDateParam(v: unknown): string | null {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  return civilDate(fromCivil(v)) === v && inRange(v) ? v : null;
+}
+
 /** Latin and Tagalog dates are written in English (Intl has no Latin month names). */
 export function formatDate(
   date: string,

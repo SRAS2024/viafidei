@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { PrayAlongTarget } from "@/audio/engine";
 import type {
@@ -18,8 +18,12 @@ import {
   Button,
   ButtonRow,
   ChipGroup,
+  type DailyTarget,
+  DetailHeader,
   Eyebrow,
+  Facts,
   Focusable,
+  FootActions,
   ItemActions,
   ItemBody,
   ListRow,
@@ -35,15 +39,17 @@ import {
   useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
-import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
+import { ParishDetailExtras, SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
+import { CHAPLET_PATH, ROSARY_PATH } from "@/reminders/model";
+import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
+import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
-import { space } from "@/theme/tokens";
+import { site, space } from "@/theme/tokens";
 
 /** "On this page": compact links that jump to a part of the page and put the cursor there. */
 export function JumpLinks({ links }: { links: { id: string; title: string }[] }) {
@@ -88,18 +94,33 @@ function Mysteries({
   sets,
   todaySet,
   title,
+  guide,
 }: {
   sets: RosarySet[];
   todaySet: string;
   title: string;
+  /** The guide's own title and pray-along: the set on show is prayed, as on the website. */
+  guide: { title: string; prayAlong?: ItemDetail["prayAlong"]; path: string };
 }) {
   const t = useT();
   const [key, setKey] = useState(todaySet);
   const set = sets.find((s) => s.key === key) ?? sets[0];
   if (!set) return null;
+  const own = set.prayAlong ?? (guide.prayAlong ? { ...guide.prayAlong, set: set.key } : null);
   return (
     <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.close }}>
       <AnchorHeading id="guide-mysteries" title={title} />
+      {own ? (
+        // The website's button beside the mysteries' heading, praying the set on show;
+        // choosing another set re-targets it. The "Pray along" jump link lands on it.
+        <PrayAlongPlayer
+          heading={false}
+          anchorId="pray-along"
+          target={{ kind: own.kind as PrayAlongTarget["kind"], slug: own.slug, set: own.set }}
+          title={`${guide.title}, ${set.name}`}
+          path={guide.path}
+        />
+      ) : null}
       <ChipGroup
         label={title}
         options={sets.map((s) => ({
@@ -149,50 +170,62 @@ function Mysteries({
   );
 }
 
-/** The pray-along player for the page's own text (the app's one player). */
-function PrayAlongSlot({ d, path }: { d: ItemDetail; path?: string }) {
+/** The page's own pray-along target, as the API names it. */
+function prayAlongOf(d: ItemDetail): PrayAlongTarget | null {
   const p = d.prayAlong;
-  if (!p) return null;
-  return (
-    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related }}>
-      <PrayAlongPlayer
-        target={{ kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set }}
-        title={d.title}
-        path={path}
-      />
-    </View>
-  );
+  return p
+    ? { kind: p.kind as PrayAlongTarget["kind"], slug: p.slug, day: p.day, set: p.set }
+    : null;
 }
 
-function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path?: string }) {
+/** Pure and tested: what Pray this daily adds from this page, if it is one to pray each day. */
+export function dailyTargetFor(
+  d: Pick<ItemDetail, "type" | "slug" | "title">,
+  path: string,
+): DailyTarget | null {
+  if (d.type === "prayer") return { kind: "prayer", slug: d.slug, title: d.title };
+  if (path === ROSARY_PATH) return { kind: "rosary" };
+  if (path === CHAPLET_PATH) return { kind: "chaplet" };
+  return null;
+}
+
+/** A guide's line under its title, as the website's: "6 steps · About 20 minutes". */
+function guideMeta(b: GuideBody, t: ReturnType<typeof useT>): string {
+  return [b.stepCount ? t("guide.steps", { count: b.stepCount }) : null, b.durationLabel]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A guide's links under its title ("On this page"), the pray-along's included. */
+function guideLinks(d: ItemDetail<GuideBody>, t: ReturnType<typeof useT>) {
+  const b = d.body;
+  const links = [...(b.outline ?? [])];
+  const rosary = Boolean(b.rosary?.sets.length);
+  const prays = rosary
+    ? Boolean(d.prayAlong || b.rosary?.sets.some((s) => s.prayAlong))
+    : Boolean(d.prayAlong);
+  if (prays && !links.some((l) => l.id === "pray-along")) {
+    links.push({ id: "pray-along", title: t("prayAlong.heading") });
+  }
+  return links;
+}
+
+/** A guide's page under its header: its sections, the Rosary's mysteries, its prayers. */
+function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
   const t = useT();
   const b = d.body;
-  const outline = b.outline ?? [];
   const mysteriesTitle =
-    outline.find((o) => o.id === "guide-mysteries")?.title ?? t("rosary.mysteries");
-  const links = [...outline];
-  if (d.prayAlong) links.push({ id: "pray-along", title: t("prayAlong.heading") });
+    (b.outline ?? []).find((o) => o.id === "guide-mysteries")?.title ?? t("rosary.mysteries");
   return (
     <View>
-      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {b.eyebrow ? <Eyebrow>{b.eyebrow}</Eyebrow> : null}
-        {b.lede ? (
-          <Text variant="lede" tone="soft">
-            {b.lede}
-          </Text>
-        ) : null}
-        {b.durationLabel || b.stepCount ? (
-          <Text variant="meta" tone="faint">
-            {[b.durationLabel, b.stepCount ? t("guide.steps", { count: b.stepCount }) : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-        ) : null}
-        <JumpLinks links={links} />
-      </View>
       <ItemBody body={{ ...b, eyebrow: null, lede: null, prayers: [] }} />
       {b.rosary?.sets.length ? (
-        <Mysteries sets={b.rosary.sets} todaySet={b.rosary.todaySet} title={mysteriesTitle} />
+        <Mysteries
+          sets={b.rosary.sets}
+          todaySet={b.rosary.todaySet}
+          title={mysteriesTitle}
+          guide={{ title: d.title, prayAlong: d.prayAlong, path }}
+        />
       ) : null}
       {b.prayers?.length ? (
         <PrayerAccordions
@@ -201,7 +234,6 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path?: string }) {
           anchorId="guide-prayers"
         />
       ) : null}
-      {d.prayAlong ? <PrayAlongSlot d={d} path={path} /> : null}
     </View>
   );
 }
@@ -250,6 +282,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const t = useT();
   const router = useNav();
   const { slug, title: passedTitle } = useLocalSearchParams<{ slug: string; title?: string }>();
+  const headingRef = useRef<ViewRef>(null);
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);
   const type = types[Math.min(typeIndex, types.length - 1)];
@@ -335,15 +368,104 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
+  const path = `/${segment}/${d?.slug ?? slug ?? ""}`;
+  const guide = d?.type === "guide" ? (d as ItemDetail<GuideBody>) : null;
+  const parish = d?.type === "parish" ? (d as ItemDetail<ParishBody>) : null;
+  const rosary = Boolean(guide?.body.rosary?.sets.length);
+  const ownPrayAlong = d && !rosary ? prayAlongOf(d) : null;
+  const entry = d
+    ? { id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle }
+    : null;
+  // The website's header: label, title, subtitle; then facts, the row of boxes, the lede.
+  const eyebrow = d && d.type !== "prayer" && d.type !== "parish" ? (body.eyebrow ?? null) : null;
+  const subtitle = parish
+    ? (parish.body.designationLabel ?? null)
+    : showSubtitle
+      ? (d?.subtitle ?? null)
+      : null;
+  const notices = d ? (
+    <>
+      {item.offline ? <Notice tone="offline" text={t("offline.showingSaved")} /> : null}
+      {movedNote ? <Notice live text={movedNote} testID="item-moved" /> : null}
+    </>
+  ) : null;
   return (
     <Screen
-      header="stack"
+      header="explore"
+      searchSection={sectionForItem(segment, d?.type ?? type)}
       align="start"
       title={title}
       titlePending={titlePending}
+      titleHidden
+      headingRef={headingRef}
       testID={`screen-item-${segment}`}
       reading
     >
+      <DetailHeader
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        headingRef={headingRef}
+        testID="item-header"
+      >
+        {d && (item.offline || movedNote) ? (
+          <View style={{ marginTop: space.close, gap: space.close }}>{notices}</View>
+        ) : null}
+        {parish ? (
+          <View style={{ marginTop: space.close }}>
+            <ParishDetailExtras d={parish} url={d?.share?.url ?? d?.url} path={path} />
+          </View>
+        ) : d && entry ? (
+          <>
+            {guide && guideMeta(guide.body, t) ? (
+              <Text variant="meta" tone="faint" style={{ marginTop: space.tight }}>
+                {guideMeta(guide.body, t)}
+              </Text>
+            ) : null}
+            {!guide && body.facts?.length ? (
+              <View style={{ marginTop: space.close }}>
+                <Facts facts={body.facts} />
+              </View>
+            ) : null}
+            <View style={{ marginTop: site.actionsTop }}>
+              <ItemActions
+                item={entry}
+                url={d.share?.url ?? d.url}
+                path={path}
+                prayAlong={
+                  ownPrayAlong
+                    ? {
+                        target: ownPrayAlong,
+                        title: d.title,
+                        anchorId: guide ? "pray-along" : undefined,
+                      }
+                    : null
+                }
+              />
+            </View>
+            {d.type !== "prayer" && body.lede ? (
+              <Text variant="lede" tone="soft" style={{ marginTop: space.gutter }}>
+                {body.lede}
+              </Text>
+            ) : null}
+            {d.language?.machineTranslated && d.type !== "prayer" ? (
+              <Text
+                variant="meta"
+                tone="faint"
+                testID="page-machine-flag"
+                style={{ marginTop: space.tight }}
+              >
+                {t("item.machineTranslated")}
+              </Text>
+            ) : null}
+            {guide ? (
+              <View style={{ marginTop: space.close }}>
+                <JumpLinks links={guideLinks(guide, t)} />
+              </View>
+            ) : null}
+          </>
+        ) : null}
+      </DetailHeader>
       {item.status === "loading" ? (
         <Skeleton
           what={t("site:common.loading")}
@@ -352,7 +474,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         />
       ) : null}
       {item.status === "error" && item.error && !withdrawn ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ paddingHorizontal: space.gutter }}>
           <Notice
             live
             tone={item.error.code === "offline" ? "offline" : "error"}
@@ -372,7 +494,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         </View>
       ) : null}
       {withdrawn ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ paddingHorizontal: space.gutter }}>
           <Notice
             live
             testID="item-withdrawn"
@@ -414,48 +536,15 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       ) : null}
       {d ? (
         <MentionProvider prayers={(d.body as Body).prayers ?? (d.body as PrayerBody).namedPrayers}>
-          {item.offline ? (
-            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Notice tone="offline" text={t("offline.showingSaved")} />
-            </View>
-          ) : null}
-          {movedNote ? (
-            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Notice live text={movedNote} testID="item-moved" />
-            </View>
-          ) : null}
-          {showSubtitle ? (
-            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              {/* The website's detail subtitle: Cormorant italic, a lede's size. */}
-              <Text variant="lede" tone="soft" italic>
-                {d.subtitle}
-              </Text>
-            </View>
-          ) : null}
-          {d.language?.machineTranslated && d.type !== "prayer" ? (
-            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Text variant="meta" tone="faint" testID="page-machine-flag">
-                {t("item.machineTranslated")}
-              </Text>
-            </View>
-          ) : null}
           {d.type === "prayer" && (d.body as PrayerBody).prayer ? (
             <View style={{ paddingHorizontal: space.gutter }}>
               <PrayerView prayer={(d.body as PrayerBody).prayer} testID="prayer-text" />
             </View>
-          ) : d.type === "guide" ? (
-            <GuideView d={d as ItemDetail<GuideBody>} path={`/${segment}/${d.slug}`} />
-          ) : d.type === "parish" ? (
-            <ParishDetailExtras d={d as ItemDetail<ParishBody>} />
-          ) : (
-            <ItemBody body={body} />
+          ) : guide ? (
+            <GuideView d={guide} path={path} />
+          ) : parish ? null : (
+            <ItemBody body={{ ...body, eyebrow: null, lede: null, facts: [] }} />
           )}
-          {d.type !== "guide" && d.type !== "parish" && d.prayAlong && d.type !== "prayer" ? (
-            <PrayAlongSlot d={d} path={`/${segment}/${d.slug}`} />
-          ) : null}
-          {d.type === "prayer" && d.prayAlong ? (
-            <PrayAlongSlot d={d} path={`/${segment}/${d.slug}`} />
-          ) : null}
           {body.guide ? (
             <View style={{ paddingTop: space.wide }}>
               <ListRow
@@ -481,11 +570,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             </View>
           ) : null}
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
-            <ItemActions
-              item={{ id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle }}
-              url={d.share?.url ?? d.url}
-              path={`/${segment}/${d.slug}`}
-            />
+            {entry ? (
+              <FootActions item={entry} daily={dailyTargetFor(d, path)}>
+                {parish ? <SetParishBox parish={myParishFrom(parish)} /> : null}
+              </FootActions>
+            ) : null}
             {d.credit ? (
               <Focusable
                 accessibilityRole={d.credit.url ? "link" : "text"}

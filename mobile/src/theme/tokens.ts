@@ -243,6 +243,49 @@ export const radius = {
   round: 999,
 } as const;
 
+/**
+ * 1.2: the website's own corners (globals.css --radius-control: 3 px on every card, button,
+ * chip, field, notice, panel and disclosure). The owner asked for the app's cards, lists and
+ * boxes to look like the website's again, so what the website draws takes these; `radius`
+ * above stays for what only the app has (sheets rising from the bottom, capsules, the round
+ * pray-along button, the M3 indicator).
+ */
+export const siteRadius = {
+  /** Cards, buttons, chips, boxes, fields, notices: the website's 3 px. */
+  control: 3,
+  /** The website's --radius (8 px): an image's corners. */
+  soft: 8,
+  /** The website's --radius-lg (12 px). */
+  large: 12,
+} as const;
+
+/**
+ * 1.2: the website's measures for its collection cards (.vf-entry), detail headers
+ * (.vf-detail-header) and page openings (.vf-page-hero), in points at the default text size.
+ */
+export const site = {
+  /** .vf-entry padding: 1.25rem above and below, min(1.375rem, 6vw) at the sides. */
+  cardPadY: 20,
+  cardPadX: 22,
+  /** .vf-grid gap between cards. */
+  gridGap: 20,
+  /** The narrowest card in a grid (.vf-grid--3: 19rem). */
+  cardMin: 304,
+  /** <main> on a phone: pt-6 (24) + the hero's own 0.25rem. */
+  pageTop: 28,
+  /** .vf-page-hero / .vf-detail-header bottom: --space-related. */
+  heroBottom: 32,
+  /** .vf-detail-actions top margin (0.875rem) and the gap between its boxes (0.5rem). */
+  actionsTop: 14,
+  actionsGap: 8,
+  /** .vf-page-hero-lede max width (40rem). */
+  ledeMax: 640,
+  /** .vf-entry-summary: Cormorant 500, 18 / 1.45. */
+  summary: { size: 18, line: 1.45 },
+  /** .vf-entry-theme: Cormorant italic 500, 17 / 1.54. */
+  theme: { size: 17, line: 1.54 },
+} as const;
+
 /** Minimum touch targets: 44 pt on iOS, 48 dp on Android (set per platform in theme). */
 export const size = {
   controlIos: 44,

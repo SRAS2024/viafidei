@@ -729,7 +729,7 @@ describe("Item pages", () => {
     expect(
       screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Make this my parish" }));
+    await fireEvent.press(screen.getByRole("togglebutton", { name: "Set as my parish" }));
     expect(useSettings.getState().myParish?.slug).toBe(
       "blessed-trinity-catholic-church-jacksonville",
     );
@@ -803,8 +803,10 @@ describe("parishes that were withdrawn or moved", () => {
     expect(useFavorites.getState().items.map((f) => [f.id, f.slug, f.title])).toEqual([
       ["pa2", "saint-anne-and-saint-joachim", "Saint Anne and Saint Joachim"],
     ]);
-    // Make this my parish already says it is.
-    expect(screen.getByRole("button", { name: "Remove as my parish" })).toBeTruthy();
+    // Set as my parish already says it is (1.2: a toggle button, on).
+    expect(
+      screen.getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
   });
 
   it("the Parish tab says the account's notice with its reason; Choose goes to the search; Dismiss hides it", async () => {
@@ -1546,7 +1548,7 @@ describe("Parish tab", () => {
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation((text) => void log.push(`said:${text}`));
     await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Make this my parish" }));
+    await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
     expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(900);

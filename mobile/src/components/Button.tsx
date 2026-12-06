@@ -2,7 +2,7 @@ import { Children, createContext, isValidElement, use, type ReactNode } from "re
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import { stackLabels, useTheme } from "@/theme";
-import { radius, size, space } from "@/theme/tokens";
+import { radius, siteRadius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
@@ -31,7 +31,7 @@ export type ButtonProps = {
   iconAfter?: IconName;
   /** 1.1: the one large action of a screen (52 pt: Pray along, the welcome's buttons). */
   large?: boolean;
-  /** 1.1: a capsule (Pray along's pill) instead of the 10 pt corners. */
+  /** A capsule (the app's round controls) instead of the website's 3 pt corners. */
   pill?: boolean;
   testID?: string;
 };
@@ -40,9 +40,9 @@ export type ButtonProps = {
 const RowContext = createContext(false);
 
 /**
- * The website's button: Inter, uppercase, .06em tracking, at least 44 pt / 48 dp; in 1.1 with
- * the app's 10 pt corners (a capsule for a pill). A quiet button is the website's text
- * action: sentence case, the link colour.
+ * The website's button (.vf-btn): Inter 500, uppercase, .06em tracking, at least 44 pt / 48 dp,
+ * the website's 3 pt corners (1.2: the owner asked for the website's look again; a capsule
+ * for a pill). A quiet button is the website's text action: sentence case, the link colour.
  */
 export function Button({
   label,
@@ -89,7 +89,7 @@ export function Button({
         flexGrow: inRow ? 1 : undefined,
         paddingHorizontal: quiet ? space.tight : space.gutter + 4,
         paddingVertical: space.tight,
-        borderRadius: pill ? radius.chip : radius.control,
+        borderRadius: pill ? radius.chip : siteRadius.control,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
@@ -219,7 +219,7 @@ export function IconButton({
       style={({ pressed }) => ({
         width: minTarget,
         height: minTarget,
-        borderRadius: radius.control,
+        borderRadius: siteRadius.control,
         borderWidth: 1,
         borderColor: colors.ruleControl,
         alignItems: "center",

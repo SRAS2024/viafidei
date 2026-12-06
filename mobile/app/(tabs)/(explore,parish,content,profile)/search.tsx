@@ -1,29 +1,36 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { usePagedList } from "@/api/paged";
-import type { ItemSummary, SearchPage } from "@/api/types";
+import type { HistoryEvent, ItemSummary, SearchPage, SectionKey } from "@/api/types";
 import {
+  Box,
+  BoxRow,
   Button,
   EmptyState,
   ListRow,
   Notice,
+  PageHero,
   Screen,
   SectionHeader,
   Skeleton,
   Text,
   TextField,
 } from "@/components";
-import { useT } from "@/i18n";
+import { pluralMessage, useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { LIST_SEARCH, searchFocus, searchPath, searchScope, TYPES } from "@/screens/search";
+import { HistoryRow } from "@/screens/SectionParts";
+import { sectionHero } from "@/screens/sections";
 import { space } from "@/theme/tokens";
 
-const TYPES = /^[a-z-]+(,[a-z-]+)*$/;
+type Result = ItemSummary & { place?: string | null };
 
-function ResultRow({ item }: { item: ItemSummary & { place?: string | null } }) {
+/** A result: its title, then its kind and its line ("Rosary Chapel, Parish · Paducah, KY"). */
+function ResultRow({ item }: { item: Result }) {
   const router = useNav();
   const detail = [item.typeLabel, item.subtitle || item.place].filter(Boolean).join(" · ");
   return (
@@ -38,41 +45,65 @@ function ResultRow({ item }: { item: ItemSummary & { place?: string | null } }) 
   );
 }
 
-/** One search across everything, parishes ranked like the rest (exact titles first). */
+/**
+ * Search (the website's /search): one search across everything, exact titles first; or, from
+ * a section's page (the Explore header's search bar), a search kept to that section, with
+ * "Search all of Via Fidei" to widen it. The page's title says which ("Search prayers"); the
+ * keyboard is up when it was opened to type.
+ */
 export default function SearchScreen() {
   const t = useT();
-  const params = useLocalSearchParams<{ q?: string; types?: string }>();
+  const params = useLocalSearchParams<{
+    q?: string;
+    types?: string;
+    section?: string;
+    focus?: string;
+  }>();
+  const [scope, setScope] = useState<SectionKey | null>(() => searchScope(params.section));
   const [text, setText] = useState(params.q ?? "");
   const [q, setQ] = useState(params.q ?? "");
-  const types = params.types && TYPES.test(params.types) ? params.types : undefined;
+  const [focus] = useState(() => searchFocus(params.focus, params.q));
+  const heroRef = useRef<ViewRef>(null);
+  const types = !scope && params.types && TYPES.test(params.types) ? params.types : undefined;
 
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim().slice(0, 100)), 350);
     return () => clearTimeout(id);
   }, [text]);
 
-  const results = usePagedList<ItemSummary, SearchPage>(q ? "/search" : null, {
+  const results = usePagedList<Result, SearchPage>(q ? searchPath(scope) : null, {
     q,
     types,
     pageSize: 30,
   });
   const count = results.page?.total ?? 0;
   const data = results.first;
-  // Exact title matches first (tier 0), as the API ranks them; the rest keep the API's order.
-  const exact = results.items.filter((i) => i.tier === 0);
-  const rest = results.items.filter((i) => i.tier !== 0);
+  const sectionTitle = scope ? t(sectionHero(scope).title) : null;
+  const title = scope
+    ? LIST_SEARCH[scope]
+      ? t(LIST_SEARCH[scope]!)
+      : t("scope.searchIn", { section: sectionTitle ?? "" })
+    : t("site:search.title");
 
   useEffect(() => {
     if (q && results.status === "ready" && data) {
       announce(
-        count ? t("site:search.resultsCount", { count, query: q }) : t("site:search.noResults"),
+        scope
+          ? count
+            ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+            : t("site:listSearch.none", { query: q })
+          : count
+            ? t("site:search.resultsCount", { count, query: q })
+            : t("site:search.noResults"),
       );
     }
-  }, [q, results.status, data, count, t]);
+  }, [q, results.status, data, count, t, scope]);
 
-  // One list for the screen's own (virtualized) list: the exact matches under their
-  // heading, then the rest under theirs.
-  type Entry = { kind: "heading"; title: string } | { kind: "item"; item: (typeof exact)[0] };
+  // Everywhere: the exact matches under their heading, then the rest under theirs (as the
+  // website's groups); in a section: its own order.
+  const exact = scope ? [] : results.items.filter((i) => i.tier === 0);
+  const rest = scope ? results.items : results.items.filter((i) => i.tier !== 0);
+  type Entry = { kind: "heading"; title: string } | { kind: "item"; item: Result };
   const entries: Entry[] =
     exact.length && rest.length
       ? [
@@ -85,14 +116,22 @@ export default function SearchScreen() {
   return (
     <Screen<Entry>
       header="stack"
-      title={t("site:search.title")}
+      title={title}
+      titleHidden
+      headingRef={heroRef}
       testID="screen-search"
       list={{
         data: entries,
         keyExtractor: (e) =>
-          e.kind === "heading" ? `h:${e.title}` : `${e.item.type}:${e.item.id}`,
+          e.kind === "heading" ? `h:${e.title}` : `${e.item.type}:${e.item.id ?? e.item.slug}`,
         renderItem: (e) =>
-          e.kind === "heading" ? <SectionHeader title={e.title} /> : <ResultRow item={e.item} />,
+          e.kind === "heading" ? (
+            <SectionHeader title={e.title} />
+          ) : scope === "history" ? (
+            <HistoryRow e={e.item as unknown as HistoryEvent} />
+          ) : (
+            <ResultRow item={e.item} />
+          ),
         footer: results.hasMore ? (
           <View style={{ padding: space.gutter, paddingTop: space.wide }}>
             <Button
@@ -106,19 +145,40 @@ export default function SearchScreen() {
         ) : null,
       }}
     >
-      <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+      {/* "Search" says what the page is: no line under it (the website's rule). */}
+      <PageHero title={title} headingRef={heroRef} testID="search-hero" />
+      <View
+        style={{ paddingHorizontal: space.gutter, paddingBottom: space.close, gap: space.close }}
+      >
         <TextField
           testID="search-field"
-          label={t("search.label")}
-          placeholder={t("site:search.placeholder")}
+          label={scope ? title : t("search.label")}
+          placeholder={
+            scope === "parishes"
+              ? t("site:listSearch.parishesPlaceholder")
+              : t("site:search.placeholder")
+          }
           value={text}
           onChangeText={setText}
-          autoFocus
+          autoFocus={focus}
           returnKeyType="search"
           onSubmitEditing={() => setQ(text.trim().slice(0, 100))}
           autoCorrect={false}
           clearButtonMode="while-editing"
         />
+        {scope ? (
+          <BoxRow align="center">
+            <Box
+              label={t("scope.everywhere")}
+              hint={t("scope.everywhereHint")}
+              onPress={() => {
+                setScope(null);
+                announce(t("scope.everywhereDone"));
+              }}
+              testID="search-everywhere"
+            />
+          </BoxRow>
+        ) : null}
       </View>
       {!q ? (
         <View style={{ paddingHorizontal: space.wide, paddingTop: space.tight }}>
@@ -127,9 +187,7 @@ export default function SearchScreen() {
           </Text>
         </View>
       ) : null}
-      {q && results.status === "loading" ? (
-        <Skeleton what={t("site:search.title")} rows={6} />
-      ) : null}
+      {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
           <Notice
@@ -146,7 +204,11 @@ export default function SearchScreen() {
           />
         </View>
       ) : null}
-      {q && data && !count ? <EmptyState text={t("site:search.noResults")} /> : null}
+      {q && data && !count ? (
+        <EmptyState
+          text={scope ? t("site:listSearch.none", { query: q }) : t("site:search.noResults")}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -4,7 +4,7 @@ import { Animated, Easing, LayoutAnimation, Platform, View } from "react-native"
 import { spoken, useReduceMotion } from "@/a11y";
 import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
-import { motion, radius, size, space } from "@/theme/tokens";
+import { motion, siteRadius, size, space } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
@@ -114,7 +114,7 @@ export function Accordion({
           ? {
               borderWidth: 1,
               borderColor: colors.rule,
-              borderRadius: radius.card,
+              borderRadius: siteRadius.control,
               backgroundColor: colors.surfaceCard,
               overflow: "hidden",
             }

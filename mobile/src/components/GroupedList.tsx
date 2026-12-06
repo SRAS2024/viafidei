@@ -4,7 +4,7 @@ import { useWindowDimensions, View } from "react-native";
 import { spoken, useA11yFlag } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useTheme, valueUnderTitle } from "@/theme";
-import { radius, size, space, type TypeRole } from "@/theme/tokens";
+import { siteRadius, size, space, type TypeRole } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
 import { Focusable, pressedLook } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
@@ -54,7 +54,7 @@ export function GroupedList({
         testID={testID ? `${testID}-card` : undefined}
         style={{
           backgroundColor: colors.surfaceCard,
-          borderRadius: radius.card,
+          borderRadius: siteRadius.control,
           borderWidth: 1,
           borderColor: highContrast ? colors.ruleStrong : colors.rule,
           overflow: "hidden",

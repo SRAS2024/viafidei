@@ -4,7 +4,7 @@ import { Keyboard, useWindowDimensions, View } from "react-native";
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { fonts, radius, space, type } from "@/theme/tokens";
+import { fonts, siteRadius, space, type } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
@@ -100,7 +100,7 @@ function PickerField({
           paddingVertical: space.tight,
           borderWidth: 1,
           borderColor: colors.ruleControl,
-          borderRadius: radius.control,
+          borderRadius: siteRadius.control,
           backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
         })}
       >
@@ -269,7 +269,7 @@ export function BirthMonthYear({
                           alignItems: "center",
                           justifyContent: "center",
                           paddingHorizontal: space.close,
-                          borderRadius: radius.control,
+                          borderRadius: siteRadius.control,
                           borderWidth: 1,
                           borderColor: selected
                             ? (colors.accentEdge ?? colors.accent)

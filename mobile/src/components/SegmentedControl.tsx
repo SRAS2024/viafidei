@@ -2,7 +2,7 @@ import { useWindowDimensions, View } from "react-native";
 
 import { haptics } from "@/feedback/haptics";
 import { stackLabels, useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
@@ -39,7 +39,7 @@ export function SegmentedControl<K extends string>({
         flexDirection: stacked ? "column" : "row",
         borderWidth: 1,
         borderColor: colors.ruleControl,
-        borderRadius: radius.control,
+        borderRadius: siteRadius.control,
         overflow: "hidden",
       }}
     >

@@ -1,5 +1,4 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken, type ViewRef } from "@/a11y";
@@ -12,12 +11,10 @@ import type {
   ReadingsResponse,
   Today,
 } from "@/api/types";
-import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
-import { isActiveState, noteOrigin, registerOnScreen } from "@/audio/nowPraying";
+import type { PrayAlongTarget } from "@/audio";
 import {
   AnchorHeading,
   Button,
-  ButtonRow,
   Card,
   Eyebrow,
   GroupedList,
@@ -26,20 +23,19 @@ import {
   lineHeightFor,
   normalizeLiturgicalColor,
   Notice,
+  PrayAlongPlayer,
   ReadingsView,
   Text,
   useCardFrame,
 } from "@/components";
-import { haptics } from "@/feedback/haptics";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, radius, space, type TypeRole } from "@/theme/tokens";
 import { rankLabel, seasonLabel } from "./liturgyWords";
-import { formatDate } from "./time";
+import { civilDate, formatDate } from "./time";
 
 /** Which Mass a readings choice is (the website's ?mass=vigil|day). */
 export function massOf(url: string): "vigil" | "day" | null {
@@ -418,73 +414,6 @@ export function DaySaints({ data, variant }: { data: Today; variant: "today" | "
   );
 }
 
-/**
- * Pray along from Today without leaving it (DESIGN-1.1 §4.1): a pill that starts the prayer;
- * while it is under way, Pause (or Resume) and Stop. While Today is focused the card is the
- * prayer's player, so the global Now praying bar is not drawn twice.
- */
-function DayPrayAlong({
-  target,
-  title,
-  path,
-}: {
-  target: PrayAlongTarget;
-  title: string;
-  path: string | null;
-}) {
-  const t = useT();
-  const key = targetKey(target);
-  const rate = useSettings((s) => s.rate);
-  const mine = usePlayer((s) => s.key === key);
-  const state = usePlayer((s) => s.state);
-  const underWay = mine && isActiveState(state);
-  useFocusEffect(useCallback(() => registerOnScreen(key), [key]));
-  if (!underWay) {
-    return (
-      <View style={{ alignItems: "flex-start" }}>
-        <Button
-          label={t("site:prayAlong.play", { title: "" }).replace(/[\s:：]+$/u, "")}
-          spokenLabel={t("site:prayAlong.play", { title })}
-          icon="megaphone"
-          pill
-          testID="day-pray-along"
-          onPress={() => {
-            haptics.light();
-            noteOrigin(key, path);
-            void getPlayer().start(target, title, rate);
-          }}
-        />
-      </View>
-    );
-  }
-  const paused = state === "paused";
-  return (
-    <ButtonRow>
-      <Button
-        label={paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort")}
-        spokenLabel={t(paused ? "site:prayAlong.resume" : "site:prayAlong.pause", { title })}
-        icon={paused ? "play" : "pause"}
-        pill
-        testID="day-pray-along-main"
-        onPress={() => {
-          haptics.selection();
-          if (paused) getPlayer().resume();
-          else getPlayer().pause();
-        }}
-      />
-      <Button
-        variant="secondary"
-        label={t("prayAlong.stopShort")}
-        spokenLabel={t("site:prayAlong.stop", { title })}
-        icon="stop"
-        pill
-        testID="day-pray-along-stop"
-        onPress={() => getPlayer().stop()}
-      />
-    </ButtonRow>
-  );
-}
-
 /** The prayer of the day: its card, and Pray along when the prayer can be prayed aloud. */
 export function DayPrayer({ item }: { item: ItemSummary }) {
   const t = useT();
@@ -509,8 +438,18 @@ export function DayPrayer({ item }: { item: ItemSummary }) {
         title={item.title}
         subtitle={item.subtitle || undefined}
         onPress={path ? () => router.push(path) : undefined}
+        // Pray along without leaving the day: the website's boxes (the round megaphone, the
+        // app's speed box) inside the prayer's card.
         trailing={
-          target ? <DayPrayAlong target={target} title={item.title} path={path} /> : undefined
+          target ? (
+            <PrayAlongPlayer
+              heading={false}
+              target={target}
+              title={item.title}
+              path={path ?? undefined}
+              testID="day-pray-along"
+            />
+          ) : undefined
         }
       />
     </View>
@@ -545,10 +484,10 @@ export function DayHours() {
   );
 }
 
-/** Today's chips under the header (only the sections the day has). */
-export function DayChips({ data }: { data: Today }) {
+/** The chips under a day's header that jump to its parts (only the sections the day has). */
+export function DayChips({ data, hoursShown = true }: { data: Today; hoursShown?: boolean }) {
   const t = useT();
-  const hours = useHours((s) => s.available);
+  const hours = useHours((s) => s.available) && hoursShown;
   return (
     <View style={{ paddingHorizontal: space.gutter, paddingTop: space.gutter }}>
       <JumpChips links={dayJumpLinks(t, data, hours)} />
@@ -556,13 +495,25 @@ export function DayChips({ data }: { data: Today }) {
   );
 }
 
-/** The day's sections after the readings (the right pane on a wide Today). */
-export function DayAside({ data, variant }: { data: Today; variant: "today" | "calendar" }) {
+/**
+ * The day's sections after the readings (the right pane on a wide Today): the saints, the
+ * prayer of the day and, on today's date once the website serves them, the Hours (1.2: the
+ * Calendar shows them for today, Today's page being gone).
+ */
+export function DayAside({
+  data,
+  variant,
+  hours = variant === "today",
+}: {
+  data: Today;
+  variant: "today" | "calendar";
+  hours?: boolean;
+}) {
   return (
     <View>
       <DaySaints data={data} variant={variant} />
       {data.prayerOfTheDay ? <DayPrayer item={data.prayerOfTheDay} /> : null}
-      {variant === "today" ? <DayHours /> : null}
+      {hours ? <DayHours /> : null}
     </View>
   );
 }
@@ -644,8 +595,10 @@ export function DayState({
       {day.status === "loading" && !shown ? <DayBodySkeleton what={what} /> : null}
       {shown ? (
         <View key={`${date}|${church}`}>
+          {/* As Today's were: chips that jump to the day's parts (1.2). */}
+          <DayChips data={shown} hoursShown={date === civilDate(new Date())} />
           <DayReadings data={shown} church={church} />
-          <DayAside data={shown} variant="calendar" />
+          <DayAside data={shown} variant="calendar" hours={date === civilDate(new Date())} />
         </View>
       ) : null}
     </View>

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { announce } from "@/a11y";
 import type { PrayerLine, PrayerText, PrayerVariant } from "@/api/types";
+import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import { useSettings } from "@/store/settings";
+import { PRAYER_LANGUAGES, useSettings, type PrayerLanguage } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { ChipGroup } from "./Chip";
+import { Box, BoxRow } from "./Boxes";
 import { Text } from "./Text";
 
 const SILENT_ROLES = new Set(["symbol", "separator"]);
@@ -177,9 +179,29 @@ function VariantText({ variant }: { variant: PrayerVariant }) {
 }
 
 /**
- * A prayer as the website sets it: language chips (English, Latin, Greek, the reader's
- * language), then the text in its own language (VoiceOver switches voice). A machine
- * translation says so, discreetly, before the words.
+ * Pure and tested: the website's language boxes for a prayer (PrayerLanguageToggle): the
+ * vernacular (the reader's language, else English: `prayer.shown`) is the implicit default
+ * and has no box; every other language the prayer carries (Latin, Greek, another
+ * translation) has one. A prayer in one language has none.
+ */
+export function prayerLanguages(prayer: PrayerText): {
+  vernacular: PrayerVariant | undefined;
+  alternates: PrayerVariant[];
+} {
+  const vernacular =
+    prayer.variants.find((v) => v.code === prayer.shown) ??
+    prayer.variants.find((v) => v.code === "en") ??
+    prayer.variants[0];
+  return { vernacular, alternates: prayer.variants.filter((v) => v !== vernacular) };
+}
+
+/**
+ * A prayer as the website sets it (PrayerLanguageToggle): its language boxes close above the
+ * text, then the text in its own language (VoiceOver switches voice). Each box is a toggle
+ * ("Latin, toggle button, on"): pressing one shows that language and pressing it again goes
+ * back to the vernacular. The choice is the reader's prayer language (Profile → Settings), so
+ * it carries to every prayer that has that language, as the website keeps it for the
+ * session and on a member's profile. A machine translation says so, discreetly.
  */
 export function PrayerView({
   prayer,
@@ -187,28 +209,57 @@ export function PrayerView({
   testID,
 }: {
   prayer: PrayerText;
+  /** The language boxes (off where a page draws its own). */
   showChips?: boolean;
   testID?: string;
 }) {
   const t = useT();
   const preferred = useSettings((s) => s.prayerLanguage);
+  const setPreferred = useSettings((s) => s.setPrayerLanguage);
   const [code, setCode] = useState(() => initialVariant(prayer, preferred));
-  const variant = prayer.variants.find((v) => v.code === code) ?? prayer.variants[0];
+  // A choice made on another prayer of the page (a guide's prayers, a novena's) is followed
+  // here too, as the website broadcasts it to every prayer on the page.
+  const [seen, setSeen] = useState(preferred);
+  if (seen !== preferred) {
+    setSeen(preferred);
+    setCode(initialVariant(prayer, preferred));
+  }
+  const { vernacular, alternates } = prayerLanguages(prayer);
+  const variant = prayer.variants.find((v) => v.code === code) ?? vernacular;
   if (!variant) return null;
   const languageName = (v: PrayerVariant) => {
     const key = `site:prayerLanguage.${v.code}` as const;
     const name = t(key);
     return name === key.slice(5) ? v.label : name;
   };
+  const choose = (v: PrayerVariant) => {
+    const back = v.code === variant.code && vernacular ? vernacular : v;
+    setCode(back.code);
+    haptics.selection();
+    // Kept as the reader's prayer language when it is one of them (the website keeps it too).
+    const kept = back === vernacular ? null : back.code;
+    if (kept === null || (PRAYER_LANGUAGES as readonly string[]).includes(kept)) {
+      setPreferred(kept as PrayerLanguage | null);
+    }
+    announce(languageName(back));
+  };
   return (
     <View style={{ gap: space.close }} testID={testID}>
-      {showChips && prayer.variants.length > 1 ? (
-        <ChipGroup
+      {showChips && alternates.length ? (
+        <BoxRow
           label={t("site:prayerLanguage.groupFor", { title: prayer.title })}
-          options={prayer.variants.map((v) => ({ key: v.code, label: languageName(v) }))}
-          value={variant.code}
-          onChange={setCode}
-        />
+          testID={testID ? `${testID}-languages` : undefined}
+        >
+          {alternates.map((v) => (
+            <Box
+              key={v.code}
+              label={languageName(v)}
+              pressed={variant.code === v.code}
+              onPress={() => choose(v)}
+              testID={`language-${v.code}`}
+            />
+          ))}
+        </BoxRow>
       ) : null}
       {variant.status === "machine" ? (
         <Text variant="meta" tone="faint" testID="machine-flag">

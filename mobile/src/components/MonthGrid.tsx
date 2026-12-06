@@ -3,7 +3,7 @@ import { useWindowDimensions, View, type AccessibilityActionEvent } from "react-
 import { useT, type Translate } from "@/i18n";
 import { addDays, civilDate, formatDate, fromCivil, inRange, monthCells } from "@/screens/time";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
@@ -134,7 +134,7 @@ export function MonthGrid({
                     paddingHorizontal: 2,
                     alignItems: "center",
                     justifyContent: "center",
-                    borderRadius: radius.control,
+                    borderRadius: siteRadius.control,
                     borderWidth: selected ? 1 : isToday ? 1.5 : 0,
                     borderColor: colors.accentEdge ?? colors.accent,
                     backgroundColor: selected

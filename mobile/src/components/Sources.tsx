@@ -5,7 +5,7 @@ import type { ApiSource } from "@/api/types";
 import { useLocale, useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
 
@@ -112,7 +112,7 @@ export function SourceEntry({ source }: { source: ApiSource }) {
         onPress={() => openExternal(source.url)}
         style={({ pressed }) => ({
           gap: space.hair,
-          borderRadius: radius.control,
+          borderRadius: siteRadius.control,
           backgroundColor: pressed ? colors.surfacePressed : "transparent",
         })}
       >
@@ -213,7 +213,7 @@ export function PageNumbers({
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: space.close,
-                borderRadius: radius.control,
+                borderRadius: siteRadius.control,
                 borderWidth: 1,
                 borderColor: p === page ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
                 backgroundColor:

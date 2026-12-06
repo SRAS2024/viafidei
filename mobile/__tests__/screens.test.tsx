@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Dimensions, Share, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, Dimensions, Share, StyleSheet } from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -13,8 +13,18 @@ import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
+import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
-import { addDays, civilDate, startOfWeek, weekDates } from "@/screens/time";
+import { parishCardLines, parishDirectionsUrl } from "@/screens/parishes";
+import { searchFocus, searchPath, searchScope } from "@/screens/search";
+import {
+  matchSacrament,
+  SACRAMENT_GROUPS,
+  SECTION_KEYS,
+  sectionForItem,
+  sectionHero,
+} from "@/screens/sections";
+import { addDays, calendarDateParam, civilDate, startOfWeek, weekDates } from "@/screens/time";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
@@ -137,6 +147,14 @@ const CATALOG = {
       filters: [{ key: "marian", label: "Marian", count: 103 }],
     },
     { key: "novenas", title: "Novenas", url: "", types: ["novena"], count: 104, filters: [] },
+    {
+      key: "sacraments",
+      title: "Sacraments",
+      url: "",
+      types: ["sacrament"],
+      count: 7,
+      filters: [],
+    },
     {
       key: "history",
       title: "History",
@@ -476,6 +494,20 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
     ],
     page: page(1, 1),
   }),
+  // Out of the Catechism's order on purpose: the page sets them in its three groups.
+  "/sections/sacraments/items": () => ({
+    section: "sacraments",
+    items: [
+      ["s7", "matrimony", "Matrimony"],
+      ["s2", "holy-communion", "Holy Communion"],
+      ["s5", "anointing-of-the-sick", "Anointing of the Sick"],
+      ["s1", "baptism", "Baptism"],
+      ["s6", "holy-orders", "Holy Orders"],
+      ["s4", "confession", "Confession"],
+      ["s3", "confirmation", "Confirmation"],
+    ].map(([id, slug, title]) => ({ id, type: "sacrament", slug, title, url: "" })),
+    page: page(1, 7),
+  }),
   "/history/events": () => ({
     theme: "all",
     era: null,
@@ -642,15 +674,24 @@ beforeEach(async () => {
   resetParishChecks();
 });
 
-describe("Today", () => {
+// 1.2: Today's page is gone (the Explore tab opens on the website's home page); what it showed
+// of a day lives on in the Calendar's day, and these tests follow it there.
+describe("Calendar day (Today's parts)", () => {
+  it("opens as the website's calendar: The Church's Year, Liturgical Calendar, its sentence", async () => {
+    await openInApp("/calendar");
+    const heading = await screen.findByRole("header", { name: "Liturgical Calendar" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(screen.getByText("The Church's Year")).toBeTruthy();
+    expect(
+      screen.getByText("The annual cycle of seasons and days observed in Christian tradition."),
+    ).toBeTruthy();
+  });
+
   it("names the day, its season, rank and colour in words, then the readings, saints and prayer", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
-    // The heading is "Today" with the celebration as its value: "Today, Saturday of …".
-    await waitFor(() =>
-      expect(screen.getByRole("header", { name: "Today" }).props.accessibilityValue?.text).toBe(
-        "Saturday of the 34th Week in Ordinary Time",
-      ),
-    );
+    await openInApp("/calendar");
+    expect(
+      await screen.findByRole("header", { name: "Saturday of the 34th Week in Ordinary Time" }),
+    ).toBeTruthy();
     expect(screen.getByLabelText("Ordinary Time, Weekday")).toBeTruthy();
     expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Readings" })).toBeTruthy();
@@ -659,25 +700,22 @@ describe("Today", () => {
     // A reading without verified text says so and links to the source.
     expect(screen.getByRole("link", { name: "Read it at USCCB" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Saturday Mass" })).toBeChecked();
-    expect(screen.getByRole("header", { name: "Today's Feast Day Saints" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Saints of the day" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
     expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
-    const call = calls.find((c) => c.path === "/today");
+    const call = calls.find((c) => c.path === "/today" && c.query.date === civilDate(new Date()));
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
   });
 
-  it("the header is centred: the date and Today, the celebration, the colour, the cycles", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("the day's header is centred: the whole date, the celebration, the colour, the cycles", async () => {
+    await openInApp("/calendar");
     const title = await screen.findByTestId("celebration");
     const flat = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as never);
     expect(flat(title).textAlign).toBe("center");
-    expect(flat(title).fontSize).toBe(34);
-    // The date eyebrow is read as the whole date (not "Today" a second time).
     const eyebrow = screen.getByTestId("day-date");
-    expect(eyebrow).toHaveTextContent(/· Today$/);
     expect(eyebrow.props.accessibilityLabel).toMatch(/^\w+day, \w+ \d+, \d{4}$/);
     expect(flat(eyebrow).textAlign).toBe("center");
     expect(screen.getByLabelText("Sunday cycle: A. Weekday cycle: II")).toBeTruthy();
@@ -689,7 +727,7 @@ describe("Today", () => {
   it("jump chips move the screen reader to their section's heading", async () => {
     const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     try {
-      await renderRouter(APP, { initialUrl: "/" });
+      await openInApp("/calendar");
       const chips = await screen.findByTestId("jump-chips");
       const names = within(chips)
         .getAllByRole("button")
@@ -708,26 +746,29 @@ describe("Today", () => {
     }
   });
 
-  it("the prayer of the day offers Pray along without leaving Today", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("the prayer of the day offers Pray along in the website's boxes, without leaving the day", async () => {
+    await openInApp("/calendar");
     const pray = await screen.findByRole("button", { name: "Pray along: Hail Mary" });
-    expect(pray).toHaveTextContent("Pray along");
+    // The round megaphone: its name is only spoken.
+    expect(pray).not.toHaveTextContent("Pray along");
+    expect(screen.getByRole("button", { name: "Voice and speed, 1×" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
   });
 
-  it("on an expanded window the readings are the left column and the saints the right", async () => {
+  it("on an expanded window the month is on the left and the whole day on the right", async () => {
     windowOf(1180);
-    await renderRouter(APP, { initialUrl: "/" });
+    await openInApp("/calendar");
     await screen.findByTestId("day-readings");
     const left = screen.getByTestId("column-left");
     const right = screen.getByTestId("column-right");
-    expect(within(left).getByTestId("day-readings")).toBeTruthy();
+    expect(within(left).getByTestId("calendar-month-pane")).toBeTruthy();
+    expect(within(right).getByTestId("day-readings")).toBeTruthy();
     expect(within(right).getByTestId("day-saints")).toBeTruthy();
     expect(within(right).getByTestId("day-prayer")).toBeTruthy();
   });
 
-  it("after a Church change offline, Today never shows the Roman day under it", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("after a Church change offline, the day never shows the Roman day under it", async () => {
+    await openInApp("/calendar");
     expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
     mockNet.offline = true;
     await act(async () => useSettings.getState().setChurch("byzantine"));
@@ -743,8 +784,17 @@ describe("Today", () => {
     ).toBeTruthy();
   });
 
-  it("choosing the vigil Mass loads its readings", async () => {
+  it("a link may ask for a day: /calendar?date= opens on that day, never first on today", async () => {
     await renderRouter(APP, { initialUrl: "/" });
+    const before = calls.length;
+    await act(async () => router.push("/calendar?date=2026-12-25"));
+    const asked = () => calls.slice(before).filter((c) => c.path === "/today");
+    await waitFor(() => expect(asked().length).toBeGreaterThan(0));
+    expect(asked().map((c) => c.query.date)).toEqual(asked().map(() => "2026-12-25"));
+  });
+
+  it("choosing the vigil Mass loads its readings", async () => {
+    await openInApp("/calendar");
     await fireEvent.press(
       await screen.findByRole("radio", { name: "Sunday Vigil (Saturday evening)" }),
     );
@@ -754,69 +804,49 @@ describe("Today", () => {
   });
 });
 
-describe("Prayers hub and lists", () => {
-  it("lists every section of the website, grouped as its menu, with the featured guides", async () => {
-    await renderRouter(APP, { initialUrl: "/prayers" });
-    for (const name of [
-      "Litanies",
-      "Devotions",
-      "Novenas",
-      "Saints",
-      "Our Lady",
-      "Doctors of the Church",
-      "Popes",
-      "Sacraments",
-      "Spiritual Life",
-      "Liturgy",
-      "Rites",
-      "History",
-      "Church Documents",
-    ]) {
-      expect(await screen.findByRole("link", { name: new RegExp(`^${name}`) })).toBeTruthy();
-    }
-    expect(screen.getByRole("link", { name: /^How to pray the Rosary/ })).toBeTruthy();
+describe("Section lists", () => {
+  it("a list opens as the website's: its label, its title (the heading) and its sentence", async () => {
+    await renderRouter(APP, { initialUrl: "/explore/novenas" });
+    const heading = await screen.findByRole("header", { name: "Novenas" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(screen.getByText("Nine days of prayer")).toBeTruthy();
+    expect(screen.getByText(/^A novena is a prayer made over nine days/)).toBeTruthy();
+    // No search field of its own: the Explore header's search looks in this section.
+    expect(screen.queryByLabelText("Search novenas")).toBeNull();
+    // Each card is one stop: its title, then its sentence.
     expect(
-      screen.getByRole("link", { name: /^How to pray the Divine Mercy Chaplet/ }),
+      await screen.findByRole("link", {
+        name: "Divine Mercy Novena. Nine days before Divine Mercy Sunday.",
+      }),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Prayers, 1,028" })).toBeTruthy();
   });
 
-  it("the hub opens with a search field that is a button, then the featured guides side by side", async () => {
-    windowOf(390);
-    await renderRouter(APP, { initialUrl: "/prayers" });
-    const search = await screen.findByTestId("hub-search");
-    expect(search.props.accessibilityRole).toBe("button");
-    expect(search.props.accessibilityLabel).toBe("Search");
-    expect(search.props.accessibilityHint).toBe("Opens search.");
-    expect(within(search).getByText("Search prayers, saints and more")).toBeTruthy();
-    const featured = screen.getByTestId("hub-featured");
-    expect(StyleSheet.flatten(featured.props.style).flexDirection).toBe("row");
-    // The groups are cards of rows under their own heading.
-    expect(screen.getByRole("header", { name: "Saints" })).toBeTruthy();
-    expect(
-      within(screen.getByTestId("hub-group-site:nav.prayers-card")).getAllByRole("link"),
-    ).toHaveLength(4);
-  });
-
-  it.each([
-    [700, 1, 2],
-    [1180, 1, 3],
-    [1180, 1.7, 1],
-  ])(
-    "a %i pt window at text %f shows the groups %i to a row, read row by row",
-    async (width, fontScale, perRow) => {
-      windowOf(width, fontScale);
-      await renderRouter(APP, { initialUrl: "/prayers" });
-      const first = await screen.findByTestId("hub-row-0");
-      const groups = first.children.filter(
-        (c) => typeof c === "object" && within(c).queryAllByRole("link").length > 0,
+  it("the sacraments stand in the Catechism's three groups, in its order, each under its heading", async () => {
+    await renderRouter(APP, { initialUrl: "/explore/sacraments" });
+    const groups = [
+      "Sacraments of Christian Initiation",
+      "Sacraments of Healing",
+      "Sacraments at the Service of Communion",
+    ];
+    for (const name of groups) expect(await screen.findByRole("header", { name })).toBeTruthy();
+    const order = screen
+      .getAllByRole("link")
+      .map((n) => n.props.accessibilityLabel as string)
+      .filter((name) =>
+        /^(Baptism|Confirmation|Holy Communion|Confession|Anointing|Holy Orders|Matrimony)/.test(
+          name,
+        ),
       );
-      expect(groups).toHaveLength(perRow);
-      // Row by row: the first row holds the first groups of the website's menu, in order.
-      expect(within(first).getByTestId("hub-prayers")).toBeTruthy();
-      if (perRow > 1) expect(within(first).getByTestId("hub-saints")).toBeTruthy();
-    },
-  );
+    expect(order).toEqual([
+      "Baptism",
+      "Confirmation",
+      "Holy Communion",
+      "Confession",
+      "Anointing of the Sick",
+      "Holy Orders",
+      "Matrimony",
+    ]);
+  });
 
   it("on a tablet a card section is a grid of cards (3 to a row when expanded)", async () => {
     windowOf(1180);
@@ -830,10 +860,9 @@ describe("Prayers hub and lists", () => {
     expect(StyleSheet.flatten(list.props.contentContainerStyle as never).maxWidth).toBe(1080);
   });
 
-  it("a list has a labelled search, filter chips that say selected, and Show more", async () => {
+  it("a list has filter chips that say selected, and Show more", async () => {
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
     expect(await screen.findByRole("header", { name: "Prayers" })).toBeTruthy();
-    expect(screen.getByLabelText("Search prayers")).toBeTruthy();
     // The website's "All" comes first and is the choice when nothing is filtered.
     expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
     const marian = await screen.findByRole("radio", { name: "Marian, 103" });
@@ -919,13 +948,13 @@ describe("Prayers hub and lists", () => {
 
   it("offline, a new search never lists the previous results under it", async () => {
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
-    expect(await screen.findByRole("link", { name: "Hail Mary, Marian prayer" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Hail Mary. Marian prayer" })).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
     expect(
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Hail Mary, Marian prayer" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hail Mary. Marian prayer" })).toBeNull();
   });
 
   it("a website section link opens the app's list", () => {
@@ -936,24 +965,48 @@ describe("Prayers hub and lists", () => {
 });
 
 describe("Item pages", () => {
-  it("a prayer is the title then the prayer, with language chips and a discreet machine flag", async () => {
+  it("a prayer is the title, the website's row of boxes, then the prayer with its language boxes", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
     expect(screen.queryByText("Marian prayer")).toBeNull();
+    // The website's row under the title; the app's own boxes at the foot, after the prayer.
+    const names = (id: string) =>
+      within(screen.getByTestId(id))
+        .getAllByRole(/button|togglebutton/)
+        .map((n) => n.props.accessibilityLabel);
+    expect(names("item-actions-row")).toEqual([
+      "Pray along: Hail Mary",
+      "Voice and speed, 1×",
+      "Share Hail Mary",
+      "Favorite",
+    ]);
+    expect(names("foot-actions-row")).toEqual(["Pray this daily", "Download for offline"]);
+    // Read in that order: title, row, the prayer, then the foot.
+    const order = screen.getAllByTestId(/^(item-actions-row|prayer-text|foot-actions-row)$/);
+    expect([...new Set(order.map((n) => n.props.testID))]).toEqual([
+      "item-actions-row",
+      "prayer-text",
+      "foot-actions-row",
+    ]);
+    // The vernacular is the prayer as shown; each other language is a toggle, off.
     const group = screen.getByLabelText("Hail Mary language");
-    expect(within(group).getByRole("radio", { name: "English" })).toBeChecked();
-    await fireEvent.press(within(group).getByRole("radio", { name: "Latin" }));
+    expect(within(group).queryByRole("togglebutton", { name: "English" })).toBeNull();
+    const latin = within(group).getByRole("togglebutton", { name: "Latin" });
+    expect(latin.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(latin);
     expect(screen.getByLabelText("Ave Maria, gratia plena")).toBeTruthy();
+    expect(
+      within(group).getByRole("togglebutton", { name: "Latin" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
     expect(screen.queryByTestId("machine-flag")).toBeNull();
-    await fireEvent.press(within(group).getByRole("radio", { name: "Spanish" }));
+    await fireEvent.press(within(group).getByRole("togglebutton", { name: "Spanish" }));
     expect(screen.getByTestId("machine-flag")).toHaveTextContent("Machine translation");
-    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
   });
 
   it("an item page's heading is never empty: the list's title, or what went wrong", async () => {
     // The list was seen online; the prayer itself was never opened, and now there is no network.
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
-    const row = await screen.findByRole("link", { name: "Hail Mary, Marian prayer" });
+    const row = await screen.findByRole("link", { name: "Hail Mary. Marian prayer" });
     // On iOS every tab root loads at launch (native tabs), and Today's prayer of the day fetched
     // this same prayer; forget that copy, so the prayer has truly never been saved here.
     mockNet.saved.delete(`/items/prayer/hail-mary|${JSON.stringify({})}`);
@@ -987,10 +1040,106 @@ describe("Item pages", () => {
     expect(useFavorites.getState().items[0]).toMatchObject({ type: "prayer", slug: "hail-mary" });
   });
 
+  it("Pray this daily adds the prayer to My Content with a reminder every day; then it is on", async () => {
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockImplementation(() => undefined);
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+    await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
+    const box = await screen.findByRole("togglebutton", { name: "Pray this daily" });
+    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    expect(box.props.accessibilityHint).toBe(
+      "Adds it to Praying in My Content, with a reminder every day.",
+    );
+    await fireEvent.press(box);
+    await waitFor(() =>
+      expect(useReminders.getState().items.filter((r) => r.kind !== "hour")).toEqual([
+        expect.objectContaining({
+          kind: "prayer",
+          enabled: true,
+          hour: 8,
+          minute: 0,
+          repeat: { kind: "daily" },
+          prayer: expect.objectContaining({ slug: "hail-mary" }),
+        }),
+      ]),
+    );
+    const on = screen.getByRole("togglebutton", { name: "Pray this daily" });
+    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(on.props.accessibilityHint).toBe(
+      "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
+    );
+    expect(said).toHaveBeenCalledWith(
+      expect.stringMatching(/^Added to Praying in My Content\. A reminder comes every day at 8:00/),
+      { queue: true },
+    );
+    said.mockRestore();
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+  });
+
+  it("a parish page is the website's: name, kind, ruled address, Directions, Share, Favorite; Set as my parish at the foot", async () => {
+    await renderRouter(APP, {
+      initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
+    });
+    expect(
+      await screen.findByRole("header", { name: "Blessed Trinity Catholic Church" }),
+    ).toBeTruthy();
+    const header = screen.getByTestId("item-header");
+    expect(within(header).getByText("Parish")).toBeTruthy();
+    expect(
+      within(header).getByLabelText(
+        "Address: 10472 Beach Boulevard, Jacksonville, Florida 32246, United States",
+      ),
+    ).toBeTruthy();
+    const row = within(header).getByTestId("item-actions-row");
+    expect(
+      within(row)
+        .getAllByRole(/button|togglebutton/)
+        .map((n) => n.props.accessibilityLabel),
+    ).toEqual(["Directions", "Share Blessed Trinity Catholic Church", "Favorite"]);
+    // Directions is the page's one filled box, as the website's .vf-btn-primary.
+    const fills = within(row)
+      .getAllByRole(/button|togglebutton/)
+      .map((n) => StyleSheet.flatten(n.props.style).backgroundColor);
+    expect(fills[0]).not.toBe("transparent");
+    expect(fills.slice(1)).toEqual(["transparent", "transparent"]);
+    // The app's own box at the foot: Set as my parish, a toggle, off (no Download for a parish).
+    const foot = screen.getByTestId("foot-actions-row");
+    expect(
+      within(foot)
+        .getAllByRole(/button|togglebutton/)
+        .map((n) => n.props.accessibilityLabel),
+    ).toEqual(["Set as my parish"]);
+    expect(
+      within(foot).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+    ).toMatchObject({ checked: false });
+    expect(
+      within(header).getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
+    ).toBeTruthy();
+  });
+
+  it("Set as my parish, once on, is drawn My Parish and asks before it is taken away", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await act(async () => useSettings.getState().setMyParish(PARISH_ROW));
+    await renderRouter(APP, {
+      initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
+    });
+    const pin = await screen.findByRole("togglebutton", { name: "Set as my parish" });
+    expect(pin.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(pin).getByText("My Parish")).toBeTruthy();
+    await fireEvent.press(pin);
+    expect(alert).toHaveBeenCalledWith("Remove this as your parish?", undefined, expect.any(Array));
+    expect(useSettings.getState().myParish?.slug).toBe(PARISH_ROW.slug);
+    const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
+    await act(async () => buttons.find((b) => b.text === "Remove")!.onPress!());
+    expect(useSettings.getState().myParish).toBeNull();
+    alert.mockRestore();
+  });
+
   it("Share sends the etviafidei.com address", async () => {
     const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Share" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Share Hail Mary" }));
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({ url: "https://etviafidei.com/prayers/hail-mary" }),
     );
@@ -1022,10 +1171,18 @@ describe("Item pages", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Hail Mary" }));
     expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hail Mary" })).toBeCollapsed();
-    expect(screen.getByRole("button", { name: "Pray along: How to Pray the Rosary" })).toBeTruthy();
+    // As on the website, a Rosary's pray-along is at its mysteries and prays the set on show.
+    expect(
+      within(screen.getByTestId("item-actions-row")).queryByTestId("pray-along-main"),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Pray along: How to Pray the Rosary, Sorrowful Mysteries",
+      }),
+    ).toBeTruthy();
     // Voice and speed live in their own sheet (DESIGN-1.1 §4.7): one clear action on the page.
     expect(screen.queryByTestId("pray-along-speed")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed, 1×" }));
     const sheet = await screen.findByTestId("pray-along-sheet");
     expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
     expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
@@ -1085,7 +1242,154 @@ describe("Item pages", () => {
   });
 });
 
+/** Opens a page from inside the app (an outside link passes the shell's own filter first). */
+async function openInApp(url: string) {
+  await renderRouter(APP, { initialUrl: "/" });
+  await act(async () => router.push(url as never));
+}
+
+describe("Parishes", () => {
+  afterEach(() => {
+    delete FIXTURES["/parishes/near"];
+  });
+
+  it("the page opens as the website's: Find a parish, Parishes, its sentence; the directory as cards", async () => {
+    await openInApp("/parishes");
+    const heading = await screen.findByRole("header", { name: "Parishes" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(screen.getByText("Find a parish")).toBeTruthy();
+    expect(
+      screen.getByText(/^Catholic parishes, chapels, shrines, cathedrals, and basilicas/),
+    ).toBeTruthy();
+    // A card is one stop: its name, its kind, where it is.
+    expect(
+      await screen.findByRole("link", {
+        name: "Blessed Trinity Catholic Church. Parish. Jacksonville, Florida\nUnited States",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
+    ).toBeTruthy();
+  });
+
+  it("each card carries Set as my parish (E7), naming its parish; it sets it and opens My Parish", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await act(async () => router.push("/parishes"));
+    const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
+    // The card's boxes: the website's Directions (none here: no point), then the app's own.
+    const pin = within(card).getByRole("togglebutton", {
+      name: "Set Blessed Trinity Catholic Church as my parish",
+    });
+    expect(pin.props.accessibilityState).toMatchObject({ checked: false });
+    expect(within(pin).getByText("Set as my parish")).toBeTruthy();
+    await fireEvent.press(pin);
+    expect(useSettings.getState().myParish).toEqual({
+      id: PARISH_ROW.id,
+      slug: PARISH_ROW.slug,
+      title: PARISH_ROW.title,
+      designationLabel: "Parish",
+      place: "Jacksonville, Florida",
+      country: "United States",
+      url: PARISH_ROW.url,
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/parish"));
+  });
+
+  it("a card's Set as my parish is drawn My Parish once it is the phone's parish", async () => {
+    await act(async () => useSettings.getState().setMyParish(PARISH_ROW));
+    await openInApp("/parishes");
+    const pin = await screen.findByRole("togglebutton", {
+      name: "Set Blessed Trinity Catholic Church as my parish",
+    });
+    expect(pin.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(pin).getByText("My Parish")).toBeTruthy();
+  });
+
+  it("Parishes from the menu (/explore/parishes) is this page", async () => {
+    await openInApp("/explore/parishes");
+    expect(await screen.findByTestId("screen-parishes")).toBeTruthy();
+  });
+
+  it("Use my location, refused for good, says so and offers the phone's Settings", async () => {
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(await screen.findByRole("button", { name: "Open Settings" })).toBeTruthy();
+    // The name never changes, and the box is never dimmed: a second tap simply asks again.
+    expect(
+      screen.getByRole("button", { name: "Use my location" }).props.accessibilityState,
+    ).toMatchObject({
+      disabled: false,
+    });
+  });
+
+  it("Use my location lists the nearest with how far each is, then the full directory again", async () => {
+    const Location = jest.requireMock("expo-location") as {
+      requestForegroundPermissionsAsync: jest.Mock;
+    };
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({
+      status: "granted",
+      canAskAgain: true,
+    });
+    FIXTURES["/parishes/near"] = () => ({
+      items: [
+        {
+          ...PARISH_ROW,
+          id: "pa9",
+          slug: "saint-joseph-jacksonville",
+          title: "Saint Joseph",
+          location: { lat: 30.2, lon: -81.5 },
+          distanceKm: 1.6,
+          distanceMiles: 1,
+        },
+      ],
+      total: 1,
+      radiusKm: 80,
+      widened: false,
+    });
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(await screen.findByText("1 parishes near you.")).toBeTruthy();
+    const card = await screen.findByRole("link", {
+      name: /^Saint Joseph\. Parish\. 1(\.6 km| mi) away/,
+    });
+    expect(card).toBeTruthy();
+    // Each card's Directions box names its parish.
+    expect(screen.getByRole("button", { name: "Directions to Saint Joseph" })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/parishes/near")?.query).toMatchObject({
+      lat: 30.29,
+      lon: -81.54,
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Show the full directory" }));
+    expect(
+      await screen.findByRole("link", { name: /^Blessed Trinity Catholic Church\./ }),
+    ).toBeTruthy();
+    expect(screen.queryByText("1 parishes near you.")).toBeNull();
+  });
+});
+
 describe("Search", () => {
+  it("from a section's page it looks in that section, keyboard up; it can widen to everything", async () => {
+    await openInApp("/search?section=novenas&focus=1");
+    const heading = await screen.findByRole("header", { name: "Search novenas" });
+    expect(heading.props.testID).toBe("screen-title");
+    const field = screen.getByTestId("search-field");
+    expect(field.props.accessibilityLabel).toBe("Search novenas");
+    expect(field.props.autoFocus).toBe(true);
+    await fireEvent.changeText(field, "mercy");
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.path === "/sections/novenas/items" && c.query.q === "mercy"),
+      ).toBeTruthy(),
+    );
+    expect(await screen.findByRole("link", { name: /^Divine Mercy Novena/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Search all of Via Fidei" }));
+    expect(await screen.findByRole("header", { name: "Search" })).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/search" && c.query.q === "mercy")).toBeTruthy(),
+    );
+  });
+
   it("puts exact matches first under their own heading", async () => {
     await renderRouter(APP, { initialUrl: "/search?q=rosary" });
     expect(await screen.findByRole("header", { name: "Exact matches" })).toBeTruthy();
@@ -1227,6 +1531,117 @@ describe("Calendar", () => {
 });
 
 describe("pure helpers", () => {
+  it("calendarDateParam keeps only real civil dates the calendar covers", () => {
+    expect(calendarDateParam("2026-12-25")).toBe("2026-12-25");
+    expect(calendarDateParam("2028-02-29")).toBe("2028-02-29");
+    for (const bad of [
+      "2026-02-30",
+      "2026-13-01",
+      "1969-12-31",
+      "2100-01-01",
+      "26-12-25",
+      "",
+      5,
+      undefined,
+      ["2026-12-25"],
+    ]) {
+      expect(calendarDateParam(bad)).toBeNull();
+    }
+  });
+
+  it("every section opens with its words; an item page searches its own section", () => {
+    for (const key of SECTION_KEYS) expect(sectionHero(key).title).toBeTruthy();
+    expect(sectionForItem("our-lady", "apparition")).toBe("our-lady");
+    expect(sectionForItem("liturgy-history", null)).toBe("liturgy");
+    expect(sectionForItem("prayers", "prayer")).toBe("prayers");
+    expect(sectionForItem("i", null)).toBeUndefined();
+  });
+
+  it("a sacrament is known by its slug or title, as the website matches it", () => {
+    expect(matchSacrament("holy-communion", "Holy Communion")).toBe("EUCHARIST");
+    expect(matchSacrament("confession", "Confession")).toBe("RECONCILIATION");
+    expect(matchSacrament("x", "The Sacrament of Marriage")).toBe("MATRIMONY");
+    expect(matchSacrament("rosary", "Rosary")).toBeNull();
+    expect(SACRAMENT_GROUPS.flatMap((g) => g.keys)).toHaveLength(7);
+  });
+
+  it("a search keeps to a known section; a link with its words shows results, keyboard down", () => {
+    expect(searchScope("novenas")).toBe("novenas");
+    expect(searchScope("nonsense")).toBeNull();
+    expect(searchScope(["novenas"])).toBeNull();
+    expect(searchPath(null)).toBe("/search");
+    expect(searchPath("parishes")).toBe("/parishes");
+    expect(searchPath("history")).toBe("/history/events");
+    expect(searchPath("our-lady")).toBe("/sections/our-lady/items");
+    expect(searchFocus("1", "rosary")).toBe(true);
+    expect(searchFocus(undefined, undefined)).toBe(true);
+    expect(searchFocus(undefined, "rosary")).toBe(false);
+    expect(searchFocus("0", undefined)).toBe(false);
+  });
+
+  it("a parish card says its kind, how far and where; Directions go to its point in the phone's maps", () => {
+    const t = (key: string, p?: Record<string, unknown>) =>
+      key === "site:parishes.distanceAway"
+        ? `${String(p?.distance)} away`
+        : key === "parish.km"
+          ? `${String(p?.n)} km`
+          : `${String(p?.n)} mi`;
+    const tr = Object.assign(t, { locale: "en" }) as never;
+    expect(
+      parishCardLines(
+        {
+          designationLabel: "Chapel",
+          place: " Paducah, KY ",
+          country: "",
+          distanceKm: 2.4,
+          distanceMiles: 1.5,
+        },
+        tr,
+        true,
+      ),
+    ).toEqual({ kind: "Chapel", distance: "1.5 mi away", address: ["Paducah, KY"] });
+    expect(
+      parishCardLines({ designationLabel: "", place: null, country: "Kenya" }, tr, false),
+    ).toEqual({
+      kind: null,
+      distance: null,
+      address: ["Kenya"],
+    });
+    expect(parishDirectionsUrl({ lat: 30.2, lon: -81.5 }, "ios")).toBe(
+      "https://maps.apple.com/?daddr=30.2%2C-81.5",
+    );
+    expect(parishDirectionsUrl({ lat: 30.2, lon: -81.5 }, "android")).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=30.2%2C-81.5",
+    );
+    expect(parishDirectionsUrl(null)).toBeNull();
+  });
+
+  it("Pray this daily is offered for a prayer, the Rosary and the Chaplet only", () => {
+    expect(
+      dailyTargetFor(
+        { type: "prayer", slug: "hail-mary", title: "Hail Mary" },
+        "/prayers/hail-mary",
+      ),
+    ).toEqual({
+      kind: "prayer",
+      slug: "hail-mary",
+      title: "Hail Mary",
+    });
+    expect(
+      dailyTargetFor(
+        { type: "guide", slug: "how-to-pray-the-rosary", title: "Rosary" },
+        "/guides/how-to-pray-the-rosary",
+      ),
+    ).toEqual({ kind: "rosary" });
+    expect(
+      dailyTargetFor(
+        { type: "guide", slug: "how-to-pray-the-divine-mercy-chaplet", title: "Chaplet" },
+        "/guides/how-to-pray-the-divine-mercy-chaplet",
+      ),
+    ).toEqual({ kind: "chaplet" });
+    expect(dailyTargetFor({ type: "novena", slug: "n", title: "N" }, "/novenas/n")).toBeNull();
+  });
+
   it("mentions split at UTF-16 offsets; bad ranges are ignored", () => {
     expect(
       splitMentions("Pray the Hail Mary now.", [{ slug: "hail-mary", start: 9, end: 18 }]),
@@ -1281,11 +1696,11 @@ describe("Reminders and the Hours", () => {
     expect(useHours.getState().available).toBe(false);
   });
 
-  it("an Hour's link opens Today while the Hours are not served", async () => {
-    await renderRouter(APP, { initialUrl: "/hours/evening" });
-    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Today" })).toBeTruthy();
+  it("an Hour's link opens the Explore tab's first page while the Hours are not served", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/hours/evening" });
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
     expect(screen.queryByTestId("screen-hour")).toBeNull();
+    expect(screen.queryByTestId("hour-header")).toBeNull();
   });
 
   it("once the website serves them, the seven Hours are switches and an Hour opens its texts", async () => {
@@ -1298,15 +1713,56 @@ describe("Reminders and the Hours", () => {
     FIXTURES["/hours/evening"] = () => hour;
     await renderRouter(APP, { initialUrl: "/reminders" });
     await waitFor(() => expect(useHours.getState().available).toBe(true));
-    expect(await screen.findByText("Liturgy of the Hours")).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: /^Evening Prayer/ })).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(8);
     expect(
       screen.getByRole("switch", { name: /^Evening Prayer \(Vespers\), Daily at 6:00\sPM/ }),
     ).toBeTruthy();
     await act(async () => router.push("/hours/evening"));
-    expect(await screen.findByRole("header", { name: "Evening Prayer (Vespers)" })).toBeTruthy();
+    // The website's detail look: the label over the Hour's name (the one heading), its parts,
+    // the app's Pray this daily at the foot, then the full text's reference.
+    const heading = await screen.findByRole("header", { name: "Evening Prayer (Vespers)" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(
+      within(screen.getByTestId("hour-header")).getByText("Liturgy of the Hours"),
+    ).toBeTruthy();
     expect(await screen.findByRole("header", { name: "Hymn" })).toBeTruthy();
-    expect(screen.getByTestId("hour-full-text")).toBeTruthy();
+    expect(
+      screen.getAllByTestId(/^(foot-actions-row|hour-full-text)$/).map((n) => n.props.testID),
+    ).toEqual(["foot-actions-row", "hour-full-text"]);
+    // Vespers' own reminder is off until Pray this daily turns it on, at its own time.
+    const daily = screen.getByRole("togglebutton", { name: "Pray this daily" });
+    expect(daily.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(daily);
+    await waitFor(() =>
+      expect(useReminders.getState().items.find((r) => r.id === "hour-evening")).toMatchObject({
+        enabled: true,
+        hour: 18,
+        minute: 0,
+        repeat: { kind: "daily" },
+      }),
+    );
+    expect(
+      screen.getByRole("togglebutton", { name: "Pray this daily" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+  });
+
+  it("once served, today's Hours are on the Calendar's day (Today's page is gone)", async () => {
+    FIXTURES["/hours/morning"] = () => ({
+      title: "Morning Prayer",
+      parts: [{ heading: "Hymn", body: [{ kind: "text", text: "O Light serene" }] }],
+    });
+    await openInApp("/calendar");
+    await waitFor(() => expect(useHours.getState().available).toBe(true));
+    const hours = await screen.findByTestId("day-hours");
+    expect(within(hours).getByRole("header", { name: "Liturgy of the Hours" })).toBeTruthy();
+    expect(within(hours).getByRole("link", { name: /^Evening Prayer \(Vespers\)/ })).toBeTruthy();
+    expect(
+      within(screen.getByTestId("jump-chips"))
+        .getAllByRole("button")
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(["Readings", "Saints", "Prayer", "Hours"]);
   });
 
   it("every time on Reminders is in one format, the language's own (12 or 24 hours)", async () => {

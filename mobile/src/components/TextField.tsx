@@ -2,7 +2,7 @@ import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 
 import { useTheme } from "@/theme";
-import { border, fonts, radius, space, type } from "@/theme/tokens";
+import { border, fonts, siteRadius, space, type } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
 import { Text } from "./Text";
 
@@ -90,7 +90,7 @@ export function TextField({
         fontSize: type.input.size,
         color: colors.ink,
         backgroundColor: colors.surfaceInput,
-        borderRadius: radius.control,
+        borderRadius: siteRadius.control,
         // A 2 pt edge while typing (the website's ring) or in error; an edge is drawn inside
         // the box, so the field keeps its size.
         borderWidth: focused || error ? border.focusRing : border.hairline,
