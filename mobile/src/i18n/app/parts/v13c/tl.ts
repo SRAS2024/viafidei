@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13ctl: V13CDict = {};
+export const v13ctl: V13CDict = {
+  "journals.empty": "Walang Talaarawan",
+  "journals.unavailable": "Hindi pa available ang mga talaarawan.",
+  "journals.open.hint": "Binubuksan ang talaarawang ito.",
+  "journals.new.hint": "Nagbubukas ng blangkong talaarawan para sulatan.",
+  "journals.more": "Higit pa",
+  "journals.more.hint": "I-edit o burahin ang talaarawang ito.",
+  "journals.format": "Pag-format",
+  "journals.format.bold": "Bold",
+  "journals.format.italic": "Italic",
+  "journals.format.heading": "Heading",
+  "journals.format.quote": "Sipi",
+  "journals.format.bullet": "Listahang may bullet",
+  "journals.format.numbered": "Listahang may bilang",
+  "journals.format.hint": "Idinadagdag ang markang ito sa isinusulat mo, sa cursor.",
+  "journals.format.added": "Naidagdag ang {name}.",
+  "journals.body.hint": "Nasa itaas ng keyboard ang mga button sa pag-format.",
+  "journals.titleRequired": "Maglagay ng pamagat para ma-save ang talaarawang ito.",
+  "journals.saved": "Na-save ang talaarawan.",
+  "journals.deleted": "Nabura ang talaarawan.",
+  "journals.deleteTitle": "Burahin ang “{title}”?",
+  "journals.deleteBody": "Hindi na ito maibabalik.",
+  "journals.date.hint": "Nagbubukas ng kalendaryo para piliin ang petsa.",
+  "journals.discard": "Itapon ang draft",
+  "journals.discard.hint": "Binubura ang hindi pa na-save at nagsisimulang muli.",
+  "journals.discarded": "Naitapon ang draft.",
+  "journals.gone": "Wala na rito ang talaarawang ito.",
+  "journals.quote": "Sipi",
+};

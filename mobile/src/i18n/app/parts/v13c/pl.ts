@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cpl: V13CDict = {};
+export const v13cpl: V13CDict = {
+  "journals.empty": "Brak dzienników",
+  "journals.unavailable": "Dzienniki nie są jeszcze dostępne.",
+  "journals.open.hint": "Otwiera ten dziennik.",
+  "journals.new.hint": "Otwiera pusty dziennik do pisania.",
+  "journals.more": "Więcej",
+  "journals.more.hint": "Edytuj lub usuń ten dziennik.",
+  "journals.format": "Formatowanie",
+  "journals.format.bold": "Pogrubienie",
+  "journals.format.italic": "Kursywa",
+  "journals.format.heading": "Nagłówek",
+  "journals.format.quote": "Cytat",
+  "journals.format.bullet": "Lista punktowana",
+  "journals.format.numbered": "Lista numerowana",
+  "journals.format.hint": "Dodaje ten znacznik do tekstu w miejscu kursora.",
+  "journals.format.added": "Dodano: {name}.",
+  "journals.body.hint": "Przyciski formatowania są nad klawiaturą.",
+  "journals.titleRequired": "Dodaj tytuł, aby zapisać ten dziennik.",
+  "journals.saved": "Dziennik zapisany.",
+  "journals.deleted": "Dziennik usunięty.",
+  "journals.deleteTitle": "Usunąć „{title}”?",
+  "journals.deleteBody": "Tego nie można cofnąć.",
+  "journals.date.hint": "Otwiera kalendarz, aby wybrać datę.",
+  "journals.discard": "Odrzuć szkic",
+  "journals.discard.hint": "Czyści niezapisany tekst i zaczyna od nowa.",
+  "journals.discarded": "Szkic odrzucony.",
+  "journals.gone": "Tego dziennika już tu nie ma.",
+  "journals.quote": "Cytat",
+};

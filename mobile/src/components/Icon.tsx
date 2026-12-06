@@ -38,7 +38,9 @@ export type IconName =
   | "checkCircle"
   // The website's share mark (ShareButton) and map pin (MapsAddressLink, Use my location).
   | "share"
-  | "pin";
+  | "pin"
+  // 1.3: the journal's More (three dots) in the header.
+  | "more";
 
 /**
  * Line icons in the website's style (1.5 stroke, round joins). Always decorative: the control
@@ -214,6 +216,14 @@ export function Icon({
         <>
           <Path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z" {...p} strokeWidth={2} />
           <Circle cx="12" cy="10" r="3" {...p} strokeWidth={2} />
+        </>
+      )}
+      {name === "more" && (
+        // Three dots on one line: filled, so each stays a dot at small sizes.
+        <>
+          <Circle cx="5.5" cy="12" r="1.6" fill={stroke} stroke={stroke} strokeWidth={1} />
+          <Circle cx="12" cy="12" r="1.6" fill={stroke} stroke={stroke} strokeWidth={1} />
+          <Circle cx="18.5" cy="12" r="1.6" fill={stroke} stroke={stroke} strokeWidth={1} />
         </>
       )}
       {name === "back" && <Path d="M15 5l-7 7 7 7" {...p} />}

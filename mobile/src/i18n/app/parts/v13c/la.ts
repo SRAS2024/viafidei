@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cla: V13CDict = {};
+export const v13cla: V13CDict = {
+  "journals.empty": "Nulli commentarii",
+  "journals.unavailable": "Commentarii nondum praesto sunt.",
+  "journals.open.hint": "Hunc commentarium aperit.",
+  "journals.new.hint": "Commentarium vacuum aperit ad scribendum.",
+  "journals.more": "Plura",
+  "journals.more.hint": "Hunc commentarium muta aut dele.",
+  "journals.format": "Forma",
+  "journals.format.bold": "Crassum",
+  "journals.format.italic": "Obliquum",
+  "journals.format.heading": "Titulus",
+  "journals.format.quote": "Citatio",
+  "journals.format.bullet": "Index punctorum",
+  "journals.format.numbered": "Index numeratus",
+  "journals.format.hint": "Hanc notam textui tuo ad cursorem addit.",
+  "journals.format.added": "{name} additum.",
+  "journals.body.hint": "Puncta formae supra clavium tabulam sunt.",
+  "journals.titleRequired": "Titulum adde ut hic commentarius servetur.",
+  "journals.saved": "Commentarius servatus.",
+  "journals.deleted": "Commentarius deletus.",
+  "journals.deleteTitle": "Deleas «{title}»?",
+  "journals.deleteBody": "Id revocari non potest.",
+  "journals.date.hint": "Calendarium aperit ad diem eligendum.",
+  "journals.discard": "Scheda abiciatur",
+  "journals.discard.hint": "Textum non servatum delet et denuo incipit.",
+  "journals.discarded": "Scheda abiecta.",
+  "journals.gone": "Hic commentarius iam non adest.",
+  "journals.quote": "Citatio",
+};

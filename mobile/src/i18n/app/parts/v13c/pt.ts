@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cpt: V13CDict = {};
+export const v13cpt: V13CDict = {
+  "journals.empty": "Sem diários",
+  "journals.unavailable": "Os diários ainda não estão disponíveis.",
+  "journals.open.hint": "Abre este diário.",
+  "journals.new.hint": "Abre um diário em branco para escrever.",
+  "journals.more": "Mais",
+  "journals.more.hint": "Editar ou excluir este diário.",
+  "journals.format": "Formatação",
+  "journals.format.bold": "Negrito",
+  "journals.format.italic": "Itálico",
+  "journals.format.heading": "Título",
+  "journals.format.quote": "Citação",
+  "journals.format.bullet": "Lista com marcadores",
+  "journals.format.numbered": "Lista numerada",
+  "journals.format.hint": "Adiciona esta marca ao seu texto, onde está o cursor.",
+  "journals.format.added": "{name} adicionado.",
+  "journals.body.hint": "Os botões de formatação ficam acima do teclado.",
+  "journals.titleRequired": "Adicione um título para salvar este diário.",
+  "journals.saved": "Diário salvo.",
+  "journals.deleted": "Diário excluído.",
+  "journals.deleteTitle": "Excluir “{title}”?",
+  "journals.deleteBody": "Não é possível desfazer.",
+  "journals.date.hint": "Abre um calendário para escolher a data.",
+  "journals.discard": "Descartar rascunho",
+  "journals.discard.hint": "Apaga o que não foi salvo e recomeça.",
+  "journals.discarded": "Rascunho descartado.",
+  "journals.gone": "Este diário não está mais aqui.",
+  "journals.quote": "Citação",
+};

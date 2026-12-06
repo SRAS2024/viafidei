@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cvi: V13CDict = {};
+export const v13cvi: V13CDict = {
+  "journals.empty": "Chưa có nhật ký",
+  "journals.unavailable": "Nhật ký chưa có sẵn.",
+  "journals.open.hint": "Mở nhật ký này.",
+  "journals.new.hint": "Mở một nhật ký trống để viết.",
+  "journals.more": "Thêm",
+  "journals.more.hint": "Sửa hoặc xóa nhật ký này.",
+  "journals.format": "Định dạng",
+  "journals.format.bold": "In đậm",
+  "journals.format.italic": "In nghiêng",
+  "journals.format.heading": "Tiêu đề",
+  "journals.format.quote": "Trích dẫn",
+  "journals.format.bullet": "Danh sách gạch đầu dòng",
+  "journals.format.numbered": "Danh sách đánh số",
+  "journals.format.hint": "Thêm dấu này vào bài viết của bạn tại con trỏ.",
+  "journals.format.added": "Đã thêm {name}.",
+  "journals.body.hint": "Các nút định dạng nằm phía trên bàn phím.",
+  "journals.titleRequired": "Hãy thêm tiêu đề để lưu nhật ký này.",
+  "journals.saved": "Đã lưu nhật ký.",
+  "journals.deleted": "Đã xóa nhật ký.",
+  "journals.deleteTitle": "Xóa “{title}”?",
+  "journals.deleteBody": "Không thể hoàn tác.",
+  "journals.date.hint": "Mở lịch để chọn ngày.",
+  "journals.discard": "Bỏ bản nháp",
+  "journals.discard.hint": "Xóa phần chưa lưu và bắt đầu lại.",
+  "journals.discarded": "Đã bỏ bản nháp.",
+  "journals.gone": "Nhật ký này không còn ở đây.",
+  "journals.quote": "Trích dẫn",
+};

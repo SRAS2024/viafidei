@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13czh: V13CDict = {};
+export const v13czh: V13CDict = {
+  "journals.empty": "没有日记",
+  "journals.unavailable": "日记暂时还不能使用。",
+  "journals.open.hint": "打开这篇日记。",
+  "journals.new.hint": "打开一篇空白日记来书写。",
+  "journals.more": "更多",
+  "journals.more.hint": "编辑或删除这篇日记。",
+  "journals.format": "格式",
+  "journals.format.bold": "粗体",
+  "journals.format.italic": "斜体",
+  "journals.format.heading": "标题",
+  "journals.format.quote": "引用",
+  "journals.format.bullet": "项目符号列表",
+  "journals.format.numbered": "编号列表",
+  "journals.format.hint": "在光标处为您的文字添加此标记。",
+  "journals.format.added": "已添加{name}。",
+  "journals.body.hint": "格式按钮在键盘上方。",
+  "journals.titleRequired": "请添加标题以保存这篇日记。",
+  "journals.saved": "日记已保存。",
+  "journals.deleted": "日记已删除。",
+  "journals.deleteTitle": "删除“{title}”？",
+  "journals.deleteBody": "此操作无法撤销。",
+  "journals.date.hint": "打开日历以选择日期。",
+  "journals.discard": "放弃草稿",
+  "journals.discard.hint": "清除未保存的文字并重新开始。",
+  "journals.discarded": "草稿已放弃。",
+  "journals.gone": "这篇日记已不在这里。",
+  "journals.quote": "引用",
+};

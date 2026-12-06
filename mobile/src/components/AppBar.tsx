@@ -35,7 +35,7 @@ import { useLists } from "@/store/lists";
 import { useIsPadRegular, useTheme, windowClassFor, type WindowClass } from "@/theme";
 import { fonts, motion, size, space, type } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
 const MARK = require("../../assets/images/header-mark.png");
@@ -48,8 +48,17 @@ const MARK = require("../../assets/images/header-mark.png");
  */
 export type AppBarMode = "explore" | "menu" | "tab" | "stack" | "modal";
 
-/** A text button at the bar's top right (1.2 contract 2: `headerAction`). */
-export type HeaderAction = { label: string; onPress: () => void; testID?: string; hint?: string };
+/**
+ * A button at the bar's top right (1.2 contract 2: `headerAction`): its words, or (1.3) a line
+ * icon (the journals' "+" and "More") whose `label` is what the screen reader says.
+ */
+export type HeaderAction = {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  hint?: string;
+  icon?: IconName;
+};
 
 /** The bell on the Explore main page (E6): its panel is the Screen's. */
 export type BellState = {
@@ -712,6 +721,18 @@ export function AppBar({
         </IconButton>
       );
     if (item === "slot") return <View key="slot">{slot}</View>;
+    if (item === "action" && headerAction?.icon)
+      return (
+        <IconButton
+          key="action"
+          testID={headerAction.testID ?? "header-action"}
+          label={headerAction.label}
+          hint={headerAction.hint}
+          onPress={headerAction.onPress}
+        >
+          <Icon name={headerAction.icon} size={icon} color={colors.ink} />
+        </IconButton>
+      );
     if (item === "action" && headerAction)
       return (
         <TextButton

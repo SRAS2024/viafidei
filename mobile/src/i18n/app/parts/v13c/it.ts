@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cit: V13CDict = {};
+export const v13cit: V13CDict = {
+  "journals.empty": "Nessun diario",
+  "journals.unavailable": "I diari non sono ancora disponibili.",
+  "journals.open.hint": "Apre questo diario.",
+  "journals.new.hint": "Apre un diario vuoto su cui scrivere.",
+  "journals.more": "Altro",
+  "journals.more.hint": "Modifica o elimina questo diario.",
+  "journals.format": "Formattazione",
+  "journals.format.bold": "Grassetto",
+  "journals.format.italic": "Corsivo",
+  "journals.format.heading": "Titolo",
+  "journals.format.quote": "Citazione",
+  "journals.format.bullet": "Elenco puntato",
+  "journals.format.numbered": "Elenco numerato",
+  "journals.format.hint": "Aggiunge questo segno al tuo testo, dove si trova il cursore.",
+  "journals.format.added": "{name} aggiunto.",
+  "journals.body.hint": "I pulsanti di formattazione sono sopra la tastiera.",
+  "journals.titleRequired": "Aggiungi un titolo per salvare questo diario.",
+  "journals.saved": "Diario salvato.",
+  "journals.deleted": "Diario eliminato.",
+  "journals.deleteTitle": "Eliminare «{title}»?",
+  "journals.deleteBody": "L'operazione non si può annullare.",
+  "journals.date.hint": "Apre un calendario per scegliere la data.",
+  "journals.discard": "Scarta la bozza",
+  "journals.discard.hint": "Cancella ciò che non è salvato e ricomincia.",
+  "journals.discarded": "Bozza scartata.",
+  "journals.gone": "Questo diario non è più qui.",
+  "journals.quote": "Citazione",
+};
