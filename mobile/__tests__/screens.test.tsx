@@ -2566,6 +2566,10 @@ describe("Credit lines at the foot of an item page (1.3 X1)", () => {
     expect(lines[1]!.props.accessibilityRole).toBe("link");
     expect(lines[1]!.props.accessibilityHint).toBe("Opens in your browser.");
     expect(lines[2]!.props.accessibilityRole).toBe("text");
+    // A line with no address is plain text, not a switched-off button (VoiceOver said "dimmed").
+    expect(lines[2]!.props.accessibilityState?.disabled).not.toBe(true);
+    expect(lines[2]!.props.onPress).toBeUndefined();
+    expect(lines[2]!.props.accessibilityHint).toBeUndefined();
     await act(async () => fireEvent.press(lines[1]!));
     expect(open).toHaveBeenCalledWith("https://en.wikipedia.org/wiki/Catherine_Labour%C3%A9");
     expect(screen.queryByTestId("sources-link")).toBeNull();

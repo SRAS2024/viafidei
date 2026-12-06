@@ -265,21 +265,37 @@ function CreditLine({
   const locale = useLocale();
   const own = matchLocale(lang);
   const speech = !lang || own === locale ? undefined : own ? SPEECH_LANGUAGE[own] : lang;
-  const line = (
+  const words = (
+    <Text variant="meta" tone="faint" lang={speech}>
+      {text}
+    </Text>
+  );
+  const box = { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" } as const;
+  // A line with an address is a link; one without is plain text, never a button that cannot be
+  // pressed (VoiceOver said "dimmed" after the ICEL line, as if something were switched off).
+  const line = url ? (
     <Focusable
       testID="credit-line"
-      accessibilityRole={url ? "link" : "text"}
+      accessibilityRole="link"
       accessibilityLabel={text}
-      accessibilityHint={url ? t("common.opensBrowser") : undefined}
+      accessibilityHint={t("common.opensBrowser")}
       accessibilityLanguage={speech}
-      disabled={!url}
       onPress={() => openExternal(url)}
-      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      style={box}
     >
-      <Text variant="meta" tone="faint" lang={speech}>
-        {text}
-      </Text>
+      {words}
     </Focusable>
+  ) : (
+    <View
+      testID="credit-line"
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={text}
+      accessibilityLanguage={speech}
+      style={box}
+    >
+      {words}
+    </View>
   );
   if (!licenseUrl || !licenseName) return line;
   // CC BY-SA asks for the licence itself to be one tap away (as the website links its name).
