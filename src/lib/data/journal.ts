@@ -147,7 +147,8 @@ export async function deleteJournalEntry(
   });
   if (!entry) return { ok: false, reason: "not_found" };
   if (entry.userId !== userId) return { ok: false, reason: "forbidden" };
-  await prisma.journalEntry.delete({ where: { id: entry.id } });
+  // deleteMany: two deletes of the same entry at once must not throw (the second finds nothing).
+  await prisma.journalEntry.deleteMany({ where: { id: entry.id, userId } });
   return { ok: true };
 }
 
