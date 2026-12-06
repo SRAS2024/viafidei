@@ -157,8 +157,6 @@ test("delete account: a dialog that opens on Cancel, then the account is gone", 
 
 test("the public account-deletion page explains how, what and when", async ({ page }) => {
   await page.goto("/account-deletion");
-  // A template literal drops a lone backslash ("\(" becomes "("), so a regex escape inside this
-  // snapshot is written doubled ("\\("); otherwise the brackets become a group and never match.
   await expect(page.getByRole("main")).toMatchAriaSnapshot(`
     - main:
       - article:
@@ -166,7 +164,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
         - heading "Delete your Via Fidei account" [level=1]
         - paragraph: /You can delete your Via Fidei account/
         - heading "How to delete it" [level=2]
-        - paragraph: /open Profile, go to Account management \\(called Account in version 1\\.0\\), choose Delete account, confirm, and type your password/
+        - paragraph: /open Profile, go to Account management, choose Delete account, confirm, and type your password/
         - paragraph: /On this website/
         - paragraph: /If you cannot log in/
         - link "Log in to delete your account":

@@ -150,7 +150,7 @@ Averentium może w dowolnym momencie i bez uprzedzenia dodawać, zmieniać, zawi
 
 ## 16. Zawieszenie, rozwiązanie i usunięcie konta
 
-- (a) **Ty.** Możesz w każdej chwili przestać korzystać z Via Fidei. Możesz usunąć konto w aplikacji (Ustawienia, następnie Konto, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Część 2 wyjaśnia, co zostaje usunięte.
+- (a) **Ty.** Możesz w każdej chwili przestać korzystać z Via Fidei. Możesz usunąć konto w aplikacji (Profil, następnie Zarządzanie kontem, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Część 2 wyjaśnia, co zostaje usunięte.
 - (b) **Averentium.** Averentium może w każdej chwili zawiesić lub zamknąć Twoje konto albo odmówić komukolwiek dostępu do Via Fidei w przypadku naruszenia niniejszej Umowy, zachowania narażającego Via Fidei lub kogokolwiek innego na niebezpieczeństwo, gdy wymaga tego prawo, Apple, Google lub dostawca usług płatniczych, albo jeżeli Averentium przestanie udostępniać Via Fidei. Działania niezgodne z prawem są traktowane zgodnie z punktem 13, bez ostrzeżenia.
 - (c) **Dalsze obowiązywanie.** Punkty 10(e), 11, 13 (w zakresie egzekwowania), 16(c), 17 do 22 i 24 do 28, Część 2 (jako informacja) oraz punkty 50 do 53 obowiązują nadal po zamknięciu lub usunięciu konta i po wygaśnięciu niniejszej Umowy.
 
@@ -404,7 +404,7 @@ Averentium może przechowywać dane dłużej, gdy wymaga tego prawo lub gdy są 
 
 ## 38. Usuwanie konta
 
-Możesz w każdej chwili usunąć konto: w aplikacji (Ustawienia, następnie Konto, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Jeżeli nie możesz się zalogować, najpierw zresetuj hasło albo napisz na support@averentium.com.
+Możesz w każdej chwili usunąć konto: w aplikacji (Profil, następnie Zarządzanie kontem, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Jeżeli nie możesz się zalogować, najpierw zresetuj hasło albo napisz na support@averentium.com.
 
 Usunięcie konta natychmiast usuwa Twoje imię i nazwisko oraz adres e-mail, hasło, ustawienia, ulubione, wpisy w dzienniku, cele, kamienie milowe i zdjęcie profilowe, wylogowuje Cię ze wszystkich urządzeń i usuwa Twoje rozmowy z pomocą techniczną Via Fidei prowadzone po zalogowaniu. Pozostaje jedynie to, co wymienia punkt 37, przez właściwy dla danego elementu okres: zapis, bez Twojego imienia i nazwiska ani adresu e-mail, że konto zostało usunięte; zapisy Twojej akceptacji; zapisy darowizn; zapisy bezpieczeństwa i dzienniki do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia. Zgłoszenia do pomocy technicznej wysłane bez zalogowania można usunąć na prośbę wysłaną na support@averentium.com.
 

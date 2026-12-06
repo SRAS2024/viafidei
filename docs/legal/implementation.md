@@ -13,11 +13,20 @@
 >   the key point about gifts out of `screen.keyPoints` (by its id `gifts`,
 >   `src/lib/legal/key-points.ts`) and marks Part 3 `websiteOnly` with `websiteOnlyNote`; the apps
 >   fold Part 3 closed under that note. The text and its hashes are unchanged (docs/api-v1.md §7.5).
-> - Code: `src/lib/legal/agreement.ts` (version `2026-12-04`, effective `2026-12-04`; text from
+> - Code: `src/lib/legal/agreement.ts` (version `2026-12-06`, effective `2026-12-06`,
+>   non-material: sections 16 and 38 name the apps' exact path to delete an account; the first
+>   published version, `2026-12-04`, was material; text from
 >   `src/lib/legal/agreement-text.generated.ts`, generated from the Markdown by
 >   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts`,
 >   `markdown.ts` (parts/sections with anchors `terms-of-use`, `privacy-policy`, `giving`,
->   `section-N`).
+>   `section-N`, and before each section an alias named like its English heading, e.g.
+>   `38-deleting-your-account`).
+> - Re-acceptance (§6, built 2026-12-06): an acceptance counts while it is of the current
+>   version, or of an earlier one with every version since non-material
+>   (`versionsStillAccepted` in `acceptance.ts`). The earlier versions are those listed in
+>   `AGREEMENT_EARLIER_VERSIONS` (agreement.ts; when the version moves, the replaced one goes
+>   first there) and those with a stored English row; a version is material if either says so.
+>   Each server start stores the current version's rows (`runStartupTasks`), as §2 says.
 > - Website: `/agreement`, `/agreement/{version}`, `/privacy` (Part 2), footer link "Agreement",
 >   both boxes on `/register` (recorded in the account's transaction), the acceptance screen
 >   `/agreement/accept` after sign-in (Accept, Log out, Delete my account instead), member pages
@@ -220,7 +229,10 @@ One screen, one button. English wording below; each locale shows its translation
   collected or how it is used (new data type, new recipient, longer retention, new purpose).
   Everyone is asked again before using account features, as section 23(a) says.
 - Non-material change (`material=false`): corrections, clarifications, contact details. Published
-  with a new version; no re-acceptance; the footer link shows the new version.
+  with a new version; no re-acceptance; the footer link shows the new version. An acceptance of an
+  earlier version keeps counting while every version since it is non-material; the first material
+  version after it ends that. The apps still show the screen once on a platform where the member
+  has never accepted any version that counts.
 - Emailing members about a new version needs the owner's yes each time (owner's standing rule:
   never email members without the owner's yes). Without an email, the in-app and website screens are
   the notice, and the acceptance records `noticeShown`.
@@ -228,7 +240,9 @@ One screen, one button. English wording below; each locale shows its translation
   desk records it as `LegalOptOut kind="arbitration-change"`.
 - Before editing the English text for a new version, capture the published version's words (they
   are already in `LegalDocumentVersion`); bump `LEGAL_AGREEMENT_VERSION`; update every translation or
-  fall back to English for that locale as section 5 says.
+  fall back to English for that locale as section 5 says. In the build: set `AGREEMENT_VERSION`,
+  `AGREEMENT_EFFECTIVE_DATE`, `AGREEMENT_MATERIAL` and `AGREEMENT_CHANGE_SUMMARY` together, and put
+  the replaced version (with its material flag) first in `AGREEMENT_EARLIER_VERSIONS`.
 
 ## 7. Account deletion and the records
 

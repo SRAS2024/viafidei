@@ -242,6 +242,29 @@ describe("/saints/[slug]", () => {
     expectAbsent("fuller biography", "Wikipedia", "Wikidata");
   });
 
+  it("credits a life reworded from Wikipedia at its foot, with no Sources link (1.3)", async () => {
+    put("SAINT", "saint-godeberta", "Saint Godeberta", {
+      canonizationStatus: "canonized",
+      biography: "Godeberta, abbess of Noyon, gave her life to the poor of the town.",
+      provenance: { article: "https://en.wikipedia.org/wiki/Godeberta", biography: "rewritten" },
+      citations: ["https://en.wikipedia.org/wiki/Godeberta"],
+    });
+    const { container } = render(await SaintDetailPage(params("saint-godeberta")));
+    // What is seen (the screen-reader-only "(opens in a new tab)" left out).
+    const credits = container.querySelector(".vf-credits")!.cloneNode(true) as Element;
+    credits.querySelectorAll(".sr-only").forEach((el) => el.remove());
+    expect(credits.textContent).toBe("Adapted from Wikipedia (Godeberta), CC BY-SA 4.0");
+    const article = screen.getByRole("link", { name: /^Wikipedia \(Godeberta\)/ });
+    expect(article).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Godeberta");
+    expect(article).toHaveAccessibleName("Wikipedia (Godeberta) (opens in a new tab)");
+    const licence = screen.getByRole("link", { name: /^CC BY-SA 4\.0/ });
+    expect(licence).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(licence.getAttribute("rel")).toContain("license");
+    // The two links and nothing else: no Sources link, no list of sources.
+    expect(screen.getAllByRole("link")).toEqual([article, licence]);
+    expectAbsent("Sources");
+  });
+
   it("keeps a real title over the name", async () => {
     put("SAINT", "saint-teresa", "Saint Teresa of Ávila", {
       saintType: "doctor_of_the_church",
@@ -783,11 +806,9 @@ describe("the other content types keep their content and drop the filler", () =>
       "Approved status",
       "France, 1858",
     );
-    // A title that resolves to nothing leaves no fact, and nothing here is a link but
-    // the one small link to the page's sources at its end (owner's item 8).
-    expect(
-      screen.queryAllByRole("link").map((l) => l.getAttribute("aria-label") ?? l.textContent),
-    ).toEqual(["Sources for Our Lady of Lourdes"]);
+    // A title that resolves to nothing leaves no fact, and nothing here is a link: not even
+    // to the page's sources (1.3: the site-wide Sources is enough).
+    expect(screen.queryAllByRole("link")).toEqual([]);
   });
 
   it("apparition: names are plain lines, and only a real link looks like one", async () => {

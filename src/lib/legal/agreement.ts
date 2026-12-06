@@ -13,15 +13,32 @@
 import crypto from "node:crypto";
 
 import { AGREEMENT_SOURCES } from "./agreement-text.generated";
-import { parseAgreement, type AgreementDocument } from "./markdown";
+import { parseAgreement, withSectionAliases, type AgreementDocument } from "./markdown";
 
-export const AGREEMENT_VERSION = "2026-12-04";
+export const AGREEMENT_VERSION = "2026-12-06";
 /** The day this version takes effect (ISO). */
-export const AGREEMENT_EFFECTIVE_DATE = "2026-12-04";
-/** True when this version changes rights, duties or data use (re-acceptance; §6). */
-export const AGREEMENT_MATERIAL = true;
-/** What changed since the last version, shown before re-acceptance; null for the first. */
-export const AGREEMENT_CHANGE_SUMMARY: string | null = null;
+export const AGREEMENT_EFFECTIVE_DATE = "2026-12-06";
+/**
+ * True when this version changes rights, duties or data use, so everyone accepts it again
+ * (docs/legal/implementation.md §6). False for a correction or clarification: an acceptance
+ * of an earlier version still counts while every version since is non-material
+ * (agreementStatusFor), and no one is asked again.
+ */
+export const AGREEMENT_MATERIAL = false;
+/** What changed since the last version, in one line; null for the first. */
+export const AGREEMENT_CHANGE_SUMMARY: string | null =
+  "Sections 16 and 38 use the exact labels on the way to delete an account (in the apps: Profile, then Account management, then Delete account).";
+
+/**
+ * Every version published before this one, newest first, with whether it was material. When
+ * the version moves, the one it replaces goes first here. With the stored rows, which carry
+ * the same flag, this says how far back an acceptance still counts (versionsStillAccepted in
+ * acceptance.ts); a version is material if either says so. 2026-12-01 never went out: the
+ * first published text is 2026-12-04.
+ */
+export const AGREEMENT_EARLIER_VERSIONS: readonly { version: string; material: boolean }[] = [
+  { version: "2026-12-04", material: true },
+];
 
 export const AGREEMENT_GOVERNING_LOCALE = "en";
 export const AGREEMENT_PATH = "/agreement";
@@ -172,12 +189,20 @@ export function currentAgreement(requestedLocale: string): CurrentAgreement {
 
 const docCache = new Map<string, AgreementDocument>();
 
-/** The current text in `locale` (or English) parsed into parts and sections for display. */
+/**
+ * The current text in `locale` (or English) parsed into parts and sections for display,
+ * each numbered section also anchored by its English heading's slug (withSectionAliases).
+ */
 export function agreementDocument(locale: string): AgreementDocument {
   const text = agreementTextFor(locale) ?? englishAgreement();
   const cached = docCache.get(text.sha256);
   if (cached) return cached;
-  const doc = parseAgreement(text.body);
+  const parsed = parseAgreement(text.body);
+  const english =
+    text.locale === AGREEMENT_GOVERNING_LOCALE
+      ? parsed
+      : agreementDocument(AGREEMENT_GOVERNING_LOCALE);
+  const doc = withSectionAliases(parsed, english);
   docCache.set(text.sha256, doc);
   return doc;
 }

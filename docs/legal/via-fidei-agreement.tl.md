@@ -150,7 +150,7 @@ Maaaring magdagdag, magbago, magsuspinde, o mag-alis ang Averentium ng anumang b
 
 ## 16. Pagsuspinde, pagwawakas, at pagbura ng iyong account
 
-- (a) **Ikaw.** Maaari mong ihinto ang paggamit ng Via Fidei anumang oras. Maaari mong burahin ang iyong account sa app (Mga Setting, pagkatapos ay Account, pagkatapos ay Burahin ang account), sa website (Mga Setting, pagkatapos ay Burahin ang account), o sa pagsunod sa mga hakbang sa https://etviafidei.com/account-deletion. Ipinaliliwanag ng Bahagi 2 kung ano ang binubura.
+- (a) **Ikaw.** Maaari mong ihinto ang paggamit ng Via Fidei anumang oras. Maaari mong burahin ang iyong account sa app (Profile, pagkatapos ay Pamamahala ng account, pagkatapos ay Burahin ang account), sa website (Settings, pagkatapos ay Burahin ang account), o sa pagsunod sa mga hakbang sa https://etviafidei.com/account-deletion. Ipinaliliwanag ng Bahagi 2 kung ano ang binubura.
 - (b) **Averentium.** Maaaring suspindihin o isara ng Averentium ang iyong account, o tanggihan ang access ng sinuman sa Via Fidei, anumang oras, dahil sa paglabag sa Kasunduang ito, dahil sa asal na naglalagay sa panganib sa Via Fidei o sa sinuman, kapag hinihingi ito ng batas, ng Apple, ng Google, o ng isang tagapagbigay ng serbisyo sa pagbabayad, o kung ititigil ng Averentium ang pag-aalok ng Via Fidei. Ang ilegal na gawain ay hinaharap sa ilalim ng seksiyon 13, nang walang babala.
 - (c) **Pananatili ng bisa.** Ang mga seksiyon 10(e), 11, 13 (kaugnay ng pagpapatupad), 16(c), 17 hanggang 22, 24 hanggang 28, ang Bahagi 2 (bilang paunawa), at ang mga seksiyon 50 hanggang 53 ay nananatiling may bisa pagkatapos ng pagsasara o pagbura ng isang account at ng pagtatapos ng Kasunduang ito.
 
@@ -404,7 +404,7 @@ Maaaring itago ng Averentium ang impormasyon nang mas matagal kung hinihingi ito
 
 ## 38. Pagbura ng iyong account
 
-Maaari mong burahin ang iyong account anumang oras: sa app (Mga Setting, pagkatapos ay Account, pagkatapos ay Burahin ang account), sa website (Mga Setting, pagkatapos ay Burahin ang account), o sa pagsunod sa mga hakbang sa https://etviafidei.com/account-deletion. Kung hindi ka makapag-sign in, i-reset muna ang iyong password, o sumulat sa support@averentium.com.
+Maaari mong burahin ang iyong account anumang oras: sa app (Profile, pagkatapos ay Pamamahala ng account, pagkatapos ay Burahin ang account), sa website (Settings, pagkatapos ay Burahin ang account), o sa pagsunod sa mga hakbang sa https://etviafidei.com/account-deletion. Kung hindi ka makapag-sign in, i-reset muna ang iyong password, o sumulat sa support@averentium.com.
 
 Ang pagbura ng iyong account ay agad na nagbubura sa iyong pangalan at email address, password, mga setting, mga paborito, mga entry sa talaarawan, mga layunin, mga yugto, at larawan sa profile, nag-sa-sign out sa iyo sa bawat device, at nagbubura sa iyong mga usapan sa suporta ng Via Fidei na ginawa habang naka-sign in. Ang natitira ay ang inililista lamang ng seksiyon 37 para sa sarili nitong panahon: isang rekord, nang wala ang iyong pangalan o email address, na may account na binura; ang iyong mga rekord ng pagtanggap; mga rekord ng handog; mga rekord ng seguridad at mga log hanggang mag-expire ang mga ito; at mga backup na kopya hanggang mapalitan ang mga ito. Ang mga kahilingan sa suporta na ipinadala mo habang hindi naka-sign in ay maaaring burahin kapag hiniling sa support@averentium.com.
 

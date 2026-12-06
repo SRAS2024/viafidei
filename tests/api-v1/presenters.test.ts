@@ -469,3 +469,109 @@ describe("a parish's website (the apps' Parish tab)", () => {
     expect(presentParishWebsite(stored)).toBeNull();
   });
 });
+
+describe("an item's notices (§3.2, 1.3)", () => {
+  const ICEL =
+    "Excerpts from the English translation of The Roman Missal © 2010, International Commission on English in the Liturgy Corporation. All rights reserved.";
+  /** The fixtures' text reworded from Wikipedia's "X" (their default provenance). */
+  const ADAPTED_X = {
+    text: "Adapted from Wikipedia (X), CC BY-SA 4.0",
+    url: "https://en.wikipedia.org/wiki/X",
+    lang: "en",
+  };
+  const APOSTLES_CREED = F.row("PRAYER", "apostles-creed", "Apostles' Creed", {
+    body: "I believe in God, the Father almighty, Creator of heaven and earth. Amen.",
+  });
+
+  /** Present with the Apostles' Creed among the published prayers. */
+  async function withCreed<T>(run: () => Promise<T>): Promise<T> {
+    F.BY_TYPE.PRAYER!.push(APOSTLES_CREED);
+    try {
+      return await run();
+    } finally {
+      F.BY_TYPE.PRAYER!.splice(F.BY_TYPE.PRAYER!.indexOf(APOSTLES_CREED), 1);
+    }
+  }
+
+  it("is always present, and empty when the page owes none", async () => {
+    const plain = F.row("PRAYER", "anima-christi", "Anima Christi", {
+      body: "Soul of Christ, sanctify me.",
+      provenance: null,
+    });
+    const d = await presentItem(plain, en);
+    expect(d.notices).toEqual([]);
+    expect(d.credit).toBeNull();
+  });
+
+  it("credits a text reworded from Wikipedia as the website does, the licence named", async () => {
+    const d = await presentItem(F.SAINT, en);
+    expect(d.notices).toEqual([ADAPTED_X]);
+    // `credit` is for text quoted word for word; a reworded text is credited once, here.
+    expect(d.credit).toBeNull();
+    expectNoInternals(d);
+  });
+
+  it("says it in the reader's language, the source as written", async () => {
+    const d = await presentItem(F.SAINT, { ...en, locale: "es" });
+    expect(d.notices).toEqual([
+      { text: "Adaptado de Wikipedia (X), CC BY-SA 4.0", url: ADAPTED_X.url, lang: "es" },
+    ]);
+  });
+
+  it("leaves Wikipedia text quoted word for word to `credit`", async () => {
+    const quoted = F.row("SAINT", "saint-quoted", "Saint Quoted", {
+      biography: "Quoted from the article.",
+      provenance: { article: "https://en.wikipedia.org/wiki/Quoted", biography: "wikipedia" },
+    });
+    const d = await presentItem(quoted, en);
+    expect(d.credit).toMatchObject({ source: "wikipedia", title: "Quoted" });
+    expect(d.notices).toEqual([]);
+  });
+
+  it("carries ICEL's notice on a Creed, as ICEL words it", async () => {
+    const creed = F.row("PRAYER", "nicene-creed", "Nicene Creed", {
+      body: "I believe in one God, the Father almighty, maker of heaven and earth. Amen.",
+      provenance: null,
+      citations: ["https://www.icel.org/"],
+    });
+    for (const locale of ["en", "ko"] as const) {
+      const d = await presentItem(creed, { ...en, locale });
+      expect(d.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+    }
+  });
+
+  it("carries it on a page that shows a Creed in full, and not on one that does not", async () => {
+    const guide = F.row("GUIDE", "how-to-pray-the-chaplet", "How to Pray the Chaplet", {
+      summary: "Step by step.",
+      steps: [{ order: 1, title: "Begin", body: "Pray the Apostles' Creed." }],
+      relatedPrayers: ["sign-of-the-cross", "apostles-creed"],
+      provenance: null,
+    });
+    const shown = await withCreed(() => presentItem(guide, en));
+    expect((shown.body.prayers as Array<{ slug: string }>).map((p) => p.slug)).toContain(
+      "apostles-creed",
+    );
+    expect(shown.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+    // The same guide when the Creed is not published: its words are not shown, nothing owed.
+    expect((await presentItem(guide, en)).notices).toEqual([]);
+    // The Rosary guide lists no Creed among its prayers.
+    expect((await presentItem(F.GUIDE, en)).notices).toEqual([ADAPTED_X]);
+  });
+
+  it("carries it on a prayer that opens a Creed in place from its name", async () => {
+    const prayer = F.row("PRAYER", "rosary-opening", "Opening of the Rosary", {
+      body: "Make the Sign of the Cross, then pray the Apostles' Creed.",
+      provenance: null,
+    });
+    const d = await withCreed(() => presentItem(prayer, en));
+    expect(d.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+  });
+
+  it("leaves OpenStreetMap to the parish's own attribution", async () => {
+    const d = await presentItem(F.PARISH, en);
+    expect(d.body.attribution).toMatchObject({
+      text: expect.stringContaining("© OpenStreetMap contributors"),
+    });
+    expect(JSON.stringify(d.notices)).not.toContain("OpenStreetMap");
+  });
+});

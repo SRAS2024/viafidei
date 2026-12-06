@@ -150,7 +150,7 @@ Averentium puede añadir, cambiar, suspender o retirar cualquier parte de Via Fi
 
 ## 16. Suspensión, terminación y eliminación de tu cuenta
 
-- (a) **Tú.** Puedes dejar de usar Via Fidei en cualquier momento. Puedes eliminar tu cuenta en la aplicación (Ajustes, luego Cuenta, luego Eliminar la cuenta), en el sitio web (Ajustes, luego Eliminar la cuenta) o siguiendo los pasos de https://etviafidei.com/account-deletion. La Parte 2 explica qué se elimina.
+- (a) **Tú.** Puedes dejar de usar Via Fidei en cualquier momento. Puedes eliminar tu cuenta en la aplicación (Perfil, luego Gestión de la cuenta, luego Eliminar la cuenta), en el sitio web (Ajustes, luego Eliminar la cuenta) o siguiendo los pasos de https://etviafidei.com/account-deletion. La Parte 2 explica qué se elimina.
 - (b) **Averentium.** Averentium puede suspender o cerrar tu cuenta, o negar a cualquier persona el acceso a Via Fidei, en cualquier momento, por un incumplimiento de este Acuerdo, por una conducta que ponga en riesgo a Via Fidei o a cualquier otra persona, cuando lo exijan la ley, Apple, Google o un proveedor de pagos, o si Averentium deja de ofrecer Via Fidei. La actividad ilegal se trata conforme a la sección 13, sin previo aviso.
 - (c) **Subsistencia.** Las secciones 10(e), 11, 13 (en cuanto a su aplicación), 16(c), 17 a 22 y 24 a 28, la Parte 2 (como aviso) y las secciones 50 a 53 subsisten tras el cierre o la eliminación de una cuenta y tras la terminación de este Acuerdo.
 
@@ -404,7 +404,7 @@ Averentium puede conservar la información durante más tiempo cuando la ley lo 
 
 ## 38. Eliminación de tu cuenta
 
-Puedes eliminar tu cuenta en cualquier momento: en la aplicación (Ajustes, luego Cuenta, luego Eliminar la cuenta), en el sitio web (Ajustes, luego Eliminar la cuenta) o siguiendo los pasos de https://etviafidei.com/account-deletion. Si no puedes iniciar sesión, restablece primero tu contraseña o escribe a support@averentium.com.
+Puedes eliminar tu cuenta en cualquier momento: en la aplicación (Perfil, luego Gestión de la cuenta, luego Eliminar la cuenta), en el sitio web (Ajustes, luego Eliminar la cuenta) o siguiendo los pasos de https://etviafidei.com/account-deletion. Si no puedes iniciar sesión, restablece primero tu contraseña o escribe a support@averentium.com.
 
 Al eliminar tu cuenta se borran de inmediato tu nombre y tu dirección de correo electrónico, tu contraseña, tus ajustes, favoritos, entradas del diario, metas, hitos y foto de perfil, se cierra tu sesión en todos los dispositivos y se borran tus conversaciones de asistencia de Via Fidei hechas con la sesión iniciada. Lo que queda es solo lo que la sección 37 enumera, durante su propio plazo: un registro, sin tu nombre ni tu dirección de correo electrónico, de que se eliminó una cuenta; los registros de tu aceptación; los registros de donativos; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen. Las solicitudes de asistencia que enviaste sin haber iniciado sesión pueden borrarse si lo pides a support@averentium.com.
 

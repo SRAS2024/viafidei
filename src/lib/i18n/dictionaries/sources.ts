@@ -2,10 +2,12 @@ import type { Locale } from "../locales";
 import type { Dict } from "./types";
 
 /**
- * The words of the Sources pages (/sources, /sources/for/<id>), the small "Sources"
- * link at the end of each item, the OpenStreetMap notice on parish pages and the
- * footer's copyright line while some text is still credited elsewhere. All 12
- * languages; merged over each language's dictionary in ./index.
+ * The words of the Sources pages (/sources, /sources/for/<id>), the credit line at the
+ * foot of an item whose text was adapted from another (sources.notice.adapted), the
+ * OpenStreetMap notice on parish pages and the footer's copyright line while some text is
+ * still credited elsewhere. All 12 languages; merged over each language's dictionary in
+ * ./index. Items no longer link to their own sources (1.3); "sources.link" and
+ * "sources.linkLabel" stay while the apps' copy of these words still carries them.
  *
  * Titles of sources, licence names (CC BY-SA 4.0, ODbL) and the credit lines providers
  * ask for are shown as written, in their own language, and are not translated here.
@@ -44,6 +46,7 @@ const en: Dict = {
   "sources.link": "Sources",
   "sources.linkLabel": "Sources for {title}",
   "sources.osmData": "Church data",
+  "sources.notice.adapted": "Adapted from {source}",
 };
 
 const es: Dict = {
@@ -81,6 +84,7 @@ const es: Dict = {
   "sources.link": "Fuentes",
   "sources.linkLabel": "Fuentes de {title}",
   "sources.osmData": "Datos de las iglesias",
+  "sources.notice.adapted": "Adaptado de {source}",
 };
 
 const fr: Dict = {
@@ -117,6 +121,7 @@ const fr: Dict = {
   "sources.link": "Sources",
   "sources.linkLabel": "Sources de {title}",
   "sources.osmData": "Données des églises",
+  "sources.notice.adapted": "Adapté de {source}",
 };
 
 const it: Dict = {
@@ -153,6 +158,7 @@ const it: Dict = {
   "sources.link": "Fonti",
   "sources.linkLabel": "Fonti di {title}",
   "sources.osmData": "Dati delle chiese",
+  "sources.notice.adapted": "Adattato da {source}",
 };
 
 const de: Dict = {
@@ -189,6 +195,7 @@ const de: Dict = {
   "sources.link": "Quellen",
   "sources.linkLabel": "Quellen zu {title}",
   "sources.osmData": "Kirchendaten",
+  "sources.notice.adapted": "Bearbeitet nach {source}",
 };
 
 const pt: Dict = {
@@ -224,6 +231,7 @@ const pt: Dict = {
   "sources.link": "Fontes",
   "sources.linkLabel": "Fontes de {title}",
   "sources.osmData": "Dados das igrejas",
+  "sources.notice.adapted": "Adaptado de {source}",
 };
 
 const pl: Dict = {
@@ -260,6 +268,7 @@ const pl: Dict = {
   "sources.link": "Źródła",
   "sources.linkLabel": "Źródła: {title}",
   "sources.osmData": "Dane kościołów",
+  "sources.notice.adapted": "Opracowano na podstawie: {source}",
 };
 
 const la: Dict = {
@@ -296,6 +305,7 @@ const la: Dict = {
   "sources.link": "Fontes",
   "sources.linkLabel": "Fontes: {title}",
   "sources.osmData": "Data ecclesiarum",
+  "sources.notice.adapted": "Textus ex {source} aptatus",
 };
 
 const tl: Dict = {
@@ -334,6 +344,7 @@ const tl: Dict = {
   "sources.link": "Mga Pinagkunan",
   "sources.linkLabel": "Mga pinagkunan ng {title}",
   "sources.osmData": "Datos ng mga simbahan",
+  "sources.notice.adapted": "Hinango mula sa {source}",
 };
 
 const vi: Dict = {
@@ -371,6 +382,7 @@ const vi: Dict = {
   "sources.link": "Nguồn",
   "sources.linkLabel": "Nguồn của {title}",
   "sources.osmData": "Dữ liệu nhà thờ",
+  "sources.notice.adapted": "Phỏng theo {source}",
 };
 
 const ko: Dict = {
@@ -405,6 +417,7 @@ const ko: Dict = {
   "sources.link": "출처",
   "sources.linkLabel": "{title}의 출처",
   "sources.osmData": "성당 정보",
+  "sources.notice.adapted": "{source}의 글을 바탕으로 다시 씀",
 };
 
 const zh: Dict = {
@@ -437,6 +450,7 @@ const zh: Dict = {
   "sources.link": "资料来源",
   "sources.linkLabel": "{title}的资料来源",
   "sources.osmData": "教堂资料",
+  "sources.notice.adapted": "依据{source}改写",
 };
 
 export const SOURCES_DICTIONARIES: Record<Locale, Dict> = {

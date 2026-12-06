@@ -150,7 +150,7 @@ Averentium può aggiungere, modificare, sospendere o rimuovere qualsiasi parte d
 
 ## 16. Sospensione, cessazione ed eliminazione del tuo account
 
-- (a) **Tu.** Puoi smettere di usare Via Fidei in qualsiasi momento. Puoi eliminare il tuo account nell’app (Impostazioni, poi Account, poi Elimina l’account), sul sito (Impostazioni, poi Elimina l’account) o seguendo i passaggi su https://etviafidei.com/account-deletion. La Parte 2 spiega che cosa viene eliminato.
+- (a) **Tu.** Puoi smettere di usare Via Fidei in qualsiasi momento. Puoi eliminare il tuo account nell’app (Profilo, poi Gestione dell’account, poi Elimina l’account), sul sito (Impostazioni, poi Elimina l’account) o seguendo i passaggi su https://etviafidei.com/account-deletion. La Parte 2 spiega che cosa viene eliminato.
 - (b) **Averentium.** Averentium può sospendere o chiudere il tuo account, o negare a chiunque l’accesso a Via Fidei, in qualsiasi momento, per una violazione del presente Accordo, per una condotta che mette a rischio Via Fidei o chiunque altro, quando lo richiedono la legge, Apple, Google o un fornitore di servizi di pagamento, o se Averentium smette di offrire Via Fidei. Le attività illecite sono trattate ai sensi della sezione 13, senza preavviso.
 - (c) **Sopravvivenza.** Le sezioni 10(e), 11, 13 (quanto alla sua applicazione), 16(c), da 17 a 22 e da 24 a 28, la Parte 2 (come informativa) e le sezioni da 50 a 53 sopravvivono alla chiusura o all’eliminazione di un account e alla cessazione del presente Accordo.
 
@@ -404,7 +404,7 @@ Averentium può conservare le informazioni più a lungo quando la legge lo richi
 
 ## 38. Eliminazione del tuo account
 
-Puoi eliminare il tuo account in qualsiasi momento: nell’app (Impostazioni, poi Account, poi Elimina l’account), sul sito (Impostazioni, poi Elimina l’account) o seguendo i passaggi su https://etviafidei.com/account-deletion. Se non riesci ad accedere, reimposta prima la password o scrivi a support@averentium.com.
+Puoi eliminare il tuo account in qualsiasi momento: nell’app (Profilo, poi Gestione dell’account, poi Elimina l’account), sul sito (Impostazioni, poi Elimina l’account) o seguendo i passaggi su https://etviafidei.com/account-deletion. Se non riesci ad accedere, reimposta prima la password o scrivi a support@averentium.com.
 
 L’eliminazione dell’account cancella subito il tuo nome e il tuo indirizzo email, la password, le impostazioni, i preferiti, le voci del diario, gli obiettivi, i traguardi e la foto del profilo, ti fa uscire da tutti i dispositivi e cancella le conversazioni con l’assistenza di Via Fidei fatte mentre avevi effettuato l’accesso. Resta solo ciò che elenca la sezione 37, per il periodo previsto per ciascuna voce: una registrazione, senza il tuo nome né il tuo indirizzo email, dell’avvenuta eliminazione di un account; le registrazioni della tua accettazione; le registrazioni delle offerte; le registrazioni di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite. Le richieste di assistenza che hai inviato senza aver effettuato l’accesso possono essere cancellate su richiesta a support@averentium.com.
 

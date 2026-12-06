@@ -150,7 +150,7 @@ Averentium quamlibet partem Via Fidei addere, mutare, suspendere vel removere po
 
 ## 16. Suspensio, finis et deletio rationis tuae
 
-- (a) **Tu.** Quovis tempore Via Fidei uti desinere potes. Rationem tuam delere potes in applicatione (Optiones, deinde Ratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Pars 2 explicat quid deleatur.
+- (a) **Tu.** Quovis tempore Via Fidei uti desinere potes. Rationem tuam delere potes in applicatione (Pagina tua, deinde Rationis administratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Pars 2 explicat quid deleatur.
 - (b) **Averentium.** Averentium rationem tuam suspendere vel claudere, vel cuivis aditum ad Via Fidei negare potest, quovis tempore, propter violationem huius Pacti, propter agendi modum qui Via Fidei vel quemvis alium in periculum adducit, ubi lex, Apple, Google vel praebitor solutionum id postulat, vel si Averentium Via Fidei praebere desinit. Actio illicita secundum sectionem 13 tractatur, sine monitione.
 - (c) **Permansio.** Sectiones 10(e), 11, 13 (quod ad exsecutionem attinet), 16(c), 17 ad 22, 24 ad 28, Pars 2 (ut notitia) et sectiones 50 ad 53 post clausionem vel deletionem rationis et post finem huius Pacti manent.
 
@@ -404,7 +404,7 @@ Averentium notitias diutius servare potest ubi lex id postulat, vel ubi ad petit
 
 ## 38. Deletio rationis tuae
 
-Rationem tuam quovis tempore delere potes: in applicatione (Optiones, deinde Ratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Si te inscribere non potes, tesseram prius renova, vel scribe ad support@averentium.com.
+Rationem tuam quovis tempore delere potes: in applicatione (Pagina tua, deinde Rationis administratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Si te inscribere non potes, tesseram prius renova, vel scribe ad support@averentium.com.
 
 Deletio rationis tuae statim delet nomen tuum et inscriptionem electronicam, tesseram, optiones, praedilecta, inscriptiones diarii, proposita, gradus et imaginem, te ex omnibus instrumentis exire facit, et colloquia auxilii Via Fidei a te inscripto facta delet. Manent tantum quae sectio 37 enumerat pro suo cuiusque tempore: tabula, sine nomine tuo vel inscriptione electronica, rationem deletam esse; tabulae assensus tui; tabulae donorum; tabulae securitatis et aliae tabulae donec exspirent; et exemplaria tutelae donec substituantur. Petitiones auxilii quas non inscriptus misisti deleri possunt petitione ad support@averentium.com facta.
 

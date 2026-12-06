@@ -2001,19 +2001,7 @@
     margin-top: 0.25rem;
   }
 
-  /* Sources (/sources, /sources/for/<id>) and the one "Sources" link at an item's end. */
-  .vf-sources-link {
-    margin-top: 1.5rem;
-  }
-  .vf-sources-link a,
-  .vf-osm-notice a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .vf-osm-notice {
-    margin-top: 1rem;
-  }
+  /* Sources (/sources, /sources/for/<id>). */
   .vf-source-list {
     list-style: none;
     margin: 1.5rem 0;
@@ -7078,6 +7066,12 @@
   }
   .vf-agreement h2,
   .vf-agreement h3 {
+    scroll-margin-top: 6rem;
+  }
+  /* A section's second anchor (#38-deleting-your-account), just before its heading: it
+     lands exactly where the heading's own #section-38 does. */
+  .vf-agreement-anchor {
+    display: block;
     scroll-margin-top: 6rem;
   }
   .vf-agreement-table {

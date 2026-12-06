@@ -255,6 +255,7 @@ parish summary of §6.1 instead.
   ],
   "prayAlong": { "kind": "prayer", "slug": "hail-mary" }, // null when the item has no audio
   "credit": null, // or the licence credit below
+  "notices": [], // licence and copyright notices beyond `credit` (1.3), often empty: below
   "canonical": { "slug": "…" }, // only on a saint published twice: the record the lists show
 }
 ```
@@ -273,6 +274,33 @@ condition.
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
 }
 ```
+
+`notices` (1.3) are the other lines a licence or a permission asks to stand on the item's
+own page, the same lines the website prints at the page's foot, in order. Show each one as a
+small credit line under `credit` (a link when `url` is not null, opening in the browser).
+Items no longer link to their own sources (§4.12); these lines are what must stay.
+
+```jsonc
+"notices": [
+  {
+    // Text reworded from a Wikipedia article: an adaptation under CC BY-SA 4.0. In the
+    // request's language ("Adaptado de Wikipedia (Pope Urban III), CC BY-SA 4.0").
+    "text": "Adapted from Wikipedia (Pope Urban III), CC BY-SA 4.0",
+    "url": "https://en.wikipedia.org/wiki/Pope_Urban_III", // the article; its history names the authors
+    "lang": "en", // the language `text` is in
+  },
+  {
+    // A source's own credit, in its own words (English): ICEL's on the Creeds and the
+    // Confiteor, on their pages and on every page that shows one of them in full.
+    "text": "Excerpts from the English translation of The Roman Missal © 2010, International Commission on English in the Liturgy Corporation. All rights reserved.",
+    "url": null, // a link only where the credit asks for one (OpenStreetMap's copyright page)
+    "lang": "en",
+  },
+]
+```
+
+Never in `notices`: what `credit` already says (Wikipedia text quoted word for word, a
+public-domain text), and OpenStreetMap on a parish whose body carries `attribution`.
 
 Never returned, anywhere: `_meta`, provenance, citations, verification state, checksums,
 authority levels, derived columns, cross-reference slug lists (they come resolved, as
@@ -912,12 +940,15 @@ The same data as the website's `/sources` and `/sources/for/<id>` (content lane)
   50 per page; `letter` is A–Z or `#` (titles in other scripts, digits); out-of-range pages clamp to the last.
 - `GET /api/v1/items/by-id/{id}/sources` → `{id, uses:[{role, roleLabel, source: ApiSource, pages:[url], article}]}`.
   `role` is `quoted` | `adapted` | `facts` | `location`; `article` (Wikipedia texts only) is
-  `{title, url, historyUrl}` and must stay one tap away while the text is shown (CC BY-SA 4.0).
+  `{title, url, historyUrl}`. It stays available, but from 1.3 nothing links to it: the
+  licence lines an item's page owes come with the item itself, as `credit` and `notices` (§3.2).
 - `ApiSource` = `{key, title, titleLang, author, edition, publisher, year, url, licence:{key, label, url}, credit, note}`.
   `credit`, when present, is the exact line the provider asks for (shown as written, in English).
-- The app shows a "Sources" row at the bottom of Profile (the list) and one "Sources" link at the end of each item
-  (that item's uses). Parish screens also show "© OpenStreetMap contributors" linked to
-  https://www.openstreetmap.org/copyright wherever parish data is shown, offline bundles included (ODbL).
+- The app shows a "Sources" row in Profile's Settings (Help and about), the site-wide list; from 1.3 an item has no
+  "Sources" link of its own (the owner: the site-wide Sources is enough), only the credit lines of `credit` and
+  `notices` at its foot. Readings keep their own source lines. Parish screens also show "© OpenStreetMap
+  contributors" linked to https://www.openstreetmap.org/copyright wherever parish data is shown, offline bundles
+  included (ODbL).
 
 ### 4.13 `GET /api/v1/churches`
 
@@ -1408,8 +1439,9 @@ another account uses the same image), every app and website session, outstanding
 verification links, the member's name, address and connection details in the audit log, and
 the member's Via Fidei support conversations (on the Averentium support desk). Only a record
 that an account was deleted, by its id, is kept. The public explanation, required by Google
-Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page says:
-Profile, Account management (Account in 1.0), Delete account, confirm, password.
+Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page and the
+Agreement (sections 16(a) and 38) say: Profile, Account management, Delete account, confirm,
+password.
 
 ---
 
@@ -1417,17 +1449,20 @@ Profile, Account management (Account in 1.0), Delete account, confirm, password.
 
 One agreement (Terms of Use, Privacy Policy, Giving; English governs) is accepted with the
 Agreement screen (docs/legal/implementation.md §4): at sign-up, and once on each platform at the
-first sign-in there, and again when a new material version is published.
+first sign-in there, and again when a new material version is published. A non-material version
+(a correction or clarification, `material: false`) asks no one again: an acceptance of an earlier
+version keeps counting while every version since it is non-material (implementation.md §6).
 
 `GET /api/v1/agreement?locale=xx` (or `lang`; public, `content` cache, ETag):
 
 ```jsonc
 {
-  "version": "2026-12-04", "effectiveDate": "2026-12-04",
+  "version": "2026-12-06", "effectiveDate": "2026-12-06",
   "sha256": "…64 hex…",            // of the governing English text: what an acceptance names
   "locale": "en", "requestedLocale": "es", "translated": false,
   "shownSha256": "…",              // of the text shown (English until a reviewed translation)
-  "title": "Via Fidei Agreement", "material": true, "changeSummary": null,
+  "title": "Via Fidei Agreement", "material": false, // true: everyone accepts it again
+  "changeSummary": "Sections 16 and 38 use the exact labels …", // one line; null for the first
   "url": "https://etviafidei.com/agreement", "privacyUrl": "https://etviafidei.com/privacy",
   "screen": { "title": "…", "lead": "…", "keyPointsHeading": "…", "keyPoints": ["…"], "read": "…",
               "agreementCheckbox": "…", "faithCheckbox": "…", "englishGoverns": "…",
@@ -1478,7 +1513,10 @@ a keyed fingerprint of the address, never the address (Agreement section 31(k)).
 
 `GET /api/v1/me` and the `POST /auth/login` and `/auth/register` answers carry
 `agreement: { required, version, sha256, accepted: { version, at, platform } | null, acceptedOnThisPlatform, url }`.
-`required` is true until the current version has been accepted in an app of this platform (the
+`version` and `sha256` are the current ones, what a new acceptance names. `accepted` is the newest
+acceptance that still holds, on any platform: of the current version, or of an earlier one while
+every version since is non-material (its `version` then names that earlier one).
+`required` is true until such an acceptance has been made in an app of this platform (the
 owner's rule: the screen shows the first time on the app, whether or not the website was used).
 Show the Agreement screen whenever `required` is true.
 
