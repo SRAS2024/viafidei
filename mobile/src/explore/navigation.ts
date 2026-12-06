@@ -1,4 +1,4 @@
-import { useNavigation } from "expo-router";
+import { useNavigation, useRootNavigationState } from "expo-router";
 
 /**
  * Explore's own moves (1.2, E3–E5): the bookshelf menu keeps the Explore stack bounded, and
@@ -15,7 +15,12 @@ export type NavLike = {
   navigate: (name: string) => void;
 };
 
-type RouteLike = { key: string; name: string; state?: StateLike };
+type RouteLike = {
+  key: string;
+  name: string;
+  params?: Record<string, unknown>;
+  state?: StateLike;
+};
 type StateLike = { key?: string; index?: number; routes: RouteLike[]; type?: string };
 
 // A unit test's expo-router mock may not have useNavigation (nor a navigator to give).
@@ -103,4 +108,55 @@ export function takeMenuChoice(now = Date.now()): boolean {
   const fresh = choiceAt > 0 && now - choiceAt < CHOICE_FRESH_MS;
   choiceAt = 0;
   return fresh;
+}
+
+/** Explore's stack in a navigation state (the route "(explore)" anywhere under it). */
+export function exploreStackOf(state: unknown): StateLike | undefined {
+  const routes = (state as StateLike | undefined)?.routes;
+  if (!routes) return undefined;
+  for (const route of routes) {
+    if (route.name === "(explore)") return route.state;
+    const found = exploreStackOf(route.state);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Pure and tested: the page the menu was opened from, in Explore's stack (the route under the
+ * topmost menu).
+ */
+export function routeUnderMenu(stack: StateLike | undefined): RouteLike | undefined {
+  const routes = stack?.routes ?? [];
+  for (let i = routes.length - 1; i > 0; i--) {
+    if (routes[i]!.name === "menu") return routes[i - 1];
+  }
+  return undefined;
+}
+
+// A unit test's expo-router mock may not have it.
+const useRootStateOrNull: () => unknown =
+  typeof useRootNavigationState === "function" ? () => useRootNavigationState() : () => null;
+
+/** The route the menu was opened from, kept current as the navigation state changes. */
+export function useRouteUnderMenu(): RouteLike | undefined {
+  return routeUnderMenu(exploreStackOf(useRootStateOrNull()));
+}
+
+/**
+ * Pure and tested: the menu entry for the page the menu was opened from, so that entry is
+ * marked as the current one, as the website's menu marks it (aria-current).
+ */
+export function entryForRoute(
+  route: { name: string; params?: Record<string, unknown> } | undefined,
+): string | null {
+  if (!route) return null;
+  const name = route.name.replace(/\/index$/, "");
+  if (name === "index") return "home";
+  if (name === "explore/[section]") {
+    const section = route.params?.section;
+    return typeof section === "string" ? section : null;
+  }
+  if (name === "calendar" || name === "parishes") return name;
+  return null;
 }
