@@ -25,6 +25,7 @@ import {
   permissionState,
   resetGate,
   resolveLaunch,
+  signedInForTests,
   tabsShowing,
   useGate,
 } from "@/onboarding/gate";
@@ -687,6 +688,15 @@ describe("the sign-in wall, on the app", () => {
     expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
     expect(r.getPathname()).toBe("/landing");
     expect(useAccount.getState().user).toBeNull();
+  });
+
+  it("other suites can open the app signed in, on the tabs (signedInForTests)", async () => {
+    await device({ firstEntryDone: true });
+    signedInForTests();
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    expect(r.getPathname()).toBe("/");
+    expect(screen.queryByTestId("landing")).toBeNull();
   });
 
   it("Log out in Profile ends on the landing alone, which plays its opening", async () => {

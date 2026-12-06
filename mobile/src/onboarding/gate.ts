@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
-import { bootAccount } from "@/account";
+import { bootAccount, skipBootForTests } from "@/account";
 import { getSession } from "@/api";
 import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
@@ -299,4 +299,25 @@ export function useRootGate(settingsHydrated: boolean, launch = resolveLaunch): 
 /** Tests only: a new launch. */
 export function resetGate(): void {
   useGate.setState({ resolved: false, entered: false, tabsMounted: false });
+}
+
+type TestMember = NonNullable<ReturnType<typeof useAccount.getState>["user"]>;
+
+/**
+ * Tests only: an app-level render (renderRouter) that opens on the tabs, as a launch with a
+ * kept sign-in does, without the Keychain or the server. Call it before each renderRouter;
+ * the root resets the gate when it unmounts. Signed out, an app-level render shows the landing.
+ */
+export function signedInForTests(
+  user: TestMember = {
+    id: "test-member",
+    email: "emma.dawson@example.com",
+    firstName: "Emma",
+    lastName: "Dawson",
+    emailVerified: true,
+  },
+): void {
+  useAccount.setState({ user, agreementRequired: false });
+  useGate.setState({ resolved: true, entered: true, tabsMounted: false });
+  skipBootForTests();
 }

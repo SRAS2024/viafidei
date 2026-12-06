@@ -76,6 +76,11 @@ export function resetBootForTests(): void {
   booted = false;
 }
 
+/** Tests only: the launch has booted (an app-level test that starts signed in, see gate). */
+export function skipBootForTests(): void {
+  booted = true;
+}
+
 /** At launch: who is signed in, whether the Agreement is waiting, then the sync. */
 export async function bootAccount(): Promise<void> {
   if (booted) return;
