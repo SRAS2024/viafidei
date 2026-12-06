@@ -23,6 +23,7 @@ import {
   Eyebrow,
   Facts,
   Focusable,
+  FootActions,
   ItemActions,
   ItemBody,
   ListRow,
@@ -38,7 +39,7 @@ import {
   useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
-import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
+import { ParishDetailExtras, SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, ROSARY_PATH } from "@/reminders/model";
@@ -438,7 +439,6 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                       }
                     : null
                 }
-                daily={dailyTargetFor(d, path)}
               />
             </View>
             {d.type !== "prayer" && body.lede ? (
@@ -568,6 +568,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             </View>
           ) : null}
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
+            {entry ? (
+              <FootActions item={entry} daily={dailyTargetFor(d, path)}>
+                {parish ? <SetParishBox d={parish} /> : null}
+              </FootActions>
+            ) : null}
             {d.credit ? (
               <Focusable
                 accessibilityRole={d.credit.url ? "link" : "text"}

@@ -2,9 +2,9 @@ import type { V12CDict } from "./en";
 
 export const v12cko: V12CDict = {
   "box.prayDaily": "매일 기도하기",
-  "box.prayDailyHint": "내 콘텐츠의 매일 기도에 추가하고 날마다 알려 드립니다.",
-  "box.prayDailyOnHint": "매일 기도에 들어 있습니다. 알림을 엽니다: 시간, 요일 또는 삭제.",
-  "box.prayDailyAdded": "내 콘텐츠에 추가했습니다. 매일 {time}에 알려 드립니다.",
+  "box.prayDailyHint": "내 콘텐츠의 내 기도에 추가하고 날마다 알려 드립니다.",
+  "box.prayDailyOnHint": "내 콘텐츠의 내 기도에 들어 있습니다. 알림을 엽니다: 시간, 요일 또는 삭제.",
+  "box.prayDailyAdded": "내 콘텐츠의 내 기도에 추가했습니다. 매일 {time}에 알려 드립니다.",
   "box.setParish": "나의 본당으로 설정",
   "box.setParishHint": "나의 본당 탭에 표시합니다.",
   "box.removeParishConfirm": "이 본당을 나의 본당에서 해제할까요?",
@@ -29,4 +29,8 @@ export const v12cko: V12CDict = {
   "scope.in": "{section}에서",
   "scope.everywhere": "Via Fidei 전체에서 검색",
   "scope.searchIn": "{section} 검색",
+  "parishes.showDirectory": "전체 목록 보기",
+  "parishes.directionsTo": "{name} 길찾기",
+  "scope.everywhereHint": "이 부분만이 아니라 Via Fidei 전체에서 찾습니다.",
+  "scope.everywhereDone": "이제 Via Fidei 전체에서 찾습니다.",
 };

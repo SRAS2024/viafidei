@@ -1,10 +1,10 @@
 import type { V12CDict } from "./en";
 
 export const v12ces: V12CDict = {
-  "box.prayDaily": "Rezar cada día",
-  "box.prayDailyHint": "Lo añade a tus oraciones diarias en Mi contenido, con un recordatorio cada día.",
-  "box.prayDailyOnHint": "Está en tus oraciones diarias. Abre su recordatorio: la hora, los días o quitarlo.",
-  "box.prayDailyAdded": "Se añadió a Mi contenido. Recibirás un recordatorio cada día a las {time}.",
+  "box.prayDaily": "Rezar a diario",
+  "box.prayDailyHint": "La añade a Mis oraciones en Mi contenido, con un recordatorio cada día.",
+  "box.prayDailyOnHint": "Está en Mis oraciones, en Mi contenido. Abre su recordatorio: la hora, los días o quitarlo.",
+  "box.prayDailyAdded": "Se añadió a Mis oraciones en Mi contenido. Recibirás un recordatorio cada día a las {time}.",
   "box.setParish": "Elegir como mi parroquia",
   "box.setParishHint": "La muestra en la pestaña Mi parroquia.",
   "box.removeParishConfirm": "¿Quitarla como tu parroquia?",
@@ -29,4 +29,8 @@ export const v12ces: V12CDict = {
   "scope.in": "En {section}",
   "scope.everywhere": "Buscar en todo Via Fidei",
   "scope.searchIn": "Buscar en {section}",
+  "parishes.showDirectory": "Mostrar todo el directorio",
+  "parishes.directionsTo": "Cómo llegar a {name}",
+  "scope.everywhereHint": "Busca en todo Via Fidei, no solo en esta sección.",
+  "scope.everywhereDone": "Ahora se busca en todo Via Fidei.",
 };

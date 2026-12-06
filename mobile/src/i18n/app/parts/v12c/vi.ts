@@ -2,9 +2,9 @@ import type { V12CDict } from "./en";
 
 export const v12cvi: V12CDict = {
   "box.prayDaily": "Cầu nguyện mỗi ngày",
-  "box.prayDailyHint": "Thêm vào các kinh nguyện hằng ngày của bạn trong Nội dung tôi, kèm lời nhắc mỗi ngày.",
-  "box.prayDailyOnHint": "Đã có trong kinh nguyện hằng ngày. Mở lời nhắc: giờ, ngày, hoặc xóa.",
-  "box.prayDailyAdded": "Đã thêm vào Nội dung tôi. Lời nhắc sẽ đến mỗi ngày lúc {time}.",
+  "box.prayDailyHint": "Thêm vào Kinh tôi đọc trong Nội dung tôi, kèm lời nhắc mỗi ngày.",
+  "box.prayDailyOnHint": "Đã có trong Kinh tôi đọc, trong Nội dung tôi. Mở lời nhắc: giờ, ngày, hoặc xóa.",
+  "box.prayDailyAdded": "Đã thêm vào Kinh tôi đọc trong Nội dung tôi. Lời nhắc sẽ đến mỗi ngày lúc {time}.",
   "box.setParish": "Đặt làm giáo xứ của tôi",
   "box.setParishHint": "Hiển thị giáo xứ trong thẻ Giáo xứ tôi.",
   "box.removeParishConfirm": "Bỏ đặt giáo xứ này làm giáo xứ của bạn?",
@@ -29,4 +29,8 @@ export const v12cvi: V12CDict = {
   "scope.in": "Trong {section}",
   "scope.everywhere": "Tìm trong toàn bộ Via Fidei",
   "scope.searchIn": "Tìm trong {section}",
+  "parishes.showDirectory": "Hiện toàn bộ danh bạ",
+  "parishes.directionsTo": "Chỉ đường đến {name}",
+  "scope.everywhereHint": "Tìm trong toàn bộ Via Fidei, không chỉ trong mục này.",
+  "scope.everywhereDone": "Giờ đang tìm trong toàn bộ Via Fidei.",
 };

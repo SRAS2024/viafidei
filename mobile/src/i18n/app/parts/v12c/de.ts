@@ -2,13 +2,13 @@ import type { V12CDict } from "./en";
 
 export const v12cde: V12CDict = {
   "box.prayDaily": "Täglich beten",
-  "box.prayDailyHint": "Fügt es deinen täglichen Gebeten in Meine Inhalte hinzu, mit einer Erinnerung an jedem Tag.",
-  "box.prayDailyOnHint": "In deinen täglichen Gebeten. Öffnet die Erinnerung: Uhrzeit, Tage oder entfernen.",
-  "box.prayDailyAdded": "Zu Meine Inhalte hinzugefügt. Jeden Tag um {time} kommt eine Erinnerung.",
+  "box.prayDailyHint": "Fügt es zu Meine Gebete in Meine Inhalte hinzu, mit einer Erinnerung an jedem Tag.",
+  "box.prayDailyOnHint": "Steht in Meine Gebete, in Meine Inhalte. Öffnet die Erinnerung: Uhrzeit, Tage oder Entfernen.",
+  "box.prayDailyAdded": "Zu Meine Gebete in Meine Inhalte hinzugefügt. Jeden Tag um {time} kommt eine Erinnerung.",
   "box.setParish": "Als meine Pfarrei festlegen",
   "box.setParishHint": "Zeigt sie im Tab Meine Pfarrei.",
-  "box.removeParishConfirm": "Als deine Pfarrei entfernen?",
-  "box.parishRemoved": "{name} ist nicht mehr deine Pfarrei.",
+  "box.removeParishConfirm": "Nicht mehr als Ihre Pfarrei festlegen?",
+  "box.parishRemoved": "{name} ist nicht mehr Ihre Pfarrei.",
   "hero.ourLady.eyebrow": "Die selige Jungfrau Maria",
   "hero.ourLady.subtitle": "Die verschiedenen Titel Marias, der Mutter Gottes.",
   "hero.doctors.eyebrow": "Die großen Lehrer der Kirche",
@@ -29,4 +29,8 @@ export const v12cde: V12CDict = {
   "scope.in": "In {section}",
   "scope.everywhere": "Ganz Via Fidei durchsuchen",
   "scope.searchIn": "{section} durchsuchen",
+  "parishes.showDirectory": "Das ganze Verzeichnis zeigen",
+  "parishes.directionsTo": "Route zu {name}",
+  "scope.everywhereHint": "Sucht in ganz Via Fidei, nicht nur in diesem Bereich.",
+  "scope.everywhereDone": "Jetzt wird ganz Via Fidei durchsucht.",
 };

@@ -41,6 +41,7 @@ export { Blocks, MentionProvider, splitMentions } from "./Blocks";
 export {
   DownloadBox,
   FavoriteBox,
+  FootActions,
   ItemActions,
   PrayDailyBox,
   ShareBox,

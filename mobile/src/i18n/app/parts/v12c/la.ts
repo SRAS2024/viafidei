@@ -1,10 +1,10 @@
 import type { V12CDict } from "./en";
 
 export const v12cla: V12CDict = {
-  "box.prayDaily": "Cotidie orare",
-  "box.prayDailyHint": "Precibus tuis cotidianis in Rebus meis addit, cum monitione cotidiana.",
-  "box.prayDailyOnHint": "Inter preces tuas cotidianas est. Monitionem aperit: horam, dies, aut eam tolle.",
-  "box.prayDailyAdded": "Rebus meis additum. Monitio cotidie hora {time} veniet.",
+  "box.prayDaily": "Cotidie ora",
+  "box.prayDailyHint": "Orationibus meis in Rebus meis addit, cum monitione cotidiana.",
+  "box.prayDailyOnHint": "Est in Orationibus meis, in Rebus meis. Monitionem aperit: horam, dies, aut eam tolle.",
+  "box.prayDailyAdded": "Nunc est in Orationibus meis, in Rebus meis. Monitio cotidie hora {time} veniet.",
   "box.setParish": "Paroeciam meam facere",
   "box.setParishHint": "Eam in pagina Paroecia mea ostendit.",
   "box.removeParishConfirm": "Hanc ut paroeciam tuam removere?",
@@ -29,4 +29,8 @@ export const v12cla: V12CDict = {
   "scope.in": "In {section}",
   "scope.everywhere": "In tota Via Fidei quaerere",
   "scope.searchIn": "Quaerere in {section}",
+  "parishes.showDirectory": "Totum indicem ostendere",
+  "parishes.directionsTo": "Iter ad {name}",
+  "scope.everywhereHint": "In tota Via Fidei quaerit, non in hac parte tantum.",
+  "scope.everywhereDone": "Nunc in tota Via Fidei quaeritur.",
 };

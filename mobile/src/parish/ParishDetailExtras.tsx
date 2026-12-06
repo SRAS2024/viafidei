@@ -70,9 +70,9 @@ export function SetParishBox({ d }: { d: ItemDetail<ParishBody> }) {
 /**
  * A parish's page under its name, as the website's parish page (ParishCard "detail"): the
  * address ruled off as its one set of facts, then the row of boxes (Get directions in the
- * website's filled blue, Share, Favorite, and the app's Set as my parish), then the
- * OpenStreetMap credit its licence asks for. ItemScreen draws it inside the page's header,
- * under the name and the kind of church.
+ * website's filled blue, Share, Favorite), then the OpenStreetMap credit its licence asks
+ * for. ItemScreen draws it inside the page's header, under the name and the kind of church,
+ * and the app's Set as my parish at the page's foot.
  */
 export function ParishDetailExtras({
   d,
@@ -129,7 +129,6 @@ export function ParishDetailExtras({
           item={{ id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle }}
           url={url}
           path={path}
-          after={<SetParishBox d={d} />}
         >
           {maps ? (
             <Box

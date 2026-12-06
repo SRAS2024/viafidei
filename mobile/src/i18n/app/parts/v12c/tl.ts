@@ -2,9 +2,9 @@ import type { V12CDict } from "./en";
 
 export const v12ctl: V12CDict = {
   "box.prayDaily": "Ipagdasal araw-araw",
-  "box.prayDailyHint": "Idinadagdag ito sa iyong mga dasal araw-araw sa Nilalaman Ko, na may paalala araw-araw.",
-  "box.prayDailyOnHint": "Nasa iyong mga dasal araw-araw. Binubuksan ang paalala nito: ang oras, ang mga araw, o alisin ito.",
-  "box.prayDailyAdded": "Naidagdag sa Nilalaman Ko. May paalala araw-araw sa ganap na {time}.",
+  "box.prayDailyHint": "Idinadagdag ito sa Mga dasal ko sa Nilalaman Ko, na may paalala araw-araw.",
+  "box.prayDailyOnHint": "Nasa Mga dasal ko ito, sa Nilalaman Ko. Binubuksan ang paalala nito: ang oras, ang mga araw, o alisin ito.",
+  "box.prayDailyAdded": "Nasa Mga dasal ko na ito sa Nilalaman Ko. May paalala araw-araw sa ganap na {time}.",
   "box.setParish": "Gawing aking parokya",
   "box.setParishHint": "Ipinapakita ito sa tab na Parokya Ko.",
   "box.removeParishConfirm": "Alisin ito bilang iyong parokya?",
@@ -29,4 +29,8 @@ export const v12ctl: V12CDict = {
   "scope.in": "Sa {section}",
   "scope.everywhere": "Hanapin sa buong Via Fidei",
   "scope.searchIn": "Hanapin sa {section}",
+  "parishes.showDirectory": "Ipakita ang buong direktoryo",
+  "parishes.directionsTo": "Direksyon papunta sa {name}",
+  "scope.everywhereHint": "Naghahanap sa buong Via Fidei, hindi lang sa bahaging ito.",
+  "scope.everywhereDone": "Hinahanap na ngayon sa buong Via Fidei.",
 };

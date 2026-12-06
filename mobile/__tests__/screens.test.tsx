@@ -15,6 +15,8 @@ import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
+import { parishCardLines, parishDirectionsUrl } from "@/screens/parishes";
+import { searchFocus, searchPath, searchScope } from "@/screens/search";
 import {
   matchSacrament,
   SACRAMENT_GROUPS,
@@ -949,19 +951,24 @@ describe("Item pages", () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
     expect(screen.queryByText("Marian prayer")).toBeNull();
-    // The row under the title, in the website's order, then the app's own.
-    const row = screen.getByTestId("item-actions-row");
-    expect(
-      within(row)
+    // The website's row under the title; the app's own boxes at the foot, after the prayer.
+    const names = (id: string) =>
+      within(screen.getByTestId(id))
         .getAllByRole(/button|togglebutton/)
-        .map((n) => n.props.accessibilityLabel),
-    ).toEqual([
+        .map((n) => n.props.accessibilityLabel);
+    expect(names("item-actions-row")).toEqual([
       "Pray along: Hail Mary",
       "Voice and speed, 1×",
       "Share Hail Mary",
       "Favorite",
-      "Pray this daily",
-      "Download for offline",
+    ]);
+    expect(names("foot-actions-row")).toEqual(["Pray this daily", "Download for offline"]);
+    // Read in that order: title, row, the prayer, then the foot.
+    const order = screen.getAllByTestId(/^(item-actions-row|prayer-text|foot-actions-row)$/);
+    expect([...new Set(order.map((n) => n.props.testID))]).toEqual([
+      "item-actions-row",
+      "prayer-text",
+      "foot-actions-row",
     ]);
     // The vernacular is the prayer as shown; each other language is a toggle, off.
     const group = screen.getByLabelText("Hail Mary language");
@@ -1024,7 +1031,7 @@ describe("Item pages", () => {
     const box = await screen.findByRole("togglebutton", { name: "Pray this daily" });
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
     expect(box.props.accessibilityHint).toBe(
-      "Adds it to your daily prayers in My Content, with a reminder every day.",
+      "Adds it to Praying in My Content, with a reminder every day.",
     );
     await fireEvent.press(box);
     await waitFor(() =>
@@ -1042,17 +1049,17 @@ describe("Item pages", () => {
     const on = screen.getByRole("togglebutton", { name: "Pray this daily" });
     expect(on.props.accessibilityState).toMatchObject({ checked: true });
     expect(on.props.accessibilityHint).toBe(
-      "In your daily prayers. Opens its reminder: the time, the days, or remove it.",
+      "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
     );
     expect(said).toHaveBeenCalledWith(
-      expect.stringMatching(/^Added to My Content\. A reminder comes every day at 8:00/),
+      expect.stringMatching(/^Added to Praying in My Content\. A reminder comes every day at 8:00/),
       { queue: true },
     );
     said.mockRestore();
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
-  it("a parish page is the website's: name, kind, ruled address, then Directions, Share, Favorite, Set as my parish", async () => {
+  it("a parish page is the website's: name, kind, ruled address, Directions, Share, Favorite; Set as my parish at the foot", async () => {
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
@@ -1071,20 +1078,22 @@ describe("Item pages", () => {
       within(row)
         .getAllByRole(/button|togglebutton/)
         .map((n) => n.props.accessibilityLabel),
-    ).toEqual([
-      "Directions",
-      "Share Blessed Trinity Catholic Church",
-      "Favorite",
-      "Set as my parish",
-    ]);
+    ).toEqual(["Directions", "Share Blessed Trinity Catholic Church", "Favorite"]);
     // Directions is the page's one filled box, as the website's .vf-btn-primary.
     const fills = within(row)
       .getAllByRole(/button|togglebutton/)
       .map((n) => StyleSheet.flatten(n.props.style).backgroundColor);
     expect(fills[0]).not.toBe("transparent");
-    expect(fills.slice(1)).toEqual(["transparent", "transparent", "transparent"]);
+    expect(fills.slice(1)).toEqual(["transparent", "transparent"]);
+    // The app's own box at the foot: Set as my parish, a toggle, off (no Download for a parish).
+    const foot = screen.getByTestId("foot-actions-row");
     expect(
-      within(row).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+      within(foot)
+        .getAllByRole(/button|togglebutton/)
+        .map((n) => n.props.accessibilityLabel),
+    ).toEqual(["Set as my parish"]);
+    expect(
+      within(foot).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
     ).toMatchObject({ checked: false });
     expect(
       within(header).getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
@@ -1215,7 +1224,121 @@ describe("Item pages", () => {
   });
 });
 
+/** Opens a page from inside the app (an outside link passes the shell's own filter first). */
+async function openInApp(url: string) {
+  await renderRouter(APP, { initialUrl: "/" });
+  await act(async () => router.push(url as never));
+}
+
+describe("Parishes", () => {
+  afterEach(() => {
+    delete FIXTURES["/parishes/near"];
+  });
+
+  it("the page opens as the website's: Find a parish, Parishes, its sentence; the directory as cards", async () => {
+    await openInApp("/parishes");
+    const heading = await screen.findByRole("header", { name: "Parishes" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(screen.getByText("Find a parish")).toBeTruthy();
+    expect(
+      screen.getByText(/^Catholic parishes, chapels, shrines, cathedrals, and basilicas/),
+    ).toBeTruthy();
+    // A card is one stop: its name, its kind, where it is.
+    expect(
+      await screen.findByRole("link", {
+        name: "Blessed Trinity Catholic Church. Parish. Jacksonville, Florida\nUnited States",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
+    ).toBeTruthy();
+  });
+
+  it("Parishes from the menu (/explore/parishes) is this page", async () => {
+    await openInApp("/explore/parishes");
+    expect(await screen.findByTestId("screen-parishes")).toBeTruthy();
+  });
+
+  it("Use my location, refused for good, says so and offers the phone's Settings", async () => {
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(await screen.findByRole("button", { name: "Open Settings" })).toBeTruthy();
+    // The name never changes, and the box is never dimmed: a second tap simply asks again.
+    expect(
+      screen.getByRole("button", { name: "Use my location" }).props.accessibilityState,
+    ).toMatchObject({
+      disabled: false,
+    });
+  });
+
+  it("Use my location lists the nearest with how far each is, then the full directory again", async () => {
+    const Location = jest.requireMock("expo-location") as {
+      requestForegroundPermissionsAsync: jest.Mock;
+    };
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({
+      status: "granted",
+      canAskAgain: true,
+    });
+    FIXTURES["/parishes/near"] = () => ({
+      items: [
+        {
+          ...PARISH_ROW,
+          id: "pa9",
+          slug: "saint-joseph-jacksonville",
+          title: "Saint Joseph",
+          location: { lat: 30.2, lon: -81.5 },
+          distanceKm: 1.6,
+          distanceMiles: 1,
+        },
+      ],
+      total: 1,
+      radiusKm: 80,
+      widened: false,
+    });
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(await screen.findByText("1 parishes near you.")).toBeTruthy();
+    const card = await screen.findByRole("link", {
+      name: /^Saint Joseph\. Parish\. 1(\.6 km| mi) away/,
+    });
+    expect(card).toBeTruthy();
+    // Each card's Directions box names its parish.
+    expect(screen.getByRole("button", { name: "Directions to Saint Joseph" })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/parishes/near")?.query).toMatchObject({
+      lat: 30.29,
+      lon: -81.54,
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Show the full directory" }));
+    expect(
+      await screen.findByRole("link", { name: /^Blessed Trinity Catholic Church\./ }),
+    ).toBeTruthy();
+    expect(screen.queryByText("1 parishes near you.")).toBeNull();
+  });
+});
+
 describe("Search", () => {
+  it("from a section's page it looks in that section, keyboard up; it can widen to everything", async () => {
+    await openInApp("/search?section=novenas&focus=1");
+    const heading = await screen.findByRole("header", { name: "Search novenas" });
+    expect(heading.props.testID).toBe("screen-title");
+    const field = screen.getByTestId("search-field");
+    expect(field.props.accessibilityLabel).toBe("Search novenas");
+    expect(field.props.autoFocus).toBe(true);
+    await fireEvent.changeText(field, "mercy");
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.path === "/sections/novenas/items" && c.query.q === "mercy"),
+      ).toBeTruthy(),
+    );
+    expect(await screen.findByRole("link", { name: /^Divine Mercy Novena/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Search all of Via Fidei" }));
+    expect(await screen.findByRole("header", { name: "Search" })).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "/search" && c.query.q === "mercy")).toBeTruthy(),
+    );
+  });
+
   it("puts exact matches first under their own heading", async () => {
     await renderRouter(APP, { initialUrl: "/search?q=rosary" });
     expect(await screen.findByRole("header", { name: "Exact matches" })).toBeTruthy();
@@ -1371,6 +1494,57 @@ describe("pure helpers", () => {
     expect(matchSacrament("x", "The Sacrament of Marriage")).toBe("MATRIMONY");
     expect(matchSacrament("rosary", "Rosary")).toBeNull();
     expect(SACRAMENT_GROUPS.flatMap((g) => g.keys)).toHaveLength(7);
+  });
+
+  it("a search keeps to a known section; a link with its words shows results, keyboard down", () => {
+    expect(searchScope("novenas")).toBe("novenas");
+    expect(searchScope("nonsense")).toBeNull();
+    expect(searchScope(["novenas"])).toBeNull();
+    expect(searchPath(null)).toBe("/search");
+    expect(searchPath("parishes")).toBe("/parishes");
+    expect(searchPath("history")).toBe("/history/events");
+    expect(searchPath("our-lady")).toBe("/sections/our-lady/items");
+    expect(searchFocus("1", "rosary")).toBe(true);
+    expect(searchFocus(undefined, undefined)).toBe(true);
+    expect(searchFocus(undefined, "rosary")).toBe(false);
+    expect(searchFocus("0", undefined)).toBe(false);
+  });
+
+  it("a parish card says its kind, how far and where; Directions go to its point in the phone's maps", () => {
+    const t = (key: string, p?: Record<string, unknown>) =>
+      key === "site:parishes.distanceAway"
+        ? `${String(p?.distance)} away`
+        : key === "parish.km"
+          ? `${String(p?.n)} km`
+          : `${String(p?.n)} mi`;
+    const tr = Object.assign(t, { locale: "en" }) as never;
+    expect(
+      parishCardLines(
+        {
+          designationLabel: "Chapel",
+          place: " Paducah, KY ",
+          country: "",
+          distanceKm: 2.4,
+          distanceMiles: 1.5,
+        },
+        tr,
+        true,
+      ),
+    ).toEqual({ kind: "Chapel", distance: "1.5 mi away", address: ["Paducah, KY"] });
+    expect(
+      parishCardLines({ designationLabel: "", place: null, country: "Kenya" }, tr, false),
+    ).toEqual({
+      kind: null,
+      distance: null,
+      address: ["Kenya"],
+    });
+    expect(parishDirectionsUrl({ lat: 30.2, lon: -81.5 }, "ios")).toBe(
+      "https://maps.apple.com/?daddr=30.2%2C-81.5",
+    );
+    expect(parishDirectionsUrl({ lat: 30.2, lon: -81.5 }, "android")).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=30.2%2C-81.5",
+    );
+    expect(parishDirectionsUrl(null)).toBeNull();
   });
 
   it("Pray this daily is offered for a prayer, the Rosary and the Chaplet only", () => {

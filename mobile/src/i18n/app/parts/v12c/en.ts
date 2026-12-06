@@ -6,9 +6,9 @@
  */
 export const v12cen = {
   "box.prayDaily": "Pray this daily",
-  "box.prayDailyHint": "Adds it to your daily prayers in My Content, with a reminder every day.",
-  "box.prayDailyOnHint": "In your daily prayers. Opens its reminder: the time, the days, or remove it.",
-  "box.prayDailyAdded": "Added to My Content. A reminder comes every day at {time}.",
+  "box.prayDailyHint": "Adds it to Praying in My Content, with a reminder every day.",
+  "box.prayDailyOnHint": "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
+  "box.prayDailyAdded": "Added to Praying in My Content. A reminder comes every day at {time}.",
   "box.setParish": "Set as my parish",
   "box.setParishHint": "Shows it in the My Parish tab.",
   "box.removeParishConfirm": "Remove this as your parish?",
@@ -33,6 +33,10 @@ export const v12cen = {
   "scope.in": "In {section}",
   "scope.everywhere": "Search all of Via Fidei",
   "scope.searchIn": "Search {section}",
+  "parishes.showDirectory": "Show the full directory",
+  "parishes.directionsTo": "Directions to {name}",
+  "scope.everywhereHint": "Looks in every part of Via Fidei, not only this section.",
+  "scope.everywhereDone": "Now searching all of Via Fidei.",
 } as const;
 
 export type V12CKey = keyof typeof v12cen;
