@@ -10,6 +10,7 @@ import {
   type AccessibilityActionEvent,
 } from "react-native";
 import WebView from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
   ShouldStartLoadRequest,
   WebViewMessageEvent,
@@ -120,6 +121,10 @@ export function ParishWebView({
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const platform: "ios" | "android" = Platform.OS === "android" ? "android" : "ios";
+  // iOS: the tab bar floats over the tab's page (the tab's safe area reaches its top). The site
+  // ends there, as it does above Android's bar, so its own fixed bottom bar stays in view.
+  const safe = useSafeAreaInsets();
+  const bottom = platformBottom(platform, safe.bottom);
   const web = useRef<WebRef>(null);
   const openOutside = useOpenOutside();
   const scopes = useRef<Scope[]>([scope]);
@@ -482,7 +487,11 @@ export function ParishWebView({
         testID="parish-web-heading"
         style={{ height: 1, alignSelf: "stretch" }}
       />
-      <View style={{ flex: 1 }} testID="parish-webview-box" onAccessibilityEscape={escape}>
+      <View
+        style={{ flex: 1, paddingBottom: bottom }}
+        testID="parish-webview-box"
+        onAccessibilityEscape={escape}
+      >
         <WebView
           ref={web}
           key={remountKey}
@@ -516,8 +525,8 @@ export function ParishWebView({
           textZoom={Math.round(100 * Math.min(fontScale, 2))}
           pullToRefreshEnabled
           applicationNameForUserAgent={USER_AGENT_NAME}
-          // iOS: the site scrolls under the floating tab bar and its last line clears it.
-          contentInsetAdjustmentBehavior="automatic"
+          // The site ends above the tab bar (paddingBottom): nothing to adjust for.
+          contentInsetAdjustmentBehavior="never"
           onLoadStart={(e) => postCheck(e.nativeEvent.url)}
           onNavigationStateChange={onNavigation}
           onLoadProgress={(e) => {
@@ -556,4 +565,12 @@ export function ParishWebView({
       </View>
     </View>
   );
+}
+
+/**
+ * Pure and tested: the room kept under the site. iOS: the tab's safe area (the floating tab
+ * bar and the home indicator); Android draws its bar below the page, so none.
+ */
+export function platformBottom(platform: "ios" | "android", safeBottom: number): number {
+  return platform === "ios" ? safeBottom : 0;
 }

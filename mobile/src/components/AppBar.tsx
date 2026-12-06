@@ -551,6 +551,8 @@ export function AppBar({
   // The bar's ground and the compact title cross-fade (160 ms, linear).
   const [ground] = useState(() => new Animated.Value(scrolled ? 1 : 0));
   const [named] = useState(() => new Animated.Value(compactTitle ? 1 : 0));
+  // What the two sides of a pushed page's bar hold, measured (see `side` below).
+  const [sides, setSides] = useState({ leading: 0, trailing: 0 });
   useEffect(() => {
     const to = scrolled ? 1 : 0;
     if (reduceMotion) ground.setValue(to);
@@ -662,7 +664,19 @@ export function AppBar({
       );
     return null;
   });
-  const side = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const };
+  // Pushed pages: the title takes all the room between two equal sides (each as wide as the
+  // wider of Back and the page's own buttons), so it stays centred and is cut only when two
+  // lines cannot hold it (a parish's whole name, top and centre, as on its website).
+  const sideWidth = Math.max(sides.leading, sides.trailing, minTarget);
+  const side = {
+    width: sideWidth,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+  };
+  const measure = (which: "leading" | "trailing") => (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    setSides((v) => (v[which] === w ? v : { ...v, [which]: w }));
+  };
 
   return (
     <View
@@ -692,26 +706,36 @@ export function AppBar({
       {plan.title ? (
         // Pushed pages and modals: the compact title centred between two equal sides.
         <View style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}>
-          <View style={[side, { justifyContent: "flex-start" }]}>{leading}</View>
+          <View testID="app-bar-start" style={[side, { justifyContent: "flex-start" }]}>
+            <View onLayout={measure("leading")} style={{ flexDirection: "row" }}>
+              {leading}
+            </View>
+          </View>
           {title ? (
             <Animated.View
               testID="app-bar-title"
-              style={{ opacity: named, flexShrink: 1, maxWidth: "56%" }}
+              style={{ opacity: named, flex: 1 }}
               importantForAccessibility="no-hide-descendants"
               accessibilityElementsHidden
             >
               <Text
                 variant="compactTitle"
-                numberOfLines={1}
-                ellipsizeMode="middle"
+                numberOfLines={2}
+                ellipsizeMode="tail"
                 maxFontSizeMultiplier={BAR_TEXT_MAX}
                 style={{ textAlign: "center" }}
               >
                 {title}
               </Text>
             </Animated.View>
-          ) : null}
-          <View style={[side, { justifyContent: "flex-end" }]}>{trailing}</View>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          <View testID="app-bar-end" style={[side, { justifyContent: "flex-end" }]}>
+            <View onLayout={measure("trailing")} style={{ flexDirection: "row" }}>
+              {trailing}
+            </View>
+          </View>
         </View>
       ) : (
         // Explore, the menu and the tabs' first pages: the lockup at the top left.

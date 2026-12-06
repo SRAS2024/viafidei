@@ -356,10 +356,14 @@ describe("1.2: every screen draws its own bar (contract 2)", () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
     (screen.getByTestId("parish").props.onAccessibilityEscape as () => void)();
     expect(onBack).toHaveBeenCalledTimes(2);
-    // The page fills the screen: the bar names it at once, on one line, only drawn.
+    // The page fills the screen: the bar names it at once, only drawn, with all the room
+    // between its two sides (two lines before anything is cut, and then only at the end).
     const title = screen.getByTestId("app-bar-title", hidden);
-    expect(flat(title.props.style).opacity).toBe(1);
-    expect(screen.getByText("St. Mary's", hidden).props.numberOfLines).toBe(1);
+    expect(flat(title.props.style)).toMatchObject({ opacity: 1, flex: 1 });
+    expect(screen.getByText("St. Mary's", hidden).props).toMatchObject({
+      numberOfLines: 2,
+      ellipsizeMode: "tail",
+    });
     expect(screen.queryByTestId("header-search")).toBeNull();
   });
 

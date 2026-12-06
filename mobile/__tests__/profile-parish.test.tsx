@@ -27,6 +27,7 @@ import { ApiError } from "@/api/errors";
 import { initialVariant } from "@/components";
 import { useDownloads, type Download } from "@/offline/downloads";
 import { signedInForTests } from "@/onboarding/gate";
+import { platformBottom } from "@/parish/ParishWebView";
 import { FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -1345,10 +1346,15 @@ describe("Parish tab", () => {
     const page = scroller(screen.getByTestId("screen-parish") as unknown as Node);
     expect(page !== null && within_(page, "parish-webview-box")).toBe(false);
     expect(screen.getByTestId("parish-webview-box").props.style).toMatchObject({ flex: 1 });
-    // The bar draws the name on one line (cut short if it must); the heading says it whole.
+    // The bar draws the name whole, top and centre (two lines if it must); the heading says it.
     const heading = screen.getByTestId("parish-web-heading");
     expect(heading.props.accessibilityLabel).toBe("Holy Name Cathedral");
     expect(heading.props.accessibilityRole).toBe("header");
+  });
+
+  it("the site ends above the tab bar: iOS keeps the tab's safe area under it; Android's bar is below", () => {
+    expect(platformBottom("ios", 83)).toBe(83);
+    expect(platformBottom("android", 24)).toBe(0);
   });
 
   it("C: no website listed: the card, the sentence and Change parish", async () => {

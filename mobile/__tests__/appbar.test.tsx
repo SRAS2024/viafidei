@@ -367,6 +367,29 @@ describe("the other headers as drawn", () => {
     );
   });
 
+  it("a long title has all the room between two equal sides, so it stays centred", async () => {
+    await show(
+      <AppBar
+        mode="stack"
+        title="St. John the Evangelist Church"
+        compactTitle
+        headerAction={{ label: "Done", onPress: jest.fn() }}
+      />,
+    );
+    const start = screen.getByTestId("app-bar-start", hidden);
+    const end = screen.getByTestId("app-bar-end", hidden);
+    // What each side holds, measured: both sides take the wider one's width.
+    await fireEvent(start.children[0] as never, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 44, height: 44 } },
+    });
+    await fireEvent(end.children[0] as never, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 71.5, height: 44 } },
+    });
+    expect(flat(screen.getByTestId("app-bar-start", hidden).props.style).width).toBe(72);
+    expect(flat(screen.getByTestId("app-bar-end", hidden).props.style).width).toBe(72);
+    expect(flat(screen.getByTestId("app-bar-title", hidden).props.style).flex).toBe(1);
+  });
+
   it("a modal has Close on the left and nothing else; Close closes it", async () => {
     const onClose = jest.fn();
     await show(<AppBar mode="modal" title="Log in" onClose={onClose} />);
