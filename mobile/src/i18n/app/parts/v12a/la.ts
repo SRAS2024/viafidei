@@ -9,6 +9,7 @@ export const v12ala: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Index",
   "menu.hint": "Omnes partes Viae Fidei ostendit.",
+  "menu.inGroup": "In parte: {group}",
   "bell.label": "Nuntii",
   "bell.hint": "Nuntios tuos ostendit.",
   "bell.hintClose": "Nuntios tuos celat.",

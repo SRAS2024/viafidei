@@ -9,6 +9,7 @@ export const v12ako: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "목차",
   "menu.hint": "Via Fidei의 모든 항목을 보여 줍니다.",
+  "menu.inGroup": "{group} 하위 항목",
   "bell.label": "알림",
   "bell.hint": "알림을 보여 줍니다.",
   "bell.hintClose": "알림을 숨깁니다.",

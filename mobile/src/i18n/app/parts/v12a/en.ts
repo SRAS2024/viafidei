@@ -13,6 +13,7 @@ export const v12aen = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Contents",
   "menu.hint": "Lists every part of Via Fidei.",
+  "menu.inGroup": "Under {group}",
   "bell.label": "Notifications",
   "bell.hint": "Shows your notifications.",
   "bell.hintClose": "Hides your notifications.",

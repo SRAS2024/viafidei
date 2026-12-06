@@ -116,10 +116,14 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
   },
 ];
 
-/** The menu's entries in reading order: each parent, then its sub-tabs. */
-export function menuEntries(): (MenuEntry & { level: 0 | 1 })[] {
+/**
+ * The menu's entries in reading order: each parent, then its sub-tabs. A sub-tab carries its
+ * group's title (`group`), so a screen reader hears where it belongs ("Parishes, under
+ * Sacraments"): the indent only shows it.
+ */
+export function menuEntries(): (MenuEntry & { level: 0 | 1; group?: MessageKey })[] {
   return MENU_GROUPS.flatMap((g) => [
     { key: g.key, title: g.title, href: g.href, level: 0 as const },
-    ...g.items.map((i) => ({ ...i, level: 1 as const })),
+    ...g.items.map((i) => ({ ...i, level: 1 as const, group: g.title })),
   ]);
 }

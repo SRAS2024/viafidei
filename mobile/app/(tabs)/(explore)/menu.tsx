@@ -21,8 +21,8 @@ import { space } from "@/theme/tokens";
  * The Explore tab's bookshelf (E3/E4): the ≡ opens this page, which slides in from the right
  * across the whole screen, the ≡ turning into the X at its top left (the X, the left-edge
  * swipe and Android's Back close it). It lists everything the website's menu lists but Profile
- * and Settings (the app has its Profile tab), each parent followed by its sub-tabs, set apart by
- * very faint lines. A choice slides one more page in, whose X has become the back arrow (back to
+ * and Settings (the app has its Profile tab), each parent followed by its sub-tabs (indented, and
+ * each spoken with its group: "Parishes, under Sacraments"), set apart by very faint lines. A choice slides one more page in, whose X has become the back arrow (back to
  * this page). The stack never grows past [main page, menu, chosen page]: the pages an earlier
  * choice opened are taken out before the new one opens. Home goes back to the main page.
  */
@@ -50,6 +50,9 @@ export default function ExploreMenu() {
           const parent = entry.level === 0;
           const here = current === entry.key;
           const label = t(entry.title);
+          // A sub-entry says its group (E7: "Parishes is an option under Sacraments"), as the
+          // website's disclosure groups do: "Parishes, under Sacraments, link".
+          const group = entry.group ? t("menu.inGroup", { group: t(entry.group) }) : undefined;
           return (
             <View key={entry.key}>
               {i > 0 ? (
@@ -68,6 +71,7 @@ export default function ExploreMenu() {
                 testID={`menu-${entry.key}`}
                 accessibilityRole="link"
                 accessibilityLabel={label}
+                accessibilityValue={group ? { text: group } : undefined}
                 accessibilityState={here ? { selected: true } : undefined}
                 onPress={() => choose(entry)}
                 style={({ pressed }) => ({

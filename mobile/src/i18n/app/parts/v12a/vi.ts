@@ -9,6 +9,7 @@ export const v12avi: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Mục lục",
   "menu.hint": "Hiện mọi mục của Via Fidei.",
+  "menu.inGroup": "Thuộc {group}",
   "bell.label": "Thông báo",
   "bell.hint": "Hiện các thông báo của bạn.",
   "bell.hintClose": "Ẩn các thông báo của bạn.",

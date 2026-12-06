@@ -101,6 +101,22 @@ it("the ≡ opens the bookshelf: Close menu at the top left, every part of the w
   expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
 });
 
+it("each sub-entry is spoken with its group: Parishes, under Sacraments (E7, not only indented)", async () => {
+  await renderRouter(FILES as never, { initialUrl: "/" });
+  await openMenu();
+  const spoken = (key: string) => {
+    const e = screen.getByTestId(`menu-${key}`);
+    return [e.props.accessibilityLabel, e.props.accessibilityValue?.text].filter(Boolean);
+  };
+  expect(spoken("parishes")).toEqual(["Parishes", "Under Sacraments"]);
+  expect(spoken("spiritual-life")).toEqual(["Spiritual Life", "Under Sacraments"]);
+  expect(spoken("litanies")).toEqual(["Litanies", "Under Prayers"]);
+  expect(spoken("calendar")).toEqual(["Liturgical Calendar", "Under Liturgy"]);
+  // Parents (and Guides, which has no group) are spoken alone.
+  expect(spoken("sacraments")).toEqual(["Sacraments"]);
+  expect(spoken("guides")).toEqual(["Guides"]);
+});
+
 it("the X closes it; so does the screen reader's escape", async () => {
   const r = await renderRouter(FILES as never, { initialUrl: "/" });
   await openMenu();

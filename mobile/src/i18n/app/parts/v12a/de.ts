@@ -9,6 +9,7 @@ export const v12ade: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Inhalt",
   "menu.hint": "Zeigt alle Bereiche von Via Fidei.",
+  "menu.inGroup": "Unter {group}",
   "bell.label": "Mitteilungen",
   "bell.hint": "Zeigt Ihre Mitteilungen.",
   "bell.hintClose": "Blendet Ihre Mitteilungen aus.",

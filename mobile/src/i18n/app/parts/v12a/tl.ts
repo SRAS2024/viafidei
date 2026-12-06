@@ -9,6 +9,7 @@ export const v12atl: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Mga Nilalaman",
   "menu.hint": "Ipinapakita ang lahat ng bahagi ng Via Fidei.",
+  "menu.inGroup": "Sa ilalim ng {group}",
   "bell.label": "Mga abiso",
   "bell.hint": "Ipinapakita ang iyong mga abiso.",
   "bell.hintClose": "Itinatago ang iyong mga abiso.",

@@ -9,6 +9,7 @@ export const v12apt: V12ADict = {
   "explore.fact": "{label}: {value}",
   "menu.title": "Conteúdo",
   "menu.hint": "Mostra todas as seções de Via Fidei.",
+  "menu.inGroup": "Em {group}",
   "bell.label": "Notificações",
   "bell.hint": "Mostra suas notificações.",
   "bell.hintClose": "Oculta suas notificações.",
