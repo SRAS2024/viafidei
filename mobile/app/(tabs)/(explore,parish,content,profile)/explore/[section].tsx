@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
@@ -17,47 +17,20 @@ import {
   Icon,
   ListRow,
   Notice,
+  PageHero,
   Screen,
   SegmentedControl,
   Sheet,
   Skeleton,
   Text,
-  TextField,
 } from "@/components";
-import { pluralMessage, useT, type MessageKey, type Translate } from "@/i18n";
-import { HUB_GROUPS } from "@/routes/hub";
+import { type MessageKey, type Translate, useT } from "@/i18n";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { matchSacrament, SACRAMENT_GROUPS, sectionHero, SECTION_KEYS } from "@/screens/sections";
 import { useListState } from "@/store/lists";
 import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
-import { radius, space } from "@/theme/tokens";
-
-const SECTIONS = new Set(HUB_GROUPS.flatMap((g) => g.sections.map((s) => s.key)));
-const CARD_SECTIONS = new Set<SectionKey>([
-  "guides",
-  "devotions",
-  "novenas",
-  "spiritual-life",
-  "our-lady",
-]);
-/** On a tablet these lists are a grid of cards too (DESIGN-1.1 §4.2); rows on a phone. */
-const GRID_SECTIONS = new Set<SectionKey>(["saints"]);
-
-const SEARCH_LABEL: Partial<Record<SectionKey, string>> = {
-  prayers: "prayers",
-  litanies: "litanies",
-  saints: "saints",
-  "our-lady": "ourLady",
-  doctors: "doctors",
-  popes: "popes",
-  "spiritual-life": "spiritualLife",
-  guides: "guides",
-  liturgy: "liturgy",
-  rites: "rites",
-  "church-documents": "churchDocuments",
-  devotions: "devotions",
-  novenas: "novenas",
-};
+import { site, siteRadius, space } from "@/theme/tokens";
 
 /** Filter chips in the reader's language where the website's dictionaries have the word. */
 function filterLabel(t: Translate, section: SectionKey, key: string, fallback: string): string {
@@ -76,18 +49,20 @@ function filterLabel(t: Translate, section: SectionKey, key: string, fallback: s
   return fallback;
 }
 
-/** The search field of a list: types freely, searches after a pause or on Search. */
 /** The website's "show all" chip key (FilterChips resetKey). */
 const ALL = "__all__";
 /** The website folds more than three filters into one Filter control (FilterChips collapseAfter). */
 const COLLAPSE_AFTER = 3;
+/** The website's cards that end on a quiet "Open →" (rites, Church documents). */
+const OPEN_ACTION = new Set<SectionKey>(["rites", "church-documents"]);
 
 type FilterOption = { key: string; label: string; count?: number };
 
 /**
- * The website's filter: "All" first (unless the section always filters), one choice at a
- * time; choosing the chosen one again keeps it. Up to three filters show as chips; more
- * fold into one Filter control that opens the choices in a sheet.
+ * The website's filter (FilterChips), centred under the page's opening: "All" first (unless
+ * the section always filters), one choice at a time; choosing the chosen one again keeps it.
+ * Up to three filters show as chips; more fold into one Filter control that opens the choices
+ * in a sheet.
  */
 function FilterControl({
   label,
@@ -127,7 +102,6 @@ function FilterControl({
       ? `${active.label}, ${active.count.toLocaleString(t.locale)}`
       : active.label
     : t("list.filter");
-  // Centred under the search field, as the website's list controls.
   return (
     <View style={{ flexDirection: "row", justifyContent: "center" }}>
       <Focusable
@@ -136,17 +110,17 @@ function FilterControl({
         // The website's label may already end with its colon ("…by theme:").
         accessibilityLabel={`${label.replace(/[\s:：]+$/u, "")}: ${spokenChoice}`}
         onPress={() => {
-          // The search field's keyboard would come back over the list when the sheet closes.
           Keyboard.dismiss();
           setOpen(true);
         }}
+        // The website's chip (.vf-chip): the control edge, 3 pt corners; blue once filtered.
         style={({ pressed }) => ({
           minHeight: minTarget,
           flexDirection: "row",
           alignItems: "center",
           gap: space.tight,
-          paddingHorizontal: space.close + 2,
-          borderRadius: radius.control,
+          paddingHorizontal: 14,
+          borderRadius: siteRadius.control,
           borderWidth: 1,
           borderColor: filtered ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
           backgroundColor: filtered
@@ -156,7 +130,7 @@ function FilterControl({
               : "transparent",
         })}
       >
-        <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "ink"}>
+        <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "soft"}>
           {filtered && active
             ? active.count != null
               ? `${active.label} ${active.count.toLocaleString(t.locale)}`
@@ -201,7 +175,6 @@ function FilterControl({
 function usePullToRefresh(items: unknown, error: unknown, reload: () => void) {
   const t = useT();
   const { colors } = useTheme();
-  // The list's rows when the pull began: the spinner shows until they are replaced.
   const [pending, setPending] = useState<{ items: unknown } | null>(null);
   const refreshing = pending !== null && pending.items === items && !error;
   useEffect(() => {
@@ -224,22 +197,8 @@ function usePullToRefresh(items: unknown, error: unknown, reload: () => void) {
   );
 }
 
-function useDebouncedQuery(q: string, setQ: (q: string) => void) {
-  const [text, setText] = useState(q);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const id = setTimeout(() => setQ(text.trim().slice(0, 100)), 400);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-  return { text, setText, submit: () => setQ(text.trim().slice(0, 100)) };
-}
-
-function MoreFooter({
+/** The end of a list: how many are shown of how many, then Show more across the column. */
+export function MoreFooter({
   hasMore,
   loadingMore,
   moreFailed,
@@ -256,9 +215,8 @@ function MoreFooter({
 }) {
   const t = useT();
   if (!total) return null;
-  // Centred count, then Show more across the width: the list ends symmetrically.
   return (
-    <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
+    <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
       <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
         {t("list.shownOf", {
           shown: shown.toLocaleString(t.locale),
@@ -279,78 +237,244 @@ function MoreFooter({
   );
 }
 
-function ItemsList({ section, title }: { section: SectionKey; title: string }) {
+/** The opening of a section's page in the website's words, and its heading for the screen reader. */
+function useSectionHero(section: SectionKey) {
+  const t = useT();
+  const heroRef = useRef<ViewRef>(null);
+  const words = sectionHero(section);
+  const title = t(words.title);
+  return {
+    heroRef,
+    title,
+    hero: (
+      <PageHero
+        eyebrow={words.eyebrow ? t(words.eyebrow) : null}
+        title={title}
+        subtitle={words.subtitle ? t(words.subtitle) : null}
+        headingRef={heroRef}
+        testID="section-hero"
+      />
+    ),
+  };
+}
+
+/** A card of a section's list, as the website's ContentCard. */
+function SectionCard({
+  item,
+  section,
+  fill,
+}: {
+  item: ItemSummary;
+  section: SectionKey;
+  fill?: boolean;
+}) {
   const t = useT();
   const router = useNav();
+  return (
+    <Card
+      title={item.title}
+      subtitle={item.subtitle || undefined}
+      meta={item.meta}
+      excerpt={item.excerpt}
+      action={OPEN_ACTION.has(section) ? t("site:common.open") : undefined}
+      onPress={() => {
+        const p = pathForItem(item);
+        if (p) router.push(p);
+      }}
+      fill={fill}
+      testID={`card-${item.type}-${item.slug}`}
+    />
+  );
+}
+
+/** The website's three groups of the sacraments (CCC 1212, 1421, 1534), each under its heading. */
+function SacramentGroups({ items }: { items: ItemSummary[] }) {
+  const t = useT();
+  const { windowClass, multiColumn } = useWindowClass();
+  const across = gridColumnsFor(windowClass, multiColumn) > 1;
+  const placed = new Set<string>();
+  const groups = SACRAMENT_GROUPS.map((g) => {
+    const members = g.keys.flatMap((key) => {
+      const hit = items.find((i) => !placed.has(i.id) && matchSacrament(i.slug, i.title) === key);
+      if (!hit) return [];
+      placed.add(hit.id);
+      return [hit];
+    });
+    return { ...g, members };
+  });
+  const rest = items.filter((i) => !placed.has(i.id));
+  return (
+    <View style={{ gap: site.heroBottom }}>
+      {groups.map((g) =>
+        g.members.length ? (
+          <View key={g.key} style={{ gap: space.wide }} testID={`sacraments-${g.key}`}>
+            <Text
+              variant="section"
+              accessibilityRole="header"
+              style={{ textAlign: "center", paddingHorizontal: space.gutter }}
+            >
+              {t(g.title)}
+            </Text>
+            <View
+              style={{
+                flexDirection: across ? "row" : "column",
+                flexWrap: "wrap",
+                gap: site.gridGap,
+                paddingHorizontal: space.gutter,
+              }}
+            >
+              {g.members.map((item) => (
+                <View
+                  key={item.id}
+                  style={across ? { flexBasis: "30%", flexGrow: 1, minWidth: 0 } : undefined}
+                >
+                  <SectionCard item={item} section="sacraments" fill={across} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null,
+      )}
+      {rest.length ? (
+        <View style={{ gap: site.gridGap, paddingHorizontal: space.gutter }}>
+          {rest.map((item) => (
+            <SectionCard key={item.id} item={item} section="sacraments" />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ListNotices({
+  status,
+  error,
+  offline,
+  count,
+  title,
+  cards,
+  reload,
+}: {
+  status: string;
+  error: { code: string } | null | undefined;
+  offline: boolean;
+  count: number;
+  title: string;
+  cards: boolean;
+  reload: () => void;
+}) {
+  const t = useT();
+  return (
+    <>
+      {offline && count ? (
+        <View style={{ padding: space.gutter }}>
+          <Notice tone="offline" text={t("offline.showingSaved")} />
+        </View>
+      ) : null}
+      {status === "loading" ? (
+        <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
+      ) : null}
+      {status === "error" && error ? (
+        <View style={{ padding: space.gutter }}>
+          <Notice
+            live
+            tone={error.code === "offline" ? "offline" : "error"}
+            text={error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
+            action={<Button variant="secondary" label={t("error.retry")} onPress={reload} />}
+          />
+        </View>
+      ) : null}
+      {status === "ready" && !count ? <EmptyState text={t("list.empty")} testID="list-empty" /> : null}
+    </>
+  );
+}
+
+/**
+ * A section's list as the website's list page: its opening (label, title, sentence), the
+ * filter centred under it, then the collection as the website's cards (one column on a phone,
+ * a grid on a tablet), "Show more" at the end. The section's search is the Explore header's
+ * search bar (it opens Search for this section, keyboard up), so the page has no field of
+ * its own.
+ */
+function ItemsList({ section }: { section: SectionKey }) {
+  const t = useT();
+  const { heroRef, title, hero } = useSectionHero(section);
   const catalog = useApiResource<Catalog>("/catalog");
   const meta = catalog.data?.sections.find((s) => s.key === section);
   const [state, setState] = useListState(section);
   const filter = state.filter ?? meta?.defaultFilter ?? null;
-  const search = useDebouncedQuery(state.q, (q) => setState({ q }));
+  const grouped = section === "sacraments";
   const list = usePagedList<ItemSummary>(`/sections/${section}/items`, {
     filter: filter ?? undefined,
-    q: state.q || undefined,
-    pageSize: 30,
+    pageSize: grouped ? 60 : 30,
   });
   const total = list.page?.total ?? 0;
   const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
-
-  useEffect(() => {
-    if (state.q && list.status === "ready" && list.page) {
-      announce(
-        total
-          ? pluralMessage(t.locale, "site:listSearch.results", total, { query: state.q })
-          : t("site:listSearch.none", { query: state.q }),
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.q, list.status, total]);
-
   const filters = meta?.filters ?? [];
-  const labelKey = SEARCH_LABEL[section];
-  const searchLabel = labelKey ? t(`site:listSearch.${labelKey}`) : t("search.label");
   const { windowClass, multiColumn } = useWindowClass();
-  const gridColumns = gridColumnsFor(windowClass, multiColumn);
-  // Card sections are a 2- or 3-column grid on a tablet; row sections stay one column.
-  const cards = CARD_SECTIONS.has(section) || (gridColumns > 1 && GRID_SECTIONS.has(section));
-  const numColumns = cards ? gridColumns : 1;
-  const openItem = (item: ItemSummary) => {
-    const p = pathForItem(item);
-    if (p) router.push(p);
+  const numColumns = grouped ? 1 : gridColumnsFor(windowClass, multiColumn);
+  const head = (
+    <>
+      {hero}
+      {filters.length ? (
+        <View style={{ paddingHorizontal: space.gutter, paddingBottom: site.heroBottom }}>
+          <FilterControl
+            label={t("list.filterBy", { title })}
+            filters={filters.map((f) => ({
+              key: f.key,
+              label: filterLabel(t, section, f.key, f.label),
+              count: f.count,
+            }))}
+            value={filter}
+            allowAll={!meta?.defaultFilter}
+            onChange={(k) => setState({ filter: k })}
+          />
+        </View>
+      ) : null}
+      <ListNotices
+        status={list.status}
+        error={list.error}
+        offline={Boolean(list.offline)}
+        count={list.items.length}
+        title={title}
+        cards
+        reload={list.reload}
+      />
+    </>
+  );
+  const screenProps = {
+    header: "explore" as const,
+    searchSection: section,
+    title,
+    titleHidden: true,
+    headingRef: heroRef,
+    testID: `screen-section-${section}`,
+    refreshControl,
   };
-  // The rows are drawn by the screen's own list (only those near the screen stay drawn), so
-  // a long list scrolls smoothly however far "Show more" has gone.
+  if (grouped) {
+    return (
+      <Screen {...screenProps}>
+        {head}
+        {list.items.length ? <SacramentGroups items={list.items} /> : null}
+      </Screen>
+    );
+  }
+  // The cards are drawn by the screen's own list (only those near the screen stay drawn), so a
+  // long list scrolls smoothly however far "Show more" has gone.
   return (
     <Screen<ItemSummary>
-      header="stack"
-      title={title}
-      testID={`screen-section-${section}`}
+      {...screenProps}
       wide={numColumns > 1}
-      refreshControl={refreshControl}
       list={{
         data: list.items,
         keyExtractor: (item) => `${item.type}:${item.id}`,
-        gap: cards ? space.close : 0,
+        gap: site.gridGap,
         numColumns,
-        renderItem: (item) =>
-          cards ? (
-            <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
-              <Card
-                title={item.title}
-                subtitle={item.subtitle || undefined}
-                meta={item.meta}
-                excerpt={item.excerpt}
-                onPress={() => openItem(item)}
-                fill={numColumns > 1}
-              />
-            </View>
-          ) : (
-            <ListRow
-              title={item.title}
-              detail={item.subtitle || undefined}
-              onPress={() => openItem(item)}
-            />
-          ),
+        renderItem: (item) => (
+          <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
+            <SectionCard item={item} section={section} fill={numColumns > 1} />
+          </View>
+        ),
         footer: (
           <MoreFooter
             hasMore={list.hasMore}
@@ -363,59 +487,7 @@ function ItemsList({ section, title }: { section: SectionKey; title: string }) {
         ),
       }}
     >
-      <View
-        style={{ paddingHorizontal: space.gutter, gap: space.close, paddingBottom: space.close }}
-      >
-        {meta?.searchable !== false ? (
-          <TextField
-            testID="list-search"
-            label={searchLabel}
-            value={search.text}
-            onChangeText={search.setText}
-            returnKeyType="search"
-            onSubmitEditing={search.submit}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-          />
-        ) : null}
-        <FilterControl
-          label={t("list.filterBy", { title })}
-          filters={filters.map((f) => ({
-            key: f.key,
-            label: filterLabel(t, section, f.key, f.label),
-            count: f.count,
-          }))}
-          value={filter}
-          allowAll={!meta?.defaultFilter}
-          onChange={(k) => setState({ filter: k })}
-        />
-      </View>
-      {list.offline && list.items.length ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} />
-        </View>
-      ) : null}
-      {list.status === "loading" ? (
-        <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
-      ) : null}
-      {list.status === "error" && list.error ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
-          />
-        </View>
-      ) : null}
-      {list.status === "ready" && !list.items.length ? (
-        <EmptyState
-          text={state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
-          detail={state.q ? t("site:listSearch.noneHint") : undefined}
-          testID="list-empty"
-        />
-      ) : null}
-      {cards && list.items.length ? <View style={{ height: space.tight }} /> : null}
+      {head}
     </Screen>
   );
 }
@@ -484,15 +556,15 @@ function HistoryRow({ e }: { e: HistoryEvent }) {
   );
 }
 
-function HistoryList({ title }: { title: string }) {
+/** Church History (the website's /history): its opening, the theme and order, the timeline. */
+function HistoryList() {
   const t = useT();
+  const { heroRef, title, hero } = useSectionHero("history");
   const catalog = useApiResource<Catalog>("/catalog");
   const [state, setState] = useListState("history");
-  const search = useDebouncedQuery(state.q, (q) => setState({ q }));
   const order = state.order ?? "oldest";
   const list = usePagedList<HistoryEvent, HistoryPage>("/history/events", {
     theme: state.filter ?? undefined,
-    q: state.q || undefined,
     order,
     pageSize: 60,
   });
@@ -501,8 +573,11 @@ function HistoryList({ title }: { title: string }) {
   const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
   return (
     <Screen<HistoryEvent>
-      header="stack"
+      header="explore"
+      searchSection="history"
       title={title}
+      titleHidden
+      headingRef={heroRef}
       testID="screen-section-history"
       refreshControl={refreshControl}
       list={{
@@ -521,18 +596,10 @@ function HistoryList({ title }: { title: string }) {
         ),
       }}
     >
+      {hero}
       <View
-        style={{ paddingHorizontal: space.gutter, gap: space.close, paddingBottom: space.close }}
+        style={{ paddingHorizontal: space.gutter, gap: space.close, paddingBottom: site.heroBottom }}
       >
-        <TextField
-          testID="list-search"
-          label={t("site:history.searchAll")}
-          value={search.text}
-          onChangeText={search.setText}
-          returnKeyType="search"
-          onSubmitEditing={search.submit}
-          autoCorrect={false}
-        />
         <FilterControl
           label={t("site:history.theme.menu")}
           filters={filters.map((f) => ({
@@ -554,47 +621,34 @@ function HistoryList({ title }: { title: string }) {
           ]}
         />
       </View>
-      {list.status === "loading" ? <Skeleton what={title} rows={10} /> : null}
-      {list.status === "error" && list.error ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
-          />
-        </View>
-      ) : null}
-      {list.status === "ready" && !list.items.length ? (
-        <EmptyState
-          text={state.q ? t("site:listSearch.none", { query: state.q }) : t("list.empty")}
-          testID="list-empty"
-        />
-      ) : null}
+      <ListNotices
+        status={list.status}
+        error={list.error}
+        offline={false}
+        count={list.items.length}
+        title={title}
+        cards={false}
+        reload={list.reload}
+      />
     </Screen>
   );
 }
 
-/** One section of the website (/litanies, /saints, /history, …): filters, search, paging. */
+/** One section of the website (/litanies, /saints, /history, …): its opening, filters, cards. */
 export default function SectionScreen() {
   const t = useT();
   const { section } = useLocalSearchParams<{ section: string }>();
   const key = section as SectionKey;
-  const known = SECTIONS.has(key);
-  const entry = HUB_GROUPS.flatMap((g) => g.sections).find((s) => s.key === key);
-  const title = entry ? t(entry.title) : t("notFound.title");
-  if (!known) {
+  // Parishes have a page of their own (/parishes), listed under Sacraments in the menu.
+  if (key === "parishes") return <Redirect href="/parishes" />;
+  if (!SECTION_KEYS.has(key)) {
     return (
-      <Screen header="stack" title={title} testID={`screen-section-${section}`}>
+      <Screen header="explore" title={t("notFound.title")} testID={`screen-section-${section}`}>
         <View style={{ padding: space.gutter }}>
           <Notice text={t("notFound.body")} />
         </View>
       </Screen>
     );
   }
-  return key === "history" ? (
-    <HistoryList title={title} />
-  ) : (
-    <ItemsList key={key} section={key} title={title} />
-  );
+  return key === "history" ? <HistoryList /> : <ItemsList key={key} section={key} />;
 }

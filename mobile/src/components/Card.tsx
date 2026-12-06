@@ -2,41 +2,108 @@ import { useWindowDimensions, View } from "react-native";
 
 import type { ReactNode } from "react";
 
-import { spoken, useA11yFlag, useReduceMotion } from "@/a11y";
+import { spoken, useA11yFlag } from "@/a11y";
 import { useTheme } from "@/theme";
-import { radius, shadowCard, space } from "@/theme/tokens";
-import { Eyebrow } from "./Eyebrow";
+import { fonts, site, siteRadius, space, type } from "@/theme/tokens";
 import { Focusable, pressedLook } from "./Focusable";
 import { Text } from "./Text";
 
-/** The card's ground (DESIGN-1.1 §8): surfaceCard, 12 pt corners, a hairline, the light shadow. */
+/**
+ * The website's card ground (.vf-entry, .vf-card, .vf-panel): the card fill, a hairline edge
+ * at ink 8 %, the website's 3 pt corners and no shadow (the website lifts a card only under
+ * the pointer). More contrast (iOS Increase Contrast, Android High contrast text) draws the
+ * stronger rule.
+ */
 export function useCardFrame() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const highContrast = useA11yFlag("highContrast");
-  const shadow = scheme === "light" ? shadowCard.light : null;
   return {
-    borderRadius: radius.card,
+    borderRadius: siteRadius.control,
     borderWidth: 1,
     borderColor: highContrast ? colors.ruleStrong : colors.rule,
     backgroundColor: colors.surfaceCard,
-    ...(shadow
-      ? {
-          shadowColor: shadow.color,
-          shadowOpacity: shadow.opacity,
-          shadowRadius: shadow.radius,
-          shadowOffset: { width: 0, height: shadow.y },
-          elevation: 1,
-        }
-      : null),
   };
 }
 
-/** A card is one stop for the screen reader: "Title, subtitle, excerpt". */
+/** The endings that make another form of the same word: "vocations", "vocational". */
+const SIMPLE_ENDINGS = ["s", "es", "al", "als"];
+
+function words(text: string): string[] {
+  return text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .filter(Boolean);
+}
+
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  return (
+    shorter.length >= 5 &&
+    longer.startsWith(shorter) &&
+    SIMPLE_ENDINGS.includes(longer.slice(shorter.length))
+  );
+}
+
+/**
+ * Pure and tested: a line under a title that says nothing the title does not ("Almsgiving"
+ * under "Almsgiving", "Penance" under "Friday Penance") is left off, as the website's cards
+ * do (ContentCard.lineRepeatsTitle): a screen reader would otherwise read the word twice.
+ */
+export function lineRepeatsTitle(title: string, line: string): boolean {
+  const titleWords = words(title);
+  const lineWords = words(line);
+  return (
+    lineWords.length > 0 && lineWords.every((w) => titleWords.some((o) => sameWord(w, o)))
+  );
+}
+
+/**
+ * Pure and tested: the website's lines of description beside a title of this length
+ * (ContentCard.summaryLinesFor): a long title gives up a line of description, so cards side
+ * by side keep one height.
+ */
+export function summaryLinesFor(title: string, wanted = 4): number {
+  const titleLines = Math.max(1, Math.ceil(title.trim().length / 32));
+  return Math.max(2, wanted + 1 - titleLines);
+}
+
+/** Pure and tested: the card's lines under its title, in order, without repeats of the title. */
+export function cardLines(
+  title: string,
+  subtitle: string | undefined,
+  meta: readonly (string | null | undefined)[] | undefined,
+): string[] {
+  const out: string[] = [];
+  for (const line of [subtitle, ...(meta ?? [])]) {
+    const l = line?.trim();
+    if (!l || lineRepeatsTitle(title, l) || out.includes(l)) continue;
+    out.push(l);
+  }
+  return out;
+}
+
+/**
+ * One item of a collection, as the website's card (ContentCard, .vf-entry): the title first
+ * and largest (Cormorant 23), then its short lines (Inter 15, faint: a type, a patronage, a
+ * feast day, years), a novena's intention in italic, the description cut to a few lines
+ * (Cormorant 18), and the quiet "Open →" on the bottom line when the list has one.
+ *
+ * The whole card is one link for the screen reader: its name is the title, then the lines
+ * and the description, as the website's stretched link. With large text nothing is cut.
+ * `trailing` holds controls of its own under the words (Today's Pray along, a parish's
+ * Directions): the words are then one stop and each control another.
+ */
 export function Card({
   title,
   subtitle,
   excerpt,
   meta,
+  theme,
+  action,
   onPress,
   hint,
   lang,
@@ -45,55 +112,100 @@ export function Card({
   testID,
 }: {
   title: string;
+  /** The first short line under the title (the website's meta). */
   subtitle?: string;
   excerpt?: string;
-  meta?: string[];
+  /** More short lines, one under another. */
+  meta?: readonly (string | null | undefined)[];
+  /** A thematic sentence under the title (a novena's intention), in italic. */
+  theme?: string;
+  /** The quiet action on the card's bottom line ("Open"), drawn with its arrow. */
+  action?: string;
   onPress?: () => void;
   hint?: string;
   lang?: string;
-  /** Drawn under the words inside the card, its own stop (Today's Pray along). */
   trailing?: ReactNode;
   /** Grows to the height of its row (cards side by side in a grid keep one height). */
   fill?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const reduceMotion = useReduceMotion();
   const frameLook = useCardFrame();
   const { fontScale } = useWindowDimensions();
-  const label = spoken([title, subtitle, meta?.join(", "), excerpt].filter(Boolean).join(". "));
+  const lines = cardLines(title, subtitle, meta);
+  const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : undefined;
+  const label = spoken([title, ...lines, themeLine, excerpt].filter(Boolean).join(". "));
+  // As the website: the description is cut to a few lines so a list stays easy to scan (the
+  // whole of it is spoken, and the page shows it); with large text nothing is cut.
+  const clamp = fontScale > 1.3 ? undefined : summaryLinesFor(title);
   const body = (
     <>
       <Text variant="cardTitle" lang={lang}>
         {title}
       </Text>
-      {subtitle ? (
-        <Text variant="meta" tone="faint" style={{ marginTop: space.hair + 2 }}>
-          {subtitle}
+      {lines.map((line, i) => (
+        <Text
+          key={`${i}:${line}`}
+          variant="meta"
+          tone="faint"
+          style={{ marginTop: i === 0 ? 6 : 2 }}
+          numberOfLines={fontScale > 1.3 ? undefined : 2}
+        >
+          {line}
+        </Text>
+      ))}
+      {themeLine ? (
+        <Text
+          variant="note"
+          tone="soft"
+          italic
+          lang={lang}
+          style={{
+            marginTop: space.tight,
+            fontSize: site.theme.size,
+            lineHeight: Math.round(site.theme.size * site.theme.line),
+          }}
+        >
+          {themeLine}
         </Text>
       ) : null}
-      {meta?.length ? (
-        <Eyebrow style={{ marginTop: space.tight }}>{meta.join(" · ")}</Eyebrow>
-      ) : null}
-      {/* As the website's cards: the summary is cut to a few lines so a list stays easy to
-          scan (the whole sentence is spoken, and the page shows it); with large text
-          nothing is cut. */}
       {excerpt ? (
         <Text
           variant="note"
           tone="soft"
-          style={{ marginTop: space.tight + 2 }}
           lang={lang}
-          numberOfLines={fontScale > 1.3 ? undefined : 4}
+          numberOfLines={clamp}
+          style={{
+            marginTop: 10,
+            fontFamily: fonts.serif,
+            fontSize: site.summary.size,
+            lineHeight: Math.round(site.summary.size * site.summary.line),
+          }}
         >
           {excerpt}
         </Text>
       ) : null}
+      {action ? (
+        <Text
+          variant="action"
+          weight="medium"
+          tone="link"
+          aria-hidden
+          style={{ marginTop: "auto", paddingTop: 14, fontSize: type.button.size }}
+        >
+          {`${action} →`}
+        </Text>
+      ) : null}
     </>
   );
-  const frame = { padding: space.card, ...frameLook, ...(fill ? { flexGrow: 1 } : null) };
+  const frame = {
+    paddingVertical: site.cardPadY,
+    paddingHorizontal: site.cardPadX,
+    ...frameLook,
+    ...(fill ? { flexGrow: 1 } : null),
+  };
   if (trailing) {
-    // The words are one stop (a link when the card opens a page), the trailing control another.
+    // The words are one stop (a link when the card opens a page), each control another.
     return (
       <View style={[frame, { gap: space.close }]} testID={testID}>
         {onPress ? (
@@ -129,10 +241,11 @@ export function Card({
       accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={onPress}
+      // The website's card under the pointer: the stronger edge; a touch also dims it.
       style={({ pressed }) => [
         frame,
-        pressed && { backgroundColor: colors.surfacePressed },
-        pressedLook(pressed, reduceMotion),
+        pressed && { borderColor: colors.ruleControl, backgroundColor: colors.surfacePressed },
+        pressedLook(pressed, true),
       ]}
     >
       {body}

@@ -1,0 +1,174 @@
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+  useWindowDimensions,
+  View,
+} from "react-native";
+
+import { useTheme } from "@/theme";
+import { radius, site, siteRadius, space } from "@/theme/tokens";
+import { Focusable } from "./Focusable";
+import { Icon, type IconName } from "./Icon";
+import { Text } from "./Text";
+
+/**
+ * One of the website's small outlined buttons (.vf-btn .vf-btn-sm .vf-btn-ghost): the boxes
+ * a page's actions are drawn in (Share, Favorite, Latin, Greek, a chosen Mass) and, in the
+ * app, the app's own actions in the same look (Pray this daily, Download, Set as my parish).
+ *
+ * Inter 500 14 in capitals, .06em tracking, the control edge, the website's 3 pt corners, at
+ * least 44 pt / 48 dp. A box that is on or off (`pressed`) is a toggle button for the screen
+ * reader ("Favorite, toggle button, on") and is filled with the action blue when on, as the
+ * website's `aria-pressed` look. `round` draws an icon alone in a circle (the website's
+ * pray-along megaphone); its name is then only spoken.
+ */
+export function Box({
+  label,
+  spokenLabel,
+  hint,
+  icon,
+  onPress,
+  pressed,
+  busy,
+  disabled,
+  round,
+  emphasis,
+  variant = "ghost",
+  drawn,
+  accessibilityActions,
+  onAccessibilityAction,
+  testID,
+}: {
+  /** The drawn words (and the spoken name unless `spokenLabel` says more). */
+  label: string;
+  spokenLabel?: string;
+  hint?: string;
+  icon?: IconName;
+  onPress: () => void;
+  /** On or off: a toggle button, blue when on. Leave out for a plain button. */
+  pressed?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  /** An icon alone, in a circle the height of the boxes beside it. */
+  round?: boolean;
+  /** Drawn in the link colour (a prayer under way, so a sighted reader sees which one). */
+  emphasis?: boolean;
+  /** "primary": the website's filled blue (a parish page's Directions). */
+  variant?: "ghost" | "primary";
+  /** Words drawn in place of the label (a speed: "1×"). */
+  drawn?: string;
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (e: AccessibilityActionEvent) => void;
+  testID?: string;
+}) {
+  const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const iconSize = Math.round(18 * Math.min(fontScale, 2));
+  const on = pressed === true;
+  const filled = on || variant === "primary";
+  const inactive = Boolean(disabled || busy);
+  const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
+  return (
+    <Focusable
+      testID={testID}
+      accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
+      accessibilityLabel={spokenLabel ?? label}
+      accessibilityHint={hint}
+      accessibilityState={{
+        ...(pressed === undefined ? null : { checked: on }),
+        busy: Boolean(busy),
+        disabled: inactive,
+      }}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
+      aria-disabled={inactive}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed: touching }) => ({
+        minHeight: minTarget,
+        minWidth: minTarget,
+        maxWidth: "100%",
+        flexShrink: 1,
+        width: round ? minTarget : undefined,
+        paddingHorizontal: round ? 0 : 14,
+        paddingVertical: round ? 0 : 6,
+        borderRadius: round ? radius.round : siteRadius.control,
+        borderWidth: 1,
+        borderColor: filled
+          ? (colors.accentEdge ?? (touching ? colors.accentPressed : colors.accent))
+          : emphasis
+            ? colors.link
+            : touching
+              ? colors.ink
+              : colors.ruleControl,
+        backgroundColor: filled
+          ? touching
+            ? colors.accentPressed
+            : colors.accent
+          : touching
+            ? colors.surfacePressed
+            : "transparent",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.tight,
+        opacity: inactive && !busy ? 0.5 : 1,
+      })}
+    >
+      {busy ? (
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <ActivityIndicator color={filled ? colors.onAccent : colors.link} />
+        </View>
+      ) : icon ? (
+        <Icon name={icon} size={iconSize} color={ink} />
+      ) : null}
+      {round ? null : (
+        <Text
+          variant="button"
+          weight="medium"
+          uppercase
+          android_hyphenationFrequency="normal"
+          style={{ color: ink, textAlign: "center", flexShrink: 1 }}
+        >
+          {drawn ?? label}
+        </Text>
+      )}
+    </Focusable>
+  );
+}
+
+/**
+ * The website's row of actions under a title (.vf-detail-actions): the boxes side by side at
+ * their own widths, 8 pt apart, wrapping onto as many lines as the width and the text size
+ * need, in the order given (the screen reader's order too).
+ */
+export function BoxRow({
+  children,
+  label,
+  align = "start",
+  testID,
+}: {
+  children: ReactNode;
+  /** A name for the group ("Prayer language"), when the boxes are one choice. */
+  label?: string;
+  align?: "start" | "center";
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      accessibilityLabel={label}
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: align === "center" ? "center" : "flex-start",
+        gap: site.actionsGap,
+      }}
+    >
+      {children}
+    </View>
+  );
+}

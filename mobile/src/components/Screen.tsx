@@ -31,6 +31,7 @@ import {
   type ScreenFocus,
   type ViewRef,
 } from "@/a11y";
+import type { SectionKey } from "@/api/types";
 import { useNav } from "@/routes/nav";
 import { useShellChrome } from "@/shell/chrome";
 import { useTheme, useWindowClass } from "@/theme";
@@ -156,7 +157,13 @@ export type ScreenProps<T = unknown> = {
   titlePending?: boolean;
   lede?: string;
   /** "modal": the account screens (Close on the left, no search). */
-  header?: "tab" | "stack" | "modal" | "none";
+  header?: "tab" | "stack" | "modal" | "none" | "explore";
+  /**
+   * 1.2 contract (build brief §2; stream A draws it): an Explore page's search bar searches
+   * this section. TODO(stream C → A): typing only, so the content pages compile before the
+   * Explore header lands; until then an "explore" page gets the stack bar.
+   */
+  searchSection?: SectionKey;
   /** "center" for hubs, lists and forms; "start" for a page to read. */
   align?: "center" | "start";
   /** "fill": no ScrollView; the body fills the screen at full width (the header stays). */
@@ -453,7 +460,7 @@ export function Screen<T = unknown>({
   const appBar =
     header !== "none" ? (
       <AppBar
-        mode={header}
+        mode={header === "explore" ? "stack" : header}
         title={title}
         scrolled={fill || scrolled}
         compactTitle={header !== "tab" && compact}
@@ -466,7 +473,12 @@ export function Screen<T = unknown>({
   const showNowPraying = nowPraying && !chrome.tabAccessory && header !== "modal";
   // VoiceOver's escape does what the bar's Close (a modal) or Back (a pushed screen) does.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const escape = header === "modal" ? (onClose ?? goBack) : header === "stack" ? goBack : undefined;
+  const escape =
+    header === "modal"
+      ? (onClose ?? goBack)
+      : header === "stack" || header === "explore"
+        ? goBack
+        : undefined;
 
   return (
     <ScreenFocusContext value={screenFocus}>
