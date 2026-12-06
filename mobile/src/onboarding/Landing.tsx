@@ -357,6 +357,25 @@ export function Landing() {
     }
   }, [stage, whole, ready, finish, v]);
 
+  // Signed out again before the tabs took over (the server refused the new sign-in at once):
+  // the landing comes back whole, its doors shut, with its buttons.
+  useEffect(
+    () =>
+      useAccount.subscribe((s, prev) => {
+        if (!prev.user || s.user) return;
+        running.current?.stop();
+        running.current = null;
+        for (const k of ["colour", "doors", "zoom", "veil", "move"] as const) v[k].setValue(0);
+        whole();
+        left.current = false;
+        welcome.current = "";
+        setPlan(null);
+        setLive(true);
+        setStage((st) => (st === "entering" || st === "in" ? "ready" : st));
+      }),
+    [v, whole],
+  );
+
   // A screen reader or Reduce Motion turned on part way: everything is simply there.
   useEffect(() => {
     const now = (on: boolean) => {

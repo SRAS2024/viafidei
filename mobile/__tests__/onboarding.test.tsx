@@ -602,6 +602,27 @@ describe("the sign-in wall, on the app", () => {
     expect(r.getPathname()).toBe("/");
   });
 
+  it("signed out again during the entering: the landing comes back whole, with its buttons", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(
+      await screen.findByTestId("landing-skip", { includeHiddenElements: true }),
+    );
+    await logIn(r);
+    expect(await screen.findByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    // The server refuses the new sign-in at once.
+    await act(async () => useAccount.setState({ user: null }));
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(r.getPathname()).toBe("/landing");
+    expect(useGate.getState().entered).toBe(false);
+    expect(tabsShowing()).toBe(false);
+  });
+
   it("the entering, left to play, ends in the tabs", async () => {
     await device({ location: DENIED, notifications: DENIED, still: false });
     const r = await renderRouter(APP, { initialUrl: "/" });
