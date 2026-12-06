@@ -1,12 +1,10 @@
 import { DOORWAY } from "@/onboarding/cathedralArt";
 import {
-  BAR,
   ENTERING,
   ENTERING_SETTLE_MS,
   HERO,
   OPENING,
   WORDMARK,
-  barMarkFrame,
   barTarget,
   endOf,
   landingCathedralWidth,
@@ -15,6 +13,7 @@ import {
   openingStart,
   zoomInto,
 } from "@/onboarding/landingMotion";
+import { LOCKUP, lockupMarkFrame } from "@/shell/lockupFrame";
 
 describe("the landing's two animations, as numbers", () => {
   it("the opening takes about 3.4 s; the entering about 4 s after the page slides away", () => {
@@ -101,32 +100,34 @@ describe("the landing's two animations, as numbers", () => {
     }
   });
 
-  it("the header's lockup is stream A's (src/shell/lockupFrame.ts): the same numbers, the same frame", () => {
-    // LOCKUP: left 16, rows 44 / 48, mark 22 x 30, gap 10, wordmark 17 up to 1.5x, mark only above 1.3.
-    expect({ ...BAR }).toEqual({
-      left: 16,
-      rowIos: 44,
-      rowAndroid: 48,
-      markWidth: 22,
-      markHeight: 30,
-      word: 17,
-      gap: 10,
-      maxScale: 1.5,
-      markOnlyAbove: 1.3,
-    });
-    // lockupMarkFrame(insets, os): x = left inset + 16, y = top inset + round((row - 30) / 2).
-    expect(barMarkFrame({ top: 59, left: 0 }, "ios")).toEqual({
-      x: 16,
-      y: 66,
-      width: 22,
-      height: 30,
-    });
-    expect(barMarkFrame({ top: 24, left: 48 }, "android")).toEqual({
-      x: 64,
-      y: 33,
-      width: 22,
-      height: 30,
-    });
+  it("the entering ends on the header's lockup frame (stream A's src/shell/lockupFrame.ts)", () => {
+    const cases = [
+      { os: "ios", insets: { top: 59, left: 0 }, fontScale: 1 },
+      { os: "ios", insets: { top: 20, left: 0 }, fontScale: 1.3 },
+      { os: "android", insets: { top: 24, left: 48 }, fontScale: 1 },
+      { os: "android", insets: { top: 0, left: 0 }, fontScale: 1.2 },
+    ] as const;
+    for (const c of cases) {
+      const frame = lockupMarkFrame(c.insets, c.os);
+      const end = barTarget({ ...c, heroMarkWidth: 44 });
+      // The crucifix lands centred on AppBarLockup's crucifix, at its size.
+      expect(end.markCentre).toEqual({
+        x: frame.x + frame.width / 2,
+        y: frame.y + frame.height / 2,
+      });
+      expect(end.markScale * 44).toBe(frame.width);
+      // The wordmark lands after it, by the header's gap, at the header's size.
+      expect(end.word).toEqual({
+        left: frame.x + frame.width + LOCKUP.gap,
+        centreY: c.insets.top + (c.os === "android" ? LOCKUP.row.android : LOCKUP.row.ios) / 2,
+        size: LOCKUP.wordmark.size * Math.min(c.fontScale, LOCKUP.wordmark.maxScale),
+      });
+    }
+    // Above 1.3x the header draws only the crucifix, and so does the end of the entering.
+    expect(
+      barTarget({ os: "ios", insets: { top: 0, left: 0 }, fontScale: 1.31, heroMarkWidth: 44 })
+        .word,
+    ).toBeNull();
   });
 
   it("the header's lockup: 16 in from the safe area, centred in a 44 (iOS) / 48 (Android) row", () => {
@@ -136,7 +137,7 @@ describe("the landing's two animations, as numbers", () => {
       fontScale: 1,
       heroMarkWidth: 44,
     });
-    expect(ios.markCentre).toEqual({ x: 16 + BAR.markWidth / 2, y: 59 + 22 });
+    expect(ios.markCentre).toEqual({ x: 16 + LOCKUP.mark.w / 2, y: 59 + 22 });
     expect(ios.markScale).toBe(0.5);
     expect(ios.word).toEqual({ left: 16 + 22 + 10, centreY: 81, size: 17 });
     const android = barTarget({
