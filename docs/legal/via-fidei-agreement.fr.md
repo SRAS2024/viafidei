@@ -150,7 +150,7 @@ Averentium peut ajouter, modifier, suspendre ou retirer toute partie de Via Fide
 
 ## 16. Suspension, résiliation et suppression de votre compte
 
-- (a) **Vous.** Vous pouvez cesser d’utiliser Via Fidei à tout moment. Vous pouvez supprimer votre compte dans l’application (Paramètres, puis Compte, puis Supprimer le compte), sur le site web (Paramètres, puis Supprimer le compte) ou en suivant les étapes indiquées sur https://etviafidei.com/account-deletion. La Partie 2 explique ce qui est supprimé.
+- (a) **Vous.** Vous pouvez cesser d’utiliser Via Fidei à tout moment. Vous pouvez supprimer votre compte dans l’application (Profil, puis Gestion du compte, puis Supprimer le compte), sur le site web (Paramètres, puis Supprimer le compte) ou en suivant les étapes indiquées sur https://etviafidei.com/account-deletion. La Partie 2 explique ce qui est supprimé.
 - (b) **Averentium.** Averentium peut suspendre ou fermer votre compte, ou refuser à quiconque l’accès à Via Fidei, à tout moment, en cas de manquement au présent Accord, pour un comportement qui met en danger Via Fidei ou quiconque, lorsque la loi, Apple, Google ou un prestataire de paiement l’exige, ou si Averentium cesse de proposer Via Fidei. Toute activité illégale est traitée conformément à la section 13, sans préavis.
 - (c) **Maintien en vigueur.** Les sections 10(e), 11, 13 (quant à son application), 16(c), 17 à 22 et 24 à 28, la Partie 2 (en tant que notice) et les sections 50 à 53 survivent à la fermeture ou à la suppression d’un compte et à la fin du présent Accord.
 
@@ -404,7 +404,7 @@ Averentium peut conserver des informations plus longtemps lorsque la loi l’exi
 
 ## 38. Suppression de votre compte
 
-Vous pouvez supprimer votre compte à tout moment : dans l’application (Paramètres, puis Compte, puis Supprimer le compte), sur le site web (Paramètres, puis Supprimer le compte) ou en suivant les étapes indiquées sur https://etviafidei.com/account-deletion. Si vous ne pouvez pas vous connecter, réinitialisez d’abord votre mot de passe, ou écrivez à support@averentium.com.
+Vous pouvez supprimer votre compte à tout moment : dans l’application (Profil, puis Gestion du compte, puis Supprimer le compte), sur le site web (Paramètres, puis Supprimer le compte) ou en suivant les étapes indiquées sur https://etviafidei.com/account-deletion. Si vous ne pouvez pas vous connecter, réinitialisez d’abord votre mot de passe, ou écrivez à support@averentium.com.
 
 La suppression de votre compte efface immédiatement votre nom et votre adresse électronique, votre mot de passe, vos paramètres, favoris, entrées de journal, objectifs, étapes et photo de profil, vous déconnecte de tous les appareils et efface vos conversations d’assistance Via Fidei menées en étant connecté. Il ne reste que ce que la section 37 énumère, pour la durée qui lui est propre : un enregistrement, sans votre nom ni votre adresse électronique, indiquant qu’un compte a été supprimé ; les preuves de votre acceptation ; les enregistrements des dons ; les journaux de sécurité et les autres journaux jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement. Les demandes d’assistance que vous avez envoyées sans être connecté peuvent être effacées sur demande à support@averentium.com.
 

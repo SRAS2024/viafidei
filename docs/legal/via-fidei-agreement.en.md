@@ -148,7 +148,7 @@ Averentium may add, change, suspend or remove any part of Via Fidei, including c
 
 ## 16. Suspension, termination and deleting your account
 
-- (a) **You.** You may stop using Via Fidei at any time. You may delete your account in the app (Settings, then Account, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. Part 2 explains what is deleted.
+- (a) **You.** You may stop using Via Fidei at any time. You may delete your account in the app (Profile, then Account management, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. Part 2 explains what is deleted.
 - (b) **Averentium.** Averentium may suspend or close your account, or refuse anyone access to Via Fidei, at any time, for a breach of this Agreement, for conduct that puts Via Fidei or anyone else at risk, where the law, Apple, Google or a payment provider requires it, or if Averentium stops offering Via Fidei. Illegal activity is dealt with under section 13, without warning.
 - (c) **Survival.** Sections 10(e), 11, 13 (as to enforcement), 16(c), 17 to 22, 24 to 28, Part 2 (as a notice) and sections 50 to 53 survive the closure or deletion of an account and the end of this Agreement.
 
@@ -402,7 +402,7 @@ Averentium may keep information longer where the law requires it, or where it is
 
 ## 38. Deleting your account
 
-You can delete your account at any time: in the app (Settings, then Account, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. If you cannot sign in, reset your password first, or write to support@averentium.com.
+You can delete your account at any time: in the app (Profile, then Account management, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. If you cannot sign in, reset your password first, or write to support@averentium.com.
 
 Deleting your account erases at once your name and email address, password, settings, favorites, journal entries, goals, milestones and profile photo, signs you out of every device, and erases your Via Fidei support conversations made while signed in. What remains is only what section 37 lists for its own period: a record, without your name or email address, that an account was deleted; your agreement records; gift records; security records and logs until they expire; and backup copies until they are replaced. Support requests you sent while not signed in can be erased on request to support@averentium.com.
 

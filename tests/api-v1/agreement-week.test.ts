@@ -14,6 +14,7 @@ vi.mock("@/lib/auth/app-session", async (importOriginal) => {
 
 const acceptanceFindMany = vi.fn();
 const acceptanceCreate = vi.fn();
+const versionFindMany = vi.fn();
 vi.mock("@/lib/db/client", () => ({
   prisma: {
     agreementAcceptance: {
@@ -22,6 +23,7 @@ vi.mock("@/lib/db/client", () => ({
     },
     agreementVersion: {
       findUnique: async () => null,
+      findMany: (...a: unknown[]) => versionFindMany(...a),
       create: async (args: { data: { sha256: string } }) => ({ sha256: args.data.sha256 }),
     },
   },
@@ -93,6 +95,7 @@ beforeEach(() => {
   rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
   authenticateAccessToken.mockResolvedValue({ user: USER, session: SESSION });
   acceptanceFindMany.mockResolvedValue([]);
+  versionFindMany.mockResolvedValue([]);
   acceptanceCreate.mockImplementation(async () => ({ id: "a1", acceptedAt: new Date() }));
   loadReadingsView.mockImplementation(async (date: Date) =>
     VIEW(date.toISOString().slice(0, 10), true),
@@ -304,7 +307,14 @@ describe("POST /api/v1/agreement/accept", () => {
   });
 
   it("records the acceptance with the platform, app version and a keyed address", async () => {
-    acceptanceFindMany.mockResolvedValue([{ platform: "ios", acceptedAt: new Date() }]);
+    acceptanceFindMany.mockResolvedValue([
+      {
+        version: AGREEMENT_VERSION,
+        sha256: englishAgreement().sha256,
+        platform: "ios",
+        acceptedAt: new Date(),
+      },
+    ]);
     const res = await acceptPost(
       req("/api/v1/agreement/accept", {
         body,
@@ -359,7 +369,14 @@ describe("POST /api/v1/agreement/accept", () => {
 
 describe("the member's standing", () => {
   it("/me says the app must show the Agreement until it is accepted on this platform", async () => {
-    acceptanceFindMany.mockResolvedValue([{ platform: "web", acceptedAt: new Date("2026-12-01") }]);
+    acceptanceFindMany.mockResolvedValue([
+      {
+        version: AGREEMENT_VERSION,
+        sha256: englishAgreement().sha256,
+        platform: "web",
+        acceptedAt: new Date("2026-12-06"),
+      },
+    ]);
     const me = await (await meGet(req("/api/v1/me", { headers: BEARER }))).json();
     expect(me.agreement).toMatchObject({
       required: true,
@@ -367,6 +384,31 @@ describe("the member's standing", () => {
       acceptedOnThisPlatform: false,
       accepted: { platform: "web" },
     });
+  });
+
+  it("an app that accepted 2026-12-04 is not asked again for the 2026-12-06 correction", async () => {
+    // The earlier version's English row, stored when it was first accepted.
+    const earlier = { version: "2026-12-04", sha256: "b".repeat(64) };
+    versionFindMany.mockResolvedValue([{ ...earlier, material: true }]);
+    acceptanceFindMany.mockResolvedValue([
+      { ...earlier, platform: "ios", acceptedAt: new Date("2026-12-05T08:00:00Z") },
+    ]);
+    const me = await (await meGet(req("/api/v1/me", { headers: BEARER }))).json();
+    expect(me.agreement).toMatchObject({
+      required: false,
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      acceptedOnThisPlatform: true,
+      accepted: { version: "2026-12-04", platform: "ios", at: "2026-12-05T08:00:00.000Z" },
+    });
+    // Its account writes go through.
+    saveContent.mockResolvedValue({ ok: true });
+    const res = await favoritePut(
+      req("/api/v1/me/favorites/prayer/hail-mary", { method: "PUT", headers: BEARER }),
+      { params: Promise.resolve({ type: "prayer", slug: "hail-mary" }) },
+    );
+    expect(res.status).not.toBe(403);
+    expect(saveContent).toHaveBeenCalled();
   });
 
   it("refuses an account write with 403 agreement_required until then", async () => {

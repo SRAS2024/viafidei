@@ -150,7 +150,7 @@ Averentium có thể bổ sung, thay đổi, tạm ngưng hoặc gỡ bỏ bất
 
 ## 16. Tạm ngưng, chấm dứt và xóa tài khoản của bạn
 
-- (a) **Bạn.** Bạn có thể ngừng sử dụng Via Fidei vào bất cứ lúc nào. Bạn có thể xóa tài khoản trong ứng dụng (Cài đặt, rồi Tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Phần 2 giải thích những gì bị xóa.
+- (a) **Bạn.** Bạn có thể ngừng sử dụng Via Fidei vào bất cứ lúc nào. Bạn có thể xóa tài khoản trong ứng dụng (Hồ sơ, rồi Quản lý tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Phần 2 giải thích những gì bị xóa.
 - (b) **Averentium.** Averentium có thể tạm ngưng hoặc đóng tài khoản của bạn, hoặc từ chối cho bất kỳ ai truy cập Via Fidei, vào bất cứ lúc nào, khi có vi phạm Thỏa thuận này, khi có hành vi gây nguy hiểm cho Via Fidei hoặc bất kỳ ai khác, khi pháp luật, Apple, Google hoặc một nhà cung cấp dịch vụ thanh toán yêu cầu, hoặc nếu Averentium ngừng cung cấp Via Fidei. Hoạt động trái pháp luật được xử lý theo mục 13, không cần báo trước.
 - (c) **Hiệu lực tiếp tục.** Các mục 10(e), 11, 13 (về việc thi hành), 16(c), 17 đến 22 và 24 đến 28, Phần 2 (với tư cách thông báo) và các mục 50 đến 53 tiếp tục có hiệu lực sau khi một tài khoản bị đóng hoặc bị xóa và sau khi Thỏa thuận này chấm dứt.
 
@@ -404,7 +404,7 @@ Averentium có thể lưu giữ thông tin lâu hơn khi pháp luật yêu cầu
 
 ## 38. Xóa tài khoản của bạn
 
-Bạn có thể xóa tài khoản vào bất cứ lúc nào: trong ứng dụng (Cài đặt, rồi Tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Nếu bạn không thể đăng nhập, hãy đặt lại mật khẩu trước, hoặc viết thư đến support@averentium.com.
+Bạn có thể xóa tài khoản vào bất cứ lúc nào: trong ứng dụng (Hồ sơ, rồi Quản lý tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Nếu bạn không thể đăng nhập, hãy đặt lại mật khẩu trước, hoặc viết thư đến support@averentium.com.
 
 Việc xóa tài khoản sẽ ngay lập tức xóa tên và địa chỉ email, mật khẩu, cài đặt, mục yêu thích, các mục nhật ký, mục tiêu, cột mốc và ảnh hồ sơ của bạn, đăng xuất bạn khỏi mọi thiết bị, và xóa các cuộc trao đổi hỗ trợ Via Fidei mà bạn đã thực hiện khi đăng nhập. Những gì còn lại chỉ là những gì mục 37 liệt kê, trong thời hạn riêng của từng mục: một bản ghi, không có tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; các hồ sơ về việc bạn chấp nhận; hồ sơ dâng tặng; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế. Các yêu cầu hỗ trợ bạn đã gửi khi chưa đăng nhập có thể được xóa khi có yêu cầu gửi đến support@averentium.com.
 

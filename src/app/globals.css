@@ -7080,6 +7080,12 @@
   .vf-agreement h3 {
     scroll-margin-top: 6rem;
   }
+  /* A section's second anchor (#38-deleting-your-account), just before its heading: it
+     lands exactly where the heading's own #section-38 does. */
+  .vf-agreement-anchor {
+    display: block;
+    scroll-margin-top: 6rem;
+  }
   .vf-agreement-table {
     overflow-x: auto;
   }

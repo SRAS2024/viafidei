@@ -150,7 +150,7 @@ A Averentium pode adicionar, alterar, suspender ou remover qualquer parte do Via
 
 ## 16. Suspensão, encerramento e exclusão da sua conta
 
-- (a) **Você.** Você pode parar de usar o Via Fidei a qualquer momento. Você pode excluir a sua conta no aplicativo (Ajustes, depois Conta, depois Excluir a conta), no site (Ajustes, depois Excluir a conta) ou seguindo os passos em https://etviafidei.com/account-deletion. A Parte 2 explica o que é excluído.
+- (a) **Você.** Você pode parar de usar o Via Fidei a qualquer momento. Você pode excluir a sua conta no aplicativo (Perfil, depois Gerenciamento da conta, depois Excluir a conta), no site (Configurações, depois Excluir a conta) ou seguindo os passos em https://etviafidei.com/account-deletion. A Parte 2 explica o que é excluído.
 - (b) **A Averentium.** A Averentium pode suspender ou encerrar a sua conta, ou recusar o acesso de qualquer pessoa ao Via Fidei, a qualquer momento, por violação deste Acordo, por conduta que coloque em risco o Via Fidei ou qualquer outra pessoa, quando a lei, a Apple, o Google ou um provedor de pagamento exigir, ou se a Averentium deixar de oferecer o Via Fidei. As atividades ilegais são tratadas nos termos da seção 13, sem aviso.
 - (c) **Subsistência.** As seções 10(e), 11, 13 (quanto à sua aplicação), 16(c), 17 a 22 e 24 a 28, a Parte 2 (como aviso) e as seções 50 a 53 continuam valendo após o encerramento ou a exclusão de uma conta e o término deste Acordo.
 
@@ -404,7 +404,7 @@ A Averentium pode guardar informações por mais tempo quando a lei exigir, ou q
 
 ## 38. Exclusão da sua conta
 
-Você pode excluir a sua conta a qualquer momento: no aplicativo (Ajustes, depois Conta, depois Excluir a conta), no site (Ajustes, depois Excluir a conta) ou seguindo os passos em https://etviafidei.com/account-deletion. Se você não conseguir entrar, redefina primeiro a sua senha ou escreva para support@averentium.com.
+Você pode excluir a sua conta a qualquer momento: no aplicativo (Perfil, depois Gerenciamento da conta, depois Excluir a conta), no site (Configurações, depois Excluir a conta) ou seguindo os passos em https://etviafidei.com/account-deletion. Se você não conseguir entrar, redefina primeiro a sua senha ou escreva para support@averentium.com.
 
 Excluir a sua conta apaga imediatamente o seu nome e endereço de e-mail, a sua senha, os seus ajustes, favoritos, entradas do diário, metas, marcos e foto de perfil, encerra a sua sessão em todos os dispositivos e apaga as suas conversas de suporte do Via Fidei feitas enquanto você estava conectado. O que permanece é apenas o que a seção 37 lista, pelo prazo próprio de cada item: um registro, sem o seu nome nem o seu endereço de e-mail, de que uma conta foi excluída; os registros da sua aceitação; os registros de doações; os registros de segurança e os registros técnicos até expirarem; e as cópias de segurança até serem substituídas. Os pedidos de suporte que você enviou sem estar conectado podem ser apagados mediante pedido para support@averentium.com.
 

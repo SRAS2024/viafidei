@@ -3,7 +3,10 @@ import type { AgreementBlock, AgreementDocument, InlineRun } from "@/lib/legal/m
 /**
  * The Agreement as a page: one heading per part (level 2) and per section (level 3),
  * each with an anchor id, so VoiceOver's rotor and a link such as /agreement#section-21
- * go straight to it. Built from the parsed text, never from raw HTML.
+ * go straight to it. A section is also reached by its English heading's slug
+ * (/privacy#38-deleting-your-account): an empty anchor just before the heading, so the
+ * page scrolls to the same place and VoiceOver lands on the heading itself. Built from
+ * the parsed text, never from raw HTML.
  */
 
 function Runs({ runs }: { runs: readonly InlineRun[] }) {
@@ -142,6 +145,9 @@ export function AgreementBody({
           ) : null}
           {part.sections.map((s) => (
             <section key={s.id} className="vf-detail-section">
+              {s.alias ? (
+                <span id={s.alias} className="vf-agreement-anchor" aria-hidden="true" />
+              ) : null}
               <h3 id={s.id} className="vf-subhead" tabIndex={-1}>
                 {s.heading}
               </h3>

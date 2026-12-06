@@ -150,7 +150,7 @@ Averentium kann jederzeit und ohne Ankündigung jeden Teil von Via Fidei hinzuf�
 
 ## 16. Sperrung, Kündigung und Löschen Ihres Kontos
 
-- (a) **Sie.** Sie können die Nutzung von Via Fidei jederzeit beenden. Sie können Ihr Konto in der App löschen (Einstellungen, dann Konto, dann Konto löschen), auf der Website (Einstellungen, dann Konto löschen) oder indem Sie den Schritten unter https://etviafidei.com/account-deletion folgen. Teil 2 erläutert, was gelöscht wird.
+- (a) **Sie.** Sie können die Nutzung von Via Fidei jederzeit beenden. Sie können Ihr Konto in der App löschen (Profil, dann Kontoverwaltung, dann Konto löschen), auf der Website (Einstellungen, dann Konto löschen) oder indem Sie den Schritten unter https://etviafidei.com/account-deletion folgen. Teil 2 erläutert, was gelöscht wird.
 - (b) **Averentium.** Averentium kann Ihr Konto jederzeit sperren oder schließen oder jemandem den Zugang zu Via Fidei verweigern, bei einem Verstoß gegen diese Vereinbarung, bei einem Verhalten, das Via Fidei oder andere gefährdet, wenn das Gesetz, Apple, Google oder ein Zahlungsdienstleister es verlangt, oder wenn Averentium das Angebot von Via Fidei einstellt. Rechtswidrige Handlungen werden nach Abschnitt 13 ohne Vorwarnung behandelt.
 - (c) **Fortgeltung.** Die Abschnitte 10(e), 11, 13 (hinsichtlich der Durchsetzung), 16(c), 17 bis 22 und 24 bis 28, Teil 2 (als Hinweis) und die Abschnitte 50 bis 53 gelten über die Schließung oder Löschung eines Kontos und das Ende dieser Vereinbarung hinaus fort.
 
@@ -404,7 +404,7 @@ Averentium kann Informationen länger aufbewahren, wenn das Gesetz es verlangt o
 
 ## 38. Löschen Ihres Kontos
 
-Sie können Ihr Konto jederzeit löschen: in der App (Einstellungen, dann Konto, dann Konto löschen), auf der Website (Einstellungen, dann Konto löschen) oder indem Sie den Schritten unter https://etviafidei.com/account-deletion folgen. Wenn Sie sich nicht anmelden können, setzen Sie zuerst Ihr Passwort zurück oder schreiben Sie an support@averentium.com.
+Sie können Ihr Konto jederzeit löschen: in der App (Profil, dann Kontoverwaltung, dann Konto löschen), auf der Website (Einstellungen, dann Konto löschen) oder indem Sie den Schritten unter https://etviafidei.com/account-deletion folgen. Wenn Sie sich nicht anmelden können, setzen Sie zuerst Ihr Passwort zurück oder schreiben Sie an support@averentium.com.
 
 Das Löschen Ihres Kontos löscht sofort Ihren Namen und Ihre E-Mail-Adresse, Ihr Passwort, Ihre Einstellungen, Favoriten, Tagebucheinträge, Ziele, Meilensteine und Ihr Profilfoto, meldet Sie auf allen Geräten ab und löscht Ihre Via-Fidei-Support-Unterhaltungen, die Sie im angemeldeten Zustand geführt haben. Es bleibt nur, was Abschnitt 37 für den jeweils dort genannten Zeitraum aufführt: ein Vermerk ohne Ihren Namen oder Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Zustimmungsnachweise; Spendendatensätze; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden. Support-Anfragen, die Sie ohne Anmeldung gesendet haben, können auf Anfrage an support@averentium.com gelöscht werden.
 

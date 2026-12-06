@@ -20,6 +20,12 @@ export type AgreementBlock =
 export interface AgreementSection {
   /** Anchor id, "section-21". */
   id: string;
+  /**
+   * A second anchor: the slug Markdown renderers give the section's ENGLISH heading
+   * ("38-deleting-your-account"), the same in every language, so a link written that way
+   * lands on the section too (withSectionAliases).
+   */
+  alias?: string;
   number: number | null;
   heading: string;
   blocks: AgreementBlock[];
@@ -201,6 +207,33 @@ export function parseAgreement(markdown: string): AgreementDocument {
         }),
       };
     }),
+  };
+}
+
+/**
+ * Give each numbered section its alias anchor from the English text of the same version:
+ * "38. Deleting your account" is also reached as #38-deleting-your-account, in every
+ * language, beside its own #section-38.
+ */
+export function withSectionAliases(
+  doc: AgreementDocument,
+  english: AgreementDocument,
+): AgreementDocument {
+  const byNumber = new Map<number, string>();
+  for (const part of english.parts) {
+    for (const s of part.sections) {
+      if (s.number !== null) byNumber.set(s.number, slugify(s.heading));
+    }
+  }
+  return {
+    ...doc,
+    parts: doc.parts.map((part) => ({
+      ...part,
+      sections: part.sections.map((s) => {
+        const alias = s.number !== null ? byNumber.get(s.number) : undefined;
+        return alias && alias !== s.id ? { ...s, alias } : s;
+      }),
+    })),
   };
 }
 

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const findMany = vi.fn();
 const updateMany = vi.fn();
 const deleteMany = vi.fn();
+const versionFindMany = vi.fn();
 vi.mock("@/lib/db/client", () => ({
   prisma: {
     agreementAcceptance: {
@@ -13,12 +14,18 @@ vi.mock("@/lib/db/client", () => ({
       updateMany: (...a: unknown[]) => updateMany(...a),
       deleteMany: (...a: unknown[]) => deleteMany(...a),
     },
+    agreementVersion: {
+      findMany: (...a: unknown[]) => versionFindMany(...a),
+    },
   },
 }));
 
 import { AGREEMENT_SOURCES } from "@/lib/legal/agreement-text.generated";
 import {
+  AGREEMENT_EARLIER_VERSIONS,
   AGREEMENT_EFFECTIVE_DATE,
+  AGREEMENT_MATERIAL,
+  AGREEMENT_TEXT_LOCALES,
   AGREEMENT_VERSION,
   agreementDocument,
   agreementTextFor,
@@ -37,8 +44,14 @@ import {
   agreementStatusFor,
   checkAcceptance,
   purgeExpiredAgreementRecords,
+  versionsStillAccepted,
 } from "@/lib/legal/acceptance";
-import { agreementOutline, parseInline } from "@/lib/legal/markdown";
+import {
+  agreementOutline,
+  parseAgreement,
+  parseInline,
+  withSectionAliases,
+} from "@/lib/legal/markdown";
 
 describe("the Agreement's text", () => {
   it("is served exactly as the Markdown in docs/legal holds it", () => {
@@ -132,6 +145,35 @@ describe("the Agreement's outline", () => {
     expect(parseInline("**Bold** then")).toEqual([{ text: "Bold", bold: true }, { text: " then" }]);
   });
 
+  it("also anchors each section by its English heading, the same in every language", () => {
+    const sections = doc.parts.flatMap((p) => p.sections);
+    const s38 = sections.find((s) => s.number === 38)!;
+    expect(s38).toMatchObject({
+      id: "section-38",
+      heading: "38. Deleting your account",
+      alias: "38-deleting-your-account",
+    });
+    expect(sections.find((s) => s.number === 21)!.alias).toBe(
+      "21-arbitration-agreement-and-class-action-waiver",
+    );
+    const aliases = sections.map((s) => s.alias);
+    expect(new Set(aliases).size).toBe(53);
+    for (const alias of aliases) expect(alias).toMatch(/^\d+-[a-z0-9-]+$/);
+    for (const locale of AGREEMENT_TEXT_LOCALES) {
+      const own = agreementDocument(locale).parts.flatMap((p) => p.sections);
+      expect(own.map((s) => s.alias)).toEqual(aliases);
+      expect(own.map((s) => s.id)).toEqual(sections.map((s) => s.id));
+    }
+    // An earlier version shown from its stored rows gets them from its own English text.
+    const spanish = parseAgreement(agreementTextFor("es")!.body);
+    const english = parseAgreement(englishAgreement().body);
+    const aliased = withSectionAliases(spanish, english).parts[1]!.sections.find(
+      (s) => s.number === 38,
+    )!;
+    expect(aliased.alias).toBe("38-deleting-your-account");
+    expect(aliased.heading).not.toBe(s38.heading);
+  });
+
   it("gives the API one row per part with its sections", () => {
     const outline = agreementOutline(doc);
     expect(outline).toHaveLength(3);
@@ -148,9 +190,15 @@ describe("acceptances", () => {
     findMany.mockReset();
     updateMany.mockReset();
     deleteMany.mockReset().mockResolvedValue({ count: 0 });
+    versionFindMany.mockReset().mockResolvedValue([]);
   });
 
   const current = { version: AGREEMENT_VERSION, sha256: englishAgreement().sha256 };
+  const accepted = (platform: string, at = new Date()) => ({
+    ...current,
+    platform,
+    acceptedAt: at,
+  });
 
   it("refuses a stale version and a missing box", () => {
     expect(() =>
@@ -187,22 +235,65 @@ describe("acceptances", () => {
   it("asks a website member once, whatever platform they accepted on", async () => {
     findMany.mockResolvedValueOnce([]);
     expect((await agreementStatusFor("u1", "web")).required).toBe(true);
-    findMany.mockResolvedValueOnce([{ platform: "ios", acceptedAt: new Date("2026-12-01") }]);
+    findMany.mockResolvedValueOnce([accepted("ios", new Date("2026-12-06"))]);
     const web = await agreementStatusFor("u1", "web");
     expect(web.required).toBe(false);
     expect(web.accepted).toMatchObject({ version: AGREEMENT_VERSION, platform: "ios" });
     expect(findMany.mock.calls[0]![0]).toMatchObject({
-      where: { userId: "u1", version: AGREEMENT_VERSION, sha256: current.sha256 },
+      where: { userId: "u1", OR: [{ version: AGREEMENT_VERSION, sha256: current.sha256 }] },
     });
   });
 
   it("asks in an app once on that platform, even after the website", async () => {
-    findMany.mockResolvedValueOnce([{ platform: "web", acceptedAt: new Date() }]);
+    findMany.mockResolvedValueOnce([accepted("web")]);
     const ios = await agreementStatusFor("u1", "ios");
     expect(ios.required).toBe(true);
     expect(ios.accepted).not.toBeNull();
-    findMany.mockResolvedValueOnce([{ platform: "ios", acceptedAt: new Date() }]);
+    findMany.mockResolvedValueOnce([accepted("ios")]);
     expect((await agreementStatusFor("u1", "ios")).required).toBe(false);
+  });
+
+  it("this version is a correction: no one who accepted 2026-12-04 is asked again", async () => {
+    // 2026-12-06 only writes the exact labels on the way to delete an account (sections 16
+    // and 38), so it is published as non-material, with a one-line summary.
+    expect(AGREEMENT_VERSION).toBe("2026-12-06");
+    expect(AGREEMENT_MATERIAL).toBe(false);
+    expect(currentAgreement("en").changeSummary).toMatch(/Profile, then Account management/);
+    const earlier = { version: "2026-12-04", sha256: "a".repeat(64) };
+    versionFindMany.mockResolvedValue([{ ...earlier, material: true }]);
+    expect(await versionsStillAccepted()).toEqual([current, earlier]);
+    expect(versionFindMany.mock.calls[0]![0]).toMatchObject({ where: { locale: "en" } });
+    for (const platform of ["web", "ios", "android"] as const) {
+      findMany.mockResolvedValueOnce([
+        { ...earlier, platform, acceptedAt: new Date("2026-12-05T10:00:00Z") },
+      ]);
+      const status = await agreementStatusFor("u1", platform);
+      expect(status).toMatchObject({
+        version: AGREEMENT_VERSION,
+        sha256: current.sha256,
+        required: false,
+        acceptedOnPlatform: true,
+        accepted: { version: "2026-12-04", platform, at: "2026-12-05T10:00:00.000Z" },
+      });
+      expect(findMany.mock.lastCall![0]).toMatchObject({
+        where: { userId: "u1", OR: [current, earlier] },
+      });
+    }
+    // In an app, the first time there still shows it once (the owner's rule), as before.
+    findMany.mockResolvedValueOnce([{ ...earlier, platform: "web", acceptedAt: new Date() }]);
+    expect((await agreementStatusFor("u1", "android")).required).toBe(true);
+  });
+
+  it("lists the earlier versions newest first, each before this one; the first was material", () => {
+    const versions = AGREEMENT_EARLIER_VERSIONS.map((v) => v.version);
+    expect(versions).toEqual([...versions].sort().reverse());
+    expect(new Set(versions).size).toBe(versions.length);
+    for (const v of versions) {
+      expect(v).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(v < AGREEMENT_VERSION).toBe(true);
+    }
+    expect(AGREEMENT_EARLIER_VERSIONS.at(-1)!.material).toBe(true);
+    expect(AGREEMENT_EARLIER_VERSIONS[0]).toEqual({ version: "2026-12-04", material: true });
   });
 
   it("purges records only 5 years and more after the account was deleted", async () => {

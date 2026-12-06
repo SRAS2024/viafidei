@@ -38,6 +38,29 @@ describe("Privacy policy page", () => {
     );
   });
 
+  it("lands #38-deleting-your-account on section 38's heading, and keeps #section-38", async () => {
+    const ui = await PrivacyPolicyPage({ searchParams: Promise.resolve({}) });
+    const { container } = render(ui);
+    const heading = screen.getByRole("heading", { level: 3, name: "38. Deleting your account" });
+    expect(heading).toHaveAttribute("id", "section-38");
+    const alias = container.querySelector("#\\33 8-deleting-your-account")!;
+    expect(alias).not.toBeNull();
+    expect(document.getElementById("38-deleting-your-account")).toBe(alias);
+    // Just before the heading, empty and hidden, so the page scrolls to the same place and
+    // VoiceOver lands on the heading.
+    expect(alias.nextElementSibling).toBe(heading);
+    expect(alias).toHaveAttribute("aria-hidden", "true");
+    expect(alias.textContent).toBe("");
+    expect(alias).toHaveClass("vf-agreement-anchor");
+    // Every id on the page is still unique.
+    const ids = [...container.querySelectorAll("[id]")].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    // §38 names the apps' exact path to delete an account.
+    expect(heading.parentElement!.textContent).toContain(
+      "in the app (Profile, then Account management, then Delete account)",
+    );
+  });
+
   it("has the masthead's mark only, and the shared left-aligned reading header", async () => {
     const ui = await PrivacyPolicyPage({ searchParams: Promise.resolve({}) });
     const { container } = render(ui);

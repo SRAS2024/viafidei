@@ -10,7 +10,7 @@ import {
   agreementTextFor,
   shownAgreementLocale,
 } from "@/lib/legal/agreement";
-import { parseAgreement } from "@/lib/legal/markdown";
+import { parseAgreement, withSectionAliases } from "@/lib/legal/markdown";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +60,7 @@ export default async function AgreementVersionRoute({
   if (!english) notFound();
   const own = locale !== "en" ? await find(locale) : null;
   const row = own && text !== "en" ? own : english;
-  const doc = parseAgreement(row.body);
+  const doc = withSectionAliases(parseAgreement(row.body), parseAgreement(english.body));
   return (
     <AgreementPage
       t={t}

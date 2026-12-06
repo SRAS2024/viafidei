@@ -97,6 +97,22 @@ test("the Agreement page: one heading per part and section, with anchors", async
   await expect(page.getByRole("heading", { name: "Part 1. Terms of Use" })).toHaveCount(0);
 });
 
+test("the owner's link /privacy#38-deleting-your-account opens at section 38", async ({ page }) => {
+  for (const hash of ["#38-deleting-your-account", "#section-38"]) {
+    await page.goto(`/privacy${hash}`);
+    const heading = page.getByRole("heading", { level: 3, name: "38. Deleting your account" });
+    await expect(heading).toBeInViewport();
+    // It lands on the heading itself, just below the sticky header.
+    const box = (await heading.boundingBox())!;
+    expect(box.y).toBeGreaterThan(0);
+    expect(box.y).toBeLessThan(200);
+    await expect(heading).toContainText("Deleting your account");
+    await expect(
+      page.getByText(/in the app \(Profile, then Account management, then Delete account\)/),
+    ).toBeVisible();
+  }
+});
+
 test("the Agreement in Spanish: its own text, marked as Spanish, one link from the English", async ({
   page,
   context,
