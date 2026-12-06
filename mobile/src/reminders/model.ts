@@ -256,11 +256,7 @@ export function comesRound(r: Pick<Reminder, "repeat" | "until">, date: string):
 }
 
 /** The coming occurrences of a reminder with an end (a novena's remaining days), after `now`. */
-export function datesUntil(
-  r: Reminder & { until: string },
-  now: Date,
-  tz?: string,
-): Date[] {
+export function datesUntil(r: Reminder & { until: string }, now: Date, tz?: string): Date[] {
   const out: Date[] = [];
   let date = civil(now, tz);
   for (let i = 0; i < 40 && date <= r.until; i++, date = addDays(date, 1)) {

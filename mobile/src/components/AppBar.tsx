@@ -323,15 +323,7 @@ function IconButton({
 }
 
 /** The leading Back arrow; it was the menu's X when the menu opened this page (E4). */
-function BackArrow({
-  onPress,
-  icon,
-  hint,
-}: {
-  onPress: () => void;
-  icon: number;
-  hint?: string;
-}) {
+function BackArrow({ onPress, icon, hint }: { onPress: () => void; icon: number; hint?: string }) {
   const t = useT();
   const { colors } = useTheme();
   const [from] = useState<Glyph>(() => (takeMenuChoice() ? "close" : "arrow"));
@@ -388,10 +380,7 @@ function SearchBar({
     const w = Math.ceil(e.nativeEvent.layout.width);
     setWords((v) => (v[key] === w ? v : { ...v, [key]: w }));
   };
-  const room = Math.max(
-    0,
-    Math.min(width - space.tight, maxField ?? Number.POSITIVE_INFINITY),
-  );
+  const room = Math.max(0, Math.min(width - space.tight, maxField ?? Number.POSITIVE_INFINITY));
   const content = searchFieldContent({
     room: width > 0 ? room : 0,
     full: words.full,

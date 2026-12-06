@@ -286,9 +286,7 @@ export function NotificationsPanel({
                         </Text>
                       ) : null}
                     </View>
-                    {opens ? (
-                      <Icon name="chevronRight" size={18} color={colors.inkFaint} />
-                    ) : null}
+                    {opens ? <Icon name="chevronRight" size={18} color={colors.inkFaint} /> : null}
                   </Focusable>
                 );
               })

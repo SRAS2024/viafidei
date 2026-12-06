@@ -321,7 +321,11 @@ describe("Explore's header as drawn", () => {
     expect(searchBarName("short", de)).toBe("Suche: Gebete durchsuchen");
     expect(searchBarName("icon", de)).toBe("Gebete durchsuchen");
     // "Recherche" is not the word "Rechercher"; Chinese needs no space after its word.
-    const fr = { label: "Rechercher une prière", full: "Rechercher une prière", short: "Recherche" };
+    const fr = {
+      label: "Rechercher une prière",
+      full: "Rechercher une prière",
+      short: "Recherche",
+    };
     expect(searchBarName("short", fr)).toBe("Recherche: Rechercher une prière");
     const zh = { label: "搜索祈祷文", full: "搜索祈祷文", short: "搜索" };
     expect(searchBarName("short", zh)).toBe("搜索祈祷文");
