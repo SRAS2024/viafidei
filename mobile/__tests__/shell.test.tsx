@@ -59,6 +59,7 @@ const FIXTURES: Record<string, unknown> = {
         slug: "hail-mary",
         title: "Hail Mary",
         subtitle: "Marian prayer",
+        meta: ["Marian"],
         url: "",
       },
     ],
@@ -197,7 +198,8 @@ it("Explore prayers opens the prayers list, which opens a prayer", async () => {
   const r = await renderRouter(APP, { initialUrl: "/" });
   await fireEvent.press(await screen.findByRole("button", { name: "Explore prayers" }));
   await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
-  const row = await screen.findByRole("link", { name: "Hail Mary. Marian prayer" });
+  // The website's card: the title and the prayer's category (no "Marian prayer" kind line).
+  const row = await screen.findByRole("link", { name: "Hail Mary. Marian" });
   await fireEvent.press(row);
   await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));
 });

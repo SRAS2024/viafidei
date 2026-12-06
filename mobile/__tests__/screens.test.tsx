@@ -24,8 +24,10 @@ import { parishCardLines, parishDirectionsUrl } from "@/screens/parishes";
 import { searchFocus, searchPath, searchScope } from "@/screens/search";
 import {
   matchSacrament,
+  OPEN_ACTION,
   SACRAMENT_GROUPS,
   SECTION_KEYS,
+  sectionCardLines,
   sectionForItem,
   sectionHero,
 } from "@/screens/sections";
@@ -478,7 +480,9 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
               type: "prayer",
               slug: "hail-mary",
               title: "Hail Mary",
-              subtitle: "Marian prayer",
+              // As the API sends it: the stored subtitle, and the website's category as meta.
+              subtitle: "Marian prayer · Latin text",
+              meta: ["Marian"],
               url: "",
             },
           ]
@@ -504,13 +508,20 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
     section: "sacraments",
     items: [
       ["s7", "matrimony", "Matrimony"],
-      ["s2", "holy-communion", "Holy Communion"],
+      ["s2", "holy-eucharist", "The Holy Eucharist"],
       ["s5", "anointing-of-the-sick", "Anointing of the Sick"],
       ["s1", "baptism", "Baptism"],
       ["s6", "holy-orders", "Holy Orders"],
-      ["s4", "confession", "Confession"],
+      ["s4", "reconciliation", "Reconciliation"],
       ["s3", "confirmation", "Confirmation"],
-    ].map(([id, slug, title]) => ({ id, type: "sacrament", slug, title, url: "" })),
+    ].map(([id, slug, title]) => ({
+      id,
+      type: "sacrament",
+      slug,
+      title,
+      subtitle: "Sacrament of Christian Initiation",
+      url: "",
+    })),
     page: page(1, 7),
   }),
   "/history/events": () => ({
@@ -844,6 +855,8 @@ describe("Section lists", () => {
           name,
         ),
       );
+    // The website's canonical names, not the rows' ("The Holy Eucharist", "Reconciliation"),
+    // and nothing else on the card (no subtitle).
     expect(order).toEqual([
       "Baptism",
       "Confirmation",
@@ -853,6 +866,65 @@ describe("Section lists", () => {
       "Holy Orders",
       "Matrimony",
     ]);
+    expect(screen.queryByText("Sacrament of Christian Initiation")).toBeNull();
+    // Each card has the website's gold badge (decoration: not in the accessibility tree).
+    for (const badge of ["baptism", "eucharist", "confession", "holy-orders"]) {
+      expect(
+        screen.getByTestId(`sacrament-badge-${badge}`, { includeHiddenElements: true }),
+      ).toBeTruthy();
+    }
+    // A card still opens the row's own page.
+    await fireEvent.press(screen.getByRole("link", { name: "Holy Communion" }));
+    await waitFor(() => expect(screen.getByTestId("screen-title")).toBeTruthy());
+  });
+
+  it("every list card carries the website's lines, not the API's subtitle", () => {
+    const t = (key: string, vars?: Record<string, string | number>) =>
+      translate("en", key as never, vars);
+    // Prayers: the category alone (no "Marian prayer · Latin text").
+    expect(
+      sectionCardLines("prayers", { subtitle: "Marian prayer · Latin text", meta: ["Marian"] }, t),
+    ).toEqual(["Marian"]);
+    expect(sectionCardLines("prayers", { subtitle: "Catholic prayer · Latin text" }, t)).toEqual(
+      [],
+    );
+    // Saints: "Patron of …", then "Feast day: …", as two lines.
+    expect(
+      sectionCardLines(
+        "saints",
+        { subtitle: "Virgin, patron of the Americas · Feast January 1" },
+        t,
+      ),
+    ).toEqual(["Patron of the Americas", "Feast day: January\u00a01"]);
+    expect(sectionCardLines("saints", { subtitle: "Martyr · Feast November 28" }, t)).toEqual([
+      "Feast day: November\u00a028",
+    ]);
+    // A subtitle in another shape is kept as it is.
+    expect(
+      sectionCardLines("saints", { subtitle: "Confesor, patrono de la Iglesia universal" }, t),
+    ).toEqual(["Confesor, patrono de la Iglesia universal"]);
+    // Novenas: no "Nine-day novena · begins …" line; their description and "Open →" follow.
+    expect(
+      sectionCardLines("novenas", { subtitle: "Nine-day novena · begins 16 December" }, t),
+    ).toEqual([]);
+    expect(OPEN_ACTION.has("novenas")).toBe(true);
+    // Doctors: the epithet; Popes: the reign; Devotions: the kind.
+    expect(
+      sectionCardLines(
+        "doctors",
+        { subtitle: "Bishop · Doctor of the Church — Universal Doctor · Feast November 15" },
+        t,
+      ),
+    ).toEqual(["Universal Doctor"]);
+    expect(sectionCardLines("doctors", { subtitle: "Bishop · Doctor of the Church" }, t)).toEqual(
+      [],
+    );
+    expect(
+      sectionCardLines("popes", { subtitle: "Pope since 2025", meta: ["Since 2025"] }, t),
+    ).toEqual(["Since 2025"]);
+    expect(sectionCardLines("devotions", { subtitle: "Eucharistic devotion · 20 min" }, t)).toEqual(
+      ["Eucharistic devotion"],
+    );
   });
 
   it("on a tablet a card section is a grid of cards (3 to a row when expanded)", async () => {
@@ -957,13 +1029,13 @@ describe("Section lists", () => {
     const r = await renderRouter(APP, { initialUrl: "/explore/prayers" });
     // A cold-start link waits for the tabs (1.2's sign-in wall), then opens over the main page.
     await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
-    expect(await screen.findByRole("link", { name: "Hail Mary. Marian prayer" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
     expect(
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Hail Mary. Marian prayer" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hail Mary. Marian" })).toBeNull();
   });
 
   it("every entry of the bookshelf menu opens the app's own page for it (A's menu, these pages)", async () => {
@@ -1054,7 +1126,7 @@ describe("Item pages", () => {
   it("an item page's heading is never empty: the list's title, or what went wrong", async () => {
     // The list was seen online; the prayer itself was never opened, and now there is no network.
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
-    const row = await screen.findByRole("link", { name: "Hail Mary. Marian prayer" });
+    const row = await screen.findByRole("link", { name: "Hail Mary. Marian" });
     // On iOS every tab root loads at launch (native tabs), and Today's prayer of the day fetched
     // this same prayer; forget that copy, so the prayer has truly never been saved here.
     mockNet.saved.delete(`/items/prayer/hail-mary|${JSON.stringify({})}`);

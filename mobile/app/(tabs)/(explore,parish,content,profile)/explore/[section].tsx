@@ -1,10 +1,11 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { useState } from "react";
+import { useWindowDimensions, View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type { Catalog, HistoryEvent, HistoryPage, ItemSummary, SectionKey } from "@/api/types";
-import { Card, Notice, Screen, SegmentedControl, Text } from "@/components";
+import { Notice, Screen, SegmentedControl, Text } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -14,96 +15,155 @@ import {
   HistoryRow,
   ListNotices,
   MoreFooter,
+  SectionCard,
   usePullToRefresh,
   useSectionHero,
 } from "@/screens/SectionParts";
-import { matchSacrament, SACRAMENT_GROUPS, SECTION_KEYS } from "@/screens/sections";
+import { SacramentBadge } from "@/components/SacramentBadges";
+import { useCardFrame } from "@/components/Card";
+import { Focusable, pressedLook } from "@/components/Focusable";
+import {
+  matchSacrament,
+  SACRAMENT_CARDS,
+  SACRAMENT_GROUPS,
+  SECTION_KEYS,
+  type SacramentKey,
+} from "@/screens/sections";
 import { useListState } from "@/store/lists";
-import { gridColumnsFor, useWindowClass } from "@/theme";
+import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
+import { MULTI_COLUMN_MAX_FONT_SCALE } from "@/theme/layout";
 import { site, space } from "@/theme/tokens";
 
-/** The website's cards that end on a quiet "Open →" (rites, Church documents). */
-const OPEN_ACTION = new Set<SectionKey>(["rites", "church-documents"]);
+/** The website's sacrament groups lie side by side from a 42rem (672 px) column. */
+const SACRAMENT_ACROSS_MIN = 672;
 
-/** A card of a section's list, as the website's ContentCard. */
-function SectionCard({
+/**
+ * One sacrament's card, as the website's SacramentCard: the gold badge first on the card, then
+ * the canonical name ("Holy Communion"), nothing else. Stacked (a phone) the card is one line,
+ * badge then name; side by side the badge is centred over the name. A sacrament without a
+ * published page is there, quieter, and opens nothing.
+ */
+function SacramentCard({
+  sacrament,
   item,
-  section,
-  fill,
+  across,
 }: {
-  item: ItemSummary;
-  section: SectionKey;
-  fill?: boolean;
+  sacrament: SacramentKey;
+  item?: ItemSummary;
+  across: boolean;
 }) {
   const t = useT();
   const router = useNav();
+  const { colors } = useTheme();
+  const frame = useCardFrame();
+  const { fontScale } = useWindowDimensions();
+  const card = SACRAMENT_CARDS[sacrament];
+  const title = t(card.title);
+  // Greatly enlarged on a phone, the name needs the whole width to itself (badge above).
+  const column = across || fontScale > MULTI_COLUMN_MAX_FONT_SCALE;
+  const look = {
+    ...frame,
+    flexGrow: 1,
+    flexDirection: column ? ("column" as const) : ("row" as const),
+    alignItems: across
+      ? ("center" as const)
+      : column
+        ? ("flex-start" as const)
+        : ("center" as const),
+    gap: column ? 10 : space.gutter,
+    paddingHorizontal: site.cardPadX,
+    paddingVertical: across ? space.wide : site.cardPadY,
+  };
+  const body = (
+    <>
+      <SacramentBadge name={card.badge} testID={`sacrament-badge-${card.badge}`} />
+      <Text
+        variant="cardTitle"
+        tone={item ? "ink" : "faint"}
+        style={{ flexShrink: 1, textAlign: across ? "center" : "left" }}
+      >
+        {title}
+      </Text>
+    </>
+  );
+  if (!item) {
+    return (
+      <View accessible accessibilityLabel={title} style={look} testID={`sacrament-${sacrament}`}>
+        {body}
+      </View>
+    );
+  }
   return (
-    <Card
-      title={item.title}
-      subtitle={item.subtitle || undefined}
-      meta={item.meta}
-      excerpt={item.excerpt}
-      action={OPEN_ACTION.has(section) ? t("site:common.open") : undefined}
+    <Focusable
+      testID={`card-${item.type}-${item.slug}`}
+      accessibilityRole="link"
+      accessibilityLabel={title}
       onPress={() => {
         const p = pathForItem(item);
         if (p) router.push(p);
       }}
-      fill={fill}
-      testID={`card-${item.type}-${item.slug}`}
-    />
+      style={({ pressed }) => [
+        look,
+        pressed && { borderColor: colors.ruleControl, backgroundColor: colors.surfacePressed },
+        pressedLook(pressed, true),
+      ]}
+    >
+      {body}
+    </Focusable>
   );
 }
 
-/** The website's three groups of the sacraments (CCC 1212, 1421, 1534), each under its heading. */
+/**
+ * The website's three groups of the sacraments (CCC 1212, 1421, 1534), each under its heading,
+ * all seven always shown (a sacrament with no page yet is quieter and opens nothing). From a
+ * 672 pt column (the website's 42rem container) the groups lie side by side: Initiation three
+ * across, Healing and Service two across.
+ */
 function SacramentGroups({ items }: { items: ItemSummary[] }) {
   const t = useT();
-  const { windowClass, multiColumn } = useWindowClass();
-  const across = gridColumnsFor(windowClass, multiColumn) > 1;
-  const placed = new Set<string>();
-  const groups = SACRAMENT_GROUPS.map((g) => {
-    const members = g.keys.flatMap((key) => {
-      const hit = items.find((i) => !placed.has(i.id) && matchSacrament(i.slug, i.title) === key);
-      if (!hit) return [];
-      placed.add(hit.id);
-      return [hit];
-    });
-    return { ...g, members };
-  });
+  const { fontScale } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
+  const across = width >= SACRAMENT_ACROSS_MIN && fontScale <= MULTI_COLUMN_MAX_FONT_SCALE;
+  const bySacrament = new Map<SacramentKey, ItemSummary>();
+  for (const item of items) {
+    const key = matchSacrament(item.slug, item.title);
+    if (key && !bySacrament.has(key)) bySacrament.set(key, item);
+  }
+  const placed = new Set([...bySacrament.values()].map((i) => i.id));
   const rest = items.filter((i) => !placed.has(i.id));
   return (
-    <View style={{ gap: site.heroBottom }}>
-      {groups.map((g) =>
-        g.members.length ? (
-          <View key={g.key} style={{ gap: space.wide }} testID={`sacraments-${g.key}`}>
-            <Text
-              variant="section"
-              accessibilityRole="header"
-              style={{ textAlign: "center", paddingHorizontal: space.gutter }}
-            >
-              {t(g.title)}
-            </Text>
-            <View
-              style={{
-                flexDirection: across ? "row" : "column",
-                flexWrap: "wrap",
-                gap: site.gridGap,
-                paddingHorizontal: space.gutter,
-              }}
-            >
-              {g.members.map((item) => (
-                <View
-                  key={item.id}
-                  style={across ? { flexBasis: "30%", flexGrow: 1, minWidth: 0 } : undefined}
-                >
-                  <SectionCard item={item} section="sacraments" fill={across} />
-                </View>
-              ))}
-            </View>
+    <View
+      style={{ gap: site.heroBottom, paddingHorizontal: space.gutter }}
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width - 2 * space.gutter;
+        setWidth((v) => (Math.abs(v - w) < 1 ? v : w));
+      }}
+    >
+      {SACRAMENT_GROUPS.map((g) => (
+        <View key={g.key} style={{ gap: space.wide }} testID={`sacraments-${g.key}`}>
+          <Text variant="section" accessibilityRole="header" style={{ textAlign: "center" }}>
+            {t(g.title)}
+          </Text>
+          <View
+            accessibilityRole="list"
+            style={{
+              flexDirection: across ? "row" : "column",
+              gap: site.gridGap,
+            }}
+          >
+            {g.keys.map((key) => (
+              <View
+                key={key}
+                style={across ? { flexBasis: 0, flexGrow: 1, minWidth: 0 } : undefined}
+              >
+                <SacramentCard sacrament={key} item={bySacrament.get(key)} across={across} />
+              </View>
+            ))}
           </View>
-        ) : null,
-      )}
+        </View>
+      ))}
       {rest.length ? (
-        <View style={{ gap: site.gridGap, paddingHorizontal: space.gutter }}>
+        <View style={{ gap: site.gridGap }}>
           {rest.map((item) => (
             <SectionCard key={item.id} item={item} section="sacraments" />
           ))}

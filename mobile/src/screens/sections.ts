@@ -5,6 +5,7 @@
  * three groups (src/app/sacraments/groups.tsx).
  */
 import type { ItemType, SectionKey } from "@/api/types";
+import type { SacramentBadgeKey } from "@/components/SacramentBadges";
 import type { MessageKey } from "@/i18n";
 
 export const SECTION_KEYS: ReadonlySet<SectionKey> = new Set<SectionKey>([
@@ -188,3 +189,109 @@ export const SACRAMENT_GROUPS: { key: string; title: MessageKey; keys: Sacrament
   { key: "healing", title: "hero.sacraments.healing", keys: ["RECONCILIATION", "ANOINTING"] },
   { key: "service", title: "hero.sacraments.service", keys: ["HOLY_ORDERS", "MATRIMONY"] },
 ];
+
+/**
+ * The website's seven sacrament cards (src/app/sacraments/groups.tsx, SEVEN_SACRAMENTS): each
+ * shown under its canonical name ("Holy Communion", "Confession"), not the published row's
+ * ("The Holy Eucharist", "Reconciliation"), with its gold badge, and nothing else on the card.
+ */
+export const SACRAMENT_CARDS: Record<
+  SacramentKey,
+  { title: MessageKey; badge: SacramentBadgeKey }
+> = {
+  BAPTISM: { title: "sacrament.baptism", badge: "baptism" },
+  CONFIRMATION: { title: "sacrament.confirmation", badge: "confirmation" },
+  EUCHARIST: { title: "sacrament.eucharist", badge: "eucharist" },
+  RECONCILIATION: { title: "sacrament.confession", badge: "confession" },
+  ANOINTING: { title: "sacrament.anointing", badge: "anointing" },
+  HOLY_ORDERS: { title: "sacrament.holyOrders", badge: "holy-orders" },
+  MATRIMONY: { title: "sacrament.matrimony", badge: "matrimony" },
+};
+
+/** The website's cards that end on a quiet "Open →" (its list pages' `action`). */
+export const OPEN_ACTION: ReadonlySet<SectionKey> = new Set<SectionKey>([
+  "devotions",
+  "novenas",
+  "guides",
+  "spiritual-life",
+  "liturgy",
+  "our-lady",
+  "rites",
+  "church-documents",
+]);
+
+type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+/** The parts of an API subtitle ("Virgin, patron of the Americas · Feast January 1"). */
+function subtitleParts(subtitle: string | undefined): string[] {
+  return (subtitle ?? "")
+    .split(" · ")
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/** "January 1" with a no-break space, so a line never ends on the month (keepDateTogether). */
+function keepDateTogether(date: string): string {
+  return date.replace(/^(\p{L}+) (\d{1,2})$/u, "$1 $2");
+}
+
+/**
+ * Pure and tested: a saint card's lines as the website's (saintCardDetailLines): "Patron of …",
+ * then "Feast day: …", read from the API's one-line subtitle ("Virgin, patron of the Americas
+ * · Feast January 1"). A subtitle in another shape is kept as it is.
+ */
+export function saintCardLines(subtitle: string | undefined, t: Translate): string[] {
+  const lines: string[] = [];
+  for (const part of subtitleParts(subtitle)) {
+    const feast = /^feast\s+(.+)$/i.exec(part);
+    if (feast) {
+      lines.push(`${t("site:saints.feastDay")}: ${keepDateTogether(feast[1]!.trim())}`);
+      continue;
+    }
+    const patron = /(?:^|,\s*)patron(?:ess)?\s+of\s+(.+)$/i.exec(part);
+    if (patron) lines.push(t("site:saints.card.patronOf", { patronages: patron[1]!.trim() }));
+  }
+  return lines.length ? lines : subtitle?.trim() ? [subtitle.trim()] : [];
+}
+
+/**
+ * Pure and tested: the lines under a card's title on a section's list, as the website's list
+ * page builds its ContentCards (not the API's subtitle passed through):
+ * - Prayers, Popes, Guides, Church Documents: their one fact (a category, a reign, a kind, a
+ *   document's type), which the API sends as `meta`.
+ * - Saints: "Patron of …" and "Feast day: …".
+ * - Doctors: the Doctor's epithet ("Universal Doctor"), when he has one.
+ * - Devotions, Spiritual Life, Liturgy, Our Lady: the kind of thing it is.
+ * - Litanies, Novenas, Rites: no line (a novena's description and "Open →" follow).
+ */
+export function sectionCardLines(
+  section: SectionKey,
+  item: { subtitle?: string; meta?: readonly string[] },
+  t: Translate,
+): string[] {
+  const meta = (item.meta ?? []).filter((m) => m && m.trim());
+  const parts = subtitleParts(item.subtitle);
+  switch (section) {
+    case "prayers":
+    case "popes":
+    case "guides":
+    case "church-documents":
+    case "litanies":
+    case "novenas":
+    case "rites":
+      return meta;
+    case "saints":
+      return saintCardLines(item.subtitle, t);
+    case "doctors": {
+      const epithet = /—\s*(.+)$/.exec(parts.find((p) => p.includes("—")) ?? "")?.[1]?.trim();
+      return epithet && !/^doctor of the church$/i.test(epithet) ? [epithet] : [];
+    }
+    case "devotions":
+    case "spiritual-life":
+    case "liturgy":
+    case "our-lady":
+      return parts.length ? [parts[0]!] : meta;
+    default:
+      return [...(item.subtitle?.trim() ? [item.subtitle.trim()] : []), ...meta];
+  }
+}

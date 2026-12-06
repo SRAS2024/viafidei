@@ -7,10 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
-import type { HistoryEvent, SectionKey } from "@/api/types";
+import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
   Button,
+  Card,
   ChipGroup,
   EmptyState,
   Focusable,
@@ -24,9 +25,9 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { type MessageKey, type Translate, useT } from "@/i18n";
-import { openExternal, routeForIncoming } from "@/routes/links";
+import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { sectionHero } from "@/screens/sections";
+import { OPEN_ACTION, sectionCardLines, sectionHero } from "@/screens/sections";
 import { useTheme } from "@/theme";
 import { site, siteRadius, space } from "@/theme/tokens";
 
@@ -366,5 +367,37 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
         ))}
       </View>
     </Accordion>
+  );
+}
+
+/**
+ * A card of a section's list, as the website's list page builds its ContentCard: the lines
+ * under the title are the website's for that section (sectionCardLines), not the API's
+ * subtitle passed through.
+ */
+export function SectionCard({
+  item,
+  section,
+  fill,
+}: {
+  item: ItemSummary;
+  section: SectionKey;
+  fill?: boolean;
+}) {
+  const t = useT();
+  const router = useNav();
+  return (
+    <Card
+      title={item.title}
+      meta={sectionCardLines(section, item, t)}
+      excerpt={item.excerpt}
+      action={OPEN_ACTION.has(section) ? t("site:common.open") : undefined}
+      onPress={() => {
+        const p = pathForItem(item);
+        if (p) router.push(p);
+      }}
+      fill={fill}
+      testID={`card-${item.type}-${item.slug}`}
+    />
   );
 }
