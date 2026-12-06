@@ -477,6 +477,8 @@ describe("an item's notices (§3.2, 1.3)", () => {
   const ADAPTED_X = {
     text: "Adapted from Wikipedia (X), CC BY-SA 4.0",
     url: "https://en.wikipedia.org/wiki/X",
+    // The licence, linked on the page beside the article (CC BY-SA 4.0 section 3(a)(1)(C)).
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     lang: "en",
   };
   const APOSTLES_CREED = F.row("PRAYER", "apostles-creed", "Apostles' Creed", {
@@ -514,7 +516,12 @@ describe("an item's notices (§3.2, 1.3)", () => {
   it("says it in the reader's language, the source as written", async () => {
     const d = await presentItem(F.SAINT, { ...en, locale: "es" });
     expect(d.notices).toEqual([
-      { text: "Adaptado de Wikipedia (X), CC BY-SA 4.0", url: ADAPTED_X.url, lang: "es" },
+      {
+        text: "Adaptado de Wikipedia (X), CC BY-SA 4.0",
+        url: ADAPTED_X.url,
+        licenseUrl: ADAPTED_X.licenseUrl,
+        lang: "es",
+      },
     ]);
   });
 
@@ -536,7 +543,7 @@ describe("an item's notices (§3.2, 1.3)", () => {
     });
     for (const locale of ["en", "ko"] as const) {
       const d = await presentItem(creed, { ...en, locale });
-      expect(d.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+      expect(d.notices).toEqual([{ text: ICEL, url: null, licenseUrl: null, lang: "en" }]);
     }
   });
 
@@ -551,7 +558,7 @@ describe("an item's notices (§3.2, 1.3)", () => {
     expect((shown.body.prayers as Array<{ slug: string }>).map((p) => p.slug)).toContain(
       "apostles-creed",
     );
-    expect(shown.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+    expect(shown.notices).toEqual([{ text: ICEL, url: null, licenseUrl: null, lang: "en" }]);
     // The same guide when the Creed is not published: its words are not shown, nothing owed.
     expect((await presentItem(guide, en)).notices).toEqual([]);
     // The Rosary guide lists no Creed among its prayers.
@@ -564,7 +571,7 @@ describe("an item's notices (§3.2, 1.3)", () => {
       provenance: null,
     });
     const d = await withCreed(() => presentItem(prayer, en));
-    expect(d.notices).toEqual([{ text: ICEL, url: null, lang: "en" }]);
+    expect(d.notices).toEqual([{ text: ICEL, url: null, licenseUrl: null, lang: "en" }]);
   });
 
   it("leaves OpenStreetMap to the parish's own attribution", async () => {

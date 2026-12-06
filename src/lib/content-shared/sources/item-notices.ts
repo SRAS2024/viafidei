@@ -53,6 +53,11 @@ export type ItemNotice =
 export interface NoticeLine {
   text: string;
   url: string | null;
+  /**
+   * The licence an adaptation names, linked beside the article as the page links it (CC
+   * BY-SA 4.0 asks for the licence's address with the credit); null for a credit.
+   */
+  licenseUrl: string | null;
   /** The language `text` is written in. */
   lang: string;
 }
@@ -132,8 +137,9 @@ export function noticeLine(notice: ItemNotice, t: Translator): NoticeLine {
     return {
       text: `${t("sources.notice.adapted", { source: `${notice.work} (${notice.title})` })}, ${notice.licence.name}`,
       url: notice.url,
+      licenseUrl: notice.licence.url,
       lang: t.locale ?? "en",
     };
   }
-  return { text: notice.text, url: notice.url, lang: "en" };
+  return { text: notice.text, url: notice.url, licenseUrl: null, lang: "en" };
 }

@@ -40,6 +40,8 @@ describe("an item's notices", () => {
     expect(noticeLine(notice!, createTranslator("en"))).toEqual({
       text: "Adapted from Wikipedia (Pope Urban III), CC BY-SA 4.0",
       url: URBAN,
+      // The licence, linked as the page links it (CC BY-SA 4.0 section 3(a)(1)(C)).
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
       lang: "en",
     });
   });
@@ -63,6 +65,7 @@ describe("an item's notices", () => {
       const line = noticeLine(notice!, createTranslator(locale));
       expect(line.lang).toBe(locale);
       expect(line.url).toBe(URBAN);
+      expect(line.licenseUrl).toBe("https://creativecommons.org/licenses/by-sa/4.0/");
       expect(line.text, locale).toContain("Wikipedia (Pope Urban III)");
       expect(line.text.endsWith(", CC BY-SA 4.0"), locale).toBe(true);
       expect(line.text).not.toContain("{source}");
@@ -126,6 +129,7 @@ describe("an item's notices", () => {
     expect(noticeLine(notice!, createTranslator("es"))).toEqual({
       text: ICEL,
       url: null,
+      licenseUrl: null,
       lang: "en",
     });
   });

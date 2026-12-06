@@ -277,7 +277,8 @@ condition.
 
 `notices` (1.3) are the other lines a licence or a permission asks to stand on the item's
 own page, the same lines the website prints at the page's foot, in order. Show each one as a
-small credit line under `credit` (a link when `url` is not null, opening in the browser).
+small credit line under `credit` (a link when `url` is not null, opening in the browser), and
+when `licenseUrl` is not null link the licence's name to it too, as the website does.
 Items no longer link to their own sources (§4.12); these lines are what must stay.
 
 ```jsonc
@@ -287,6 +288,7 @@ Items no longer link to their own sources (§4.12); these lines are what must st
     // request's language ("Adaptado de Wikipedia (Pope Urban III), CC BY-SA 4.0").
     "text": "Adapted from Wikipedia (Pope Urban III), CC BY-SA 4.0",
     "url": "https://en.wikipedia.org/wiki/Pope_Urban_III", // the article; its history names the authors
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/", // the licence it names
     "lang": "en", // the language `text` is in
   },
   {
@@ -294,6 +296,7 @@ Items no longer link to their own sources (§4.12); these lines are what must st
     // Confiteor, on their pages and on every page that shows one of them in full.
     "text": "Excerpts from the English translation of The Roman Missal © 2010, International Commission on English in the Liturgy Corporation. All rights reserved.",
     "url": null, // a link only where the credit asks for one (OpenStreetMap's copyright page)
+    "licenseUrl": null, // a credit names no licence
     "lang": "en",
   },
 ]

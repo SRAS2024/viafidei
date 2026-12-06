@@ -176,8 +176,8 @@ export interface ApiCredit {
 
 /**
  * A licence or copyright notice the item's page must carry (§3.2): the same line the
- * website prints at the page's foot, `url` the link it asks for (or null), `lang` the
- * language `text` is in.
+ * website prints at the page's foot, `url` the link it asks for (or null), `licenseUrl` the
+ * licence an adaptation names (or null), `lang` the language `text` is in.
  */
 export type ApiNotice = NoticeLine;
 
