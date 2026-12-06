@@ -2571,6 +2571,29 @@ describe("Credit lines at the foot of an item page (1.3 X1)", () => {
     expect(screen.queryByTestId("sources-link")).toBeNull();
   });
 
+  it("a line in another language than the app's is spoken in its own voice", async () => {
+    await act(async () => useSettings.setState({ locale: "es" }));
+    FIXTURES["/items/saint/saint-catherine-laboure"] = () => ({
+      ...SAINT,
+      // The credit is always the provider's English; each notice says its language.
+      credit: {
+        source: "wikipedia",
+        text: "Text from Wikipedia (Catherine Labouré), CC BY-SA 4.0",
+      },
+      notices: [
+        { text: "Adaptado de Wikipedia (Catherine Labouré), CC BY-SA 4.0", url: null, lang: "es" },
+        {
+          text: "Excerpts from the English translation of The Roman Missal © 2010, International Commission on English in the Liturgy Corporation. All rights reserved.",
+          url: null,
+          lang: "en",
+        },
+      ],
+    });
+    await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
+    const lines = await screen.findAllByTestId("credit-line");
+    expect(lines.map((l) => l.props.accessibilityLanguage)).toEqual(["en-US", undefined, "en-US"]);
+  });
+
   it("an older server without notices: nothing extra is drawn", async () => {
     await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
     await screen.findByRole("header", { name: /Catherine/ });

@@ -82,9 +82,10 @@ export type ItemDetail<Body = Record<string, unknown>> = {
   credit?: Credit | null;
   /**
    * Licence or copyright notices that must stand on the item's own page (1.3 X1), in the
-   * request's language where the website has the words. Older servers omit it.
+   * request's language where the website has the words (`lang`: the language `text` is in,
+   * English for a source's own credit). Older servers omit it.
    */
-  notices?: { text: string; url: string | null }[];
+  notices?: { text: string; url: string | null; lang?: string }[];
   canonical?: { slug: string } | null;
 };
 

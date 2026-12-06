@@ -38,7 +38,7 @@ import {
   Text,
   useAnchors,
 } from "@/components";
-import { useT } from "@/i18n";
+import { matchLocale, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
 import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -245,34 +245,50 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
 
 /**
  * One quiet credit line at the foot of an item page (1.3 X1): a licence or copyright notice
- * that must stand on the page itself. A line with an address opens it in the browser.
+ * that must stand on the page itself. A line with an address opens it in the browser. A line
+ * in another language than the app's (a source's English credit) is spoken in its own voice.
  */
-function CreditLine({ text, url }: { text: string; url: string | null | undefined }) {
+function CreditLine({
+  text,
+  url,
+  lang,
+}: {
+  text: string;
+  url: string | null | undefined;
+  lang?: string;
+}) {
   const t = useT();
+  const locale = useLocale();
+  const own = matchLocale(lang);
+  const speech = !lang || own === locale ? undefined : own ? SPEECH_LANGUAGE[own] : lang;
   return (
     <Focusable
       testID="credit-line"
       accessibilityRole={url ? "link" : "text"}
       accessibilityLabel={text}
       accessibilityHint={url ? t("common.opensBrowser") : undefined}
+      accessibilityLanguage={speech}
       disabled={!url}
       onPress={() => openExternal(url)}
       style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
     >
-      <Text variant="meta" tone="faint">
+      <Text variant="meta" tone="faint" lang={speech}>
         {text}
       </Text>
     </Focusable>
   );
 }
 
-/** Pure and tested: the credit lines of an item page: its credit, then its notices, each once. */
+/**
+ * Pure and tested: the credit lines of an item page: its credit (the provider's own words, in
+ * English), then its notices (each in the language it says), each once.
+ */
 export function creditLines(d: {
   credit?: { text: string; url?: string } | null;
-  notices?: { text: string; url: string | null }[];
-}): { text: string; url: string | null }[] {
+  notices?: { text: string; url: string | null; lang?: string }[];
+}): { text: string; url: string | null; lang?: string }[] {
   const all = [
-    ...(d.credit?.text ? [{ text: d.credit.text, url: d.credit.url ?? null }] : []),
+    ...(d.credit?.text ? [{ text: d.credit.text, url: d.credit.url ?? null, lang: "en" }] : []),
     ...(Array.isArray(d.notices) ? d.notices : []),
   ];
   const seen = new Set<string>();
@@ -609,7 +625,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
             {entry ? <FootActions item={entry} daily={dailyTargetFor(d, path)} /> : null}
             {creditLines(d).map((l) => (
-              <CreditLine key={l.text} text={l.text} url={l.url} />
+              <CreditLine key={l.text} text={l.text} url={l.url} lang={l.lang} />
             ))}
           </View>
         </MentionProvider>
