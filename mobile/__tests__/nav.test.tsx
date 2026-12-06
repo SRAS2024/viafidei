@@ -115,6 +115,12 @@ describe("links and notifications open in the tab that owns the content", () => 
     const waits = route !== "/" && route !== "/verify-email";
     expect(redirectSystemPath({ path: input, initial: true })).toBe(waits ? "/" : route);
     expect(takeHeldLink()).toBe(waits ? route : null);
+    // With the app open, nothing moves ("" is ignored by the router): the page on screen
+    // stays, and the link still waits for the tabs. Verify-email opens over it.
+    expect(redirectSystemPath({ path: input, initial: false })).toBe(
+      route === "/verify-email" ? route : "",
+    );
+    expect(takeHeldLink()).toBe(waits ? route : null);
   });
 });
 

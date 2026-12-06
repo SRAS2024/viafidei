@@ -11,24 +11,26 @@ import { holdVerifyToken } from "@/routes/verifyLink";
  * tab's first page under it for Back. The website's section pages open the app's
  * (/prayers → /explore/prayers, /parishes → the parish list).
  * A "Verify email" link's token is kept in memory for its screen, never put in the route.
- * On a fresh install a content link waits until the first-open flow is over (DESIGN-1.1 §3.1);
+ * While the tabs are not showing (signed out, or the doors still opening) a content link waits
+ * and opens in its tab after the entry: what is on screen stays as it is (heldLink.ts routeNow);
  * a verify-email link opens over it.
  * Never throws, never logs the address: anything unexpected opens the Explore main page.
  */
 export function redirectSystemPath({
   path,
+  initial,
 }: {
   path: string;
   initial: boolean;
 }): string | Promise<string> {
-  let route: string;
+  let route = "/";
   try {
     route = inOwningTab(holdVerifyToken(routeForIncoming(path)));
   } catch {
-    return "/";
+    // Anything unexpected: the main page.
   }
   try {
-    return placeIncoming(route);
+    return placeIncoming(route, initial);
   } catch {
     return route;
   }

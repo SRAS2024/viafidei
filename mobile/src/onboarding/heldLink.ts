@@ -27,14 +27,21 @@ export function takeHeldLink(): string | null {
 const HYDRATION_CAP_MS = 4000;
 
 function opensOverLanding(route: string): boolean {
-  return route === "/" || route === "/verify-email" || route.startsWith("/verify-email?");
+  return route === "/verify-email" || route.startsWith("/verify-email?");
 }
 
-/** Pure on the current state: the route to open now ("/" while the tabs are not showing). */
-export function routeNow(route: string): string {
+/**
+ * Pure on the current state: the route to open now. While the tabs are not showing, a content
+ * link waits for them. At a cold start (`initial`) the router still needs a first route: "/"
+ * (the gate shows the landing or the tabs). While the app is open: nothing ("", which the router
+ * ignores), so what is on screen (the landing, a half-filled Log in, the doors opening) stays as
+ * it is; a "/" to the guarded tabs would put a second landing over it. The main page itself
+ * needs nothing while the landing stands for it.
+ */
+export function routeNow(route: string, initial = true): string {
   if (tabsShowing() || opensOverLanding(route)) return route;
-  holdLink(route);
-  return "/";
+  if (route !== "/") holdLink(route);
+  return initial ? "/" : "";
 }
 
 function settingsHydrated(): Promise<void> {
@@ -55,14 +62,14 @@ function settingsHydrated(): Promise<void> {
 }
 
 /**
- * For +native-intent: an incoming route, or "/" while it waits for the tabs. At a cold start
- * nothing is mounted yet, so a content link always waits and the tabs open it (signed in: at
- * once; signed out: after the sign-in). The answer waits for the saved settings (the splash
- * is still up).
+ * For +native-intent: an incoming route, or (while it waits for the tabs) "/" at a cold start
+ * and "" while the app is open (routeNow). At a cold start nothing is mounted yet, so a content
+ * link always waits and the tabs open it (signed in: at once; signed out: after the sign-in).
+ * The answer waits for the saved settings (the splash is still up).
  */
-export function placeIncoming(route: string): string | Promise<string> {
-  if (useSettings.persist.hasHydrated()) return routeNow(route);
-  return settingsHydrated().then(() => routeNow(route));
+export function placeIncoming(route: string, initial = true): string | Promise<string> {
+  if (useSettings.persist.hasHydrated()) return routeNow(route, initial);
+  return settingsHydrated().then(() => routeNow(route, initial));
 }
 
 /**

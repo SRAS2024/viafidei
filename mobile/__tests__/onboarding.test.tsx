@@ -15,6 +15,7 @@ import { deleteAccount, resetBootForTests, signOut } from "@/account";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
+import { redirectSystemPath } from "../app/+native-intent";
 import { MARK_START_SCALE, OPENING, SPLASH, STILL_FADE_MS } from "@/onboarding/landingMotion";
 import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboarding/splash";
 import {
@@ -915,6 +916,52 @@ describe("the sign-in wall, on the app", () => {
   });
 });
 
+describe("links that arrive while the app is open, signed out or entering", () => {
+  const LINK = "https://etviafidei.com/prayers/hail-mary";
+
+  it("on a half-filled Log in: the page stays; the link opens in its tab after the entry", async () => {
+    await device({ location: DENIED, notifications: DENIED });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+    const before = rootStack(r);
+    expect(await redirectSystemPath({ path: LINK, initial: false })).toBe("");
+    expect(r.getPathname()).toBe("/account/sign-in");
+    expect(rootStack(r)).toEqual(before);
+    await act(async () => useAccount.getState().setUser(mockEmma));
+    await act(async () => router.back());
+    await waitFor(() => expect(r.getPathname()).toContain("hail-mary"), { timeout: 4000 });
+    expect(r.getSegments()[0]).toBe("(tabs)");
+    // No account page was left under the tabs.
+    expect(rootStack(r)).toEqual(["(tabs)"]);
+  });
+
+  it("during the entering: the doors go on, the welcome is said once, then the link opens", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false });
+    // The preset's announcement mocks keep earlier tests' calls: count from here.
+    const earlier = said().length;
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(
+      await screen.findByTestId("landing-skip", { includeHiddenElements: true }),
+    );
+    await logIn(r);
+    expect(await screen.findByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(await redirectSystemPath({ path: LINK, initial: false })).toBe("");
+    expect(rootStack(r)).toEqual(["landing"]);
+    await waitFor(() => expect(r.getPathname()).toContain("hail-mary"), { timeout: 8000 });
+    const welcome = "Welcome, Emma. You're signed in.";
+    await waitFor(() => expect(said()).toContain(welcome), { timeout: 3000 });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(
+      said()
+        .slice(earlier)
+        .filter((s) => s === welcome),
+    ).toHaveLength(1);
+  }, 15000);
+});
+
 describe("links while the tabs are not showing", () => {
   it("a content link is held; verify-email and the main page open at once", async () => {
     markTabsMounted(false);
@@ -922,6 +969,12 @@ describe("links while the tabs are not showing", () => {
     expect(takeHeldLink()).toBe("/(tabs)/(explore)/prayers/hail-mary");
     expect(routeNow("/verify-email")).toBe("/verify-email");
     expect(routeNow("/")).toBe("/");
+    expect(takeHeldLink()).toBeNull();
+    // With the app open: held all the same, but nothing for the router to do.
+    expect(routeNow("/(tabs)/(explore)/saints/st-joseph", false)).toBe("");
+    expect(takeHeldLink()).toBe("/(tabs)/(explore)/saints/st-joseph");
+    expect(routeNow("/", false)).toBe("");
+    expect(routeNow("/verify-email?created=1", false)).toBe("/verify-email?created=1");
     expect(takeHeldLink()).toBeNull();
     // Signed in and through the doors, the tabs mounted: showing.
     useAccount.setState({ user: mockEmma });
