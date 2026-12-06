@@ -6,6 +6,10 @@ export const v12cko: V12CDict = {
   "box.prayDailyOnHint":
     "내 콘텐츠의 내 기도에 들어 있습니다. 알림을 엽니다: 시간, 요일 또는 삭제.",
   "box.prayDailyAdded": "내 콘텐츠의 내 기도에 추가했습니다. 매일 {time}에 알려 드립니다.",
+  "box.prayNovena": "이 9일 기도 바치기",
+  "box.prayNovenaHint": "9일 동안 내 콘텐츠의 내 기도에 추가하고 날마다 알려 드립니다.",
+  "box.prayNovenaAdded":
+    "내 콘텐츠의 내 기도에 9일 동안 추가했습니다({date}까지). 매일 {time}에 알려 드립니다.",
   "box.setParish": "나의 본당으로 설정",
   "box.setParishHint": "나의 본당 탭에 표시합니다.",
   "box.setParishOnHint": "나의 본당 탭에 표시되는 나의 본당입니다. 해제하기 전에 묻습니다.",

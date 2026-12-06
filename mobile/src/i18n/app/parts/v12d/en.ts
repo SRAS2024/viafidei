@@ -15,6 +15,8 @@ export const v12den = {
   "myContent.state.done": "Prayed today",
   "myContent.state.due": "Due today at {time}",
   "myContent.state.later": "Next: {date}",
+  "myContent.state.ended": "Its nine days ended on {date}",
+  "myContent.until": "Nine days, until {date}",
   "myContent.reminderOff": "Reminder off",
   "myContent.reminderFor": "Reminder for {title}",
   "myContent.complete": "Complete",

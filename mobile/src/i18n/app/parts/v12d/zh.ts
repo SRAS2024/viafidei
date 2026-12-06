@@ -9,6 +9,8 @@ export const v12dzh: V12DDict = {
   "myContent.state.done": "今天已祈祷",
   "myContent.state.due": "今天 {time}",
   "myContent.state.later": "下次：{date}",
+  "myContent.state.ended": "九天已于{date}结束",
+  "myContent.until": "九天，至{date}",
   "myContent.reminderOff": "提醒已关闭",
   "myContent.reminderFor": "“{title}”的提醒",
   "myContent.complete": "完成",

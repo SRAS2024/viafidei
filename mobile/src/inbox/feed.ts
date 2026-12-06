@@ -17,8 +17,8 @@ import {
   addDays,
   at,
   civil,
+  comesRound,
   MY_CONTENT_PATH,
-  occursOn,
   pathFor,
   READINGS_HOUR,
   READINGS_PATH,
@@ -78,11 +78,13 @@ export function firedBetween(
   let date = civil(new Date(to), tz);
   for (let i = 0; date >= first && i < 40; i++, date = addDays(date, -1)) {
     for (const r of reminders) {
-      if (!r.enabled || r.notify === false || !occursOn(r.repeat, date)) continue;
+      if (!r.enabled || r.notify === false || !comesRound(r, date)) continue;
       const t = at(date, r.hour, r.minute, tz).getTime();
       if (t <= from || t > to) continue;
       out.push({
-        requestId: r.repeat.kind === "biweekly" ? `r:${r.id}:${date}` : `r:${r.id}`,
+        // Dated requests (every two weeks, a novena's days) carry their date, as scheduled.
+        requestId:
+          r.repeat.kind === "biweekly" || r.until !== undefined ? `r:${r.id}:${date}` : `r:${r.id}`,
         reminderId: r.id,
         kind: r.kind,
         at: t,

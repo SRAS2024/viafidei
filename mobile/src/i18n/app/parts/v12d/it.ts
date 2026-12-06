@@ -11,6 +11,8 @@ export const v12dit: V12DDict = {
   "myContent.state.done": "Pregato oggi",
   "myContent.state.due": "Previsto oggi alle {time}",
   "myContent.state.later": "Prossima volta: {date}",
+  "myContent.state.ended": "I suoi nove giorni sono finiti il {date}",
+  "myContent.until": "Nove giorni, fino al {date}",
   "myContent.reminderOff": "Promemoria disattivato",
   "myContent.reminderFor": "Promemoria per {title}",
   "myContent.complete": "Completa",

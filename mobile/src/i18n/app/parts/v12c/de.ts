@@ -8,6 +8,11 @@ export const v12cde: V12CDict = {
     "Steht in Meine Gebete, in Meine Inhalte. Öffnet die Erinnerung: Uhrzeit, Tage oder Entfernen.",
   "box.prayDailyAdded":
     "Zu Meine Gebete in Meine Inhalte hinzugefügt. Jeden Tag um {time} kommt eine Erinnerung.",
+  "box.prayNovena": "Diese Novene beten",
+  "box.prayNovenaHint":
+    "Fügt ihre neun Tage zu Meine Gebete in Meine Inhalte hinzu, mit einer Erinnerung an jedem Tag.",
+  "box.prayNovenaAdded":
+    "Für neun Tage zu Meine Gebete in Meine Inhalte hinzugefügt, bis zum {date}. Jeden Tag um {time} kommt eine Erinnerung.",
   "box.setParish": "Als meine Pfarrei festlegen",
   "box.setParishHint": "Zeigt sie im Tab Meine Pfarrei.",
   "box.setParishOnHint":

@@ -7,6 +7,11 @@ export const v12cfr: V12CDict = {
     "C'est dans Mes prières, dans Mon contenu. Ouvre son rappel : l'heure, les jours, ou le retirer.",
   "box.prayDailyAdded":
     "C'est maintenant dans Mes prières, dans Mon contenu. Un rappel viendra chaque jour à {time}.",
+  "box.prayNovena": "Prier cette neuvaine",
+  "box.prayNovenaHint":
+    "Ajoute ses neuf jours à Mes prières dans Mon contenu, avec un rappel chaque jour.",
+  "box.prayNovenaAdded":
+    "C'est dans Mes prières, dans Mon contenu, pour neuf jours, jusqu'au {date}. Un rappel viendra chaque jour à {time}.",
   "box.setParish": "Choisir comme ma paroisse",
   "box.setParishHint": "L'affiche dans l'onglet Ma paroisse.",
   "box.setParishOnHint":

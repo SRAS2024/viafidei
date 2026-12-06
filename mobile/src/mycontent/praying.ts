@@ -16,6 +16,8 @@ export type PrayingItem = {
   hour: number;
   minute: number;
   repeat: Repeat;
+  /** A novena's last day (its nine days end there); absent for everything else. */
+  until?: string;
   /** Its reminder (notification) is on. */
   notify: boolean;
   /** Where it opens to pray (null: a moment of prayer has no page). */
@@ -39,6 +41,7 @@ export function prayingList(items: readonly Reminder[], readings: ReadingsPlan):
       hour: r.hour,
       minute: r.minute,
       repeat: r.repeat,
+      ...(r.until !== undefined ? { until: r.until } : null),
       notify: r.enabled && r.notify !== false,
       href: sessionHrefFor(r),
       edit: `/reminders/edit?id=${encodeURIComponent(r.id)}`,

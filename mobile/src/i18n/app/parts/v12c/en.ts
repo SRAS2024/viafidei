@@ -10,6 +10,10 @@ export const v12cen = {
   "box.prayDailyOnHint":
     "It is in Praying, in My Content. Opens its reminder: the time, the days, or remove it.",
   "box.prayDailyAdded": "Added to Praying in My Content. A reminder comes every day at {time}.",
+  "box.prayNovena": "Pray this novena",
+  "box.prayNovenaHint": "Adds its nine days to Praying in My Content, with a reminder each day.",
+  "box.prayNovenaAdded":
+    "Added to Praying in My Content for nine days, until {date}. A reminder comes each day at {time}.",
   "box.setParish": "Set as my parish",
   "box.setParishHint": "Shows it in the My Parish tab.",
   "box.setParishOnHint": "It is your parish, in the My Parish tab. Asks before removing it.",

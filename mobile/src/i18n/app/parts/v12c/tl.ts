@@ -7,6 +7,11 @@ export const v12ctl: V12CDict = {
     "Nasa Mga dasal ko ito, sa Nilalaman Ko. Binubuksan ang paalala nito: ang oras, ang mga araw, o alisin ito.",
   "box.prayDailyAdded":
     "Nasa Mga dasal ko na ito sa Nilalaman Ko. May paalala araw-araw sa ganap na {time}.",
+  "box.prayNovena": "Ipagdasal ang nobenang ito",
+  "box.prayNovenaHint":
+    "Idinadagdag ang siyam na araw nito sa Mga dasal ko sa Nilalaman Ko, na may paalala araw-araw.",
+  "box.prayNovenaAdded":
+    "Nasa Mga dasal ko na ito sa Nilalaman Ko sa loob ng siyam na araw, hanggang {date}. May paalala araw-araw sa ganap na {time}.",
   "box.setParish": "Gawing aking parokya",
   "box.setParishHint": "Ipinapakita ito sa tab na Parokya Ko.",
   "box.setParishOnHint":

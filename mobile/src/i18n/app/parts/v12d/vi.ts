@@ -11,6 +11,8 @@ export const v12dvi: V12DDict = {
   "myContent.state.done": "Đã cầu nguyện hôm nay",
   "myContent.state.due": "Hôm nay lúc {time}",
   "myContent.state.later": "Lần tới: {date}",
+  "myContent.state.ended": "Chín ngày đã kết thúc vào ngày {date}",
+  "myContent.until": "Chín ngày, đến ngày {date}",
   "myContent.reminderOff": "Đã tắt lời nhắc",
   "myContent.reminderFor": "Lời nhắc cho {title}",
   "myContent.complete": "Hoàn tất",

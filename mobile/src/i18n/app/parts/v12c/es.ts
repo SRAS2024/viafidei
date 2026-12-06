@@ -7,6 +7,11 @@ export const v12ces: V12CDict = {
     "Está en Mis oraciones, en Mi contenido. Abre su recordatorio: la hora, los días o quitarlo.",
   "box.prayDailyAdded":
     "Se añadió a Mis oraciones en Mi contenido. Recibirás un recordatorio cada día a las {time}.",
+  "box.prayNovena": "Rezar esta novena",
+  "box.prayNovenaHint":
+    "Añade sus nueve días a Mis oraciones en Mi contenido, con un recordatorio cada día.",
+  "box.prayNovenaAdded":
+    "Se añadió a Mis oraciones en Mi contenido por nueve días, hasta el {date}. Recibirás un recordatorio cada día a las {time}.",
   "box.setParish": "Elegir como mi parroquia",
   "box.setParishHint": "La muestra en la pestaña Mi parroquia.",
   "box.setParishOnHint": "Es tu parroquia, en la pestaña Mi parroquia. Pregunta antes de quitarla.",

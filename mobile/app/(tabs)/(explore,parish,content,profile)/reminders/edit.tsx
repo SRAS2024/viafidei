@@ -28,13 +28,16 @@ import {
   civil,
   HOURS,
   isDailyItemType,
+  novenaEnd,
   prayedItemType,
   READINGS_HOUR,
+  withoutEnd,
   type HourKey,
   type Reminder,
   type ReminderKind,
   type Weekday,
 } from "@/reminders/model";
+import { todayHere } from "@/reminders/useToday";
 import { refreshReadingsWeek } from "@/reminders/readings";
 import { askPermission } from "@/reminders/scheduler";
 import { reminderTitle, weekdayName } from "@/reminders/text";
@@ -150,7 +153,7 @@ export default function EditReminderScreen() {
       const key: HourKey = r.hourKey ?? "morning";
       const h = HOURS.find((x) => x.key === key)!;
       setR({
-        ...r,
+        ...withoutEnd(r),
         kind: "hour",
         hourKey: key,
         hour: h.hour,
@@ -159,7 +162,8 @@ export default function EditReminderScreen() {
       });
       return;
     }
-    setR({ ...r, kind: c });
+    // Only a novena has nine days: anything else prayed here never ends.
+    setR(c === "prayer" ? { ...r, kind: c } : { ...withoutEnd(r), kind: c });
   };
 
   const fail = (msg: string) => {
@@ -179,10 +183,30 @@ export default function EditReminderScreen() {
       announceAfterClosing(t("myContent.said.added", { title: t("reminders.readings.title") }));
       return;
     }
+    // A novena newly chosen here is prayed for its nine days, today the first (as Pray this
+    // novena on its page); one already being prayed keeps its days.
+    const novena =
+      r.kind === "prayer" && r.prayer && prayedItemType(r.prayer.type) === "novena";
+    const sameNovena =
+      novena &&
+      existing?.kind === "prayer" &&
+      existing.prayer?.slug === r.prayer?.slug &&
+      prayedItemType(existing.prayer?.type) === "novena";
+    const ends: Reminder = !novena
+      ? withoutEnd(r)
+      : r.until === undefined && !sameNovena
+        ? { ...r, until: novenaEnd(todayHere()) }
+        : r;
     const kept: Reminder =
       isHour && r.hourKey
-        ? { ...r, id: `hour-${r.hourKey}`, kind: "hour", repeat: { kind: "daily" }, enabled: true }
-        : { ...r, enabled: true };
+        ? {
+            ...withoutEnd(r),
+            id: `hour-${r.hourKey}`,
+            kind: "hour",
+            repeat: { kind: "daily" },
+            enabled: true,
+          }
+        : { ...ends, enabled: true };
     const { notify: _was, ...rest } = kept;
     save(notify ? rest : { ...rest, notify: false });
     if (kept.kind === "prayer" && kept.prayer) {
@@ -274,7 +298,13 @@ export default function EditReminderScreen() {
                 title={f.title}
                 detail={kind && !lineRepeatsTitle(f.title, kind) ? kind : undefined}
                 onPress={() =>
-                  setR({ ...r, prayer: { type: f.type, slug: f.slug, title: f.title } })
+                  // Another prayer starts without the nine days of a novena chosen before it.
+                  setR({
+                    ...(r.prayer?.slug === f.slug && prayedItemType(r.prayer.type) === f.type
+                      ? r
+                      : withoutEnd(r)),
+                    prayer: { type: f.type, slug: f.slug, title: f.title },
+                  })
                 }
               />
             );

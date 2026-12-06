@@ -58,6 +58,11 @@ export type Reminder = {
    * at its time, to open and mark complete. Absent = on (every 1.1 reminder).
    */
   notify?: boolean;
+  /**
+   * 1.2: the last day it comes round (a civil date): a novena is prayed for nine days, so its
+   * reminder ends there (NOVENA_DAYS). Absent = it never ends.
+   */
+  until?: string;
 };
 
 /** The item a "prayer" reminder prays (Reminder.prayer). */
@@ -72,6 +77,25 @@ export const DAILY_ITEM_TYPES: readonly ItemType[] = ["prayer", "novena", "devot
 
 export function isDailyItemType(type: unknown): type is ItemType {
   return typeof type === "string" && (DAILY_ITEM_TYPES as readonly string[]).includes(type);
+}
+
+/** A novena's days: "Pray this novena" prays it for this many days, today the first. */
+export const NOVENA_DAYS = 9;
+
+/** Pure and tested: the last day of a novena begun on `start` (a civil date). */
+export function novenaEnd(start: string): string {
+  return addDays(start, NOVENA_DAYS - 1);
+}
+
+/** Pure and tested: whether a reminder with an end (a novena's) is over on the civil date `today`. */
+export function hasEnded(r: Pick<Reminder, "until">, today: string): boolean {
+  return r.until !== undefined && today > r.until;
+}
+
+/** The same reminder without an end (it prays something else now, which has no nine days). */
+export function withoutEnd(r: Reminder): Reminder {
+  const { until: _until, ...rest } = r;
+  return rest;
 }
 
 /** Every item type with a page of its own (the website's /<segment>/<slug>). */
@@ -226,6 +250,27 @@ export function occursOn(repeat: Repeat, date: string): boolean {
   return days >= 0 && days % 14 === 0;
 }
 
+/** Pure and tested: does this reminder come round on the civil date `date` (its end kept)? */
+export function comesRound(r: Pick<Reminder, "repeat" | "until">, date: string): boolean {
+  return occursOn(r.repeat, date) && (r.until === undefined || date <= r.until);
+}
+
+/** The coming occurrences of a reminder with an end (a novena's remaining days), after `now`. */
+export function datesUntil(
+  r: Reminder & { until: string },
+  now: Date,
+  tz?: string,
+): Date[] {
+  const out: Date[] = [];
+  let date = civil(now, tz);
+  for (let i = 0; i < 40 && date <= r.until; i++, date = addDays(date, 1)) {
+    if (!occursOn(r.repeat, date)) continue;
+    const d = at(date, r.hour, r.minute, tz);
+    if (d.getTime() > now.getTime()) out.push(d);
+  }
+  return out;
+}
+
 /** The next `count` occurrences of an every-two-weeks reminder after `now`. */
 export function biweeklyDates(
   r: Reminder & { repeat: { kind: "biweekly" } },
@@ -262,7 +307,18 @@ export function planSchedule(
     // Not prayed, or prayed without its reminder (1.2): nothing to schedule.
     if (!r.enabled || r.notify === false) continue;
     const url = pathFor(r);
-    if (r.repeat.kind === "daily") {
+    if (r.until !== undefined) {
+      // A novena's remaining days, each dated: nothing once its nine days are over.
+      for (const d of datesUntil(r as Reminder & { until: string }, now, tz)) {
+        dated.push({
+          id: `r:${r.id}:${civil(d, tz)}`,
+          url,
+          kind: r.kind,
+          reminderId: r.id,
+          trigger: { type: "date", at: d.getTime() },
+        });
+      }
+    } else if (r.repeat.kind === "daily") {
       repeating.push({
         id: `r:${r.id}`,
         url,

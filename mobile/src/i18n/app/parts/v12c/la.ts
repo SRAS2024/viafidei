@@ -7,6 +7,11 @@ export const v12cla: V12CDict = {
     "Est in Orationibus meis, in Rebus meis. Monitionem aperit: horam, dies, aut eam tolle.",
   "box.prayDailyAdded":
     "Nunc est in Orationibus meis, in Rebus meis. Monitio cotidie hora {time} veniet.",
+  "box.prayNovena": "Hoc novendiale ora",
+  "box.prayNovenaHint":
+    "Novem dies eius Orationibus meis in Rebus meis addit, cum monito cotidiano.",
+  "box.prayNovenaAdded":
+    "Nunc est in Orationibus meis, in Rebus meis, per novem dies, usque ad {date}. Monitum cotidie hora {time} veniet.",
   "box.setParish": "Paroeciam meam facere",
   "box.setParishHint": "Eam in pagina Paroecia mea ostendit.",
   "box.setParishOnHint": "Paroecia tua est, in pagina Paroecia mea. Rogat antequam removeatur.",

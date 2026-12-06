@@ -11,6 +11,8 @@ export const v12dtl: V12DDict = {
   "myContent.state.done": "Nadasal na ngayon",
   "myContent.state.due": "Ngayon sa {time}",
   "myContent.state.later": "Susunod: {date}",
+  "myContent.state.ended": "Natapos ang siyam na araw nito noong {date}",
+  "myContent.until": "Siyam na araw, hanggang {date}",
   "myContent.reminderOff": "Naka-off ang paalala",
   "myContent.reminderFor": "Paalala para sa {title}",
   "myContent.complete": "Tapos na",

@@ -214,6 +214,48 @@ describe("My Content", () => {
     expect(r.getSearchParams()).toMatchObject({ session: "rem-dev", title: "First Saturdays" });
   });
 
+  it("a novena's card says when its nine days end, then that they ended (F47)", async () => {
+    const today = todayHere();
+    const plus = (n: number) => {
+      const [y, m, d] = today.split("-").map(Number) as [number, number, number];
+      const u = new Date(Date.UTC(y, m - 1, d + n));
+      return u.toISOString().slice(0, 10);
+    };
+    const monthDay = (date: string) =>
+      new Intl.DateTimeFormat("en", { month: "long", day: "numeric", timeZone: "UTC" }).format(
+        new Date(`${date}T12:00:00Z`),
+      );
+    const novena = (id: string, title: string, until: string): Reminder => ({
+      id,
+      kind: "prayer",
+      enabled: true,
+      hour: 6,
+      minute: 0,
+      repeat: { kind: "daily" },
+      until,
+      prayer: { type: "novena", slug: id, title },
+    });
+    await act(async () =>
+      useReminders.setState({
+        items: [
+          ...hourReminders(),
+          novena("st-jude-novena", "Novena to St. Jude", plus(8)),
+          novena("novena-of-grace", "Novena of Grace", plus(-1)),
+        ],
+      }),
+    );
+    await openMyContent();
+    const running = await screen.findByRole("link", { name: "Novena to St. Jude" });
+    expect(running.props.accessibilityValue.text).toMatch(
+      new RegExp(
+        `^Due today at 6:00\\sAM\\. Daily at 6:00\\sAM\\. Nine days, until ${monthDay(plus(8))}$`,
+      ),
+    );
+    expect(
+      screen.getByRole("link", { name: "Novena of Grace" }).props.accessibilityValue.text,
+    ).toMatch(new RegExp(`^Its nine days ended on ${monthDay(plus(-1))}\\. Daily at 6:00\\sAM$`));
+  });
+
   it("Mark as prayed from the card's actions: recorded, felt and said; then Mark as not prayed", async () => {
     await openMyContent();
     const hail = await screen.findByRole("link", { name: "Hail Mary" });
@@ -313,6 +355,57 @@ describe("My Content", () => {
         name: "Remind me, A notification at this time. Off, the prayer stays in Praying.",
       }).props.accessibilityState,
     ).toMatchObject({ checked: true });
+  });
+});
+
+describe("the reminder editor and a novena's nine days (F47)", () => {
+  it("a novena newly chosen in the editor is prayed for nine days; another prayer never ends", async () => {
+    jest.spyOn(Notifications, "getPermissionsAsync").mockResolvedValue({
+      granted: true,
+      status: "granted",
+    } as never);
+    await act(async () => {
+      useReminders.setState({ items: hourReminders() });
+      useFavorites.setState({
+        items: [
+          {
+            id: "divine-mercy-novena",
+            type: "novena",
+            slug: "divine-mercy-novena",
+            title: "Divine Mercy Novena",
+            savedAt: "2026-12-01",
+          },
+          {
+            id: "memorare",
+            type: "prayer",
+            slug: "memorare",
+            title: "Memorare",
+            savedAt: "2026-12-01",
+          },
+        ],
+      });
+    });
+    await openMyContent();
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" })),
+    );
+    await screen.findByTestId("screen-reminder-edit");
+    await act(async () => fireEvent.press(screen.getByTestId("kind-prayer")));
+    await act(async () =>
+      fireEvent.press(screen.getByRole("radio", { name: "Divine Mercy Novena" })),
+    );
+    await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
+    const today = todayHere();
+    const [y, m, d] = today.split("-").map(Number) as [number, number, number];
+    const ninth = new Date(Date.UTC(y, m - 1, d + 8)).toISOString().slice(0, 10);
+    await waitFor(() =>
+      expect(useReminders.getState().items.filter((r) => r.kind === "prayer")).toEqual([
+        expect.objectContaining({
+          until: ninth,
+          prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+        }),
+      ]),
+    );
   });
 });
 

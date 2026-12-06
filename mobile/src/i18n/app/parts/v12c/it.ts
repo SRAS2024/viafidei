@@ -8,6 +8,11 @@ export const v12cit: V12CDict = {
     "È in Le mie preghiere, in Miei contenuti. Apre il promemoria: l'ora, i giorni o rimuoverlo.",
   "box.prayDailyAdded":
     "Ora è in Le mie preghiere, in Miei contenuti. Un promemoria arriverà ogni giorno alle {time}.",
+  "box.prayNovena": "Prega questa novena",
+  "box.prayNovenaHint":
+    "Aggiunge i suoi nove giorni a Le mie preghiere in Miei contenuti, con un promemoria ogni giorno.",
+  "box.prayNovenaAdded":
+    "Ora è in Le mie preghiere, in Miei contenuti, per nove giorni, fino al {date}. Un promemoria arriverà ogni giorno alle {time}.",
   "box.setParish": "Imposta come mia parrocchia",
   "box.setParishHint": "La mostra nella scheda Mia parrocchia.",
   "box.setParishOnHint":

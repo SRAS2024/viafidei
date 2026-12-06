@@ -10,6 +10,8 @@ export const v12dko: V12DDict = {
   "myContent.state.done": "오늘 바침",
   "myContent.state.due": "오늘 {time}",
   "myContent.state.later": "다음: {date}",
+  "myContent.state.ended": "9일 기도가 {date}에 끝났습니다",
+  "myContent.until": "9일 동안, {date}까지",
   "myContent.reminderOff": "알림 꺼짐",
   "myContent.reminderFor": "{title} 알림",
   "myContent.complete": "완료",

@@ -3,17 +3,25 @@ import {
   at,
   biweeklyDates,
   civil,
+  comesRound,
   DAILY_ITEM_TYPES,
+  hasEnded,
   isDailyItemType,
   MAX_PENDING,
+  novenaEnd,
+  NOVENA_DAYS,
   pathFor,
   planSchedule,
   prayedItemType,
   readingsNeedRefresh,
   weekFrom,
+  withoutEnd,
   type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
+import { dayState } from "@/reminders/today";
+import { dailyReminder, isNovenaTarget } from "@/components/ItemActions";
+import { firedBetween } from "@/inbox/feed";
 import { cleanReminders, hourReminders } from "@/store/reminders";
 import { formatTime } from "@/components/TimeStepper";
 import { translate } from "@/i18n";
@@ -83,6 +91,72 @@ describe("the schedule stays under iOS's 64 pending notifications", () => {
         now,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("a novena is prayed for nine days, then its reminder ends (F47)", () => {
+  const novena = {
+    kind: "prayer" as const,
+    type: "novena" as const,
+    slug: "st-jude",
+    title: "St. Jude",
+  };
+
+  it("Pray this novena: nine days, today the first; any other prayer never ends", () => {
+    expect(isNovenaTarget(novena)).toBe(true);
+    const r = dailyReminder(novena, [], now.getTime(), "2026-11-28");
+    expect(r.until).toBe("2026-12-06");
+    expect(NOVENA_DAYS).toBe(9);
+    expect(novenaEnd("2026-11-28")).toBe("2026-12-06");
+    const prayer = dailyReminder({ ...novena, type: "prayer" }, [], now.getTime(), "2026-11-28");
+    expect(prayer.until).toBeUndefined();
+    expect(withoutEnd(r).until).toBeUndefined();
+  });
+
+  it("each remaining day is one dated request; the 8:00 already past today is not scheduled", () => {
+    const r = base({ id: "nov", kind: "prayer", until: "2026-12-06" });
+    const plan = planSchedule([r], { enabled: false, days: [] }, now);
+    // Begun today at 9:00: today's 8:00 has passed, so the eight days after it.
+    expect(plan.map((p) => p.id)).toEqual(
+      Array.from({ length: 8 }, (_, i) => `r:nov:${addDays("2026-11-29", i)}`),
+    );
+    expect(plan.every((p) => p.trigger.type === "date")).toBe(true);
+    // Once the nine days are over nothing is scheduled.
+    expect(planSchedule([r], { enabled: false, days: [] }, new Date(2026, 11, 6, 9, 0))).toEqual(
+      [],
+    );
+  });
+
+  it("it comes round until its last day, then says it ended", () => {
+    const r = base({ until: "2026-12-06" });
+    expect(comesRound(r, "2026-12-06")).toBe(true);
+    expect(comesRound(r, "2026-12-07")).toBe(false);
+    expect(hasEnded(r, "2026-12-06")).toBe(false);
+    expect(hasEnded(r, "2026-12-07")).toBe(true);
+    expect(dayState(r, false, "2026-12-06")).toEqual({ kind: "due", hour: 8, minute: 0 });
+    expect(dayState(r, false, "2026-12-07")).toEqual({ kind: "ended", date: "2026-12-06" });
+    expect(dayState(r, true, "2026-12-06")).toEqual({ kind: "done" });
+  });
+
+  it("the bell lists its days by their dated ids, and none after the last", () => {
+    const r = base({ id: "nov", kind: "prayer", until: "2026-11-29" });
+    const fired = firedBetween(
+      [r],
+      { enabled: false, days: [] },
+      new Date(2026, 10, 27, 12, 0).getTime(),
+      new Date(2026, 10, 30, 12, 0).getTime(),
+    );
+    expect(fired.map((f) => f.requestId)).toEqual(["r:nov:2026-11-29", "r:nov:2026-11-28"]);
+  });
+
+  it("a stored end is kept only as a civil date", () => {
+    const kept = cleanReminders({ items: [base({ id: "n1", until: "2026-12-06" })] });
+    expect(kept.find((r) => r.id === "n1")?.until).toBe("2026-12-06");
+    const junk = cleanReminders({
+      items: [{ ...base({ id: "n2" }), until: "next week" } as unknown as Reminder],
+    });
+    expect(junk.find((r) => r.id === "n2")).toBeDefined();
+    expect(junk.find((r) => r.id === "n2")?.until).toBeUndefined();
   });
 });
 

@@ -85,9 +85,11 @@ export function cleanReminders(persisted: unknown): Reminder[] {
     if (r.kind === "hour" && !HOURS.some((h) => h.key === r.hourKey)) return false;
     return true;
   });
-  // `notify` is kept only as false (off); anything else is the default, on.
+  // `notify` is kept only as false (off); anything else is the default, on. A novena's end is
+  // kept only as a civil date.
   const tidy = (r: Reminder): Reminder => {
-    const { notify, ...rest } = r;
+    const { notify, until, ...base } = r;
+    const rest = typeof until === "string" && DATE.test(until) ? { ...base, until } : base;
     const kept =
       r.kind === "prayer" && r.prayer
         ? {

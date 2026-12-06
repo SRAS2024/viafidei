@@ -11,6 +11,8 @@ export const v12dla: V12DDict = {
   "myContent.state.done": "Hodie orata",
   "myContent.state.due": "Hodie hora {time}",
   "myContent.state.later": "Proxime: {date}",
+  "myContent.state.ended": "Novem eius dies finiti sunt: {date}",
+  "myContent.until": "Novem dies, usque ad {date}",
   "myContent.reminderOff": "Monitum exstinctum",
   "myContent.reminderFor": "Monitum pro {title}",
   "myContent.complete": "Perfice",

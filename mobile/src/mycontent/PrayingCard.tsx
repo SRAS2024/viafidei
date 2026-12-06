@@ -60,13 +60,27 @@ export function PrayingCard({
                 }),
               }),
             }
-          : undefined;
+          : state.kind === "ended"
+            ? {
+                text: t("myContent.state.ended", {
+                  date: formatDate(state.date, locale, { month: "long", day: "numeric" }),
+                }),
+              }
+            : undefined;
+  // A novena's nine days and their last, while they last (F47).
+  const untilLine =
+    item.until !== undefined && state.kind !== "ended"
+      ? t("myContent.until", {
+          date: formatDate(item.until, locale, { month: "long", day: "numeric" }),
+        })
+      : null;
   // A novena or a devotion says what it is first (as the website's cards), unless its name does.
   const kind = prayedKindOf(item.reminder);
   const kindLine = kind ? t(favoriteGroup(kind).one) : null;
   const lines = [
     kindLine && !lineRepeatsTitle(title, kindLine) ? kindLine : null,
     when(item),
+    untilLine,
     item.notify ? null : t("myContent.reminderOff"),
   ];
 

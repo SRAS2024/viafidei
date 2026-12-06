@@ -9,8 +9,18 @@ import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { downloadItem, useDownloads } from "@/offline/downloads";
-import { HOURS, prayedItemType, type HourKey, type Reminder } from "@/reminders/model";
+import {
+  civil,
+  hasEnded,
+  HOURS,
+  novenaEnd,
+  prayedItemType,
+  type HourKey,
+  type Reminder,
+} from "@/reminders/model";
 import { askPermission } from "@/reminders/scheduler";
+import { todayHere, useToday } from "@/reminders/useToday";
+import { formatDate } from "@/screens/time";
 import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
@@ -156,11 +166,20 @@ export function dailyReminderFor(items: readonly Reminder[], target: DailyTarget
   );
 }
 
-/** Pure and tested: the reminder "Pray this daily" adds (8:00 every day; an Hour at its own time). */
+/** Pure and tested: whether the target is a novena (prayed for nine days, not every day). */
+export function isNovenaTarget(target: DailyTarget): boolean {
+  return target.kind === "prayer" && target.type === "novena";
+}
+
+/**
+ * Pure and tested: the reminder "Pray this daily" adds (8:00 every day; an Hour at its own
+ * time). A novena's ("Pray this novena") comes on its nine days only, `today` the first.
+ */
 export function dailyReminder(
   target: DailyTarget,
   items: readonly Reminder[],
   now = Date.now(),
+  today = civil(new Date(now)),
 ): Reminder {
   if (target.kind === "hour") {
     const hour = HOURS.find((h) => h.key === target.hourKey) ?? HOURS[1]!;
@@ -186,6 +205,7 @@ export function dailyReminder(
       target.kind === "prayer"
         ? { type: target.type, slug: target.slug, title: target.title.slice(0, 200) }
         : undefined,
+    ...(isNovenaTarget(target) ? { until: novenaEnd(today) } : null),
   };
 }
 
@@ -200,16 +220,23 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
   const router = useNav();
   const items = useReminders((s) => s.items);
   const save = useReminders((s) => s.save);
+  const today = useToday();
+  const novena = isNovenaTarget(target);
   const existing = dailyReminderFor(items, target);
+  // A novena whose nine days are over may be begun again from here (same time, nine new days).
+  const ended = existing !== null && hasEnded(existing, today);
+  const on = existing !== null && !ended;
   return (
     <Box
       testID="pray-daily"
       icon="clock"
-      label={t("box.prayDaily")}
-      pressed={existing !== null}
-      hint={existing ? t("box.prayDailyOnHint") : t("box.prayDailyHint")}
+      label={novena ? t("box.prayNovena") : t("box.prayDaily")}
+      pressed={on}
+      hint={
+        on ? t("box.prayDailyOnHint") : novena ? t("box.prayNovenaHint") : t("box.prayDailyHint")
+      }
       onPress={async () => {
-        if (existing) {
+        if (existing && on) {
           router.push(`/reminders/edit?id=${encodeURIComponent(existing.id)}`);
           return;
         }
@@ -218,7 +245,10 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
           Alert.alert(t("reminders.denied"));
           return;
         }
-        const r = dailyReminder(target, useReminders.getState().items);
+        const start = todayHere();
+        const r: Reminder = existing
+          ? { ...existing, enabled: true, until: novenaEnd(start) }
+          : dailyReminder(target, useReminders.getState().items, Date.now(), start);
         save(r);
         if (target.kind === "prayer") {
           void downloadItem({ type: target.type, slug: target.slug, title: target.title }).catch(
@@ -226,7 +256,16 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
           );
         }
         haptics.success();
-        announce(t("box.prayDailyAdded", { time: formatTime(r.hour, r.minute, t.locale) }));
+        const time = formatTime(r.hour, r.minute, t.locale);
+        announce(
+          r.until !== undefined
+            ? t("box.prayNovenaAdded", {
+                time,
+                // The day alone ("14 grudnia", "14. Dezember"): it reads right after "until".
+                date: formatDate(r.until, t.locale, { month: "long", day: "numeric" }),
+              })
+            : t("box.prayDailyAdded", { time }),
+        );
       }}
     />
   );

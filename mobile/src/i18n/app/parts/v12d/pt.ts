@@ -11,6 +11,8 @@ export const v12dpt: V12DDict = {
   "myContent.state.done": "Rezado hoje",
   "myContent.state.due": "Para hoje às {time}",
   "myContent.state.later": "Próxima vez: {date}",
+  "myContent.state.ended": "Os seus nove dias terminaram em {date}",
+  "myContent.until": "Nove dias, até {date}",
   "myContent.reminderOff": "Lembrete desativado",
   "myContent.reminderFor": "Lembrete de {title}",
   "myContent.complete": "Concluir",

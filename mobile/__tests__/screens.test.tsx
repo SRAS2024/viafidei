@@ -10,7 +10,8 @@ import { resetHoursProbe, useHours } from "@/hours/availability";
 import { sessionHrefFor } from "@/inbox/open";
 import { signedInForTests } from "@/onboarding/gate";
 import { translate } from "@/i18n";
-import { pathFor } from "@/reminders/model";
+import { NOVENA_DAYS, pathFor } from "@/reminders/model";
+import { todayHere } from "@/reminders/useToday";
 import { menuEntries } from "@/routes/hub";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
@@ -1427,16 +1428,23 @@ describe("Item pages", () => {
     );
   });
 
-  it("Pray this daily on a novena adds it to My Content; its reminder opens the novena's page", async () => {
+  it("Pray this novena adds its nine days to My Content; its reminder opens the novena's page (F47)", async () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
-    await fireEvent.press(await screen.findByRole("togglebutton", { name: "Pray this daily" }));
+    const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
+    expect(box.props.accessibilityHint).toBe(
+      "Adds its nine days to Praying in My Content, with a reminder each day.",
+    );
+    await fireEvent.press(box);
+    // Nine days, today the first: its reminder ends after the ninth.
+    const today = todayHere();
     await waitFor(() =>
       expect(useReminders.getState().items.filter((r) => r.kind !== "hour")).toEqual([
         expect.objectContaining({
           kind: "prayer",
           enabled: true,
           repeat: { kind: "daily" },
+          until: addDays(today, NOVENA_DAYS - 1),
           prayer: {
             type: "novena",
             slug: "divine-mercy-novena",
@@ -1452,8 +1460,40 @@ describe("Item pages", () => {
       `/(tabs)/(content)/novenas/divine-mercy-novena?title=Divine%20Mercy%20Novena&session=${r.id}`,
     );
     expect(
-      screen.getByRole("togglebutton", { name: "Pray this daily" }).props.accessibilityState,
+      screen.getByRole("togglebutton", { name: "Pray this novena" }).props.accessibilityState,
     ).toMatchObject({ checked: true });
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+  });
+
+  it("once a novena's nine days are over, its box is off again and begins nine new days (F47)", async () => {
+    const today = todayHere();
+    await act(async () =>
+      useReminders.setState({
+        items: [
+          ...hourReminders(),
+          {
+            id: "rem-novena",
+            kind: "prayer",
+            enabled: true,
+            hour: 7,
+            minute: 30,
+            repeat: { kind: "daily" },
+            until: addDays(today, -2),
+            prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+          },
+        ],
+      }),
+    );
+    await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
+    const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
+    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(box);
+    await waitFor(() =>
+      expect(useReminders.getState().items.find((r) => r.id === "rem-novena")).toEqual(
+        expect.objectContaining({ hour: 7, minute: 30, until: addDays(today, NOVENA_DAYS - 1) }),
+      ),
+    );
+    expect(useReminders.getState().items.filter((r) => r.kind === "prayer")).toHaveLength(1);
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
