@@ -41,7 +41,13 @@ const mockClient = new ApiClient({
 jest.mock("@/api", () => ({ getApiClient: () => mockClient }));
 
 // eslint-disable-next-line import/first
-import { downloadItem, followVoice, removeDownload, useDownloads } from "@/offline/downloads";
+import {
+  downloadItem,
+  downloadTitle,
+  followVoice,
+  removeDownload,
+  useDownloads,
+} from "@/offline/downloads";
 // eslint-disable-next-line import/first
 import { useSettings } from "@/store/settings";
 // eslint-disable-next-line import/first
@@ -92,6 +98,19 @@ describe("downloads for offline", () => {
     removeDownload("prayer", "memorare");
     useSettings.getState().setVoice("female");
     bundle.clips = [{ url: female, ready: true }];
+  });
+
+  it("keeps each download's title in the language it came in; the list says the reader's", async () => {
+    net.offline = false;
+    const d = await downloadItem({ type: "prayer", slug: "memorare", title: "Memorare" });
+    expect(d.titles).toEqual({ en: "Memorare" });
+    const both = { title: "Memorare", titles: { en: "Memorare", es: "Acordaos" } };
+    expect(downloadTitle(both, "es")).toBe("Acordaos");
+    expect(downloadTitle(both, "en")).toBe("Memorare");
+    // No title known in that language yet: the one it came with.
+    expect(downloadTitle({ title: "Memorare", titles: { es: "Acordaos" } }, "de")).toBe("Memorare");
+    expect(downloadTitle({ title: "Memorare" }, "es")).toBe("Memorare");
+    removeDownload("prayer", "memorare");
   });
 
   it("sizes people can picture", () => {

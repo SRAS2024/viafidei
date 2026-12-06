@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
@@ -12,7 +13,14 @@ import {
   Text,
 } from "@/components";
 import { useLocale, useT } from "@/i18n";
-import { downloadItem, removeDownload, useDownloads, type Download } from "@/offline/downloads";
+import {
+  downloadItem,
+  downloadTitle,
+  nameDownloadsInReadersLanguage,
+  removeDownload,
+  useDownloads,
+  type Download,
+} from "@/offline/downloads";
 import { pathForItem } from "@/routes/links";
 import type { ItemType } from "@/api/types";
 import { useNav } from "@/routes/nav";
@@ -39,13 +47,20 @@ export default function DownloadsScreen() {
   const items = useDownloads((s) => s.items);
   const busy = useDownloads((s) => s.busy);
   const total = items.reduce((n, d) => n + d.bytes, 0);
+  // Each page by its title in the reader's language, as its page says it (also one
+  // downloaded in another language, or before 1.1 build 4).
+  const count = items.length;
+  useEffect(() => {
+    if (count) void nameDownloadsInReadersLanguage();
+  }, [locale, count]);
 
   const refresh = async (d: Download) => {
+    const title = downloadTitle(d, locale);
     try {
       await downloadItem(d);
-      announce(t("downloads.updated", { title: d.title }));
+      announce(t("downloads.updated", { title }));
     } catch {
-      announce(t("downloads.failed", { title: d.title }));
+      announce(t("downloads.failed", { title }));
     }
   };
 
@@ -69,12 +84,13 @@ export default function DownloadsScreen() {
         // One card: each page kept, its size, then Update and Remove under it.
         <GroupedList testID="downloads-list">
           {items.map((d) => {
-            const p = pathForItem({ type: d.type as ItemType, slug: d.slug, title: d.title });
+            const title = downloadTitle(d, locale);
+            const p = pathForItem({ type: d.type as ItemType, slug: d.slug, title });
             const working = busy.includes(`${d.type}:${d.slug}`);
             return (
               <View key={`${d.type}:${d.slug}`} testID={`download-${d.slug}`}>
                 <GroupedRow
-                  title={d.title}
+                  title={title}
                   detail={[
                     sizeLabel(d.bytes, locale),
                     d.complete ? t("downloads.withAudio") : t("downloads.audioPending"),
@@ -93,7 +109,7 @@ export default function DownloadsScreen() {
                     <Button
                       variant="secondary"
                       label={t("downloads.updateShort")}
-                      spokenLabel={t("downloads.update", { title: d.title })}
+                      spokenLabel={t("downloads.update", { title })}
                       busy={working}
                       onPress={() => void refresh(d)}
                       testID={`download-update-${d.slug}`}
@@ -101,11 +117,11 @@ export default function DownloadsScreen() {
                     <Button
                       variant="secondary"
                       label={t("downloads.removeShort")}
-                      spokenLabel={t("downloads.remove", { title: d.title })}
+                      spokenLabel={t("downloads.remove", { title })}
                       testID={`download-remove-${d.slug}`}
                       onPress={() => {
                         removeDownload(d.type, d.slug);
-                        announce(t("downloads.removed", { title: d.title }));
+                        announce(t("downloads.removed", { title }));
                       }}
                     />
                   </ButtonRow>

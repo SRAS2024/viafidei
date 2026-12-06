@@ -17,13 +17,21 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { getApiClient } from "@/api";
 import type { ItemDetail } from "@/api/types";
 import { prayAlongQuery, type Playlist, type PrayAlongTarget } from "@/audio";
+import { deviceLocaleTags } from "@/i18n";
+import { resolveLocale } from "@/i18n/locales";
 import { useSettings } from "@/store/settings";
 import { deleteClip, downloadClip } from "./clips";
 
 export type Download = {
   type: string;
   slug: string;
+  /** Its title when it was last downloaded (shown when none is known in the reader's language). */
   title: string;
+  /**
+   * Its title in each language it has been read in (the API's, as its page shows it): the list
+   * says the reader's. Downloads from before 1.1 build 4 have none until the list is opened.
+   */
+  titles?: Record<string, string>;
   savedAt: string;
   bytes: number;
   clips: string[];
@@ -31,6 +39,28 @@ export type Download = {
   complete: boolean;
   voice: "female" | "male";
 };
+
+/** The language the API is asked in now (the client's own choice: the app's, or the phone's). */
+function readerLocale(): string {
+  return resolveLocale(useSettings.getState().locale, deviceLocaleTags());
+}
+
+/** Pure and tested: a download's title in `locale`, as its page shows it; else the one it came with. */
+export function downloadTitle(d: Pick<Download, "title" | "titles">, locale: string): string {
+  return d.titles?.[locale] || d.title;
+}
+
+/** Pure: only short language codes and their titles survive what was stored. */
+function cleanTitles(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const out: Record<string, string> = {};
+  for (const [lang, title] of Object.entries(v as Record<string, unknown>)) {
+    if (/^[a-z]{2,3}$/.test(lang) && typeof title === "string" && title) {
+      out[lang] = title.slice(0, 300);
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 type Bundle = {
   item: ItemDetail;
@@ -46,6 +76,8 @@ type DownloadsState = {
   put: (d: Download) => void;
   drop: (type: string, slug: string) => void;
   setBusy: (key: string, on: boolean) => void;
+  /** Its title in one more language (the item's page in that language says it). */
+  setTitle: (type: string, slug: string, locale: string, title: string) => void;
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
@@ -73,6 +105,14 @@ export const useDownloads = create<DownloadsState>()(
         set({
           busy: on ? [...new Set([...get().busy, key])] : get().busy.filter((k) => k !== key),
         }),
+      setTitle: (type, slug, locale, title) =>
+        set({
+          items: get().items.map((x) =>
+            downloadKey(x.type, x.slug) === downloadKey(type, slug)
+              ? { ...x, titles: { ...x.titles, [locale]: title } }
+              : x,
+          ),
+        }),
     }),
     {
       name: "viafidei-downloads",
@@ -89,7 +129,11 @@ export const useDownloads = create<DownloadsState>()(
           : [];
         return {
           ...current,
-          items: items.map((d) => ({ ...d, clips: Array.isArray(d.clips) ? d.clips : [] })),
+          items: items.map((d) => ({
+            ...d,
+            clips: Array.isArray(d.clips) ? d.clips : [],
+            titles: cleanTitles(d.titles),
+          })),
         };
       },
     },
@@ -130,6 +174,8 @@ export async function downloadItem(it: {
   st.setBusy(key, true);
   try {
     const voice = useSettings.getState().voice;
+    // The bundle comes in the reader's language: its title is kept as that language's.
+    const lang = readerLocale();
     const r = await getApiClient().get<Bundle>(
       `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`,
       { query: { voice }, keep: true },
@@ -158,10 +204,12 @@ export async function downloadItem(it: {
       // The cache copy still works until it is evicted; the next refresh writes the file.
     }
     const prev = useDownloads.getState().items.find((x) => downloadKey(x.type, x.slug) === key);
+    const sentIn = b.item.language?.requested ?? lang;
     const d: Download = {
       type: b.item.type ?? it.type,
       slug: b.item.slug ?? it.slug,
       title: b.item.title || it.title,
+      titles: b.item.title ? { ...prev?.titles, [sentIn]: b.item.title } : prev?.titles,
       savedAt: new Date().toISOString(),
       bytes: bytes + text.length,
       clips: urls,
@@ -178,6 +226,41 @@ export async function downloadItem(it: {
     return d;
   } finally {
     useDownloads.getState().setBusy(key, false);
+  }
+}
+
+const naming = new Set<string>();
+
+/**
+ * Each download's title in the reader's language, for the list (as the item's page shows it):
+ * from this phone's copy of the page in that language, else asked of the API (a light page
+ * request, revalidated like any other). Offline, or for a copy that is not in that language,
+ * nothing changes and the title it came with is shown.
+ */
+export async function nameDownloadsInReadersLanguage(): Promise<void> {
+  const lang = readerLocale();
+  const client = getApiClient();
+  for (const d of useDownloads.getState().items) {
+    const key = `${lang}|${downloadKey(d.type, d.slug)}`;
+    if (d.titles?.[lang] || naming.has(key)) continue;
+    naming.add(key);
+    try {
+      const path = `/items/${d.type}/${encodeURIComponent(d.slug)}`;
+      // A downloaded copy is put back under every language's key: only one in `lang` counts.
+      const inLang = (item: ItemDetail | null | undefined) =>
+        item?.title && item.language?.requested === lang ? item.title : null;
+      let title = inLang(await client.cached<ItemDetail>(path));
+      if (!title) {
+        const r = await client.get<ItemDetail>(path);
+        title = inLang(r.data) ?? (r.source !== "cache" && !r.data.language ? r.data.title : null);
+      }
+      if (title && readerLocale() === lang)
+        useDownloads.getState().setTitle(d.type, d.slug, lang, title);
+    } catch {
+      // Offline or gone: the title it came with stays.
+    } finally {
+      naming.delete(key);
+    }
   }
 }
 

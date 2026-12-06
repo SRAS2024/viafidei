@@ -19,6 +19,7 @@ import {
 import { ApiError } from "@/api/errors";
 
 import { initialVariant } from "@/components";
+import { useDownloads, type Download } from "@/offline/downloads";
 import { FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -535,17 +536,22 @@ const FIXTURES: Record<string, (q: Q) => unknown> = {
     ],
     page: page(1, 1, 60),
   }),
-  "/items/prayer/hail-mary": () => ({
-    id: "cmphailmary0001",
-    type: "prayer",
-    slug: "hail-mary",
-    title: "Hail Mary",
-    subtitle: "Marian prayer",
-    url: "https://etviafidei.com/prayers/hail-mary",
-    body: { prayerType: "marian", prayer: HAIL_MARY },
-    language: { requested: "en", shown: "en", machineTranslated: false },
-    prayAlong: { kind: "prayer", slug: "hail-mary" },
-  }),
+  // In the reader's language, as the API answers (Spanish has its title; German shows English).
+  "/items/prayer/hail-mary": () => {
+    const requested = useSettings.getState().locale ?? "en";
+    const shown = requested === "es" ? "es" : "en";
+    return {
+      id: "cmphailmary0001",
+      type: "prayer",
+      slug: "hail-mary",
+      title: shown === "es" ? "Ave María" : "Hail Mary",
+      subtitle: "Marian prayer",
+      url: "https://etviafidei.com/prayers/hail-mary",
+      body: { prayerType: "marian", prayer: HAIL_MARY },
+      language: { requested, shown, machineTranslated: shown === "es" },
+      prayAlong: { kind: "prayer", slug: "hail-mary" },
+    };
+  },
   "/items/guide/how-to-pray-the-rosary": () => GUIDE,
   "/items/novena/divine-mercy-novena": () => NOVENA,
   "/items/sacrament/baptism": () => SACRAMENT,
@@ -1782,4 +1788,40 @@ it("Profile changes the look and the language at once", async () => {
   expect(useSettings.getState().appearance).toBe("dark");
   await act(async () => useSettings.getState().setLocale("es"));
   expect(await screen.findByRole("header", { name: "Perfil" })).toBeTruthy();
+});
+
+describe("Downloads", () => {
+  const kept = (title: string): Download => ({
+    type: "prayer",
+    slug: "hail-mary",
+    title,
+    savedAt: "2026-12-01T00:00:00Z",
+    bytes: 125_000,
+    clips: [],
+    complete: true,
+    voice: "female",
+  });
+  afterEach(async () => {
+    await act(async () => useDownloads.setState({ items: [], busy: [] }));
+  });
+
+  it("each page kept is listed by its title in the reader's language, as its page shows it (one downloaded before too)", async () => {
+    // Downloaded while the app was in English: 1.0 and 1.1 build 3 kept that title only.
+    await act(async () => useDownloads.setState({ items: [kept("Hail Mary")], busy: [] }));
+    await act(async () => useSettings.setState({ locale: "es" }));
+    await renderRouter(APP, { initialUrl: "/downloads" });
+    expect(await screen.findByText("Ave María")).toBeTruthy();
+    expect(screen.queryByText("Hail Mary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Actualizar Ave María" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Quitar Ave María" })).toBeTruthy();
+    // Kept with the download, so it is there offline next time.
+    expect(useDownloads.getState().items[0]!.titles).toMatchObject({ es: "Ave María" });
+    // German: the page shows the English title (no German yet), and so does the list.
+    await act(async () => useSettings.getState().setLocale("de"));
+    expect(await screen.findByText("Hail Mary")).toBeTruthy();
+    // English again.
+    await act(async () => useSettings.getState().setLocale("en"));
+    expect(await screen.findByText("Hail Mary")).toBeTruthy();
+    expect(screen.queryByText("Ave María")).toBeNull();
+  });
 });
