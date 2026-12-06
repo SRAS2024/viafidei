@@ -18,6 +18,7 @@ import { Icon } from "@/components/Icon";
 import { Text } from "@/components/Text";
 import { formatTime } from "@/components/TimeStepper";
 import { useT, type Translate } from "@/i18n";
+import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
 import { formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
@@ -242,11 +243,13 @@ export function NotificationsPanel({
               entries.map((entry, i) => {
                 const when = whenLabel(entry.firedAt, now, t);
                 const unread = !entry.readAt;
+                // An entry with no page of its own is no link (no chevron); a tap closes.
+                const opens = inboxHref(entry) !== null;
                 return (
                   <Focusable
                     key={entry.id}
                     testID={`inbox-${entry.id}`}
-                    accessibilityRole="link"
+                    accessibilityRole={opens ? "link" : undefined}
                     accessibilityLabel={entryLabel(entry, when, t)}
                     onPress={() => onOpenEntry(entry)}
                     style={({ pressed }) => ({
@@ -283,7 +286,9 @@ export function NotificationsPanel({
                         </Text>
                       ) : null}
                     </View>
-                    <Icon name="chevronRight" size={18} color={colors.inkFaint} />
+                    {opens ? (
+                      <Icon name="chevronRight" size={18} color={colors.inkFaint} />
+                    ) : null}
                   </Focusable>
                 );
               })

@@ -472,6 +472,21 @@ describe("1.2: the bell and its notifications (E6)", () => {
     expect(screen.queryByTestId("notifications-panel")).toBeNull();
   });
 
+  it("a notification with no page of its own only closes the panel, back at the bell (F41)", async () => {
+    useInbox.setState({
+      entries: [entry({ id: "n2", reminderId: undefined, url: "" })],
+    });
+    await home();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
+    const row = screen.getByTestId("inbox-n2");
+    // No link, no chevron: it opens nothing.
+    expect(row.props.accessibilityRole).toBeUndefined();
+    await fireEvent.press(row);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
+    expect(useInbox.getState().entries.every((e) => e.readAt)).toBe(true);
+  });
+
   it("nothing yet: the panel says so", async () => {
     await home();
     expect(

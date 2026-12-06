@@ -23,6 +23,7 @@ import {
 import {
   inboxHref,
   notificationRoute,
+  openInboxEntry,
   parseRequestId,
   sessionHref,
   sessionHrefFor,
@@ -228,6 +229,17 @@ describe("where a reminder opens (C2: in My Content, as a session)", () => {
     );
     expect(inboxHref({ ...entry, reminderId: undefined, url: "/saints/saint-agnes" })).toBe(
       "/saints/saint-agnes",
+    );
+    // No page of its own: nothing to open (never a second main page, F41).
+    expect(inboxHref({ ...entry, reminderId: undefined, url: "" })).toBeNull();
+    expect(inboxHref({ ...entry, reminderId: undefined, url: "https://example.com/x" })).toBeNull();
+    const nav = { push: jest.fn() };
+    expect(openInboxEntry(nav, { ...entry, reminderId: undefined, url: "" })).toBe(false);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(openInboxEntry(nav, entry)).toBe(true);
+    expect(nav.push).toHaveBeenCalledWith(
+      "/(tabs)/(content)/prayers/hail-mary?title=Hail%20Mary&session=rem-1",
+      { withAnchor: true },
     );
   });
 });

@@ -98,9 +98,10 @@ export function notificationRoute(
 /**
  * The page an inbox entry opens (1.2 contract, refined by stream D): a reminder's prayer opens
  * in My Content as its session (Back + Complete), the readings on the calendar; anything else at
- * its own page, in the tab that shows it.
+ * its own page, in the tab that shows it. Null for an entry with no page of its own: tapping it
+ * only closes the panel (it never opens a second main page).
  */
-export function inboxHref(entry: InboxEntry): string {
+export function inboxHref(entry: InboxEntry): string | null {
   if (entry.kind === "readings") return readingsSessionHref();
   const path = safePath(entry.url);
   if (entry.reminderId && SESSION_ID.test(entry.reminderId)) {
@@ -109,13 +110,17 @@ export function inboxHref(entry: InboxEntry): string {
     const named = entry.kind === "prayer" || path.startsWith("/prayers/");
     return sessionHref(path, entry.reminderId, named ? entry.title : undefined);
   }
-  return path ?? "/";
+  return path ?? null;
 }
 
 /**
  * Opens an entry (the bell's panel): My Content's first page stays under a prayer opened there,
- * so its Back arrow returns to My Content even when the tab had not been opened yet.
+ * so its Back arrow returns to My Content even when the tab had not been opened yet. False
+ * (nothing opened) for an entry with no page of its own.
  */
-export function openInboxEntry(nav: Pick<Nav, "push">, entry: InboxEntry): void {
-  nav.push(inboxHref(entry), { withAnchor: true });
+export function openInboxEntry(nav: Pick<Nav, "push">, entry: InboxEntry): boolean {
+  const href = inboxHref(entry);
+  if (!href) return false;
+  nav.push(href, { withAnchor: true });
+  return true;
 }

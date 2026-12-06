@@ -33,7 +33,7 @@ import {
 } from "@/a11y";
 import type { SectionKey } from "@/api/types";
 import { NotificationsPanel } from "@/explore/NotificationsPanel";
-import { openInboxEntry } from "@/inbox/open";
+import { inboxHref, openInboxEntry } from "@/inbox/open";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox, useUnreadCount, type InboxEntry } from "@/inbox/store";
 import { currentTab, isTabRoot, SESSION_PARAM, useNav } from "@/routes/nav";
@@ -540,11 +540,16 @@ export function Screen<T = unknown>({
   }, [markAllRead]);
   const openEntry = useCallback(
     (entry: InboxEntry) => {
+      // An entry with no page of its own only closes the panel, back at the bell.
+      if (!inboxHref(entry)) {
+        closeBell();
+        return;
+      }
       setBellOpen(false);
       markAllRead();
       openInboxEntry(router, entry);
     },
-    [markAllRead, router],
+    [closeBell, markAllRead, router],
   );
   const bell: BellState | undefined = bellShown
     ? {
