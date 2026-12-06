@@ -1,0 +1,90 @@
+{
+  "note": "Listings whose own name is that of the Liberal Catholic Church, a body not in communion with Rome that calls itself 'neither Roman Catholic nor Protestant' (the Liberal Catholic Church of Australia, https://www.liberalcatholicchurch.org.au/, read 2026-12-05). No list of that body's own gives these addresses, so the standing rule (an official list, by address) was not met; they are removed on the owner's own yes of 2026-12-05, given to a question that named all five: \"Yes, remove them\". Each is backed up in ParishRemoval and snapshotted first, and removed only while it is still the same published, unconfirmed listing at the street and postal code it holds now (expect: its own address as read 2026-12-05).",
+  "removals": [
+    {
+      "id": "cmts235c30mtijzzfy11g32vs",
+      "slug": "liberal-catholic-church-of-saint-francis-chicago",
+      "title": "Liberal Catholic Church of Saint Francis",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://www.liberalcatholicchurch.org.au/",
+      "evidenceExcerpt": "Removed on the owner's yes of 2026-12-05 (\"Yes, remove them\"): Liberal Catholic Church of Saint Francis, 1945 North Mozart Street, Chicago, IL 60647, bears the name of the Liberal Catholic Church, which calls itself neither Roman Catholic nor Protestant.",
+      "approval": {
+        "by": "owner",
+        "on": "2026-12-05",
+        "words": "Yes, remove them"
+      },
+      "expect": {
+        "address": "1945 North Mozart Street",
+        "postalCode": "60647"
+      }
+    },
+    {
+      "id": "cmts2na5f0trxjzzf955c6n4u",
+      "slug": "saint-albans-liberal-catholic-church-los-angeles",
+      "title": "Saint Albans Liberal Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://www.liberalcatholicchurch.org.au/",
+      "evidenceExcerpt": "Removed on the owner's yes of 2026-12-05 (\"Yes, remove them\"): Saint Albans Liberal Catholic Church, North Gower Street, Los Angeles, CA 90028, bears the name of the Liberal Catholic Church, which calls itself neither Roman Catholic nor Protestant.",
+      "approval": {
+        "by": "owner",
+        "on": "2026-12-05",
+        "words": "Yes, remove them"
+      },
+      "expect": {
+        "address": "North Gower Street",
+        "postalCode": "90028"
+      }
+    },
+    {
+      "id": "cmvwlxkv10zz5hsv0n9l9ab8z",
+      "slug": "saint-pierre-liberal-catholic-church-melbourne",
+      "title": "Saint Pierre Liberal Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://www.liberalcatholicchurch.org.au/",
+      "evidenceExcerpt": "Removed on the owner's yes of 2026-12-05 (\"Yes, remove them\"): Saint Pierre Liberal Catholic Church, Masterson Street, Melbourne, FL 32935, bears the name of the Liberal Catholic Church, which calls itself neither Roman Catholic nor Protestant.",
+      "approval": {
+        "by": "owner",
+        "on": "2026-12-05",
+        "words": "Yes, remove them"
+      },
+      "expect": {
+        "address": "Masterson Street",
+        "postalCode": "32935"
+      }
+    },
+    {
+      "id": "cmvwmxv0h29zdirm6daxbd0d7",
+      "slug": "st-sophia-liberal-catholic-church-stockholm",
+      "title": "St Sophia Liberal Catholic Church",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://www.liberalcatholicchurch.org.au/",
+      "evidenceExcerpt": "Removed on the owner's yes of 2026-12-05 (\"Yes, remove them\"): St Sophia Liberal Catholic Church, N3036 Anker Lane, Stockholm, WI 54769, bears the name of the Liberal Catholic Church, which calls itself neither Roman Catholic nor Protestant.",
+      "approval": {
+        "by": "owner",
+        "on": "2026-12-05",
+        "words": "Yes, remove them"
+      },
+      "expect": {
+        "address": "N3036 Anker Lane",
+        "postalCode": "54769"
+      }
+    },
+    {
+      "id": "cmvwpcf8rbxdairm6px4no4ba",
+      "slug": "the-liberal-catholic-church-of-st-alban-brisbane",
+      "title": "The Liberal Catholic Church of St Alban",
+      "reason": "not_in_communion",
+      "evidenceUrl": "https://www.liberalcatholicchurch.org.au/",
+      "evidenceExcerpt": "Removed on the owner's yes of 2026-12-05 (\"Yes, remove them\"): The Liberal Catholic Church of St Alban, 351 Wickham Terrace, Brisbane, Queensland 4000, bears the name of the Liberal Catholic Church, which calls itself neither Roman Catholic nor Protestant.",
+      "approval": {
+        "by": "owner",
+        "on": "2026-12-05",
+        "words": "Yes, remove them"
+      },
+      "expect": {
+        "address": "351 Wickham Terrace",
+        "postalCode": "4000"
+      }
+    }
+  ]
+}

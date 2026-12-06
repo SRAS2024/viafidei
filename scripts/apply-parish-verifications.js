@@ -492,10 +492,41 @@ function samePostalCode(a, b) {
 }
 
 /** True when a live payload is at the street and postal code an official list gives. */
+/**
+ * The same street with no house number on either side ("North Gower Street"): every word
+ * the same, in order (no prefix), and the same postal code stated on both sides. Used only
+ * as the guard that a listing is still exactly as it was read (an owner-approved removal of
+ * a listing that never had a number); a street with a number is compared by sameStreetLine.
+ */
+function sameUnnumberedStreet(a, b, postalA, postalB) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (houseNumberOf(a) !== null || houseNumberOf(b) !== null) return false;
+  const fold = (line) =>
+    line
+      .trim()
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => (Object.prototype.hasOwnProperty.call(STREET_WORDS, w) ? STREET_WORDS[w] : w))
+      .join(" ");
+  const x = fold(a);
+  const stated = (v) => typeof v === "string" && v.trim() !== "";
+  return x !== "" && x === fold(b) && stated(postalA) && stated(postalB);
+}
+
 function atOfficialAddress(payload, expected) {
   return (
     Boolean(expected) &&
-    sameStreetLine(payload.address, expected.address) &&
+    (sameStreetLine(payload.address, expected.address) ||
+      sameUnnumberedStreet(
+        payload.address,
+        expected.address,
+        payload.postalCode,
+        expected.postalCode,
+      )) &&
     samePostalCode(payload.postalCode, expected.postalCode)
   );
 }
