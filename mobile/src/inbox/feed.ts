@@ -72,10 +72,11 @@ export function firedBetween(
 ): Fired[] {
   if (!(to > from)) return [];
   const out: Fired[] = [];
-  const last = civil(new Date(to), tz);
   // A day before the first too: a zone moved east may put a time of that day after `from`.
-  let date = addDays(civil(new Date(from), tz), -1);
-  for (let i = 0; date <= last && i < 40; i++, date = addDays(date, 1)) {
+  const first = addDays(civil(new Date(from), tz), -1);
+  // Newest day first, so the bound of 40 days keeps the latest ones.
+  let date = civil(new Date(to), tz);
+  for (let i = 0; date >= first && i < 40; i++, date = addDays(date, -1)) {
     for (const r of reminders) {
       if (!r.enabled || r.notify === false || !occursOn(r.repeat, date)) continue;
       const t = at(date, r.hour, r.minute, tz).getTime();
