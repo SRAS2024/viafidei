@@ -1,5 +1,5 @@
 import { LOCKUP, lockupMarkFrame, type Frame } from "@/shell/lockupFrame";
-import { CATHEDRAL_ASPECT, DOORWAY } from "./cathedralArt";
+import { CATHEDRAL_ASPECT, DOORS, DRAWING } from "./cathedralArt";
 
 /*
  * The landing's two animations as numbers (pure and tested; Landing.tsx plays them).
@@ -10,10 +10,14 @@ import { CATHEDRAL_ASPECT, DOORWAY } from "./cathedralArt";
  * right, letter by letter; the lockup floats to the top; the cathedral and the two buttons
  * appear.
  *
- * Entering (after a sign-in or a new account, about 3.7 s): the buttons go; the cathedral
- * paints itself in from the ground up; its doors swing open onto the lit ivory interior; the
- * view zooms into the doorway until the ivory fills the screen; the lockup moves to where the
- * tabs' header draws it (top left), and the tabs cross-fade in under it.
+ * Entering (after a sign-in or a new account, about 3.6 s; 1.3, the owner's words: "as it
+ * zooms into the opening doors it should color into ... the cathedral shown in the image ... and
+ * zooms in as the doors swing open"): the buttons go; three things at once: the drawing colours
+ * into the owner's picture (the whole night picture, which soon fills the screen), the view
+ * zooms toward the doors, and the doors swing open on their hinges onto warm light; the light
+ * blooms out of the doorway and the zoom goes on into it; the page's paper comes back over the
+ * light and the lockup moves to where the tabs' header draws it (top left), the tabs
+ * cross-fading in under it.
  *
  * Reduce Motion, or VoiceOver / TalkBack running: neither moves. The landing cross-fades in
  * already whole, and a sign-in cross-fades straight to the tabs.
@@ -34,11 +38,12 @@ export const ENTERING_SETTLE_MS = 350;
 
 export const ENTERING = {
   buttons: { delay: 0, duration: 220 },
-  colour: { delay: 120, duration: 1300 },
-  doors: { delay: 1500, duration: 900 },
-  zoom: { delay: 2250, duration: 900 },
-  veil: { delay: 2800, duration: 350 },
-  move: { delay: 3150, duration: 600 },
+  colour: { delay: 0, duration: 1500 },
+  zoom: { delay: 0, duration: 2600 },
+  doors: { delay: 800, duration: 1200 },
+  bloom: { delay: 1900, duration: 800 },
+  veil: { delay: 2600, duration: 350 },
+  move: { delay: 2950, duration: 600 },
 } as const satisfies Record<string, Beat>;
 
 /** Reduce Motion / a screen reader: the landing simply fades in, whole. */
@@ -117,7 +122,15 @@ export function openingStart(
   };
 }
 
-/** The cathedral's width on the landing: the screen's width (to 360 on a phone, 560 on a tablet). */
+/** The drawing is never narrower than this (a window too short for it scrolls instead). */
+export const CATHEDRAL_MIN_WIDTH = 140;
+
+/**
+ * The cathedral's width on the landing (1.3: a portrait drawing, about 1.46 times as tall as it
+ * is wide): the screen's width (to 360 on a phone, 560 on a tablet), smaller with large text,
+ * and never taller than the room between the lockup and the buttons (a phone's height is what
+ * limits it; a tablet on its side, large text).
+ */
 export function landingCathedralWidth(
   windowWidth: number,
   wide: boolean,
@@ -128,38 +141,88 @@ export function landingCathedralWidth(
     ? Math.min(560, Math.round(windowWidth * 0.6))
     : Math.min(360, windowWidth - 32);
   const base = fontScale > 1.3 ? Math.max(180, Math.round(byWidth * 0.7)) : byWidth;
-  // Never taller than the room between the lockup and the buttons (landscape, large text).
   const byRoom = Math.floor((room - 16) / CATHEDRAL_ASPECT);
-  return Math.max(140, Math.min(base, byRoom));
+  return Math.max(CATHEDRAL_MIN_WIDTH, Math.min(base, byRoom));
 }
 
 /**
- * The zoom into the doorway: the scale that makes the opening's straight part cover the
- * screen (with room for the arch's curve), and the move that brings the doorway to the
- * middle of the screen. `stage` is the drawing's box in screen points. With the transform
- * [translateX, translateY, scale] about the drawing's centre, the doorway travels in a straight
- * line to the middle while it grows.
+ * How close the zoom comes: the doors end this share of the screen's width across, within these
+ * bounds. Modest on purpose: the picture is 850 px wide, so the stone would soften past about 6x;
+ * the light blooming out of the doorway covers the last of the zoom.
+ */
+export const ZOOM = { doorsAcross: 0.8, min: 3, max: 6 } as const;
+
+/**
+ * The zoom toward the doors: the scale that brings the doors close, and the move that brings
+ * their middle to the middle of the screen. `stage` is the drawing's box in screen points. With
+ * the transform [translateX, translateY, scale] about the drawing's centre, the doors travel in a
+ * straight line to the middle while they grow.
  */
 export function zoomInto(
   stage: Box,
   screen: { width: number; height: number },
 ): { scale: number; x: number; y: number } {
-  const k = stage.width / 260;
-  const scale =
-    1.15 *
-    Math.max(
-      screen.width / (DOORWAY.straight.width * k),
-      screen.height / (DOORWAY.straight.height * k),
-    );
-  const door = { x: stage.x + DOORWAY.centre.x * k, y: stage.y + (DOORWAY.centre.y + 4) * k };
+  const k = stage.width / DRAWING.width;
+  const scale = Math.min(
+    ZOOM.max,
+    Math.max(ZOOM.min, (ZOOM.doorsAcross * screen.width) / (DOORS.width * k)),
+  );
+  const doors = doorsOnScreen(stage);
   const centre = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 };
   const target = { x: screen.width / 2, y: screen.height / 2 };
   return {
     scale,
-    x: target.x - centre.x - scale * (door.x - centre.x),
-    y: target.y - centre.y - scale * (door.y - centre.y),
+    x: target.x - centre.x - scale * (doors.x - centre.x),
+    y: target.y - centre.y - scale * (doors.y - centre.y),
   };
 }
+
+/** The doors' middle on screen, the drawing at rest in `stage`. */
+export function doorsOnScreen(stage: Box): { x: number; y: number } {
+  const k = stage.width / DRAWING.width;
+  return {
+    x: stage.x + (DOORS.x + DOORS.width / 2 - DRAWING.x) * k,
+    y: stage.y + (DOORS.y + DOORS.height / 2 - DRAWING.y) * k,
+  };
+}
+
+/**
+ * The light that blooms out of the doorway: a disc twice the doors' height across, centred on
+ * them, whose heart (its inner `heart` share, solid) grows from the doorway's size until it
+ * covers the whole screen. It lives on the zoomed stage, so it grows with the zoom too.
+ */
+export const BLOOM = { across: 2, heart: 0.38, from: 0.55 } as const;
+
+/**
+ * The bloom's last scale: at the end of the zoom (the doors in the middle of the screen, grown
+ * by `zoom.scale`), its solid heart reaches past every corner of the screen.
+ */
+export function bloomReach(
+  stage: Box,
+  screen: { width: number; height: number },
+  zoom: { scale: number },
+): number {
+  const k = stage.width / DRAWING.width;
+  const heart = ((BLOOM.across * DOORS.height * k) / 2) * BLOOM.heart;
+  const corner = Math.hypot(screen.width, screen.height) / 2;
+  return (1.1 * corner) / (heart * zoom.scale);
+}
+
+/**
+ * The lockup stays legible over whatever passes behind it during the entering. Each window is
+ * a share of that beat's own progress (eased as Landing.tsx plays it):
+ * - `night`, the night picture behind it: in as the picture colours in, out as the light
+ *   reaches the top of the screen. A soft shade darkens the top of the screen (from the top to
+ *   `shade.below` under the lockup, at most `shade.opacity` black), and on the light theme the
+ *   wordmark's ink letters take the paper's ivory;
+ * - `day`, the light behind it: in with the light, out as the page's own paper comes back. On
+ *   the dark theme the wordmark's ivory letters take the paper's charcoal.
+ */
+export const LEGIBLE = {
+  night: { colour: [0.3, 0.75], bloom: [0.2, 0.42] },
+  day: { bloom: [0.2, 0.42], veil: [0.3, 0.7] },
+  shade: { opacity: 0.5, below: 130 },
+} as const;
 
 /**
  * Where the entering ends: the lockup of the tabs' header (1.2 contract 2), read from

@@ -1,16 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { DOORWAY } from "@/onboarding/cathedralArt";
+import { CATHEDRAL_ASPECT, DOORS, DRAWING } from "@/onboarding/cathedralArt";
 import {
+  BLOOM,
+  CATHEDRAL_MIN_WIDTH,
   ENTERING,
   ENTERING_SETTLE_MS,
   HERO,
+  LEGIBLE,
   MARK_START_SCALE,
   OPENING,
   SPLASH,
   WORDMARK,
+  ZOOM,
   barTarget,
+  bloomReach,
+  doorsOnScreen,
   endOf,
   landingCathedralWidth,
   letterWindow,
@@ -18,6 +24,7 @@ import {
   openingStart,
   wordmarkLetterSpacing,
   zoomInto,
+  type Beat,
 } from "@/onboarding/landingMotion";
 import {
   forgetHeaderLockup,
@@ -36,9 +43,9 @@ import {
 } from "@/onboarding/welcome";
 
 describe("the landing's two animations, as numbers", () => {
-  it("the opening takes about 3.4 s; the entering about 4 s after the page slides away", () => {
+  it("the opening takes about 3.4 s; the entering about 3.9 s after the page slides away", () => {
     expect(endOf(OPENING)).toBe(3350);
-    expect(ENTERING_SETTLE_MS + endOf(ENTERING)).toBe(4100);
+    expect(ENTERING_SETTLE_MS + endOf(ENTERING)).toBe(3900);
   });
 
   it("the opening: the crucifix, then the wordmark, the rise, and the cathedral with its buttons", () => {
@@ -52,16 +59,29 @@ describe("the landing's two animations, as numbers", () => {
     expect(start(OPENING.buttons)).toBeGreaterThan(start(OPENING.art));
   });
 
-  it("the entering: the buttons go, the colour, the doors, the zoom, then the lockup's move last", () => {
-    expect(ENTERING.buttons.delay).toBe(0);
-    expect(ENTERING.doors.delay).toBeGreaterThanOrEqual(
-      ENTERING.colour.delay + ENTERING.colour.duration,
-    );
-    expect(ENTERING.zoom.delay).toBeGreaterThan(ENTERING.doors.delay);
-    expect(ENTERING.move.delay).toBeGreaterThanOrEqual(
-      ENTERING.veil.delay + ENTERING.veil.duration,
-    );
-    expect(endOf(ENTERING)).toBe(ENTERING.move.delay + ENTERING.move.duration);
+  it("the entering (1.3): it colours in and zooms as the doors swing open; the light; the paper; the lockup", () => {
+    const end = (b: Beat) => b.delay + b.duration;
+    const { buttons, colour, zoom, doors, bloom, veil, move } = ENTERING;
+    // The buttons go at once, quickly.
+    expect(buttons.delay).toBe(0);
+    expect(end(buttons)).toBeLessThan(doors.delay);
+    // The owner's words: "as it zooms into the opening doors it should color into ... the
+    // cathedral ... and zooms in as the doors swing open". The colour and the zoom start
+    // together; the doors start to swing while it is still colouring in...
+    expect([colour.delay, zoom.delay]).toEqual([0, 0]);
+    expect(doors.delay).toBeGreaterThan(0);
+    expect(doors.delay).toBeLessThan(end(colour));
+    // ...the picture is whole before they are fully open, and they are open before the zoom ends.
+    expect(end(colour)).toBeLessThan(end(doors));
+    expect(end(doors)).toBeLessThan(end(zoom));
+    // The light blooms out of the doorway as they finish opening, on until the zoom has ended.
+    expect(bloom.delay).toBeGreaterThan(doors.delay);
+    expect(bloom.delay).toBeLessThan(end(doors));
+    expect(end(bloom)).toBeGreaterThanOrEqual(end(zoom));
+    // The page's paper comes back once the zoom has ended; then the lockup moves, last.
+    expect(veil.delay).toBeGreaterThanOrEqual(end(zoom));
+    expect(move.delay).toBeGreaterThanOrEqual(end(veil));
+    expect(endOf(ENTERING)).toBe(end(move));
   });
 
   it("VIA FIDEI writes itself out letter by letter, in order, each overlapping the next", () => {
@@ -124,37 +144,130 @@ describe("the landing's two animations, as numbers", () => {
     expect(lockup.y + dy + 30).toBe(400);
   });
 
-  it("the cathedral: the width of a phone, 560 at most on a tablet, smaller with large text or little room", () => {
+  it("the cathedral (portrait): the width of a phone, 560 at most on a tablet, smaller with large text or little room", () => {
     expect(landingCathedralWidth(390, false, 1, 1000)).toBe(358);
     expect(landingCathedralWidth(1024, true, 1, 1000)).toBe(560);
     expect(landingCathedralWidth(390, false, 2, 1000)).toBe(251);
-    // Landscape: never taller than the room between the lockup and the buttons.
-    expect(landingCathedralWidth(844, false, 1, 150)).toBe(241);
-    expect(landingCathedralWidth(320, false, 3, 40)).toBe(140);
+    // A phone's height is what limits the tall drawing: an iPhone 15 (495 pt between the
+    // lockup and the buttons), an iPhone SE (391).
+    expect(landingCathedralWidth(390, false, 1, 495)).toBe(328);
+    expect(landingCathedralWidth(375, false, 1, 391)).toBe(257);
+    // An iPad on its side (1366 x 1024: 724 pt of room).
+    expect(landingCathedralWidth(1366, true, 1, 724)).toBe(485);
+    // Too little room (a window on its side, the largest text): the smallest, and it scrolls.
+    expect(landingCathedralWidth(844, false, 1, 150)).toBe(CATHEDRAL_MIN_WIDTH);
+    expect(landingCathedralWidth(320, false, 3, 40)).toBe(CATHEDRAL_MIN_WIDTH);
+    // Whenever the room allows more than the smallest, the drawing fits it (16 pt to spare).
+    for (const room of [250, 300, 391, 495, 600, 724, 900]) {
+      for (const [w, wide] of [
+        [375, false],
+        [390, false],
+        [430, false],
+        [744, true],
+        [1024, true],
+        [1366, true],
+      ] as const) {
+        const width = landingCathedralWidth(w, wide, 1, room);
+        if (width > CATHEDRAL_MIN_WIDTH) {
+          expect(Math.round(width * CATHEDRAL_ASPECT)).toBeLessThanOrEqual(room - 16);
+        }
+        expect(width).toBeLessThanOrEqual(wide ? 560 : w - 32);
+      }
+    }
   });
 
-  it("the zoom brings the doorway to the middle and its opening over the whole screen", () => {
-    for (const [stage, screen] of [
-      [
-        { x: 15, y: 300, width: 360, height: 199 },
-        { width: 390, height: 844 },
-      ],
-      [
-        { x: 232, y: 400, width: 560, height: 310 },
-        { width: 1024, height: 1366 },
-      ],
-    ] as const) {
+  // The stages the landing lays out (landingCathedralWidth, centred in the room).
+  const SCREENS = [
+    // iPhone 15
+    [
+      { x: 31, y: 167.5, width: 328, height: 478 },
+      { width: 390, height: 844 },
+    ],
+    // iPhone SE
+    [
+      { x: 59, y: 128, width: 257, height: 375 },
+      { width: 375, height: 667 },
+    ],
+    // iPhone 15, the largest text
+    [
+      { x: 69.5, y: 181.5, width: 251, height: 366 },
+      { width: 390, height: 844 },
+    ],
+    // A tall window with room to spare
+    [
+      { x: 15, y: 200, width: 360, height: 525 },
+      { width: 390, height: 844 },
+    ],
+    // iPad, upright and on its side
+    [
+      { x: 232, y: 248.5, width: 560, height: 817 },
+      { width: 1024, height: 1366 },
+    ],
+    [
+      { x: 440.5, y: 132, width: 485, height: 708 },
+      { width: 1366, height: 1024 },
+    ],
+  ] as const;
+
+  it("the zoom brings the doors to the middle of the screen and close (3x to 6x)", () => {
+    for (const [stage, screen] of SCREENS) {
       const z = zoomInto(stage, screen);
-      const k = stage.width / 260;
-      // The opening's straight part, grown, covers the screen.
-      expect(z.scale * DOORWAY.straight.width * k).toBeGreaterThan(screen.width);
-      expect(z.scale * DOORWAY.straight.height * k).toBeGreaterThan(screen.height);
-      // The doorway (scaled about the drawing's centre, then moved) lands in the middle.
+      const k = stage.width / DRAWING.width;
+      // The doors' middle at rest: x 451, y 1173 of the picture; the drawing starts at y 250.
+      const doors = doorsOnScreen(stage);
+      expect(doors.x).toBeCloseTo(stage.x + 451 * k, 6);
+      expect(doors.y).toBeCloseTo(stage.y + (1173 - 250) * k, 6);
+      // Scaled about the drawing's centre, then moved: the doors land in the middle.
       const centre = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 };
-      const door = { x: stage.x + DOORWAY.centre.x * k, y: stage.y + (DOORWAY.centre.y + 4) * k };
-      expect(centre.x + z.scale * (door.x - centre.x) + z.x).toBeCloseTo(screen.width / 2);
-      expect(centre.y + z.scale * (door.y - centre.y) + z.y).toBeCloseTo(screen.height / 2);
+      expect(centre.x + z.scale * (doors.x - centre.x) + z.x).toBeCloseTo(screen.width / 2, 6);
+      expect(centre.y + z.scale * (doors.y - centre.y) + z.y).toBeCloseTo(screen.height / 2, 6);
+      // As close as the picture allows: the doors 0.8 of the screen across, or 6x (the stone
+      // would soften past it), never less than 3x.
+      const wanted = (ZOOM.doorsAcross * screen.width) / (DOORS.width * k);
+      expect(z.scale).toBeCloseTo(Math.min(ZOOM.max, Math.max(ZOOM.min, wanted)), 10);
     }
+    // On a phone it reaches the cap; with room to spare it stops at 0.8 of the screen.
+    expect(zoomInto(SCREENS[0][0], SCREENS[0][1]).scale).toBe(6);
+    const roomy = zoomInto(SCREENS[3][0], SCREENS[3][1]);
+    expect(roomy.scale).toBeLessThan(6);
+    expect(roomy.scale * DOORS.width * (360 / 850)).toBeCloseTo(0.8 * 390, 6);
+  });
+
+  it("the light blooms out of the doorway until its solid heart covers the whole screen", () => {
+    // It starts inside the doorway: its heart smaller than the doors are tall.
+    expect(BLOOM.from * BLOOM.across * BLOOM.heart).toBeLessThan(1);
+    for (const [stage, screen] of SCREENS) {
+      const z = zoomInto(stage, screen);
+      const reach = bloomReach(stage, screen, z);
+      expect(reach).toBeGreaterThan(BLOOM.from);
+      // At the end: the disc (BLOOM.across x the doors' height, grown by the zoom and by its
+      // own reach) centred on the doors, now in the middle of the screen.
+      const k = stage.width / DRAWING.width;
+      const heart = ((BLOOM.across * DOORS.height * k) / 2) * BLOOM.heart * reach * z.scale;
+      expect(heart).toBeGreaterThan(Math.hypot(screen.width, screen.height) / 2);
+    }
+  });
+
+  it("the lockup stays legible: the night while the picture is behind it, the day while the light is", () => {
+    const windows = [
+      LEGIBLE.night.colour,
+      LEGIBLE.night.bloom,
+      LEGIBLE.day.bloom,
+      LEGIBLE.day.veil,
+    ];
+    // Each window lies inside its beat: at rest (nothing begun) and at the end (the light
+    // over, the paper back) neither shows, so the drawing on its paper and the header's
+    // lockup are untouched.
+    for (const [from, to] of windows) {
+      expect(from).toBeGreaterThan(0);
+      expect(to).toBeLessThan(1);
+      expect(to).toBeGreaterThan(from);
+    }
+    // The night goes as the day comes: the letters cross from one colour to the other.
+    expect(LEGIBLE.night.bloom).toEqual(LEGIBLE.day.bloom);
+    // The shade: at most half black, from the top of the screen to a little under the lockup.
+    expect(LEGIBLE.shade.opacity).toBeLessThanOrEqual(0.5);
+    expect(LEGIBLE.shade.below).toBeGreaterThan(0);
   });
 
   it("tablets: the entering ends beside the Android rail and under the iPad's floating tab bar", () => {

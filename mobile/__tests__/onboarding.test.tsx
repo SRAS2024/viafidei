@@ -17,7 +17,13 @@ import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
 import { redirectSystemPath } from "../app/+native-intent";
 import { verifyAfterEntry } from "../app/account/sign-up";
-import { MARK_START_SCALE, OPENING, SPLASH, STILL_FADE_MS } from "@/onboarding/landingMotion";
+import {
+  ENTERING,
+  MARK_START_SCALE,
+  OPENING,
+  SPLASH,
+  STILL_FADE_MS,
+} from "@/onboarding/landingMotion";
 import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboarding/splash";
 import {
   accountPresentation,
@@ -556,6 +562,21 @@ describe("the sign-in wall, on the app", () => {
     // The cathedral is drawn but hidden from VoiceOver and TalkBack.
     expect(screen.queryByTestId("cathedral")).toBeNull();
     expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
+    // At rest it is the line drawing, in the theme's ink (1.3); the owner's picture, its doors
+    // and the light behind them wait for the entering, as does the night shade.
+    const look = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+    expect(look("cathedral-drawing")).toMatchObject({ tintColor: "#111111", opacity: 0.88 });
+    expect(look("cathedral-picture").opacity).toBe(0);
+    expect(look("cathedral-light").opacity).toBe(0);
+    expect(look("cathedral-bloom").opacity).toBe(0);
+    for (const side of ["left", "right"]) {
+      expect(look(`cathedral-door-${side}`).transform).toContainEqual({ rotateY: "0deg" });
+    }
+    expect(screen.queryByTestId("landing-night-shade", { includeHiddenElements: true })).toBeNull();
+    expect(
+      screen.queryByTestId("landing-letter-turn-0", { includeHiddenElements: true }),
+    ).toBeNull();
     // The tabs are not mounted under it; any address leads back here.
     expect(screen.queryByRole("tab")).toBeNull();
     expect(tabsShowing()).toBe(false);
@@ -753,6 +774,41 @@ describe("the sign-in wall, on the app", () => {
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Reduce Motion", { still: true, reader: false }],
+    ["VoiceOver or TalkBack", { still: false, reader: true }],
+  ])(
+    "with %s, a sign-in plays none of the entering (no colour, zoom, doors or light)",
+    async (_, { still, reader }) => {
+      await device({ location: DENIED, notifications: DENIED, still });
+      // The preset's own mock (spyOn would keep what is set here): undone at the end.
+      const screenReader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+      screenReader.mockImplementation(() => Promise.resolve(reader));
+      const timing = jest.spyOn(Animated, "timing");
+      try {
+        const r = await renderRouter(APP, { initialUrl: "/" });
+        await logIn(r);
+        await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+        await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+          timeout: 3000,
+        });
+        const played = timing.mock.calls.map(([, config]) => config);
+        for (const beat of [
+          ENTERING.colour,
+          ENTERING.zoom,
+          ENTERING.doors,
+          ENTERING.bloom,
+          ENTERING.veil,
+          ENTERING.move,
+        ]) {
+          expect(played).not.toContainEqual(expect.objectContaining(beat));
+        }
+      } finally {
+        screenReader.mockImplementation(() => Promise.resolve(false));
+      }
+    },
+  );
+
   it("with motion: the opening plays (a tap skips it), then the entering, then the tabs", async () => {
     await device({ location: DENIED, notifications: DENIED, still: false });
     const r = await renderRouter(APP, { initialUrl: "/" });
@@ -762,11 +818,37 @@ describe("the sign-in wall, on the app", () => {
     await fireEvent.press(screen.getByTestId("landing-skip", { includeHiddenElements: true }));
     expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
     expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+    const timing = jest.spyOn(Animated, "timing");
     await logIn(r);
     // The entering: the buttons leave the tree; a tap skips to the end.
     const skip = await screen.findByTestId("landing-skip", { includeHiddenElements: true });
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
     expect(tabsShowing()).toBe(false);
+    // Every beat plays, on the native driver.
+    await waitFor(() =>
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ...ENTERING.zoom, useNativeDriver: true }),
+      ),
+    );
+    for (const beat of Object.values(ENTERING)) {
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ...beat, useNativeDriver: true }),
+      );
+    }
+    // The lockup stays legible over the night picture: the shade at the top, and each letter
+    // again in the paper's colour over it (hidden from VoiceOver: the heading is "Via Fidei").
+    expect(screen.getByTestId("landing-night-shade", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.getByTestId("landing-letter-turn-0", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("landing-letter-turn-0")).toBeNull();
+    const v = screen.getAllByText("V", { includeHiddenElements: true });
+    expect(v.map((letter) => StyleSheet.flatten(letter.props.style).color)).toEqual([
+      "#111111",
+      "#FBF8F1",
+    ]);
     await fireEvent.press(skip);
     await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
     expect(r.getPathname()).toBe("/");
