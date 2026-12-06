@@ -184,7 +184,8 @@ describe("Footer", () => {
       ["Agreement", "/agreement"],
       ["Privacy", "/privacy"],
     ]);
-    // The owner's wording (2026-12-04); licences of adapted texts are on each item's Sources page.
+    // The owner's wording (2026-12-04); the licence of an adapted text is credited at the foot
+    // of the item's own page (1.3).
     expect(html).toContain(`© ${new Date().getFullYear()} Via Fidei. All rights reserved.`);
     expect(html).not.toContain("except where noted");
     await act(async () => {});

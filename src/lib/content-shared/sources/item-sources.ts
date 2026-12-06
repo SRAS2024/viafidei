@@ -3,9 +3,10 @@
  * provenance the ingest wrote (text quoted from, or reworded from, a Wikipedia article;
  * a public-domain text), and the full-text links a page shows. Pure: no I/O.
  *
- * This is what an item's own sources page (/sources/for/<id>) shows, and what makes the
- * licences hold once the in-article credit lines are gone: a Wikipedia text keeps its
- * article, its authors' history link, the licence and what was changed, one click away.
+ * This is what an item's own sources page (/sources/for/<id>) shows, and what the notices
+ * at the foot of the item's own page are drawn from (item-notices.ts): a Wikipedia text
+ * keeps its article, the licence and that it was changed; a source that asks for a credit
+ * gets it where its words are shown.
  */
 import { publicDomainTextSource } from "@/lib/content-shared/public-domain-attribution";
 import { wikipediaTextSource } from "@/lib/content-shared/wikipedia-attribution";
@@ -28,8 +29,8 @@ export interface ItemSourceUse {
   article?: WikipediaArticleRef;
 }
 
-/** Prayers whose English wording is the 2010 Roman Missal's. */
-const ROMAN_MISSAL_TEXTS: ReadonlySet<string> = new Set([
+/** Prayers whose English wording is the 2010 Roman Missal's (ICEL's notice goes with them). */
+export const ROMAN_MISSAL_TEXTS: ReadonlySet<string> = new Set([
   "nicene-creed",
   "apostles-creed",
   "confiteor",

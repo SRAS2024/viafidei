@@ -88,14 +88,15 @@ const render1 = async () =>
 afterEach(() => cleanup());
 
 /**
- * The only link a parish page carries that is not parish information: its sources. (The
- * OpenStreetMap credit appears only for records from OpenStreetMap; see the test below.)
+ * A parish page carries no link that is not parish information: not even to its sources
+ * (1.3: the site-wide Sources is enough). The OpenStreetMap credit appears only for records
+ * from OpenStreetMap; see the test below.
  */
 function onlyCreditLinks() {
   const names = screen
     .queryAllByRole("link")
     .map((l) => l.getAttribute("aria-label") ?? l.textContent);
-  expect(names).toEqual([expect.stringMatching(/^Sources for /)]);
+  expect(names).toEqual([]);
 }
 
 describe("/parishes/[slug]", () => {
@@ -154,6 +155,9 @@ describe("/parishes/[slug]", () => {
     expect(
       screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
     ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    // Its card carries the map credit, so no second line says it again.
+    expect(screen.getAllByText(/OpenStreetMap contributors/)).toHaveLength(1);
+    expect(document.querySelector(".vf-credits")).toBeNull();
   });
 
   it("degrades to what the record has: a street alone, no postal code, no designation", async () => {
