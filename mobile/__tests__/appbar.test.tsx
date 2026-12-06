@@ -274,6 +274,23 @@ describe("Explore's header as drawn", () => {
       expect(field).toBeTruthy();
     });
 
+    it("an empty Search key gives the screen reader back to the magnifier (its blur comes after)", async () => {
+      const moved: string[] = [];
+      jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (type === "focus" && id) moved.push(id);
+      });
+      const field = await open();
+      // The keyboard's Search key: iOS says "submit", then the field loses the keyboard.
+      await act(async () => {
+        field.props.onSubmitEditing();
+        field.props.onBlur();
+      });
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      expect(moved).toContain("header-search");
+    });
+
     it("a blur with words typed keeps the field open", async () => {
       const field = await open();
       await fireEvent.changeText(field, "ros");

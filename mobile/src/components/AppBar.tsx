@@ -346,7 +346,9 @@ function SearchBar({
     onExpanded(open);
   };
   const close = (returnFocus: boolean) => {
-    giveBack.current = returnFocus;
+    // The Search key with nothing typed closes it, then the field's own blur closes it again:
+    // the first reason to give the screen reader back stands.
+    giveBack.current = giveBack.current || returnFocus;
     setText("");
     setOpen(false);
   };
