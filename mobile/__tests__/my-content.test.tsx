@@ -9,7 +9,7 @@ import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Alert, Text, type AlertButton } from "react-native";
+import { AccessibilityInfo, Alert, StyleSheet, Text, type AlertButton } from "react-native";
 
 import { isDone, useCompletions } from "@/inbox/completions";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
@@ -431,6 +431,8 @@ describe("Complete (a prayer opened from its reminder)", () => {
     const button = await screen.findByRole("button", { name: "Complete" });
     expect(button.props.accessibilityHint).toBe("Marks this prayer as prayed today and goes back.");
     expect(button.props.accessibilityState).toMatchObject({ selected: false });
+    // The website's 3-pt control corner, as every 1.2 control (F49).
+    expect(StyleSheet.flatten(button.props.style).borderRadius).toBe(3);
     await act(async () => fireEvent.press(button));
     expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(true);
     expect(Haptics.notificationAsync).toHaveBeenCalledWith(

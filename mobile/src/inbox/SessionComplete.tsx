@@ -10,7 +10,7 @@ import { MY_CONTENT_PATH } from "@/reminders/model";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
-import { radius, space } from "@/theme/tokens";
+import { siteRadius, space } from "@/theme/tokens";
 import { SESSION_ID, useDone } from "./completions";
 import { completeSession, undoSession } from "./session";
 
@@ -62,7 +62,7 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
         justifyContent: "center",
         gap: space.hair + 2,
         paddingHorizontal: space.close,
-        borderRadius: radius.control,
+        borderRadius: siteRadius.control,
         borderWidth: 1,
         borderColor: done ? colors.link : colors.ruleControl,
         backgroundColor: pressed ? colors.surfacePressed : done ? colors.accentSoft : "transparent",
