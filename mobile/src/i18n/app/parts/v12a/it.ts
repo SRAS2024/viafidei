@@ -2,6 +2,9 @@ import type { V12ADict } from "./en";
 
 export const v12ait: V12ADict = {
   "tabs.explore": "Esplora",
+  // Without the article, as tab titles often are: the four must fit the iPad's top tab bar
+  // whole at its largest text (TAB_TITLES_MAX, 42 characters); "La mia parrocchia" and
+  // "I miei contenuti" make 47. Sentences name them in quotes («Mia parrocchia»).
   "tabs.myParish": "Mia parrocchia",
   "tabs.myContent": "Miei contenuti",
   "explore.lockup": "Via Fidei, Home",

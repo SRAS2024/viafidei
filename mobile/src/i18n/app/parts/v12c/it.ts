@@ -3,20 +3,20 @@ import type { V12CDict } from "./en";
 export const v12cit: V12CDict = {
   "box.prayDaily": "Prega ogni giorno",
   "box.prayDailyHint":
-    "La aggiunge a Le mie preghiere in Miei contenuti, con un promemoria ogni giorno.",
+    "La aggiunge a «Le mie preghiere» in «Miei contenuti», con un promemoria ogni giorno.",
   "box.prayDailyOnHint":
-    "È in Le mie preghiere, in Miei contenuti. Apre il promemoria: l'ora, i giorni o rimuoverlo.",
+    "È in «Le mie preghiere», in «Miei contenuti». Apre il promemoria: l'ora, i giorni o rimuoverlo.",
   "box.prayDailyAdded":
-    "Ora è in Le mie preghiere, in Miei contenuti. Un promemoria arriverà ogni giorno alle {time}.",
+    "Ora è in «Le mie preghiere», in «Miei contenuti». Un promemoria arriverà ogni giorno alle {time}.",
   "box.prayNovena": "Prega questa novena",
   "box.prayNovenaHint":
-    "Aggiunge i suoi nove giorni a Le mie preghiere in Miei contenuti, con un promemoria ogni giorno.",
+    "Aggiunge i suoi nove giorni a «Le mie preghiere» in «Miei contenuti», con un promemoria ogni giorno.",
   "box.prayNovenaAdded":
-    "Ora è in Le mie preghiere, in Miei contenuti, per nove giorni, fino al {date}. Un promemoria arriverà ogni giorno alle {time}.",
+    "Ora è in «Le mie preghiere», in «Miei contenuti», per nove giorni, fino al {date}. Un promemoria arriverà ogni giorno alle {time}.",
   "box.setParish": "Imposta come mia parrocchia",
-  "box.setParishHint": "La mostra nella scheda Mia parrocchia.",
+  "box.setParishHint": "La mostra nella scheda «Mia parrocchia».",
   "box.setParishOnHint":
-    "È la tua parrocchia, nella scheda Mia parrocchia. Chiede prima di toglierla.",
+    "È la tua parrocchia, nella scheda «Mia parrocchia». Chiede prima di toglierla.",
   "box.removeParishConfirm": "Rimuoverla come tua parrocchia?",
   "box.parishRemoved": "{name} non è più la tua parrocchia.",
   "hero.ourLady.eyebrow": "La Beata Vergine Maria",

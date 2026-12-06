@@ -132,6 +132,32 @@ describe("the streams' word parts", () => {
     expect(problems).toEqual([]);
   });
 
+  it("1.2's Italian and German name a part of the app in a sentence in quotes, as their grammar needs", () => {
+    const named = {
+      it: ["«", ["Le mie preghiere", "Miei contenuti", "Mia parrocchia"]],
+      de: ["„", ["Meine Gebete", "Meine Inhalte", "Meine Pfarrei"]],
+    } as const;
+    const problems: string[] = [];
+    for (const [name, { dicts }] of Object.entries(loadParts())) {
+      if (!name.startsWith("v12")) continue;
+      for (const [lang, [open, names]] of Object.entries(named)) {
+        for (const [k, v] of Object.entries(dicts[lang] ?? {})) {
+          for (const n of names) {
+            if (v === n) continue;
+            if (
+              v
+                .split(n)
+                .slice(0, -1)
+                .some((before) => !before.endsWith(open))
+            )
+              problems.push(`${name}/${lang}: ${k} names ${n} without quotes`);
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   describe("the checker finds each broken rule", () => {
     const base = ["account.syncNote", "nav.back"];
     const full = (words: Dict) => Object.fromEntries(LANGS.map((l) => [l, { ...words }]));

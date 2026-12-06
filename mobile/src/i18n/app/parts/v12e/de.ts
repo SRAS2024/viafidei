@@ -8,7 +8,7 @@ export const v12ede: V12EDict = {
   "myParish.removed": "{name} ist nicht mehr Ihre Pfarrei.",
   "profilePage.settingsHint": "Springt zu den Einstellungen weiter unten auf dieser Seite.",
   "profilePage.remindersDownloads": "Erinnerungen und Downloads",
-  "profilePage.remindersHint": "Öffnet Meine Inhalte.",
+  "profilePage.remindersHint": "Öffnet „Meine Inhalte“.",
   "profilePage.version": "Version {version}",
   "profilePage.appName": "Via Fidei - Weg des Glaubens",
 };
