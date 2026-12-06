@@ -256,6 +256,32 @@ describe("My Content", () => {
     ).toMatch(new RegExp(`^Its nine days ended on ${monthDay(plus(-1))}\\. Daily at 6:00\\sAM$`));
   });
 
+  it("the readings' card says the week kept on this device, or that the Church has none yet (F50)", async () => {
+    const days = Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-12-${String(6 + i).padStart(2, "0")}`,
+      celebration: null,
+    }));
+    await act(async () =>
+      useReminders.setState({
+        items: hourReminders(),
+        readings: { enabled: true, days, church: null, unavailable: false },
+      }),
+    );
+    await openMyContent();
+    const card = await screen.findByRole("link", { name: "Today's readings" });
+    expect(card.props.accessibilityValue.text).toMatch(
+      /\. Readings saved on this device for 7 days\.$/,
+    );
+    await act(async () =>
+      useReminders.setState({
+        readings: { enabled: true, days: [], church: null, unavailable: true },
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "Today's readings" }).props.accessibilityValue.text,
+    ).toMatch(/\. The daily readings are not available for this Church yet\.$/);
+  });
+
   it("Mark as prayed from the card's actions: recorded, felt and said; then Mark as not prayed", async () => {
     await openMyContent();
     const hail = await screen.findByRole("link", { name: "Hail Mary" });

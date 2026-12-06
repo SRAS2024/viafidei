@@ -26,6 +26,11 @@ export type PrayingItem = {
   edit: string | null;
   /** The reminder itself (absent for the readings). */
   reminder?: Reminder;
+  /**
+   * The readings only: what is kept for praying without a connection ("saved" days), or that
+   * the chosen Church has no readings yet (nothing is scheduled then).
+   */
+  readingsNote?: { kind: "saved"; days: number } | { kind: "unavailable" };
 };
 
 /**
@@ -33,7 +38,10 @@ export type PrayingItem = {
  * reminder they added, each chosen Hour, and the day's readings while their reminder is on.
  * `items` are the reminders in use (src/hours/availability.ts remindersInUse).
  */
-export function prayingList(items: readonly Reminder[], readings: ReadingsPlan): PrayingItem[] {
+export function prayingList(
+  items: readonly Reminder[],
+  readings: ReadingsPlan & { unavailable?: boolean },
+): PrayingItem[] {
   const out: PrayingItem[] = items
     .filter((r) => r.kind !== "hour" || r.enabled)
     .map((r) => ({
@@ -56,6 +64,12 @@ export function prayingList(items: readonly Reminder[], readings: ReadingsPlan):
       notify: readings.notify !== false,
       href: readingsSessionHref(),
       edit: null,
+      // As 1.1's Reminders page said it: the week kept on the device, or why none is.
+      ...(readings.unavailable && !readings.days.length
+        ? { readingsNote: { kind: "unavailable" as const } }
+        : readings.days.length
+          ? { readingsNote: { kind: "saved" as const, days: readings.days.length } }
+          : null),
     });
   }
   // Stable within a time: the order they were added in.

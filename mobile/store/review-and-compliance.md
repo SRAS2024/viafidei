@@ -93,7 +93,7 @@ Location: approximate (about 1 km), used only when the person taps Parishes near
 
 Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > search for Hail Mary, open it, choose Pray along, then lock the device.
 
-Notifications: reminders are scheduled on the device (My Content, or Profile > Reminders and downloads). There is no push service.
+Notifications: reminders are scheduled on the device (My Content > Add a prayer, or Pray this daily on a prayer's page; Profile > Reminders opens My Content). There is no push service.
 
 The app has no ads, no tracking, no purchases and no payments of any kind; a parish's own giving page always opens in the browser, never in the app. Links to official texts, licences and maps open in the device's browser or Maps app.
 ```

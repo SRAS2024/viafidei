@@ -77,11 +77,18 @@ export function PrayingCard({
   // A novena or a devotion says what it is first (as the website's cards), unless its name does.
   const kind = prayedKindOf(item.reminder);
   const kindLine = kind ? t(favoriteGroup(kind).one) : null;
+  const readingsLine =
+    item.readingsNote?.kind === "unavailable"
+      ? t("reminders.readings.unavailable")
+      : item.readingsNote?.kind === "saved"
+        ? t("reminders.readings.saved", { count: item.readingsNote.days })
+        : null;
   const lines = [
     kindLine && !lineRepeatsTitle(title, kindLine) ? kindLine : null,
     when(item),
     untilLine,
     item.notify ? null : t("myContent.reminderOff"),
+    readingsLine,
   ];
 
   const complete = () => {

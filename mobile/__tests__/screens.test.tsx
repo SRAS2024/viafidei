@@ -2222,17 +2222,20 @@ describe("Reminders and the Hours", () => {
     useHours.setState({ available: false });
   });
 
-  it("until the website serves the Hours, Reminders has no Hours section (App Review 2.1)", async () => {
-    await renderRouter(APP, { initialUrl: "/reminders" });
-    expect(
-      await screen.findByRole("switch", {
-        name: /^Daily reading reminder, Every day at 8:00\sAM,/,
-      }),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add a reminder" })).toBeTruthy();
+  it("1.1's Reminders page is My Content now: an old link opens it (F50)", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await act(async () => router.push("/reminders"));
+    await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
+    expect(await screen.findByRole("button", { name: "Add a prayer" })).toBeTruthy();
+  });
+
+  it("until the website serves the Hours, nothing offers an Hour (App Review 2.1)", async () => {
+    await openInApp("/my-content");
     await waitFor(() => expect(calls.some((c) => c.path === "/hours/morning")).toBe(true));
-    // The probe answered 404: the reading switch is the only switch, and nothing names the Hours.
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
+    expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
+    // The probe answered 404: no Hour to choose, and nothing names the Hours.
+    expect(screen.queryByTestId("kind-hour")).toBeNull();
     expect(screen.queryByText("Liturgy of the Hours")).toBeNull();
     expect(screen.queryByText(/Evening Prayer/)).toBeNull();
     expect(useHours.getState().available).toBe(false);
@@ -2245,7 +2248,7 @@ describe("Reminders and the Hours", () => {
     expect(screen.queryByTestId("hour-header")).toBeNull();
   });
 
-  it("once the website serves them, the seven Hours are switches and an Hour opens its texts", async () => {
+  it("once the website serves them, an Hour may be chosen and an Hour opens its texts", async () => {
     const hour = {
       title: "Evening Prayer",
       parts: [{ heading: "Hymn", body: [{ kind: "text", text: "O Light serene" }] }],
@@ -2253,13 +2256,10 @@ describe("Reminders and the Hours", () => {
     };
     FIXTURES["/hours/morning"] = () => hour;
     FIXTURES["/hours/evening"] = () => hour;
-    await renderRouter(APP, { initialUrl: "/reminders" });
+    await openInApp("/my-content");
     await waitFor(() => expect(useHours.getState().available).toBe(true));
-    expect(await screen.findByRole("switch", { name: /^Evening Prayer/ })).toBeTruthy();
-    expect(screen.getAllByRole("switch")).toHaveLength(8);
-    expect(
-      screen.getByRole("switch", { name: /^Evening Prayer \(Vespers\), Daily at 6:00\sPM/ }),
-    ).toBeTruthy();
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
+    expect(await screen.findByTestId("kind-hour")).toBeTruthy();
     await act(async () => router.push("/hours/evening"));
     // The website's detail look: the label over the Hour's name (the one heading), its parts,
     // the app's Pray this daily at the foot, then the full text's reference.
@@ -2307,7 +2307,7 @@ describe("Reminders and the Hours", () => {
     ).toEqual(["Readings", "Saints", "Prayer", "Hours"]);
   });
 
-  it("every time on Reminders is in one format, the language's own (12 or 24 hours)", async () => {
+  it("every time in My Content is in one format, the language's own (12 or 24 hours)", async () => {
     await act(async () =>
       useReminders.setState({
         items: [
@@ -2325,25 +2325,18 @@ describe("Reminders and the Hours", () => {
       }),
     );
     try {
-      await renderRouter(APP, { initialUrl: "/reminders" });
-      expect(
-        await screen.findByRole("switch", {
-          name: /^Daily reading reminder, Every day at 8:00\sAM, with/,
-        }),
-      ).toBeTruthy();
+      await openInApp("/my-content");
+      // The readings at 8:00 in the morning, the Rosary at 8:00 in the evening.
+      expect(await screen.findByText(/^Daily at 8:00\sAM$/)).toBeTruthy();
       expect(screen.getByText(/^Daily at 8:00\sPM$/)).toBeTruthy();
       // Spanish keeps the 24-hour clock everywhere on the screen (build 3 said "8:00 a. m.").
       await act(async () => useSettings.getState().setLocale("es"));
-      expect(
-        await screen.findByRole("switch", {
-          name: /^Recordatorio de las lecturas, Cada día a las 8:00, con/,
-        }),
-      ).toBeTruthy();
+      expect(await screen.findByText("Cada día a las 8:00")).toBeTruthy();
       expect(screen.getByText("Cada día a las 20:00")).toBeTruthy();
       expect(screen.queryByText(/a\.\s?m\./)).toBeNull();
       // Korean: its own 12-hour clock in both.
       await act(async () => useSettings.getState().setLocale("ko"));
-      expect(await screen.findByText(/^매일 오전 8:00에/)).toBeTruthy();
+      expect(await screen.findByText("매일 오전 8:00")).toBeTruthy();
       expect(screen.getByText("매일 오후 8:00")).toBeTruthy();
     } finally {
       await act(async () =>
@@ -2356,8 +2349,8 @@ describe("Reminders and the Hours", () => {
   });
 
   it("the reminder editor offers what, how often, the day and an adjustable time", async () => {
-    await renderRouter(APP, { initialUrl: "/reminders" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Add a reminder" }));
+    await openInApp("/my-content");
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
     expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("radio", { name: "Weekly" }));
     expect(screen.getByRole("radio", { name: "Sunday" })).toBeTruthy();

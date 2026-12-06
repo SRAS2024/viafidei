@@ -76,7 +76,6 @@ const SAME_NAME = new Set([
   "profile",
   "my-content",
   "favorites",
-  "reminders",
   "downloads",
   "support",
   "sources",
@@ -139,6 +138,8 @@ function routeOf(input: string): string {
       return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
     }
     if (SAME_NAME.has(first)) return `/${first}`;
+    // 1.1's Reminders page: since 1.2 the prayers you pray and their reminders are My Content.
+    if (first === "reminders") return "/my-content";
     if (first === "prayers") return "/explore/prayers";
     if (first === "verify-email") {
       // The verification email's "Verify email" link (docs/api-v1.md §7.6): its token is the

@@ -182,7 +182,9 @@ describe("a tap opens the exact screen", () => {
     expect(pathFor(item("no-such-type", "memorare"))).toBe("/prayers/memorare");
     expect(pathFor(item("", "memorare"))).toBe("/prayers/memorare");
     expect(routeForIncoming("/hours/vespers-bogus")).toBe("/");
-    expect(routeForIncoming("/reminders")).toBe("/reminders");
+    // 1.1's Reminders page is My Content since 1.2 (F50).
+    expect(routeForIncoming("/reminders")).toBe("/my-content");
+    expect(routeForIncoming("https://etviafidei.com/reminders")).toBe("/my-content");
   });
 });
 
