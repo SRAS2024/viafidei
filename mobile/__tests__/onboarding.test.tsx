@@ -572,6 +572,16 @@ describe("the sign-in wall, on the app", () => {
     expect(look("cathedral-bloom").opacity).toBe(0);
     for (const side of ["left", "right"]) {
       expect(look(`cathedral-door-${side}`).transform).toContainEqual({ rotateY: "0deg" });
+      // Each leaf turns inside a flat frame of its own that stays a real view: beside the
+      // picture, iOS sorted the turning leaf by depth behind the picture's plane and it vanished
+      // (and the light flickered); seen on the simulator, 1.3.
+      const frame = screen.getByTestId(`cathedral-door-${side}-frame`, {
+        includeHiddenElements: true,
+      });
+      expect(frame.props.collapsable).toBe(false);
+      expect(StyleSheet.flatten(frame.props.style).transform).toBeUndefined();
+      const leaf = screen.getByTestId(`cathedral-door-${side}`, { includeHiddenElements: true });
+      expect(leaf.parent).toBe(frame);
     }
     expect(screen.queryByTestId("landing-night-shade", { includeHiddenElements: true })).toBeNull();
     expect(

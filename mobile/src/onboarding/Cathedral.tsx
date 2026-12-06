@@ -135,39 +135,54 @@ export function CathedralStage({
       outputRange: ["0deg", `${sign * DOOR_SWING_DEG}deg`],
     });
     return (
-      <Animated.View
+      // Each leaf turns inside a flat frame of its own, kept as a real view (never flattened
+      // away). iOS sorts by depth the layers that share a parent with a 3D-turned one: a leaf
+      // turning away from the viewer sank behind the picture's own plane and vanished, and the
+      // light flickered against the picture. In its own frame the turn is drawn flat into the
+      // frame, and the picture, the light and the leaves keep their order.
+      <View
         key={side}
-        testID={`cathedral-door-${side}`}
+        testID={`cathedral-door-${side}-frame`}
+        collapsable={false}
+        pointerEvents="none"
         style={{
           position: "absolute",
           left: leaf.x,
           top: leaf.y,
           width: leaf.width,
           height: leaf.height,
-          overflow: "hidden",
-          transform: [
-            { perspective: g.perspective },
-            { translateX: (-sign * leaf.width) / 2 },
-            { rotateY: turn },
-            { translateX: (sign * leaf.width) / 2 },
-          ],
         }}
       >
-        {/* The leaf is the picture itself, seen through the leaf's own box. */}
-        <Image
-          source={PICTURE_FILE}
-          fadeDuration={0}
-          resizeMethod="scale"
-          accessibilityIgnoresInvertColors
+        <Animated.View
+          testID={`cathedral-door-${side}`}
           style={{
-            position: "absolute",
-            left: -leaf.x,
-            top: -leaf.y,
-            width: g.picture.width,
-            height: g.picture.height,
+            width: leaf.width,
+            height: leaf.height,
+            overflow: "hidden",
+            transform: [
+              { perspective: g.perspective },
+              { translateX: (-sign * leaf.width) / 2 },
+              { rotateY: turn },
+              { translateX: (sign * leaf.width) / 2 },
+            ],
           }}
-        />
-      </Animated.View>
+        >
+          {/* The leaf is the picture itself, seen through the leaf's own box. */}
+          <Image
+            source={PICTURE_FILE}
+            fadeDuration={0}
+            resizeMethod="scale"
+            accessibilityIgnoresInvertColors
+            style={{
+              position: "absolute",
+              left: -leaf.x,
+              top: -leaf.y,
+              width: g.picture.width,
+              height: g.picture.height,
+            }}
+          />
+        </Animated.View>
+      </View>
     );
   });
 
