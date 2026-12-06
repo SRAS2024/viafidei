@@ -3,10 +3,18 @@ import { ActivityIndicator, View } from "react-native";
 import { Focusable } from "@/components/Focusable";
 import { Text } from "@/components/Text";
 import { useTheme } from "@/theme";
-import { tracking } from "@/theme/tokens";
+import { siteRadius, tracking } from "@/theme/tokens";
 
-/** The first-open screens' buttons (DESIGN-1.1 §3.2, §3.3): 52 pt tall, 10 pt corners. */
-export const ONBOARDING_BUTTON = { height: 52, radius: 10, maxWidth: 400, label: 15 } as const;
+/**
+ * The landing's and the first-entry screens' buttons (DESIGN-1.1 §3.2, §3.3): 52 pt tall, with
+ * the website's own small corner for its buttons (1.2: siteRadius.control, 3 pt; 1.1 drew 10).
+ */
+export const ONBOARDING_BUTTON = {
+  height: 52,
+  radius: siteRadius.control,
+  maxWidth: 400,
+  label: 15,
+} as const;
 
 /**
  * The website's button treatments at the size of a first-open screen: primary (the accent
