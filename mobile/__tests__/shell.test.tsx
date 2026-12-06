@@ -149,7 +149,8 @@ afterEach(() => {
 });
 
 const HOME_TITLE = "A quiet place to pray, to learn, and to return.";
-const TAB_NAMES = ["Explore", "My Parish", "My Content", "Profile"];
+// 1.3 (T1): the third tab is Saved (its path and id stay "my-content").
+const TAB_NAMES = ["Explore", "My Parish", "Saved", "Profile"];
 
 it("opens on Explore's main page with four labelled tabs and the day's colour in words", async () => {
   await renderRouter(APP, { initialUrl: "/" });
@@ -221,8 +222,8 @@ describe("iOS: the system's tab bar (native tabs)", () => {
   it("choosing a tab shows its page; only the chosen tab is on screen", async () => {
     await renderRouter(APP, { initialUrl: "/" });
     await screen.findByRole("header", { name: HOME_TITLE });
-    await fireEvent.press(screen.getByRole("tab", { name: "My Content" }));
-    expect(await screen.findByRole("header", { name: "My Content" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
+    expect(await screen.findByRole("header", { name: "Saved" })).toBeTruthy();
     expect(screen.getByTestId("tab-my-content")).toBeSelected();
     // Explore stays mounted (its place is kept) but is not on screen or in the reading order.
     expect(screen.queryByRole("header", { name: HOME_TITLE })).toBeNull();
@@ -368,7 +369,7 @@ describe("Android: the M3 navigation bar and rail", () => {
     expect(screen.getByTestId("tab-explore")).toBeSelected();
     expect(screen.queryByTestId("nav-rail")).toBeNull();
     expect(screen.getByText("no accessory")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("tab", { name: "My Content" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
     expect(await screen.findByRole("header", { name: "My Content page" })).toBeTruthy();
     expect(screen.getByTestId("tab-my-content")).toBeSelected();
     expect(screen.getByTestId("tab-explore")).not.toBeSelected();
@@ -393,7 +394,7 @@ describe("Android: the M3 navigation bar and rail", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Open Hail Mary" }));
     expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
     expect(r.getSegments()).toEqual(["(tabs)", "(content)", "prayers", "[slug]"]);
-    await fireEvent.press(screen.getByRole("tab", { name: "My Content" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
     await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
     expect(await screen.findByRole("header", { name: "My Content page" })).toBeTruthy();
   });

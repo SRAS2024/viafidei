@@ -28,6 +28,7 @@ import {
   CalendarDayResult,
   CalendarField,
   CalendarPanel,
+  calendarChurchParam,
   calendarMassParam,
 } from "@/screens/CalendarParts";
 import { DayAside, dayResult } from "@/screens/DayView";
@@ -64,27 +65,39 @@ export default function CalendarScreen() {
   const t = useT();
   const { colors } = useTheme();
   const heroRef = useRef<ViewRef>(null);
-  const church = useSettings((s) => s.church);
+  const settingsChurch = useSettings((s) => s.church);
   const setChurch = useSettings((s) => s.setChurch);
   const weekStart = useWeekStart();
   const { windowClass, multiColumn } = useWindowClass();
   const twoPanes = columnsShown(windowClass, multiColumn, "expanded");
   // A link may ask for a day (/calendar?date=2026-12-25); otherwise today. It may also ask for
-  // a Mass (&mass=vigil: an anticipated Mass on the main page) and to open at the readings
-  // (&part=readings: "Read today's Mass readings", the readings' reminder).
-  const params = useLocalSearchParams<{ date?: string; mass?: string; part?: string }>();
+  // a Mass (&mass=vigil: an anticipated Mass on the main page), to open at the readings
+  // (&part=readings: "Read today's Mass readings", the readings' reminder) and, since 1.3, for
+  // a Church (&church=byzantine: a saved reading opens in the Church it was saved under).
+  const params = useLocalSearchParams<{
+    date?: string;
+    mass?: string;
+    part?: string;
+    church?: string;
+  }>();
   const asked = calendarDateParam(params.date);
   const askedMass = calendarMassParam(params.mass);
   const askedReadings = params.part === "readings";
+  const askedChurch = calendarChurchParam(params.church);
   // Each link to the readings jumps to them once (a later link, with the Calendar already
   // open, again): the state follows the link as it changes (set while drawing, React's way).
-  const link = `${params.date}|${params.mass}|${params.part}`;
+  const link = `${params.date}|${params.mass}|${params.part}|${params.church}`;
   const [jumpFor, setJumpFor] = useState<string | null>(askedReadings ? link : null);
+  // The Church a link asked for is shown on this page only (the member's own setting stays)
+  // until they choose one here.
+  const [linkChurch, setLinkChurch] = useState<Church | null>(askedChurch);
   const [seenLink, setSeenLink] = useState(link);
   if (seenLink !== link) {
     setSeenLink(link);
     setJumpFor(askedReadings ? link : null);
+    setLinkChurch(askedChurch);
   }
+  const church = linkChurch ?? settingsChurch;
   const jumpToReadings = jumpFor === link;
   const jumped = useCallback(() => setJumpFor(null), []);
   const [date, setDate] = useState(() => asked ?? civilDate(new Date()));
@@ -325,6 +338,7 @@ export default function CalendarScreen() {
               selected={church === c}
               onPress={() => {
                 setChurch(c);
+                setLinkChurch(null);
                 setChoosingChurch(false);
               }}
             />

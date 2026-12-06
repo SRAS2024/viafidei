@@ -1716,7 +1716,7 @@ describe("Profile", () => {
     mockAccountApi.deleteAccount.mockResolvedValue(undefined);
   });
 
-  it("the dashboard: Goals, Favorites and Journals side by side from 704 pt, as the website's; one under another on a phone or with large text", async () => {
+  it("1.3 (R1): Profile keeps only Goals of the dashboard, in Settings' column; what the member saved is in the Saved tab", async () => {
     const window = (width: number, fontScale: number) => {
       const w = { width, height: 1180, scale: 2, fontScale };
       Dimensions.set({ window: w, screen: w });
@@ -1726,23 +1726,35 @@ describe("Profile", () => {
       await signIn();
       window(1180, 1);
       await renderRouter(APP, { initialUrl: "/profile" });
-      const panels = () => screen.getByTestId("profile-dashboard-panels");
-      const laidOut = (width: number) =>
-        act(async () =>
-          fireEvent(panels(), "layout", {
-            nativeEvent: { layout: { x: 0, y: 0, width, height: 300 } },
-          }),
-        );
       await screen.findByTestId("profile-dashboard");
-      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
-      await laidOut(1048);
-      expect(panels().props.style).toMatchObject({ flexDirection: "row" });
-      await laidOut(703);
-      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
-      await laidOut(1048);
-      await act(async () => window(1180, 1.5));
-      expect(panels().props.style).toMatchObject({ flexDirection: "column" });
-      // One page now (1.1's two panes are gone): Settings follow the dashboard.
+      // One panel, one under another at any width: Goals (the website's, opened there).
+      expect(screen.getByTestId("profile-dashboard-panels").props.style).not.toMatchObject({
+        flexDirection: "row",
+      });
+      expect(screen.getByTestId("group-goals")).toBeTruthy();
+      expect(screen.getByRole("header", { name: "Goals" })).toBeTruthy();
+      // Moved out: Saved content (Saved tab), Journal and Favorite journals (Saved › Journals),
+      // Reminders (Saved › Prayers & Devotions).
+      for (const id of [
+        "group-favorites",
+        "favorites-row",
+        "group-journals",
+        "journal-row",
+        "journal-favorites-row",
+        "group-reminders",
+        "reminders-row",
+      ]) {
+        expect(screen.queryByTestId(id)).toBeNull();
+      }
+      expect(screen.queryByRole("link", { name: /^Saved content/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Journal" })).toBeNull();
+      expect(screen.queryByRole("header", { name: "Favorites" })).toBeNull();
+      expect(screen.queryByRole("header", { name: "Journals" })).toBeNull();
+      // On a tablet the one panel reads in Settings' centred column, not stretched across.
+      expect(screen.getByTestId("profile-dashboard").props.style).toEqual(
+        expect.arrayContaining([expect.objectContaining({ alignSelf: "center" })]),
+      );
+      // One page (1.1's two panes are gone): Settings follow the dashboard.
       expect(screen.queryByTestId("columns")).toBeNull();
     } finally {
       Dimensions.set({ window: restore, screen: restore });
@@ -1779,7 +1791,7 @@ describe("Profile", () => {
       "group-settings",
       "group-audio",
       "group-church",
-      "group-reminders",
+      "group-downloads",
       "group-help",
       "version",
     ];
@@ -1824,11 +1836,6 @@ describe("Profile", () => {
       "goals-row",
       "completed-goals-row",
       "milestones-row",
-      "group-favorites",
-      "favorites-row",
-      "group-journals",
-      "journal-row",
-      "journal-favorites-row",
       "profile-website-note",
       "anchor-settings",
       "group-language",
@@ -1844,8 +1851,7 @@ describe("Profile", () => {
       "delete-row",
       "group-church",
       "church-row",
-      "group-reminders",
-      "reminders-row",
+      "group-downloads",
       "downloads-row",
       "group-help",
       "support-row",
@@ -1859,37 +1865,36 @@ describe("Profile", () => {
     // Each panel is one of the page's headings, as on the website.
     for (const name of [
       "Goals",
-      "Favorites",
-      "Journals",
       "Settings",
       "Language",
       "Appearance",
       "Audio",
       "Account management",
       "Your Church",
-      "Reminders and downloads",
+      "Downloads",
       "Help & about",
     ]) {
       expect(screen.getByRole("header", { name })).toBeTruthy();
     }
+    // 1.3 (R1): only the member's profile and Settings; their saved things are in Saved.
+    for (const name of ["Favorites", "Journals", "Reminders and downloads"]) {
+      expect(screen.queryByRole("header", { name })).toBeNull();
+    }
     // What lives only on the website opens it (↗), with the website's own names.
-    const journal = screen.getByRole("link", { name: "Journal" });
-    expect(journal.props.accessibilityHint).toBe("Opens in your browser.");
-    expect(screen.getByRole("link", { name: "My Goals" })).toBeTruthy();
+    const goals = screen.getByRole("link", { name: "My Goals" });
+    expect(goals.props.accessibilityHint).toBe("Opens in your browser.");
     expect(screen.getByRole("link", { name: "Milestones" })).toBeTruthy();
     expect(screen.getByTestId("profile-website-note")).toHaveTextContent(
       "These open etviafidei.com in your browser. Log in there with the same account.",
     );
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await fireEvent.press(journal);
-    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/journal");
+    await fireEvent.press(goals);
+    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/goals");
     await fireEvent.press(screen.getByRole("link", { name: "Completed Goals" }));
     expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/goals/completed");
-    await fireEvent.press(screen.getByRole("link", { name: "Favorite journals" }));
-    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/journal?filter=favorites");
     open.mockRestore();
-    // Saved content is the app's own favorites, with their count.
-    expect(screen.getByRole("link", { name: "Saved content, 0" })).toBeTruthy();
+    // Downloads for offline, with their count (Settings' only group of the app's own things).
+    expect(screen.getByRole("link", { name: "Downloads for offline, 0" })).toBeTruthy();
     expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
     expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
     // The website's Log out under the name, and Log out as the last thing on the page.
@@ -1965,7 +1970,7 @@ describe("Profile", () => {
     restore();
   });
 
-  it("Your Church is the calendar's own choice; Reminders opens My Content", async () => {
+  it("Your Church is the calendar's own choice; Downloads for offline opens Downloads (1.3: no Reminders row)", async () => {
     await signIn();
     await renderRouter(APP, { initialUrl: "/profile" });
     const church = await screen.findByRole("button", { name: "Church, Roman (Latin)" });
@@ -1980,10 +1985,10 @@ describe("Profile", () => {
     await fireEvent.press(await screen.findByRole("radio", { name: "Byzantine" }));
     expect(useSettings.getState().church).toBe("byzantine");
     expect(await screen.findByRole("button", { name: "Church, Byzantine" })).toBeTruthy();
-    const reminders = screen.getByRole("link", { name: /^Reminders, \d+$/ });
-    expect(reminders.props.accessibilityHint).toBe("Opens My Content.");
-    await fireEvent.press(reminders);
-    await waitFor(() => expect(screen.getByRole("tab", { name: "My Content" })).toBeSelected());
+    // The prayers and their reminders are in Saved › Prayers & Devotions now (R1).
+    expect(screen.queryByRole("link", { name: /^Reminders, \d+$/ })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Downloads for offline, 0" }));
+    expect(await screen.findByTestId("screen-downloads")).toBeTruthy();
   });
 
   it("Delete account: Are you sure? first, then the password; a wrong one is not announced, the field says it", async () => {

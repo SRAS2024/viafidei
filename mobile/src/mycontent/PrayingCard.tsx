@@ -11,6 +11,7 @@ import { useScheduleText } from "@/reminders/text";
 import { dayState } from "@/reminders/today";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
+import { useFavorites, type Favorite } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { CardFoot, DangerLink, EntryCard, type CardAction } from "./EntryCard";
@@ -19,20 +20,23 @@ import { prayedKindOf, type PrayingItem } from "./praying";
 import { useRemovableCard } from "./removal";
 
 /**
- * One prayer of My Content's Praying, as a website card: its name (opens it to pray, as a
- * session: Back and Complete at the top), when it comes round, today's state (prayed, due at its
- * time, or the next day it comes round), its reminder's switch at the top right, and at the
- * foot Complete, Edit and Remove. For the screen reader the card is one stop with those as its
- * actions (EntryCard).
+ * One prayer of Saved › Prayers & Devotions (My Content's Praying in 1.2), as a website card: its
+ * name (opens it to pray, as a session: Back and Complete at the top), when it comes round,
+ * today's state (prayed, due at its time, or the next day it comes round), its reminder's switch
+ * at the top right, and at the foot Complete, Edit and Remove. For the screen reader the card is
+ * one stop with those as its actions (EntryCard). When the prayer is also saved (`favorite`, 1.3:
+ * one card per item), Remove takes both out of Saved.
  */
 export function PrayingCard({
   item,
   title,
   today,
+  favorite = null,
 }: {
   item: PrayingItem;
   title: string;
   today: string;
+  favorite?: Favorite | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -112,12 +116,12 @@ export function PrayingCard({
     if (readings) setReadings({ notify: on ? undefined : false });
     else setNotifyOf(item.id, on);
     announce(
-      on ? t("myContent.said.reminderOn", { title }) : t("myContent.said.reminderOff", { title }),
+      on ? t("myContent.said.reminderOn", { title }) : t("saved.said.reminderOff", { title }),
     );
   };
   const edit = item.edit ? () => nav.push(item.edit!) : undefined;
   const remove = () =>
-    Alert.alert(t("myContent.removeTitle"), t("myContent.removeBody", { title }), [
+    Alert.alert(t("saved.removeTitle"), t("saved.removeBody", { title }), [
       { text: t("site:common.cancel"), style: "cancel" },
       {
         text: t("site:profile.saved.remove"),
@@ -125,8 +129,9 @@ export function PrayingCard({
         onPress: () => {
           if (readings) setReadings({ enabled: false, days: [], unavailable: false });
           else stopPraying(item.id);
+          if (favorite) useFavorites.getState().remove(favorite.type, favorite.slug);
           useCompletions.getState().forget(item.id);
-          removal.removed(t("myContent.said.removed", { title }));
+          removal.removed(t("saved.said.removed", { title }));
         },
       },
     ]);
@@ -147,7 +152,7 @@ export function PrayingCard({
           onPress: () => void setNotify(true),
         },
     ...(edit ? [{ name: "edit", label: t("myContent.action.edit"), onPress: edit }] : []),
-    { name: "remove", label: t("myContent.action.remove"), onPress: remove },
+    { name: "remove", label: t("saved.action.remove"), onPress: remove },
   ];
 
   return (
@@ -179,7 +184,7 @@ export function PrayingCard({
           end={
             <DangerLink
               label={t("site:profile.saved.remove")}
-              spokenLabel={t("myContent.removeNamed", { title })}
+              spokenLabel={t("saved.removeNamed", { title })}
               testID={`praying-${item.id}-remove`}
               onPress={remove}
             />

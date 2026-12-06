@@ -69,11 +69,27 @@ export type Reminder = {
 export type PrayedItem = { type: string; slug: string; title: string };
 
 /**
- * 1.2: the kinds of item whose page offers "Pray this daily" (and that Add a prayer offers from
- * the favorites): prayers, novenas and devotions. The Rosary, the Chaplet and the Hours have
- * reminder kinds of their own.
+ * The kinds of item whose page offers "Pray this daily" (and that Add a prayer offers from the
+ * favorites): prayers, novenas and devotions (1.2), and since 1.3 guides and spiritual practices
+ * too (the Examination of Conscience prayed each night). The Rosary, the Chaplet and the Hours
+ * have reminder kinds of their own.
  */
-export const DAILY_ITEM_TYPES: readonly ItemType[] = ["prayer", "novena", "devotion"];
+export const DAILY_ITEM_TYPES: readonly ItemType[] = [
+  "prayer",
+  "novena",
+  "devotion",
+  "guide",
+  "spiritual-practice",
+];
+
+/** 1.3: the guides that are the Rosary and the Chaplet (prayed as reminders of their own kinds). */
+export const ROSARY_GUIDE = "how-to-pray-the-rosary";
+export const CHAPLET_GUIDE = "how-to-pray-the-divine-mercy-chaplet";
+
+/** Pure and tested: the guide a Rosary or Chaplet reminder prays (null for any other kind). */
+export function guideOfKind(kind: ReminderKind): string | null {
+  return kind === "rosary" ? ROSARY_GUIDE : kind === "chaplet" ? CHAPLET_GUIDE : null;
+}
 
 export function isDailyItemType(type: unknown): type is ItemType {
   return typeof type === "string" && (DAILY_ITEM_TYPES as readonly string[]).includes(type);
@@ -115,8 +131,8 @@ export type ReadingDay = { date: string; celebration: string | null };
 export type ReadingsPlan = { enabled: boolean; notify?: boolean; days: ReadingDay[] };
 
 export const MAX_PENDING = 60;
-export const ROSARY_PATH = "/guides/how-to-pray-the-rosary";
-export const CHAPLET_PATH = "/guides/how-to-pray-the-divine-mercy-chaplet";
+export const ROSARY_PATH = `/guides/${ROSARY_GUIDE}`;
+export const CHAPLET_PATH = `/guides/${CHAPLET_GUIDE}`;
 export const READINGS_HOUR = 8;
 /** 1.2: the day's readings open on the calendar (it opens on today). */
 export const READINGS_PATH = "/calendar";
