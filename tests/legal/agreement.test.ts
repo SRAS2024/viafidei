@@ -284,6 +284,37 @@ describe("acceptances", () => {
     expect((await agreementStatusFor("u1", "android")).required).toBe(true);
   });
 
+  it("2026-12-06 is the 2026-12-04 text members accepted, with only the way to delete changed", async () => {
+    // The English hash production served for 2026-12-04 (GET /api/v1/agreement, 2026-12-06):
+    // what its acceptances name, and what its stored English row holds.
+    const accepted1204 = "547f33541765649c7ba22719326bb2238bb1203b450d47cafddd1c6942bb279d";
+    const steps = "in the app (Profile, then Account management, then Delete account)";
+    const body = englishAgreement().body;
+    expect(body.split(steps)).toHaveLength(3); // sections 16 and 38
+    const before = body
+      .replaceAll(steps, "in the app (Settings, then Account, then Delete account)")
+      .replaceAll("2026-12-06", "2026-12-04")
+      .replaceAll("December 6, 2026", "December 4, 2026");
+    // Nothing else differs, so the version is rightly a correction (non-material)...
+    expect(sha256Hex(before)).toBe(accepted1204);
+    // ...and with production's rows, an acceptance of 2026-12-04 holds on every platform,
+    // while someone who accepted nothing is still asked.
+    const earlier = { version: "2026-12-04", sha256: accepted1204 };
+    versionFindMany.mockResolvedValue([
+      { ...earlier, material: true },
+      { ...current, material: false },
+    ]);
+    expect(await versionsStillAccepted()).toEqual([current, earlier]);
+    for (const platform of ["web", "ios", "android"] as const) {
+      findMany.mockResolvedValueOnce([
+        { ...earlier, platform, acceptedAt: new Date("2026-12-04T18:00:00Z") },
+      ]);
+      expect((await agreementStatusFor("u1", platform)).required).toBe(false);
+      findMany.mockResolvedValueOnce([]);
+      expect((await agreementStatusFor("u2", platform)).required).toBe(true);
+    }
+  });
+
   it("lists the earlier versions newest first, each before this one; the first was material", () => {
     const versions = AGREEMENT_EARLIER_VERSIONS.map((v) => v.version);
     expect(versions).toEqual([...versions].sort().reverse());
