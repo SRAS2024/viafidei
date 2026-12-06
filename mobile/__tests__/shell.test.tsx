@@ -7,7 +7,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { OUTSIDE_TABS, shellChromeFor, useShellChrome } from "@/shell/chrome";
 import { LOCKUP, lockupMarkFrame, RAIL_WIDTH, tabsChrome } from "@/shell/lockupFrame";
-import { TAB_TITLES_MAX, TABS } from "@/shell/tabs";
+import { barStepsAside, TAB_TITLES_MAX, TABS } from "@/shell/tabs";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
 
@@ -284,6 +284,19 @@ describe("iOS: the system's tab bar (native tabs)", () => {
     expect(screen.queryByTestId("native-tabs-accessory")).toBeNull();
   });
 
+  it("the bookshelf menu covers the whole iPhone: the bar steps aside while it is open", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: HOME_TITLE });
+    expect(host().props.tabBarHidden).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Open menu" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/menu"));
+    expect(host().props.tabBarHidden).toBe(true);
+    expect(screen.queryByTestId("native-tab-bar")).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Close menu" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
+    expect(host().props.tabBarHidden).toBe(false);
+  });
+
   it("before iOS 26 there is no accessory: the screens draw their own Now praying bar", async () => {
     version("18.6");
     await act(async () => nowPraying().setState({ on: true }));
@@ -330,6 +343,7 @@ describe("Android: the M3 navigation bar and rail", () => {
     "(tabs)/_layout": AndroidTabs,
     "(tabs)/(explore)/_layout": stack("index"),
     "(tabs)/(explore)/index": () => <Page name="Explore page" />,
+    "(tabs)/(explore)/menu": () => <Page name="Contents" />,
     "(tabs)/(parish)/_layout": stack("parish"),
     "(tabs)/(parish)/parish": () => <Page name="My Parish page" />,
     "(tabs)/(content)/_layout": stack("my-content"),
@@ -354,6 +368,20 @@ describe("Android: the M3 navigation bar and rail", () => {
     expect(await screen.findByRole("header", { name: "My Content page" })).toBeTruthy();
     expect(screen.getByTestId("tab-my-content")).toBeSelected();
     expect(screen.getByTestId("tab-explore")).not.toBeSelected();
+  });
+
+  it("a phone: the bar steps aside while the bookshelf menu covers the screen", async () => {
+    await renderRouter(FILES as never, { initialUrl: "/" });
+    expect(await screen.findByTestId("nav-bar")).toBeTruthy();
+    await act(async () => router.push("/menu"));
+    expect(await screen.findByRole("header", { name: "Contents" })).toBeTruthy();
+    expect(screen.queryByTestId("nav-bar")).toBeNull();
+    await act(async () => router.back());
+    expect(await screen.findByTestId("nav-bar")).toBeTruthy();
+    // Beside a rail or under an iPad's bar the menu is a page as any other.
+    expect(barStepsAside("/menu", true)).toBe(true);
+    expect(barStepsAside("/menu", false)).toBe(false);
+    expect(barStepsAside("/explore/prayers", true)).toBe(false);
   });
 
   it("pressing the chosen tab again goes back to its first page", async () => {

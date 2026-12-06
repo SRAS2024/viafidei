@@ -1,14 +1,15 @@
+import { usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useMemo } from "react";
 
-import { useScreenReaderOn } from "@/a11y";
+import { useReduceMotion, useScreenReaderOn } from "@/a11y";
 import { NowPraying, useNowPrayingVisible } from "@/components/NowPraying";
 import { useT } from "@/i18n";
 import { useOpenHeldLink } from "@/onboarding/heldLink";
 import { ShellChromeContext, shellChromeFor } from "@/shell/chrome";
 import { navColors } from "@/shell/colors";
 import { isIOS26OrLater } from "@/shell/platform";
-import { sidebarAllowed, TAB_ICONS, TABS } from "@/shell/tabs";
+import { barStepsAside, sidebarAllowed, TAB_ICONS, TABS } from "@/shell/tabs";
 import { useTheme } from "@/theme";
 import { useWindowClass } from "@/theme/layout";
 import { fonts } from "@/theme/tokens";
@@ -33,7 +34,10 @@ export default function TabsLayout() {
   const screenReaderOn = useScreenReaderOn();
   const nowPraying = useNowPrayingVisible();
   const glass = isIOS26OrLater();
-  const { fontScale } = useWindowClass();
+  const { fontScale, windowClass } = useWindowClass();
+  const reduceMotion = useReduceMotion();
+  // The bookshelf menu covers the whole screen on an iPhone, as on the website.
+  const menu = barStepsAside(usePathname(), windowClass === "compact");
   const chrome = useMemo(() => shellChromeFor({ tabs: "native", ios26: glass }), [glass]);
   useOpenHeldLink();
   return (
@@ -46,6 +50,8 @@ export default function TabsLayout() {
           selected: { fontFamily: fonts.sansStrong, fontSize: 10, color: c.active },
         }}
         minimizeBehavior={screenReaderOn ? "never" : "onScrollDown"}
+        hidden={menu}
+        disableHiddenAnimation={reduceMotion}
         // iPad: the bar can become the sidebar, up to the default text size (src/shell/tabs).
         sidebarAdaptable={sidebarAllowed(fontScale)}
         // iOS 18 and earlier draw the classic bar: the paper with a hairline (iOS 26 draws glass).

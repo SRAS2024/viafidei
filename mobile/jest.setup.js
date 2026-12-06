@@ -230,6 +230,7 @@ jest.mock("expo-glass-effect", () => {
  * only the selected one is on screen and in the accessibility tree. The bar is drawn as plain
  * tab buttons (role tab, the selected state, the item's test id and label) that choose a tab as
  * a tap on the native bar does; the Now praying accessory is drawn when the layout gives one.
+ * A hidden bar (tabBarHidden) is not drawn.
  */
 jest.mock("react-native-screens", () => {
   const actual = jest.requireActual("react-native-screens");
@@ -250,7 +251,7 @@ jest.mock("react-native-screens", () => {
       children,
     );
   }
-  function Host({ children, navStateRequest, onTabSelected, ios }) {
+  function Host({ children, navStateRequest, onTabSelected, ios, tabBarHidden }) {
     const selected = navStateRequest?.selectedScreenKey ?? null;
     const items = React.Children.toArray(children)
       .filter(React.isValidElement)
@@ -279,6 +280,7 @@ jest.mock("react-native-screens", () => {
           minimizeBehavior: ios?.tabBarMinimizeBehavior,
           controllerMode: ios?.tabBarControllerMode,
           tintColor: ios?.tabBarTintColor,
+          tabBarHidden: Boolean(tabBarHidden),
         },
         children,
       ),
@@ -289,24 +291,26 @@ jest.mock("react-native-screens", () => {
             ios.bottomAccessory("regular"),
           )
         : null,
-      React.createElement(
-        View,
-        { accessibilityRole: "tablist", testID: "native-tab-bar" },
-        items.map((item) =>
-          React.createElement(
-            Pressable,
-            {
-              key: item.key,
-              testID: item.testID,
-              accessibilityRole: "tab",
-              accessibilityLabel: item.label,
-              accessibilityState: { selected: item.key === selected },
-              onPress: () => choose(item.key),
-            },
-            React.createElement(Text, null, item.title),
+      tabBarHidden
+        ? null
+        : React.createElement(
+            View,
+            { accessibilityRole: "tablist", testID: "native-tab-bar" },
+            items.map((item) =>
+              React.createElement(
+                Pressable,
+                {
+                  key: item.key,
+                  testID: item.testID,
+                  accessibilityRole: "tab",
+                  accessibilityLabel: item.label,
+                  accessibilityState: { selected: item.key === selected },
+                  onPress: () => choose(item.key),
+                },
+                React.createElement(Text, null, item.title),
+              ),
+            ),
           ),
-        ),
-      ),
     );
   }
   return { ...actual, Tabs: { ...actual.Tabs, Host, Screen } };

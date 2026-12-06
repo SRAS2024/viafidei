@@ -59,3 +59,13 @@ export const SIDEBAR_MAX_FONT_SCALE = 1.05;
 export function sidebarAllowed(fontScale: number): boolean {
   return fontScale <= SIDEBAR_MAX_FONT_SCALE;
 }
+
+/**
+ * Pure and tested: the bookshelf menu (Explore's menu page) covers the whole screen on a phone,
+ * as on the website, so the tab bar steps aside while it is open (its X and the edge swipe, or
+ * the screen reader's escape, close it). Beside a rail or under an iPad's bar it is a page as
+ * any other.
+ */
+export function barStepsAside(pathname: string, compact: boolean): boolean {
+  return compact && pathname === "/menu";
+}

@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
 import { use, useEffect, useState } from "react";
 import { Keyboard, View } from "react-native";
@@ -6,6 +7,7 @@ import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { navColors } from "./colors";
 import { NavItem, tabItems } from "./NavItem";
+import { barStepsAside } from "./tabs";
 
 /** The Material 3 Expressive "flexible" navigation bar: 64 dp plus the system inset. */
 export const NAV_BAR_HEIGHT = 64;
@@ -36,7 +38,9 @@ export function M3NavigationBar(props: BottomTabBarProps) {
   const keyboard = useKeyboardShown();
   // Screens that ask how tall the bar is (useBottomTabBarHeight) get its real height.
   const reportHeight = use(BottomTabBarHeightCallbackContext);
-  if (keyboard) return null;
+  // The bookshelf menu covers the whole screen (this bar is drawn on phones only).
+  const menu = barStepsAside(usePathname(), true);
+  if (keyboard || menu) return null;
   const items = tabItems(props, t);
   const { insets } = props;
   return (
