@@ -630,28 +630,37 @@ export function Landing() {
                 transform: [
                   { translateX: between(v.move, 0, move?.mark.x ?? 0) },
                   { translateY: between(v.move, 0, move?.mark.y ?? 0) },
-                  {
-                    scale: Animated.multiply(
-                      between(v.write, MARK_START_SCALE, 1),
-                      between(v.move, 1, move?.mark.scale ?? 1),
-                    ),
-                  },
                 ],
               }}
             >
-              <Image
-                source={MARK}
+              {/* The crucifix's box is the splash's size, centred on the lockup's, and is only
+                  ever drawn smaller (scale 1 at the start, never above it): a small box drawn
+                  larger is painted from the small box's pixels, and the crucifix went soft. */}
+              <Animated.View
+                testID="landing-mark-art"
                 style={{
                   position: "absolute",
                   left: (HERO.markWidth - START.width) / 2,
                   top: (HERO.markHeight - START.height) / 2,
                   width: START.width,
                   height: START.height,
-                  transform: [{ scale: 1 / MARK_START_SCALE }],
+                  transform: [
+                    {
+                      scale: Animated.multiply(
+                        between(v.write, 1, 1 / MARK_START_SCALE),
+                        between(v.move, 1, move?.mark.scale ?? 1),
+                      ),
+                    },
+                  ],
                 }}
-                resizeMode="contain"
-                accessibilityIgnoresInvertColors
-              />
+              >
+                <Image
+                  source={MARK}
+                  style={{ width: START.width, height: START.height }}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
+              </Animated.View>
             </Animated.View>
             <Animated.View
               onLayout={onWord}

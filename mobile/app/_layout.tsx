@@ -26,7 +26,13 @@ import {
   type AccountPresentation,
   type Gate,
 } from "@/onboarding/gate";
-import { holdSplash, releaseSplash, SPLASH_HAND_OFF_MAX_MS } from "@/onboarding/splash";
+import {
+  holdSplash,
+  releaseSplash,
+  SPLASH_HAND_OFF_MAX_MS,
+  splashUp,
+  whenSplashGone,
+} from "@/onboarding/splash";
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
@@ -151,9 +157,26 @@ function Navigation({ gate }: { gate: Gate }) {
     },
     [stackOptions, reduceMotion, inside, presented],
   );
+  // At launch the landing opens under the splash, already drawn as the splash ends (Landing.tsx),
+  // so it comes with no transition: the stack's cross-fade would make the crucifix the splash
+  // hands over blink out and back in. Once the splash is gone the cross-fade is back.
+  const [launching, setLaunching] = useState(splashUp);
+  useEffect(() => {
+    if (!launching) return undefined;
+    let on = true;
+    void whenSplashGone().then(() => {
+      if (on) setLaunching(false);
+    });
+    return () => {
+      on = false;
+    };
+  }, [launching]);
   // The landing and the tabs replace one another with a cross-fade (a cross-fade is kept with
   // Reduce Motion: it does not move), and neither can be swiped away.
-  const swap = useMemo(() => ({ gestureEnabled: false, animation: "fade" as const }), []);
+  const swap = useMemo(
+    () => ({ gestureEnabled: false, animation: launching ? ("none" as const) : ("fade" as const) }),
+    [launching],
+  );
   const tabs = useMemo(() => ({ ...swap, title: "Via Fidei" }), [swap]);
   // The first entry's pre-alerts are drawn over the tabs: modal for the screen reader.
   const firstEntry = inside && gate.tabsMounted && step !== null;

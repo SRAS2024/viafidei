@@ -576,8 +576,14 @@ describe("the sign-in wall, on the app", () => {
     // The crucifix is already there at the splash's size (the image laid out at that size)...
     const mark = look("landing-mark");
     expect(mark.opacity).toBe(1);
-    const scale = (mark.transform as Record<string, number>[]).find((t) => "scale" in t)!.scale;
-    expect(scale).toBeCloseTo(MARK_START_SCALE, 5);
+    // ...its box laid out at the splash's size and drawn at scale 1, never enlarged (an
+    // enlarged small box is painted soft).
+    expect((mark.transform as Record<string, number>[]).some((t) => "scale" in t)).toBe(false);
+    const art = look("landing-mark-art");
+    expect(art.height).toBeCloseTo(SPLASH.markHeight, 5);
+    expect(art.height / MARK_START_SCALE).toBeCloseTo(mark.height as number, 5);
+    const scale = (art.transform as Record<string, number>[]).find((t) => "scale" in t)!.scale;
+    expect(scale).toBe(1);
     // ...on the splash's ivory (in dark mode too), which gives way to the page as it holds.
     expect(look("landing-splash-ground")).toMatchObject({
       backgroundColor: SPLASH.ground,
