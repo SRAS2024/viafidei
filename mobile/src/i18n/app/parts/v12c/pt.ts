@@ -33,4 +33,6 @@ export const v12cpt: V12CDict = {
   "parishes.directionsTo": "Como chegar a {name}",
   "scope.everywhereHint": "Procura em todo o Via Fidei, não só nesta secção.",
   "scope.everywhereDone": "Agora a pesquisa abrange todo o Via Fidei.",
+  "hero.calendar.eyebrow": "O ano da Igreja",
+  "hero.calendar.subtitle": "O ciclo anual de tempos e dias observados na tradição cristã.",
 };

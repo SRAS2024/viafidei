@@ -24,7 +24,7 @@ import {
   sectionForItem,
   sectionHero,
 } from "@/screens/sections";
-import { addDays, civilDate, startOfWeek, weekDates } from "@/screens/time";
+import { addDays, calendarDateParam, civilDate, startOfWeek, weekDates } from "@/screens/time";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
@@ -674,15 +674,24 @@ beforeEach(async () => {
   resetParishChecks();
 });
 
-describe("Today", () => {
+// 1.2: Today's page is gone (the Explore tab opens on the website's home page); what it showed
+// of a day lives on in the Calendar's day, and these tests follow it there.
+describe("Calendar day (Today's parts)", () => {
+  it("opens as the website's calendar: The Church's Year, Liturgical Calendar, its sentence", async () => {
+    await openInApp("/calendar");
+    const heading = await screen.findByRole("header", { name: "Liturgical Calendar" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(screen.getByText("The Church's Year")).toBeTruthy();
+    expect(
+      screen.getByText("The annual cycle of seasons and days observed in Christian tradition."),
+    ).toBeTruthy();
+  });
+
   it("names the day, its season, rank and colour in words, then the readings, saints and prayer", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
-    // The heading is "Today" with the celebration as its value: "Today, Saturday of …".
-    await waitFor(() =>
-      expect(screen.getByRole("header", { name: "Today" }).props.accessibilityValue?.text).toBe(
-        "Saturday of the 34th Week in Ordinary Time",
-      ),
-    );
+    await openInApp("/calendar");
+    expect(
+      await screen.findByRole("header", { name: "Saturday of the 34th Week in Ordinary Time" }),
+    ).toBeTruthy();
     expect(screen.getByLabelText("Ordinary Time, Weekday")).toBeTruthy();
     expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Readings" })).toBeTruthy();
@@ -691,25 +700,22 @@ describe("Today", () => {
     // A reading without verified text says so and links to the source.
     expect(screen.getByRole("link", { name: "Read it at USCCB" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Saturday Mass" })).toBeChecked();
-    expect(screen.getByRole("header", { name: "Today's Feast Day Saints" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Saints of the day" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
     expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
-    const call = calls.find((c) => c.path === "/today");
+    const call = calls.find((c) => c.path === "/today" && c.query.date === civilDate(new Date()));
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
   });
 
-  it("the header is centred: the date and Today, the celebration, the colour, the cycles", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("the day's header is centred: the whole date, the celebration, the colour, the cycles", async () => {
+    await openInApp("/calendar");
     const title = await screen.findByTestId("celebration");
     const flat = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as never);
     expect(flat(title).textAlign).toBe("center");
-    expect(flat(title).fontSize).toBe(34);
-    // The date eyebrow is read as the whole date (not "Today" a second time).
     const eyebrow = screen.getByTestId("day-date");
-    expect(eyebrow).toHaveTextContent(/· Today$/);
     expect(eyebrow.props.accessibilityLabel).toMatch(/^\w+day, \w+ \d+, \d{4}$/);
     expect(flat(eyebrow).textAlign).toBe("center");
     expect(screen.getByLabelText("Sunday cycle: A. Weekday cycle: II")).toBeTruthy();
@@ -721,7 +727,7 @@ describe("Today", () => {
   it("jump chips move the screen reader to their section's heading", async () => {
     const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     try {
-      await renderRouter(APP, { initialUrl: "/" });
+      await openInApp("/calendar");
       const chips = await screen.findByTestId("jump-chips");
       const names = within(chips)
         .getAllByRole("button")
@@ -740,26 +746,29 @@ describe("Today", () => {
     }
   });
 
-  it("the prayer of the day offers Pray along without leaving Today", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("the prayer of the day offers Pray along in the website's boxes, without leaving the day", async () => {
+    await openInApp("/calendar");
     const pray = await screen.findByRole("button", { name: "Pray along: Hail Mary" });
-    expect(pray).toHaveTextContent("Pray along");
+    // The round megaphone: its name is only spoken.
+    expect(pray).not.toHaveTextContent("Pray along");
+    expect(screen.getByRole("button", { name: "Voice and speed, 1×" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
   });
 
-  it("on an expanded window the readings are the left column and the saints the right", async () => {
+  it("on an expanded window the month is on the left and the whole day on the right", async () => {
     windowOf(1180);
-    await renderRouter(APP, { initialUrl: "/" });
+    await openInApp("/calendar");
     await screen.findByTestId("day-readings");
     const left = screen.getByTestId("column-left");
     const right = screen.getByTestId("column-right");
-    expect(within(left).getByTestId("day-readings")).toBeTruthy();
+    expect(within(left).getByTestId("calendar-month-pane")).toBeTruthy();
+    expect(within(right).getByTestId("day-readings")).toBeTruthy();
     expect(within(right).getByTestId("day-saints")).toBeTruthy();
     expect(within(right).getByTestId("day-prayer")).toBeTruthy();
   });
 
-  it("after a Church change offline, Today never shows the Roman day under it", async () => {
-    await renderRouter(APP, { initialUrl: "/" });
+  it("after a Church change offline, the day never shows the Roman day under it", async () => {
+    await openInApp("/calendar");
     expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
     mockNet.offline = true;
     await act(async () => useSettings.getState().setChurch("byzantine"));
@@ -775,8 +784,17 @@ describe("Today", () => {
     ).toBeTruthy();
   });
 
-  it("choosing the vigil Mass loads its readings", async () => {
+  it("a link may ask for a day: /calendar?date= opens on that day, never first on today", async () => {
     await renderRouter(APP, { initialUrl: "/" });
+    const before = calls.length;
+    await act(async () => router.push("/calendar?date=2026-12-25"));
+    const asked = () => calls.slice(before).filter((c) => c.path === "/today");
+    await waitFor(() => expect(asked().length).toBeGreaterThan(0));
+    expect(asked().map((c) => c.query.date)).toEqual(asked().map(() => "2026-12-25"));
+  });
+
+  it("choosing the vigil Mass loads its readings", async () => {
+    await openInApp("/calendar");
     await fireEvent.press(
       await screen.findByRole("radio", { name: "Sunday Vigil (Saturday evening)" }),
     );
@@ -1480,6 +1498,24 @@ describe("Calendar", () => {
 });
 
 describe("pure helpers", () => {
+  it("calendarDateParam keeps only real civil dates the calendar covers", () => {
+    expect(calendarDateParam("2026-12-25")).toBe("2026-12-25");
+    expect(calendarDateParam("2028-02-29")).toBe("2028-02-29");
+    for (const bad of [
+      "2026-02-30",
+      "2026-13-01",
+      "1969-12-31",
+      "2100-01-01",
+      "26-12-25",
+      "",
+      5,
+      undefined,
+      ["2026-12-25"],
+    ]) {
+      expect(calendarDateParam(bad)).toBeNull();
+    }
+  });
+
   it("every section opens with its words; an item page searches its own section", () => {
     for (const key of SECTION_KEYS) expect(sectionHero(key).title).toBeTruthy();
     expect(sectionForItem("our-lady", "apparition")).toBe("our-lady");
@@ -1627,11 +1663,11 @@ describe("Reminders and the Hours", () => {
     expect(useHours.getState().available).toBe(false);
   });
 
-  it("an Hour's link opens Today while the Hours are not served", async () => {
-    await renderRouter(APP, { initialUrl: "/hours/evening" });
-    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Today" })).toBeTruthy();
+  it("an Hour's link opens the Explore tab's first page while the Hours are not served", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/hours/evening" });
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
     expect(screen.queryByTestId("screen-hour")).toBeNull();
+    expect(screen.queryByTestId("hour-header")).toBeNull();
   });
 
   it("once the website serves them, the seven Hours are switches and an Hour opens its texts", async () => {
@@ -1644,15 +1680,56 @@ describe("Reminders and the Hours", () => {
     FIXTURES["/hours/evening"] = () => hour;
     await renderRouter(APP, { initialUrl: "/reminders" });
     await waitFor(() => expect(useHours.getState().available).toBe(true));
-    expect(await screen.findByText("Liturgy of the Hours")).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: /^Evening Prayer/ })).toBeTruthy();
     expect(screen.getAllByRole("switch")).toHaveLength(8);
     expect(
       screen.getByRole("switch", { name: /^Evening Prayer \(Vespers\), Daily at 6:00\sPM/ }),
     ).toBeTruthy();
     await act(async () => router.push("/hours/evening"));
-    expect(await screen.findByRole("header", { name: "Evening Prayer (Vespers)" })).toBeTruthy();
+    // The website's detail look: the label over the Hour's name (the one heading), its parts,
+    // the app's Pray this daily at the foot, then the full text's reference.
+    const heading = await screen.findByRole("header", { name: "Evening Prayer (Vespers)" });
+    expect(heading.props.testID).toBe("screen-title");
+    expect(
+      within(screen.getByTestId("hour-header")).getByText("Liturgy of the Hours"),
+    ).toBeTruthy();
     expect(await screen.findByRole("header", { name: "Hymn" })).toBeTruthy();
-    expect(screen.getByTestId("hour-full-text")).toBeTruthy();
+    expect(
+      screen.getAllByTestId(/^(foot-actions-row|hour-full-text)$/).map((n) => n.props.testID),
+    ).toEqual(["foot-actions-row", "hour-full-text"]);
+    // Vespers' own reminder is off until Pray this daily turns it on, at its own time.
+    const daily = screen.getByRole("togglebutton", { name: "Pray this daily" });
+    expect(daily.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(daily);
+    await waitFor(() =>
+      expect(useReminders.getState().items.find((r) => r.id === "hour-evening")).toMatchObject({
+        enabled: true,
+        hour: 18,
+        minute: 0,
+        repeat: { kind: "daily" },
+      }),
+    );
+    expect(
+      screen.getByRole("togglebutton", { name: "Pray this daily" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    await act(async () => useReminders.setState({ items: hourReminders() }));
+  });
+
+  it("once served, today's Hours are on the Calendar's day (Today's page is gone)", async () => {
+    FIXTURES["/hours/morning"] = () => ({
+      title: "Morning Prayer",
+      parts: [{ heading: "Hymn", body: [{ kind: "text", text: "O Light serene" }] }],
+    });
+    await openInApp("/calendar");
+    await waitFor(() => expect(useHours.getState().available).toBe(true));
+    const hours = await screen.findByTestId("day-hours");
+    expect(within(hours).getByRole("header", { name: "Liturgy of the Hours" })).toBeTruthy();
+    expect(within(hours).getByRole("link", { name: /^Evening Prayer \(Vespers\)/ })).toBeTruthy();
+    expect(
+      within(screen.getByTestId("jump-chips"))
+        .getAllByRole("button")
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(["Readings", "Saints", "Prayer", "Hours"]);
   });
 
   it("every time on Reminders is in one format, the language's own (12 or 24 hours)", async () => {

@@ -37,6 +37,8 @@ export const v12cen = {
   "parishes.directionsTo": "Directions to {name}",
   "scope.everywhereHint": "Looks in every part of Via Fidei, not only this section.",
   "scope.everywhereDone": "Now searching all of Via Fidei.",
+  "hero.calendar.eyebrow": "The Church's Year",
+  "hero.calendar.subtitle": "The annual cycle of seasons and days observed in Christian tradition.",
 } as const;
 
 export type V12CKey = keyof typeof v12cen;

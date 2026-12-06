@@ -33,4 +33,6 @@ export const v12cko: V12CDict = {
   "parishes.directionsTo": "{name} 길찾기",
   "scope.everywhereHint": "이 부분만이 아니라 Via Fidei 전체에서 찾습니다.",
   "scope.everywhereDone": "이제 Via Fidei 전체에서 찾습니다.",
+  "hero.calendar.eyebrow": "교회의 한 해",
+  "hero.calendar.subtitle": "그리스도교 전통이 지내는 시기와 날들의 한 해 주기.",
 };

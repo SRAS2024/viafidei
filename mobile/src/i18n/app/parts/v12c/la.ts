@@ -33,4 +33,6 @@ export const v12cla: V12CDict = {
   "parishes.directionsTo": "Iter ad {name}",
   "scope.everywhereHint": "In tota Via Fidei quaerit, non in hac parte tantum.",
   "scope.everywhereDone": "Nunc in tota Via Fidei quaeritur.",
+  "hero.calendar.eyebrow": "Annus Ecclesiae",
+  "hero.calendar.subtitle": "Annuus cursus temporum et dierum in traditione christiana servatorum.",
 };

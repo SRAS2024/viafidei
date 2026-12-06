@@ -33,4 +33,6 @@ export const v12cvi: V12CDict = {
   "parishes.directionsTo": "Chỉ đường đến {name}",
   "scope.everywhereHint": "Tìm trong toàn bộ Via Fidei, không chỉ trong mục này.",
   "scope.everywhereDone": "Giờ đang tìm trong toàn bộ Via Fidei.",
+  "hero.calendar.eyebrow": "Năm của Hội Thánh",
+  "hero.calendar.subtitle": "Chu kỳ hằng năm của các mùa và các ngày được cử hành trong truyền thống Kitô giáo.",
 };

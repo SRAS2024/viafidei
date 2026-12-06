@@ -1,7 +1,8 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshControl, View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
 import {
@@ -15,6 +16,7 @@ import {
   MonthGrid,
   MonthHeader,
   normalizeLiturgicalColor,
+  PageHero,
   Screen,
   Sheet,
   stepMonth,
@@ -27,6 +29,7 @@ import { parseWeek } from "@/reminders/readings";
 import { dayResult, DayState } from "@/screens/DayView";
 import {
   addDays,
+  calendarDateParam,
   civilDate,
   deviceTimeZone,
   formatDate,
@@ -41,21 +44,35 @@ import { space, type LiturgicalColor } from "@/theme/tokens";
 const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
 
 /**
- * Calendar (DESIGN-1.1 §4.3): any day of the liturgical year, for the Church the reader
- * chooses. Phones: the Church, a week strip with each day's colour, Choose a date and Go to
- * today, then the day. Expanded windows: the month on the left (one adjustable control for
- * the screen reader) and the day on the right.
+ * Calendar (DESIGN-1.1 §4.3; 1.2: the website's /liturgical-calendar): its opening (The
+ * Church's Year, Liturgical Calendar, its sentence), then any day of the liturgical year, for
+ * the Church the reader chooses (today, or the day a link asks for with ?date=YYYY-MM-DD). Phones: the Church, a week strip with each day's colour,
+ * Choose a date and Go to today, then the day (its chips, readings, saints, the prayer of the
+ * day and, today, the Hours). Expanded windows: the month on the left (one adjustable control
+ * for the screen reader) and the day on the right.
  */
 export default function CalendarScreen() {
   const t = useT();
   const { colors } = useTheme();
+  const heroRef = useRef<ViewRef>(null);
   const church = useSettings((s) => s.church);
   const setChurch = useSettings((s) => s.setChurch);
   const weekStart = useWeekStart();
   const { windowClass, multiColumn } = useWindowClass();
   const twoPanes = columnsShown(windowClass, multiColumn, "expanded");
-  const [date, setDate] = useState(() => civilDate(new Date()));
-  const [gridMonth, setGridMonth] = useState(() => monthOf(civilDate(new Date())));
+  // A link may ask for a day (/calendar?date=2026-12-25); otherwise today.
+  const asked = calendarDateParam(useLocalSearchParams<{ date?: string }>().date);
+  const [date, setDate] = useState(() => asked ?? civilDate(new Date()));
+  const [gridMonth, setGridMonth] = useState(() => monthOf(asked ?? civilDate(new Date())));
+  const lastAsked = useRef(asked);
+  useEffect(() => {
+    // A later link to another day, with the Calendar already open, moves to that day.
+    if (asked && asked !== lastAsked.current) {
+      setDate(asked);
+      setGridMonth(monthOf(asked));
+    }
+    lastAsked.current = asked;
+  }, [asked]);
   const [picking, setPicking] = useState(false);
   const [choosingChurch, setChoosingChurch] = useState(false);
   const tz = deviceTimeZone();
@@ -141,8 +158,10 @@ export default function CalendarScreen() {
 
   return (
     <Screen
-      title={t("tabs.calendar")}
-      lede={t("tabs.calendar.lede")}
+      header="explore"
+      title={t("site:nav.liturgicalCalendar")}
+      titleHidden
+      headingRef={heroRef}
       testID="screen-calendar"
       refreshControl={
         <RefreshControl
@@ -199,6 +218,13 @@ export default function CalendarScreen() {
           : undefined
       }
     >
+      <PageHero
+        eyebrow={t("hero.calendar.eyebrow")}
+        title={t("site:nav.liturgicalCalendar")}
+        subtitle={t("hero.calendar.subtitle")}
+        headingRef={heroRef}
+        testID="calendar-hero"
+      />
       {twoPanes ? null : (
         <>
           {churchRow}

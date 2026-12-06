@@ -33,4 +33,6 @@ export const v12czh: V12CDict = {
   "parishes.directionsTo": "前往{name}的路线",
   "scope.everywhereHint": "在整个 Via Fidei 中查找，而不只是本栏目。",
   "scope.everywhereDone": "现在在整个 Via Fidei 中搜索。",
+  "hero.calendar.eyebrow": "教会年",
+  "hero.calendar.subtitle": "基督宗教传统所遵行的季节与日子的年度循环。",
 };

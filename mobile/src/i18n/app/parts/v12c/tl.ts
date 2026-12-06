@@ -33,4 +33,6 @@ export const v12ctl: V12CDict = {
   "parishes.directionsTo": "Direksyon papunta sa {name}",
   "scope.everywhereHint": "Naghahanap sa buong Via Fidei, hindi lang sa bahaging ito.",
   "scope.everywhereDone": "Hinahanap na ngayon sa buong Via Fidei.",
+  "hero.calendar.eyebrow": "Ang Taon ng Simbahan",
+  "hero.calendar.subtitle": "Ang taunang ikot ng mga panahon at araw na ipinagdiriwang sa tradisyong Kristiyano.",
 };
