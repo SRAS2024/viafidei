@@ -650,6 +650,7 @@ const mockAccountApi = {
   me: jest.fn(async () => null),
   logout: jest.fn(async () => undefined),
   deleteAccount: jest.fn(async (_password: string) => undefined),
+  resendVerification: jest.fn(async () => ({ email: "emma.dawson@example.com" })),
 };
 /** The network switch, and what this "phone" has saved (as the real client keeps it). */
 const mockNet = { offline: false, saved: new Map<string, unknown>() };
@@ -1833,6 +1834,58 @@ describe("Profile", () => {
     // The app's name as the stores show it (English in every language), then its version.
     expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith");
     expect(screen.getByTestId("version")).toHaveTextContent(/^Version/);
+  });
+
+  it("an unverified email: the notice is the page's first words, where the screen reader starts; Enter the 6-digit code and Resend side by side", async () => {
+    await act(async () =>
+      useAccount.setState({ user: { ...EMMA, emailVerified: false }, syncedUserId: "u1" }),
+    );
+    const { log, restore } = listen();
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByTestId("account-unverified")).toBeTruthy();
+    // At the very top, as the website's UnverifiedEmailNotice: above the photo and the name.
+    const ids = [
+      "account-unverified-text",
+      "account-verify-email",
+      "account-verify-resend",
+      "avatar",
+      "profile-name",
+      "profile-email",
+    ];
+    expect(order([...ids].reverse())).toEqual(ids);
+    expect(
+      screen.getByLabelText(
+        "Your email is not yet verified. Check your inbox for a verification link.",
+      ),
+    ).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(log.find((e) => e.startsWith("focus:"))).toBe("focus:account-unverified-text");
+    // Resend is right here (no screen further in): sent, written under the row and said.
+    await fireEvent.press(screen.getByRole("button", { name: "Resend verification email" }));
+    expect(mockAccountApi.resendVerification).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId("account-verify-resend-sent")).toHaveTextContent(
+      "We have sent a new verification email to emma.dawson@example.com.",
+    );
+    expect(log).toContain("said:We have sent a new verification email to emma.dawson@example.com.");
+    restore();
+    // The code page is a tap away.
+    await fireEvent.press(screen.getByRole("button", { name: "Enter the 6-digit code" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/verify-email"));
+  });
+
+  it("a verified email: no notice; the screen reader starts at the name", async () => {
+    await signIn();
+    const { log, restore } = listen();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
+    expect(screen.queryByTestId("profile-notices")).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(log.find((e) => e.startsWith("focus:"))).toBe("focus:profile-name");
+    restore();
   });
 
   it("Settings under the name takes the page, and the screen reader, down to Settings", async () => {

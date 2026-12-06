@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode, type RefObject } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
 import { Text } from "./Text";
@@ -17,6 +17,7 @@ export function Notice({
   live = false,
   spokenText,
   action,
+  textRef,
   testID,
 }: {
   text: string;
@@ -24,6 +25,8 @@ export function Notice({
   live?: boolean;
   spokenText?: string;
   action?: ReactNode;
+  /** The words as one element the screen can focus (a notice that opens its page). */
+  textRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -48,13 +51,26 @@ export function Notice({
         gap: space.tight,
       }}
     >
-      <Text
-        variant="meta"
-        tone={tone === "error" ? "error" : "soft"}
-        accessibilityLabel={spokenText}
-      >
-        {text}
-      </Text>
+      {textRef ? (
+        <View
+          ref={textRef}
+          accessible
+          accessibilityLabel={spokenText ?? text}
+          testID={testID ? `${testID}-text` : undefined}
+        >
+          <Text variant="meta" tone={tone === "error" ? "error" : "soft"}>
+            {text}
+          </Text>
+        </View>
+      ) : (
+        <Text
+          variant="meta"
+          tone={tone === "error" ? "error" : "soft"}
+          accessibilityLabel={spokenText}
+        >
+          {text}
+        </Text>
+      )}
       {action}
     </View>
   );

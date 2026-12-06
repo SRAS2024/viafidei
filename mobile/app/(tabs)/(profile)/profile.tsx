@@ -17,6 +17,7 @@ import { AppearancePanel, AudioPanel, ChurchPanel, LanguagePanel } from "@/profi
 import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
+import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount, type AccountState } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
@@ -46,9 +47,10 @@ type Member = NonNullable<AccountState["user"]>;
 
 /**
  * Profile (1.2, owner): the website's profile page (src/app/profile/page.tsx) with the app's
- * own things, and Settings inside it at the bottom. From the top: the photo (change or
+ * own things, and Settings inside it at the bottom. From the top: any notice (an unverified
+ * email, with Enter the 6-digit code and Resend; an Agreement to accept), the photo (change or
  * remove), the name and the email, Settings and Log out as the website's two small buttons,
- * any notice (an unverified email, an Agreement to accept), then the website's dashboard
+ * then the website's dashboard
  * (Goals, Favorites, Journals; what lives only on the website opens it). Then Settings, as
  * the website's settings page in its order (Language, Appearance, Audio, Account management,
  * Your Church) with the app's own (Reminders and downloads, Help & about), and Log out last,
@@ -70,8 +72,10 @@ export default function ProfileScreen() {
 function SignedIn({ user }: { user: Member }) {
   const t = useT();
   const nameRef = useRef<ViewRef>(null);
+  const noticeRef = useRef<ViewRef>(null);
   const [leaving, setLeaving] = useState(false);
   const name = `${user.firstName} ${user.lastName}`.trim() || user.email;
+  const notices = useAccountNotices(user);
 
   const logOut = () => {
     if (leaving) return;
@@ -85,9 +89,16 @@ function SignedIn({ user }: { user: Member }) {
   };
 
   return (
-    <Screen title={name} titleHidden headingRef={nameRef} wide testID="screen-profile">
+    <Screen
+      title={name}
+      titleHidden
+      // A notice is the page's first words (as on the website): the screen reader starts there.
+      headingRef={notices.shown ? noticeRef : nameRef}
+      wide
+      testID="screen-profile"
+    >
+      <AccountNotices notices={notices} firstRef={noticeRef} />
       <Hero user={user} name={name} nameRef={nameRef} leaving={leaving} onLogOut={logOut} />
-      <AccountNotices user={user} />
       <Dashboard />
       <SettingsHeading />
       <View style={[SETTINGS_COLUMN, { gap: space.card }]} testID="profile-settings-panels">
@@ -192,30 +203,56 @@ function Hero({
   );
 }
 
-/**
- * The website's notices over its profile (UnverifiedEmailNotice; an Agreement to accept),
- * here under the name, so the screen reader meets them right after it. The code is never
- * required: it is offered while the address is unverified.
- */
-function AccountNotices({ user }: { user: Member }) {
-  const t = useT();
-  const router = useNav();
+/** Which of the profile's notices show: an unverified email, an Agreement to accept. */
+function useAccountNotices(user: Member) {
   const held = useAccount((a) => a.agreementRequired);
   const { doc } = useAgreementDoc();
   const heldDoc = held ? doc : null;
-  if (user.emailVerified && !heldDoc) return null;
+  const unverified = !user.emailVerified;
+  return { unverified, heldDoc, shown: unverified || heldDoc !== null };
+}
+
+/**
+ * The website's notices at the top of its profile (UnverifiedEmailNotice: the words, then
+ * "Enter the 6-digit code" and "Resend verification email" side by side, what happened under
+ * them; an Agreement to accept). The code is never required: it is offered while the address
+ * is unverified. `firstRef` is the first notice's words (where the screen reader starts).
+ */
+function AccountNotices({
+  notices,
+  firstRef,
+}: {
+  notices: ReturnType<typeof useAccountNotices>;
+  firstRef: RefObject<ViewRef | null>;
+}) {
+  const t = useT();
+  const router = useNav();
+  const { unverified, heldDoc } = notices;
+  if (!notices.shown) return null;
   return (
-    <View style={[SETTINGS_COLUMN, { gap: space.close, paddingBottom: space.related }]}>
-      {!user.emailVerified ? (
+    <View
+      style={[SETTINGS_COLUMN, { gap: space.close, paddingTop: space.wide }]}
+      testID="profile-notices"
+    >
+      {unverified ? (
         <Notice
           text={t("site:auth.verify.unverifiedNotice")}
+          textRef={firstRef}
           testID="account-unverified"
           action={
-            <Button
-              variant="secondary"
-              label={t("site:auth.verify.code.enterCode")}
-              testID="account-verify-email"
-              onPress={() => router.push("/account/verify-email")}
+            <VerifyResend
+              inline
+              before={
+                <Button
+                  variant="secondary"
+                  label={t("site:auth.verify.code.enterCode")}
+                  testID="account-verify-email"
+                  onPress={() => router.push("/account/verify-email")}
+                />
+              }
+              // Verified meanwhile (another device, the email's link): the notice goes.
+              onVerified={() => void refreshMe()}
+              testID="account-verify-resend"
             />
           }
         />
@@ -223,6 +260,7 @@ function AccountNotices({ user }: { user: Member }) {
       {heldDoc ? (
         <Notice
           text={t("account.agreementHeld")}
+          textRef={unverified ? undefined : firstRef}
           action={
             <Button
               label={heldDoc.screen.title}
