@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cko: V13CDict = {};
+export const v13cko: V13CDict = {
+  "journals.empty": "일기 없음",
+  "journals.unavailable": "일기는 아직 사용할 수 없습니다.",
+  "journals.open.hint": "이 일기를 엽니다.",
+  "journals.new.hint": "글을 쓸 빈 일기를 엽니다.",
+  "journals.more": "더 보기",
+  "journals.more.hint": "이 일기를 수정하거나 삭제합니다.",
+  "journals.format": "서식",
+  "journals.format.bold": "굵게",
+  "journals.format.italic": "기울임",
+  "journals.format.heading": "제목",
+  "journals.format.quote": "인용",
+  "journals.format.bullet": "글머리 기호 목록",
+  "journals.format.numbered": "번호 목록",
+  "journals.format.hint": "커서 위치의 글에 이 표시를 추가합니다.",
+  "journals.format.added": "{name}을(를) 추가했습니다.",
+  "journals.body.hint": "서식 버튼은 키보드 위에 있습니다.",
+  "journals.titleRequired": "이 일기를 저장하려면 제목을 입력하세요.",
+  "journals.saved": "일기를 저장했습니다.",
+  "journals.deleted": "일기를 삭제했습니다.",
+  "journals.deleteTitle": "“{title}”을(를) 삭제할까요?",
+  "journals.deleteBody": "되돌릴 수 없습니다.",
+  "journals.date.hint": "날짜를 고르는 달력을 엽니다.",
+  "journals.discard": "임시 저장 삭제",
+  "journals.discard.hint": "저장하지 않은 내용을 지우고 처음부터 시작합니다.",
+  "journals.discarded": "임시 저장을 삭제했습니다.",
+  "journals.gone": "이 일기는 더 이상 없습니다.",
+  "journals.quote": "인용",
+};

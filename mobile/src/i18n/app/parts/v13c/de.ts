@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cde: V13CDict = {};
+export const v13cde: V13CDict = {
+  "journals.empty": "Keine Tagebücher",
+  "journals.unavailable": "Tagebücher sind noch nicht verfügbar.",
+  "journals.open.hint": "Öffnet dieses Tagebuch.",
+  "journals.new.hint": "Öffnet ein leeres Tagebuch zum Schreiben.",
+  "journals.more": "Mehr",
+  "journals.more.hint": "Dieses Tagebuch bearbeiten oder löschen.",
+  "journals.format": "Formatierung",
+  "journals.format.bold": "Fett",
+  "journals.format.italic": "Kursiv",
+  "journals.format.heading": "Überschrift",
+  "journals.format.quote": "Zitat",
+  "journals.format.bullet": "Aufzählung",
+  "journals.format.numbered": "Nummerierte Liste",
+  "journals.format.hint": "Fügt diese Auszeichnung an der Schreibmarke in Ihren Text ein.",
+  "journals.format.added": "{name} eingefügt.",
+  "journals.body.hint": "Die Formatierungstasten befinden sich über der Tastatur.",
+  "journals.titleRequired": "Fügen Sie einen Titel hinzu, um dieses Tagebuch zu speichern.",
+  "journals.saved": "Tagebuch gespeichert.",
+  "journals.deleted": "Tagebuch gelöscht.",
+  "journals.deleteTitle": "„{title}“ löschen?",
+  "journals.deleteBody": "Das kann nicht rückgängig gemacht werden.",
+  "journals.date.hint": "Öffnet einen Kalender zur Auswahl des Datums.",
+  "journals.discard": "Entwurf verwerfen",
+  "journals.discard.hint": "Löscht den nicht gespeicherten Text und beginnt neu.",
+  "journals.discarded": "Entwurf verworfen.",
+  "journals.gone": "Dieses Tagebuch ist nicht mehr da.",
+  "journals.quote": "Zitat",
+};

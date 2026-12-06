@@ -11,6 +11,7 @@ import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
+import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
@@ -40,6 +41,8 @@ function forgetAccountHere(): void {
     });
   }
   useFavorites.getState().forgetAccount();
+  // The journals are private words: they leave the phone with the session (1.3, J1).
+  forgetJournals();
   resetSettingsSync();
 }
 
@@ -55,6 +58,7 @@ export function handOver(userId: string): void {
   if (!previous) return;
   useAccount.getState().setPrevious(null);
   if (previous.id === userId) return;
+  forgetJournals();
   const theirs = new Set(previous.favorites);
   const fav = useFavorites.getState();
   useFavorites.setState({
@@ -250,6 +254,7 @@ export async function clearAccountDataHere(): Promise<void> {
   // Nothing of the deleted account is left to keep apart from the next one.
   useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
+  forgetJournals();
   useSettings.setState({
     myParish: null,
     parishNotice: null,

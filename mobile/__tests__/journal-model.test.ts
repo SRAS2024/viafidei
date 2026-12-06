@@ -1,0 +1,224 @@
+/**
+ * 1.3, J1: the journal's pure rules, ported from the website's JournalEditor (the toolbar's
+ * marks), limits.ts and render-entry.ts (how an entry reads), so an entry is the same text and
+ * reads the same in the app and on the website.
+ */
+import { ApiError } from "@/api/errors";
+import { journalFailure } from "@/api/journal";
+import { failureMessage } from "@/journal/failure";
+import { barLift } from "@/journal/FormatBar";
+import {
+  FORMATS,
+  JOURNAL_BODY_MAX,
+  JOURNAL_TITLE_MAX,
+  applyFormat,
+  inlineRuns,
+  journalProblems,
+  parseJournal,
+  sortJournals,
+  storableJournalText,
+  todayDate,
+  validJournalDate,
+  type JournalEntry,
+} from "@/journal/model";
+
+const at = (n: number) => ({ start: n, end: n });
+
+describe("the toolbar's marks (the website's)", () => {
+  it("has the website's six buttons in its order", () => {
+    expect(FORMATS).toEqual(["bold", "italic", "heading", "quote", "bullet", "numbered"]);
+  });
+
+  it("bold and italic wrap the selection and leave the caret before the closing mark", () => {
+    expect(applyFormat("a faith b", { start: 2, end: 7 }, "bold")).toEqual({
+      text: "a **faith** b",
+      selection: at(9),
+    });
+    expect(applyFormat("a faith b", { start: 2, end: 7 }, "italic")).toEqual({
+      text: "a _faith_ b",
+      selection: at(8),
+    });
+  });
+
+  it("with nothing selected the pair is written and the caret goes between the marks", () => {
+    expect(applyFormat("hello ", at(6), "bold")).toEqual({
+      text: "hello ****",
+      selection: at(8),
+    });
+  });
+
+  it("line marks start their own line", () => {
+    expect(applyFormat("Dear God", at(8), "heading").text).toBe("Dear God\n## \n");
+    expect(applyFormat("Dear God", at(8), "quote").text).toBe("Dear God\n> \n");
+    expect(applyFormat("Dear God", at(8), "bullet").text).toBe("Dear God\n- ");
+    expect(applyFormat("Dear God", at(8), "numbered").text).toBe("Dear God\n1. ");
+    expect(applyFormat("Dear God", at(8), "heading").selection).toEqual(at(8 + 4));
+  });
+
+  it("adds no empty line where the caret is already at the start of one", () => {
+    expect(applyFormat("", at(0), "heading").text).toBe("## \n");
+    expect(applyFormat("one\n", at(4), "bullet").text).toBe("one\n- ");
+    expect(applyFormat("one\ntwo", { start: 4, end: 7 }, "quote").text).toBe("one\n> two\n");
+  });
+
+  it("keeps the selection inside the text", () => {
+    expect(applyFormat("ab", { start: 9, end: 12 }, "bold").text).toBe("ab****");
+  });
+
+  it("every mark it writes is one the reader draws", () => {
+    const text = applyFormat(applyFormat("", at(0), "heading").text, at(3), "bold").text;
+    expect(text).toBe("## ****\n");
+  });
+});
+
+describe("how an entry reads (the website's renderJournalBody)", () => {
+  it("finds bold, italic and both", () => {
+    expect(inlineRuns("a **b** and _c_ and **_d_**")).toEqual([
+      { text: "a " },
+      { text: "b", bold: true },
+      { text: " and " },
+      { text: "c", italic: true },
+      { text: " and " },
+      { text: "d", bold: true, italic: true },
+    ]);
+  });
+
+  it("leaves underscores inside a word and empty pairs as typed", () => {
+    expect(inlineRuns("snake_case_name")).toEqual([{ text: "snake_case_name" }]);
+    expect(inlineRuns("hello ****")).toEqual([{ text: "hello ****" }]);
+    expect(inlineRuns("_ spaced _")).toEqual([{ text: "_ spaced _" }]);
+  });
+
+  it("headings, quotes, bullets and numbers are blocks; a blank line ends one", () => {
+    const blocks = parseJournal(
+      [
+        "## Advent",
+        "plain one",
+        "plain two",
+        "",
+        "> a quote",
+        "> goes on",
+        "- one",
+        "- two",
+        "1. first",
+        "1. second",
+      ].join("\n"),
+    );
+    expect(blocks.map((b) => b.kind)).toEqual([
+      "heading",
+      "paragraph",
+      "quote",
+      "bullets",
+      "numbers",
+    ]);
+    const para = blocks[1]!;
+    expect(para.kind === "paragraph" && para.lines).toHaveLength(2);
+  });
+
+  it("the toolbar's run of 1s counts up; the writer's own numbers stay", () => {
+    const counted = parseJournal("1. a\n1. b\n1. c")[0]!;
+    expect(counted.kind === "numbers" && counted.items.map((i) => i.mark)).toEqual([
+      "1.",
+      "2.",
+      "3.",
+    ]);
+    const own = parseJournal("23. a\n51. b")[0]!;
+    expect(own.kind === "numbers" && own.items.map((i) => i.mark)).toEqual(["23.", "51."]);
+  });
+
+  it("a lone number that is not 1 is a sentence", () => {
+    expect(parseJournal("1917. The year of Fatima")[0]!.kind).toBe("paragraph");
+    expect(parseJournal("1. Only item")[0]!.kind).toBe("numbers");
+    expect(parseJournal("007. Bond")[0]!.kind).toBe("paragraph");
+  });
+
+  it("reads CRLF text and trims each line", () => {
+    expect(parseJournal("## A\r\n  - x  \r\n").map((b) => b.kind)).toEqual(["heading", "bullets"]);
+  });
+
+  it("an empty entry has no blocks", () => {
+    expect(parseJournal("")).toEqual([]);
+  });
+});
+
+describe("limits, dates and order", () => {
+  it("a title is required after trimming, and both fields have the website's limits", () => {
+    expect(journalProblems({ title: "   ", body: "" })).toEqual({ title: "required", body: null });
+    expect(journalProblems({ title: "x".repeat(JOURNAL_TITLE_MAX + 1), body: "" }).title).toBe(
+      "tooLong",
+    );
+    expect(journalProblems({ title: "ok", body: "x".repeat(JOURNAL_BODY_MAX + 1) }).body).toBe(
+      "tooLong",
+    );
+    expect(journalProblems({ title: "ok", body: "x".repeat(JOURNAL_BODY_MAX) })).toEqual({
+      title: null,
+      body: null,
+    });
+  });
+
+  it("text is stored as the website stores it", () => {
+    expect(storableJournalText("a\r\nb\rc\0d")).toBe("a\nb\ncd");
+  });
+
+  it("today is the local calendar day", () => {
+    expect(todayDate(new Date(2026, 11, 6, 23, 59))).toBe("2026-12-06");
+    expect(todayDate(new Date(2026, 0, 1, 0, 1))).toBe("2026-01-01");
+  });
+
+  it("a date must be real and in 1970-2099", () => {
+    expect(validJournalDate("2026-12-06")).toBe(true);
+    expect(validJournalDate("2026-02-30")).toBe(false);
+    expect(validJournalDate("1969-12-31")).toBe(false);
+    expect(validJournalDate("2100-01-01")).toBe(false);
+    expect(validJournalDate(20261206)).toBe(false);
+  });
+
+  it("sorts by date, newest first, then the newest written", () => {
+    const e = (id: string, date: string, createdAt: string): JournalEntry => ({
+      id,
+      title: id,
+      body: "",
+      date,
+      createdAt,
+      updatedAt: createdAt,
+      isFavorite: false,
+    });
+    const sorted = sortJournals([
+      e("old", "2026-01-01", "2026-12-05T00:00:00Z"),
+      e("a", "2026-12-06", "2026-12-06T08:00:00Z"),
+      e("b", "2026-12-06", "2026-12-06T09:00:00Z"),
+    ]);
+    expect(sorted.map((x) => x.id)).toEqual(["b", "a", "old"]);
+  });
+});
+
+describe("failures", () => {
+  it("tells a missing route from a missing entry", () => {
+    expect(journalFailure(new ApiError("not_found", 404), true)).toBe("unavailable");
+    expect(journalFailure(new ApiError("not_found", 404), false)).toBe("missing");
+    expect(journalFailure(new ApiError("offline", 0), true)).toBe("offline");
+    expect(journalFailure(new ApiError("rate_limited", 429), false)).toBe("rate_limited");
+    expect(journalFailure(new ApiError("invalid_request", 413), false)).toBe("invalid");
+    expect(journalFailure(new ApiError("forbidden", 403), false)).toBe("agreement");
+    expect(journalFailure(new ApiError("server_error", 500), false)).toBe("server");
+    expect(journalFailure(new Error("x"), false)).toBe("server");
+  });
+
+  it("each failure has words (the website's where it has them)", () => {
+    expect(failureMessage("offline").key).toBe("site:profile.journal.saveFailed");
+    expect(failureMessage("rate_limited").key).toBe("site:profile.journal.rateLimited");
+    expect(failureMessage("unavailable").key).toBe("journals.unavailable");
+    expect(failureMessage("invalid").vars).toEqual({
+      titleMax: JOURNAL_TITLE_MAX,
+      bodyMax: JOURNAL_BODY_MAX,
+    });
+  });
+
+  it("the Android bar rides the keyboard unless the page already shrank for it", () => {
+    expect(barLift(0, 0)).toBe(0);
+    expect(barLift(300, 0)).toBe(300);
+    expect(barLift(300, 300)).toBe(0);
+    expect(barLift(300, 200)).toBe(0);
+    expect(barLift(300, 100)).toBe(300);
+  });
+});

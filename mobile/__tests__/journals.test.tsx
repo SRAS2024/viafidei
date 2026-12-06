@@ -1,0 +1,517 @@
+/**
+ * 1.3, J1: Saved › Journals through the screen reader's tree: the list (newest date first, a
+ * card is title + faded date, "No Journals", the calm "not available yet"), "+" and the new
+ * journal (Title required and focused, Date today and spoken in full, the six formatting buttons
+ * with their words and what they announce, Save), the read view (marks drawn: headings, lists,
+ * quotations), "⋯" with Edit and a red Delete that asks first, a failed save keeping the draft
+ * with Try again, and the phone forgetting everything when the account goes.
+ */
+import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import path from "node:path";
+import { AccessibilityInfo, ActionSheetIOS, Alert, type AlertButton } from "react-native";
+
+import { ApiError } from "@/api/errors";
+import { clearAccountDataHere, handOver, signOut } from "@/account";
+import { todayDate, type JournalEntry } from "@/journal/model";
+import { signedInForTests } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
+import { forgetJournals, useJournals } from "@/store/journals";
+import { useSettings } from "@/store/settings";
+
+jest.mock("expo-network", () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+}));
+type Send = (method: string, path: string, body?: unknown) => Promise<unknown>;
+const mockSend: jest.MockedFunction<Send> = jest.fn();
+jest.mock("@/api/index", () => {
+  const { ApiError: Err } = jest.requireActual("@/api/errors");
+  const get = async () => {
+    throw new Err("not_found", 404);
+  };
+  return {
+    getApiClient: () => ({
+      cached: async () => null,
+      get,
+      store: async () => undefined,
+      send: (...a: [string, string, unknown]) => mockSend(...a),
+    }),
+    getAccountApi: () => ({
+      agreement: async () => null,
+      agreementCheck: async () => ({ doc: null, state: "absent" }),
+      me: async () => null,
+      logout: async () => undefined,
+    }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
+  };
+});
+
+/** The signed-in member of signedInForTests(). */
+const ME = "test-member";
+const APP = path.join(__dirname, "..", "app");
+
+const entry = (id: string, title: string, date: string, body = ""): JournalEntry => ({
+  id,
+  title,
+  body,
+  date,
+  createdAt: `${date}T08:00:00.000Z`,
+  updatedAt: `${date}T08:00:00.000Z`,
+  isFavorite: false,
+});
+const ADVENT = entry(
+  "j1",
+  "Advent",
+  "2026-12-06",
+  [
+    "## Waiting",
+    "I am **waiting** and _hoping_.",
+    "",
+    "> Come, Lord Jesus",
+    "",
+    "- candles",
+    "- prayer",
+    "",
+    "1. light one",
+    "1. light two",
+  ].join("\n"),
+);
+const RETREAT = entry("j2", "Retreat", "2026-11-20", "Quiet days.");
+
+/** A small server for the journal routes. */
+let server: JournalEntry[] = [];
+let down: ApiError | null = null;
+function serve() {
+  mockSend.mockImplementation(async (method, p, body) => {
+    if (down) throw down;
+    const id = /\/me\/journal\/([^/?]+)/.exec(p)?.[1];
+    if (method === "GET" && !id) return { items: server, page: { hasMore: false } };
+    if (method === "GET") {
+      const found = server.find((e) => e.id === id);
+      if (!found) throw new ApiError("not_found", 404);
+      return { entry: found };
+    }
+    if (method === "POST") {
+      const made = entry(`new-${server.length + 1}`, "", "2026-01-01");
+      Object.assign(made, body);
+      server = [...server, made];
+      return { entry: made };
+    }
+    if (method === "PATCH") {
+      const found = server.find((e) => e.id === id)!;
+      Object.assign(found, body);
+      return { entry: found };
+    }
+    if (method === "DELETE") {
+      server = server.filter((e) => e.id !== id);
+      return null;
+    }
+    return null;
+  });
+}
+
+let say: jest.SpyInstance;
+beforeEach(async () => {
+  server = [];
+  down = null;
+  mockSend.mockReset();
+  serve();
+  say = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation(() => undefined);
+  await act(async () => {
+    useSettings.setState({ appearance: "light", locale: null, church: "roman" });
+    signedInForTests();
+    useAccount.setState({ previous: null });
+    forgetJournals();
+  });
+});
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await act(async () => {
+    forgetJournals();
+    useAccount.setState({ user: null, previous: null });
+  });
+});
+
+const said = () => say.mock.calls.map((c) => c[0] as string);
+
+async function open(url = "/saved/journals") {
+  await renderRouter(APP, { initialUrl: "/" });
+  await act(async () => router.navigate(url));
+}
+
+describe("the list", () => {
+  it("says No Journals, faded in the page, with + at the top right", async () => {
+    await open();
+    expect(await screen.findByText("No Journals")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Journals" })).toBeTruthy();
+    const plus = screen.getByTestId("journal-new");
+    expect(plus.props.accessibilityRole).toBe("button");
+    expect(plus.props.accessibilityLabel).toBe("New entry");
+    expect(plus.props.accessibilityHint).toBe("Opens a blank journal to write in.");
+  });
+
+  it("lists journals newest date first, each a card of its title and its date", async () => {
+    server = [RETREAT, ADVENT];
+    await open();
+    const first = await screen.findByTestId("journal-j1");
+    const second = screen.getByTestId("journal-j2");
+    expect(first.props.accessibilityLabel).toBe("Advent. December 6, 2026");
+    expect(first.props.accessibilityHint).toBe("Opens this journal.");
+    expect(second.props.accessibilityLabel).toBe("Retreat. November 20, 2026");
+    const cards = screen.getAllByTestId(/^journal-j\d$/).map((n) => n.props.testID);
+    expect(cards).toEqual(["journal-j1", "journal-j2"]);
+    expect(screen.queryByText("No Journals")).toBeNull();
+  });
+
+  it("says calmly that journals are not available yet when the route is not there", async () => {
+    mockSend.mockImplementation(async () => {
+      throw new ApiError("not_found", 404);
+    });
+    await open();
+    expect(await screen.findByText("Journals aren't available yet.")).toBeTruthy();
+    expect(screen.queryByTestId("journal-new")).toBeNull();
+  });
+
+  it("reads from the phone's copy when offline", async () => {
+    await act(async () => {
+      useJournals.getState().claim(ME);
+      useJournals.getState().setList([ADVENT]);
+    });
+    down = new ApiError("offline", 0);
+    await open();
+    expect(await screen.findByTestId("journal-j1")).toBeTruthy();
+    expect(await screen.findByText(/You're offline\. Showing what was saved/)).toBeTruthy();
+  });
+
+  it("a card opens its journal", async () => {
+    server = [ADVENT];
+    await open();
+    await fireEvent.press(await screen.findByTestId("journal-j1"));
+    expect(await screen.findByTestId("journal-more")).toBeTruthy();
+  });
+});
+
+describe("reading a journal", () => {
+  it("draws the title, the date under it and the marks: headings, quotation, lists", async () => {
+    server = [ADVENT];
+    await open("/saved/journals/j1");
+    expect(await screen.findByRole("header", { name: "Advent" })).toBeTruthy();
+    expect(screen.getByTestId("journal-date").props.children).toBe("Sunday, December 6, 2026");
+    expect(screen.getByRole("header", { name: "Waiting" })).toBeTruthy();
+    expect(screen.getByLabelText("I am waiting and hoping.")).toBeTruthy();
+    expect(screen.getByLabelText("Quote. Come, Lord Jesus")).toBeTruthy();
+    const lists = screen.getAllByTestId("journal-list");
+    expect(lists.map((l) => l.props.role)).toEqual(["list", "list"]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByLabelText("• candles")).toBeTruthy();
+    expect(screen.getByLabelText("• prayer")).toBeTruthy();
+    expect(screen.getByLabelText("1. light one")).toBeTruthy();
+    expect(screen.getByLabelText("2. light two")).toBeTruthy();
+  });
+
+  it("⋯ offers Edit and a destructive Delete, which asks first, then removes it", async () => {
+    server = [ADVENT];
+    await open("/saved/journals/j1");
+    const more = await screen.findByTestId("journal-more");
+    expect(more.props.accessibilityLabel).toBe("More");
+    expect(more.props.accessibilityHint).toBe("Edit or delete this journal.");
+
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await fireEvent.press(more);
+    const [config, choose] = sheet.mock.calls[0]!;
+    expect(config.options).toEqual(["Edit", "Delete", "Cancel"]);
+    expect(config.destructiveButtonIndex).toBe(1);
+    expect(config.cancelButtonIndex).toBe(2);
+
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await act(async () => {
+      choose(1);
+    });
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, message, buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
+    expect(title).toBe("Delete “Advent”?");
+    expect(message).toBe("This cannot be undone.");
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Delete", "destructive"],
+    ]);
+    await act(async () => {
+      buttons[1]!.onPress!();
+    });
+    await waitFor(() => expect(server).toHaveLength(0));
+    expect(mockSend).toHaveBeenCalledWith("DELETE", "/me/journal/j1", undefined, {
+      auth: true,
+    });
+    expect(useJournals.getState().entries).toHaveLength(0);
+    // Back to where it was opened from (the delete's own going back has finished).
+    await waitFor(() => expect(screen.queryByTestId("screen-journal")).toBeNull());
+  });
+
+  it("Cancel leaves the journal alone", async () => {
+    server = [ADVENT];
+    await open("/saved/journals/j1");
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await fireEvent.press(await screen.findByTestId("journal-more"));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await act(async () => {
+      sheet.mock.calls[0]![1](1);
+    });
+    expect(alert).toHaveBeenCalled();
+    expect(server).toHaveLength(1);
+    expect(mockSend).not.toHaveBeenCalledWith("DELETE", expect.anything(), undefined, {
+      auth: true,
+    });
+  });
+
+  it("Edit opens the editor with its words", async () => {
+    server = [RETREAT];
+    await open("/saved/journals/j2");
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await fireEvent.press(await screen.findByTestId("journal-more"));
+    await act(async () => {
+      sheet.mock.calls[0]![1](0);
+    });
+    const title = await screen.findByTestId("journal-title");
+    expect(screen.getByDisplayValue("Retreat")).toBe(title);
+    expect(screen.getByDisplayValue("Quiet days.")).toBe(screen.getByTestId("journal-body"));
+  });
+
+  it("says when the journal is gone", async () => {
+    await open("/saved/journals/nope");
+    expect(await screen.findByText("This journal is no longer here.")).toBeTruthy();
+  });
+});
+
+describe("writing a journal", () => {
+  it("+ opens a new journal: Title, Date today and spoken in full, the text, Save", async () => {
+    await open();
+    await fireEvent.press(await screen.findByTestId("journal-new"));
+    expect(await screen.findByRole("header", { name: "New entry" })).toBeTruthy();
+    expect(screen.getByLabelText("Title")).toBeTruthy();
+    const date = screen.getByTestId("journal-date");
+    expect(date.props.accessibilityRole).toBe("button");
+    expect(date.props.accessibilityLabel).toBe("Date");
+    expect(date.props.accessibilityHint).toBe("Opens a calendar to choose the date.");
+    const today = new Date();
+    expect(date.props.accessibilityValue.text).toBe(
+      new Intl.DateTimeFormat("en", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }).format(today),
+    );
+    expect(screen.getByLabelText("Body")).toBeTruthy();
+    const save = screen.getByTestId("journal-save");
+    expect(save.props.accessibilityLabel).toBe("Save");
+  });
+
+  it("the date opens the calendar sheet and a day chosen there is the entry's date", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.press(await screen.findByTestId("journal-date"));
+    expect(await screen.findByTestId("date-picker")).toBeTruthy();
+    const now = new Date();
+    const full = new Intl.DateTimeFormat("en", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(new Date(now.getFullYear(), now.getMonth(), 1, 12));
+    await fireEvent.press(await screen.findByLabelText(new RegExp(`^${full}`)));
+    await waitFor(() =>
+      expect(screen.getByTestId("journal-date").props.accessibilityValue.text).toBe(full),
+    );
+  });
+
+  it("a title is required: Save says so and moves to the field", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-body"), "Some words");
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    const title = await screen.findByTestId("journal-title");
+    await waitFor(() =>
+      expect(title.props.accessibilityLabel).toBe("Title, Add a title to save this journal."),
+    );
+    expect(mockSend).not.toHaveBeenCalledWith("POST", expect.anything(), expect.anything(), {
+      auth: true,
+    });
+  });
+
+  it("the six buttons are named and write the website's marks at the cursor, saying so", async () => {
+    await open("/saved/journals/new");
+    const body = await screen.findByTestId("journal-body");
+    const bar = screen.getByTestId("journal-format-bar");
+    expect(bar.props.accessibilityLabel).toBe("Formatting");
+    const names = [
+      ["bold", "Bold"],
+      ["italic", "Italic"],
+      ["heading", "Heading"],
+      ["quote", "Quote"],
+      ["bullet", "Bulleted list"],
+      ["numbered", "Numbered list"],
+    ] as const;
+    for (const [id, name] of names) {
+      const b = screen.getByTestId(`journal-format-${id}`);
+      expect(b.props.accessibilityRole).toBe("button");
+      expect(b.props.accessibilityLabel).toBe(name);
+      expect(b.props.accessibilityHint).toBe("Adds this mark to your writing at the cursor.");
+    }
+    await fireEvent.changeText(body, "faith");
+    await fireEvent(body, "selectionChange", { nativeEvent: { selection: { start: 0, end: 5 } } });
+    await fireEvent.press(screen.getByTestId("journal-format-bold"));
+    expect(screen.getByDisplayValue("**faith**")).toBe(screen.getByTestId("journal-body"));
+    expect(said()).toContain("Bold added.");
+    await fireEvent(body, "selectionChange", { nativeEvent: { selection: { start: 9, end: 9 } } });
+    await fireEvent.press(screen.getByTestId("journal-format-bullet"));
+    expect(screen.getByDisplayValue("**faith**\n- ")).toBe(screen.getByTestId("journal-body"));
+    expect(said()).toContain("Bulleted list added.");
+  });
+
+  it("Save sends the title, the text and the date, then goes back to the list", async () => {
+    await open();
+    await fireEvent.press(await screen.findByTestId("journal-new"));
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "  Gratitude ");
+    await fireEvent.changeText(screen.getByTestId("journal-body"), "Thank you, Lord.");
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    await waitFor(() =>
+      expect(mockSend).toHaveBeenCalledWith(
+        "POST",
+        "/me/journal",
+        { title: "Gratitude", body: "Thank you, Lord.", date: todayDate() },
+        { auth: true },
+      ),
+    );
+    await waitFor(() => expect(screen.queryByTestId("journal-save")).toBeNull());
+    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState().entries.map((e) => e.title)).toEqual(["Gratitude"]);
+    await waitFor(() => expect(said()).toContain("Journal saved."), { timeout: 3000 });
+  });
+
+  it("a save that fails keeps every word, says why, and Try again sends it", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "Gratitude");
+    await fireEvent.changeText(screen.getByTestId("journal-body"), "Thank you.");
+    down = new ApiError("offline", 0);
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    expect(
+      await screen.findByText(/This could not be saved\. Your writing is still here/),
+    ).toBeTruthy();
+    expect(screen.getByDisplayValue("Gratitude")).toBe(screen.getByTestId("journal-title"));
+    expect(useJournals.getState().drafts.new).toMatchObject({
+      title: "Gratitude",
+      body: "Thank you.",
+      failed: true,
+    });
+    const retry = screen.getByTestId("journal-retry");
+    expect(retry.props.accessibilityLabel).toBe("Try again");
+    down = null;
+    await act(async () => await fireEvent.press(retry));
+    await waitFor(() => expect(server.map((e) => e.title)).toEqual(["Gratitude"]));
+    expect(useJournals.getState().drafts).toEqual({});
+  });
+
+  it("the draft is back when the page is opened again, and Discard clears it", async () => {
+    await act(async () => {
+      useJournals.getState().claim(ME);
+      useJournals.getState().setDraft("new", {
+        title: "Half",
+        body: "Written",
+        date: "2026-12-01",
+        failed: false,
+      });
+    });
+    await open("/saved/journals/new");
+    expect(await screen.findByDisplayValue("Half")).toBe(screen.getByTestId("journal-title"));
+    expect(screen.getByText(/Your unsaved writing is back/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("journal-discard"));
+    await waitFor(() => expect(screen.getByTestId("journal-title")).toHaveDisplayValue(""));
+    expect(useJournals.getState().drafts).toEqual({});
+    expect(said()).toContain("Draft discarded.");
+  });
+
+  it("a title over the website's limit is named, with its count", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "x".repeat(201));
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    expect(
+      await screen.findByLabelText(
+        /^Title, This title is 201 characters long and the limit is 200/,
+      ),
+    ).toBeTruthy();
+    expect(mockSend).not.toHaveBeenCalledWith("POST", expect.anything(), expect.anything(), {
+      auth: true,
+    });
+  });
+
+  it("changing a journal sends only what it holds and returns to reading it", async () => {
+    server = [RETREAT];
+    await open("/saved/journals/j2");
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await fireEvent.press(await screen.findByTestId("journal-more"));
+    await act(async () => {
+      sheet.mock.calls[0]![1](0);
+    });
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "Silent retreat");
+    await fireEvent.press(screen.getByTestId("journal-save"));
+    await waitFor(() =>
+      expect(mockSend).toHaveBeenCalledWith(
+        "PATCH",
+        "/me/journal/j2",
+        { title: "Silent retreat", body: "Quiet days.", date: "2026-11-20" },
+        { auth: true },
+      ),
+    );
+    expect(await screen.findByRole("header", { name: "Silent retreat" })).toBeTruthy();
+  });
+});
+
+describe("the phone forgets the journals with the account", () => {
+  const fill = () => {
+    useJournals.getState().claim(ME);
+    useJournals.getState().setList([ADVENT]);
+    useJournals
+      .getState()
+      .setDraft("new", { title: "t", body: "b", date: "2026-12-01", failed: true });
+  };
+
+  it("on sign-out", async () => {
+    act(fill);
+    await act(async () => signOut());
+    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState().owner).toBeNull();
+  });
+
+  it("when the account is deleted", async () => {
+    act(fill);
+    await act(async () => clearAccountDataHere());
+    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().drafts).toEqual({});
+  });
+
+  it("when a different account takes the phone's place", async () => {
+    act(fill);
+    act(() => useAccount.getState().setPrevious({ id: ME, favorites: [], parishId: null }));
+    act(() => handOver("u2"));
+    expect(useJournals.getState().entries).toEqual([]);
+  });
+
+  it("another account's cached journals are never shown to this one", () => {
+    act(fill);
+    act(() => useJournals.getState().claim("u2"));
+    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState().owner).toBe("u2");
+  });
+});

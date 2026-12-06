@@ -25,6 +25,8 @@ export type TextFieldProps = Omit<TextInputProps, "style" | "ref"> & {
    * drawn only (never read twice).
    */
   liveError?: boolean;
+  /** A multiline field's least height, in points (a journal opens as a page to write on). */
+  minHeight?: number;
 };
 
 /** Pure and tested: what the field says for its name, error and help text. */
@@ -57,6 +59,7 @@ export function TextField({
   error,
   labelAction,
   liveError = true,
+  minHeight,
   onFocus,
   onBlur,
   ...rest
@@ -83,7 +86,7 @@ export function TextField({
       }}
       style={{
         // A message field opens as a box for a few lines, as the website's textarea.
-        minHeight: rest.multiline ? 132 : minTarget,
+        minHeight: rest.multiline ? (minHeight ?? 132) : minTarget,
         paddingHorizontal: space.close + 2,
         paddingVertical: rest.multiline ? space.close - 2 : space.tight,
         fontFamily: fonts.sans,

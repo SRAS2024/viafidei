@@ -1,3 +1,31 @@
 import type { V13CDict } from "./en";
 
-export const v13cfr: V13CDict = {};
+export const v13cfr: V13CDict = {
+  "journals.empty": "Aucun journal",
+  "journals.unavailable": "Les journaux ne sont pas encore disponibles.",
+  "journals.open.hint": "Ouvre ce journal.",
+  "journals.new.hint": "Ouvre un journal vide pour écrire.",
+  "journals.more": "Plus",
+  "journals.more.hint": "Modifier ou supprimer ce journal.",
+  "journals.format": "Mise en forme",
+  "journals.format.bold": "Gras",
+  "journals.format.italic": "Italique",
+  "journals.format.heading": "Titre",
+  "journals.format.quote": "Citation",
+  "journals.format.bullet": "Liste à puces",
+  "journals.format.numbered": "Liste numérotée",
+  "journals.format.hint": "Ajoute cette marque à votre texte, au curseur.",
+  "journals.format.added": "{name} ajouté.",
+  "journals.body.hint": "Les boutons de mise en forme sont au-dessus du clavier.",
+  "journals.titleRequired": "Ajoutez un titre pour enregistrer ce journal.",
+  "journals.saved": "Journal enregistré.",
+  "journals.deleted": "Journal supprimé.",
+  "journals.deleteTitle": "Supprimer « {title} » ?",
+  "journals.deleteBody": "Cette action est irréversible.",
+  "journals.date.hint": "Ouvre un calendrier pour choisir la date.",
+  "journals.discard": "Abandonner le brouillon",
+  "journals.discard.hint": "Efface le texte non enregistré et recommence.",
+  "journals.discarded": "Brouillon abandonné.",
+  "journals.gone": "Ce journal n'est plus là.",
+  "journals.quote": "Citation",
+};
