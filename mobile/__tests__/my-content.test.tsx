@@ -1,0 +1,322 @@
+/**
+ * Stream D (1.2, C1 and C2): My Content's accessibility tree (each card one stop: its name, then
+ * today's state and schedule, with Complete, the reminder, Edit and Remove as its actions; the
+ * drawn duplicates left out while a screen reader runs), what each action does and says, and the
+ * Complete button of a prayer opened from a reminder.
+ */
+import * as Haptics from "expo-haptics";
+import { router, Stack } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import path from "node:path";
+import { AccessibilityInfo, Alert, Text, type AlertButton } from "react-native";
+
+import { isDone, useCompletions } from "@/inbox/completions";
+import { SessionCompleteButton } from "@/inbox/SessionComplete";
+import { useInbox } from "@/inbox/store";
+import { useDownloads, type Download } from "@/offline/downloads";
+import type { Reminder, Weekday } from "@/reminders/model";
+import { todayHere } from "@/reminders/useToday";
+import { useAccount } from "@/store/account";
+import { useFavorites } from "@/store/favorites";
+import { hourReminders, useReminders } from "@/store/reminders";
+import { useSettings } from "@/store/settings";
+
+jest.mock("expo-network", () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+}));
+/** No page is served: My Content needs none (the Hours probe answers 404: not served). */
+jest.mock("@/api/index", () => {
+  const { ApiError } = jest.requireActual("@/api/errors");
+  const get = async () => {
+    throw new ApiError("not_found", 404);
+  };
+  return {
+    getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
+    getAccountApi: () => ({
+      agreement: async () => null,
+      agreementCheck: async () => ({ doc: null, state: "absent" }),
+      me: async () => null,
+      logout: async () => undefined,
+    }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
+  };
+});
+
+const APP = path.join(__dirname, "..", "app");
+
+const HAIL_MARY: Reminder = {
+  id: "rem-1",
+  kind: "prayer",
+  enabled: true,
+  hour: 7,
+  minute: 0,
+  repeat: { kind: "daily" },
+  prayer: { type: "prayer", slug: "hail-mary", title: "Hail Mary" },
+};
+/** Tomorrow's weekday, kept without a notification. */
+const ROSARY: Reminder = {
+  id: "rem-2",
+  kind: "rosary",
+  enabled: true,
+  notify: false,
+  hour: 20,
+  minute: 0,
+  repeat: { kind: "weekly", weekday: ((new Date().getDay() + 1) % 7) as Weekday },
+};
+const ANGELUS: Download = {
+  type: "prayer",
+  slug: "angelus",
+  title: "Angelus",
+  savedAt: "2026-12-01T00:00:00Z",
+  bytes: 125_000,
+  clips: [],
+  complete: true,
+  voice: "female",
+};
+
+let say: jest.SpyInstance;
+beforeEach(async () => {
+  say = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation(() => undefined);
+  jest.mocked(Haptics.notificationAsync).mockClear();
+  await act(async () => {
+    useSettings.setState({ appearance: "light", locale: null, church: "roman" });
+    useAccount.setState({ user: null, syncedUserId: null });
+    useCompletions.setState({ items: [] });
+    useInbox.setState({ entries: [] });
+    useReminders.setState({
+      items: [...hourReminders(), HAIL_MARY, ROSARY],
+      readings: { enabled: false, days: [], church: null, unavailable: false },
+    });
+    useFavorites.setState({
+      items: [
+        {
+          id: "s1",
+          type: "saint",
+          slug: "saint-agnes",
+          title: "Saint Agnes",
+          savedAt: "2026-12-02",
+        },
+        { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", savedAt: "2026-12-01" },
+      ],
+    });
+    useDownloads.setState({ items: [ANGELUS], busy: [] });
+  });
+});
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await act(async () => {
+    useReminders.setState({
+      items: hourReminders(),
+      readings: { enabled: false, days: [], church: null, unavailable: false },
+    });
+    useFavorites.setState({ items: [] });
+    useDownloads.setState({ items: [], busy: [] });
+    useCompletions.setState({ items: [] });
+  });
+});
+
+const said = () => say.mock.calls.map((c) => c[0] as string);
+
+/**
+ * Opens the My Content tab as its tab bar does. (An initial URL of /my-content goes through
+ * +native-intent, whose list of incoming pages does not have My Content yet: it opens Today.)
+ */
+async function openMyContent() {
+  await renderRouter(APP, { initialUrl: "/" });
+  await act(async () => router.navigate("/my-content"));
+}
+
+describe("My Content", () => {
+  it("Praying, Saved and Downloaded: each card is one stop with its actions", async () => {
+    await openMyContent();
+    expect(await screen.findByTestId("screen-my-content")).toBeTruthy();
+    for (const part of ["Praying", "Saved", "Downloaded"]) {
+      expect(screen.getByRole("header", { name: part })).toBeTruthy();
+    }
+    // The order of the day: Hail Mary (7:00) before the Rosary (20:00).
+    const hail = screen.getByRole("link", { name: "Hail Mary" });
+    expect(hail.props.accessibilityValue.text).toMatch(
+      /^Due today at 7:00\sAM\. Daily at 7:00\sAM$/,
+    );
+    expect(hail.props.accessibilityHint).toBe("Opens it to pray.");
+    expect(hail.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
+      "Mark as prayed",
+      "Turn reminder off",
+      "Edit reminder",
+      "Remove from Praying",
+    ]);
+    const rosary = screen.getByRole("link", { name: "The Rosary" });
+    expect(rosary.props.accessibilityValue.text).toMatch(/^Next: .+\. .+\. Reminder off$/);
+    expect(rosary.props.accessibilityActions[1].label).toBe("Turn reminder on");
+    expect(screen.getByRole("switch", { name: "Reminder for Hail Mary" }).props.value).toBe(true);
+    expect(screen.getByRole("switch", { name: "Reminder for The Rosary" }).props.value).toBe(false);
+    expect(screen.getByRole("button", { name: "Add a prayer" }).props.accessibilityHint).toBe(
+      "Choose a prayer, an Hour, the Rosary or the Chaplet, and when to pray it.",
+    );
+    // Saved: newest first, the kind under each name (left off where the name says it).
+    const agnes = screen.getByRole("link", { name: "Saint Agnes" });
+    expect(agnes.props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.getByRole("link", { name: "Memorare" }).props.accessibilityValue.text).toBe(
+      "Prayer",
+    );
+    expect(screen.getByRole("button", { name: "All your favorites (2)" })).toBeTruthy();
+    // Downloaded: the total, the card, Update and Remove.
+    expect(screen.getByTestId("downloaded-total")).toHaveTextContent(
+      /^1 downloaded, 125 KB in all$/,
+    );
+    expect(screen.getByRole("link", { name: "Angelus" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Update Angelus" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove Angelus" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All downloads (1)" })).toBeTruthy();
+  });
+
+  it("Mark as prayed from the card's actions: recorded, felt and said; then Mark as not prayed", async () => {
+    await openMyContent();
+    const hail = await screen.findByRole("link", { name: "Hail Mary" });
+    await act(async () =>
+      fireEvent(hail, "accessibilityAction", { nativeEvent: { actionName: "complete" } }),
+    );
+    expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(true);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
+    expect(said()).toContain("Hail Mary marked as prayed today.");
+    const done = screen.getByRole("link", { name: "Hail Mary" });
+    expect(done.props.accessibilityValue.text).toMatch(/^Prayed today\. /);
+    expect(done.props.accessibilityActions[0].label).toBe("Mark as not prayed");
+    // The drawn box says it too, and takes it off again.
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Mark Hail Mary as not prayed today" })),
+    );
+    expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(false);
+    expect(said()).toContain("Hail Mary marked as not prayed today.");
+    expect(screen.getByRole("button", { name: "Mark Hail Mary as prayed today" })).toBeTruthy();
+  });
+
+  it("the reminder switch: off keeps the prayer in Praying; on asks for notifications first", async () => {
+    await openMyContent();
+    const sw = await screen.findByRole("switch", { name: "Reminder for Hail Mary" });
+    await act(async () => fireEvent(sw, "valueChange", false));
+    expect(useReminders.getState().items.find((r) => r.id === "rem-1")).toMatchObject({
+      enabled: true,
+      notify: false,
+    });
+    expect(said()).toContain("Reminder off for Hail Mary. It stays in Praying.");
+    expect(screen.getByRole("link", { name: "Hail Mary" })).toBeTruthy();
+    const rosary = screen.getByRole("link", { name: "The Rosary" });
+    await act(async () =>
+      fireEvent(rosary, "accessibilityAction", { nativeEvent: { actionName: "reminderOn" } }),
+    );
+    await waitFor(() =>
+      expect(useReminders.getState().items.find((r) => r.id === "rem-2")?.notify).toBeUndefined(),
+    );
+    expect(said()).toContain("Reminder on for The Rosary.");
+  });
+
+  it("Remove asks first, then takes the prayer and its marks out of Praying", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await act(async () => useCompletions.getState().complete("rem-1", todayHere()));
+    await openMyContent();
+    await act(async () =>
+      fireEvent.press(await screen.findByRole("button", { name: "Remove Hail Mary from Praying" })),
+    );
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, body, buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
+    expect(title).toBe("Remove from Praying?");
+    expect(body).toBe(
+      "“Hail Mary” and its reminder will be removed. Your favorites and downloads stay.",
+    );
+    expect(useReminders.getState().items.some((r) => r.id === "rem-1")).toBe(true);
+    await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
+    expect(useReminders.getState().items.some((r) => r.id === "rem-1")).toBe(false);
+    expect(useCompletions.getState().items).toEqual([]);
+    expect(said()).toContain("Hail Mary was removed from Praying.");
+    expect(screen.queryByRole("link", { name: "Hail Mary" })).toBeNull();
+  });
+
+  it("while a screen reader runs, the drawn boxes and switches are left out (the card's actions do them)", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    await openMyContent();
+    expect(await screen.findByRole("link", { name: "Hail Mary" })).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole("switch", { name: "Reminder for Hail Mary" })).toBeNull(),
+    );
+    expect(screen.queryByRole("button", { name: "Mark Hail Mary as prayed today" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Saint Agnes from favorites" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update Angelus" })).toBeNull();
+    // What stays: the cards, Add a prayer and the whole lists.
+    expect(screen.getByRole("link", { name: "Angelus" }).props.accessibilityActions).toHaveLength(
+      2,
+    );
+    expect(screen.getByRole("button", { name: "Add a prayer" })).toBeTruthy();
+  });
+
+  it("empty, each part says what to do; Add a prayer opens the editor", async () => {
+    await act(async () => {
+      useReminders.setState({ items: hourReminders() });
+      useFavorites.setState({ items: [] });
+      useDownloads.setState({ items: [], busy: [] });
+    });
+    await openMyContent();
+    expect(await screen.findByTestId("praying-empty")).toBeTruthy();
+    expect(screen.getByTestId("saved-empty")).toBeTruthy();
+    expect(screen.getByTestId("downloaded-empty")).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Add a prayer" })));
+    expect(await screen.findByTestId("screen-reminder-edit")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "The Rosary" })).toBeTruthy();
+    expect(
+      screen.getByRole("switch", {
+        name: "Remind me, A notification at this time. Off, the prayer stays in Praying.",
+      }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+  });
+});
+
+describe("Complete (a prayer opened from its reminder)", () => {
+  const routes = {
+    _layout: () => <Stack />,
+    "my-content": () => <Text>My Content page</Text>,
+    prayer: () => <SessionCompleteButton reminderId="rem-1" />,
+  };
+
+  it("marks it prayed today, with the success haptic, goes back and says so there", async () => {
+    await renderRouter(routes, { initialUrl: "/my-content" });
+    await act(async () => router.push("/prayer"));
+    const button = await screen.findByRole("button", { name: "Complete" });
+    expect(button.props.accessibilityHint).toBe("Marks this prayer as prayed today and goes back.");
+    expect(button.props.accessibilityState).toMatchObject({ selected: false });
+    await act(async () => fireEvent.press(button));
+    expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(true);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
+    expect(await screen.findByText("My Content page")).toBeTruthy();
+    expect(screen).toHavePathname("/my-content");
+    await waitFor(() => expect(said()).toContain("Marked as prayed."), { timeout: 3000 });
+  });
+
+  it("once prayed it reads Prayed (selected); pressed, the mark comes off and the page stays", async () => {
+    await act(async () => useCompletions.getState().complete("rem-1", todayHere()));
+    await renderRouter(routes, { initialUrl: "/my-content" });
+    await act(async () => router.push("/prayer"));
+    const button = await screen.findByRole("button", { name: "Prayed today" });
+    expect(button).toHaveTextContent(/^Prayed$/i);
+    expect(button.props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => fireEvent.press(button));
+    expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(false);
+    expect(screen).toHavePathname("/prayer");
+    expect(said()).toContain("Marked as not prayed.");
+    expect(screen.getByRole("button", { name: "Complete" })).toBeTruthy();
+  });
+
+  it("opened straight from the notification (nothing under it), it goes to My Content", async () => {
+    await renderRouter(routes, { initialUrl: "/prayer" });
+    await act(async () => fireEvent.press(await screen.findByRole("button", { name: "Complete" })));
+    expect(await screen.findByText("My Content page")).toBeTruthy();
+  });
+});
