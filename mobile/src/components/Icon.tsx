@@ -22,7 +22,20 @@ export type IconName =
   | "plus"
   | "close"
   | "external"
-  | "sliders";
+  | "sliders"
+  // 1.2: the Explore header, the bookshelf menu, the bell and My Content.
+  | "bell"
+  | "menu"
+  | "arrowLeft"
+  | "star"
+  | "starFilled"
+  | "download"
+  | "book"
+  | "bookmark"
+  | "trash"
+  | "edit"
+  | "clock"
+  | "checkCircle";
 
 /**
  * Line icons in the website's style (1.5 stroke, round joins). Always decorative: the control
@@ -111,6 +124,74 @@ export function Icon({
         <>
           <Circle cx="10.5" cy="10.5" r="6" {...p} />
           <Line x1="15" y1="15" x2="20" y2="20" {...p} />
+        </>
+      )}
+      {name === "bell" && (
+        <>
+          <Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" {...p} />
+          <Path d="M10 20.5a2.2 2.2 0 0 0 4 0" {...p} />
+        </>
+      )}
+      {name === "menu" && (
+        <>
+          <Line x1="4" y1="7" x2="20" y2="7" {...p} />
+          <Line x1="4" y1="12" x2="20" y2="12" {...p} />
+          <Line x1="4" y1="17" x2="20" y2="17" {...p} />
+        </>
+      )}
+      {name === "arrowLeft" && (
+        <>
+          <Line x1="19.5" y1="12" x2="5" y2="12" {...p} />
+          <Path d="M11 5.5L4.5 12l6.5 6.5" {...p} />
+        </>
+      )}
+      {(name === "star" || name === "starFilled") && (
+        <Path
+          d="M12 3.8l2.5 5.2 5.6.8-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"
+          {...p}
+          fill={name === "starFilled" ? stroke : "none"}
+        />
+      )}
+      {name === "download" && (
+        <>
+          <Line x1="12" y1="4" x2="12" y2="15" {...p} />
+          <Path d="M7.5 10.5L12 15l4.5-4.5" {...p} />
+          <Path d="M5 19.5h14" {...p} />
+        </>
+      )}
+      {name === "book" && (
+        <>
+          <Path
+            d="M12 6.5C10 5 7.2 4.5 4 4.8v13.5c3.2-.3 6 .2 8 1.7 2-1.5 4.8-2 8-1.7V4.8c-3.2-.3-6 .2-8 1.7z"
+            {...p}
+          />
+          <Line x1="12" y1="6.5" x2="12" y2="20" {...p} />
+        </>
+      )}
+      {name === "bookmark" && <Path d="M6.5 3.5h11v17L12 16.5l-5.5 4z" {...p} />}
+      {name === "trash" && (
+        <>
+          <Path d="M4.5 6.5h15" {...p} />
+          <Path d="M9.5 6.5V4.5h5v2" {...p} />
+          <Path d="M6.5 6.5l1 13.5h9l1-13.5" {...p} />
+        </>
+      )}
+      {name === "edit" && (
+        <>
+          <Path d="M4.5 19.5l1-4 10.5-10.5 3 3L8.5 18.5z" {...p} />
+          <Line x1="14" y1="7" x2="17" y2="10" {...p} />
+        </>
+      )}
+      {name === "clock" && (
+        <>
+          <Circle cx="12" cy="12" r="8.5" {...p} />
+          <Path d="M12 7v5l3.5 2" {...p} />
+        </>
+      )}
+      {name === "checkCircle" && (
+        <>
+          <Circle cx="12" cy="12" r="8.5" {...p} />
+          <Path d="M8 12.3l2.8 2.8L16.2 9.5" {...p} />
         </>
       )}
       {name === "back" && <Path d="M15 5l-7 7 7 7" {...p} />}
