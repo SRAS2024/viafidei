@@ -117,6 +117,21 @@ describe("the streams' word parts", () => {
     expect(problems).toEqual([]);
   });
 
+  it("the parts address the reader as the app does: 您 in Chinese, a capital Twój in Polish", () => {
+    const parts = loadParts();
+    const problems: string[] = [];
+    for (const [name, { dicts }] of Object.entries(parts)) {
+      for (const [k, v] of Object.entries(dicts.zh ?? {})) {
+        if (v.includes("你")) problems.push(`${name}/zh: ${k} says 你`);
+      }
+      for (const [k, v] of Object.entries(dicts.pl ?? {})) {
+        if (/(^|[^\p{L}])tw(oj|oi|ój)/u.test(v))
+          problems.push(`${name}/pl: ${k} writes twoj… small`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   describe("the checker finds each broken rule", () => {
     const base = ["account.syncNote", "nav.back"];
     const full = (words: Dict) => Object.fromEntries(LANGS.map((l) => [l, { ...words }]));
