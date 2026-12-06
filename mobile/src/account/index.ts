@@ -71,6 +71,11 @@ export function handOver(userId: string): void {
 
 let booted = false;
 
+/** Tests only: the next launch boots again (the app boots once per process). */
+export function resetBootForTests(): void {
+  booted = false;
+}
+
 /** At launch: who is signed in, whether the Agreement is waiting, then the sync. */
 export async function bootAccount(): Promise<void> {
   if (booted) return;

@@ -335,9 +335,12 @@ export function Landing() {
   }, [stage, plan, v, finish]);
 
   // Through the doors: the tabs replace the landing (their header's lockup is where this one
-  // ended), cross-fading in.
+  // ended), cross-fading in. Once: the landing may still be drawn while the tabs come in.
+  const left = useRef(false);
   useEffect(() => {
-    if (stage === "in" && phase === "in" && focused) router.replace("/");
+    if (stage !== "in" || phase !== "in" || !focused || left.current) return;
+    left.current = true;
+    router.replace("/");
   }, [stage, phase, focused, router]);
 
   const skip = useCallback(() => {
@@ -467,6 +470,8 @@ export function Landing() {
           >
             <Animated.View
               onLayout={onMark}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={{
                 opacity: v.mark,
                 transform: [
@@ -490,6 +495,8 @@ export function Landing() {
             </Animated.View>
             <Animated.View
               onLayout={onWord}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={{
                 flexDirection: "row",
                 marginLeft: HERO.gap,

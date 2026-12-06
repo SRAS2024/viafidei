@@ -1,3 +1,8 @@
+/**
+ * The 1.2 sign-in wall (stream B): signed out, only the landing; a sign-in plays the entering
+ * and lets the person in; a launch signed in opens the tabs at once; signing out brings the
+ * landing back. Then, once per device, the two 1.1 pre-alerts right after the first entry.
+ */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { render } from "@testing-library/react-native";
@@ -6,10 +11,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { AccessibilityInfo, Animated, Text } from "react-native";
 
+import { deleteAccount, resetBootForTests, signOut } from "@/account";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
 import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
-import { notificationState, permissionState } from "@/onboarding/gate";
+import {
+  accountPresentation,
+  gatePhase,
+  landingAllowed,
+  launchStep,
+  markTabsMounted,
+  notificationState,
+  permissionState,
+  resetGate,
+  resolveLaunch,
+  tabsShowing,
+  useGate,
+} from "@/onboarding/gate";
 import {
   nextStep,
   readPlan,
@@ -19,7 +37,6 @@ import {
   type PlanSources,
 } from "@/onboarding/plan";
 import { useReveal } from "@/onboarding/reveal";
-import { cathedralWidth } from "@/onboarding/Welcome";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 import { FAVORITES_STORAGE_KEY } from "@/store/favorites";
 import { REMINDERS_STORAGE_KEY, useReminders } from "@/store/reminders";
@@ -59,6 +76,13 @@ const FIXTURES: Record<string, unknown> = {
 };
 
 const mockSession = { signedIn: false };
+const mockEmma = {
+  id: "u1",
+  email: "emma.dawson@example.com",
+  firstName: "Emma",
+  lastName: "Dawson",
+  emailVerified: true,
+};
 
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
@@ -77,9 +101,13 @@ jest.mock("@/api/index", () => {
       store: async () => undefined,
     }),
     getAccountApi: () => ({
+      me: async () => ({ user: mockEmma, agreement: null }),
+      logout: async () => undefined,
+      settings: async () => null,
       agreement: async () => null,
       agreementCheck: async () => ({ doc: null, state: "absent" }),
       registrationToken: async () => null,
+      deleteAccount: async () => undefined,
     }),
     getSession: () => ({ signedIn: async () => mockSession.signedIn }),
     setOnSignedOut: () => undefined,
@@ -108,13 +136,20 @@ const UNDETERMINED = { granted: false, status: "undetermined", canAskAgain: true
 const DENIED = { granted: false, status: "denied", canAskAgain: false };
 const GRANTED = { granted: true, status: "granted", canAskAgain: true };
 
-/** This device as a fresh install: nothing saved, the system never asked, no sign-in kept. */
-async function freshInstall({
+/**
+ * This device: by default a fresh install (nothing saved, the system never asked), signed
+ * out, with Reduce Motion on (the landing is whole at once). `saved` + `kept` make it signed
+ * in (the account saved here and its sign-in in the Keychain).
+ */
+async function device({
   location = UNDETERMINED,
   notifications = UNDETERMINED,
-  signedIn = false,
-}: { location?: object; notifications?: object; signedIn?: boolean } = {}) {
-  mockSession.signedIn = signedIn;
+  saved = null as typeof mockEmma | null,
+  kept = false,
+  firstEntryDone = false,
+  still = true,
+} = {}) {
+  mockSession.signedIn = kept;
   Location.getForegroundPermissionsAsync.mockClear();
   Location.requestForegroundPermissionsAsync.mockClear();
   Location.getForegroundPermissionsAsync.mockResolvedValue(location);
@@ -122,37 +157,160 @@ async function freshInstall({
   Notifications.getPermissionsAsync.mockResolvedValue(notifications);
   Notifications.requestPermissionsAsync.mockClear();
   Notifications.requestPermissionsAsync.mockResolvedValue(DENIED);
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(still);
   await act(async () => {
+    resetGate();
+    resetBootForTests();
     useOnboarding.setState({ plan: null, step: null });
-    useAccount.setState({ user: null, agreementRequired: false });
     // Stores save as they change: the device is emptied after, then the settings read again.
     await AsyncStorage.clear();
     await useSettings.persist.rehydrate();
+    useAccount.setState({ user: saved, agreementRequired: false });
+    if (firstEntryDone) useSettings.setState({ onboardingDone: true });
   });
-  expect(useSettings.getState().onboardingDone).toBe(false);
+  expect(useSettings.getState().onboardingDone).toBe(firstEntryDone);
 }
+
+/** The root stack's screens, by route name (under expo-router's own root). */
+function rootStack(r: { getRouterState: () => unknown }): string[] {
+  const root = r.getRouterState() as { routes: { state?: { routes: { name: string }[] } }[] };
+  return (root.routes[0]?.state?.routes ?? []).map((x) => x.name);
+}
+
+/** What VoiceOver was told (announcements). */
+function said(): string[] {
+  const calls = [
+    ...(AccessibilityInfo.announceForAccessibility as unknown as jest.Mock).mock.calls,
+    ...(
+      (AccessibilityInfo as unknown as { announceForAccessibilityWithOptions: jest.Mock })
+        .announceForAccessibilityWithOptions?.mock?.calls ?? []
+    ),
+  ];
+  return calls.map((c) => String(c[0]));
+}
+
+/** Log in from the landing: the page slides in; the account is set; the page goes back. */
+async function logIn(r: { getPathname(): string }) {
+  await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+  await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+  await act(async () => useAccount.getState().setUser(mockEmma));
+  // Nothing happens under the page: the doors wait for the landing.
+  expect(useGate.getState().entered).toBe(false);
+  expect(tabsShowing()).toBe(false);
+  await act(async () => router.back());
+}
+
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+  jest
+    .spyOn(
+      AccessibilityInfo as unknown as { announceForAccessibilityWithOptions: () => void },
+      "announceForAccessibilityWithOptions",
+    )
+    .mockImplementation(() => undefined);
+});
 
 afterEach(async () => {
   takeHeldLink();
   jest.restoreAllMocks();
-  // Leave the device as every other test expects it: the first open finished.
-  await act(async () => useSettings.setState({ onboardingDone: true }));
+  // Leave the device as every other test expects it: the first entry done, signed out.
+  await act(async () => {
+    useSettings.setState({ onboardingDone: true });
+    useAccount.setState({ user: null });
+  });
+  // renderRouter installs fake timers and leaves them on; the next test starts on real ones.
+  jest.useRealTimers();
 });
 
-describe("the plan: which first-open steps this device needs", () => {
+describe("the gate: who sees what", () => {
+  it("signed in and through the doors: the tabs; anything else: the landing", () => {
+    expect(gatePhase(false, false)).toBe("landing");
+    expect(gatePhase(false, true)).toBe("landing");
+    // Signed in on an account page: the landing stays until its entering is over.
+    expect(gatePhase(true, false)).toBe("landing");
+    expect(gatePhase(true, true)).toBe("in");
+  });
+
+  it("the landing stays under the tabs' cross-fade until the tabs are mounted", () => {
+    expect(landingAllowed(true, true, false)).toBe(true);
+    expect(landingAllowed(true, true, true)).toBe(false);
+    expect(landingAllowed(false, false, true)).toBe(true);
+  });
+
+  it("a launch: the saved account and the Keychain agree, or the server is asked first", () => {
+    expect(launchStep(true, true)).toBe("in");
+    expect(launchStep(false, false)).toBe("landing");
+    // An account saved here whose sign-in is gone, or a sign-in kept after a reinstall.
+    expect(launchStep(true, false)).toBe("boot");
+    expect(launchStep(false, true)).toBe("boot");
+  });
+
+  it("resolves a launch: signed in opens the tabs at once; a kept sign-in finds its account", async () => {
+    let user: object | null = null;
+    const sources = (saved: object | null, kept: boolean, found: object | null) => {
+      user = saved;
+      return {
+        savedUser: () => user !== null,
+        keptSignIn: async () => kept,
+        boot: jest.fn(async () => {
+          user = found;
+        }),
+      };
+    };
+    let s = sources(mockEmma, true, null);
+    await resolveLaunch(s);
+    expect(s.boot).not.toHaveBeenCalled();
+    expect(useGate.getState()).toMatchObject({ resolved: true, entered: true });
+    s = sources(null, true, mockEmma);
+    await resolveLaunch(s);
+    expect(s.boot).toHaveBeenCalledTimes(1);
+    expect(useGate.getState().entered).toBe(true);
+    s = sources(mockEmma, false, null);
+    await resolveLaunch(s);
+    expect(useGate.getState().entered).toBe(false);
+    s = sources(null, false, null);
+    await resolveLaunch(s);
+    expect(s.boot).not.toHaveBeenCalled();
+    expect(useGate.getState().entered).toBe(false);
+    // A Keychain or a server that does not answer in time never holds the splash.
+    const slow = {
+      savedUser: () => false,
+      keptSignIn: () => new Promise<boolean>((r) => setTimeout(() => r(true), 50)),
+      boot: () => new Promise<void>(() => undefined),
+    };
+    await resolveLaunch(slow, { read: 10, boot: 10 });
+    expect(useGate.getState()).toMatchObject({ resolved: true, entered: false });
+    resetGate();
+  });
+
+  it("signed out, the account pages slide in from the right with Back; inside, the 1.1 modal", () => {
+    expect(accountPresentation(false, false, "ios")).toEqual({
+      presentation: "card",
+      gestureEnabled: true,
+      animation: "slide_from_right",
+    });
+    expect(accountPresentation(false, true, "android")).toMatchObject({ animation: "fade" });
+    expect(accountPresentation(true, false, "ios")).toEqual({ presentation: "modal" });
+    expect(accountPresentation(true, false, "android")).toEqual({
+      presentation: "modal",
+      animation: "slide_from_bottom",
+    });
+  });
+});
+
+describe("the plan: which first-entry pre-alerts this device needs", () => {
   const sources = (o: Partial<PlanSources> = {}): PlanSources => ({
     location: async () => "undetermined",
     notifications: async () => "undetermined",
-    signedIn: async () => false,
     os: "ios",
     osVersion: 0,
     ...o,
   });
-  const all: OnboardingPlan = { location: true, notifications: true, welcome: true };
+  const all: OnboardingPlan = { location: true, notifications: true };
 
-  it("a fresh iPhone: location, notifications, then the welcome", async () => {
+  it("a fresh iPhone: location, then notifications", async () => {
     expect(await readPlan(sources())).toEqual(all);
-    expect(stepsOf(all)).toEqual(["location", "notifications", "welcome"]);
+    expect(stepsOf(all)).toEqual(["location", "notifications"]);
   });
 
   it("an answered permission is never asked again", async () => {
@@ -160,20 +318,13 @@ describe("the plan: which first-open steps this device needs", () => {
       await readPlan(
         sources({ location: async () => "denied", notifications: async () => "granted" }),
       ),
-    ).toEqual({ location: false, notifications: false, welcome: true });
+    ).toEqual({ location: false, notifications: false });
   });
 
   it("Android 12 and below have no notification prompt; Android 13 and later do", async () => {
     expect((await readPlan(sources({ os: "android", osVersion: 32 }))).notifications).toBe(false);
     expect((await readPlan(sources({ os: "android", osVersion: 33 }))).notifications).toBe(true);
     expect((await readPlan(sources({ os: "android", osVersion: 35 }))).location).toBe(true);
-  });
-
-  it("a sign-in kept on this device (the iOS Keychain after a reinstall) leaves out the welcome", async () => {
-    expect(await readPlan(sources({ signedIn: async () => true }))).toEqual({
-      ...all,
-      welcome: false,
-    });
   });
 
   it("an answer that does not come in time, or fails, counts as never asked", async () => {
@@ -184,7 +335,6 @@ describe("the plan: which first-open steps this device needs", () => {
         notifications: async () => {
           throw new Error("unavailable");
         },
-        signedIn: never,
       }),
       20,
     );
@@ -224,9 +374,9 @@ describe("the plan: which first-open steps this device needs", () => {
     expect(permissionState({ status: 7 })).toBe("unknown");
   });
 
-  it("steps go in order, each answers once, and the last one ends the flow", async () => {
+  it("steps go in order, each answers once, and the last one ends the first entry", async () => {
     await act(async () => useSettings.setState({ onboardingAnswered: [] }));
-    const plan = { location: false, notifications: true, welcome: false };
+    const plan = { location: false, notifications: true };
     expect(nextStep(plan, null)).toBe("notifications");
     expect(nextStep(plan, "notifications")).toBeNull();
     expect(nextStep(all, "location")).toBe("notifications");
@@ -234,26 +384,25 @@ describe("the plan: which first-open steps this device needs", () => {
     await act(async () => useOnboarding.getState().begin(all));
     expect(useOnboarding.getState().step).toBe("location");
     // A late second answer from another step changes nothing.
-    await act(async () => useOnboarding.getState().advance("welcome"));
+    await act(async () => useOnboarding.getState().advance("notifications"));
     expect(useOnboarding.getState().step).toBe("location");
     await act(async () => useOnboarding.getState().advance("location"));
     await act(async () => useOnboarding.getState().advance("location"));
     expect(useOnboarding.getState().step).toBe("notifications");
     await act(async () => useOnboarding.getState().advance("notifications"));
-    expect(useOnboarding.getState().step).toBe("welcome");
-    expect(useSettings.getState().onboardingDone).toBe(false);
-    // Each answered permission step is kept on this device.
+    expect(useOnboarding.getState().step).toBeNull();
+    expect(useSettings.getState().onboardingDone).toBe(true);
+    // Each answered step is kept on this device.
     expect(useSettings.getState().onboardingAnswered).toEqual(["location", "notifications"]);
-    // With nothing left to ask, the flow ends at once.
-    await act(async () =>
-      useOnboarding.getState().begin({ location: false, notifications: false, welcome: false }),
-    );
+    // With nothing left to ask, it ends at once.
+    await act(async () => useSettings.setState({ onboardingDone: false }));
+    await act(async () => useOnboarding.getState().begin({ location: false, notifications: false }));
     expect(useOnboarding.getState().step).toBeNull();
     expect(useSettings.getState().onboardingDone).toBe(true);
   });
 });
 
-describe("an upgrade from 1.0 never sees the first-open flow", () => {
+describe("an upgrade from 1.0 or 1.1 never sees the first-entry pre-alerts", () => {
   it("the 1.0 stores are the ones 1.0 keeps", () => {
     expect([...V1_STORE_KEYS].sort()).toEqual(
       [
@@ -301,14 +450,14 @@ describe("an upgrade from 1.0 never sees the first-open flow", () => {
   });
 });
 
-describe("a fresh install quit during its first open", () => {
+describe("a fresh install quit before it is signed in", () => {
   /** A launch: the settings are read again from what the device holds; nothing else changes. */
   const relaunch = () =>
     act(async () => {
       await useSettings.persist.rehydrate();
     });
 
-  it("opens on the first-open flow again, in the device's look, however often it is quit", async () => {
+  it("keeps its first entry to do, in the device's look, however often it is quit", async () => {
     await act(async () => {
       await AsyncStorage.clear();
     });
@@ -343,43 +492,145 @@ describe("a fresh install quit during its first open", () => {
     });
   });
 
-  it("the app opens on the location step again after the quit", async () => {
-    // The first launch read nothing saved, saved the reminders' time zone, and was quit.
-    await freshInstall();
+
+  it("a fresh install signed out opens on the landing, however often it is quit", async () => {
+    await device();
     await act(async () => {
       useReminders.getState().setScheduledTz("America/Chicago");
       await Promise.resolve();
-      useOnboarding.setState({ plan: null, step: null });
     });
     await relaunch();
-    await renderRouter(APP, { initialUrl: "/" });
-    expect(await screen.findByRole("header", { name: "Find parishes near you" })).toBeTruthy();
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    expect(r.getPathname()).toBe("/landing");
     expect(screen.queryByRole("tab")).toBeNull();
     expect(useSettings.getState().onboardingDone).toBe(false);
   });
 });
 
-describe("first open, on the app", () => {
-  it("location, then notifications, then the welcome; refusing both still reaches it; Today waits", async () => {
-    await freshInstall();
-    await renderRouter(APP, { initialUrl: "/" });
-    expect(await screen.findByRole("header", { name: "Find parishes near you" })).toBeTruthy();
-    // The tabs are not mounted under the first-open screens.
+describe("the sign-in wall, on the app", () => {
+  it("signed out: the landing and only the landing (Via Fidei, the cathedral, Log in, Create account)", async () => {
+    await device();
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    expect(r.getPathname()).toBe("/landing");
+    // Log in across the bottom, Create account under it; nothing else to press.
+    expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
+      "Log in",
+      "Create account",
+    ]);
+    // The heading is one element named "Via Fidei" (the wordmark is never spelled out).
+    expect(screen.getAllByRole("header")).toHaveLength(1);
+    expect(screen.queryByText("V")).toBeNull();
+    // No tagline, no "Continue without an account".
+    expect(screen.queryByText("The Way of Faith")).toBeNull();
+    expect(screen.queryByText("Continue without an account")).toBeNull();
+    // The cathedral is drawn but hidden from VoiceOver and TalkBack.
+    expect(screen.queryByTestId("cathedral")).toBeNull();
+    expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
+    // The tabs are not mounted under it; any address leads back here.
     expect(screen.queryByRole("tab")).toBeNull();
-    expect(screen.queryByRole("header", { name: /Today/ })).toBeNull();
-    // The privacy label's words; one button, Continue (no skip, no close).
+    expect(tabsShowing()).toBe(false);
+    await act(async () => router.push("/profile"));
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(tabsShowing()).toBe(false);
+  });
+
+  it("VoiceOver and TalkBack land on the heading", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    await device();
+    await renderRouter(APP, { initialUrl: "/" });
+    const heading = await screen.findByRole("header", { name: "Via Fidei" });
+    await waitFor(() => expect(focus).toHaveBeenCalledWith(expect.anything(), "focus"));
+    expect(heading).toBeTruthy();
+  });
+
+  it("Log in and Create account open as pages with Back; Back returns to the landing", async () => {
+    await device();
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+    expect(await screen.findByRole("header", { name: "Log in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    // Forgot password is reachable from it.
+    expect(screen.getByRole("button", { name: "Forgot password?" })).toBeTruthy();
+    await act(async () => router.back());
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    expect(r.getPathname()).toBe("/landing");
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-up"));
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(useGate.getState().entered).toBe(false);
+  });
+
+  it("a sign-in goes back to the landing, through the doors, and into the tabs; the welcome is said", async () => {
+    await device({ location: DENIED, notifications: DENIED });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+    expect(r.getPathname()).toBe("/");
+    expect(r.getSegments()[0]).toBe("(tabs)");
+    expect(screen.queryByTestId("landing")).toBeNull();
+    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+      timeout: 3000,
+    });
+    // Both permissions were already answered on this device: nothing is asked.
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    expect(screen.queryByTestId("first-entry")).toBeNull();
+    expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it("with motion: the opening plays (a tap skips it), then the entering, then the tabs", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    // The buttons are not in the tree (nor touchable) until they show.
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    await fireEvent.press(screen.getByTestId("landing-skip", { includeHiddenElements: true }));
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+    await logIn(r);
+    // The entering: the buttons leave the tree; a tap skips to the end.
+    const skip = await screen.findByTestId("landing-skip", { includeHiddenElements: true });
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    expect(tabsShowing()).toBe(false);
+    await fireEvent.press(skip);
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+    expect(r.getPathname()).toBe("/");
+  });
+
+  it("the entering, left to play, ends in the tabs", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await fireEvent.press(
+      await screen.findByTestId("landing-skip", { includeHiddenElements: true }),
+    );
+    await logIn(r);
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+    expect(r.getPathname()).toBe("/");
+  }, 10000);
+
+  it("the first entry on a fresh device: the two pre-alerts over the tabs, then never again", async () => {
+    await device();
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
     expect(
-      screen.getByText(
-        "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.",
-      ),
+      await screen.findByRole("header", { name: "Find parishes near you" }, { timeout: 3000 }),
     ).toBeTruthy();
-    expect(screen.getByText("You can change this later in Settings.")).toBeTruthy();
+    // The tabs are mounted under it, hidden from the screen reader: one button, Continue.
+    expect(tabsShowing()).toBe(true);
     expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
       "Continue",
     ]);
-    // The glyph is decorative.
-    expect(screen.queryByTestId("glyph-location")).toBeNull();
-
+    expect(
+      screen.getByText(
+        "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("You can change this later in Settings.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() =>
       expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1),
@@ -387,121 +638,165 @@ describe("first open, on the app", () => {
     expect(
       await screen.findByRole("header", { name: "Daily readings and reminders" }),
     ).toBeTruthy();
-
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() =>
       expect(Notifications.requestPermissionsAsync).toHaveBeenCalledWith({
         ios: { allowAlert: true, allowSound: true, allowBadge: false },
       }),
     );
-
-    // The welcome: the lockup (one heading, "Via Fidei"), the tagline, then the three ways in.
-    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
-    expect(screen.getByText("The Way of Faith")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
-      "Create account",
-      "Log in",
-      "Continue without an account",
-    ]);
-    // The cathedral is drawn but hidden from VoiceOver and TalkBack.
-    expect(screen.queryByTestId("cathedral")).toBeNull();
-    expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByRole("tab")).toBeNull();
-
-    await fireEvent.press(screen.getByRole("button", { name: "Continue without an account" }));
-    expect(await screen.findByRole("header", { name: "Today" })).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    await waitFor(() => expect(screen.queryByTestId("first-entry")).toBeNull());
     expect(useSettings.getState().onboardingDone).toBe(true);
-  });
+    // Out and in again: straight to the tabs.
+    await act(async () => {
+      await signOut();
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    await logIn(r);
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    expect(screen.queryByTestId("first-entry")).toBeNull();
+    expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  }, 15000);
 
-  it("an answered permission is skipped: the welcome comes first", async () => {
-    await freshInstall({ location: DENIED, notifications: GRANTED });
-    await renderRouter(APP, { initialUrl: "/" });
-    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+  it("the escape gesture (or Android Back) moves past a pre-alert without the system's alert", async () => {
+    await device({ notifications: GRANTED });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    await screen.findByRole("header", { name: "Find parishes near you" }, { timeout: 3000 });
+    await fireEvent(screen.getByTestId("first-entry"), "accessibilityEscape");
+    await waitFor(() => expect(screen.queryByTestId("first-entry")).toBeNull());
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(useSettings.getState()).toMatchObject({
+      onboardingDone: true,
+      onboardingAnswered: ["location"],
+    });
   });
 
-  it("a sign-in kept on this device goes straight to Today once the permissions are answered", async () => {
-    await freshInstall({ location: GRANTED, notifications: DENIED, signedIn: true });
-    await renderRouter(APP, { initialUrl: "/" });
-    expect(await screen.findByRole("header", { name: "Today" })).toBeTruthy();
-    expect(useSettings.getState().onboardingDone).toBe(true);
+  it("a launch signed in opens the tabs at once: no landing, no animation", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    expect(r.getPathname()).toBe("/");
+    expect(screen.queryByTestId("landing", { includeHiddenElements: true })).toBeNull();
   });
 
-  it("VoiceOver and TalkBack land on each step's heading", async () => {
+  it("a saved account whose sign-in is gone opens on the landing", async () => {
+    await device({ saved: mockEmma, kept: false, firstEntryDone: true });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+    expect(r.getPathname()).toBe("/landing");
+    expect(useAccount.getState().user).toBeNull();
+  });
+
+  it("Log out in Profile ends on the landing alone, which plays its opening", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    await act(async () => {
+      router.navigate("/profile");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await act(async () => {
+      await signOut();
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(screen.queryByTestId("native-tabs")).toBeNull();
+    expect(tabsShowing()).toBe(false);
+    expect(useGate.getState().entered).toBe(false);
+    // The opening plays: the buttons come at its end.
+    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Log in" }, { timeout: 5000 })).toBeTruthy();
+  });
+
+  it("Delete account, from its page over the tabs, ends on the landing alone", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    await act(async () => {
+      router.push("/account/delete");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/account/delete"));
+    let showing: boolean | null = null;
+    await act(async () => {
+      await deleteAccount("a-password");
+      // What the page asks before it goes back to Profile (stream E): the tabs are going.
+      showing = tabsShowing();
+    });
+    expect(showing).toBe(false);
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    // The guard took the tabs; the gate took the account page that stood over them.
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(screen.queryByTestId("native-tabs")).toBeNull();
+    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(useAccount.getState().user).toBeNull();
+  });
+
+  it("signed out from inside with Reduce Motion: the landing fades in, whole, its heading named", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true });
     const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
-    await freshInstall({ location: DENIED, notifications: DENIED });
-    await renderRouter(APP, { initialUrl: "/" });
-    await screen.findByRole("header", { name: "Via Fidei" });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    await act(async () => {
+      router.push("/account/name");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/account/name"));
+    await act(async () => {
+      await signOut();
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
     await waitFor(() => expect(focus).toHaveBeenCalledWith(expect.anything(), "focus"));
   });
 
-  it("Log in, then Back without signing in, returns to the welcome", async () => {
-    await freshInstall({ location: DENIED, notifications: DENIED });
-    const r = await renderRouter(APP, { initialUrl: "/" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
-    await act(async () => router.back());
-    expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
-    expect(r.getPathname()).toBe("/welcome");
-    expect(useSettings.getState().onboardingDone).toBe(false);
-    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-up"));
-  });
-
-  it("a sign-in made from the welcome ends the flow: the account modal closes onto Today", async () => {
-    await freshInstall({ location: DENIED, notifications: DENIED });
-    const r = await renderRouter(APP, { initialUrl: "/" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
-    await act(async () =>
-      useAccount.getState().setUser({
-        id: "u1",
-        email: "emma.dawson@example.com",
-        firstName: "Emma",
-        lastName: "Dawson",
-        emailVerified: true,
-      }),
-    );
-    // The flow ends when the welcome is shown again (never under the modal).
-    expect(useSettings.getState().onboardingDone).toBe(false);
-    // The sign-in screen closes itself, as in 1.0.
-    await act(async () => router.back());
-    expect(await screen.findByRole("header", { name: "Today" })).toBeTruthy();
-    expect(useSettings.getState().onboardingDone).toBe(true);
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
-  });
-
-  it("a content link that arrives during the first open waits, then opens in its tab", async () => {
-    await freshInstall({ location: DENIED, notifications: DENIED });
+  it("a content link that arrives signed out waits, then opens in its tab after the entry", async () => {
+    await device({ location: DENIED, notifications: DENIED });
     const r = await renderRouter(APP, { initialUrl: "https://etviafidei.com/prayers/hail-mary" });
     expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Continue without an account" }));
-    await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"), { timeout: 3000 });
-    expect(r.getSegments()).toEqual(["(tabs)", "(prayers)", "prayers", "[slug]"]);
+    expect(r.getPathname()).toBe("/landing");
+    await logIn(r);
+    await waitFor(() => expect(r.getPathname()).toContain("hail-mary"), { timeout: 4000 });
+    expect(r.getSegments()[0]).toBe("(tabs)");
   });
 });
 
-describe("links during the first open", () => {
-  it("a content link is held; verify-email and Today open at once", async () => {
-    await act(async () => useSettings.setState({ onboardingDone: false }));
-    expect(routeNow("/(tabs)/(prayers)/prayers/hail-mary")).toBe("/");
-    expect(takeHeldLink()).toBe("/(tabs)/(prayers)/prayers/hail-mary");
+describe("links while the tabs are not showing", () => {
+  it("a content link is held; verify-email and the main page open at once", async () => {
+    markTabsMounted(false);
+    expect(routeNow("/(tabs)/(explore)/prayers/hail-mary")).toBe("/");
+    expect(takeHeldLink()).toBe("/(tabs)/(explore)/prayers/hail-mary");
     expect(routeNow("/verify-email")).toBe("/verify-email");
     expect(routeNow("/")).toBe("/");
     expect(takeHeldLink()).toBeNull();
-    await act(async () => useSettings.setState({ onboardingDone: true }));
+    // Signed in and through the doors, the tabs mounted: showing.
+    useAccount.setState({ user: mockEmma });
+    useGate.setState({ entered: true });
+    markTabsMounted(true);
+    expect(tabsShowing()).toBe(true);
     expect(routeNow("/(tabs)/(parish)/parishes/holy-name")).toBe(
       "/(tabs)/(parish)/parishes/holy-name",
     );
     expect(takeHeldLink()).toBeNull();
+    // Signed out, the tabs no longer count as showing, though they take a moment to unmount.
+    useAccount.setState({ user: null });
+    expect(useGate.getState().tabsMounted).toBe(true);
+    expect(tabsShowing()).toBe(false);
+    expect(routeNow("/calendar")).toBe("/");
+    expect(takeHeldLink()).toBe("/calendar");
+    markTabsMounted(false);
+    resetGate();
     holdLink("/calendar");
     expect(takeHeldLink()).toBe("/calendar");
   });
 });
 
 describe("the words", () => {
-  it("the location step says the purpose string's sentence, in every language", () => {
+  it("the location pre-alert says the purpose string's sentence, in every language", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const strings = JSON.parse(
         fs.readFileSync(path.join(__dirname, `../locales/${locale}.json`), "utf8"),
@@ -512,13 +807,13 @@ describe("the words", () => {
     }
   });
 
-  it("every first-open word is translated (only English says it in English)", () => {
+  it("every first-entry and landing word is translated (only English says it in English)", () => {
     const keys = [
       "onboarding.location.title",
       "onboarding.notifications.title",
       "onboarding.notifications.body",
       "onboarding.changeLater",
-      "welcome.continueWithout",
+      "landing.welcomeNoName",
     ] as const;
     for (const key of keys) {
       const english = translate("en", key);
@@ -526,21 +821,13 @@ describe("the words", () => {
         expect(translate(locale, key)).not.toBe(english);
       }
     }
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(translate(locale, "landing.welcome", { name: "Emma" })).toContain("Emma");
+    }
   });
 });
 
-describe("the welcome's drawing", () => {
-  it("340 pt at most on a phone, 420 on a tablet, 60% (min 180) with large text", () => {
-    expect(cathedralWidth(390, false, 1)).toBe(326);
-    expect(cathedralWidth(440, false, 1)).toBe(340);
-    expect(cathedralWidth(1024, true, 1)).toBe(420);
-    expect(cathedralWidth(390, false, 1.5)).toBe(196);
-    expect(cathedralWidth(320, false, 3)).toBe(180);
-    expect(cathedralWidth(1024, true, 2)).toBe(252);
-  });
-});
-
-describe("motion on the first-open screens", () => {
+describe("motion on the first-entry pages", () => {
   function Probe({ seen }: { seen: (values: Animated.Value[]) => void }) {
     const values = useReveal([
       { delay: 0, duration: 300 },

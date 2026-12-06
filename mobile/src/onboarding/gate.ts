@@ -1,11 +1,12 @@
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
 import { bootAccount } from "@/account";
 import { getSession } from "@/api";
+import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import type { PermissionState, PlanSources } from "./plan";
@@ -137,11 +138,31 @@ export function enterApp(): void {
 }
 
 /**
- * Whether the tabs are showing (the 1.2 contract): true exactly while the tabs' layout is
- * mounted. A link that arrives before then waits (holdLink) and the tabs open it.
+ * Whether the tabs are showing (the 1.2 contract): true while the tabs' layout is mounted and
+ * staying. From the moment of a sign-out (Log out, Delete account, the server ending the
+ * session) it is false, though the tabs take a moment to go: the page that signed the member
+ * out leaves the way to the landing to the gate (useSignOutExit). A link that arrives while it
+ * is false waits (holdLink) and the tabs open it.
  */
 export function tabsShowing(): boolean {
-  return useGate.getState().tabsMounted;
+  const { tabsMounted, entered } = useGate.getState();
+  return tabsMounted && gatePhase(useAccount.getState().user !== null, entered) === "in";
+}
+
+/**
+ * A sign-out while inside (Profile's Log out, Delete account, the server ending the session)
+ * ends on the landing alone, which plays its opening: the guard takes the tabs away, and this
+ * takes away whatever stood over them (an account page in its modal, verify-email), which the
+ * guard alone would leave standing with nothing under it. Mounted by the root layout.
+ */
+export function useSignOutExit(inside: boolean): void {
+  const nav = useNav();
+  const was = useRef(inside);
+  useEffect(() => {
+    const before = was.current;
+    was.current = inside;
+    if (before && !inside) nav.dismissTo("/landing");
+  }, [inside, nav]);
 }
 
 /** Marked by the tabs' layout (through useOpenHeldLink). */

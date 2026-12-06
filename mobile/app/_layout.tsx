@@ -19,7 +19,7 @@ import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
-import { accountPresentation, useRootGate, type Gate } from "@/onboarding/gate";
+import { accountPresentation, useRootGate, useSignOutExit, type Gate } from "@/onboarding/gate";
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
@@ -128,6 +128,8 @@ function Navigation({ gate }: { gate: Gate }) {
     };
   }, [theme]);
   const inside = gate.phase === "in";
+  // Signed out from inside: the landing alone, nothing left over it.
+  useSignOutExit(inside);
   const screenOptions = useCallback(
     ({ route }: { route: { name: string } }) =>
       isAccountRoute(route.name)

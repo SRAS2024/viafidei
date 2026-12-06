@@ -35,7 +35,7 @@ export const ENTERING = {
   doors: { delay: 1500, duration: 900 },
   zoom: { delay: 2250, duration: 900 },
   veil: { delay: 2800, duration: 350 },
-  lockup: { delay: 3150, duration: 600 },
+  move: { delay: 3150, duration: 600 },
 } as const satisfies Record<string, Beat>;
 
 /** Reduce Motion / a screen reader: the landing simply fades in, whole. */
