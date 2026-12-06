@@ -2,6 +2,11 @@ import type { AppDict, BaseDict } from "./en";
 import { s1ko } from "./parts/s1/ko";
 import { s2ko } from "./parts/s2/ko";
 import { s3ko } from "./parts/s3/ko";
+import { v12ako } from "./parts/v12a/ko";
+import { v12bko } from "./parts/v12b/ko";
+import { v12cko } from "./parts/v12c/ko";
+import { v12dko } from "./parts/v12d/ko";
+import { v12eko } from "./parts/v12e/ko";
 
 const base: BaseDict = {
   "tabs.today": "오늘",
@@ -326,4 +331,14 @@ const base: BaseDict = {
   "downloads.removeShort": "삭제",
 };
 
-export const ko: AppDict = { ...base, ...s1ko, ...s2ko, ...s3ko };
+export const ko: AppDict = {
+  ...base,
+  ...s1ko,
+  ...s2ko,
+  ...s3ko,
+  ...v12ako,
+  ...v12bko,
+  ...v12cko,
+  ...v12dko,
+  ...v12eko,
+};

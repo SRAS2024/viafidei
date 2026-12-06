@@ -2,6 +2,11 @@ import type { AppDict, BaseDict } from "./en";
 import { s1es } from "./parts/s1/es";
 import { s2es } from "./parts/s2/es";
 import { s3es } from "./parts/s3/es";
+import { v12aes } from "./parts/v12a/es";
+import { v12bes } from "./parts/v12b/es";
+import { v12ces } from "./parts/v12c/es";
+import { v12des } from "./parts/v12d/es";
+import { v12ees } from "./parts/v12e/es";
 
 const base: BaseDict = {
   "tabs.today": "Hoy",
@@ -337,4 +342,14 @@ const base: BaseDict = {
   "downloads.removeShort": "Quitar",
 };
 
-export const es: AppDict = { ...base, ...s1es, ...s2es, ...s3es };
+export const es: AppDict = {
+  ...base,
+  ...s1es,
+  ...s2es,
+  ...s3es,
+  ...v12aes,
+  ...v12bes,
+  ...v12ces,
+  ...v12des,
+  ...v12ees,
+};

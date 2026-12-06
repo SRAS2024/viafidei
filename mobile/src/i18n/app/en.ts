@@ -1,6 +1,11 @@
 import { s1en } from "./parts/s1/en";
 import { s2en } from "./parts/s2/en";
 import { s3en } from "./parts/s3/en";
+import { v12aen } from "./parts/v12a/en";
+import { v12ben } from "./parts/v12b/en";
+import { v12cen } from "./parts/v12c/en";
+import { v12den } from "./parts/v12d/en";
+import { v12een } from "./parts/v12e/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -338,7 +343,17 @@ const base = {
  * App-only strings (the website's shared words come from ../site): the base, then each
  * stream's part (DESIGN-1.1 §9.3), so a part's override wins.
  */
-export const en = { ...base, ...s1en, ...s2en, ...s3en } as const;
+export const en = {
+  ...base,
+  ...s1en,
+  ...s2en,
+  ...s3en,
+  ...v12aen,
+  ...v12ben,
+  ...v12cen,
+  ...v12den,
+  ...v12een,
+} as const;
 
 export type AppKey = keyof typeof en;
 export type AppDict = Record<AppKey, string>;

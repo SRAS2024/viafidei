@@ -1,4 +1,4 @@
-import { supportOutcome } from "../app/(tabs)/(today,prayers,calendar,parish,profile)/support";
+import { supportOutcome } from "../app/(tabs)/(explore,parish,content,profile)/support";
 
 jest.mock("@/api", () => ({
   apiBase: async () => "https://etviafidei.com/api/v1",

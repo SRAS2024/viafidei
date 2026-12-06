@@ -77,7 +77,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
     const path = originFor(key);
     if (!path) return;
     // The prayer opens in the Prayers tab, with that tab's first page under it (Back).
-    router.navigate(inTab(path, "(prayers)") as never, { withAnchor: true });
+    router.navigate(inTab(path, "(explore)") as never, { withAnchor: true });
   };
   const stop = () => getPlayer().stop();
   const pauseName = paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort");

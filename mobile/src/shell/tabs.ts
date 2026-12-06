@@ -5,23 +5,21 @@ import type { MessageKey } from "@/i18n";
 import type { TabGroup } from "@/routes/nav";
 
 /**
- * The five tabs, in order, with their 1.0 words (DESIGN-1.1 §2.2): Today · Prayers · Calendar ·
- * Parish · Profile. The same list draws the iOS native tab bar, the Android bar and the rail.
+ * The four tabs of 1.2, in the owner's order: Explore · My Parish · My Content · Profile. The
+ * same list draws the iOS native tab bar, the Android bar and the rail.
  */
 export type TabSpec = {
   name: TabGroup;
   /** The test id stays the 1.0 one (tab-index, tab-prayers, …): XCUITest and the sweeps use it. */
   testId: string;
   title: MessageKey;
-  icon: Extract<IconName, "today" | "prayers" | "calendar" | "parish" | "profile">;
+  icon: Extract<IconName, "today" | "prayers" | "parish" | "profile">;
 };
 
 export const TABS: readonly TabSpec[] = [
-  { name: "(today)", testId: "index", title: "tabs.today", icon: "today" },
-  // The website's nav word, shorter where it did not fit the iPad's tab bar (Latin, Filipino).
-  { name: "(prayers)", testId: "prayers", title: "tabs.prayers", icon: "prayers" },
-  { name: "(calendar)", testId: "calendar", title: "tabs.calendar", icon: "calendar" },
-  { name: "(parish)", testId: "parish", title: "tabs.parish", icon: "parish" },
+  { name: "(explore)", testId: "explore", title: "tabs.explore", icon: "today" },
+  { name: "(parish)", testId: "parish", title: "tabs.myParish", icon: "parish" },
+  { name: "(content)", testId: "my-content", title: "tabs.myContent", icon: "prayers" },
   { name: "(profile)", testId: "profile", title: "site:nav.profile", icon: "profile" },
 ];
 
@@ -32,7 +30,6 @@ export const TABS: readonly TabSpec[] = [
 export const TAB_ICONS: Record<TabSpec["icon"], ImageSourcePropType> = {
   today: require("../../assets/tab-icons/today.png"),
   prayers: require("../../assets/tab-icons/prayers.png"),
-  calendar: require("../../assets/tab-icons/calendar.png"),
   parish: require("../../assets/tab-icons/parish.png"),
   profile: require("../../assets/tab-icons/profile.png"),
 };

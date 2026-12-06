@@ -4,47 +4,47 @@ import { useMemo } from "react";
 /**
  * Navigation inside the tabs (DESIGN-1.1 §2.2). Every tab has its own stack, and the pages
  * (prayers, saints, search, favorites, …) live in the shared group
- * app/(tabs)/(today,prayers,calendar,parish,profile)/, so each tab has its own copy of them.
+ * app/(tabs)/(explore,parish,content,profile)/, so each tab has its own copy of them.
  * A plain path ("/prayers/hail-mary") is placed in the current tab's group, so the page opens
  * inside that tab and the tab bar stays. A link or a notification that arrives from outside
  * opens in the tab that owns its content.
  */
 
-/** The five tabs, as the route groups that hold their stacks (app/(tabs)/(today)/…). */
-export const TAB_GROUPS = ["(today)", "(prayers)", "(calendar)", "(parish)", "(profile)"] as const;
+/** The four tabs (1.2), as the route groups that hold their stacks (app/(tabs)/(explore)/…). */
+export const TAB_GROUPS = ["(explore)", "(parish)", "(content)", "(profile)"] as const;
 export type TabGroup = (typeof TAB_GROUPS)[number];
 
 /** Each tab's first page. Each exists in one group only, so these paths are left as they are. */
 export const TAB_ROOTS: ReadonlyMap<string, TabGroup> = new Map([
-  ["/", "(today)"],
-  ["/prayers", "(prayers)"],
-  ["/calendar", "(calendar)"],
+  ["/", "(explore)"],
   ["/parish", "(parish)"],
+  ["/my-content", "(content)"],
   ["/profile", "(profile)"],
 ]);
 
 /** The shared pages, by their first path segment, and the tab that owns each. */
 const SHARED: ReadonlyMap<string, TabGroup> = new Map([
-  ["prayers", "(prayers)"],
-  ["saints", "(prayers)"],
-  ["our-lady", "(prayers)"],
-  ["devotions", "(prayers)"],
-  ["novenas", "(prayers)"],
-  ["guides", "(prayers)"],
-  ["sacraments", "(prayers)"],
-  ["spiritual-life", "(prayers)"],
-  ["liturgy-history", "(prayers)"],
-  ["popes", "(prayers)"],
-  ["doctors", "(prayers)"],
-  ["rites", "(prayers)"],
-  ["explore", "(prayers)"],
-  ["i", "(prayers)"],
-  ["search", "(prayers)"],
-  ["parishes", "(parish)"],
-  ["hours", "(today)"],
-  ["favorites", "(profile)"],
-  ["downloads", "(profile)"],
-  ["reminders", "(profile)"],
+  ["prayers", "(explore)"],
+  ["saints", "(explore)"],
+  ["our-lady", "(explore)"],
+  ["devotions", "(explore)"],
+  ["novenas", "(explore)"],
+  ["guides", "(explore)"],
+  ["sacraments", "(explore)"],
+  ["spiritual-life", "(explore)"],
+  ["liturgy-history", "(explore)"],
+  ["popes", "(explore)"],
+  ["doctors", "(explore)"],
+  ["rites", "(explore)"],
+  ["explore", "(explore)"],
+  ["i", "(explore)"],
+  ["search", "(explore)"],
+  ["calendar", "(explore)"],
+  ["parishes", "(explore)"],
+  ["hours", "(explore)"],
+  ["favorites", "(content)"],
+  ["downloads", "(content)"],
+  ["reminders", "(content)"],
   ["support", "(profile)"],
   // The sources list is reached from Profile; one page's sources (/sources/for/<id>) belong
   // with the pages, in Prayers (see owningTab).
@@ -66,11 +66,11 @@ export function owningTab(path: string): TabGroup | null {
   if (TAB_ROOTS.has(pathname)) return null;
   const parts = pathname.split("/").filter(Boolean);
   const first = parts[0] ?? "";
-  if (first === "sources" && parts[1] === "for") return "(prayers)";
+  if (first === "sources" && parts[1] === "for") return "(explore)";
   return SHARED.get(first) ?? null;
 }
 
-/** The current tab, from the focused route's segments (["(tabs)", "(prayers)", …]). */
+/** The current tab, from the focused route's segments (["(tabs)", "(explore)", …]). */
 export function currentTab(segments: readonly string[]): TabGroup | null {
   if (segments[0] !== "(tabs)") return null;
   const group = segments[1] as TabGroup | undefined;

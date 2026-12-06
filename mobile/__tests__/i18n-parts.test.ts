@@ -13,7 +13,7 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 type Dict = Record<string, string>;
 type Parts = Record<string, { dicts: Record<string, Dict>; overrides: readonly string[] }>;
 
-const PARTS = ["s1", "s2", "s3"] as const;
+const PARTS = ["s1", "s2", "s3", "v12a", "v12b", "v12c", "v12d", "v12e"] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 
 /** What is wrong with a set of parts (empty when they keep the rules). */
@@ -81,14 +81,16 @@ describe("the streams' word parts", () => {
     expect(partProblems(BASE_KEYS, loadParts(), LANGS)).toEqual([]);
   });
 
-  it("each language's dictionary is the base, then s1, s2, s3, so a part's word wins", () => {
+  it("each language's dictionary is the base, then s1, s2, s3 and the 1.2 parts, so a part's word wins", () => {
     const parts = loadParts();
     for (const lang of LANGS) {
       const source = fs.readFileSync(
         path.join(__dirname, "..", "src", "i18n", "app", `${lang}.ts`),
         "utf8",
       );
-      expect(source).toContain(`{ ...base, ...s1${lang}, ...s2${lang}, ...s3${lang} }`);
+      // Base, then the 1.1 parts, then the 1.2 parts, in that order (one spread per line).
+      const spreads = ["base", ...PARTS.map((p) => `${p}${lang}`)].map((n) => `...${n},`);
+      expect(source.replace(/\s+/g, " ")).toContain(`{ ${spreads.join(" ")} }`);
       const dict = APP_DICTIONARIES[lang as keyof typeof APP_DICTIONARIES] as Dict;
       for (const p of PARTS) {
         for (const [k, v] of Object.entries(parts[p]!.dicts[lang]!)) expect(dict[k]).toBe(v);

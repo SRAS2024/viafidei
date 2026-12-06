@@ -90,3 +90,11 @@ export function useOnboardingGate(hydrated: boolean, sources = deviceSources): G
     entry: !done && step ? STEP_PATHS[step] : "/",
   };
 }
+
+/**
+ * Whether the tabs are showing (1.2 contract, stream B keeps it true to its gate): a link that
+ * arrives before then waits (holdLink) and the tabs open it when they mount.
+ */
+export function tabsShowing(): boolean {
+  return useSettings.getState().onboardingDone;
+}

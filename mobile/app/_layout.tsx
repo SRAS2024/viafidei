@@ -12,24 +12,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import * as Notifications from "expo-notifications";
-
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
-import { holdLink } from "@/onboarding/heldLink";
 import { useOnboardingGate, type Gate } from "@/onboarding/gate";
 import { startReminders } from "@/reminders/scheduler";
-import { routeForIncoming } from "@/routes/links";
-import { inOwningTab, useNav } from "@/routes/nav";
-import { holdVerifyToken } from "@/routes/verifyLink";
+import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
 import { Button, Paper, Text } from "@/components";
 import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useNotificationTaps } from "@/inbox/useNotificationTaps";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { ThemeProvider, useTheme } from "@/theme";
@@ -84,37 +80,8 @@ function AccountGate({ done }: { done: boolean }) {
     void restoreDownloads();
     void probeHours();
   }, []);
-  // A reminder's tap opens its screen, from a cold start or from the background.
-  const tapped = Notifications.useLastNotificationResponse();
-  const handled = useRef<string | null>(null);
-  useEffect(() => {
-    if (!tapped) return;
-    const id = `${tapped.notification.request.identifier}|${tapped.notification.date}`;
-    if (handled.current === id) return;
-    handled.current = id;
-    const url = tapped.notification.request.content.data?.url;
-    if (typeof url !== "string") return;
-    // It opens in the tab that owns its content (a prayer in Prayers, an Hour in Today).
-    const path = inOwningTab(holdVerifyToken(routeForIncoming(url)));
-    const forget = () => {
-      // Handled once: a later launch must not open it again.
-      try {
-        Notifications.clearLastNotificationResponse();
-      } catch {
-        // Older systems keep it; the id check above still stops a repeat in this run.
-      }
-    };
-    if (!useSettings.getState().onboardingDone) {
-      holdLink(path);
-      forget();
-      return;
-    }
-    const timer = setTimeout(() => {
-      router.push(path);
-      forget();
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [tapped, router]);
+  // A reminder's tap opens its screen (src/inbox/useNotificationTaps, stream D in 1.2).
+  useNotificationTaps(router);
   useEffect(() => {
     if (!done || !held || shown.current) return;
     shown.current = true;

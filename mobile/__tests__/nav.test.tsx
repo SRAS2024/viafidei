@@ -11,12 +11,12 @@ import { currentTab, inOwningTab, inTab, owningTab, useNav } from "@/routes/nav"
 
 describe("a plain path opens inside the current tab", () => {
   it.each([
-    ["/prayers/hail-mary", "(today)", "/(tabs)/(today)/prayers/hail-mary"],
+    ["/prayers/hail-mary", "(explore)", "/(tabs)/(explore)/prayers/hail-mary"],
     ["/prayers/x?title=The%20X", "(parish)", "/(tabs)/(parish)/prayers/x?title=The%20X"],
-    ["/parishes/holy-name", "(prayers)", "/(tabs)/(prayers)/parishes/holy-name"],
-    ["/search", "(calendar)", "/(tabs)/(calendar)/search"],
+    ["/parishes/holy-name", "(content)", "/(tabs)/(content)/parishes/holy-name"],
+    ["/search", "(content)", "/(tabs)/(content)/search"],
     ["/favorites", "(profile)", "/(tabs)/(profile)/favorites"],
-    ["/sources/for/cmabc12345", "(today)", "/(tabs)/(today)/sources/for/cmabc12345"],
+    ["/sources/for/cmabc12345", "(explore)", "/(tabs)/(explore)/sources/for/cmabc12345"],
     ["/reminders/edit?id=r1", "(profile)", "/(tabs)/(profile)/reminders/edit?id=r1"],
   ] as const)("%s in %s → %s", (href, group, placed) => {
     expect(inTab(href, group)).toBe(placed);
@@ -24,18 +24,17 @@ describe("a plain path opens inside the current tab", () => {
 
   it.each([
     "/",
-    "/prayers",
-    "/calendar",
+    "/my-content",
     "/parish?choose=1",
     "/profile",
-    "/(tabs)/(prayers)/prayers/hail-mary",
+    "/(tabs)/(explore)/prayers/hail-mary",
     "/account/sign-in",
     "/verify-email",
     "/no/such/page",
     "/constructor/x",
     "../relative",
   ])("%s is left as it is (a tab root, a group path or a root route)", (href) => {
-    expect(inTab(href, "(today)")).toBe(href);
+    expect(inTab(href, "(explore)")).toBe(href);
     expect(inTab(href, null)).toBe(href);
   });
 
@@ -45,12 +44,12 @@ describe("a plain path opens inside the current tab", () => {
       params: { id: "r1" },
     });
     const account = { pathname: "/account/verify-email", params: { email: "x" } };
-    expect(inTab(account, "(today)")).toBe(account);
+    expect(inTab(account, "(explore)")).toBe(account);
   });
 
   it("the current tab comes from the focused route's segments", () => {
-    expect(currentTab(["(tabs)", "(prayers)", "prayers", "[slug]"])).toBe("(prayers)");
-    expect(currentTab(["(tabs)", "(today)"])).toBe("(today)");
+    expect(currentTab(["(tabs)", "(explore)", "prayers", "[slug]"])).toBe("(explore)");
+    expect(currentTab(["(tabs)", "(content)"])).toBe("(content)");
     expect(currentTab(["account", "sign-in"])).toBeNull();
     expect(currentTab(["(tabs)", "(elsewhere)"])).toBeNull();
     expect(currentTab([])).toBeNull();
@@ -59,17 +58,18 @@ describe("a plain path opens inside the current tab", () => {
 
 describe("links and notifications open in the tab that owns the content", () => {
   it.each([
-    ["/prayers/hail-mary", "(prayers)"],
-    ["/saints/saint-agnes", "(prayers)"],
-    ["/our-lady/lourdes", "(prayers)"],
-    ["/explore/litanies", "(prayers)"],
-    ["/i/cmabc123", "(prayers)"],
-    ["/sources/for/cmabc12345", "(prayers)"],
-    ["/search?q=rosary", "(prayers)"],
-    ["/parishes/holy-name", "(parish)"],
-    ["/hours/evening", "(today)"],
-    ["/favorites", "(profile)"],
-    ["/reminders", "(profile)"],
+    ["/prayers/hail-mary", "(explore)"],
+    ["/saints/saint-agnes", "(explore)"],
+    ["/our-lady/lourdes", "(explore)"],
+    ["/explore/litanies", "(explore)"],
+    ["/i/cmabc123", "(explore)"],
+    ["/sources/for/cmabc12345", "(explore)"],
+    ["/search?q=rosary", "(explore)"],
+    ["/parishes/holy-name", "(explore)"],
+    ["/hours/evening", "(explore)"],
+    ["/calendar", "(explore)"],
+    ["/favorites", "(content)"],
+    ["/reminders", "(content)"],
     ["/sources", "(profile)"],
   ])("%s → %s", (route, tab) => {
     expect(owningTab(route)).toBe(tab);
@@ -77,8 +77,8 @@ describe("links and notifications open in the tab that owns the content", () => 
   });
 
   it.each([
-    ["https://etviafidei.com/prayers/hail-mary", "/(tabs)/(prayers)/prayers/hail-mary"],
-    ["viafidei://novenas/st-joseph", "/(tabs)/(prayers)/novenas/st-joseph"],
+    ["https://etviafidei.com/prayers/hail-mary", "/(tabs)/(explore)/prayers/hail-mary"],
+    ["viafidei://novenas/st-joseph", "/(tabs)/(explore)/novenas/st-joseph"],
     ["https://etviafidei.com/parishes/holy-name", "/(tabs)/(parish)/parishes/holy-name"],
     ["https://etviafidei.com/liturgical-calendar", "/calendar"],
     ["https://etviafidei.com/parishes", "/parish"],
