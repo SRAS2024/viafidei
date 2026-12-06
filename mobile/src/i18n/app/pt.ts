@@ -204,7 +204,7 @@ const base: BaseDict = {
   "reminders.readings.section": "Leituras do dia",
   "reminders.readings.toggle": "Lembrete das leituras",
   "reminders.readings.detail":
-    "Todos os dias às 8h, com as leituras do dia da sua Igreja. Enquanto estiver ativo, baixa uma semana por vez.",
+    "Todos os dias às {time}, com as leituras do dia da sua Igreja. Enquanto estiver ativo, baixa uma semana por vez.",
   "reminders.readings.on": "O lembrete das leituras está ativado.",
   "reminders.readings.off": "O lembrete das leituras está desativado.",
   "reminders.readings.saved": "Leituras salvas neste dispositivo para {count} dias.",

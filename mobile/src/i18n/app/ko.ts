@@ -199,7 +199,7 @@ const base: BaseDict = {
   "reminders.readings.section": "오늘의 독서",
   "reminders.readings.toggle": "오늘의 독서 알림",
   "reminders.readings.detail":
-    "매일 오전 8시에 내 교회의 오늘 독서를 알려 드립니다. 켜져 있는 동안 한 번에 일주일 분량을 내려받습니다.",
+    "매일 {time}에 내 교회의 오늘 독서를 알려 드립니다. 켜져 있는 동안 한 번에 일주일 분량을 내려받습니다.",
   "reminders.readings.on": "오늘의 독서 알림이 켜졌습니다.",
   "reminders.readings.off": "오늘의 독서 알림이 꺼졌습니다.",
   "reminders.readings.saved": "이 기기에 {count}일 분량의 독서를 저장했습니다.",

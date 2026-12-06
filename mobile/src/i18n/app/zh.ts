@@ -193,7 +193,7 @@ const base: BaseDict = {
   "reminders.readings.section": "每日读经",
   "reminders.readings.toggle": "每日读经提醒",
   "reminders.readings.detail":
-    "每天上午 8:00，附上您所属礼仪教会当天的读经。开启期间每次下载一周的内容。",
+    "每天 {time}，附上您所属礼仪教会当天的读经。开启期间每次下载一周的内容。",
   "reminders.readings.on": "每日读经提醒已开启。",
   "reminders.readings.off": "每日读经提醒已关闭。",
   "reminders.readings.saved": "此设备已保存 {count} 天的读经。",

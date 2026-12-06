@@ -203,7 +203,7 @@ const base: BaseDict = {
   "reminders.readings.section": "Lectiones diei",
   "reminders.readings.toggle": "Monitum lectionum",
   "reminders.readings.detail":
-    "Cotidie hora octava mane, cum lectionibus diei Ecclesiae tuae. Dum accensum est, hebdomas una simul depromitur.",
+    "Cotidie hora {time}, cum lectionibus diei Ecclesiae tuae. Dum accensum est, hebdomas una simul depromitur.",
   "reminders.readings.on": "Monitum lectionum accensum est.",
   "reminders.readings.off": "Monitum lectionum exstinctum est.",
   "reminders.readings.saved": "Lectiones in hoc instrumento servatae pro {count} diebus.",

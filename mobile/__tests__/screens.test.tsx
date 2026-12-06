@@ -11,6 +11,7 @@ import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
+import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { resetParishChecks } from "@/screens/myParish";
 import { addDays, civilDate, startOfWeek, weekDates } from "@/screens/time";
@@ -1268,7 +1269,7 @@ describe("Reminders and the Hours", () => {
     await renderRouter(APP, { initialUrl: "/reminders" });
     expect(
       await screen.findByRole("switch", {
-        name: /^Daily reading reminder, Every day at 8:00 a\.m\./,
+        name: /^Daily reading reminder, Every day at 8:00\sAM,/,
       }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add a reminder" })).toBeTruthy();
@@ -1306,6 +1307,54 @@ describe("Reminders and the Hours", () => {
     expect(await screen.findByRole("header", { name: "Evening Prayer (Vespers)" })).toBeTruthy();
     expect(await screen.findByRole("header", { name: "Hymn" })).toBeTruthy();
     expect(screen.getByTestId("hour-full-text")).toBeTruthy();
+  });
+
+  it("every time on Reminders is in one format, the language's own (12 or 24 hours)", async () => {
+    await act(async () =>
+      useReminders.setState({
+        items: [
+          ...hourReminders(),
+          {
+            id: "r1",
+            kind: "rosary",
+            enabled: true,
+            hour: 20,
+            minute: 0,
+            repeat: { kind: "daily" },
+          },
+        ],
+        readings: { enabled: true, days: [], church: null, unavailable: false },
+      }),
+    );
+    try {
+      await renderRouter(APP, { initialUrl: "/reminders" });
+      expect(
+        await screen.findByRole("switch", {
+          name: /^Daily reading reminder, Every day at 8:00\sAM, with/,
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText(/^Daily at 8:00\sPM$/)).toBeTruthy();
+      // Spanish keeps the 24-hour clock everywhere on the screen (build 3 said "8:00 a. m.").
+      await act(async () => useSettings.getState().setLocale("es"));
+      expect(
+        await screen.findByRole("switch", {
+          name: /^Recordatorio de las lecturas, Cada día a las 8:00, con/,
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("Cada día a las 20:00")).toBeTruthy();
+      expect(screen.queryByText(/a\.\s?m\./)).toBeNull();
+      // Korean: its own 12-hour clock in both.
+      await act(async () => useSettings.getState().setLocale("ko"));
+      expect(await screen.findByText(/^매일 오전 8:00에/)).toBeTruthy();
+      expect(screen.getByText("매일 오후 8:00")).toBeTruthy();
+    } finally {
+      await act(async () =>
+        useReminders.setState({
+          items: hourReminders(),
+          readings: { enabled: false, days: [], church: null, unavailable: false },
+        }),
+      );
+    }
   });
 
   it("the reminder editor offers what, how often, the day and an adjustable time", async () => {

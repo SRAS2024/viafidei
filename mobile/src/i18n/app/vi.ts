@@ -202,7 +202,7 @@ const base: BaseDict = {
   "reminders.readings.section": "Bài đọc hằng ngày",
   "reminders.readings.toggle": "Nhắc bài đọc hằng ngày",
   "reminders.readings.detail":
-    "Mỗi ngày lúc 8:00 sáng, kèm bài đọc trong ngày của Giáo hội bạn. Khi bật, ứng dụng tải mỗi lần một tuần.",
+    "Mỗi ngày lúc {time}, kèm bài đọc trong ngày của Giáo hội bạn. Khi bật, ứng dụng tải mỗi lần một tuần.",
   "reminders.readings.on": "Đã bật nhắc bài đọc hằng ngày.",
   "reminders.readings.off": "Đã tắt nhắc bài đọc.",
   "reminders.readings.saved": "Đã lưu bài đọc trên thiết bị này cho {count} ngày.",

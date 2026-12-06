@@ -2,9 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { AppState, Linking, View } from "react-native";
 
 import { announce } from "@/a11y";
-import { Button, GroupedList, GroupedRow, Notice, Screen, Text, Toggle } from "@/components";
+import {
+  Button,
+  formatTime,
+  GroupedList,
+  GroupedRow,
+  Notice,
+  Screen,
+  Text,
+  Toggle,
+} from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
-import { useT, type MessageKey } from "@/i18n";
+import { useLocale, useT, type MessageKey } from "@/i18n";
+import { READINGS_HOUR } from "@/reminders/model";
 import { reminderTitle, useScheduleText } from "@/reminders/text";
 import { refreshReadingsWeek } from "@/reminders/readings";
 import {
@@ -23,6 +33,7 @@ import { space } from "@/theme/tokens";
  */
 export default function RemindersScreen() {
   const t = useT();
+  const locale = useLocale();
   const router = useNav();
   const hoursServed = useHours((s) => s.available);
   const stored = useReminders((s) => s.items);
@@ -112,7 +123,8 @@ export default function RemindersScreen() {
           testID="readings-toggle"
           inGroup
           label={t("reminders.readings.toggle")}
-          detail={t("reminders.readings.detail")}
+          // The same clock as every other time here (the language's own).
+          detail={t("reminders.readings.detail", { time: formatTime(READINGS_HOUR, 0, locale) })}
           value={readings.enabled}
           onChange={async (on) => {
             if (on && !(await turnOn())) return;

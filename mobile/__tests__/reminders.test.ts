@@ -13,6 +13,8 @@ import {
 } from "@/reminders/model";
 import { cleanReminders, hourReminders } from "@/store/reminders";
 import { formatTime } from "@/components/TimeStepper";
+import { translate } from "@/i18n";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routeForIncoming } from "@/routes/links";
 import { askPermission, zoneMoved } from "@/reminders/scheduler";
 
@@ -124,6 +126,16 @@ describe("stored reminders", () => {
   it("times read in the person's language", () => {
     expect(formatTime(8, 0, "en")).toMatch(/^8:00\sAM$/);
     expect(formatTime(18, 5, "de")).toBe("18:05");
+    // Latin has no clock of its own: the Holy See's 24 hours, never the phone's or English's.
+    expect(formatTime(20, 0, "la")).toBe("20:00");
+  });
+  it("the reading reminder's time is the screen's own clock in every language, never written into the words", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const detail = translate(locale, "reminders.readings.detail", { time: "{T}" });
+      expect(detail).toContain("{T}");
+      // No other time of day in the sentence ("8:00 a.m.", "8 h", "8h", "8시", "octava").
+      expect(detail.replace("{T}", "")).not.toMatch(/\d|octava|오전|上午|n\.u\.|sáng/);
+    }
   });
 });
 

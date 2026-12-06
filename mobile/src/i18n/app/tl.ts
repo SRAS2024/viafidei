@@ -207,7 +207,7 @@ const base: BaseDict = {
   "reminders.readings.section": "Mga Pagbasa sa Araw",
   "reminders.readings.toggle": "Paalala ng pagbasa sa araw-araw",
   "reminders.readings.detail":
-    "Araw-araw sa 8:00 n.u., kasama ang mga pagbasa sa araw para sa iyong Simbahan. Isang linggo ang dina-download bawat pagkakataon habang naka-on.",
+    "Araw-araw sa {time}, kasama ang mga pagbasa sa araw para sa iyong Simbahan. Isang linggo ang dina-download bawat pagkakataon habang naka-on.",
   "reminders.readings.on": "Naka-on ang paalala ng pagbasa.",
   "reminders.readings.off": "Naka-off ang paalala ng pagbasa.",
   "reminders.readings.saved": "Naka-save sa device na ito ang mga pagbasa para sa {count} araw.",

@@ -205,7 +205,7 @@ const base = {
   "reminders.readings.section": "Daily readings",
   "reminders.readings.toggle": "Daily reading reminder",
   "reminders.readings.detail":
-    "Every day at 8:00 a.m., with the day's readings for your Church. One week is downloaded at a time while this is on.",
+    "Every day at {time}, with the day's readings for your Church. One week is downloaded at a time while this is on.",
   "reminders.readings.on": "The daily reading reminder is on.",
   "reminders.readings.off": "The daily reading reminder is off.",
   "reminders.readings.saved": "Readings saved on this device for {count} days.",
