@@ -8,7 +8,7 @@ import { FavoriteCard, DownloadCard, sizeLabel } from "@/mycontent/cards";
 import { PrayingCard } from "@/mycontent/PrayingCard";
 import { prayingList, type PrayingItem } from "@/mycontent/praying";
 import { ReminderNotices } from "@/mycontent/ReminderNotices";
-import { useDownloads } from "@/offline/downloads";
+import { nameDownloadsInReadersLanguage, useDownloads } from "@/offline/downloads";
 import { reminderTitle } from "@/reminders/text";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
@@ -78,6 +78,11 @@ export default function MyContent() {
   useEffect(() => {
     void probeHours();
   }, []);
+  // Each download by its title in the reader's language (as on Downloads).
+  const downloadCount = downloads.length;
+  useEffect(() => {
+    if (downloadCount) void nameDownloadsInReadersLanguage();
+  }, [locale, downloadCount]);
 
   const praying = useMemo(
     () => prayingList(remindersInUse(stored, hoursServed), readings),
