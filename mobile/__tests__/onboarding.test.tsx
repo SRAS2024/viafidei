@@ -711,6 +711,46 @@ describe("the sign-in wall, on the app", () => {
     expect(useAccount.getState().user).toBeNull();
   });
 
+  it("Delete account used as a member would (password, Delete): the landing alone; the outcome said", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    await act(async () => {
+      router.push("/account/delete");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/account/delete"));
+    const field = await screen.findByLabelText(translate("en", "site:account.delete.password"));
+    await fireEvent.changeText(field, "a-password");
+    await fireEvent.press(
+      screen.getByRole("button", { name: translate("en", "site:account.delete.submit") }),
+    );
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(useAccount.getState().user).toBeNull();
+    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
+      timeout: 3000,
+    });
+  });
+
+  it("Log out pressed in Profile: the landing alone; the outcome said", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    await act(async () => {
+      router.navigate("/profile");
+    });
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await fireEvent.press(await screen.findByTestId("account-sign-out"));
+    await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+    expect(rootStack(r)).toEqual(["landing"]);
+    expect(useAccount.getState().user).toBeNull();
+    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    await waitFor(() => expect(said()).toContain(translate("en", "account.signedOut")), {
+      timeout: 3000,
+    });
+  });
+
   it("other suites can open the app signed in, on the tabs (signedInForTests)", async () => {
     await device({ firstEntryDone: true });
     signedInForTests();
