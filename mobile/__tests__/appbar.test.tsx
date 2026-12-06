@@ -204,6 +204,84 @@ describe("Explore's header as drawn", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
+  describe("a section's search bar on phones: whole words, never cut (E2)", () => {
+    /** Lays the bar out as a phone `width` wide would, with the words' natural widths. */
+    async function layOut(width: number, words: { full: number; short: number }) {
+      const layout = (w: number) => ({
+        nativeEvent: { layout: { x: 0, y: 0, width: w, height: 44 } },
+      });
+      // The row: the window less the bar's padding (8 at the left, 4 at the right).
+      await fireEvent(screen.getByTestId("app-bar-row"), "layout", layout(width - 12));
+      await fireEvent(
+        screen.getByTestId("header-search-measure-full", hidden),
+        "layout",
+        layout(words.full),
+      );
+      await fireEvent(
+        screen.getByTestId("header-search-measure-short", hidden),
+        "layout",
+        layout(words.short),
+      );
+      // The search bar's box: what the row leaves after Back, the lockup and the menu.
+      const lockup = screen.queryByText("VIA FIDEI") ? 174.1 : 44;
+      await fireEvent(
+        screen.getByTestId("header-search-box"),
+        "layout",
+        layout(width - 12 - 88 - lockup),
+      );
+    }
+    const words = () => screen.getByTestId("header-search-words").props.children as string;
+
+    for (const width of [375, 390, 402]) {
+      it(`${width} pt: the crucifix alone, and "Search Prayers" whole in the field`, async () => {
+        windowOf(width);
+        await show(<AppBar mode="explore" searchSection="prayers" />);
+        // "Search Prayers" measures 108.5 pt on VF S3 iPhone (Inter 15).
+        await layOut(width, { full: 108.5, short: 49 });
+        expect(screen.queryByText("VIA FIDEI")).toBeNull();
+        expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
+        expect(screen.getByTestId("header-search-field")).toBeTruthy();
+        expect(words()).toBe("Search Prayers");
+        expect(order()).toEqual(["Back", "Via Fidei, Home", "Search Prayers", "Open menu"]);
+      });
+    }
+
+    it("375 pt: the longest section name still fits whole", async () => {
+      windowOf(375);
+      await show(<AppBar mode="explore" searchSection="church-documents" />);
+      await layOut(375, { full: 172, short: 49 });
+      expect(words()).toBe("Search Church Documents");
+    });
+
+    it("words that cannot fit whole: the short 'Search', else the magnifier (named in full)", async () => {
+      windowOf(375);
+      await show(<AppBar mode="explore" searchSection="spiritual-life" />);
+      await layOut(375, { full: 400, short: 49 });
+      expect(words()).toBe("Search");
+      expect(screen.getByRole("button", { name: "Search Spiritual Life" })).toBeTruthy();
+      await layOut(375, { full: 400, short: 260 });
+      expect(screen.queryByTestId("header-search-field")).toBeNull();
+      expect(screen.getByRole("button", { name: "Search Spiritual Life" })).toBeTruthy();
+    });
+
+    it("a wide window keeps the wordmark beside the field", async () => {
+      windowOf(900);
+      await show(<AppBar mode="explore" searchSection="prayers" />);
+      await layOut(900, { full: 108.5, short: 49 });
+      expect(screen.getByText("VIA FIDEI")).toBeTruthy();
+      expect(words()).toBe("Search Prayers");
+    });
+
+    it("the main page keeps the wordmark (no search bar there)", async () => {
+      windowOf(375);
+      await show(<AppBar mode="explore" home bell={bell()} />);
+      await fireEvent(screen.getByTestId("app-bar-row"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 363, height: 44 } },
+      });
+      expect(screen.getByText("VIA FIDEI")).toBeTruthy();
+    });
+  });
+
   it("large text: the mark alone and the magnifier alone, each still named", async () => {
     windowOf(390, 1.5);
     await show(<AppBar mode="explore" searchSection="saints" />);

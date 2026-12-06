@@ -51,6 +51,59 @@ const BAR_TEXT_MAX = LOCKUP.wordmark.maxScale;
 const ICON_MAX = 1.35;
 /** Narrower than this, the search bar is drawn as its magnifier alone. */
 export const SEARCH_FIELD_MIN = 120;
+/**
+ * The wordmark's width at 1x (Cormorant SemiBold 17 in capitals, spaced .34em), as drawn on
+ * "VF S3 iPhone": the lockup with it is 174.1 pt (8 + 22 + 10 + this + 8).
+ */
+export const WORDMARK_WIDTH = 126.1;
+/**
+ * A section's search bar keeps the lockup's wordmark only while that leaves the field this
+ * much room; less (every phone), the lockup is the crucifix alone (still "Via Fidei, Home"),
+ * so "Search Spiritual Life" fits whole even on a 375 pt phone.
+ */
+export const SEARCH_WITH_WORDMARK_MIN = 180;
+/** The field's own chrome around its words: padding, the magnifier, the gap, the edge. */
+const FIELD_CHROME = 2 * (space.close - 2) + 18 + (space.tight - 2) + 2;
+
+/**
+ * Pure and tested: whether a section's bar keeps the wordmark beside its search bar. `row` is
+ * the bar's row (0 until measured: the wordmark stays), `target` a control's side (44 pt /
+ * 48 dp), `back` whether Back stands before the lockup.
+ */
+export function searchKeepsWordmark(opts: {
+  row: number;
+  target: number;
+  fontScale: number;
+  back: boolean;
+}): boolean {
+  if (opts.row <= 0) return true;
+  if (opts.fontScale > LOCKUP.markOnlyAbove) return false;
+  const lockup = 2 * (LOCKUP.left - LOCKUP.rowPadding) + LOCKUP.mark.w + LOCKUP.gap;
+  const word = WORDMARK_WIDTH * opts.fontScale;
+  const fixed = (opts.back ? opts.target : 0) + opts.target + space.tight;
+  return opts.row - fixed - (lockup + word) >= SEARCH_WITH_WORDMARK_MIN;
+}
+
+/**
+ * Pure and tested: what the search bar draws in `room` (its own width; 0 until measured): the
+ * whole "Search Prayers" when it fits, else the short "Search", else the magnifier alone (the
+ * website's phone header). A word is never cut. Above 1.3x text it is the magnifier.
+ */
+export function searchFieldContent(opts: {
+  room: number;
+  full: number;
+  short: number;
+  fontScale: number;
+}): "full" | "short" | "icon" {
+  if (opts.fontScale > LOCKUP.markOnlyAbove) return "icon";
+  if (opts.room <= 0) return "full";
+  if (opts.room < SEARCH_FIELD_MIN) return "icon";
+  // The words are measured once drawn; until then the field is drawn whole.
+  if (opts.full <= 0) return "full";
+  if (opts.full + FIELD_CHROME <= opts.room) return "full";
+  if (opts.short > 0 && opts.short + FIELD_CHROME <= opts.room) return "short";
+  return "icon";
+}
 /** On an iPad the search bar keeps clear of the system's floating tab bar in the middle. */
 const SEARCH_FIELD_MAX_PAD = 260;
 
@@ -126,13 +179,20 @@ function glassAvailable(): boolean {
  * page), the bar has it report where its crucifix really is (`measure`), and the landing's
  * entering ends there.
  */
-export function AppBarLockup({ markRef }: { markRef?: Ref<ViewRef> } = {}) {
+export function AppBarLockup({
+  markRef,
+  markAlone = false,
+}: {
+  markRef?: Ref<ViewRef>;
+  /** The crucifix alone (a section's bar on a phone, so its search bar fits). */
+  markAlone?: boolean;
+} = {}) {
   const t = useT();
   const router = useNav();
   const navigation = usePageNavigation();
   const { minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const markOnly = fontScale > LOCKUP.markOnlyAbove;
+  const markOnly = markAlone || fontScale > LOCKUP.markOnlyAbove;
   return (
     <Focusable
       testID="header-home"
@@ -254,18 +314,47 @@ function SearchBar({
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
+  // The words' own widths (drawn unseen, on one line), so the field never cuts a word.
+  const [words, setWords] = useState({ full: 0, short: 0 });
   const label = section
     ? t("explore.searchIn", { section: t(sectionTitle(section)) })
     : t("site:nav.search");
+  const short = t("site:nav.search");
   const open = () =>
     router.push(section ? `/search?section=${section}&focus=1` : "/search?focus=1");
   const onLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     setWidth((v) => (Math.abs(v - w) < 1 ? v : w));
   };
-  const iconOnly = fontScale > LOCKUP.markOnlyAbove || (width > 0 && width < SEARCH_FIELD_MIN);
+  const measured = (key: "full" | "short") => (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    setWords((v) => (v[key] === w ? v : { ...v, [key]: w }));
+  };
+  const room = Math.max(
+    0,
+    Math.min(width - space.tight, padRegular ? SEARCH_FIELD_MAX_PAD : Number.POSITIVE_INFINITY),
+  );
+  const content = searchFieldContent({
+    room: width > 0 ? room : 0,
+    full: words.full,
+    short: words.short,
+    fontScale,
+  });
+  const measuring = (key: "full" | "short", text: string) => (
+    <Text
+      key={key}
+      testID={`header-search-measure-${key}`}
+      variant="meta"
+      numberOfLines={1}
+      maxFontSizeMultiplier={BAR_TEXT_MAX}
+      onLayout={measured(key)}
+    >
+      {text}
+    </Text>
+  );
   return (
     <View
+      testID="header-search-box"
       onLayout={onLayout}
       style={{
         flex: 1,
@@ -275,7 +364,26 @@ function SearchBar({
         paddingLeft: space.tight,
       }}
     >
-      {iconOnly ? (
+      {/* Unseen and unspoken: the words at their natural width, to know whether they fit. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: 1000,
+          flexDirection: "row",
+          alignItems: "flex-start",
+          gap: 40,
+          opacity: 0,
+        }}
+      >
+        {measuring("full", label)}
+        {measuring("short", short)}
+      </View>
+      {content === "icon" ? (
         <IconButton testID="header-search" label={label} hint={t("nav.searchHint")} onPress={open}>
           <Icon name="search" size={icon} />
         </IconButton>
@@ -312,13 +420,14 @@ function SearchBar({
           >
             <Icon name="search" size={18} color={colors.inkFaint} />
             <Text
+              testID="header-search-words"
               variant="meta"
               tone="faint"
               numberOfLines={1}
               maxFontSizeMultiplier={BAR_TEXT_MAX}
               style={{ flexShrink: 1 }}
             >
-              {label}
+              {content === "full" ? label : short}
             </Text>
           </View>
         </Focusable>
@@ -469,6 +578,20 @@ export function AppBar({
         );
       }
     : undefined;
+  // A section's bar: the lockup keeps its wordmark only while the search bar has room.
+  const [row, setRow] = useState(0);
+  const searching = plan.trailing.includes("search");
+  const wordmark =
+    !searching ||
+    padRegular ||
+    searchKeepsWordmark({ row, target: minTarget, fontScale, back: plan.leading !== "none" });
+  const onRow = (e: LayoutChangeEvent) => {
+    if (searching) {
+      const w = e.nativeEvent.layout.width;
+      setRow((v) => (Math.abs(v - w) < 1 ? v : w));
+    }
+    report?.();
+  };
 
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
@@ -588,11 +711,14 @@ export function AppBar({
       ) : (
         // Explore, the menu and the tabs' first pages: the lockup at the top left.
         <View
-          onLayout={report}
+          testID="app-bar-row"
+          onLayout={onRow}
           style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}
         >
           {leading}
-          {plan.lockup ? <AppBarLockup markRef={reports ? lockupMark : undefined} /> : null}
+          {plan.lockup ? (
+            <AppBarLockup markRef={reports ? lockupMark : undefined} markAlone={!wordmark} />
+          ) : null}
           {plan.trailing.includes("search") ? (
             <SearchBar section={searchSection} icon={icon} padRegular={padRegular} />
           ) : (
