@@ -20,6 +20,7 @@ import {
 } from "@/components";
 import { strongPassword } from "@/account/forms";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
@@ -73,6 +74,8 @@ const NO_CHECKS: AgreementChecks = { agreement: false, faith: false, guardian: f
  */
 export default function SignUpScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const router = useNav();
   const { doc, state: agreementState, reload } = useAgreementDoc();
   const [step, setStep] = useState<"details" | "agreement">("details");
@@ -255,7 +258,7 @@ export default function SignUpScreen() {
 
   if (refused) {
     return (
-      <Screen header="modal" title={t("site:auth.register")} testID="screen-sign-up">
+      <Screen header={header} title={t("site:auth.register")} testID="screen-sign-up">
         <View style={{ paddingHorizontal: space.gutter }}>
           <Notice
             text={t("site:auth.age.tooYoung", { min: AGE_MIN })}
@@ -270,7 +273,7 @@ export default function SignUpScreen() {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Screen
-      header="modal"
+      header={header}
       title={step === "agreement" && doc ? doc.screen.title : t("site:auth.register")}
       lede={step === "details" ? t("site:auth.registerSubtitle") : undefined}
       testID="screen-sign-up"

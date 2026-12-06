@@ -27,6 +27,9 @@ export type CathedralElement = {
  */
 export const CATHEDRAL_VIEWBOX = "0 -4 260 144";
 
+/** The drawing's proportions (its box, 260 x 144). */
+export const CATHEDRAL_ASPECT = 144 / 260;
+
 // One element per line, in the source's order (the test compares them one by one).
 // prettier-ignore
 export const CATHEDRAL: readonly CathedralElement[] = [
@@ -169,4 +172,132 @@ export function cathedralColor(
 ): string {
   if (role === "cross") return scheme === "light" ? colors.accent : colors.link;
   return scheme === "light" ? colors.ink : colors.inkSoft;
+}
+
+/*
+ * 1.2 (the landing's entering animation): the drawing as layers. The line art above stays the
+ * source's exactly; these are added under it, in the source's own coordinates:
+ * - the colour (Via Fidei's colours: warm stone, slate spires, blue glass, gold, wood), which
+ *   paints itself in from the ground up;
+ * - the doorway's opening (an ivory interior, lit), seen once the doors swing open;
+ * - the two door leaves (the source's inner arch, split at its seam), each turning on its hinge.
+ */
+
+/** The doors' seam (where the two leaves meet): in the landing it is drawn on the leaves. */
+export function isDoorSeam(e: CathedralElement): boolean {
+  return e.el === "line" && e.a.x1 === 130 && e.a.y1 === 130 && e.a.x2 === 130 && e.a.y2 === 84;
+}
+
+export type FillRole =
+  | "aisle"
+  | "nave"
+  | "tower"
+  | "gable"
+  | "spire"
+  | "belfry"
+  | "glass"
+  | "glassLight"
+  | "gold"
+  | "wood";
+
+export type CathedralFill = {
+  el: "rect" | "path" | "circle";
+  role: FillRole;
+  a: Record<string, number | string>;
+};
+
+/** The colour, back to front (the shapes follow the source's own outlines). */
+// prettier-ignore
+export const CATHEDRAL_FILLS: readonly CathedralFill[] = [
+  { el: "rect", role: "aisle", a: { x: 58, y: 68, width: 144, height: 62 } },
+  { el: "rect", role: "nave", a: { x: 82, y: 42, width: 96, height: 88 } },
+  { el: "path", role: "gable", a: { d: "M78 44 L130 8 L182 44 Z" } },
+  { el: "rect", role: "tower", a: { x: 46, y: 36, width: 28, height: 94 } },
+  { el: "rect", role: "tower", a: { x: 186, y: 36, width: 28, height: 94 } },
+  { el: "path", role: "spire", a: { d: "M44 38 L60 12 L76 38 Z" } },
+  { el: "path", role: "spire", a: { d: "M184 38 L200 12 L216 38 Z" } },
+  { el: "path", role: "belfry", a: { d: "M52 52 L52 42 Q52 38 56 37 Q60 36 60 37 Q60 36 64 37 Q68 38 68 42 L68 52 Z" } },
+  { el: "path", role: "belfry", a: { d: "M192 52 L192 42 Q192 38 196 37 Q200 36 200 37 Q200 36 204 37 Q208 38 208 42 L208 52 Z" } },
+  { el: "path", role: "gold", a: { d: "M57 44 Q57 47 55.5 50 L64.5 50 Q63 47 63 44 Z" } },
+  { el: "path", role: "glass", a: { d: "M52 60 Q52 56 56 55 Q60 56 60 60 L60 72 L52 72 Z" } },
+  { el: "path", role: "glass", a: { d: "M60 60 Q60 56 64 55 Q68 56 68 60 L68 72 L60 72 Z" } },
+  { el: "path", role: "glass", a: { d: "M52 82 Q52 78 56 77 Q60 78 60 82 L60 92 L52 92 Z" } },
+  { el: "path", role: "glass", a: { d: "M60 82 Q60 78 64 77 Q68 78 68 82 L68 92 L60 92 Z" } },
+  { el: "path", role: "glass", a: { d: "M192 60 Q192 56 196 55 Q200 56 200 60 L200 72 L192 72 Z" } },
+  { el: "path", role: "glass", a: { d: "M200 60 Q200 56 204 55 Q208 56 208 60 L208 72 L200 72 Z" } },
+  { el: "path", role: "glass", a: { d: "M192 82 Q192 78 196 77 Q200 78 200 82 L200 92 L192 92 Z" } },
+  { el: "path", role: "glass", a: { d: "M200 82 Q200 78 204 77 Q208 78 208 82 L208 92 L200 92 Z" } },
+  { el: "path", role: "glass", a: { d: "M96 70 Q96 64 103 62 Q110 64 110 70 L110 88 L96 88 Z" } },
+  { el: "path", role: "glass", a: { d: "M150 70 Q150 64 157 62 Q164 64 164 70 L164 88 L150 88 Z" } },
+  { el: "circle", role: "glass", a: { cx: 130, cy: 55, r: 10 } },
+  { el: "circle", role: "glassLight", a: { cx: 130, cy: 55, r: 7 } },
+  { el: "circle", role: "gold", a: { cx: 130, cy: 55, r: 3.5 } },
+  { el: "path", role: "wood", a: { d: "M90 130 L90 110 Q90 103 97 100 Q104 103 104 110 L104 130 Z" } },
+  { el: "path", role: "wood", a: { d: "M156 130 L156 110 Q156 103 163 100 Q170 103 170 110 L170 130 Z" } },
+];
+
+/**
+ * The main doorway: its opening (the source's inner arch), the two leaves that close it (the
+ * arch split at its seam, x = 130), and the part the zoom fills the screen with.
+ */
+export const DOORWAY = {
+  opening: "M121 130 L121 100 Q121 88 130 84 Q139 88 139 100 L139 130 Z",
+  left: { d: "M121 130 L121 100 Q121 88 130 84 L130 130 Z", x: 121, y: 84, width: 9, height: 46 },
+  right: { d: "M130 84 Q139 88 139 100 L139 130 L130 130 Z", x: 130, y: 84, width: 9, height: 46 },
+  /** The middle of the opening's straight part (from y = 100 to the ground). */
+  centre: { x: 130, y: 115 },
+  straight: { width: 18, height: 30 },
+} as const;
+
+export type CathedralColors = Record<FillRole | "door" | "doorRail" | "lit" | "litEdge", string>;
+
+/** Via Fidei's colours for the painted cathedral (the doors open onto ivory in both themes). */
+export function cathedralColors(scheme: Scheme): CathedralColors {
+  return scheme === "light"
+    ? {
+        aisle: "#E7DCC4",
+        nave: "#EEE5D1",
+        tower: "#EAE0CA",
+        gable: "#F2EADA",
+        spire: "#5B6C92",
+        belfry: "#4A4842",
+        glass: "#2B4A94",
+        glassLight: "#4467B5",
+        gold: "#B68D40",
+        wood: "#6E4B2E",
+        door: "#8E2424",
+        doorRail: "#5E1414",
+        lit: "#FFFDF6",
+        litEdge: "#F4EBD6",
+      }
+    : {
+        aisle: "#575146",
+        nave: "#5E584D",
+        tower: "#5A5449",
+        gable: "#625B50",
+        spire: "#3F4E73",
+        belfry: "#232220",
+        glass: "#4A6FC4",
+        glassLight: "#6A8BD6",
+        gold: "#C9A24E",
+        wood: "#5A3F28",
+        door: "#A93B47",
+        doorRail: "#6F1E27",
+        lit: "#FBF8F1",
+        litEdge: "#E9E1CF",
+      };
+}
+
+/** How strongly each colour is laid on (the glass a little translucent, as lit from inside). */
+export function fillOpacity(role: FillRole): number {
+  return role === "glass" || role === "glassLight" ? 0.88 : role === "belfry" ? 0.55 : 1;
+}
+
+/**
+ * Where a point of the drawing (its own units) lands in a drawing `width` points wide (the
+ * box starts at y = −4: see CATHEDRAL_VIEWBOX).
+ */
+export function cathedralPoint(width: number, x: number, y: number): { x: number; y: number } {
+  const k = width / 260;
+  return { x: x * k, y: (y + 4) * k };
 }

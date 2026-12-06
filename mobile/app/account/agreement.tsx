@@ -7,6 +7,7 @@ import { ApiError } from "@/api/errors";
 import { Button, Notice, Screen, Skeleton, TextActions } from "@/components";
 import { confirmDeleteAccount } from "@/account/forms";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
@@ -17,6 +18,8 @@ import { space } from "@/theme/tokens";
  */
 export default function AgreementScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const router = useNav();
   const { doc, loading, reload } = useAgreementDoc();
   const [checks, setChecks] = useState<AgreementChecks>({
@@ -56,7 +59,7 @@ export default function AgreementScreen() {
 
   return (
     <Screen
-      header="modal"
+      header={header}
       title={doc?.screen.title ?? t("profile.agreement")}
       titlePending={loading}
       testID="screen-agreement"

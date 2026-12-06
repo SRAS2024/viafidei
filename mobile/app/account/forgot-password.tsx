@@ -5,6 +5,7 @@ import { getAccountApi } from "@/api";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,6 +15,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function ForgotPasswordScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen
-      header="modal"
+      header={header}
       title={t("site:auth.forgot.title")}
       lede={t("site:auth.forgot.subtitle")}
       testID="screen-forgot"

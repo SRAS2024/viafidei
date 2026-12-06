@@ -18,7 +18,8 @@ import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
-import { useOnboardingGate, type Gate } from "@/onboarding/gate";
+import { FirstEntry } from "@/onboarding/FirstEntry";
+import { accountPresentation, useRootGate, useSignOutExit, type Gate } from "@/onboarding/gate";
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
@@ -26,6 +27,7 @@ import { Button, Paper, Text } from "@/components";
 import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useNotificationTaps } from "@/inbox/useNotificationTaps";
+import { useOnboarding } from "@/onboarding/plan";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { ThemeProvider, useTheme } from "@/theme";
@@ -54,8 +56,9 @@ const AGREEMENT_ROUTE = "/account/agreement";
  * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
  * screen opens once per launch, and again whenever the server holds an account write
  * (403 agreement_required) or a favorite is saved while held. Reading never waits for it;
- * accepting it resumes the writes that waited. Nothing opens over the first-open screens: a
- * reminder's link waits for the tabs, and the Agreement asks once the flow is over.
+ * accepting it resumes the writes that waited. Nothing opens over the landing or the first
+ * entry's pre-alerts: a reminder's link waits for the tabs, and the Agreement asks once the
+ * tabs are showing and the first entry is over (`done`).
  */
 function AccountGate({ done }: { done: boolean }) {
   const router = useNav();
@@ -91,7 +94,12 @@ function AccountGate({ done }: { done: boolean }) {
   return null;
 }
 
-/** The account screens are one modal stack (DESIGN-1.1 §2.6): a sheet on iOS, a slide-up on Android. */
+/**
+ * The account screens' group (DESIGN-1.1 §2.6). Signed out they are pages of the landing: Log
+ * in and Create account slide in from the right, with Back (and the iOS edge swipe); inside
+ * the app (Profile's account management) they stay one modal stack: a sheet on iOS, a
+ * slide-up on Android.
+ */
 function isAccountRoute(name: string): boolean {
   return name === "account" || name.startsWith("account/");
 }
@@ -101,6 +109,8 @@ function Navigation({ gate }: { gate: Gate }) {
   const stackOptions = useStackOptions();
   const reduceMotion = useReduceMotion();
   const magicTap = useMagicTapPrayAlong();
+  const onboardingDone = useSettings((s) => s.onboardingDone);
+  const step = useOnboarding((s) => s.step);
   // The navigator's own colours come from the palette (no grey card flash on a push).
   const navTheme = useMemo(() => {
     const base = theme.scheme === "dark" ? DarkTheme : DefaultTheme;
@@ -117,52 +127,46 @@ function Navigation({ gate }: { gate: Gate }) {
       },
     };
   }, [theme]);
+  const inside = gate.phase === "in";
+  // Signed out from inside: the landing alone, nothing left over it.
+  useSignOutExit(inside);
   const screenOptions = useCallback(
     ({ route }: { route: { name: string } }) =>
       isAccountRoute(route.name)
-        ? {
-            ...stackOptions,
-            presentation: "modal" as const,
-            ...(Platform.OS === "android"
-              ? { animation: reduceMotion ? ("none" as const) : ("slide_from_bottom" as const) }
-              : null),
-          }
+        ? { ...stackOptions, ...accountPresentation(inside, reduceMotion, Platform.OS) }
         : stackOptions,
-    [stackOptions, reduceMotion],
+    [stackOptions, reduceMotion, inside],
   );
-  // The first-open screens replace one another with a cross-fade (nothing slides; with
-  // Reduce Motion nothing moves), and none can be swiped away.
-  const firstOpen = useMemo(
-    () => ({
-      gestureEnabled: false,
-      animation: reduceMotion ? ("none" as const) : ("fade" as const),
-    }),
-    [reduceMotion],
-  );
-  const { done, step, entry } = gate;
+  // The landing and the tabs replace one another with a cross-fade (a cross-fade is kept with
+  // Reduce Motion: it does not move), and neither can be swiped away.
+  const swap = useMemo(() => ({ gestureEnabled: false, animation: "fade" as const }), []);
+  const tabs = useMemo(() => ({ ...swap, title: "Via Fidei" }), [swap]);
+  // The first entry's pre-alerts are drawn over the tabs: modal for the screen reader.
+  const firstEntry = inside && gate.tabsMounted && step !== null;
   return (
     <NavigationTheme value={navTheme}>
       <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
       {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
       <View style={{ flex: 1 }} {...magicTap}>
-        <AccountGate done={done} />
-        <Stack screenOptions={screenOptions}>
-          {/* First open (DESIGN-1.1 §3.1): only the current step's screen is open; the tabs
-              are not mounted until the flow is over. Outside the guards: the account modal,
-              verify-email and the not-found page. */}
-          <Stack.Protected guard={!done && step === "location"} redirectTo={entry}>
-            <Stack.Screen name="onboarding/location" options={firstOpen} />
-          </Stack.Protected>
-          <Stack.Protected guard={!done && step === "notifications"} redirectTo={entry}>
-            <Stack.Screen name="onboarding/notifications" options={firstOpen} />
-          </Stack.Protected>
-          <Stack.Protected guard={!done && step === "welcome"} redirectTo={entry}>
-            <Stack.Screen name="welcome" options={firstOpen} />
-          </Stack.Protected>
-          <Stack.Protected guard={done} redirectTo={entry}>
-            <Stack.Screen name="(tabs)" options={{ title: "Via Fidei" }} />
-          </Stack.Protected>
-        </Stack>
+        <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
+        <View
+          style={{ flex: 1 }}
+          accessibilityElementsHidden={firstEntry}
+          importantForAccessibility={firstEntry ? "no-hide-descendants" : "auto"}
+        >
+          <Stack screenOptions={screenOptions}>
+            {/* The sign-in wall (1.2): signed out, only the landing (and the account pages it
+                opens) is in the root stack; signed in and through the doors, the tabs. Outside
+                the guards: the account group, verify-email and the not-found page. */}
+            <Stack.Protected guard={gate.landing} redirectTo="/">
+              <Stack.Screen name="landing" options={swap} />
+            </Stack.Protected>
+            <Stack.Protected guard={inside} redirectTo="/landing">
+              <Stack.Screen name="(tabs)" options={tabs} />
+            </Stack.Protected>
+          </Stack>
+        </View>
+        <FirstEntry active={inside && gate.tabsMounted} />
       </View>
     </NavigationTheme>
   );
@@ -170,8 +174,8 @@ function Navigation({ gate }: { gate: Gate }) {
 
 export default function RootLayout() {
   const hydrated = useSettingsHydrated();
-  // Under the splash: the saved settings, then (first open only) which steps this device needs.
-  const gate = useOnboardingGate(hydrated);
+  // Under the splash: the saved settings and account, then who is signed in (the Keychain).
+  const gate = useRootGate(hydrated);
   useEffect(() => {
     if (gate.ready) void SplashScreen.hideAsync().catch(() => undefined);
   }, [gate.ready]);

@@ -3,22 +3,16 @@ import { create } from "zustand";
 import { useSettings } from "@/store/settings";
 
 /**
- * The first-open flow (DESIGN-1.1 §3.1): on a fresh install, before the tabs exist, the app
- * explains and then asks for location and notifications (each only while the system has never
- * asked), then shows the welcome (unless a sign-in is already kept on this device). A refusal
- * just moves on; nothing is ever asked again by this flow.
+ * The first entry (DESIGN-1.1 §3.1, moved in 1.2): the first time this device is let in (the
+ * entering animation, or a launch already signed in), before anything else the app explains
+ * and then asks for location and notifications, each only while the system has never asked.
+ * A refusal just moves on; nothing is ever asked again by this flow. A device upgraded from
+ * 1.0 or 1.1 has had its first open, so it is never asked here.
  */
-export type OnboardingStep = "location" | "notifications" | "welcome";
+export type OnboardingStep = "location" | "notifications";
 export type OnboardingPlan = Record<OnboardingStep, boolean>;
 
-export const STEP_ORDER: readonly OnboardingStep[] = ["location", "notifications", "welcome"];
-
-/** Each step's screen (root routes, outside the tabs). */
-export const STEP_PATHS: Record<OnboardingStep, string> = {
-  location: "/onboarding/location",
-  notifications: "/onboarding/notifications",
-  welcome: "/welcome",
-};
+export const STEP_ORDER: readonly OnboardingStep[] = ["location", "notifications"];
 
 export type PermissionState = "undetermined" | "granted" | "denied" | "unknown";
 
@@ -27,8 +21,6 @@ export type PlanSources = {
   location: () => Promise<PermissionState>;
   /** expo-notifications' permission (iOS; Android 13+ POST_NOTIFICATIONS). */
   notifications: () => Promise<PermissionState>;
-  /** A sign-in kept on this device (iOS keeps the Keychain after a reinstall). */
-  signedIn: () => Promise<boolean>;
   /** "android" with an API level below 33 has no notification prompt at all. */
   os: string;
   osVersion: number;
@@ -62,10 +54,9 @@ export async function readPlan(
   sources: PlanSources,
   capMs = PLAN_READ_CAP_MS,
 ): Promise<OnboardingPlan> {
-  const [location, notifications, signedIn] = await Promise.all([
+  const [location, notifications] = await Promise.all([
     capped(sources.location, "unknown" as PermissionState, capMs),
     capped(sources.notifications, "unknown" as PermissionState, capMs),
-    capped(sources.signedIn, false, capMs),
   ]);
   // Android 12 and below have no notification prompt (they are allowed unless turned off).
   const noPrompt = sources.os === "android" && sources.osVersion < 33;
@@ -74,7 +65,6 @@ export async function readPlan(
   return {
     location: open(location) && !answered.includes("location"),
     notifications: !noPrompt && open(notifications) && !answered.includes("notifications"),
-    welcome: !signedIn,
   };
 }
 
@@ -101,7 +91,7 @@ type OnboardingState = {
   advance: (from: OnboardingStep) => void;
 };
 
-/** The flow is over on this device: the gate opens the tabs on Today. */
+/** The first entry is over on this device: it never shows again. */
 export function finishOnboarding(): void {
   useOnboarding.setState({ step: null });
   useSettings.getState().setOnboardingDone(true);
@@ -119,7 +109,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     const { plan, step } = get();
     // A step answers once: a late second answer (a double tap) changes nothing.
     if (!plan || step !== from) return;
-    if (from !== "welcome") useSettings.getState().markOnboardingAnswered(from);
+    useSettings.getState().markOnboardingAnswered(from);
     const next = nextStep(plan, from);
     if (next === null) finishOnboarding();
     else set({ step: next });

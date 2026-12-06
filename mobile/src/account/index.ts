@@ -71,6 +71,16 @@ export function handOver(userId: string): void {
 
 let booted = false;
 
+/** Tests only: the next launch boots again (the app boots once per process). */
+export function resetBootForTests(): void {
+  booted = false;
+}
+
+/** Tests only: the launch has booted (an app-level test that starts signed in, see gate). */
+export function skipBootForTests(): void {
+  booted = true;
+}
+
 /** At launch: who is signed in, whether the Agreement is waiting, then the sync. */
 export async function bootAccount(): Promise<void> {
   if (booted) return;
@@ -215,9 +225,16 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
   };
 }
 
+/**
+ * Signs out. The phone forgets the account whatever the server answers, so the sign-in wall
+ * (src/onboarding/gate.ts) brings the landing back at once.
+ */
 export async function signOut(): Promise<void> {
-  await getAccountApi().logout();
-  forgetAccountHere();
+  try {
+    await getAccountApi().logout();
+  } finally {
+    forgetAccountHere();
+  }
 }
 
 /**

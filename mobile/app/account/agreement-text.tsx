@@ -4,6 +4,7 @@ import { spoken } from "@/a11y";
 import { englishShownNote, websiteOnlyPart, type AgreementPart } from "@/api/account";
 import { Accordion, Button, Notice, Screen, Skeleton, Text } from "@/components";
 import { useT } from "@/i18n";
+import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useTheme } from "@/theme";
@@ -185,6 +186,8 @@ function Blocks({ blocks, lang }: { blocks: AgreementTextBlock[]; lang?: string 
  */
 export default function AgreementTextScreen() {
   const t = useT();
+  // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
+  const header = useAccountHeader();
   const router = useNav();
   const { doc, loading } = useAgreementDoc();
   const lang = doc?.locale;
@@ -192,7 +195,7 @@ export default function AgreementTextScreen() {
   const { preamble, parts } = agreementParts(doc?.body ? agreementBlocks(doc.body) : [], outline);
   return (
     <Screen
-      header="modal"
+      header={header}
       align="start"
       title={doc?.title ?? t("profile.agreement")}
       titlePending={loading}

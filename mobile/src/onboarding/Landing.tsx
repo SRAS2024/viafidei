@@ -1,0 +1,625 @@
+import { useIsFocused } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { Paper } from "@/components/Paper";
+import { Text } from "@/components/Text";
+import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
+import { useNav } from "@/routes/nav";
+import { useAccount } from "@/store/account";
+import { useWindowClass } from "@/theme/layout";
+import { tracking } from "@/theme/tokens";
+import { CATHEDRAL_ASPECT, CathedralStage } from "./Cathedral";
+import { enterApp, usePhase } from "./gate";
+import {
+  barTarget,
+  ENTERING,
+  ENTERING_SETTLE_MS,
+  estimateWordWidth,
+  HERO,
+  landingCathedralWidth,
+  letterWindow,
+  lockupMove,
+  MARK_START_SCALE,
+  OPENING,
+  openingStart,
+  STILL_FADE_MS,
+  WORDMARK,
+  zoomInto,
+  type Beat,
+  type Box,
+} from "./landingMotion";
+import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
+import { stillness } from "./reveal";
+
+const MARK = require("../../assets/images/header-mark.png");
+
+/** The lockup's distance under the safe area's top, and the buttons' over its bottom. */
+const TOP = 24;
+const BOTTOM = 24;
+const BUTTON_GAP = 12;
+/** The welcome is said after the tabs' heading (focused at 450 ms) has been named. */
+export const WELCOME_SAID_AFTER_MS = 1100;
+
+type Values = Record<
+  | "fade"
+  | "mark"
+  | "write"
+  | "rise"
+  | "art"
+  | "buttons"
+  | "colour"
+  | "doors"
+  | "zoom"
+  | "veil"
+  | "move",
+  Animated.Value
+>;
+
+type Move = ReturnType<typeof lockupMove>;
+type Zoom = ReturnType<typeof zoomInto>;
+
+function timeline(
+  values: Values,
+  beats: Record<string, Beat>,
+  easing: Record<string, (t: number) => number> = {},
+  to: Record<string, number> = {},
+): Animated.CompositeAnimation {
+  return Animated.parallel(
+    Object.entries(beats).map(([name, beat]) =>
+      Animated.timing(values[name as keyof Values], {
+        toValue: to[name] ?? 1,
+        delay: beat.delay,
+        duration: beat.duration,
+        easing: easing[name] ?? Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ),
+  );
+}
+
+/**
+ * The landing (1.2; the owner's words: "all it should be is the cathedral image with Via
+ * Fidei above it ... and below that across the bottom 'Log in' and below that 'Create
+ * Account'"). The app's only page while signed out: the crucifix and VIA FIDEI at the top
+ * (the screen's heading, "Via Fidei"), the Augustine Journal's cathedral in Via Fidei's
+ * colours, Log in across the bottom and Create account under it. Nothing else.
+ *
+ * Each time it opens it plays the opening (landingMotion.ts); after a sign-in or a new
+ * account it plays the entering and lets the person in. Both are skipped by a tap anywhere;
+ * with Reduce Motion, or with VoiceOver or TalkBack running, nothing moves: the landing
+ * cross-fades in whole, and a sign-in cross-fades straight to the tabs. The screen reader is
+ * put on the heading once the landing is whole; the buttons are touchable (and in the
+ * accessibility tree) from the moment they show.
+ */
+export function Landing() {
+  const t = useT();
+  const router = useNav();
+  const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
+  const { fontScale } = screen;
+  const wide = useWindowClass().windowClass !== "compact";
+  const user = useAccount((s) => s.user);
+  const phase = usePhase();
+  const focused = useIsFocused();
+  const heading = useRef<ViewRef>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [v] = useState<Values>(() => ({
+    fade: new Animated.Value(1),
+    mark: new Animated.Value(0),
+    write: new Animated.Value(0),
+    rise: new Animated.Value(0),
+    art: new Animated.Value(0),
+    buttons: new Animated.Value(0),
+    colour: new Animated.Value(0),
+    doors: new Animated.Value(0),
+    zoom: new Animated.Value(0),
+    veil: new Animated.Value(0),
+    move: new Animated.Value(0),
+  }));
+  /** "opening" → "ready" (whole, the buttons work) → "entering" → "in" (the tabs take over). */
+  const [stage, setStage] = useState<"opening" | "ready" | "entering" | "in">("opening");
+  const [still, setStill] = useState<boolean | null>(null);
+  const [live, setLive] = useState(false);
+  const running = useRef<Animated.CompositeAnimation | null>(null);
+
+  // Sizes. The wordmark keeps to one line whatever the text size (it never wraps).
+  const heroWord = Math.min(
+    HERO.word * Math.min(fontScale, HERO.maxScale),
+    Math.floor((screen.width - 32 - HERO.markWidth - HERO.gap) / 9.3),
+  );
+  const spacing = heroWord * tracking.wordmark;
+  const [buttonsHeight, setButtonsHeight] = useState(ONBOARDING_BUTTON.height * 2 + BUTTON_GAP);
+  const room =
+    screen.height -
+    (insets.top + TOP + HERO.markHeight + 16) -
+    (buttonsHeight + insets.bottom + BOTTOM + 16);
+  const drawing = landingCathedralWidth(screen.width, wide, fontScale, room);
+  const drawingHeight = Math.round(drawing * CATHEDRAL_ASPECT);
+
+  // Where things rest, in screen points (estimated until measured).
+  const estimatedRow = HERO.markWidth + HERO.gap + estimateWordWidth(heroWord);
+  const boxes = useRef({
+    lockup: {
+      x: (screen.width - estimatedRow) / 2,
+      y: insets.top + TOP,
+      width: estimatedRow,
+      height: HERO.markHeight,
+    } as Box,
+    mark: { x: 0, y: 0, width: HERO.markWidth, height: HERO.markHeight } as Box,
+    word: {
+      x: HERO.markWidth + HERO.gap,
+      y: (HERO.markHeight - heroWord * 1.3) / 2,
+      width: estimateWordWidth(heroWord),
+      height: heroWord * 1.3,
+    } as Box,
+    middle: { x: 0, y: insets.top + TOP + HERO.markHeight, width: screen.width, height: room },
+    stage: {
+      x: (screen.width - drawing) / 2,
+      y: insets.top + TOP + HERO.markHeight + Math.max(0, (room - drawingHeight) / 2),
+      width: drawing,
+      height: drawingHeight,
+    } as Box,
+  });
+  const [start, setStart] = useState(() =>
+    openingStart(
+      {
+        x: (screen.width - estimatedRow) / 2,
+        y: insets.top + TOP,
+        width: estimatedRow,
+        height: HERO.markHeight,
+      },
+      HERO.markWidth,
+      screen,
+    ),
+  );
+  const measured = useRef(false);
+  const [plan, setPlan] = useState<{ move: Move; zoom: Zoom } | null>(null);
+
+  // --- The opening ----------------------------------------------------------------------
+
+  const whole = useCallback(() => {
+    running.current?.stop();
+    running.current = null;
+    for (const k of ["mark", "write", "rise", "art", "buttons"] as const) v[k].setValue(1);
+  }, [v]);
+
+  const ready = useCallback(() => {
+    setLive(true);
+    setStage((s) => (s === "opening" ? "ready" : s));
+  }, []);
+
+  useEffect(() => {
+    let on = true;
+    void stillness().then((s) => {
+      if (!on) return;
+      setStill(s);
+      if (!s) return;
+      // Nothing moves: the landing fades in, already whole.
+      whole();
+      v.fade.setValue(0);
+      ready();
+      Animated.timing(v.fade, {
+        toValue: 1,
+        duration: STILL_FADE_MS,
+        useNativeDriver: true,
+      }).start();
+    });
+    return () => {
+      on = false;
+    };
+  }, [whole, ready, v]);
+
+  useEffect(() => {
+    if (still !== false || stage !== "opening") return undefined;
+    // The lockup is measured (or its estimate stands): the crucifix appears.
+    let showing: ReturnType<typeof setTimeout> | undefined;
+    const go = setTimeout(
+      () => {
+        const run = timeline(v, OPENING, {
+          mark: Easing.out(Easing.cubic),
+          art: Easing.out(Easing.cubic),
+          buttons: Easing.out(Easing.cubic),
+        });
+        running.current = run;
+        run.start(({ finished }) => {
+          if (finished) ready();
+        });
+        // The buttons are touchable from the moment they show.
+        showing = setTimeout(() => setLive(true), OPENING.buttons.delay);
+      },
+      measured.current ? 0 : 60,
+    );
+    return () => {
+      clearTimeout(go);
+      if (showing) clearTimeout(showing);
+    };
+    // Once, when stillness is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still]);
+
+  // The heading takes the screen reader once the landing is whole, and again each time the
+  // landing comes back (an account page closed without signing in).
+  useEffect(() => {
+    if (stage !== "ready" || !focused || user) return undefined;
+    return focusScreenReaderOn(heading, 450);
+  }, [stage, focused, user]);
+
+  // --- The entering ---------------------------------------------------------------------
+
+  // Said once the tabs have been named (the screen reader lands on their heading first).
+  const welcome = useRef("");
+  const finish = useCallback(() => {
+    running.current?.stop();
+    running.current = null;
+    setStage("in");
+    enterApp();
+    if (welcome.current) announceAfterClosing(welcome.current, WELCOME_SAID_AFTER_MS);
+    welcome.current = "";
+  }, []);
+
+  // Signed in (a sign-in, a new account, or the Agreement accepted) and the landing is back
+  // on screen: in through the doors.
+  useEffect(() => {
+    if (!focused || !user || stage === "entering" || stage === "in" || still === null) {
+      return undefined;
+    }
+    const id = setTimeout(() => {
+      whole();
+      setLive(false);
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      const name = user.firstName.trim();
+      welcome.current = name ? t("landing.welcome", { name }) : t("landing.welcomeNoName");
+      haptics.success();
+      if (still) {
+        finish();
+        return;
+      }
+      const b = boxes.current;
+      const mark = {
+        x: b.lockup.x + b.mark.x,
+        y: b.lockup.y + b.mark.y,
+        width: b.mark.width,
+        height: b.mark.height,
+      };
+      const word = {
+        x: b.lockup.x + b.word.x,
+        y: b.lockup.y + b.word.y,
+        width: b.word.width,
+        height: b.word.height,
+      };
+      const target = barTarget({
+        os: Platform.OS,
+        insets,
+        fontScale,
+        heroMarkWidth: HERO.markWidth,
+      });
+      setPlan({ move: lockupMove(mark, word, heroWord, target), zoom: zoomInto(b.stage, screen) });
+      setStage("entering");
+    }, ENTERING_SETTLE_MS);
+    return () => clearTimeout(id);
+  }, [focused, user, stage, still, whole, finish, t, insets, fontScale, heroWord, screen]);
+
+  useEffect(() => {
+    if (stage !== "entering" || !plan) return;
+    const run = timeline(
+      v,
+      ENTERING,
+      {
+        buttons: Easing.out(Easing.quad),
+        colour: Easing.inOut(Easing.quad),
+        zoom: Easing.in(Easing.cubic),
+        veil: Easing.linear,
+      },
+      { buttons: 0 },
+    );
+    running.current = run;
+    run.start(({ finished }) => {
+      if (finished) finish();
+    });
+  }, [stage, plan, v, finish]);
+
+  // Through the doors: the tabs replace the landing (their header's lockup is where this one
+  // ended), cross-fading in. Once: the landing may still be drawn while the tabs come in.
+  const left = useRef(false);
+  useEffect(() => {
+    if (stage !== "in" || phase !== "in" || !focused || left.current) return;
+    left.current = true;
+    router.replace("/");
+  }, [stage, phase, focused, router]);
+
+  const skip = useCallback(() => {
+    if (stage === "opening") {
+      whole();
+      ready();
+    } else if (stage === "entering") {
+      // Straight to the last frame: the ivory, the lockup in the header's place.
+      running.current?.stop();
+      running.current = null;
+      for (const k of ["colour", "doors", "zoom", "veil", "move"] as const) v[k].setValue(1);
+      v.buttons.setValue(0);
+      finish();
+    }
+  }, [stage, whole, ready, finish, v]);
+
+  // Signed out again before the tabs took over (the server refused the new sign-in at once):
+  // the landing comes back whole, its doors shut, with its buttons.
+  useEffect(
+    () =>
+      useAccount.subscribe((s, prev) => {
+        if (!prev.user || s.user) return;
+        running.current?.stop();
+        running.current = null;
+        for (const k of ["colour", "doors", "zoom", "veil", "move"] as const) v[k].setValue(0);
+        whole();
+        left.current = false;
+        welcome.current = "";
+        setPlan(null);
+        setLive(true);
+        setStage((st) => (st === "entering" || st === "in" ? "ready" : st));
+      }),
+    [v, whole],
+  );
+
+  // A screen reader or Reduce Motion turned on part way: everything is simply there.
+  useEffect(() => {
+    const now = (on: boolean) => {
+      if (on) skip();
+    };
+    const subs = [
+      AccessibilityInfo.addEventListener("reduceMotionChanged", now),
+      AccessibilityInfo.addEventListener("screenReaderChanged", now),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
+  }, [skip]);
+
+  // --- Layout ---------------------------------------------------------------------------
+
+  const onLockup = (e: LayoutChangeEvent) => {
+    const { x, y, width, height } = e.nativeEvent.layout;
+    boxes.current.lockup = { x, y, width, height };
+    if (stage === "opening" && !measured.current) {
+      measured.current = true;
+      setStart(openingStart(boxes.current.lockup, HERO.markWidth, screen));
+    }
+  };
+  const onMark = (e: LayoutChangeEvent) => {
+    boxes.current.mark = e.nativeEvent.layout;
+  };
+  const onWord = (e: LayoutChangeEvent) => {
+    boxes.current.word = e.nativeEvent.layout;
+  };
+  const onMiddle = (e: LayoutChangeEvent) => {
+    boxes.current.middle = e.nativeEvent.layout;
+  };
+  const onStage = (e: LayoutChangeEvent) => {
+    const { x, y, width, height } = e.nativeEvent.layout;
+    boxes.current.stage = {
+      x: boxes.current.middle.x + x,
+      y: boxes.current.middle.y + y,
+      width,
+      height,
+    };
+  };
+
+  const between = (value: Animated.Value, from: number, to: number) =>
+    value.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+
+  const letters = useMemo(
+    () =>
+      WORDMARK.map((_, i) => {
+        const [a, b] = letterWindow(i);
+        return v.write.interpolate({
+          inputRange: [0, a, b, 1],
+          outputRange: [0, 0, 1, 1],
+          extrapolate: "clamp",
+        });
+      }),
+    [v.write],
+  );
+
+  const move = plan?.move;
+  const zoom = plan?.zoom;
+  const entering = stage === "entering" || stage === "in";
+
+  return (
+    <Animated.View style={{ flex: 1, opacity: v.fade }} testID="landing">
+      <Paper />
+      <ScrollView
+        ref={scroll}
+        scrollEnabled={stage === "ready"}
+        alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        <View
+          style={{
+            minHeight: screen.height,
+            paddingTop: insets.top + TOP,
+            paddingBottom: insets.bottom + BOTTOM,
+            paddingLeft: Math.max(insets.left, 16),
+            paddingRight: Math.max(insets.right, 16),
+          }}
+        >
+          {/* A tap anywhere skips to the end (not a control: the screen reader never meets it). */}
+          {stage === "opening" || stage === "entering" ? (
+            <Pressable
+              testID="landing-skip"
+              onPress={skip}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
+          <Animated.View
+            ref={heading}
+            testID="landing-heading"
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={t("site:brand.name")}
+            onLayout={onLockup}
+            pointerEvents="none"
+            style={{
+              zIndex: 3,
+              alignSelf: "center",
+              flexDirection: "row",
+              alignItems: "center",
+              height: HERO.markHeight,
+              transform: [
+                { translateX: between(v.write, start.dx, 0) },
+                { translateY: between(v.rise, start.dy, 0) },
+              ],
+            }}
+          >
+            <Animated.View
+              onLayout={onMark}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                opacity: v.mark,
+                transform: [
+                  { translateX: between(v.move, 0, move?.mark.x ?? 0) },
+                  { translateY: between(v.move, 0, move?.mark.y ?? 0) },
+                  {
+                    scale: Animated.multiply(
+                      between(v.write, MARK_START_SCALE, 1),
+                      between(v.move, 1, move?.mark.scale ?? 1),
+                    ),
+                  },
+                ],
+              }}
+            >
+              <Image
+                source={MARK}
+                style={{ width: HERO.markWidth, height: HERO.markHeight }}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+            </Animated.View>
+            <Animated.View
+              onLayout={onWord}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                flexDirection: "row",
+                marginLeft: HERO.gap,
+                opacity: move?.word.fade ? between(v.move, 1, 0) : 1,
+                transform: [
+                  { translateX: between(v.move, 0, move?.word.x ?? 0) },
+                  { translateY: between(v.move, 0, move?.word.y ?? 0) },
+                  { scale: between(v.move, 1, move?.word.scale ?? 1) },
+                ],
+              }}
+            >
+              {WORDMARK.map((letter, i) => (
+                <Animated.View key={i} style={{ opacity: letters[i] }}>
+                  <Text
+                    variant="wordmarkBar"
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                    style={{
+                      fontSize: heroWord,
+                      lineHeight: Math.round(heroWord * 1.3),
+                      letterSpacing: spacing,
+                      // The spacing after the last letter would push the lockup off centre.
+                      marginRight: i === WORDMARK.length - 1 ? -spacing : 0,
+                    }}
+                  >
+                    {letter}
+                  </Text>
+                </Animated.View>
+              ))}
+            </Animated.View>
+          </Animated.View>
+          <View
+            onLayout={onMiddle}
+            pointerEvents="none"
+            style={{
+              zIndex: 1,
+              flexGrow: 1,
+              justifyContent: "center",
+              alignItems: "center",
+              paddingVertical: 16,
+            }}
+          >
+            <Animated.View
+              onLayout={onStage}
+              style={{
+                opacity: v.art,
+                transform: [
+                  { translateX: between(v.zoom, 0, zoom?.x ?? 0) },
+                  {
+                    translateY: Animated.add(
+                      between(v.art, 8, 0),
+                      between(v.zoom, 0, zoom?.y ?? 0),
+                    ),
+                  },
+                  { scale: between(v.zoom, 1, zoom?.scale ?? 1) },
+                ],
+              }}
+            >
+              <CathedralStage width={drawing} colour={v.colour} doors={v.doors} />
+            </Animated.View>
+          </View>
+          <Animated.View
+            testID="landing-actions"
+            onLayout={(e) => setButtonsHeight(Math.round(e.nativeEvent.layout.height))}
+            pointerEvents={live ? "box-none" : "none"}
+            accessibilityElementsHidden={!live}
+            importantForAccessibility={live ? "auto" : "no-hide-descendants"}
+            style={{
+              zIndex: 1,
+              width: "100%",
+              maxWidth: wide ? ONBOARDING_BUTTON.maxWidth : undefined,
+              alignSelf: "center",
+              gap: BUTTON_GAP,
+              opacity: v.buttons,
+              transform: [{ translateY: entering ? 0 : between(v.buttons, 8, 0) }],
+            }}
+          >
+            <OnboardingButton
+              testID="landing-login"
+              label={t("site:auth.signIn")}
+              onPress={() => {
+                haptics.selection();
+                router.push("/account/sign-in");
+              }}
+            />
+            <OnboardingButton
+              testID="landing-create"
+              variant="secondary"
+              label={t("site:auth.toRegister")}
+              onPress={() => {
+                haptics.selection();
+                router.push("/account/sign-up");
+              }}
+            />
+          </Animated.View>
+          {/* The ivory the doors open onto fills the screen at the end of the zoom. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { zIndex: 2, opacity: v.veil }]}
+          >
+            <Paper />
+          </Animated.View>
+        </View>
+      </ScrollView>
+    </Animated.View>
+  );
+}
