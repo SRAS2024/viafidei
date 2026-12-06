@@ -57,4 +57,6 @@ export const v12cko: V12CDict = {
   "scope.clearFilter": "필터 해제",
   "scope.clearFilterHint": "섹션 전체에서 찾습니다.",
   "scope.clearFilterDone": "필터를 해제했습니다. 섹션 전체에서 찾습니다.",
+  "calendar.cycleYear": "{cycle}해",
+  "calendar.lectionary": "독서집 {number}",
 };

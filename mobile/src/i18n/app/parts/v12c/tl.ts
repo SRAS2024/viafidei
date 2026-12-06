@@ -60,4 +60,6 @@ export const v12ctl: V12CDict = {
   "scope.clearFilter": "Alisin ang filter",
   "scope.clearFilterHint": "Hinahanap sa buong seksiyon.",
   "scope.clearFilterDone": "Inalis ang filter. Hinahanap sa buong seksiyon.",
+  "calendar.cycleYear": "Taon {cycle}",
+  "calendar.lectionary": "Leksiyonaryo {number}",
 };

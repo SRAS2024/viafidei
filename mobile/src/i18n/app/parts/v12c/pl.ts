@@ -59,4 +59,6 @@ export const v12cpl: V12CDict = {
   "scope.clearFilter": "Usuń filtr",
   "scope.clearFilterHint": "Przeszukuje cały dział.",
   "scope.clearFilterDone": "Filtr usunięty. Przeszukiwany jest cały dział.",
+  "calendar.cycleYear": "Rok {cycle}",
+  "calendar.lectionary": "Lekcjonarz {number}",
 };

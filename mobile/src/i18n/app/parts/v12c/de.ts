@@ -61,4 +61,6 @@ export const v12cde: V12CDict = {
   "scope.clearFilter": "Filter entfernen",
   "scope.clearFilterHint": "Durchsucht den ganzen Bereich.",
   "scope.clearFilterDone": "Filter entfernt. Der ganze Bereich wird durchsucht.",
+  "calendar.cycleYear": "Lesejahr {cycle}",
+  "calendar.lectionary": "Lektionar {number}",
 };

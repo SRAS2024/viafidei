@@ -59,4 +59,6 @@ export const v12cla: V12CDict = {
   "scope.clearFilter": "Delectum remove",
   "scope.clearFilterHint": "Totam partem quaerit.",
   "scope.clearFilterDone": "Delectus remotus. Tota pars quaeritur.",
+  "calendar.cycleYear": "Annus {cycle}",
+  "calendar.lectionary": "Lectionarium {number}",
 };

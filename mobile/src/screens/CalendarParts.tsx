@@ -1,0 +1,334 @@
+/**
+ * The Liturgical Calendar as the website draws it (src/app/liturgical-calendar:
+ * LiturgicalCalendarBrowser and CalendarReadings): one panel holding the controls ("Choose a
+ * date", "Church"), then, under a rule, the day: its season beside the colour's swatch, the
+ * celebration, the date, the facts (Rank, Liturgical colour, Sunday cycle, Weekday cycle), the
+ * calendar's own lines, then the readings under their title and Lectionary number. The app's
+ * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
+ * it (the saints, the prayer of the day with Pray along, the Hours).
+ */
+import { useState, type ReactNode } from "react";
+import { useWindowDimensions, View } from "react-native";
+
+import { spoken } from "@/a11y";
+import { useApiResource, type ResourceState } from "@/api/hooks";
+import type { Fact, LiturgicalDay, Readings, ReadingsResponse, Today } from "@/api/types";
+import {
+  AnchorHeading,
+  Eyebrow,
+  Facts,
+  FieldLabel,
+  Focusable,
+  Icon,
+  type IconName,
+  normalizeLiturgicalColor,
+  Notice,
+  ReadingsView,
+  Text,
+} from "@/components";
+import { useT, type Translate } from "@/i18n";
+import { useTheme } from "@/theme";
+import { liturgical, siteRadius, space } from "@/theme/tokens";
+import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
+import { rankLabel, seasonLabel } from "./liturgyWords";
+import { formatDate } from "./time";
+
+/** The website's panel (.vf-calendar-panel): a card at most 40rem wide, centred. */
+export function CalendarPanel({
+  children,
+  testID = "calendar-panel",
+}: {
+  children: ReactNode;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  // The website's padding: min(1.25rem, 5vw) on a phone, 1.75rem 2rem from 40rem up.
+  const roomy = useWindowDimensions().width >= 640;
+  return (
+    <View style={{ paddingHorizontal: space.gutter }}>
+      <View
+        testID={testID}
+        style={{
+          width: "100%",
+          maxWidth: 640,
+          alignSelf: "center",
+          backgroundColor: colors.surfaceCard,
+          borderWidth: 1,
+          borderColor: colors.ruleStrong,
+          borderRadius: siteRadius.control,
+          paddingHorizontal: roomy ? 32 : 20,
+          paddingVertical: roomy ? 28 : 20,
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The panel's controls side by side while each has room for its longest value (the website's
+ * auto-fit grid of 14rem columns: in points, so larger text stacks them), else one under the
+ * other.
+ */
+export function CalendarControls({ children }: { children: ReactNode }) {
+  return (
+    <View
+      testID="calendar-controls"
+      style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: space.close }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * One of the panel's controls: its name above (the website's .vf-label), the value in the
+ * field (.vf-input) with the sign that it opens a choice. One stop for the screen reader, as a
+ * row of settings is: "Church, Roman (Latin), button".
+ */
+export function CalendarField({
+  label,
+  value,
+  hint,
+  icon,
+  onPress,
+  testID,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: IconName;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { colors, minTarget } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View
+      style={{
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: Math.round(224 * fontScale),
+        minWidth: 0,
+        gap: 6,
+      }}
+    >
+      <FieldLabel>{label}</FieldLabel>
+      <Focusable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={spoken(`${label}, ${value}`)}
+        accessibilityHint={hint}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          minHeight: minTarget,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.tight,
+          paddingHorizontal: space.close + 2,
+          paddingVertical: space.tight,
+          backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
+          borderWidth: 1,
+          borderColor: pressed ? colors.ink : colors.ruleControl,
+          borderRadius: siteRadius.control,
+        })}
+      >
+        <Text variant="input" style={{ flex: 1 }}>
+          {value}
+        </Text>
+        <Icon name={icon} size={Math.round(18 * Math.min(fontScale, 2))} color={colors.inkFaint} />
+      </Focusable>
+    </View>
+  );
+}
+
+/**
+ * Pure and tested: the day's facts as the website's calendar lists them, in the reader's
+ * language: Rank (with the holy day of obligation beside it), Liturgical colour, Sunday cycle
+ * ("Year A"), Weekday cycle ("Year II").
+ */
+export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
+  const rank = rankLabel(t, day);
+  const obligation = day.holyDayOfObligation && day.obligationLabel ? day.obligationLabel : null;
+  const colour = day.color ? t(`liturgical.${normalizeLiturgicalColor(day.color)}` as const) : null;
+  const facts: (Fact | null)[] = [
+    rank
+      ? { label: t("site:facts.rank"), value: obligation ? `${rank} · ${obligation}` : rank }
+      : null,
+    colour ? { label: t("site:home.today.colour"), value: colour } : null,
+    day.sundayCycle
+      ? {
+          label: t("site:home.today.sundayCycle"),
+          value: t("calendar.cycleYear", { cycle: day.sundayCycle }),
+        }
+      : null,
+    day.weekdayCycle
+      ? {
+          label: t("site:home.today.weekdayCycle"),
+          value: t("calendar.cycleYear", { cycle: day.weekdayCycle }),
+        }
+      : null,
+  ];
+  return facts.filter((f): f is Fact => f !== null);
+}
+
+/** The day's opening in the panel: the season and its colour, the celebration, the date, the facts. */
+function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
+  const t = useT();
+  const { colors } = useTheme();
+  const day = data.day;
+  const cal = data.calendar;
+  const season = day ? seasonLabel(t, day) : undefined;
+  return (
+    <View testID="calendar-day">
+      {day ? (
+        <>
+          {season ? (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: space.tight }}
+              testID="day-season"
+            >
+              {/* The vestment colour itself (named in the facts below: never colour alone). */}
+              <View
+                aria-hidden
+                testID="day-swatch"
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: 7,
+                  borderWidth: 1,
+                  borderColor: colors.ruleControl,
+                  backgroundColor: liturgical[normalizeLiturgicalColor(day.color)],
+                }}
+              />
+              <Eyebrow lang={season === day.seasonLabel ? day.lang : undefined}>{season}</Eyebrow>
+            </View>
+          ) : null}
+          <Text
+            variant="subsection"
+            accessibilityRole="header"
+            lang={day.lang}
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+            style={{ marginTop: space.hair }}
+            testID="celebration"
+          >
+            {day.celebration}
+          </Text>
+          <Text
+            variant="note"
+            italic
+            tone="soft"
+            style={{ marginTop: space.hair }}
+            testID="day-date"
+          >
+            {formatDate(date, t.locale)}
+          </Text>
+          <View style={{ marginTop: space.close }}>
+            <Facts facts={calendarFacts(t, day)} />
+          </View>
+        </>
+      ) : null}
+      {cal?.name && day ? (
+        <Text variant="meta" tone="faint" style={{ marginTop: space.close }} testID="day-calendar">
+          {cal.name}
+        </Text>
+      ) : null}
+      {cal && !cal.available ? (
+        <View style={{ marginTop: space.close }}>
+          <Notice text={cal.message ?? t("calendar.notAvailable")} testID="church-unavailable" />
+        </View>
+      ) : null}
+      {cal?.note ? (
+        <View style={{ marginTop: space.close }}>
+          <Notice text={cal.note} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The day's readings as the website's calendar shows them: the choice of Mass, then the Mass
+ * shown ("Saturday of the Thirty-fourth Week in Ordinary Time · Lectionary 508"), then the
+ * readings and their credits. Under the app's "Readings" heading, which the chips jump to.
+ */
+function CalendarReadings({ data, church }: { data: Today; church: string }) {
+  const t = useT();
+  const [mass, setMass] = useState<"vigil" | "day" | null>(null);
+  const chosen = useApiResource<ReadingsResponse>(mass ? "/readings" : null, {
+    query: { date: data.date, mass: mass ?? undefined, church },
+  });
+  const readings: Readings | null | undefined =
+    mass && chosen.data?.readings ? chosen.data.readings : data.readings;
+  if (!readings) return null;
+  const titleLine = [
+    readings.title,
+    readings.lectionaryNumber
+      ? t("calendar.lectionary", { number: readings.lectionaryNumber })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <View style={{ paddingTop: space.wide, gap: space.close }} testID="day-readings">
+      <AnchorHeading id="day-readings" look="eyebrow" title={t("site:readings.readings")} />
+      <ReadingsView
+        readings={readings}
+        inset={0}
+        title={
+          titleLine ? (
+            <Text
+              variant="note"
+              italic
+              tone="soft"
+              accessibilityLabel={spoken(titleLine)}
+              testID="readings-title"
+            >
+              {titleLine}
+            </Text>
+          ) : undefined
+        }
+        onChooseMass={(variant) => {
+          const m = readings.masses?.find((x) => (x.variant ?? "day") === (variant ?? "day"));
+          setMass(m ? massOf(m.url) : null);
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * The day in the panel, under its rule: its notices (offline, failed, with Try again), its
+ * shape while it loads, then the day's opening, the chips to its parts and its readings.
+ */
+export function CalendarDayResult({
+  day,
+  date,
+  church,
+  what,
+  isToday,
+}: {
+  day: ResourceState<Today>;
+  date: string;
+  church: string;
+  what: string;
+  isToday: boolean;
+}) {
+  const { shown, failed } = dayResult(day, date, church);
+  return (
+    <View testID="day-state">
+      <DayNotices day={day} failed={failed} shown={shown} inset={0} />
+      {day.status === "loading" && !shown ? <DayBodySkeleton what={what} inset={0} /> : null}
+      {shown ? (
+        <View key={`${date}|${church}`}>
+          <CalendarDayHeader data={shown} date={date} />
+          {/* The app's own: chips that jump to the day's parts (Today's, 1.1). */}
+          <DayChips data={shown} hoursShown={isToday} inset={0} />
+          <CalendarReadings data={shown} church={church} />
+        </View>
+      ) : null}
+    </View>
+  );
+}

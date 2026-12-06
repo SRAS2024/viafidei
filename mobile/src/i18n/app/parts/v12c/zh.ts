@@ -55,4 +55,6 @@ export const v12czh: V12CDict = {
   "scope.clearFilter": "取消筛选",
   "scope.clearFilterHint": "在整个栏目中搜索。",
   "scope.clearFilterDone": "已取消筛选。正在整个栏目中搜索。",
+  "calendar.cycleYear": "{cycle}年",
+  "calendar.lectionary": "读经集 {number}",
 };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
@@ -128,9 +128,15 @@ function Section({
 export function ReadingsView({
   readings,
   onChooseMass,
+  title,
+  inset = space.gutter,
 }: {
   readings: Readings;
   onChooseMass?: (variant: string | null) => void;
+  /** Drawn after the choice of Mass: the Mass shown (the calendar's readings title line). */
+  title?: ReactNode;
+  /** The side margins (none inside a panel that has its own, as the calendar's). */
+  inset?: number;
 }) {
   const t = useT();
   const masses = readings.masses ?? [];
@@ -141,7 +147,7 @@ export function ReadingsView({
   }));
   const choose = (k: string) => onChooseMass?.(k === "day" ? null : k);
   return (
-    <View style={{ paddingHorizontal: space.gutter, gap: space.close }} testID="readings">
+    <View style={{ paddingHorizontal: inset, gap: space.close }} testID="readings">
       {masses.length > 1 && onChooseMass ? (
         <View style={{ paddingTop: space.tight }}>
           {/* The Mass of the day or its vigil: a segmented choice (chips when there are more). */}
@@ -163,6 +169,7 @@ export function ReadingsView({
           )}
         </View>
       ) : null}
+      {title}
       {readings.massNote ? (
         <Text variant="meta" tone="faint">
           {readings.massNote}

@@ -60,4 +60,6 @@ export const v12cvi: V12CDict = {
   "scope.clearFilter": "Bỏ bộ lọc",
   "scope.clearFilterHint": "Tìm trong cả mục.",
   "scope.clearFilterDone": "Đã bỏ bộ lọc. Đang tìm trong cả mục.",
+  "calendar.cycleYear": "Năm {cycle}",
+  "calendar.lectionary": "Sách Bài đọc {number}",
 };

@@ -61,4 +61,6 @@ export const v12cit: V12CDict = {
   "scope.clearFilter": "Rimuovi il filtro",
   "scope.clearFilterHint": "Cerca in tutta la sezione.",
   "scope.clearFilterDone": "Filtro rimosso. Cerco in tutta la sezione.",
+  "calendar.cycleYear": "Anno {cycle}",
+  "calendar.lectionary": "Lezionario {number}",
 };

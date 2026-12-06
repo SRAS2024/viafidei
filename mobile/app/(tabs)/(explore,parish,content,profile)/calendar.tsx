@@ -1,17 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Platform, RefreshControl, View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
 import {
   Button,
-  ButtonRow,
   columnsShown,
   DatePicker,
-  GroupedList,
-  GroupedRow,
   ListRow,
   MonthGrid,
   MonthHeader,
@@ -26,7 +23,13 @@ import {
 import { haptics } from "@/feedback/haptics";
 import { useT, useWeekStart, type MessageKey } from "@/i18n";
 import { parseWeek } from "@/reminders/readings";
-import { dayResult, DayState } from "@/screens/DayView";
+import {
+  CalendarControls,
+  CalendarDayResult,
+  CalendarField,
+  CalendarPanel,
+} from "@/screens/CalendarParts";
+import { DayAside, dayResult } from "@/screens/DayView";
 import {
   addDays,
   calendarDateParam,
@@ -45,11 +48,15 @@ const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
 
 /**
  * Calendar (DESIGN-1.1 §4.3; 1.2: the website's /liturgical-calendar): its opening (The
- * Church's Year, Liturgical Calendar, its sentence), then any day of the liturgical year, for
- * the Church the reader chooses (today, or the day a link asks for with ?date=YYYY-MM-DD). Phones: the Church, a week strip with each day's colour,
- * Choose a date and Go to today, then the day (its chips, readings, saints, the prayer of the
- * day and, today, the Hours). Expanded windows: the month on the left (one adjustable control
- * for the screen reader) and the day on the right.
+ * Church's Year, Liturgical Calendar, its sentence), then the website's panel: Choose a date
+ * and Church, then the day (its season and colour, the celebration, the date, Rank, Liturgical
+ * colour, Sunday cycle, Weekday cycle, the calendar's lines, the readings under their title and
+ * Lectionary number), for any day of the liturgical year (today, or the day a link asks for
+ * with ?date=YYYY-MM-DD). The app's own extras: on phones the week strip with each day's
+ * colour and Go to today inside the panel; the chips to the day's parts; under the panel the
+ * saints, the prayer of the day with Pray along and, today, the Hours. Expanded windows: the
+ * month on the left (one adjustable control for the screen reader) and the panel on the right.
+ * The country is the phone's own (the website's "Automatic"): see DECISIONS.
  */
 export default function CalendarScreen() {
   const t = useT();
@@ -107,6 +114,7 @@ export default function CalendarScreen() {
   };
 
   const { shown } = dayResult(day, date, church);
+  const isToday = date === today;
   const colorName = shown?.day?.color
     ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
     : null;
@@ -121,40 +129,58 @@ export default function CalendarScreen() {
     return () => clearTimeout(id);
   }, [refreshing, day.data, day.error]);
 
-  const churchRow = (
-    <GroupedList>
-      <GroupedRow
-        testID="church-row"
-        title={t("calendar.church")}
+  const controls = (
+    <CalendarControls>
+      <CalendarField
+        label={t("calendar.chooseDate")}
+        value={formatDate(date, t.locale)}
+        icon="calendar"
+        onPress={() => setPicking(true)}
+        testID="choose-date"
+      />
+      <CalendarField
+        label={t("calendar.church")}
         value={t(churchName(church))}
-        role="button"
-        chevron
+        icon="chevronDown"
         hint={t("calendar.churchHint")}
         onPress={() => setChoosingChurch(true)}
+        testID="church-row"
       />
-    </GroupedList>
+    </CalendarControls>
   );
-  // In the tablet's month pane (340 pt) the two buttons stand one under the other.
-  const jumps = (
-    <ButtonRow columns={twoPanes ? 1 : 2}>
-      <Button
-        variant="secondary"
-        label={t("calendar.chooseDate")}
-        testID="choose-date"
-        onPress={() => setPicking(true)}
-      />
-      {/* Always mounted, so pressing it never leaves the screen reader on nothing. */}
-      <Button
-        variant="secondary"
-        label={t("calendar.goToToday")}
-        testID="go-to-today"
-        disabled={date === today}
-        disabledHint={t("calendar.alreadyToday")}
-        onPress={() => go(today)}
-      />
-    </ButtonRow>
+  // Always mounted, so pressing it never leaves the screen reader on nothing.
+  const toToday = (
+    <Button
+      variant="secondary"
+      label={t("calendar.goToToday")}
+      testID="go-to-today"
+      disabled={isToday}
+      disabledHint={t("calendar.alreadyToday")}
+      onPress={() => go(today)}
+    />
   );
-  const dayView = <DayState day={day} date={date} church={church} what={t("tabs.calendar")} />;
+  // The website's panel: the controls, then the day under a rule (.vf-calendar-result).
+  const panel = (extras: ReactNode) => (
+    <CalendarPanel>
+      {controls}
+      {extras}
+      <View
+        aria-hidden
+        style={{ height: 1, marginTop: space.wide, backgroundColor: colors.rule }}
+      />
+      <View style={{ paddingTop: space.wide }}>
+        <CalendarDayResult
+          day={day}
+          date={date}
+          church={church}
+          what={t("tabs.calendar")}
+          isToday={isToday}
+        />
+      </View>
+    </CalendarPanel>
+  );
+  // Under the panel: the saints, the prayer of the day and, today, the Hours.
+  const aside = shown ? <DayAside data={shown} variant="calendar" hours={isToday} /> : null;
 
   return (
     <Screen
@@ -170,7 +196,9 @@ export default function CalendarScreen() {
           refreshing={refreshing}
           tintColor={colors.accent}
           colors={[colors.accent]}
-          accessibilityLabel={t("today.refresh")}
+          // iOS names the spinner; on Android the label would name the whole page (one
+          // page-wide stop before its content), so TalkBack's own words are left there.
+          accessibilityLabel={Platform.OS === "ios" ? t("today.refresh") : undefined}
           onRefresh={() => {
             haptics.light();
             before.current = day.data;
@@ -185,7 +213,6 @@ export default function CalendarScreen() {
           ? {
               left: (
                 <View testID="calendar-month-pane">
-                  {churchRow}
                   <View style={{ padding: space.gutter, gap: space.gutter }}>
                     <MonthHeader
                       shown={gridMonth}
@@ -208,11 +235,16 @@ export default function CalendarScreen() {
                         go(d, false);
                       }}
                     />
-                    {jumps}
+                    {toToday}
                   </View>
                 </View>
               ),
-              right: dayView,
+              right: (
+                <View style={{ paddingTop: space.gutter }}>
+                  {panel(null)}
+                  {aside}
+                </View>
+              ),
               leftWidth: 340,
               rightMaxWidth: 640,
               minClass: "expanded",
@@ -229,22 +261,20 @@ export default function CalendarScreen() {
       />
       {twoPanes ? null : (
         <>
-          {churchRow}
-          <View style={{ padding: space.gutter, gap: space.gutter }}>
-            <WeekStrip
-              start={weekFirst}
-              value={date}
-              colors={weekColors}
-              onSelect={(d) => go(d)}
-              onWeek={(dir) => go(addDays(date, dir * 7))}
-            />
-            {jumps}
-          </View>
-          <View
-            aria-hidden
-            style={{ height: 1, marginHorizontal: space.gutter, backgroundColor: colors.rule }}
-          />
-          {dayView}
+          {panel(
+            // The app's own: the week with each day's colour, and Go to today.
+            <View style={{ marginTop: space.gutter, gap: space.gutter }}>
+              <WeekStrip
+                start={weekFirst}
+                value={date}
+                colors={weekColors}
+                onSelect={(d) => go(d)}
+                onWeek={(dir) => go(addDays(date, dir * 7))}
+              />
+              {toToday}
+            </View>,
+          )}
+          {aside}
         </>
       )}
       <DatePicker

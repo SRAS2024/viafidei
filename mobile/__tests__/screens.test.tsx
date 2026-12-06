@@ -18,6 +18,7 @@ import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
+import { calendarFacts } from "@/screens/CalendarParts";
 import { dailyTargetFor } from "@/screens/ItemScreen";
 import { resetParishChecks } from "@/screens/myParish";
 import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/screens/parishes";
@@ -718,7 +719,8 @@ describe("Calendar day (Today's parts)", () => {
     expect(
       await screen.findByRole("header", { name: "Saturday of the 34th Week in Ordinary Time" }),
     ).toBeTruthy();
-    expect(screen.getByLabelText("Ordinary Time, Weekday")).toBeTruthy();
+    expect(screen.getByText("Ordinary Time")).toBeTruthy();
+    expect(screen.getByLabelText("Rank: Weekday")).toBeTruthy();
     expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Readings" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "First Reading" })).toBeTruthy();
@@ -736,18 +738,89 @@ describe("Calendar day (Today's parts)", () => {
     expect(call?.query.tz).toBeTruthy();
   });
 
-  it("the day's header is centred: the whole date, the celebration, the colour, the cycles", async () => {
+  it("the calendar is the website's panel: Choose a date and Church, then the season, the celebration, the date, the facts, the readings' title", async () => {
     await openInApp("/calendar");
     const title = await screen.findByTestId("celebration");
-    const flat = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as never);
-    expect(flat(title).textAlign).toBe("center");
-    const eyebrow = screen.getByTestId("day-date");
-    expect(eyebrow.props.accessibilityLabel).toMatch(/^\w+day, \w+ \d+, \d{4}$/);
-    expect(flat(eyebrow).textAlign).toBe("center");
-    expect(screen.getByLabelText("Sunday cycle: A. Weekday cycle: II")).toBeTruthy();
+    const panel = screen.getByTestId("calendar-panel");
+    // The controls first, as the website's (.vf-calendar-controls), each one stop.
+    const controls = within(screen.getByTestId("calendar-controls")).getAllByRole("button");
+    expect(controls.map((c) => c.props.accessibilityLabel)).toEqual([
+      expect.stringMatching(/^Choose a date, \w+day, \w+ \d+, \d{4}$/),
+      "Church, Roman (Latin)",
+    ]);
+    // The day: the season beside its colour's swatch, the celebration as the panel's heading
+    // (the website's, left-aligned), the whole date under it.
+    expect(within(panel).getByTestId("day-season")).toHaveTextContent("Ordinary Time");
+    expect(within(panel).getByTestId("day-swatch", { includeHiddenElements: true })).toBeTruthy();
+    expect(title.props.accessibilityRole).toBe("header");
+    expect(StyleSheet.flatten(title.props.style).textAlign).toBeUndefined();
+    expect(screen.getByTestId("day-date")).toHaveTextContent(/^\w+day, \w+ \d+, \d{4}$/);
+    // Rank, Liturgical colour, Sunday cycle, Weekday cycle, in the website's order and words.
+    const facts = within(screen.getByTestId("facts"))
+      .getAllByLabelText(/: /)
+      .map((f) => f.props.accessibilityLabel);
+    expect(facts).toEqual([
+      "Rank: Weekday",
+      "Liturgical colour: Green",
+      "Sunday cycle: Year A",
+      "Weekday cycle: Year II",
+    ]);
     expect(screen.getByTestId("day-calendar")).toHaveTextContent(
       "Roman Calendar for the United States",
     );
+    // The readings under the Mass they belong to, as the website's calendar names it.
+    expect(within(panel).getByTestId("readings-title")).toHaveTextContent(
+      "Saturday of the 34th Week in Ordinary Time",
+    );
+    // The saints and the prayer of the day come after the panel.
+    expect(within(panel).queryByTestId("day-saints")).toBeNull();
+    expect(screen.getByTestId("day-saints")).toBeTruthy();
+  });
+
+  it("the readings' title line carries the Lectionary number, as the website's", async () => {
+    const plain = FIXTURES["/today"]!;
+    FIXTURES["/today"] = (q) => {
+      const d = plain(q) as { readings?: Record<string, unknown> | null };
+      return d.readings ? { ...d, readings: { ...d.readings, lectionaryNumber: "508" } } : d;
+    };
+    try {
+      await openInApp("/calendar");
+      const line = await screen.findByTestId("readings-title");
+      expect(line).toHaveTextContent("Saturday of the 34th Week in Ordinary Time · Lectionary 508");
+      expect(line.props.accessibilityLabel).toBe(
+        "Saturday of the 34th Week in Ordinary Time, Lectionary 508",
+      );
+    } finally {
+      FIXTURES["/today"] = plain;
+    }
+  });
+
+  it("a holy day of obligation is said beside its rank (the website's Rank fact)", () => {
+    const t = Object.assign(
+      (k: string, v?: Record<string, string | number>) => translate("en", k as never, v),
+      {
+        locale: "en" as const,
+        speechLanguage: "en-US",
+      },
+    );
+    expect(
+      calendarFacts(t as never, {
+        date: "2026-12-08",
+        celebration: "The Immaculate Conception",
+        rank: "SOLEMNITY",
+        rankLabel: "Solemnity",
+        color: "white",
+        sundayCycle: "A",
+        weekdayCycle: "II",
+        holyDayOfObligation: true,
+        obligationLabel: "Holy day of obligation",
+      }).map((f) => `${f.label}: ${f.value}`),
+    ).toEqual([
+      "Rank: Solemnity · Holy day of obligation",
+      "Liturgical colour: White",
+      "Sunday cycle: Year A",
+      "Weekday cycle: Year II",
+    ]);
   });
 
   it("jump chips move the screen reader to their section's heading", async () => {
@@ -795,13 +868,15 @@ describe("Calendar day (Today's parts)", () => {
 
   it("after a Church change offline, the day never shows the Roman day under it", async () => {
     await openInApp("/calendar");
-    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+    expect(
+      await screen.findByRole("header", { name: "Saturday of the 34th Week in Ordinary Time" }),
+    ).toBeTruthy();
     mockNet.offline = true;
     await act(async () => useSettings.getState().setChurch("byzantine"));
     expect(
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
-    expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
+    expect(screen.queryAllByText("Saturday of the 34th Week in Ordinary Time")).toEqual([]);
     expect(screen.queryByText("Roman Calendar for the United States")).toBeNull();
     mockNet.offline = false;
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
@@ -1759,19 +1834,20 @@ describe("Calendar", () => {
     const r = await renderRouter(APP, { initialUrl: "/calendar" });
     // A cold-start link waits for the tabs (1.2's sign-in wall), then opens over the main page.
     await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
-    expect(await screen.findByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+    const feast = { name: "Saturday of the 34th Week in Ordinary Time" };
+    expect(await screen.findByRole("header", feast)).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
     expect(
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
-    expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
+    expect(screen.queryByRole("header", feast)).toBeNull();
     expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Previous week" }));
     expect(
       await screen.findByText("You're offline. Showing what was saved on this device."),
     ).toBeTruthy();
-    expect(screen.getByText("Saturday of the 34th Week in Ordinary Time")).toBeTruthy();
+    expect(screen.getByRole("header", feast)).toBeTruthy();
   });
 
   it("Go to today stays in place (dimmed on today), and the date is spoken once", async () => {
@@ -1798,7 +1874,7 @@ describe("Calendar", () => {
 
   it("the date picker's days say their full date and which is chosen", async () => {
     await renderRouter(APP, { initialUrl: "/calendar" });
-    await fireEvent.press(await screen.findByRole("button", { name: "Choose a date" }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Choose a date, / }));
     const picker = await screen.findByTestId("date-picker");
     const selected = within(picker)
       .getAllByRole("button")

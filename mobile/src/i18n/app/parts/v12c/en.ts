@@ -62,6 +62,8 @@ export const v12cen = {
   "scope.clearFilter": "Remove filter",
   "scope.clearFilterHint": "Searches the whole section.",
   "scope.clearFilterDone": "Filter removed. Searching the whole section.",
+  "calendar.cycleYear": "Year {cycle}",
+  "calendar.lectionary": "Lectionary {number}",
 } as const;
 
 export type V12CKey = keyof typeof v12cen;

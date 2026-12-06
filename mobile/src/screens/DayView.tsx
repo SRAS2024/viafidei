@@ -91,16 +91,19 @@ export function DayNotices({
   day,
   failed,
   shown,
+  inset = space.gutter,
 }: {
   day: ResourceState<Today>;
   failed: "offline" | "error" | null;
   shown: Today | null;
+  /** The side margins (none inside the calendar's panel, which has its own). */
+  inset?: number;
 }) {
   const t = useT();
   return (
     <>
       {failed ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ paddingHorizontal: inset, paddingVertical: space.gutter }}>
           <Notice
             live
             tone={failed}
@@ -110,7 +113,7 @@ export function DayNotices({
         </View>
       ) : null}
       {shown && day.offline ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
+        <View style={{ paddingHorizontal: inset, paddingTop: space.close }}>
           <Notice tone="offline" text={t("offline.showingSaved")} testID="day-offline" />
         </View>
       ) : null}
@@ -485,11 +488,19 @@ export function DayHours() {
 }
 
 /** The chips under a day's header that jump to its parts (only the sections the day has). */
-export function DayChips({ data, hoursShown = true }: { data: Today; hoursShown?: boolean }) {
+export function DayChips({
+  data,
+  hoursShown = true,
+  inset = space.gutter,
+}: {
+  data: Today;
+  hoursShown?: boolean;
+  inset?: number;
+}) {
   const t = useT();
   const hours = useHours((s) => s.available) && hoursShown;
   return (
-    <View style={{ paddingHorizontal: space.gutter, paddingTop: space.gutter }}>
+    <View style={{ paddingHorizontal: inset, paddingTop: space.gutter }}>
       <JumpChips links={dayJumpLinks(t, data, hours)} />
     </View>
   );
@@ -519,7 +530,7 @@ export function DayAside({
 }
 
 /** The shape of the readings that are coming, line for line, so nothing jumps when they arrive. */
-export function DayBodySkeleton({ what }: { what: string }) {
+export function DayBodySkeleton({ what, inset = space.gutter }: { what: string; inset?: number }) {
   const t = useT();
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -546,7 +557,7 @@ export function DayBodySkeleton({ what }: { what: string }) {
       accessibilityRole="progressbar"
       accessibilityLabel={t("loading.what", { what })}
       aria-busy
-      style={{ paddingHorizontal: space.gutter, paddingTop: space.wide, gap: space.close }}
+      style={{ paddingHorizontal: inset, paddingTop: space.wide, gap: space.close }}
     >
       <View style={{ paddingBottom: space.tight }}>{line("24%", "label")}</View>
       {[0, 1].map((i) => (
