@@ -83,7 +83,8 @@ jest.mock("react-native-webview", () => {
   const React = require("react");
   const { View } = require("react-native");
   const WebView = React.forwardRef(function WebView(props, ref) {
-    React.useImperativeHandle(ref, () => ({
+    // One handle for the web view's life, as the native one's; tests reach it as `handle`.
+    const [handle] = React.useState(() => ({
       goBack: jest.fn(),
       goForward: jest.fn(),
       reload: jest.fn(),
@@ -93,7 +94,8 @@ jest.mock("react-native-webview", () => {
       requestFocus: jest.fn(),
       clearCache: jest.fn(),
     }));
-    return React.createElement(View, { testID: "webview", ...props });
+    React.useImperativeHandle(ref, () => handle, [handle]);
+    return React.createElement(View, { testID: "webview", ...props, handle });
   });
   return { __esModule: true, default: WebView, WebView };
 });

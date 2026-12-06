@@ -967,6 +967,8 @@ describe("Parish tab", () => {
       pullToRefreshEnabled: true,
     });
     expect(w.props.injectedJavaScriptBeforeContentLoaded).toContain("__vfGuard");
+    // iOS pulls with the web view's own: no holder of the app's around the site.
+    expect(screen.queryByTestId("parish-web-pull")).toBeNull();
     // The heading is read first, then the site.
     const order = treeText();
     expect(order.indexOf("parish-web-heading")).toBeLessThan(order.indexOf("parish-webview"));
@@ -1219,6 +1221,63 @@ describe("Parish tab", () => {
     } finally {
       Object.defineProperty(Platform, "OS", { value: os, configurable: true });
       added.mockRestore();
+    }
+  });
+
+  it("B on Android: pulled down to reload only at the site's very top (its guard says when); the circle turns until it has loaded", async () => {
+    const { Platform } = jest.requireActual("react-native") as typeof import("react-native");
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    try {
+      await keep("holy-name-cathedral", "Holy Name Cathedral");
+      await renderRouter(APP, { initialUrl: "/parish" });
+      await screen.findByTestId("parish-webview");
+      const holder = () => screen.getByTestId("parish-web-pull");
+      const pull = () =>
+        holder().props.refreshControl.props as {
+          enabled: boolean;
+          refreshing: boolean;
+          onRefresh: () => void;
+        };
+      // A holder that never scrolls holds the whole site (the site scrolls itself): no toolbar.
+      expect(holder().props.scrollEnabled).toBe(false);
+      expect(holder().props.contentContainerStyle).toEqual({ flex: 1 });
+      expect(within(holder()).getByTestId("parish-webview")).toBeTruthy();
+      expect(screen.queryByTestId("parish-toolbar")).toBeNull();
+      // Not until the page's own guard says the site is at its very top.
+      expect(pull().enabled).toBe(false);
+      await fromGuard({ top: 1 });
+      expect(pull().enabled).toBe(true);
+      // Scrolled away: a drag down scrolls the site back up, never a reload.
+      await fromGuard({ top: 0 });
+      expect(pull().enabled).toBe(false);
+      // A frame of another site cannot turn it on.
+      await fromGuard({ top: 1 }, "https://ads.example/");
+      expect(pull().enabled).toBe(false);
+      await fromGuard({ top: 1 });
+      const reload = webview().props.handle.reload as jest.Mock;
+      await act(async () => pull().onRefresh());
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(pull().refreshing).toBe(true);
+      const url = "https://www.holynamecathedral.org/";
+      await act(async () => webview().props.onLoadStart({ nativeEvent: { url } }));
+      expect(pull().refreshing).toBe(true);
+      await act(async () =>
+        webview().props.onLoadEnd({ nativeEvent: { url, title: "Holy Name Cathedral" } }),
+      );
+      expect(pull().refreshing).toBe(false);
+      // The new page is pulled once its own guard says it is at its top.
+      expect(pull().enabled).toBe(false);
+      await fromGuard({ top: 1 });
+      expect(pull().enabled).toBe(true);
+      // A reload that never ends stops turning after ten seconds (the site stays usable).
+      await act(async () => pull().onRefresh());
+      expect(pull().refreshing).toBe(true);
+      await wait(10_000);
+      expect(pull().refreshing).toBe(false);
+      expect(reload).toHaveBeenCalledTimes(2);
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
     }
   });
 

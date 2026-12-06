@@ -15,7 +15,13 @@
  *    (the listeners run in the order they were added), so the app opens it outside; a
  *    script's own `form.submit()` or `window.open` without a tap opens nothing;
  * 6. says `{ shown: 1 }` once its page's document is read (DOMContentLoaded): the page is on
- *    screen, so the app stops waiting for the first page however long its pictures take.
+ *    screen, so the app stops waiting for the first page however long its pictures take;
+ * 7. Android only (1.2): says `{ top: 1 }` while the site may be pulled down to reload, that
+ *    is at its very top with nothing in it scrolled away from its own top (an open menu, a
+ *    scrolling box) and no two fingers on it, and `{ top: 0 }` at once when it may not. "At
+ *    the top" waits until no finger is on the screen, so a drag that scrolls up to the top
+ *    goes on scrolling and never turns into a reload. It is said again as the document is
+ *    read and loaded and each time the fingers lift (the app forgets it as each page starts).
  *
  * The app never trusts these messages: a page that fakes them can at most open a link in
  * the browser, never load another site inside the app (ParishWebView.onGuardMessage). Every
@@ -52,7 +58,10 @@ const DOWNLOADS = [
 
 /** A message the guard posts (anything else is ignored). */
 export type GuardMessage =
-  { kind: "gesture" } | { kind: "shown" } | { kind: "open"; url: string; outside: boolean };
+  | { kind: "gesture" }
+  | { kind: "shown" }
+  | { kind: "top"; top: boolean }
+  | { kind: "open"; url: string; outside: boolean };
 
 /**
  * Pure: a posted message read defensively (the page cannot command the app). With a `nonce`,
@@ -71,6 +80,7 @@ export function readGuardMessage(data: unknown, nonce = ""): GuardMessage | null
   if (nonce && o.n !== nonce) return null;
   if (o.gesture === 1) return { kind: "gesture" };
   if (o.shown === 1) return { kind: "shown" };
+  if (o.top === 1 || o.top === 0) return { kind: "top", top: o.top === 1 };
   if (typeof o.open === "string" && o.open.length <= 8192) {
     return { kind: "open", url: o.open, outside: o.outside === true };
   }
@@ -107,6 +117,8 @@ export function buildGuardJs(
     givingSubdomains: GIVING_SUBDOMAINS,
     givingWord: GIVING_WORD_PATTERN,
     downloads: platform === "android" ? [...DOWNLOADS, "pdf"] : DOWNLOADS,
+    // Android's pull down to reload is the app's own (iOS's is the web view's).
+    pull: platform === "android",
   };
   return `(function () {
   "use strict";
@@ -132,6 +144,46 @@ export function buildGuardJs(
     document.addEventListener("DOMContentLoaded", shown, { once: true });
   } else {
     setTimeout(shown, 0);
+  }
+  if (cfg.pull) {
+    var fingers = 0, atTop = null, moved = [];
+    var away = function () {
+      var se = document.scrollingElement || document.documentElement;
+      if ((window.scrollY || 0) > 0 || (se && se.scrollTop > 0)) { return true; }
+      var vv = window.visualViewport;
+      if (vv && vv.offsetTop > 0) { return true; }
+      moved = moved.filter(function (el) { return el.isConnected && el.scrollTop > 0; });
+      return moved.some(function (el) { return el.getClientRects().length > 0; });
+    };
+    var report = function (again) {
+      var top = false;
+      try { top = !away(); } catch (e) {}
+      if (top && fingers > 0) { return; }
+      if (top !== atTop || (top && again)) { atTop = top; post({ top: top ? 1 : 0 }); }
+    };
+    var passive = { capture: true, passive: true };
+    document.addEventListener("scroll", function (e) {
+      var el = e.target;
+      if (el && el.nodeType === 1 && el.scrollTop > 0 && moved.indexOf(el) < 0) { moved.push(el); }
+      report(false);
+    }, passive);
+    document.addEventListener("touchstart", function (e) {
+      fingers = e.touches ? e.touches.length : 1;
+      if (fingers > 1 && atTop !== false) { atTop = false; post({ top: 0 }); }
+    }, passive);
+    var lift = function (e) {
+      fingers = e.touches ? e.touches.length : 0;
+      if (fingers > 0) { return; }
+      report(true);
+      setTimeout(function () { report(false); }, 400);
+    };
+    document.addEventListener("touchend", lift, passive);
+    document.addEventListener("touchcancel", lift, passive);
+    var again = function () { report(true); };
+    document.addEventListener("DOMContentLoaded", again);
+    window.addEventListener("load", again);
+    window.addEventListener("pageshow", again);
+    report(true);
   }
   function parse(href) {
     try { return new URL(href, document.baseURI || location.href); } catch (e) { return null; }

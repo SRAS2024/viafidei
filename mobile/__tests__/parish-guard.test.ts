@@ -230,7 +230,94 @@ describe("the page drawn", () => {
     const page = open();
     page.eval(buildGuardJs([HOLY], "android", nonce));
     await new Promise((r) => page.setTimeout(r, 5));
-    expect(sent(page)).toEqual([{ shown: 1, n: nonce }]);
+    expect(sent(page).filter((m) => "shown" in (m as object))).toEqual([{ shown: 1, n: nonce }]);
+  });
+});
+
+describe("pull down to reload (Android)", () => {
+  const nonce = guardNonce(() => 0.75);
+  const open = (os: "ios" | "android" = "android") => {
+    const page = new JSDOM("<!doctype html><html><body><div id='menu'></div></body></html>", {
+      url: "https://holyname.org/",
+      runScripts: "outside-only",
+    }).window;
+    page.ReactNativeWebView = { postMessage: jest.fn() };
+    page.eval(buildGuardJs([HOLY], os, nonce));
+    return page;
+  };
+  /** What the guard said about the top, in order. */
+  const tops = (page: Page) =>
+    page.ReactNativeWebView.postMessage.mock.calls
+      .map(([m]) => JSON.parse(m as string) as { top?: number; n?: string })
+      .filter((m) => "top" in m)
+      .map((m) => {
+        expect(m.n).toBe(nonce);
+        return m.top;
+      });
+  const scrollPage = (page: Page, y: number) => {
+    Object.defineProperty(page, "scrollY", { value: y, configurable: true });
+    page.document.dispatchEvent(new page.Event("scroll"));
+  };
+  const touch = (page: Page, type: string, fingers: number) => {
+    const e = new page.Event(type, { bubbles: true });
+    Object.defineProperty(e, "touches", { value: Array.from({ length: fingers }, () => ({})) });
+    page.document.body.dispatchEvent(e);
+  };
+
+  it("may be pulled at the very top; not once it scrolls; again only when the finger lifts", () => {
+    const page = open();
+    expect(tops(page)).toEqual([1]);
+    expect(readGuardMessage(JSON.stringify({ top: 1, n: nonce }), nonce)).toEqual({
+      kind: "top",
+      top: true,
+    });
+    expect(readGuardMessage(JSON.stringify({ top: 0, n: nonce }), nonce)).toEqual({
+      kind: "top",
+      top: false,
+    });
+    expect(readGuardMessage('{"top":1}', nonce)).toBeNull();
+    touch(page, "touchstart", 1);
+    scrollPage(page, 240);
+    // Said at once: the drag that scrolls the page is never taken for a reload.
+    expect(tops(page)).toEqual([1, 0]);
+    // Dragged back up to the top with the finger still down: it goes on scrolling.
+    scrollPage(page, 0);
+    expect(tops(page)).toEqual([1, 0]);
+    touch(page, "touchend", 0);
+    expect(tops(page)).toEqual([1, 0, 1]);
+    // A fling that ends at the top (no finger down) says so at once.
+    scrollPage(page, 90);
+    scrollPage(page, 0);
+    expect(tops(page)).toEqual([1, 0, 1, 0, 1]);
+  });
+
+  it("an open menu or box scrolled away from its own top stops it until it is back or hidden", () => {
+    const page = open();
+    const menu = page.document.getElementById("menu")!;
+    const shown = { value: () => [{}] };
+    Object.defineProperty(menu, "getClientRects", { ...shown, configurable: true });
+    Object.defineProperty(menu, "scrollTop", { value: 300, configurable: true });
+    menu.dispatchEvent(new page.Event("scroll"));
+    expect(tops(page)).toEqual([1, 0]);
+    // The menu closes (no longer drawn) with its place kept: the page may be pulled again.
+    Object.defineProperty(menu, "getClientRects", { value: () => [], configurable: true });
+    touch(page, "touchend", 0);
+    expect(tops(page)).toEqual([1, 0, 1]);
+  });
+
+  it("two fingers (zooming) are never a pull; iOS's guard says nothing (its web view pulls)", () => {
+    const page = open();
+    touch(page, "touchstart", 2);
+    expect(tops(page)).toEqual([1, 0]);
+    touch(page, "touchend", 1);
+    expect(tops(page)).toEqual([1, 0]);
+    touch(page, "touchend", 0);
+    expect(tops(page)).toEqual([1, 0, 1]);
+    const ios = open("ios");
+    touch(ios, "touchstart", 1);
+    scrollPage(ios, 100);
+    touch(ios, "touchend", 0);
+    expect(tops(ios)).toEqual([]);
   });
 });
 

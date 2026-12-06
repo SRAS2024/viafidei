@@ -1,10 +1,20 @@
 import Constants from "expo-constants";
 import { useFocusEffect, useIsFocused } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   AppState,
   BackHandler,
   Platform,
+  RefreshControl,
+  ScrollView,
   useWindowDimensions,
   View,
   type AccessibilityActionEvent,
@@ -18,6 +28,7 @@ import type {
 } from "react-native-webview/lib/WebViewTypes";
 
 import { announce, type ViewRef } from "@/a11y";
+import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { useOpenOutside } from "./openOutside";
@@ -42,6 +53,8 @@ type WebRef = ComponentRef<typeof WebView>;
 const DOWNLOAD_AFTER_TAP_MS = 30_000;
 /** A page's announcement waits this long (Android reports a failed load's end before its error). */
 const LOADED_SAY_DELAY_MS = 300;
+/** Android's pull to reload: the circle turns until the page has loaded, at most this long. */
+const PULL_SPIN_MAX_MS = 10_000;
 /** "ViaFidei/1.1.0" in the web view's user agent: this build's own version. */
 export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}`;
 /**
@@ -87,13 +100,14 @@ type WebAction = "back" | "forward" | "stop" | "reload" | "open" | "manage";
  * 1.2 (owner): literally just the website, edge to edge under the screen's slim bar (the back
  * arrow and the parish's name): no host line, no toolbar. Moving within the site is the site's
  * own links, the iOS edge swipes (back and forward) and Android's Back (the site's history
- * first); pull down to reload on iOS. For the screen reader the parish's name is the page's
- * heading (drawn in the bar; here a one-point strip above the site, so the cursor lands on
- * the name first), and it carries the old toolbar as actions: Previous page, Next page,
- * Reload or Stop loading, Open in browser, and Change or remove parish. VoiceOver's escape
- * inside the site goes back a page, and with none to go back to does what the back arrow
- * does. The web view carries no label of its own, so VoiceOver and TalkBack enter the site's
- * own headings and links.
+ * first); pull down to reload (iOS: the web view's own; Android: the app's, only while the
+ * guard says the site is at its very top, so it never takes a drag that scrolls the page).
+ * For the screen reader the parish's name is the page's heading (drawn in the bar; here a
+ * one-point strip above the site, so the cursor lands on the name first), and it carries the
+ * old toolbar as actions: Previous page, Next page, Reload or Stop loading, Open in browser,
+ * and Change or remove parish. VoiceOver's escape inside the site goes back a page, and with
+ * none to go back to does what the back arrow does. The web view carries no label of its
+ * own, so VoiceOver and TalkBack enter the site's own headings and links.
  */
 export function ParishWebView({
   parishName,
@@ -160,6 +174,11 @@ export function ParishWebView({
     loading: true,
   });
   const [progress, setProgress] = useState(0);
+  /** Android: the guard says the site is at its very top, so it may be pulled to reload. */
+  const [pullable, setPullable] = useState(false);
+  /** Android: a reload a person pulled for (the circle turns until the page has loaded). */
+  const [pulled, setPulled] = useState(false);
+  const pullTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
    * The first page is settled once it has loaded or is on screen: from then on nothing
@@ -205,9 +224,24 @@ export function ParishWebView({
   useEffect(
     () => () => {
       if (sayTimer.current) clearTimeout(sayTimer.current);
+      if (pullTimer.current) clearTimeout(pullTimer.current);
     },
     [],
   );
+
+  /** The pulled reload has its page (or failed, or took too long): the circle goes. */
+  const endPull = () => {
+    if (pullTimer.current) clearTimeout(pullTimer.current);
+    pullTimer.current = null;
+    setPulled(false);
+  };
+  const pullToReload = () => {
+    haptics.light();
+    setPulled(true);
+    if (pullTimer.current) clearTimeout(pullTimer.current);
+    pullTimer.current = setTimeout(endPull, PULL_SPIN_MAX_MS);
+    web.current?.reload();
+  };
 
   // Android's Back steps back through the site while the Parish tab is shown and the site
   // has a page to go back to; with none, Back does what it does everywhere else.
@@ -374,6 +408,10 @@ export function ParishWebView({
       shown.current = true;
       return;
     }
+    if (m.kind === "top") {
+      setPullable(m.top);
+      return;
+    }
     if (m.outside) {
       if (openableOutside(m.url) && userInitiated({ url: m.url }, ctx())) openOutside(m.url);
       return;
@@ -397,6 +435,7 @@ export function ParishWebView({
     loadedOnce.current = true;
     tapped.current = null;
     finished.current = e.nativeEvent;
+    endPull();
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
     if (announced.current === url) return;
     const title = (e.nativeEvent.title ?? "").trim();
@@ -429,6 +468,7 @@ export function ParishWebView({
       sayTimer.current = null;
     }
     if (cancelled(n)) return;
+    endPull();
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
     firstLoadFailed(`error ${String(n.domain ?? "")} ${String(n.code ?? "")}`.trim());
   };
@@ -492,60 +532,74 @@ export function ParishWebView({
         testID="parish-webview-box"
         onAccessibilityEscape={escape}
       >
-        <WebView
-          ref={web}
-          key={remountKey}
-          testID="parish-webview"
-          source={html ? { html, baseUrl: startUrl } : { uri: startUrl }}
-          originWhitelist={["*"]}
-          onShouldStartLoadWithRequest={onShouldStart}
-          injectedJavaScriptBeforeContentLoaded={guard}
-          onMessage={onMessage}
-          setSupportMultipleWindows={false}
-          javaScriptCanOpenWindowsAutomatically={false}
-          onOpenWindow={
-            platform === "android" ? (e) => openDownload(e.nativeEvent.targetUrl) : undefined
-          }
-          onFileDownload={(e) => openDownload(e.nativeEvent.downloadUrl)}
-          downloadingMessage={t("parish.web.downloading")}
-          lackPermissionToDownloadMessage={t("parish.web.lackPermission")}
-          allowsBackForwardNavigationGestures
-          allowsLinkPreview={false}
-          dataDetectorTypes={NO_DATA_DETECTORS}
-          mediaPlaybackRequiresUserAction
-          allowsInlineMediaPlayback
-          allowsAirPlayForMediaPlayback
-          allowFileAccess={false}
-          allowFileAccessFromFileURLs={false}
-          allowUniversalAccessFromFileURLs={false}
-          mixedContentMode="never"
-          geolocationEnabled={false}
-          sharedCookiesEnabled={false}
-          thirdPartyCookiesEnabled={false}
-          textZoom={Math.round(100 * Math.min(fontScale, 2))}
-          pullToRefreshEnabled
-          applicationNameForUserAgent={USER_AGENT_NAME}
-          // The site ends above the tab bar (paddingBottom): nothing to adjust for.
-          contentInsetAdjustmentBehavior="never"
-          onLoadStart={(e) => postCheck(e.nativeEvent.url)}
-          onNavigationStateChange={onNavigation}
-          onLoadProgress={(e) => {
-            const p = e.nativeEvent.progress;
-            setProgress(p);
-            // Only the bar follows the progress: whether a page shows never waits for it.
-            if (p >= 1) setPage((s) => (s.loading ? { ...s, loading: false } : s));
-          }}
-          onLoadEnd={onLoadEnd}
-          onError={onError}
-          onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500) {
-              firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`);
+        <PullToReload
+          on={platform === "android"}
+          enabled={pullable || pulled}
+          refreshing={pulled}
+          onRefresh={pullToReload}
+        >
+          <WebView
+            ref={web}
+            key={remountKey}
+            testID="parish-webview"
+            source={html ? { html, baseUrl: startUrl } : { uri: startUrl }}
+            originWhitelist={["*"]}
+            onShouldStartLoadWithRequest={onShouldStart}
+            injectedJavaScriptBeforeContentLoaded={guard}
+            onMessage={onMessage}
+            setSupportMultipleWindows={false}
+            javaScriptCanOpenWindowsAutomatically={false}
+            onOpenWindow={
+              platform === "android" ? (e) => openDownload(e.nativeEvent.targetUrl) : undefined
             }
-          }}
-          onContentProcessDidTerminate={() => web.current?.reload()}
-          onRenderProcessGone={() => setRemountKey((k) => k + 1)}
-          style={{ flex: 1, backgroundColor: colors.paper }}
-        />
+            onFileDownload={(e) => openDownload(e.nativeEvent.downloadUrl)}
+            downloadingMessage={t("parish.web.downloading")}
+            lackPermissionToDownloadMessage={t("parish.web.lackPermission")}
+            allowsBackForwardNavigationGestures
+            allowsLinkPreview={false}
+            dataDetectorTypes={NO_DATA_DETECTORS}
+            mediaPlaybackRequiresUserAction
+            allowsInlineMediaPlayback
+            allowsAirPlayForMediaPlayback
+            allowFileAccess={false}
+            allowFileAccessFromFileURLs={false}
+            allowUniversalAccessFromFileURLs={false}
+            mixedContentMode="never"
+            geolocationEnabled={false}
+            sharedCookiesEnabled={false}
+            thirdPartyCookiesEnabled={false}
+            textZoom={Math.round(100 * Math.min(fontScale, 2))}
+            pullToRefreshEnabled
+            applicationNameForUserAgent={USER_AGENT_NAME}
+            // The site ends above the tab bar (paddingBottom): nothing to adjust for.
+            contentInsetAdjustmentBehavior="never"
+            onLoadStart={(e) => {
+              // Each page's own guard says when it is at its top (until then it is not pulled).
+              setPullable(false);
+              postCheck(e.nativeEvent.url);
+            }}
+            onNavigationStateChange={onNavigation}
+            onLoadProgress={(e) => {
+              const p = e.nativeEvent.progress;
+              setProgress(p);
+              // Only the bar follows the progress: whether a page shows never waits for it.
+              if (p >= 1) {
+                setPage((s) => (s.loading ? { ...s, loading: false } : s));
+                endPull();
+              }
+            }}
+            onLoadEnd={onLoadEnd}
+            onError={onError}
+            onHttpError={(e) => {
+              if (e.nativeEvent.statusCode >= 500) {
+                firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`);
+              }
+            }}
+            onContentProcessDidTerminate={() => web.current?.reload()}
+            onRenderProcessGone={() => setRemountKey((k) => k + 1)}
+            style={{ flex: 1, backgroundColor: colors.paper }}
+          />
+        </PullToReload>
         {page.loading ? (
           <View
             testID="parish-web-progress"
@@ -564,6 +618,48 @@ export function ParishWebView({
         ) : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * Android's pull down to reload around the site (iOS: the web view's own pullToRefreshEnabled;
+ * Android's web view has none). A holder that never scrolls and fills the screen, so nothing
+ * of the site is cut off and the site scrolls itself; TalkBack sees no scroller in it. It may
+ * be pulled only while `enabled` (the guard says the site is at its very top).
+ */
+function PullToReload({
+  on,
+  enabled,
+  refreshing,
+  onRefresh,
+  children,
+}: {
+  on: boolean;
+  enabled: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  if (!on) return children;
+  return (
+    <ScrollView
+      testID="parish-web-pull"
+      scrollEnabled={false}
+      keyboardShouldPersistTaps="always"
+      style={{ flex: 1 }}
+      contentContainerStyle={{ flex: 1 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          enabled={enabled}
+          colors={[colors.accent]}
+          onRefresh={onRefresh}
+        />
+      }
+    >
+      {children}
+    </ScrollView>
   );
 }
 
