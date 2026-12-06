@@ -9,6 +9,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
 import { currentTab, useNav } from "@/routes/nav";
+import { myParishFrom } from "@/screens/myParish";
 import { useSettings, type MyParish } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
@@ -16,8 +17,9 @@ import { mapsLink } from "./MyParishCard";
 import { noteNowYours } from "./nowYours";
 
 /**
- * Set as my parish (1.2, E7): the app's box in the website's style, at the foot of a parish's
- * page and on each card of the parish list (there `named`: "Set {name} as my parish" is said,
+ * Set as my parish (1.2, E7): the app's box in the website's style, in a parish page's row of
+ * boxes right after Favorite (the owner likened it to the website's Favorite box) and on each
+ * card of the parish list (there `named`: "Set {name} as my parish" is said,
  * so each card's box says which parish it sets). A toggle button that is on for the parish
  * this phone keeps as its own, drawn "My Parish" then. Setting it goes to the My Parish tab,
  * where the parish's card and website now show (back to the tab's first page when the page
@@ -72,9 +74,9 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
  * A parish's page under its name, as the website's parish page (ParishCard "detail"): the
  * address ruled off as its one set of facts, then the row of boxes (Get directions, or Look
  * it up in Maps for a listing without a confirmed street, in the website's filled blue with
- * its pin; Share; Favorite), then the OpenStreetMap credit its licence asks for. ItemScreen
- * draws it inside the page's header, under the name and the kind of church, and the app's
- * Set as my parish at the page's foot.
+ * its pin; Share; Favorite; then the app's Set as my parish, beside Favorite), then the
+ * OpenStreetMap credit its licence asks for. ItemScreen draws it inside the page's header,
+ * under the name and the kind of church.
  */
 export function ParishDetailExtras({
   d,
@@ -134,6 +136,7 @@ export function ParishDetailExtras({
           item={{ id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle }}
           url={url}
           path={path}
+          after={<SetParishBox parish={myParishFrom(d)} />}
         >
           {maps ? (
             <Box

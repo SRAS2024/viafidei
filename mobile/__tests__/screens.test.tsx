@@ -1281,7 +1281,7 @@ describe("Item pages", () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
-  it("a parish page is the website's: name, kind, ruled address, Get directions, Share, Favorite; Set as my parish at the foot", async () => {
+  it("a parish page is the website's: name, kind, ruled address, Get directions, Share, Favorite, then Set as my parish beside Favorite", async () => {
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
@@ -1304,6 +1304,7 @@ describe("Item pages", () => {
       "Get directions to Blessed Trinity Catholic Church",
       "Share Blessed Trinity Catholic Church",
       "Favorite",
+      "Set as my parish",
     ]);
     // The website's words and icons: "Get directions" with its pin, Share with its mark.
     expect(within(row).getByText("Get directions")).toBeTruthy();
@@ -1312,17 +1313,13 @@ describe("Item pages", () => {
       .getAllByRole(/button|togglebutton/)
       .map((n) => StyleSheet.flatten(n.props.style).backgroundColor);
     expect(fills[0]).not.toBe("transparent");
-    expect(fills.slice(1)).toEqual(["transparent", "transparent"]);
-    // The app's own box at the foot: Set as my parish, a toggle, off (no Download for a parish).
-    const foot = screen.getByTestId("foot-actions-row");
+    expect(fills.slice(1)).toEqual(["transparent", "transparent", "transparent"]);
+    // The app's Set as my parish is in the same row, right after Favorite: a toggle, off.
     expect(
-      within(foot)
-        .getAllByRole(/button|togglebutton/)
-        .map((n) => n.props.accessibilityLabel),
-    ).toEqual(["Set as my parish"]);
-    expect(
-      within(foot).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+      within(row).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
     ).toMatchObject({ checked: false });
+    // Nothing is left for the foot (no Download for a parish).
+    expect(screen.queryByTestId("foot-actions-row")).toBeNull();
     expect(
       within(header).getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
     ).toBeTruthy();

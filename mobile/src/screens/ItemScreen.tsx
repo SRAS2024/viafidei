@@ -39,11 +39,11 @@ import {
   useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
-import { ParishDetailExtras, SetParishBox } from "@/parish/ParishDetailExtras";
+import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
-import { followMovedItem, myParishFrom, noteWithdrawn } from "@/screens/myParish";
+import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
@@ -575,11 +575,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
             </View>
           ) : null}
           <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
-            {entry ? (
-              <FootActions item={entry} daily={dailyTargetFor(d, path)}>
-                {parish ? <SetParishBox parish={myParishFrom(parish)} /> : null}
-              </FootActions>
-            ) : null}
+            {entry ? <FootActions item={entry} daily={dailyTargetFor(d, path)} /> : null}
             {d.credit ? (
               <Focusable
                 accessibilityRole={d.credit.url ? "link" : "text"}
