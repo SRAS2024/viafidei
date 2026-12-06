@@ -52,35 +52,42 @@ nothing has been entered in App Store Connect or Play Console.
 - EU trader status (Digital Services Act) is set once for the developer account that also publishes Help;
   confirm it is current before release.
 - Version release: release manually after approval, so the day is the owner's choice.
-- What's New: App Store Connect has no What's New for the first version; the text in the listing files
-  is for the first update (and for Google Play's release notes now).
+- What's New: the listing files hold 1.2's (the new design in four tabs; an account now needed), in every
+  language, for App Store Connect's What's New and Google Play's release notes, entered with the 1.2
+  submission.
 
 ## App Review information (App Store Connect)
 
 - Contact first and last name, phone and email: the owner types them (they are not shown publicly).
-- Sign-in: the app works without an account, but a demo account lets the reviewer see account features
-  and Delete account. **Done 2026-12-05:** the owner created it (never an agent on etviafidei.com) with a
-  mailbox the owner controls, and saved its sign-in in App Store Connect (App Review Information, "Sign-in
-  required") and in Play Console (App access). Delete account in review deletes it: the owner may need a
-  fresh one for the next review.
-- Notes for the reviewer (paste; replace nothing, the credentials go in their own fields):
+- Sign-in: **required since 1.2** (the app opens on Log in and Create account; there is no Continue without an
+  account). The demo account the owner made on 2026-12-05 (never an agent on etviafidei.com, with a mailbox the
+  owner controls) is saved in App Store Connect (App Review Information, "Sign-in required") and in Play Console
+  (App access). Delete account in review deletes it: the owner may need a fresh one for each review.
+- Risk to tell the owner before submitting: 1.1 kept "Continue without an account" for Guideline 5.1.1(v)
+  (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. The notes
+  below say what the account is for; if Apple still refuses, the answer is a reply in Resolution Center (or a way
+  in without an account), the owner's choice.
+- **1.2 notes (staged: paste them only with the 1.2 submission; while 1.1.0 (4) is in review its notes stay).**
+  Notes for the reviewer (paste; replace nothing, the credentials go in their own fields):
 
 ```text
-Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. Everything can be used without an account.
+Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), My Content (the prayers the person is praying, with their reminders) and Profile (the account and Settings).
 
-First open: the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again. The welcome screen then offers Create account, Log in and Continue without an account.
+Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free, with no purchases, and is what the app is built around: it keeps the person's favorites, My Parish and settings (language, appearance, the calendar's Church) the same on this device, their other devices and the website, etviafidei.com, where the same account has its goals, milestones and journal. The Profile tab shows the account's photo, name and email, with Settings below.
 
-Account (optional): Create account on the welcome screen or on the Profile tab. Sign-up asks for month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and for acceptance of the Via Fidei Agreement. A new account is then sent a verification email; the next screen offers its 6-digit code, and verifying is optional (Not now goes on). A demo account is in the sign-in fields. The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
+First entry: after Log in, the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
 
-Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?", then for the password, then deletes the account at once. Also on the web: https://etviafidei.com/account-deletion
+Create account: month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and acceptance of the Via Fidei Agreement. A verification email follows; its 6-digit code can be entered at once or later (Not now goes on). The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
 
-Parish website: the Parish tab shows only the chosen parish's own website, locked to that site, with the site's name and address above it. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Parish tab > Parishes near me or search > choose a parish > Make this my parish.
+Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?", then for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
 
-Location: approximate (about 1 km), used only when the person taps Parishes near me on the Parish tab, to find nearby parishes. No background location.
+My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Explore > the menu (three lines) > Parishes > search, or Parishes near me > choose a parish > Make this my parish.
 
-Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: search for Hail Mary, open it, choose Pray along, then lock the device.
+Location: approximate (about 1 km), used only when the person taps Parishes near me, to find nearby parishes. No background location.
 
-Notifications: reminders are scheduled on the device (Profile tab > Reminders). There is no push service.
+Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > search for Hail Mary, open it, choose Pray along, then lock the device.
+
+Notifications: reminders are scheduled on the device (My Content, or Profile > Reminders and downloads). There is no push service.
 
 The app has no ads, no tracking, no purchases and no payments of any kind; a parish's own giving page always opens in the browser, never in the app. Links to official texts, licences and maps open in the device's browser or Maps app.
 ```
@@ -135,8 +142,9 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
   paper; 8 phone screenshots per language at 1080 × 2400.
 - App content:
   - Privacy policy: https://etviafidei.com/privacy
-  - App access: "All or some functionality is restricted", with the demo account and the words "Sign-in
-    is optional: Profile > Log in." (1.0: "Profile > Sign in or create an account > Log in."; the owner
+  - App access (1.2, staged with the 1.2 submission): "All or some functionality is restricted", with the
+    demo account and the words "Sign-in is required: the app opens on Log in. Tap Log in, enter the demo
+    account's email and password, then Log in." (1.1: "Sign-in is optional: Profile > Log in."; the owner
     types the credentials).
   - Ads: **No, my app does not contain ads.**
   - Content rating: `age-ratings.md`.

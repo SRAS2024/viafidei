@@ -44,28 +44,42 @@ localizations, checked 2026-12-04).
 ## Names
 
 "Via Fidei" alone is taken on the App Store, so the App Store record (created 2026-12-05) and the
-Google Play app are both named **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2); the home-screen name stays "Via Fidei".
-Each other language has its own name, the same on both stores, with the subtitle naming the rest
-("Saints, readings & parishes" in English):
+Google Play app are both named **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2); the
+home-screen name stays "Via Fidei". Each other language has "Via Fidei - " and the website's own tagline in that
+language (`brand.tagline`), the same on both stores, where it fits the 30 characters; the subtitle names the rest
+("Saints, readings & parishes" in English). The checker holds this table (`NAMES`), and the app's Profile shows the
+same name in each language (`profilePage.appName`):
 
 | Language | Name (App Store and Google Play) | App Store subtitle            |
 | -------- | -------------------------------- | ----------------------------- |
-| en       | Via Fidei: Catholic Prayers      | Saints, readings & parishes   |
-| es       | Via Fidei: Oraciones católicas   | Santos, lecturas y parroquias |
-| fr       | Via Fidei : Prière catholique    | Saints, lectures et paroisses |
-| it       | Via Fidei: Preghiera cattolica   | Santi, letture e parrocchie   |
-| de       | Via Fidei: Katholische Gebete    | Heilige, Lesungen & Pfarreien |
-| pt       | Via Fidei: Orações católicas     | Santos, leituras e paróquias  |
-| pl       | Via Fidei: Modlitwy katolickie   | Święci, czytania i parafie    |
-| vi       | Via Fidei: Kinh Công giáo        | Các thánh, bài đọc và giáo xứ |
-| ko       | Via Fidei: 가톨릭 기도문         | 성인, 미사 독서, 본당 찾기    |
-| zh       | Via Fidei: 天主教祈祷文          | 圣人、读经与堂区              |
-| tl       | Via Fidei: Katolikong Dasal      | (Google Play only)            |
+| en       | Via Fidei - The Way of Faith     | Saints, readings & parishes   |
+| es       | Via Fidei - El Camino de la Fe   | Santos, lecturas y parroquias |
+| fr       | Via Fidei - La Voie de la Foi    | Saints, lectures et paroisses |
+| it       | Via Fidei - La Via della Fede    | Santi, letture e parrocchie   |
+| de       | Via Fidei - Weg des Glaubens     | Heilige, Lesungen & Pfarreien |
+| pt       | Via Fidei - O Caminho da Fé      | Santos, leituras e paróquias  |
+| pl       | Via Fidei - Droga Wiary          | Święci, czytania i parafie    |
+| vi       | Via Fidei - Đường Đức Tin        | Các thánh, bài đọc và giáo xứ |
+| ko       | Via Fidei - 믿음의 길            | 성인, 미사 독서, 본당 찾기    |
+| zh       | Via Fidei - 信仰之路             | 圣人、读经与堂区              |
+| tl       | Via Fidei - The Way of Faith     | (Google Play only)            |
 
-App Store Connect refuses a localized name that another app already uses: check each when entering it,
-and if one is refused use "Via Fidei: Catholic Prayers" for that language (an app may use its own name
-in every localization). Keywords that the new subtitles already say were swapped for words the listing
-lacked (for example "gospel" in English).
+German uses the short "Weg des Glaubens" (the website's "Der Weg des Glaubens" makes 32 characters). Filipino keeps
+the English name: "Via Fidei - Ang Landas ng Pananampalataya" is 41 characters. Latin is on neither store; in the
+app, Latin shows "Via Fidei" alone (its tagline is the same two words).
+
+App Store Connect refuses a localized name that another app already uses: check each when entering it, and if one
+is refused use the English name, **Via Fidei - The Way of Faith**, for that language (an app may use its own name in
+every localization). Never "Via Fidei: Catholic Prayers": the owner replaced that name in 1.2. Keywords that the
+subtitles already say were swapped for words the listing lacked (for example "gospel" in English).
+
+## 1.2 texts (staged: enter them only when 1.2 is submitted)
+
+The listings on this branch are 1.2's: the names above, the account required (a free account, created or signed in
+to on first open, keeps favorites, settings and My Parish on every device), the four tabs (Explore, My Parish, My
+Content, Profile) and a What's New / release notes for 1.2 in every language. **While 1.1.0 (4) is in review, the
+stores keep 1.1's texts (from `main`): enter these only with the 1.2 submission.** The review notes and Play's App
+access answers for 1.2 are in `review-and-compliance.md` (demo account, "All or some functionality is restricted").
 
 ## Limits checked (all pass: 11 languages, 104 fields, 0 problems, 0 warnings)
 

@@ -10,7 +10,7 @@
 ### Name
 
 ```text
-Via Fidei - The Way of Faith
+Via Fidei - Đường Đức Tin
 ```
 
 ### Subtitle
@@ -29,6 +29,12 @@ Cầu nguyện cùng Giáo Hội mỗi ngày: các bài đọc Thánh Lễ và c
 
 ```text
 Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
+
+BỐN THẺ
+• Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
+• Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
+• Nội dung tôi: những kinh nguyện bạn đang đọc, cùng lời nhắc của chúng
+• Hồ sơ: tài khoản, mục yêu thích và cài đặt của bạn
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -63,7 +69,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -82,7 +88,7 @@ mân côi,tuần cửu nhật,thánh lễ,tin mừng,phụng vụ,lòng thương
 ### What's New
 
 ```text
-Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ngày, hơn một nghìn kinh nguyện, hướng dẫn và tuần cửu nhật, âm thanh để cầu nguyện cùng, danh bạ giáo xứ toàn thế giới, lời nhắc và tải về dùng ngoại tuyến.
+Via Fidei 1.2 theo thiết kế của website, với bốn thẻ: Khám phá mở trang chủ của website, với mọi phần trong menu; Giáo xứ tôi hiển thị website riêng của giáo xứ bạn; Nội dung tôi giữ những kinh nguyện bạn đang đọc và lời nhắc của chúng; Hồ sơ chứa tài khoản và cài đặt của bạn. Giờ đây cần có tài khoản miễn phí để dùng ứng dụng.
 ```
 
 ## Google Play
@@ -90,7 +96,7 @@ Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ng�
 ### Title
 
 ```text
-Via Fidei - The Way of Faith
+Via Fidei - Đường Đức Tin
 ```
 
 ### Short description
@@ -103,6 +109,12 @@ Kinh nguyện Công giáo, các thánh, bài đọc Thánh Lễ, tuần cửu nh
 
 ```text
 Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
+
+BỐN THẺ
+• Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
+• Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
+• Nội dung tôi: những kinh nguyện bạn đang đọc, cùng lời nhắc của chúng
+• Hồ sơ: tài khoản, mục yêu thích và cài đặt của bạn
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -137,7 +149,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Mục yêu thích, và tài khoản tùy chọn mang mục yêu thích, cài đặt và Giáo xứ của tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -150,7 +162,7 @@ Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm c
 ### Release notes
 
 ```text
-Phiên bản đầu tiên của Via Fidei: bài đọc và các thánh trong ngày, hơn một nghìn kinh nguyện, hướng dẫn và tuần cửu nhật, âm thanh để cầu nguyện cùng, danh bạ giáo xứ toàn thế giới, lời nhắc và tải về dùng ngoại tuyến.
+Via Fidei 1.2 theo thiết kế của website, với bốn thẻ: Khám phá mở trang chủ của website, với mọi phần trong menu; Giáo xứ tôi hiển thị website riêng của giáo xứ bạn; Nội dung tôi giữ những kinh nguyện bạn đang đọc và lời nhắc của chúng; Hồ sơ chứa tài khoản và cài đặt của bạn. Giờ đây cần có tài khoản miễn phí để dùng ứng dụng.
 ```
 
 ## Screenshot captions

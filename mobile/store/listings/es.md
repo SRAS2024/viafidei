@@ -10,7 +10,7 @@
 ### Name
 
 ```text
-Via Fidei - The Way of Faith
+Via Fidei - El Camino de la Fe
 ```
 
 ### Subtitle
@@ -29,6 +29,12 @@ Reza con la Iglesia cada día: las lecturas de la Misa y los santos del día, m�
 
 ```text
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
+
+CUATRO PESTAÑAS
+• Explorar: la página de inicio del sitio web, con todas las partes de Via Fidei en su menú
+• Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
+• Mi contenido: las oraciones que estás rezando, con sus recordatorios
+• Perfil: tu cuenta, tus favoritos y los ajustes
 
 HOY
 • La celebración del día, el tiempo litúrgico y el color litúrgico, siempre indicado también con palabras
@@ -63,7 +69,7 @@ PARA TODOS
 • Diseñada para VoiceOver, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
-• Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+• Una cuenta gratuita, que creas o con la que inicias sesión al abrir Via Fidei por primera vez, mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
 
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
@@ -82,7 +88,7 @@ rosario,novena,misa,santoral,diarias,liturgia,calendario,litúrgico,coronilla,mi
 ### What's New
 
 ```text
-Primera versión de Via Fidei: las lecturas y los santos del día, más de mil oraciones, guías y novenas, audio para rezar en voz alta, un directorio mundial de parroquias, recordatorios y descargas sin conexión.
+Via Fidei 1.2 sigue el diseño del sitio web, en cuatro pestañas: Explorar abre la página de inicio del sitio, con todas sus partes en el menú; Mi parroquia muestra el propio sitio web de tu parroquia; Mi contenido guarda las oraciones que estás rezando y sus recordatorios; Perfil reúne tu cuenta y los ajustes. Ahora se necesita una cuenta gratuita para usar la app.
 ```
 
 ## Google Play
@@ -90,7 +96,7 @@ Primera versión de Via Fidei: las lecturas y los santos del día, más de mil o
 ### Title
 
 ```text
-Via Fidei - The Way of Faith
+Via Fidei - El Camino de la Fe
 ```
 
 ### Short description
@@ -103,6 +109,12 @@ Oraciones católicas, santos, lecturas de la Misa, novenas y parroquias.
 
 ```text
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
+
+CUATRO PESTAÑAS
+• Explorar: la página de inicio del sitio web, con todas las partes de Via Fidei en su menú
+• Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
+• Mi contenido: las oraciones que estás rezando, con sus recordatorios
+• Perfil: tu cuenta, tus favoritos y los ajustes
 
 HOY
 • La celebración del día, el tiempo litúrgico y el color litúrgico, siempre indicado también con palabras
@@ -137,7 +149,7 @@ PARA TODOS
 • Diseñada para TalkBack, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
-• Favoritos y una cuenta opcional que mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+• Una cuenta gratuita, que creas o con la que inicias sesión al abrir Via Fidei por primera vez, mantiene tus favoritos, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
 
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
@@ -150,7 +162,7 @@ Términos y privacidad: el Acuerdo de Via Fidei, https://etviafidei.com/agreemen
 ### Release notes
 
 ```text
-Primera versión de Via Fidei: las lecturas y los santos del día, más de mil oraciones, guías y novenas, audio para rezar en voz alta, un directorio mundial de parroquias, recordatorios y descargas sin conexión.
+Via Fidei 1.2 sigue el diseño del sitio web, en cuatro pestañas: Explorar abre la página de inicio del sitio, con todas sus partes en el menú; Mi parroquia muestra el propio sitio web de tu parroquia; Mi contenido guarda las oraciones que estás rezando y sus recordatorios; Perfil reúne tu cuenta y los ajustes. Ahora se necesita una cuenta gratuita para usar la app.
 ```
 
 ## Screenshot captions

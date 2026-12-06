@@ -35,6 +35,26 @@ STORES = {
 }
 ORDER = list(STORES)
 
+# The app's name in each language (since 1.2, the owner's "Via Fidei - The Way of Faith"): "Via
+# Fidei - " and the website's own tagline in that language (brand.tagline), where it fits the
+# stores' 30 characters. German takes the short "Weg des Glaubens" (32 with "Der"); Filipino's
+# tagline is 41 characters, so it keeps the English name. Latin is on neither store. The app's
+# Profile shows the same name (profilePage.appName in src/i18n/app/parts/v12e). If App Store
+# Connect refuses one (another app uses it), use the English name for that language.
+NAMES = {
+    "en": "Via Fidei - The Way of Faith",
+    "es": "Via Fidei - El Camino de la Fe",
+    "fr": "Via Fidei - La Voie de la Foi",
+    "it": "Via Fidei - La Via della Fede",
+    "de": "Via Fidei - Weg des Glaubens",
+    "pt": "Via Fidei - O Caminho da Fé",
+    "pl": "Via Fidei - Droga Wiary",
+    "tl": "Via Fidei - The Way of Faith",
+    "vi": "Via Fidei - Đường Đức Tin",
+    "ko": "Via Fidei - 믿음의 길",
+    "zh": "Via Fidei - 信仰之路",
+}
+
 # (section, field) -> (limit, unit). Unit "bytes" = UTF-8 bytes.
 LIMITS = {
     ("App Store", "Name"): (30, "chars"),
@@ -190,9 +210,9 @@ def main():
             if n > limit or (unit == "chars" and u16 > limit):
                 problems.append(f"{where}: {n} {unit} (UTF-16 {u16}) > {limit}")
             # "Via Fidei" alone is taken on the App Store. Since 1.2 the owner's name for the app
-            # is "Via Fidei - The Way of Faith", the same in every language on both stores.
-            if field in ("Name", "Title") and text != "Via Fidei - The Way of Faith":
-                problems.append(f"{where}: the name must be 'Via Fidei - The Way of Faith'")
+            # is "Via Fidei - The Way of Faith", with the tagline in each language (NAMES).
+            if field in ("Name", "Title") and text != NAMES.get(lang):
+                problems.append(f"{where}: the name must be '{NAMES.get(lang)}'")
             hits = words_in(text, GIVING, GIVING_CJK)
             if hits:
                 problems.append(f"{where}: mentions giving ({', '.join(hits)})")

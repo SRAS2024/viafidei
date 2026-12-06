@@ -15,8 +15,9 @@ Via Fidei - The Way of Faith
 
 (App Store record created 2026-12-05 under this name, and the Google Play app under the same one:
 "Via Fidei" alone is already taken on the App Store. The home-screen name stays "Via Fidei"
-(CFBundleDisplayName). Since 1.2 every language uses this same name, "Via Fidei - The Way of Faith" (the owner's
-name for the app), on both stores.)
+(CFBundleDisplayName). Since 1.2 the owner's name for the app is "Via Fidei - The Way of Faith"; each other
+language has "Via Fidei - " and the website's tagline in that language, the same on both stores (see the
+README's table; Filipino keeps this English name, too long otherwise).)
 
 ### Subtitle
 
@@ -34,6 +35,12 @@ Pray with the Church each day: the Mass readings and saints of the day, more tha
 
 ```text
 Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+
+FOUR TABS
+• Explore: the website's home page, with every part of Via Fidei in its menu
+• My Parish: your parish's own website, right in the app
+• My Content: the prayers you are praying, with their reminders
+• Profile: your account, your favorites and Settings
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -68,7 +75,7 @@ FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -87,7 +94,7 @@ rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,
 ### What's New
 
 ```text
-The first release of Via Fidei: the day's readings and saints, more than 1,000 prayers, guides and novenas, pray-along audio, a worldwide parish directory, reminders and offline downloads.
+Via Fidei 1.2 follows the website's own design, in four tabs: Explore opens on the website's home page, with every part in its menu; My Parish shows your parish's own website; My Content keeps the prayers you are praying, with their reminders; Profile holds your account and Settings. A free account is now needed to use the app.
 ```
 
 ## Google Play
@@ -108,6 +115,12 @@ Catholic prayers, saints, daily Mass readings, novenas and parishes.
 
 ```text
 Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+
+FOUR TABS
+• Explore: the website's home page, with every part of Via Fidei in its menu
+• My Parish: your parish's own website, right in the app
+• My Content: the prayers you are praying, with their reminders
+• Profile: your account, your favorites and Settings
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -142,7 +155,7 @@ FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• Favorites, and an optional account that keeps your favorites, settings and My parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -155,7 +168,7 @@ Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
 ### Release notes
 
 ```text
-The first release of Via Fidei: the day's readings and saints, more than 1,000 prayers, guides and novenas, pray-along audio, a worldwide parish directory, reminders and offline downloads.
+Via Fidei 1.2 follows the website's own design, in four tabs: Explore opens on the website's home page, with every part in its menu; My Parish shows your parish's own website; My Content keeps the prayers you are praying, with their reminders; Profile holds your account and Settings. A free account is now needed to use the app.
 ```
 
 ## Screenshot captions
