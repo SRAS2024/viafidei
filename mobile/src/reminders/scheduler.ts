@@ -12,49 +12,38 @@
  * Android: reminders are exact only when the person allows "Alarms & reminders"
  * (SCHEDULE_EXACT_ALARM, asked from the Reminders screen, never at launch); without it
  * the system may deliver them some minutes late (expo-notifications falls back to an
- * inexact alarm). Taps open the screen in `data.url`.
+ * inexact alarm). Taps open the screen in `data.url`; since 1.2 the data also names the
+ * reminder (`reminderId`, `kind`), so the tap opens that prayer in My Content as a session.
  */
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 
 import { remindersInUse, useHours } from "@/hours/availability";
-import { translate, type MessageKey } from "@/i18n";
+import { deviceLocaleTags, translate } from "@/i18n";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
-import { deviceLocaleTags } from "@/i18n";
 import { deviceTimeZone } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { planSchedule, type Request } from "./model";
 import { refreshReadingsWeek } from "./readings";
+import { notificationWords } from "./words";
 
 export const CHANNEL = "reminders";
 
-function words(req: Request): { title: string; body: string } {
-  const locale = resolveLocale(useSettings.getState().locale, deviceLocaleTags()) ?? DEFAULT_LOCALE;
-  const t = (k: MessageKey, v?: Record<string, string>) => translate(locale, k, v);
-  const r = useReminders.getState().items.find((x) => x.id === req.reminderId);
-  switch (req.kind) {
-    case "readings": {
-      const day = useReminders.getState().readings.days.find((d) => d.date === req.date);
-      return {
-        title: t("reminders.readings.title"),
-        body: day?.celebration ?? t("reminders.readings.body"),
-      };
-    }
-    case "rosary":
-      return { title: t("reminders.kind.rosary"), body: t("reminders.body.rosary") };
-    case "chaplet":
-      return { title: t("reminders.kind.chaplet"), body: t("reminders.body.chaplet") };
-    case "prayer":
-      return { title: r?.prayer?.title ?? "Via Fidei", body: t("reminders.body.prayer") };
-    case "hour":
-      return {
-        title: t(`hours.${r?.hourKey ?? "morning"}` as MessageKey),
-        body: t("reminders.body.hour"),
-      };
-    default:
-      return { title: "Via Fidei", body: t("reminders.body.general") };
-  }
+/**
+ * Pure and tested: what a notification carries for its tap (1.2): the page, and the reminder it
+ * is for, so the tap opens that prayer in My Content with Back and Complete
+ * (src/inbox/open.ts); the readings' day too.
+ */
+export function notificationData(
+  req: Pick<Request, "url" | "kind" | "reminderId" | "date">,
+): Record<string, string> {
+  return {
+    url: req.url,
+    kind: req.kind,
+    ...(req.reminderId ? { reminderId: req.reminderId } : null),
+    ...(req.date ? { date: req.date } : null),
+  };
 }
 
 function trigger(req: Request): Notifications.NotificationTriggerInput {
@@ -174,7 +163,11 @@ export function reschedule(): Promise<void> {
           for (const req of plan) {
             await Notifications.scheduleNotificationAsync({
               identifier: req.id,
-              content: { ...words(req), data: { url: req.url }, sound: "default" },
+              content: {
+                ...notificationWords(req),
+                data: notificationData(req),
+                sound: "default",
+              },
               trigger: trigger(req),
             });
           }
@@ -238,7 +231,8 @@ export function startReminders(): void {
     if (s.items !== prev.items || s.readings.enabled !== prev.readings.enabled) {
       if (s.readings.enabled && !prev.readings.enabled) refresh();
       else void reschedule();
-    } else if (s.readings.days !== prev.readings.days) void reschedule();
+    } else if (s.readings.days !== prev.readings.days || s.readings.notify !== prev.readings.notify)
+      void reschedule();
   });
   // The Hours appearing (or withdrawn again) changes what may be scheduled.
   useHours.subscribe((s, prev) => {

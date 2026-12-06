@@ -6,8 +6,8 @@ import type { ReminderKind } from "@/reminders/model";
 
 /**
  * The notifications inbox (1.2 contract): what the bell on Explore lists, newest first. Stream D
- * fills it (a reminder that fired, received or tapped, and the reminders due since the app was
- * last open); stream A draws it (the bell's red dot is any entry not yet read).
+ * fills it (src/inbox/feed.ts: a reminder that fired, received or tapped, and the reminders due
+ * since the app was last open); stream A draws it (the bell's red dot is any entry not yet read).
  */
 export type InboxEntry = {
   /** Unique: the notification's request id and the time it fired. */
@@ -31,10 +31,19 @@ export const INBOX_MAX = 100;
 
 type InboxState = {
   entries: InboxEntry[];
+  /**
+   * When the app last looked for reminders that fired (src/inbox/feed.ts): the next look adds
+   * those due since then. Null until the first look.
+   */
+  checkedAt: string | null;
   /** Adds an entry (a known id is left as it is), newest first, keeping at most INBOX_MAX. */
   add: (entry: InboxEntry) => void;
   /** Every entry read now (the panel opened). */
   markAllRead: () => void;
+  /** One entry read now (its notification was tapped). */
+  markRead: (id: string) => void;
+  /** Moves the last look forward (never back). */
+  setCheckedAt: (iso: string) => void;
   remove: (id: string) => void;
   clear: () => void;
 };
@@ -57,6 +66,7 @@ export const useInbox = create<InboxState>()(
   persist(
     (set, get) => ({
       entries: [],
+      checkedAt: null,
       add: (entry) => {
         if (get().entries.some((e) => e.id === entry.id)) return;
         const entries = [entry, ...get().entries]
@@ -68,6 +78,16 @@ export const useInbox = create<InboxState>()(
         const now = new Date().toISOString();
         set({ entries: get().entries.map((e) => (e.readAt ? e : { ...e, readAt: now })) });
       },
+      markRead: (id) => {
+        const now = new Date().toISOString();
+        set({
+          entries: get().entries.map((e) => (e.id === id && !e.readAt ? { ...e, readAt: now } : e)),
+        });
+      },
+      setCheckedAt: (iso) => {
+        const was = get().checkedAt;
+        if (!was || was < iso) set({ checkedAt: iso });
+      },
       remove: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
       clear: () => set({ entries: [] }),
     }),
@@ -75,8 +95,18 @@ export const useInbox = create<InboxState>()(
       name: INBOX_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ entries: s.entries }),
-      merge: (persisted, current) => ({ ...current, entries: cleanInbox(persisted) }),
+      partialize: (s) => ({ entries: s.entries, checkedAt: s.checkedAt }),
+      merge: (persisted, current) => {
+        const checkedAt = (persisted as { checkedAt?: unknown } | null)?.checkedAt;
+        return {
+          ...current,
+          entries: cleanInbox(persisted),
+          checkedAt:
+            typeof checkedAt === "string" && Number.isFinite(Date.parse(checkedAt))
+              ? checkedAt
+              : null,
+        };
+      },
     },
   ),
 );

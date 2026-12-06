@@ -1,11 +1,117 @@
+import { MY_CONTENT_PATH, pathFor, READINGS_PATH, type Reminder } from "@/reminders/model";
+import { routeForIncoming } from "@/routes/links";
+import type { Nav } from "@/routes/nav";
+import { READINGS_SESSION, SESSION_ID } from "./completions";
 import type { InboxEntry } from "./store";
 
 /**
- * The page an inbox entry opens (1.2 contract; stream D may refine it). A reminder's prayer opens
- * with ?session=<reminderId>, so its page shows Back at the top left and Complete at the top right.
+ * Where a reminder opens (1.2, C2): its prayer, IN My Content, with `?session=<reminderId>`, so
+ * the page shows Back at the top left and Complete at the top right (src/components/Screen.tsx
+ * draws src/inbox/SessionComplete.tsx), and Back returns to My Content. The day's readings
+ * open on the calendar (it opens on today) as the session "readings"; a reminder with no page of
+ * its own (a moment of prayer) opens My Content itself.
+ */
+const IN_MY_CONTENT = "/(tabs)/(content)";
+const DATED = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Pure and tested: what a notification request id says (the scheduler's ids, model.ts):
+ * `r:<reminderId>` (daily, weekly), `r:<reminderId>:<date>` (every two weeks) and
+ * `readings:<date>`. Null for any other id.
+ */
+export function parseRequestId(
+  id: string,
+): { reminderId: string } | { readings: true; date: string } | null {
+  const readings = /^readings:(\d{4}-\d{2}-\d{2})$/.exec(id);
+  if (readings) return { readings: true, date: readings[1]! };
+  const m = /^r:([^:]+)(?::(\d{4}-\d{2}-\d{2}))?$/.exec(id);
+  if (m && SESSION_ID.test(m[1]!) && (!m[2] || DATED.test(m[2]))) return { reminderId: m[1]! };
+  return null;
+}
+
+/** A page a notification or an inbox entry may open, or null (the link check refuses it). */
+function safePath(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  if (url.split(/[?#]/)[0] === MY_CONTENT_PATH) return MY_CONTENT_PATH;
+  const route = routeForIncoming(url);
+  return route === "/" ? null : route;
+}
+
+/**
+ * Pure and tested: the page `path` opened in My Content as the session `session` (a reminder's
+ * id, or "readings"); a prayer's title goes along so the page is named the moment it opens.
+ */
+export function sessionHref(path: string, session: string, title?: string): string {
+  const pathname = path.split(/[?#]/)[0] ?? path;
+  if (pathname === MY_CONTENT_PATH || !SESSION_ID.test(session)) return MY_CONTENT_PATH;
+  const query = [
+    ...(title?.trim() ? [`title=${encodeURIComponent(title.trim().slice(0, 200))}`] : []),
+    `session=${encodeURIComponent(session)}`,
+  ];
+  return `${IN_MY_CONTENT}${pathname}?${query.join("&")}`;
+}
+
+/** The day's readings as a session (My Content's Praying, the readings' notification). */
+export function readingsSessionHref(): string {
+  return sessionHref(READINGS_PATH, READINGS_SESSION);
+}
+
+/** Pure and tested: a prayer of My Content opened to pray (null: it has no page, a moment of prayer). */
+export function sessionHrefFor(r: Reminder): string | null {
+  const path = pathFor(r);
+  if (path === MY_CONTENT_PATH) return null;
+  return sessionHref(path, r.id, r.kind === "prayer" ? r.prayer?.title : undefined);
+}
+
+/**
+ * Pure and tested: the page a tapped notification opens. A reminder's (its data names it, or
+ * its request id does: one scheduled by 1.1) opens as a session in My Content; null for any
+ * other notification (the caller opens its `data.url` as before).
+ */
+export function notificationRoute(
+  data: unknown,
+  identifier: string,
+  title?: string,
+): string | null {
+  const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const parsed = parseRequestId(identifier);
+  if (d.kind === "readings" || (parsed && "readings" in parsed)) return readingsSessionHref();
+  const reminderId =
+    typeof d.reminderId === "string" && SESSION_ID.test(d.reminderId)
+      ? d.reminderId
+      : parsed && "reminderId" in parsed
+        ? parsed.reminderId
+        : null;
+  if (!reminderId) return null;
+  const path = safePath(d.url);
+  // A moment of prayer (in 1.1 its page was "/") opens My Content.
+  if (!path || path === MY_CONTENT_PATH) return MY_CONTENT_PATH;
+  return sessionHref(path, reminderId, path.startsWith("/prayers/") ? title : undefined);
+}
+
+/**
+ * The page an inbox entry opens (1.2 contract, refined by stream D): a reminder's prayer opens
+ * in My Content as its session (Back + Complete), the readings on the calendar; anything else at
+ * its own page, in the tab that shows it.
  */
 export function inboxHref(entry: InboxEntry): string {
-  if (!entry.reminderId) return entry.url;
-  const join = entry.url.includes("?") ? "&" : "?";
-  return `${entry.url}${join}session=${encodeURIComponent(entry.reminderId)}`;
+  if (entry.kind === "readings") return readingsSessionHref();
+  const path = safePath(entry.url);
+  if (entry.reminderId && SESSION_ID.test(entry.reminderId)) {
+    if (!path || path === MY_CONTENT_PATH) return MY_CONTENT_PATH;
+    return sessionHref(
+      path,
+      entry.reminderId,
+      path.startsWith("/prayers/") ? entry.title : undefined,
+    );
+  }
+  return path ?? "/";
+}
+
+/**
+ * Opens an entry (the bell's panel): My Content's first page stays under a prayer opened there,
+ * so its Back arrow returns to My Content even when the tab had not been opened yet.
+ */
+export function openInboxEntry(nav: Pick<Nav, "push">, entry: InboxEntry): void {
+  nav.push(inboxHref(entry), { withAnchor: true });
 }

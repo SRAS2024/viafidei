@@ -67,7 +67,8 @@ describe("the schedule stays under iOS's 64 pending notifications", () => {
     const readings = plan.filter((p) => p.kind === "readings");
     expect(readings[0]!.date).toBe("2026-11-29"); // today's 8:00 has passed
     expect(new Date((readings[0]!.trigger as { at: number }).at).getHours()).toBe(8);
-    expect(readings.every((p) => p.url === "/")).toBe(true);
+    // 1.2: the day's readings open on the calendar (as a session in My Content).
+    expect(readings.every((p) => p.url === "/calendar")).toBe(true);
     expect(plan.filter((p) => p.kind === "hour")).toHaveLength(7);
   });
 

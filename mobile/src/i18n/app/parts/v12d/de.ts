@@ -1,3 +1,60 @@
 import type { V12DDict } from "./en";
 
-export const v12dde: V12DDict = {};
+export const v12dde: V12DDict = {
+  "myContent.lede":
+    "Die Gebete, die Sie täglich beten, was Sie gespeichert haben und was auf diesem Gerät aufbewahrt wird.",
+  "myContent.praying": "Meine Gebete",
+  "myContent.prayingLede":
+    "Öffnen Sie ein Gebet, um es zu beten, und markieren Sie es dann als erledigt. Jedes kann Sie zu seiner Zeit erinnern.",
+  "myContent.saved": "Gespeichert",
+  "myContent.downloaded": "Heruntergeladen",
+  "myContent.state.done": "Heute gebetet",
+  "myContent.state.due": "Heute fällig um {time}",
+  "myContent.state.later": "Nächstes Mal: {date}",
+  "myContent.reminderOff": "Erinnerung aus",
+  "myContent.reminderFor": "Erinnerung für {title}",
+  "myContent.complete": "Erledigt",
+  "myContent.prayed": "Gebetet",
+  "myContent.completeNamed": "{title} als heute gebetet markieren",
+  "myContent.uncompleteNamed": "{title} als heute nicht gebetet markieren",
+  "myContent.editNamed": "Erinnerung für {title} bearbeiten",
+  "myContent.removeNamed": "{title} aus Meine Gebete entfernen",
+  "myContent.action.complete": "Als gebetet markieren",
+  "myContent.action.uncomplete": "Als nicht gebetet markieren",
+  "myContent.action.reminderOn": "Erinnerung einschalten",
+  "myContent.action.reminderOff": "Erinnerung ausschalten",
+  "myContent.action.edit": "Erinnerung bearbeiten",
+  "myContent.action.remove": "Aus Meine Gebete entfernen",
+  "myContent.prayHint": "Öffnet es zum Beten.",
+  "myContent.said.done": "{title} als heute gebetet markiert.",
+  "myContent.said.undone": "{title} als heute nicht gebetet markiert.",
+  "myContent.said.reminderOn": "Erinnerung für {title} eingeschaltet.",
+  "myContent.said.reminderOff": "Erinnerung für {title} ausgeschaltet. Es bleibt in Meine Gebete.",
+  "myContent.said.removed": "{title} wurde aus Meine Gebete entfernt.",
+  "myContent.said.added": "{title} wurde zu Meine Gebete hinzugefügt.",
+  "myContent.removeTitle": "Aus Meine Gebete entfernen?",
+  "myContent.removeBody":
+    "„{title}“ und die Erinnerung dazu werden entfernt. Ihre Favoriten und Downloads bleiben.",
+  "myContent.add": "Gebet hinzufügen",
+  "myContent.addHint":
+    "Wählen Sie ein Gebet, eine Hore, den Rosenkranz oder den Barmherzigkeitsrosenkranz und wann Sie es beten.",
+  "myContent.prayingEmpty":
+    "Noch keine Gebete hier. Wählen Sie bei einem Gebet Täglich beten oder fügen Sie hier eines hinzu.",
+  "myContent.allSaved": "Alle Ihre Favoriten ({count})",
+  "myContent.allDownloads": "Alle Downloads ({count})",
+  "myContent.what": "Was beten",
+  "myContent.kind.hour": "Eine Hore des Stundengebets",
+  "myContent.kind.readings": "Die Lesungen des Tages",
+  "myContent.chooseHour": "Welche Hore",
+  "myContent.remindMe": "Erinnern",
+  "myContent.remindMeDetail":
+    "Eine Mitteilung zu dieser Zeit. Ausgeschaltet bleibt das Gebet in Meine Gebete.",
+  "myContent.prayerFromPage": "Oder öffnen Sie ein Gebet und wählen Sie Täglich beten.",
+  "myContent.findPrayer": "Gebet suchen",
+  "myContent.addToPraying": "Zu Meine Gebete hinzufügen",
+  "myContent.saveChanges": "Speichern",
+  "myContent.session.hint": "Markiert dieses Gebet als heute gebetet und geht zurück.",
+  "myContent.session.undoHint": "Markiert es als heute nicht gebetet.",
+  "myContent.session.done": "Als gebetet markiert.",
+  "myContent.session.undone": "Als nicht gebetet markiert.",
+};

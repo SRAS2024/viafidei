@@ -1,0 +1,171 @@
+import { Alert } from "react-native";
+
+import { announce } from "@/a11y";
+import type { ItemType } from "@/api/types";
+import { Button } from "@/components";
+import { useLocale, useT } from "@/i18n";
+import {
+  downloadItem,
+  downloadTitle,
+  removeDownload,
+  useDownloads,
+  type Download,
+} from "@/offline/downloads";
+import { pathForItem } from "@/routes/links";
+import { useNav } from "@/routes/nav";
+import { withdrawnLine } from "@/screens/withdrawn";
+import { useFavorites, type Favorite } from "@/store/favorites";
+import { CardFoot, DangerLink, EntryCard } from "./EntryCard";
+import { favoriteGroup, lineRepeatsTitle } from "./kinds";
+
+/** Pure and tested: a size people can picture ("1.2 MB", "350 KB"). */
+export function sizeLabel(bytes: number, locale: string): string {
+  const nf = (n: number, digits: number) => {
+    try {
+      return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n);
+    } catch {
+      return n.toFixed(digits);
+    }
+  };
+  if (bytes >= 1_000_000) return `${nf(bytes / 1_000_000, 1)} MB`;
+  return `${nf(Math.max(1, Math.round(bytes / 1000)), 0)} KB`;
+}
+
+/**
+ * A favorite as the website's favorites card (ContentCard: the name, what kind of page it is,
+ * Remove in red at the foot, asked first as the website asks). A withdrawn one stays, says why,
+ * opens nothing, and goes at once when removed (as in 1.1).
+ */
+export function FavoriteCard({ f }: { f: Favorite }) {
+  const t = useT();
+  const nav = useNav();
+  const removeFavorite = useFavorites((s) => s.remove);
+  const remove = () => {
+    removeFavorite(f.type, f.slug);
+    announce(t("favorites.removed", { title: f.title }));
+  };
+  const testID = `favorite-${f.type}-${f.slug}`;
+  if (f.withdrawn) {
+    const line = withdrawnLine(t, f.withdrawn.reason);
+    return (
+      <EntryCard
+        testID={`favorite-withdrawn-${f.type}-${f.slug}`}
+        title={f.title}
+        spokenLabel={`${f.title}. ${line}`}
+        spokenValue=""
+        lines={[line]}
+        actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: remove }]}
+        foot={
+          <CardFoot
+            end={
+              <DangerLink
+                label={t("favorites.removeShort")}
+                spokenLabel={t("favorites.removeNamed", { title: f.title })}
+                testID={`favorite-remove-${f.type}-${f.slug}`}
+                onPress={remove}
+              />
+            }
+          />
+        }
+      />
+    );
+  }
+  const kind = t(favoriteGroup(f.type).one);
+  const lines = [lineRepeatsTitle(f.title, kind) ? null : kind, f.subtitle || null];
+  const path = pathForItem(f);
+  // The website asks before a favorite goes (its ConfirmDialog, in its own words).
+  const confirm = () =>
+    Alert.alert(
+      t("site:profile.saved.removeTitle"),
+      t("site:profile.saved.removeBody", { name: f.title }),
+      [
+        { text: t("site:common.cancel"), style: "cancel" },
+        { text: t("site:profile.saved.remove"), style: "destructive", onPress: remove },
+      ],
+    );
+  return (
+    <EntryCard
+      testID={testID}
+      title={f.title}
+      lines={lines}
+      onOpen={path ? () => nav.push(path) : undefined}
+      actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: confirm }]}
+      foot={
+        <CardFoot
+          end={
+            <DangerLink
+              label={t("favorites.removeShort")}
+              spokenLabel={t("favorites.removeNamed", { title: f.title })}
+              testID={`favorite-remove-${f.type}-${f.slug}`}
+              onPress={confirm}
+            />
+          }
+        />
+      }
+    />
+  );
+}
+
+/**
+ * A download as a card: its title in the reader's language, its size and whether its audio is
+ * there, then Update (a box) and Remove (red) at the foot.
+ */
+export function DownloadCard({ d }: { d: Download }) {
+  const t = useT();
+  const locale = useLocale();
+  const nav = useNav();
+  const busy = useDownloads((s) => s.busy.includes(`${d.type}:${d.slug}`));
+  const title = downloadTitle(d, locale);
+  const path = pathForItem({ type: d.type as ItemType, slug: d.slug, title });
+  const refresh = async () => {
+    try {
+      await downloadItem(d);
+      announce(t("downloads.updated", { title }));
+    } catch {
+      announce(t("downloads.failed", { title }));
+    }
+  };
+  const remove = () => {
+    removeDownload(d.type, d.slug);
+    announce(t("downloads.removed", { title }));
+  };
+  return (
+    <EntryCard
+      testID={`download-${d.slug}`}
+      title={title}
+      lines={[
+        [
+          sizeLabel(d.bytes, locale),
+          d.complete ? t("downloads.withAudio") : t("downloads.audioPending"),
+        ].join(" · "),
+      ]}
+      onOpen={path ? () => nav.push(path) : undefined}
+      actions={[
+        { name: "update", label: t("downloads.updateShort"), onPress: () => void refresh() },
+        { name: "remove", label: t("downloads.removeShort"), onPress: remove },
+      ]}
+      foot={
+        <CardFoot
+          end={
+            <DangerLink
+              label={t("downloads.removeShort")}
+              spokenLabel={t("downloads.remove", { title })}
+              testID={`download-remove-${d.slug}`}
+              onPress={remove}
+            />
+          }
+        >
+          {/* The verb is drawn; the card says which page, and the screen reader hears both. */}
+          <Button
+            variant="secondary"
+            label={t("downloads.updateShort")}
+            spokenLabel={t("downloads.update", { title })}
+            busy={busy}
+            onPress={() => void refresh()}
+            testID={`download-update-${d.slug}`}
+          />
+        </CardFoot>
+      }
+    />
+  );
+}

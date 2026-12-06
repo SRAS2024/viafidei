@@ -5,7 +5,10 @@ import { View } from "react-native";
 import { announce, announceAfterClosing } from "@/a11y";
 import {
   Button,
+  ChipGroup,
   FieldLabel,
+  formatTime,
+  FormPanel,
   Labelled,
   ListRow,
   Notice,
@@ -13,19 +16,36 @@ import {
   SegmentedControl,
   Text,
   TimeStepper,
+  Toggle,
 } from "@/components";
+import { useHours } from "@/hours/availability";
+import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
-import { civil, type Reminder, type ReminderKind, type Weekday } from "@/reminders/model";
-import { askPermission } from "@/reminders/scheduler";
+import { DangerLink } from "@/mycontent/EntryCard";
 import { downloadItem } from "@/offline/downloads";
+import {
+  civil,
+  HOURS,
+  READINGS_HOUR,
+  type HourKey,
+  type Reminder,
+  type ReminderKind,
+  type Weekday,
+} from "@/reminders/model";
+import { refreshReadingsWeek } from "@/reminders/readings";
+import { askPermission } from "@/reminders/scheduler";
+import { reminderTitle, weekdayName } from "@/reminders/text";
 import { useNav } from "@/routes/nav";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { reminderTitle, weekdayName } from "@/reminders/text";
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
+const WEEKDAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+
+/** What can be added to Praying: a reminder's kinds, and the day's readings. */
+type Choice = ReminderKind | "readings";
 
 /** The next date (from today) that falls on `weekday`, as the every-two-weeks anchor. */
 export function nextOn(weekday: Weekday, from = new Date()): string {
@@ -34,11 +54,6 @@ export function nextOn(weekday: Weekday, from = new Date()): string {
   return civil(d);
 }
 
-/**
- * Add or change a reminder: what to pray (general, the Rosary, the Divine Mercy Chaplet, a
- * prayer), how often (daily, weekly, every two weeks on a chosen day) and when. A prayer
- * reminder favorites the prayer and downloads everything it needs for offline use.
- */
 /** A list's drawn name over its rows (the group itself carries the name for the screen reader). */
 function GroupLabel({ children }: { children: string }) {
   const { colors } = useTheme();
@@ -57,6 +72,15 @@ function GroupLabel({ children }: { children: string }) {
   );
 }
 
+/**
+ * Add a prayer to My Content's Praying, or change one (1.2; the 1.1 reminder editor, in the
+ * website's form look): what to pray (a prayer, the Rosary, the Divine Mercy Chaplet, an Hour of
+ * the Liturgy of the Hours once the website serves them, the day's readings, or a moment of
+ * prayer), how often (daily, weekly, every two weeks on a chosen day), when, and whether to be
+ * reminded (off, the prayer stays in Praying without a notification). A prayer is also made a
+ * favorite and downloaded for offline use, as in 1.1. A prayer's page can open this with
+ * `?type=prayer&slug=…&title=…` already chosen.
+ */
 export default function EditReminderScreen() {
   const t = useT();
   const locale = useLocale();
@@ -68,8 +92,12 @@ export default function EditReminderScreen() {
     title?: string;
   }>();
   const existing = useReminders((s) => s.items.find((r) => r.id === params.id));
+  const stored = useReminders((s) => s.items);
+  const readingsOn = useReminders((s) => s.readings.enabled);
   const save = useReminders((s) => s.save);
-  const remove = useReminders((s) => s.remove);
+  const setReadings = useReminders((s) => s.setReadings);
+  const stopPraying = useReminders((s) => s.stopPraying);
+  const hoursServed = useHours((s) => s.available);
   const ensureFavorite = useFavorites((s) => s.ensure);
   const favorites = useFavorites((s) => s.items);
   const favoritePrayers = useMemo(() => favorites.filter((f) => f.type === "prayer"), [favorites]);
@@ -89,45 +117,113 @@ export default function EditReminderScreen() {
         prayer: preset,
       },
   );
+  const [choice, setChoice] = useState<Choice>(
+    () => existing?.kind ?? (preset ? "prayer" : "general"),
+  );
+  // A 1.1 reminder switched off (enabled: false) is in Praying with its notification off.
+  const [notify, setNotify] = useState(() =>
+    existing ? existing.enabled && existing.notify !== false : true,
+  );
   const [error, setError] = useState<string | null>(null);
-  const isHour = r.kind === "hour";
+  const isHour = choice === "hour";
+  const isReadings = choice === "readings";
   const weekday: Weekday =
     r.repeat.kind === "daily" ? (new Date().getDay() as Weekday) : r.repeat.weekday;
 
-  const onSave = async () => {
-    if (r.kind === "prayer" && !r.prayer) {
-      const msg = t("reminders.choosePrayer");
-      setError(msg);
-      announce(msg);
-      return;
-    }
-    if (!(await askPermission())) {
-      const msg = t("reminders.denied");
-      setError(msg);
-      announce(msg);
-      return;
-    }
-    save({ ...r, enabled: true });
-    if (r.kind === "prayer" && r.prayer) {
-      ensureFavorite({
-        id: r.prayer.slug,
-        type: "prayer",
-        slug: r.prayer.slug,
-        title: r.prayer.title,
+  const choose = (c: Choice) => {
+    setChoice(c);
+    setError(null);
+    if (c === "readings") return;
+    if (c === "hour") {
+      // An Hour at its customary time, daily (the Hours are prayed every day).
+      const key: HourKey = r.hourKey ?? "morning";
+      const h = HOURS.find((x) => x.key === key)!;
+      setR({
+        ...r,
+        kind: "hour",
+        hourKey: key,
+        hour: h.hour,
+        minute: h.minute,
+        repeat: { kind: "daily" },
       });
-      void downloadItem({ type: "prayer", slug: r.prayer.slug, title: r.prayer.title }).catch(
-        () => undefined,
-      );
+      return;
     }
-    router.back();
-    announceAfterClosing(r.kind === "prayer" ? t("reminders.savedPrayer") : t("reminders.saved"));
+    setR({ ...r, kind: c });
   };
 
-  const kinds: ReminderKind[] = ["general", "rosary", "chaplet", "prayer"];
+  const fail = (msg: string) => {
+    setError(msg);
+    announce(msg);
+  };
+
+  const onSave = async () => {
+    if (choice === "prayer" && !r.prayer) return fail(t("reminders.choosePrayer"));
+    if (notify && !(await askPermission())) return fail(t("reminders.denied"));
+    if (isReadings) {
+      setReadings({ enabled: true, notify: notify ? undefined : false });
+      void refreshReadingsWeek(true).then((res) => {
+        if (res === "unavailable") announce(t("reminders.readings.unavailable"));
+      });
+      router.back();
+      announceAfterClosing(t("myContent.said.added", { title: t("reminders.readings.title") }));
+      return;
+    }
+    const kept: Reminder =
+      isHour && r.hourKey
+        ? { ...r, id: `hour-${r.hourKey}`, kind: "hour", repeat: { kind: "daily" }, enabled: true }
+        : { ...r, enabled: true };
+    const { notify: _was, ...rest } = kept;
+    save(notify ? rest : { ...rest, notify: false });
+    if (kept.kind === "prayer" && kept.prayer) {
+      ensureFavorite({
+        id: kept.prayer.slug,
+        type: "prayer",
+        slug: kept.prayer.slug,
+        title: kept.prayer.title,
+      });
+      void downloadItem({
+        type: "prayer",
+        slug: kept.prayer.slug,
+        title: kept.prayer.title,
+      }).catch(() => undefined);
+    }
+    router.back();
+    announceAfterClosing(
+      existing
+        ? t("reminders.saved")
+        : kept.kind === "prayer"
+          ? t("reminders.savedPrayer")
+          : t("myContent.said.added", { title: reminderTitle(kept, t) }),
+    );
+  };
+
+  const onRemove = () => {
+    if (!existing) return;
+    const title = reminderTitle(existing, t);
+    stopPraying(existing.id);
+    useCompletions.getState().forget(existing.id);
+    router.back();
+    announceAfterClosing(t("myContent.said.removed", { title }));
+  };
+
+  // What may be added: the Hours once the website serves them (and not one already prayed),
+  // the readings while they are not in Praying yet.
+  const hoursFree = HOURS.filter((h) => !stored.some((x) => x.id === `hour-${h.key}` && x.enabled));
+  const choices: { key: Choice; label: string }[] = [
+    { key: "prayer", label: r.prayer ? r.prayer.title : t("reminders.kind.prayer") },
+    { key: "rosary", label: t("reminders.kind.rosary") },
+    { key: "chaplet", label: t("reminders.kind.chaplet") },
+    ...(hoursServed && hoursFree.length
+      ? [{ key: "hour" as const, label: t("myContent.kind.hour") }]
+      : []),
+    ...(readingsOn ? [] : [{ key: "readings" as const, label: t("myContent.kind.readings") }]),
+    { key: "general", label: t("reminders.kind.general") },
+  ];
+
   return (
     <Screen
       header="stack"
-      title={existing ? reminderTitle(r, t) : t("reminders.add")}
+      title={existing ? reminderTitle(r, t) : t("myContent.add")}
       testID="screen-reminder-edit"
     >
       {error ? (
@@ -135,26 +231,23 @@ export default function EditReminderScreen() {
           <Notice tone="error" text={error} />
         </View>
       ) : null}
-      {/* Choices are full-width rows under their name (as Profile's lists); the controls sit
-          in the page's gutters. */}
-      {!isHour && !existing ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.what")}>
-          <GroupLabel>{t("reminders.what")}</GroupLabel>
-          {kinds.map((k) => (
+      {/* Choices are full-width rows under their name (the website's .vf-label over a rule). */}
+      {!existing ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("myContent.what")}>
+          <GroupLabel>{t("myContent.what")}</GroupLabel>
+          {choices.map((c) => (
             <ListRow
-              key={k}
-              testID={`kind-${k}`}
+              key={c.key}
+              testID={`kind-${c.key}`}
               role="radio"
-              selected={r.kind === k}
-              title={
-                k === "prayer" && r.prayer ? r.prayer.title : t(`reminders.kind.${k}` as MessageKey)
-              }
-              onPress={() => setR({ ...r, kind: k })}
+              selected={choice === c.key}
+              title={c.label}
+              onPress={() => choose(c.key)}
             />
           ))}
         </View>
       ) : null}
-      {r.kind === "prayer" && !existing && !preset ? (
+      {choice === "prayer" && !existing && !preset ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
           {favoritePrayers.map((f) => (
@@ -168,16 +261,49 @@ export default function EditReminderScreen() {
               }
             />
           ))}
-          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
+          <View
+            style={{ paddingHorizontal: space.gutter, paddingTop: space.tight, gap: space.tight }}
+          >
             <Text variant="meta" tone="faint">
-              {t("reminders.prayerFromPage")}
+              {t("myContent.prayerFromPage")}
             </Text>
+            <Button
+              variant="secondary"
+              icon="search"
+              label={t("myContent.findPrayer")}
+              testID="reminder-find-prayer"
+              onPress={() => router.push("/explore/prayers")}
+            />
           </View>
         </View>
       ) : null}
-      {!isHour ? (
-        <>
-          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide }}>
+      {isHour && !existing ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("myContent.chooseHour")}>
+          <GroupLabel>{t("myContent.chooseHour")}</GroupLabel>
+          {hoursFree.map((h) => (
+            <ListRow
+              key={h.key}
+              testID={`hour-${h.key}`}
+              role="radio"
+              selected={r.hourKey === h.key}
+              title={t(`hours.${h.key}` as MessageKey)}
+              detail={formatTime(h.hour, h.minute, locale)}
+              onPress={() =>
+                setR({ ...r, kind: "hour", hourKey: h.key, hour: h.hour, minute: h.minute })
+              }
+            />
+          ))}
+        </View>
+      ) : null}
+
+      <View style={{ paddingTop: space.wide }}>
+        <FormPanel testID="reminder-when">
+          {isReadings ? (
+            <Text variant="note" tone="soft">
+              {t("reminders.readings.detail", { time: formatTime(READINGS_HOUR, 0, locale) })}
+            </Text>
+          ) : null}
+          {!isHour && !isReadings ? (
             <Labelled label={t("reminders.howOften")}>
               <SegmentedControl<"daily" | "weekly" | "biweekly">
                 testID="repeat"
@@ -201,59 +327,61 @@ export default function EditReminderScreen() {
                 ]}
               />
             </Labelled>
-          </View>
-          {r.repeat.kind !== "daily" ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.onDay")}>
-              <GroupLabel>{t("reminders.onDay")}</GroupLabel>
-              {([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((w) => (
-                <ListRow
-                  key={w}
-                  testID={`weekday-${w}`}
-                  role="radio"
-                  selected={weekday === w}
-                  title={weekdayName(w, locale)}
-                  onPress={() =>
-                    setR({
-                      ...r,
-                      repeat:
-                        r.repeat.kind === "weekly"
-                          ? { kind: "weekly", weekday: w }
-                          : { kind: "biweekly", weekday: w, anchor: nextOn(w) },
-                    })
-                  }
-                />
-              ))}
-            </View>
           ) : null}
-        </>
-      ) : null}
-      <View style={{ paddingHorizontal: space.gutter, paddingTop: space.wide, gap: space.wide }}>
-        <TimeStepper
-          testID="time"
-          label={t("reminders.time")}
-          hour={r.hour}
-          minute={r.minute}
-          onChange={(hour, minute) => setR({ ...r, hour, minute })}
-        />
-        <View style={{ gap: space.close }}>
-          <Button
-            label={t("reminders.save")}
-            testID="reminder-save"
-            onPress={() => void onSave()}
-          />
-          {existing && !isHour ? (
-            <Button
-              variant="secondary"
-              label={t("reminders.delete")}
-              testID="reminder-delete"
-              onPress={() => {
-                remove(r.id);
-                router.back();
-                announceAfterClosing(t("reminders.deleted"));
-              }}
+          {!isHour && !isReadings && r.repeat.kind !== "daily" ? (
+            <Labelled label={t("reminders.onDay")}>
+              <ChipGroup<string>
+                label={t("reminders.onDay")}
+                value={String(weekday)}
+                options={WEEKDAYS.map((w) => ({ key: String(w), label: weekdayName(w, locale) }))}
+                onChange={(k) => {
+                  const w = Number(k) as Weekday;
+                  setR({
+                    ...r,
+                    repeat:
+                      r.repeat.kind === "weekly"
+                        ? { kind: "weekly", weekday: w }
+                        : { kind: "biweekly", weekday: w, anchor: nextOn(w) },
+                  });
+                }}
+              />
+            </Labelled>
+          ) : null}
+          {!isReadings ? (
+            <TimeStepper
+              testID="time"
+              label={t("reminders.time")}
+              hour={r.hour}
+              minute={r.minute}
+              onChange={(hour, minute) => setR({ ...r, hour, minute })}
             />
           ) : null}
-        </View>
+        </FormPanel>
+      </View>
+      <View style={{ paddingTop: space.close }}>
+        <Toggle
+          testID="reminder-notify"
+          label={t("myContent.remindMe")}
+          detail={t("myContent.remindMeDetail")}
+          value={notify}
+          onChange={setNotify}
+        />
+      </View>
+      <View style={{ padding: space.gutter, gap: space.close }}>
+        <Button
+          label={existing ? t("myContent.saveChanges") : t("myContent.addToPraying")}
+          testID="reminder-save"
+          onPress={() => void onSave()}
+        />
+        {existing ? (
+          <View style={{ alignItems: "center" }}>
+            <DangerLink
+              label={t("myContent.action.remove")}
+              testID="reminder-delete"
+              onPress={onRemove}
+            />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );

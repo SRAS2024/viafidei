@@ -1,3 +1,61 @@
 import type { V12DDict } from "./en";
 
-export const v12dtl: V12DDict = {};
+export const v12dtl: V12DDict = {
+  "myContent.lede":
+    "Ang mga dasal na dinarasal mo araw-araw, ang mga na-save mo, at ang nakatago sa device na ito.",
+  "myContent.praying": "Mga dasal ko",
+  "myContent.prayingLede":
+    "Buksan ang isang dasal para dasalin ito, saka markahan itong tapos na. Maaari kang paalalahanan ng bawat isa sa oras nito.",
+  "myContent.saved": "Naka-save",
+  "myContent.downloaded": "Na-download",
+  "myContent.state.done": "Nadasal na ngayon",
+  "myContent.state.due": "Ngayon sa {time}",
+  "myContent.state.later": "Susunod: {date}",
+  "myContent.reminderOff": "Naka-off ang paalala",
+  "myContent.reminderFor": "Paalala para sa {title}",
+  "myContent.complete": "Tapos na",
+  "myContent.prayed": "Nadasal na",
+  "myContent.completeNamed": "Markahang nadasal na ngayon ang {title}",
+  "myContent.uncompleteNamed": "Markahang hindi pa nadasal ngayon ang {title}",
+  "myContent.editNamed": "I-edit ang paalala para sa {title}",
+  "myContent.removeNamed": "Alisin ang {title} sa Mga dasal ko",
+  "myContent.action.complete": "Markahang nadasal na",
+  "myContent.action.uncomplete": "Markahang hindi pa nadasal",
+  "myContent.action.reminderOn": "I-on ang paalala",
+  "myContent.action.reminderOff": "I-off ang paalala",
+  "myContent.action.edit": "I-edit ang paalala",
+  "myContent.action.remove": "Alisin sa Mga dasal ko",
+  "myContent.prayHint": "Bubuksan ito para dasalin.",
+  "myContent.said.done": "Minarkahang nadasal na ngayon ang {title}.",
+  "myContent.said.undone": "Minarkahang hindi pa nadasal ngayon ang {title}.",
+  "myContent.said.reminderOn": "Naka-on na ang paalala para sa {title}.",
+  "myContent.said.reminderOff":
+    "Naka-off na ang paalala para sa {title}. Mananatili ito sa Mga dasal ko.",
+  "myContent.said.removed": "Inalis na ang {title} sa Mga dasal ko.",
+  "myContent.said.added": "Naidagdag na ang {title} sa Mga dasal ko.",
+  "myContent.removeTitle": "Alisin sa Mga dasal ko?",
+  "myContent.removeBody":
+    "Aalisin ang “{title}” at ang paalala nito. Mananatili ang iyong mga paborito at download.",
+  "myContent.add": "Magdagdag ng dasal",
+  "myContent.addHint":
+    "Pumili ng dasal, isang Oras, ang Rosaryo o ang Koronilya, at kung kailan ito dadasalin.",
+  "myContent.prayingEmpty":
+    "Wala pang dasal dito. Piliin ang Ipagdasal araw-araw sa anumang dasal, o magdagdag dito.",
+  "myContent.allSaved": "Lahat ng iyong paborito ({count})",
+  "myContent.allDownloads": "Lahat ng download ({count})",
+  "myContent.what": "Ano ang dadasalin",
+  "myContent.kind.hour": "Isang Oras ng Liturhiya ng mga Oras",
+  "myContent.kind.readings": "Ang mga pagbasa sa araw",
+  "myContent.chooseHour": "Aling Oras",
+  "myContent.remindMe": "Paalalahanan ako",
+  "myContent.remindMeDetail":
+    "Isang notification sa oras na ito. Kapag naka-off, mananatili ang dasal sa Mga dasal ko.",
+  "myContent.prayerFromPage": "O buksan ang anumang dasal at piliin ang Ipagdasal araw-araw.",
+  "myContent.findPrayer": "Maghanap ng dasal",
+  "myContent.addToPraying": "Idagdag sa Mga dasal ko",
+  "myContent.saveChanges": "I-save",
+  "myContent.session.hint": "Minamarkahang nadasal na ngayon ang dasal na ito at bumabalik.",
+  "myContent.session.undoHint": "Minamarkahang hindi pa ito nadasal ngayon.",
+  "myContent.session.done": "Minarkahang nadasal na.",
+  "myContent.session.undone": "Minarkahang hindi pa nadasal.",
+};

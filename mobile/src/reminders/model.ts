@@ -35,20 +35,36 @@ export type ReminderKind = "general" | "rosary" | "chaplet" | "prayer" | "hour";
 export type Reminder = {
   id: string;
   kind: ReminderKind;
+  /**
+   * One of the prayers the person prays (My Content's Praying). The Hours are always stored and
+   * are only prayed once chosen; every other kind is added by the person and stays enabled.
+   */
   enabled: boolean;
   hour: number;
   minute: number;
   repeat: Repeat;
   prayer?: { type: string; slug: string; title: string };
   hourKey?: HourKey;
+  /**
+   * 1.2: false while its reminder is off (no notification): the prayer stays in My Content,
+   * at its time, to open and mark complete. Absent = on (every 1.1 reminder).
+   */
+  notify?: boolean;
 };
 
 export type ReadingDay = { date: string; celebration: string | null };
+
+/** The daily readings as a prayer of My Content: on, its reminder (absent = on) and its days. */
+export type ReadingsPlan = { enabled: boolean; notify?: boolean; days: ReadingDay[] };
 
 export const MAX_PENDING = 60;
 export const ROSARY_PATH = "/guides/how-to-pray-the-rosary";
 export const CHAPLET_PATH = "/guides/how-to-pray-the-divine-mercy-chaplet";
 export const READINGS_HOUR = 8;
+/** 1.2: the day's readings open on the calendar (it opens on today). */
+export const READINGS_PATH = "/calendar";
+/** 1.2: a reminder with no page of its own (a moment of prayer) opens My Content. */
+export const MY_CONTENT_PATH = "/my-content";
 
 export type Request = {
   id: string;
@@ -145,8 +161,32 @@ export function pathFor(r: Reminder): string {
     case "hour":
       return `/hours/${r.hourKey ?? "morning"}`;
     default:
-      return "/";
+      return MY_CONTENT_PATH;
   }
+}
+
+/** Pure: the weekday (0 = Sunday) of a civil date, by calendar arithmetic. */
+export function weekdayOf(date: string): Weekday {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() as Weekday;
+}
+
+/** Pure: whole days from civil date `a` to civil date `b` (negative when b is earlier). */
+export function daysFrom(a: string, b: string): number {
+  const u = (s: string) => {
+    const [y, m, d] = s.split("-").map(Number) as [number, number, number];
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((u(b) - u(a)) / 86_400_000);
+}
+
+/** Pure: does a reminder with this repeat come round on the civil date `date`? */
+export function occursOn(repeat: Repeat, date: string): boolean {
+  if (repeat.kind === "daily") return true;
+  if (weekdayOf(date) !== repeat.weekday) return false;
+  if (repeat.kind === "weekly") return true;
+  const days = daysFrom(repeat.anchor, date);
+  return days >= 0 && days % 14 === 0;
 }
 
 /** The next `count` occurrences of an every-two-weeks reminder after `now`. */
@@ -175,14 +215,15 @@ export function biweeklyDates(
  */
 export function planSchedule(
   reminders: Reminder[],
-  readings: { enabled: boolean; days: ReadingDay[] },
+  readings: ReadingsPlan,
   now: Date,
   tz?: string,
 ): Request[] {
   const repeating: Request[] = [];
   const dated: Request[] = [];
   for (const r of reminders) {
-    if (!r.enabled) continue;
+    // Not prayed, or prayed without its reminder (1.2): nothing to schedule.
+    if (!r.enabled || r.notify === false) continue;
     const url = pathFor(r);
     if (r.repeat.kind === "daily") {
       repeating.push({
@@ -213,13 +254,13 @@ export function planSchedule(
     }
   }
   const readingReqs: Request[] = [];
-  if (readings.enabled) {
+  if (readings.enabled && readings.notify !== false) {
     for (const day of readings.days) {
       const when = at(day.date, READINGS_HOUR, 0, tz);
       if (when.getTime() <= now.getTime()) continue;
       readingReqs.push({
         id: `readings:${day.date}`,
-        url: "/",
+        url: READINGS_PATH,
         kind: "readings",
         date: day.date,
         trigger: { type: "date", at: when.getTime() },

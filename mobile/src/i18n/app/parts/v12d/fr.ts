@@ -1,3 +1,60 @@
 import type { V12DDict } from "./en";
 
-export const v12dfr: V12DDict = {};
+export const v12dfr: V12DDict = {
+  "myContent.lede":
+    "Les prières que vous priez chaque jour, ce que vous avez enregistré et ce qui est gardé sur cet appareil.",
+  "myContent.praying": "Mes prières",
+  "myContent.prayingLede":
+    "Ouvrez une prière pour la prier, puis marquez-la comme terminée. Chacune peut vous la rappeler à son heure.",
+  "myContent.saved": "Enregistrés",
+  "myContent.downloaded": "Téléchargés",
+  "myContent.state.done": "Prié aujourd’hui",
+  "myContent.state.due": "Prévu aujourd’hui à {time}",
+  "myContent.state.later": "Prochaine fois : {date}",
+  "myContent.reminderOff": "Rappel désactivé",
+  "myContent.reminderFor": "Rappel pour {title}",
+  "myContent.complete": "Terminer",
+  "myContent.prayed": "Prié",
+  "myContent.completeNamed": "Marquer {title} comme prié aujourd’hui",
+  "myContent.uncompleteNamed": "Retirer la marque « prié » de {title}",
+  "myContent.editNamed": "Modifier le rappel de {title}",
+  "myContent.removeNamed": "Retirer {title} de Mes prières",
+  "myContent.action.complete": "Marquer comme prié",
+  "myContent.action.uncomplete": "Retirer la marque « prié »",
+  "myContent.action.reminderOn": "Activer le rappel",
+  "myContent.action.reminderOff": "Désactiver le rappel",
+  "myContent.action.edit": "Modifier le rappel",
+  "myContent.action.remove": "Retirer de Mes prières",
+  "myContent.prayHint": "L’ouvre pour la prier.",
+  "myContent.said.done": "{title} : marqué comme prié aujourd’hui.",
+  "myContent.said.undone": "{title} : marque « prié » retirée.",
+  "myContent.said.reminderOn": "Rappel activé pour {title}.",
+  "myContent.said.reminderOff": "Rappel désactivé pour {title}, qui reste dans Mes prières.",
+  "myContent.said.removed": "{title} a été retiré de Mes prières.",
+  "myContent.said.added": "{title} a été ajouté à Mes prières.",
+  "myContent.removeTitle": "Retirer de Mes prières ?",
+  "myContent.removeBody":
+    "« {title} » et son rappel seront retirés. Vos favoris et vos téléchargements restent.",
+  "myContent.add": "Ajouter une prière",
+  "myContent.addHint":
+    "Choisissez une prière, une Heure, le Rosaire ou le Chapelet, et quand la prier.",
+  "myContent.prayingEmpty":
+    "Aucune prière ici pour l’instant. Choisissez Prier chaque jour sur n’importe quelle prière, ou ajoutez-en une ici.",
+  "myContent.allSaved": "Tous vos favoris ({count})",
+  "myContent.allDownloads": "Tous les téléchargements ({count})",
+  "myContent.what": "Que prier",
+  "myContent.kind.hour": "Une Heure de la Liturgie des Heures",
+  "myContent.kind.readings": "Les lectures du jour",
+  "myContent.chooseHour": "Quelle Heure",
+  "myContent.remindMe": "Me le rappeler",
+  "myContent.remindMeDetail":
+    "Une notification à cette heure. Désactivé, la prière reste dans Mes prières.",
+  "myContent.prayerFromPage": "Ou ouvrez n’importe quelle prière et choisissez Prier chaque jour.",
+  "myContent.findPrayer": "Trouver une prière",
+  "myContent.addToPraying": "Ajouter à Mes prières",
+  "myContent.saveChanges": "Enregistrer",
+  "myContent.session.hint": "Marque cette prière comme priée aujourd’hui et revient en arrière.",
+  "myContent.session.undoHint": "Retire la marque « prié » d’aujourd’hui.",
+  "myContent.session.done": "Marqué comme prié.",
+  "myContent.session.undone": "Marque « prié » retirée.",
+};
