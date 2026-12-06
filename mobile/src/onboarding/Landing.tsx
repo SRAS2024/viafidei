@@ -21,6 +21,7 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { measuredHeaderLockup, tabsChrome } from "@/shell/lockupFrame";
 import { useAccount } from "@/store/account";
 import { useWindowClass } from "@/theme/layout";
 import { tracking } from "@/theme/tokens";
@@ -113,7 +114,8 @@ export function Landing() {
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const { fontScale } = screen;
-  const wide = useWindowClass().windowClass !== "compact";
+  const { windowClass } = useWindowClass();
+  const wide = windowClass !== "compact";
   const user = useAccount((s) => s.user);
   const phase = usePhase();
   const focused = useIsFocused();
@@ -303,17 +305,40 @@ export function Landing() {
         width: b.word.width,
         height: b.word.height,
       };
+      // Where the tabs' header draws its lockup: beside the Android rail or under the iPad's
+      // floating tab bar when the window is not compact; exactly where the header last said it
+      // was, once it has said so for a window of this size.
       const target = barTarget({
         os: Platform.OS,
         insets,
         fontScale,
         heroMarkWidth: HERO.markWidth,
+        chrome: tabsChrome({
+          os: Platform.OS,
+          windowClass,
+          isPad: Platform.OS === "ios" && Boolean((Platform as { isPad?: boolean }).isPad),
+          insetsLeft: insets.left,
+        }),
+        measured: measuredHeaderLockup(screen),
       });
       setPlan({ move: lockupMove(mark, word, heroWord, target), zoom: zoomInto(b.stage, screen) });
       setStage("entering");
     }, ENTERING_SETTLE_MS);
     return () => clearTimeout(id);
-  }, [focused, user, stage, still, whole, finish, t, insets, fontScale, heroWord, screen]);
+  }, [
+    focused,
+    user,
+    stage,
+    still,
+    whole,
+    finish,
+    t,
+    insets,
+    fontScale,
+    heroWord,
+    screen,
+    windowClass,
+  ]);
 
   useEffect(() => {
     if (stage !== "entering" || !plan) return;

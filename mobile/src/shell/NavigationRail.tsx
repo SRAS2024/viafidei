@@ -4,10 +4,10 @@ import { ScrollView, View } from "react-native";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { navColors } from "./colors";
+import { RAIL_WIDTH } from "./lockupFrame";
 import { NavItem, tabItems } from "./NavItem";
 
-/** The collapsed M3 Expressive rail (DESIGN-1.1 §2.5): 96 dp wide. */
-export const RAIL_WIDTH = 96;
+export { RAIL_WIDTH };
 const BUTTON = 56;
 
 /**

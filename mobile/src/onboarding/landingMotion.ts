@@ -1,4 +1,4 @@
-import { LOCKUP, lockupMarkFrame } from "@/shell/lockupFrame";
+import { LOCKUP, lockupMarkFrame, type Frame } from "@/shell/lockupFrame";
 import { CATHEDRAL_ASPECT, DOORWAY } from "./cathedralArt";
 
 /*
@@ -131,11 +131,13 @@ export function zoomInto(
 }
 
 /**
- * Where the entering ends: the lockup of the tabs' header (1.2 contract 2), read from stream A's
+ * Where the entering ends: the lockup of the tabs' header (1.2 contract 2), read from
  * src/shell/lockupFrame.ts, the one place AppBarLockup's position is defined (LOCKUP,
- * lockupMarkFrame): the crucifix's left edge 16 pt in from the safe area's left, centred in the
- * header's row (44 pt iOS, 48 dp Android) right under the safe area's top; then the wordmark
- * (up to 1.5x with large text; above 1.3x only the crucifix is drawn).
+ * lockupMarkFrame): the crucifix's left edge 16 pt in from the page's safe area, centred in the
+ * header's row (44 pt iOS, 48 dp Android) right under the safe area's top, beside what the tabs
+ * draw (the Android rail on a window that is not compact, the iPad's floating tab bar); then the
+ * wordmark (up to 1.5x with large text; above 1.3x only the crucifix is drawn). Once the header
+ * has reported where its crucifix really is (measuredHeaderLockup), that frame is used.
  */
 export type BarTarget = {
   markCentre: { x: number; y: number };
@@ -149,11 +151,14 @@ export function barTarget(opts: {
   insets: { top: number; left: number };
   fontScale: number;
   heroMarkWidth: number;
+  /** What the tabs draw before the page (tabsChrome: the Android rail, the iPad's tab bar). */
+  chrome?: { left: number; top: number };
+  /** The header's crucifix as the header measured it (measuredHeaderLockup): it wins. */
+  measured?: Frame | null;
 }): BarTarget {
-  const mark = lockupMarkFrame(opts.insets, opts.os);
+  const mark = opts.measured ?? lockupMarkFrame(opts.insets, opts.os, opts.chrome);
   // The header's row centres the crucifix and the wordmark alike.
-  const row = opts.os === "android" ? LOCKUP.row.android : LOCKUP.row.ios;
-  const centreY = opts.insets.top + row / 2;
+  const centreY = mark.y + mark.height / 2;
   return {
     markCentre: { x: mark.x + mark.width / 2, y: mark.y + mark.height / 2 },
     markScale: mark.width / opts.heroMarkWidth,

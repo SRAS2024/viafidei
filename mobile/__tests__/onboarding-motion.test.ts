@@ -13,7 +13,15 @@ import {
   openingStart,
   zoomInto,
 } from "@/onboarding/landingMotion";
-import { LOCKUP, lockupMarkFrame } from "@/shell/lockupFrame";
+import {
+  forgetHeaderLockup,
+  LOCKUP,
+  measuredHeaderLockup,
+  noteHeaderLockup,
+  PAD_TAB_BAR,
+  RAIL_WIDTH,
+  tabsChrome,
+} from "@/shell/lockupFrame";
 
 describe("the landing's two animations, as numbers", () => {
   it("the opening takes about 3.4 s; the entering about 4 s after the page slides away", () => {
@@ -100,28 +108,96 @@ describe("the landing's two animations, as numbers", () => {
     }
   });
 
-  it("the entering ends on the header's lockup frame (stream A's src/shell/lockupFrame.ts)", () => {
-    const cases = [
+  it("tablets: the entering ends beside the Android rail and under the iPad's floating tab bar", () => {
+    // An 800 dp Android tablet (medium): the rail (96 dp + the left inset it covers) stands before
+    // the page, whose header pads the inset again; the crucifix is 16 in from there.
+    const tablet = tabsChrome({ os: "android", windowClass: "medium", insetsLeft: 0 });
+    expect(tablet).toEqual({ left: RAIL_WIDTH, top: 0 });
+    const onTablet = barTarget({
+      os: "android",
+      insets: { top: 24, left: 0 },
+      fontScale: 1,
+      heroMarkWidth: 44,
+      chrome: tablet,
+    });
+    // Seen on viafidei-tablet: header-home at x 104 dp (rail 96 + the row's 8), its crucifix at 112.
+    expect(onTablet.markCentre).toEqual({ x: 96 + 16 + 11, y: 24 + 24 });
+    expect(onTablet.word!.left).toBe(96 + 16 + 22 + 10);
+    // A phone on its side with the camera cut-out at the left (expanded, 48 dp inset).
+    const side = tabsChrome({ os: "android", windowClass: "expanded", insetsLeft: 48 });
+    expect(
+      barTarget({
+        os: "android",
+        insets: { top: 0, left: 48 },
+        fontScale: 1,
+        heroMarkWidth: 44,
+        chrome: side,
+      }).markCentre.x,
+    ).toBe(96 + 48 + 48 + 16 + 11);
+    // A phone (compact) has the bottom bar: nothing before the page.
+    expect(tabsChrome({ os: "android", windowClass: "compact", insetsLeft: 0 })).toEqual({
+      left: 0,
+      top: 0,
+    });
+    // iPad (VF S3 iPad, 1032 pt): the header's row starts at 96 under a 24 pt status bar.
+    const pad = tabsChrome({ os: "ios", windowClass: "expanded", isPad: true, insetsLeft: 0 });
+    expect(pad).toEqual({ left: 0, top: PAD_TAB_BAR });
+    const onPad = barTarget({
+      os: "ios",
+      insets: { top: 24, left: 0 },
+      fontScale: 1,
+      heroMarkWidth: 44,
+      chrome: pad,
+    });
+    expect(onPad.markCentre).toEqual({ x: 16 + 11, y: 96 + 22 });
+    expect(onPad.word!.centreY).toBe(96 + 22);
+    // An iPhone, and an iPad in Split View 1/3 (compact), have nothing above the page.
+    expect(tabsChrome({ os: "ios", windowClass: "compact", isPad: true, insetsLeft: 0 })).toEqual({
+      left: 0,
+      top: 0,
+    });
+    expect(tabsChrome({ os: "ios", windowClass: "medium", isPad: false, insetsLeft: 0 })).toEqual({
+      left: 0,
+      top: 0,
+    });
+  });
+
+  it("once the header has said where its crucifix is, the entering ends exactly there", () => {
+    forgetHeaderLockup();
+    const window = { width: 1032, height: 1376 };
+    expect(measuredHeaderLockup(window)).toBeNull();
+    // The iPad with its sidebar: the header's crucifix is 320 pt in, at the top of the page.
+    noteHeaderLockup({ x: 336, y: 31, width: 22, height: 30 }, window);
+    const measured = measuredHeaderLockup(window);
+    const end = barTarget({
+      os: "ios",
+      insets: { top: 24, left: 0 },
+      fontScale: 1,
+      heroMarkWidth: 44,
+      chrome: { left: 0, top: PAD_TAB_BAR },
+      measured,
+    });
+    expect(end.markCentre).toEqual({ x: 336 + 11, y: 31 + 15 });
+    expect(end.word).toEqual({ left: 336 + 22 + LOCKUP.gap, centreY: 46, size: 17 });
+    // Only for a window of the size it was measured in (turned, it is computed again).
+    expect(measuredHeaderLockup({ width: 1376, height: 1032 })).toBeNull();
+    // A frame that cannot be the header's (off the screen, mid-page) is not kept.
+    noteHeaderLockup({ x: 600, y: 31, width: 22, height: 30 }, window);
+    noteHeaderLockup({ x: 16, y: 700, width: 22, height: 30 }, window);
+    expect(measuredHeaderLockup(window)).toEqual({ x: 336, y: 31, width: 22, height: 30 });
+    forgetHeaderLockup();
+  });
+
+  it("the crucifix keeps its size and the wordmark the header's: phones, both systems", () => {
+    for (const c of [
       { os: "ios", insets: { top: 59, left: 0 }, fontScale: 1 },
-      { os: "ios", insets: { top: 20, left: 0 }, fontScale: 1.3 },
-      { os: "android", insets: { top: 24, left: 48 }, fontScale: 1 },
-      { os: "android", insets: { top: 0, left: 0 }, fontScale: 1.2 },
-    ] as const;
-    for (const c of cases) {
-      const frame = lockupMarkFrame(c.insets, c.os);
+      { os: "android", insets: { top: 24, left: 48 }, fontScale: 1.2 },
+    ] as const) {
       const end = barTarget({ ...c, heroMarkWidth: 44 });
-      // The crucifix lands centred on AppBarLockup's crucifix, at its size.
-      expect(end.markCentre).toEqual({
-        x: frame.x + frame.width / 2,
-        y: frame.y + frame.height / 2,
-      });
-      expect(end.markScale * 44).toBe(frame.width);
-      // The wordmark lands after it, by the header's gap, at the header's size.
-      expect(end.word).toEqual({
-        left: frame.x + frame.width + LOCKUP.gap,
-        centreY: c.insets.top + (c.os === "android" ? LOCKUP.row.android : LOCKUP.row.ios) / 2,
-        size: LOCKUP.wordmark.size * Math.min(c.fontScale, LOCKUP.wordmark.maxScale),
-      });
+      expect(end.markScale * 44).toBe(LOCKUP.mark.w);
+      expect(end.word!.size).toBeCloseTo(
+        LOCKUP.wordmark.size * Math.min(c.fontScale, LOCKUP.wordmark.maxScale),
+      );
     }
     // Above 1.3x the header draws only the crucifix, and so does the end of the entering.
     expect(

@@ -1,11 +1,12 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { router, Stack } from "expo-router";
 import path from "node:path";
-import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { signedInForTests } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { OUTSIDE_TABS, shellChromeFor, useShellChrome } from "@/shell/chrome";
+import { LOCKUP, lockupMarkFrame, RAIL_WIDTH, tabsChrome } from "@/shell/lockupFrame";
 import { TAB_TITLES_MAX, TABS } from "@/shell/tabs";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
@@ -361,6 +362,32 @@ describe("Android: the M3 navigation bar and rail", () => {
     await fireEvent.press(screen.getByRole("tab", { name: "My Content" }));
     await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
     expect(await screen.findByRole("header", { name: "My Content page" })).toBeTruthy();
+  });
+
+  it("a tablet: the header's crucifix stands where the landing's entering ends (beside the rail)", async () => {
+    mockWindow.cls = "medium";
+    const { AppBar } = jest.requireActual(
+      "@/components/AppBar",
+    ) as typeof import("@/components/AppBar");
+    await renderRouter(
+      { ...FILES, "(tabs)/(explore)/index": () => <AppBar mode="explore" home /> } as never,
+      { initialUrl: "/" },
+    );
+    const flat = (e: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(
+        typeof e.props.style === "function"
+          ? (e.props.style as (s: object) => object)({ pressed: false })
+          : (e.props.style as object),
+      ) as Record<string, number>;
+    const rail = flat(await screen.findByTestId("nav-rail"));
+    const bar = flat(screen.getByTestId("app-bar"));
+    const lockup = flat(screen.getByTestId("header-home"));
+    // What the page really draws: the rail, the bar's padding, the lockup's own padding.
+    const drawn = rail.width + bar.paddingLeft + lockup.paddingHorizontal;
+    const insets = { top: 0, left: 0 };
+    const chrome = tabsChrome({ os: "android", windowClass: "medium", insetsLeft: insets.left });
+    expect(drawn).toBe(lockupMarkFrame(insets, "android", chrome).x);
+    expect(drawn).toBe(RAIL_WIDTH + LOCKUP.left);
   });
 
   it("a tablet: the rail reads the four tabs, nothing else (every page has its own bar)", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   Animated,
   Image,
@@ -17,7 +17,7 @@ import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
-import { LOCKUP } from "@/shell/lockupFrame";
+import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
 import { useIsPadRegular, useTheme } from "@/theme";
 import { motion, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -122,9 +122,11 @@ function glassAvailable(): boolean {
  * The crucifix and the wordmark as one button (the website's HeaderBrand): it goes back to the
  * Explore main page from any page of any tab ("Via Fidei, Home"). With large text only the mark
  * is drawn (the name is still spoken). Long-press shows the Large Content Viewer on iOS. Where
- * it stands is src/shell/lockupFrame.ts.
+ * it stands is src/shell/lockupFrame.ts; when it is the first thing in the bar (a tab's first
+ * page), the bar has it report where its crucifix really is (`measure`), and the landing's
+ * entering ends there.
  */
-export function AppBarLockup() {
+export function AppBarLockup({ markRef }: { markRef?: Ref<ViewRef> } = {}) {
   const t = useT();
   const router = useNav();
   const navigation = usePageNavigation();
@@ -152,12 +154,14 @@ export function AppBarLockup() {
       }}
     >
       {/* The website's own crucifix logo (the same artwork in both themes). */}
-      <Image
-        source={MARK}
-        style={{ width: LOCKUP.mark.w, height: LOCKUP.mark.h }}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
+      <View ref={markRef} collapsable={false}>
+        <Image
+          source={MARK}
+          style={{ width: LOCKUP.mark.w, height: LOCKUP.mark.h }}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      </View>
       {markOnly ? null : (
         // The website's wordmark: Cormorant capitals spaced .34em.
         <Text
@@ -416,7 +420,8 @@ export function AppBar({
   const reduceTransparency = useA11yFlag("reduceTransparency");
   const highContrast = useA11yFlag("highContrast");
   const padRegular = useIsPadRegular();
-  const { fontScale } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const { fontScale } = window;
   const plan = appBarPlan({
     mode,
     home,
@@ -448,6 +453,22 @@ export function AppBar({
     else
       Animated.timing(named, { toValue: to, duration: motion.fast, useNativeDriver: true }).start();
   }, [compactTitle, reduceMotion, named]);
+
+  // A tab's first page (the lockup leads the bar): the header reports where its crucifix is,
+  // each time the bar moves or changes size (src/shell/lockupFrame.ts noteHeaderLockup).
+  const lockupMark = useRef<ViewRef>(null);
+  const reports = plan.lockup && plan.leading === "none";
+  const report = reports
+    ? () => {
+        const view = lockupMark.current as {
+          measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+        } | null;
+        if (typeof view?.measureInWindow !== "function") return;
+        view.measureInWindow((x, y, width, height) =>
+          noteHeaderLockup({ x, y, width, height }, window),
+        );
+      }
+    : undefined;
 
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
@@ -518,6 +539,7 @@ export function AppBar({
   return (
     <View
       testID="app-bar"
+      onLayout={report}
       style={{
         paddingTop: top,
         paddingLeft: insets.left + LOCKUP.rowPadding,
@@ -565,9 +587,12 @@ export function AppBar({
         </View>
       ) : (
         // Explore, the menu and the tabs' first pages: the lockup at the top left.
-        <View style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}>
+        <View
+          onLayout={report}
+          style={{ minHeight: minTarget, flexDirection: "row", alignItems: "center" }}
+        >
           {leading}
-          {plan.lockup ? <AppBarLockup /> : null}
+          {plan.lockup ? <AppBarLockup markRef={reports ? lockupMark : undefined} /> : null}
           {plan.trailing.includes("search") ? (
             <SearchBar section={searchSection} icon={icon} padRegular={padRegular} />
           ) : (
