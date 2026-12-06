@@ -13,7 +13,9 @@
  * 5. records taps and key presses as `{ gesture: 1 }`, at most once every 250 ms (D2). The
  *    tap that submits a form or follows a download link is recorded before that message
  *    (the listeners run in the order they were added), so the app opens it outside; a
- *    script's own `form.submit()` or `window.open` without a tap opens nothing.
+ *    script's own `form.submit()` or `window.open` without a tap opens nothing;
+ * 6. says `{ shown: 1 }` once its page's document is read (DOMContentLoaded): the page is on
+ *    screen, so the app stops waiting for the first page however long its pictures take.
  *
  * The app never trusts these messages: a page that fakes them can at most open a link in
  * the browser, never load another site inside the app (ParishWebView.onGuardMessage). Every
@@ -49,7 +51,8 @@ const DOWNLOADS = [
 ];
 
 /** A message the guard posts (anything else is ignored). */
-export type GuardMessage = { kind: "gesture" } | { kind: "open"; url: string; outside: boolean };
+export type GuardMessage =
+  { kind: "gesture" } | { kind: "shown" } | { kind: "open"; url: string; outside: boolean };
 
 /**
  * Pure: a posted message read defensively (the page cannot command the app). With a `nonce`,
@@ -67,6 +70,7 @@ export function readGuardMessage(data: unknown, nonce = ""): GuardMessage | null
   const o = m as Record<string, unknown>;
   if (nonce && o.n !== nonce) return null;
   if (o.gesture === 1) return { kind: "gesture" };
+  if (o.shown === 1) return { kind: "shown" };
   if (typeof o.open === "string" && o.open.length <= 8192) {
     return { kind: "open", url: o.open, outside: o.outside === true };
   }
@@ -123,6 +127,12 @@ export function buildGuardJs(
   ["pointerdown", "click", "keydown"].forEach(function (type) {
     document.addEventListener(type, gesture, true);
   });
+  function shown() { post({ shown: 1 }); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", shown, { once: true });
+  } else {
+    setTimeout(shown, 0);
+  }
   function parse(href) {
     try { return new URL(href, document.baseURI || location.href); } catch (e) { return null; }
   }

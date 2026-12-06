@@ -19,6 +19,7 @@ import {
 import { ApiError } from "@/api/errors";
 
 import { initialVariant } from "@/components";
+import { FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
@@ -833,6 +834,19 @@ describe("Parish tab", () => {
   const keep = (slug: string, title: string) =>
     act(async () => useSettings.getState().setMyParish(mine(slug, title)));
   const webview = () => screen.getByTestId("parish-webview");
+  /** The page guard's own message (it carries this web view's nonce) from the parish's site. */
+  const fromGuard = (data: Record<string, unknown>, url = "https://www.holynamecathedral.org/") => {
+    const guard = webview().props.injectedJavaScriptBeforeContentLoaded as string;
+    const n = /"nonce":"([a-z0-9]+)"/.exec(guard)?.[1];
+    return act(async () =>
+      webview().props.onMessage({ nativeEvent: { url, data: JSON.stringify({ ...data, n }) } }),
+    );
+  };
+  const wait = (ms: number) =>
+    act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+  const cantShow = () => screen.queryByText("This parish's website can't be shown in the app.");
 
   it("A: no parish chosen: Choose your parish; Near me runs only when tapped; a refusal is graceful", async () => {
     await renderRouter(APP, { initialUrl: "/parish" });
@@ -996,8 +1010,8 @@ describe("Parish tab", () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
-    // On screen (half loaded), not yet ended.
-    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.6 } }));
+    // On screen (its page drawn, the guard says), not yet ended.
+    await fromGuard({ shown: 1 });
     const decide = (url: string) =>
       webview().props.onShouldStartLoadWithRequest({
         url,
@@ -1147,24 +1161,104 @@ describe("Parish tab", () => {
     }
   });
 
-  it("B: a first page on screen but still loading at 20 s keeps its place; one not shown is D", async () => {
+  it("B: a slow first page is never cut off: no progress needed; its page drawn or its load end settles it", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
-    // Seen on a cold Android web view: the site was on screen at 10 s, a part still loading at 20.
-    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.8 } }));
-    await act(async () => {
-      jest.advanceTimersByTime(20_000);
-    });
-    expect(screen.queryByText(/can't be shown/)).toBeNull();
+    // Holy Name Cathedral (Sucuri): about 5 s to the first byte and 10 s for the page; a cold
+    // web view reported little progress for longer than 20 s.
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.1 } }));
+    await wait(20_000);
+    expect(cantShow()).toBeNull();
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.2 } }));
+    await wait(25_000);
+    expect(cantShow()).toBeNull();
+    // Its page is drawn (the guard says so once the document is read): it stays, however long
+    // its pictures and its livestream take.
+    await fromGuard({ shown: 1 });
+    await wait(300_000);
+    expect(cantShow()).toBeNull();
     expect(webview()).toBeTruthy();
+    // The same with the web view's own load end and no word from the guard.
     await act(async () => useSettings.getState().setMyParish(null));
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await screen.findByTestId("parish-webview");
-    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.2 } }));
+    await wait(50_000);
+    await act(async () =>
+      webview().props.onLoadEnd({
+        nativeEvent: { url: "https://www.holynamecathedral.org/", title: "Holy Name Cathedral" },
+      }),
+    );
+    await wait(300_000);
+    expect(cantShow()).toBeNull();
+  });
+
+  it("B: only a site that sends nothing at all in a minute on screen is D", async () => {
+    expect(FIRST_LOAD_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000);
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.9 } }));
+    await wait(FIRST_LOAD_TIMEOUT_MS - 1000);
+    expect(cantShow()).toBeNull();
+    await wait(1000);
+    expect(
+      await screen.findByText("This parish's website can't be shown in the app."),
+    ).toBeTruthy();
+  });
+
+  it("B: loaded is the web view's load end: the bar goes and Reload shows, though Android's finish still says loading", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await screen.findByTestId("parish-webview");
+    const bar = () => screen.queryByTestId("parish-web-progress", { includeHiddenElements: true });
+    const tools = () =>
+      within(screen.getByTestId("parish-toolbar"))
+        .getAllByRole("button")
+        .map((b) => b.props.accessibilityLabel);
+    expect(bar()).toBeTruthy();
+    // Android: the finish event carries `loading: true` while its progress is under 100, and
+    // its navigation state follows the load end (the French tablet's bar never went away).
+    const end = {
+      url: "https://www.stpaultheapostle.org/",
+      title: "St. Paul the Apostle",
+      loading: true,
+      canGoBack: false,
+      canGoForward: false,
+    };
     await act(async () => {
-      jest.advanceTimersByTime(20_000);
+      webview().props.onLoadEnd({ nativeEvent: end });
+      webview().props.onNavigationStateChange(end);
     });
+    expect(bar()).toBeNull();
+    expect(tools()).toEqual(["Previous page", "Next page", "Reload", "Open in browser"]);
+    // A page the person opens next shows its progress again, until its own end.
+    const next = { ...end, url: "https://www.stpaultheapostle.org/mass-times", canGoBack: true };
+    await act(async () => webview().props.onNavigationStateChange(next));
+    expect(bar()).toBeTruthy();
+    expect(tools()).toContain("Stop loading");
+    await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 1 } }));
+    expect(bar()).toBeNull();
+  });
+
+  it("B: the site starts only once the Parish tab is shown; its minute runs only while the tab is shown", async () => {
+    await keep("holy-name-cathedral", "Holy Name Cathedral");
+    await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: "Today" });
+    // iOS keeps every tab mounted from launch: the parish's site is not loaded behind Today.
+    expect(screen.queryByTestId("parish-webview", { includeHiddenElements: true })).toBeNull();
+    await wait(120_000);
+    await fireEvent.press(screen.getByRole("tab", { name: "Parish" }));
+    expect(await screen.findByTestId("parish-webview")).toBeTruthy();
+    await wait(40_000);
+    // Away from the tab (or the app), the first load waits as long as it takes.
+    await fireEvent.press(screen.getByRole("tab", { name: "Today" }));
+    await wait(300_000);
+    await fireEvent.press(screen.getByRole("tab", { name: "Parish" }));
+    expect(cantShow()).toBeNull();
+    expect(webview()).toBeTruthy();
+    // Shown again: a minute more with nothing at all from the site is D.
+    await wait(FIRST_LOAD_TIMEOUT_MS);
     expect(
       await screen.findByText("This parish's website can't be shown in the app."),
     ).toBeTruthy();

@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { BackHandler, Platform, useWindowDimensions, View } from "react-native";
+import { AppState, BackHandler, Platform, useWindowDimensions, View } from "react-native";
 import WebView from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -17,7 +17,7 @@ import { useWindowClass } from "@/theme/layout";
 import { space } from "@/theme/tokens";
 import { Glyph, type GlyphName } from "./glyphs";
 import { useOpenOutside } from "./openOutside";
-import { FIRST_LOAD_TIMEOUT_MS, FIRST_PAGE_SHOWN_PROGRESS } from "./web/config";
+import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
 import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
 import {
   decide,
@@ -89,6 +89,16 @@ function cancelled(e: { code?: unknown; domain?: unknown }): boolean {
     (e.code === -999 && e.domain !== "WebKitErrorDomain") ||
     (e.domain === "WebKitErrorDomain" && (e.code === 101 || e.code === 102))
   );
+}
+
+/** The app is on screen (a load's clock stops while it is in the background). */
+function useAppInFront(): boolean {
+  const [front, setFront] = useState(() => AppState.currentState !== "background");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => setFront(s !== "background"));
+    return () => sub.remove();
+  }, []);
+  return front;
 }
 
 function ToolButton({
@@ -187,8 +197,15 @@ export function ParishWebView({
   const openOutside = useOpenOutside();
   const scopes = useRef<Scope[]>([scope]);
   const loadedOnce = useRef(false);
-  /** The first page is on screen, though a part of it may still be loading. */
+  /**
+   * The first page is on screen: the guard said its document was read, though its pictures or
+   * a livestream may still be loading.
+   */
   const shown = useRef(false);
+  /** The last load end's own event (Android's navigation state that follows it says loading). */
+  const finished = useRef<object | null>(null);
+  const focused = useIsFocused();
+  const inFront = useAppInFront();
   const lastGestureAt = useRef(0);
   /** The load a person started (a tapped link) and the redirects it went through. */
   const tapped = useRef<{ urls: string[]; at: number } | null>(null);
@@ -238,15 +255,21 @@ export function ParishWebView({
     setRemountKey((k) => k + 1);
   };
 
-  // A first page that has not shown in 20 s is "can't show" (state D); one on screen stays.
+  // Each new start (a retry) waits for its own first page.
   useEffect(() => {
     shown.current = false;
+  }, [remountKey]);
+  // A first page from which nothing at all has come in a minute on screen is "can't show"
+  // (state D). The clock starts again each time the tab is shown or the app comes back (a
+  // hidden web view may hold its load), and a page drawn or loaded stops it for good.
+  useEffect(() => {
+    if (!focused || !inFront || settled() || failed.current) return undefined;
     const id = setTimeout(() => {
-      if (!settled()) cantShow("nothing shown in 20 s");
+      if (!settled()) cantShow(`nothing from the site in ${FIRST_LOAD_TIMEOUT_MS / 1000} s`);
     }, FIRST_LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remountKey]);
+  }, [remountKey, focused, inFront]);
   useEffect(
     () => () => {
       if (sayTimer.current) clearTimeout(sayTimer.current);
@@ -372,11 +395,16 @@ export function ParishWebView({
   };
 
   const onNavigation = (e: WebViewNavigation) => {
+    // Loaded is the load end: Android's state after it still says loading while its progress
+    // is under 100, and nothing would say otherwise (the bar never went away).
+    const loading = e === finished.current ? false : e.loading;
+    // A new load's bar starts from the beginning, not from the last page's end.
+    if (loading && !page.loading) setProgress(0);
     setPage({
       url: e.url || page.url,
       canGoBack: e.canGoBack,
       canGoForward: e.canGoForward,
-      loading: e.loading,
+      loading,
     });
     postCheck(e.url);
   };
@@ -410,6 +438,10 @@ export function ParishWebView({
       lastGestureAt.current = Date.now();
       return;
     }
+    if (m.kind === "shown") {
+      shown.current = true;
+      return;
+    }
     if (m.outside) {
       if (openableOutside(m.url) && userInitiated({ url: m.url }, ctx())) openOutside(m.url);
       return;
@@ -432,6 +464,8 @@ export function ParishWebView({
     ended.current = { url, at: Date.now(), loadedBefore: loadedOnce.current };
     loadedOnce.current = true;
     tapped.current = null;
+    finished.current = e.nativeEvent;
+    setPage((p) => (p.loading ? { ...p, loading: false } : p));
     if (announced.current === url) return;
     const title = (e.nativeEvent.title ?? "").trim();
     if (sayTimer.current) clearTimeout(sayTimer.current);
@@ -463,6 +497,7 @@ export function ParishWebView({
       sayTimer.current = null;
     }
     if (cancelled(n)) return;
+    setPage((p) => (p.loading ? { ...p, loading: false } : p));
     firstLoadFailed(`error ${String(n.domain ?? "")} ${String(n.code ?? "")}`.trim());
   };
 
@@ -604,7 +639,8 @@ export function ParishWebView({
           onLoadProgress={(e) => {
             const p = e.nativeEvent.progress;
             setProgress(p);
-            if (p >= FIRST_PAGE_SHOWN_PROGRESS) shown.current = true;
+            // Only the bar follows the progress: whether a page shows never waits for it.
+            if (p >= 1) setPage((s) => (s.loading ? { ...s, loading: false } : s));
           }}
           onLoadEnd={onLoadEnd}
           onError={onError}
@@ -619,6 +655,7 @@ export function ParishWebView({
         />
         {page.loading ? (
           <View
+            testID="parish-web-progress"
             aria-hidden
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden

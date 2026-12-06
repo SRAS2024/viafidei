@@ -196,6 +196,44 @@ describe("the guard decides as the app does", () => {
   });
 });
 
+describe("the page drawn", () => {
+  const nonce = guardNonce(() => 0.25);
+  const open = () => {
+    const page = new JSDOM("<!doctype html><html><body><h1>Holy Name</h1></body></html>", {
+      url: "https://holyname.org/",
+      runScripts: "outside-only",
+    }).window;
+    page.ReactNativeWebView = { postMessage: jest.fn() };
+    return page;
+  };
+  const sent = (page: Page) =>
+    page.ReactNativeWebView.postMessage.mock.calls.map(([m]) => JSON.parse(m as string) as unknown);
+
+  it("is said once its document is read (the app stops waiting for the first page)", () => {
+    const page = open();
+    // At document start (iOS, and Android with document-start scripts) the page is still read.
+    Object.defineProperty(page.document, "readyState", { value: "loading", configurable: true });
+    page.eval(buildGuardJs([HOLY], "ios", nonce));
+    expect(sent(page)).toEqual([]);
+    page.document.dispatchEvent(new page.Event("DOMContentLoaded"));
+    expect(sent(page)).toEqual([{ shown: 1, n: nonce }]);
+    page.document.dispatchEvent(new page.Event("DOMContentLoaded"));
+    expect(sent(page)).toHaveLength(1);
+    expect(readGuardMessage(JSON.stringify({ shown: 1, n: nonce }), nonce)).toEqual({
+      kind: "shown",
+    });
+    // A frame cannot say it for the page.
+    expect(readGuardMessage('{"shown":1}', nonce)).toBeNull();
+  });
+
+  it("is said at once by a guard that arrives after the document was read (Android's page start)", async () => {
+    const page = open();
+    page.eval(buildGuardJs([HOLY], "android", nonce));
+    await new Promise((r) => page.setTimeout(r, 5));
+    expect(sent(page)).toEqual([{ shown: 1, n: nonce }]);
+  });
+});
+
 describe("messages from the page", () => {
   it("are read defensively", () => {
     expect(readGuardMessage('{"gesture":1}')).toEqual({ kind: "gesture" });

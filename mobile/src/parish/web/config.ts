@@ -6,10 +6,12 @@
 export const PARISH_WEB_IN_APP = true;
 
 /**
- * A first page that has not shown by then is "can't show" (state D). A page already on screen
- * (its load past FIRST_PAGE_SHOWN_PROGRESS) keeps its place while a slow part still loads (a
- * livestream, a large picture): on a cold Android web view a real parish site was visible at
- * 10 s yet still loading at 20 s, and was replaced by "can't show".
+ * A first page from which nothing at all has come in this long on screen is "can't show"
+ * (state D). The clock runs only while the Parish tab is shown and the app is in front, and it
+ * stops for good once the page is drawn (the guard's word when its document is read) or its
+ * load ends; progress is never asked for. A slow site that works is never cut off: Holy Name
+ * Cathedral (Sucuri) took about 5 s to its first byte and 10 s for its page, and a cold web
+ * view reported little progress for longer than 20 s (the 1.1 build 3 limit, and its rule of
+ * half the progress, showed "can't show" on every first load).
  */
-export const FIRST_LOAD_TIMEOUT_MS = 20_000;
-export const FIRST_PAGE_SHOWN_PROGRESS = 0.5;
+export const FIRST_LOAD_TIMEOUT_MS = 60_000;

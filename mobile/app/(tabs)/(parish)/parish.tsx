@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { BottomTabBarHeightContext } from "expo-router/js-tabs";
 import { use, useCallback, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, useWindowDimensions, View } from "react-native";
@@ -48,6 +48,21 @@ function useParishWebHeight(): number {
   const tabBar = use(BottomTabBarHeightContext) ?? (Platform.OS === "android" ? 80 : 50);
   return parishWebHeight(height, insets.top + insets.bottom, tabBar);
 }
+
+/**
+ * True from the first time this page is on screen. iOS mounts every tab at launch (the
+ * system's tab bar), so without it the parish's site loaded behind Today at every launch, in a
+ * web view that was not on screen (its first load ended as "can't show"); now it starts when the
+ * person opens the Parish tab, and stays while they go elsewhere.
+ */
+function useOpenedOnce(): boolean {
+  const focused = useIsFocused();
+  const [opened, setOpened] = useState(focused);
+  // Kept from an earlier render (React's own pattern for it): once opened, always opened.
+  if (focused && !opened) setOpened(true);
+  return opened || focused;
+}
+
 export default function ParishScreen() {
   const myParish = useSettings((s) => s.myParish);
   // "Change parish": the chooser, until another parish is chosen (or Keep my parish).
@@ -126,6 +141,7 @@ function MineState({ parish, onChange }: { parish: MyParish; onChange: () => voi
   // keeps a height of its own under the card, the host line and the toolbar.
   const scrolling = !twoPanes && fontScale > 1.3;
   const webHeight = useParishWebHeight();
+  const opened = useOpenedOnce();
   const headingRef = useRef<ViewRef>(null);
   const detail = useApiResource<ItemDetail<ParishBody>>(
     `/items/parish/${encodeURIComponent(parish.slug)}`,
@@ -165,7 +181,7 @@ function MineState({ parish, onChange }: { parish: MyParish; onChange: () => voi
     />
   );
   const web =
-    state.kind === "web" ? (
+    state.kind !== "web" ? null : opened ? (
       <ParishWebView
         key={state.url}
         parishName={parish.title}
@@ -174,7 +190,10 @@ function MineState({ parish, onChange }: { parish: MyParish; onChange: () => voi
         onCantShow={() => setFailedUrl(body?.website?.url ?? state.url)}
         webHeight={scrolling ? webHeight : undefined}
       />
-    ) : null;
+    ) : (
+      // Its place, until the tab is first opened (the page around it is already laid out).
+      <View style={scrolling ? { height: webHeight } : { flex: 1 }} testID="parish-web-waiting" />
+    );
   const retry = () => {
     setFailedUrl(null);
     detail.reload();
