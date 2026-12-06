@@ -98,19 +98,28 @@ test("the Agreement page: one heading per part and section, with anchors", async
 });
 
 test("the owner's link /privacy#38-deleting-your-account opens at section 38", async ({ page }) => {
+  // Where the heading's top lands for each link. Below the sticky header (the page's own
+  // scroll padding) and the Agreement headings' scroll margin: about 177 px on a phone and
+  // 230 px on a desktop, whose header is taller. The alias must land where #section-38 does.
+  const landed: number[] = [];
   for (const hash of ["#38-deleting-your-account", "#section-38"]) {
     await page.goto(`/privacy${hash}`);
     const heading = page.getByRole("heading", { level: 3, name: "38. Deleting your account" });
     await expect(heading).toBeInViewport();
-    // It lands on the heading itself, just below the sticky header.
+    // It lands on the heading itself, just below the sticky header, in the top half.
     const box = (await heading.boundingBox())!;
-    expect(box.y).toBeGreaterThan(0);
-    expect(box.y).toBeLessThan(200);
+    const belowHeader = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    );
+    expect(box.y).toBeGreaterThanOrEqual(belowHeader);
+    expect(box.y).toBeLessThan(page.viewportSize()!.height / 2);
+    landed.push(box.y);
     await expect(heading).toContainText("Deleting your account");
     await expect(
       page.getByText(/in the app \(Profile, then Account management, then Delete account\)/),
     ).toBeVisible();
   }
+  expect(Math.abs(landed[0]! - landed[1]!)).toBeLessThanOrEqual(1);
 });
 
 test("the Agreement in Spanish: its own text, marked as Spanish, one link from the English", async ({
