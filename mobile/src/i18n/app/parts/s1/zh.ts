@@ -1,6 +1,7 @@
 import type { S1Dict } from "./en";
 
 export const s1zh: S1Dict = {
+  "tabs.prayers": "祈祷文",
   "onboarding.location.title": "查找您附近的堂区",
   "onboarding.location.body":
     "当您轻点“我附近的堂区”时，Via Fidei 会发送您的大致位置（约 1\u00a0公里），以查找您附近的堂区。该位置不会与您的账户关联。",

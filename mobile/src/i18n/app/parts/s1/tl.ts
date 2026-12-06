@@ -1,6 +1,7 @@
 import type { S1Dict } from "./en";
 
 export const s1tl: S1Dict = {
+  "tabs.prayers": "Panalangin",
   "onboarding.location.title": "Maghanap ng mga parokyang malapit sa iyo",
   "onboarding.location.body":
     "Kapag pinindot mo ang Mga parokyang malapit sa akin, ipinapadala ng Via Fidei ang tinatayang lokasyon mo (mga 1\u00a0km) para mahanap ang mga parokyang malapit sa iyo. Hindi ito nakaugnay sa iyong account.",

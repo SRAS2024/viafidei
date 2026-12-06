@@ -1,6 +1,7 @@
 import type { S1Dict } from "./en";
 
 export const s1fr: S1Dict = {
+  "tabs.prayers": "Prières",
   "onboarding.location.title": "Trouvez des paroisses près de chez vous",
   "onboarding.location.body":
     "Lorsque vous touchez Paroisses près de moi, Via Fidei envoie votre position approximative (environ 1\u00a0km) pour trouver des paroisses près de vous. Elle n’est pas associée à votre compte.",

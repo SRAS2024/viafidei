@@ -9,6 +9,7 @@
  * together).
  */
 export const s1en = {
+  "tabs.prayers": "Prayers",
   "onboarding.location.title": "Find parishes near you",
   "onboarding.location.body":
     "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.",

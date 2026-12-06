@@ -1,6 +1,7 @@
 import type { S1Dict } from "./en";
 
 export const s1la: S1Dict = {
+  "tabs.prayers": "Preces",
   "onboarding.location.title": "Paroecias prope te inveni",
   "onboarding.location.body":
     "Cum Paroecias prope me tangis, Via Fidei locum tuum fere (circiter 1\u00a0km) mittit, ut paroecias prope te inveniat. Cum ratione tua non coniungitur.",

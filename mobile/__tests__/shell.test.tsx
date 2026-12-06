@@ -5,6 +5,8 @@ import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native
 
 import { useNav } from "@/routes/nav";
 import { OUTSIDE_TABS, shellChromeFor, useShellChrome } from "@/shell/chrome";
+import { TAB_TITLES_MAX, TABS } from "@/shell/tabs";
+import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
 
 // Hoisted above the imports with the mock that reads it: no other top-level names here.
@@ -118,12 +120,12 @@ const nowPraying = () =>
     .mockNowPraying;
 
 /** The window's class (S3's useWindowClass), as a test says: a phone unless told otherwise. */
-const mockWindow = { cls: "compact" as "compact" | "medium" | "expanded" };
+const mockWindow = { cls: "compact" as "compact" | "medium" | "expanded", fontScale: 1 };
 jest.mock("@/theme/layout", () => ({
   ...jest.requireActual("@/theme/layout"),
   useWindowClass: () => ({
     windowClass: mockWindow.cls,
-    fontScale: 1,
+    fontScale: mockWindow.fontScale,
     multiColumn: mockWindow.cls !== "compact",
   }),
 }));
@@ -132,6 +134,7 @@ const APP = path.join(__dirname, "..", "app");
 
 beforeEach(async () => {
   mockWindow.cls = "compact";
+  mockWindow.fontScale = 1;
   nowPraying().setState({ on: false });
   await act(async () => useSettings.setState({ appearance: "light", locale: null }));
 });
@@ -206,6 +209,37 @@ describe("iOS: the system's tab bar (native tabs)", () => {
     await screen.findByRole("header", { name: "Today" });
     expect(host().props.controllerMode).toBe("tabSidebar");
     expect(host().props.minimizeBehavior).toBe("onScrollDown");
+  });
+
+  // iOS's text sizes as React Native reports them: M, L (the default), XL, XXL, AX1, AX5.
+  it.each([
+    [0.94, "tabSidebar"],
+    [1, "tabSidebar"],
+    [1.12, "tabBar"],
+    [1.24, "tabBar"],
+    [1.79, "tabBar"],
+    [3.57, "tabBar"],
+  ])(
+    "text at %s: %s (from Extra Large up the iPad keeps the system's tab bar alone, every title whole)",
+    async (fontScale, mode) => {
+      mockWindow.fontScale = fontScale;
+      await renderRouter(APP, { initialUrl: "/" });
+      await screen.findByRole("header", { name: "Today" });
+      expect(host().props.controllerMode).toBe(mode);
+    },
+  );
+
+  it("every language's five tab titles fit the iPad's top tab bar whole at its largest", () => {
+    // Measured on the 13-inch iPad (iPadOS 26.5 and 27) from Extra Extra Large up, where the
+    // bar's titles stop growing: 42 characters fitted (French), 43 did not (Latin with
+    // "Orationes"); Filipino's "Mga Panalangin" (44) did not fit even at the default size.
+    for (const locale of SUPPORTED_LOCALES) {
+      const titles = TABS.map((tab) => translate(locale, tab.title));
+      const length = titles.reduce((n, title) => n + [...title].length, 0);
+      expect(`${locale}: ${titles.join(" ")} (${length})`).toBe(
+        `${locale}: ${titles.join(" ")} (${Math.min(length, TAB_TITLES_MAX)})`,
+      );
+    }
   });
 
   it("while VoiceOver runs the bar never shrinks, so all five tabs stay in the swipe order", async () => {

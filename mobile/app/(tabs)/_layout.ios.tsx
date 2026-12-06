@@ -8,15 +8,17 @@ import { useOpenHeldLink } from "@/onboarding/heldLink";
 import { ShellChromeContext, shellChromeFor } from "@/shell/chrome";
 import { navColors } from "@/shell/colors";
 import { isIOS26OrLater } from "@/shell/platform";
-import { TAB_ICONS, TABS } from "@/shell/tabs";
+import { sidebarAllowed, TAB_ICONS, TABS } from "@/shell/tabs";
 import { useTheme } from "@/theme";
+import { useWindowClass } from "@/theme/layout";
 import { fonts } from "@/theme/tokens";
 
 /**
  * iPhone and iPad (DESIGN-1.1 §2.3): the system's own tab bar (UITabBarController). On iOS 26
  * it is Liquid Glass and VoiceOver reads each item as "Today, tab, 1 of 5, selected"; on iPad
  * it floats at the top and its button turns it into a sidebar (Split View 1/3 gets the bottom
- * bar). Each tab is its own stack, so a page opened in a tab stays under its bar.
+ * bar). From Extra Large text up the iPad keeps the tab bar alone, so every title stays whole.
+ * Each tab is its own stack, so a page opened in a tab stays under its bar.
  *
  * While reading, the iOS 26 bar shrinks to the current tab as the page scrolls down, except
  * while VoiceOver runs: then it never shrinks, so all five tabs stay in the swipe order.
@@ -30,6 +32,7 @@ export default function TabsLayout() {
   const screenReaderOn = useScreenReaderOn();
   const nowPraying = useNowPrayingVisible();
   const glass = isIOS26OrLater();
+  const { fontScale } = useWindowClass();
   const chrome = useMemo(() => shellChromeFor({ tabs: "native", ios26: glass }), [glass]);
   useOpenHeldLink();
   return (
@@ -42,7 +45,8 @@ export default function TabsLayout() {
           selected: { fontFamily: fonts.sansStrong, fontSize: 10, color: c.active },
         }}
         minimizeBehavior={screenReaderOn ? "never" : "onScrollDown"}
-        sidebarAdaptable
+        // iPad: the bar can become the sidebar, up to the default text size (src/shell/tabs).
+        sidebarAdaptable={sidebarAllowed(fontScale)}
         // iOS 18 and earlier draw the classic bar: the paper with a hairline (iOS 26 draws glass).
         backgroundColor={theme.colors.paper}
         shadowColor={theme.colors.rule}
