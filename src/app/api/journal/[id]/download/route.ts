@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { journalDateOf } from "@/lib/data/journal-date";
 import { prisma } from "@/lib/db/client";
 import { getTranslator } from "@/lib/i18n/server";
 import { redirectTo } from "@/lib/security/request";
@@ -37,8 +38,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const safeTitle = escapeHtml(entry.title);
   const safeBody = renderJournalBody(entry.body);
 
-  const dateLabel = entry.createdAt.toISOString().slice(0, 10);
-  const longDate = entry.createdAt.toLocaleDateString(locale, { dateStyle: "long" });
+  // The entry's own date, as the journal list shows it: the day the member gave it, else
+  // the UTC day it was written (journal-date.ts).
+  const dateLabel = journalDateOf(entry);
+  const longDate = (entry.entryDate ?? entry.createdAt).toLocaleDateString(locale, {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 
   const html = `<!doctype html>
 <html lang="${locale}">
