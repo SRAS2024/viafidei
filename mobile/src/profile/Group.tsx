@@ -2,85 +2,93 @@ import { Children, Fragment, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
-import { Eyebrow, Focusable, Icon, Text } from "@/components";
+import { Focusable, Text } from "@/components";
 import { useT } from "@/i18n";
 import { Glyph } from "@/parish/glyphs";
 import { useTheme, valueUnderTitle } from "@/theme";
-import { size, space } from "@/theme/tokens";
+import { space } from "@/theme/tokens";
+import { webPanel } from "./look";
 
 /**
- * Profile's grouped lists (DESIGN-1.1 §5.1, §8.2): a small heading over an inset card of
- * rows with hairlines between them, and an optional note under the card. S2's own until
- * the shared GroupedList (S3, M1) replaces it; the rows and their words stay the same.
+ * One of the website's profile and settings panels (src/app/profile/page.tsx and
+ * profile/settings/page.tsx, .vf-panel): its serif subhead (.vf-subhead), an optional sentence
+ * in the panel's serif (.vf-panel-text), its rows with a hairline between them (.vf-rows),
+ * small print inside the panel (.vf-fineprint), and an optional note under it. The panel
+ * itself is the website's quiet card: the card ground, a hairline rule, the 3 pt corner.
+ * The caller places it (the profile's column adds the side margins).
  */
-const CARD_RADIUS = 12;
-
 export function Group({
   title,
+  body,
+  fineprint,
   note,
+  stretch = false,
   children,
   testID,
 }: {
   title: string;
+  /** The panel's sentence under its heading (.vf-panel-text). */
+  body?: string;
+  /** Small print inside the panel, after its rows (a hint, as the website's under a field). */
+  fineprint?: string;
+  /** Small print under the panel. */
   note?: string;
+  /** Side by side with others (the profile's dashboard): as tall as the tallest, as the grid's. */
+  stretch?: boolean;
   children: ReactNode;
   testID?: string;
 }) {
   const { colors } = useTheme();
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <View
-      testID={testID}
-      style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.tight }}
-    >
-      <View style={{ paddingHorizontal: space.hair }}>
-        <Eyebrow accessibilityRole="header">{title}</Eyebrow>
-      </View>
-      <View
-        style={{
-          backgroundColor: colors.surfaceCard,
-          borderRadius: CARD_RADIUS,
-          borderWidth: 1,
-          borderColor: colors.rule,
-          overflow: "hidden",
-        }}
-      >
-        {items.map((item, i) => (
-          <Fragment key={i}>
-            {i > 0 ? (
-              <View
-                aria-hidden
-                style={{ height: 1, marginLeft: space.gutter, backgroundColor: colors.rule }}
-              />
-            ) : null}
-            {item}
-          </Fragment>
-        ))}
+    <View testID={testID} style={{ gap: space.tight, flex: stretch ? 1 : undefined }}>
+      <View style={[webPanel(colors), stretch && { flex: 1 }]}>
+        <Text variant="subsection" accessibilityRole="header">
+          {title}
+        </Text>
+        {body ? (
+          <Text variant="factValue" tone="soft" style={{ marginTop: space.tight }}>
+            {body}
+          </Text>
+        ) : null}
+        <View style={{ marginTop: space.hair }}>
+          {items.map((item, i) => (
+            <Fragment key={i}>
+              {i > 0 ? (
+                <View aria-hidden style={{ height: 1, backgroundColor: colors.rule }} />
+              ) : null}
+              {item}
+            </Fragment>
+          ))}
+        </View>
+        {fineprint ? (
+          <Text variant="meta" tone="faint" style={{ marginTop: space.tight }}>
+            {fineprint}
+          </Text>
+        ) : null}
       </View>
       {note ? (
-        <View style={{ paddingHorizontal: space.hair }}>
-          <Text variant="meta" tone="faint">
-            {note}
-          </Text>
-        </View>
+        <Text variant="meta" tone="faint">
+          {note}
+        </Text>
       ) : null}
     </View>
   );
 }
 
-/** Content inside a group's card that is not a row (a segmented choice under its name). */
+/** Content inside a panel that is not a row (a segmented choice under its name). */
 export function GroupItem({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
-    <View testID={testID} style={{ padding: space.gutter, gap: space.close }}>
+    <View testID={testID} style={{ paddingVertical: space.close, gap: space.close }}>
       {children}
     </View>
   );
 }
 
 /**
- * One row: its name, a value at the right (under the name with large text), and a chevron
- * when it opens a page, ↗ when it opens the browser. One stop for the screen reader:
- * "Favorites, 12, link".
+ * One row of a panel, as the website's (.vf-dash-link): the name in the serif, a count or a
+ * value at the right in the small sans (under the name with large text, or when it is long),
+ * and ↗ when it opens the browser. One stop for the screen reader: "Saved content, 12, link".
  */
 export function GroupRow({
   title,
@@ -101,19 +109,19 @@ export function GroupRow({
   hint?: string;
   /** Opens the browser: the ↗ glyph, and "Opens in your browser." as the hint. */
   external?: boolean;
-  /** What deletes (Delete account): red words, no chevron. */
+  /** What deletes (Delete account): red words, as the website's .vf-link-danger. */
   destructive?: boolean;
   testID?: string;
 }) {
   const t = useT();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   // The value under the name with large text or when it is long: the name is never starved
   // into letter fragments ("Język modli / twy") by a value that keeps its own width.
   const stacked = valueUnderTitle(useWindowDimensions().fontScale, value);
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
   const content = (
     <>
-      <View style={{ flex: 1, minWidth: "40%", gap: 2, paddingVertical: space.close }}>
+      <View style={{ flex: 1, minWidth: "40%", gap: 2, paddingVertical: space.close - 2 }}>
         <Text variant="rowTitle" tone={destructive ? "error" : "ink"}>
           {title}
         </Text>
@@ -144,17 +152,17 @@ export function GroupRow({
         </Text>
       ) : null}
       {onPress && external ? <Glyph name="external" size={18} color={colors.inkFaint} /> : null}
-      {onPress && !external && !destructive && role === "link" ? (
-        <Icon name="chevronRight" size={20} color={colors.inkFaint} />
-      ) : null}
     </>
   );
+  // The pressed ground reaches a little past the words, as the website's rows hold their place.
   const rowStyle = {
-    minHeight: size.linkRow,
+    minHeight: minTarget,
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: space.tight,
-    paddingHorizontal: space.gutter,
+    marginHorizontal: -space.tight,
+    paddingHorizontal: space.tight,
+    borderRadius: 2,
   };
   if (!onPress) {
     return (

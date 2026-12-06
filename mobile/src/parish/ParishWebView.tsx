@@ -1,7 +1,14 @@
 import Constants from "expo-constants";
 import { useFocusEffect, useIsFocused } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AppState, BackHandler, Platform, useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import {
+  AppState,
+  BackHandler,
+  Platform,
+  useWindowDimensions,
+  View,
+  type AccessibilityActionEvent,
+} from "react-native";
 import WebView from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -9,13 +16,9 @@ import type {
   WebViewNavigation,
 } from "react-native-webview/lib/WebViewTypes";
 
-import { announce, spoken } from "@/a11y";
-import { Focusable, Text } from "@/components";
+import { announce, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { useWindowClass } from "@/theme/layout";
-import { space } from "@/theme/tokens";
-import { Glyph, type GlyphName } from "./glyphs";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
 import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
@@ -38,9 +41,6 @@ type WebRef = ComponentRef<typeof WebView>;
 const DOWNLOAD_AFTER_TAP_MS = 30_000;
 /** A page's announcement waits this long (Android reports a failed load's end before its error). */
 const LOADED_SAY_DELAY_MS = 300;
-const TOOLBAR = 44;
-/** The host line and the toolbar are chrome: their words grow to 1.5x at most (as the AppBar). */
-const CHROME_TEXT_MAX = 1.5;
 /** "ViaFidei/1.1.0" in the web view's user agent: this build's own version. */
 export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}`;
 /**
@@ -49,33 +49,6 @@ export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}
  * crashed the app as the web view was created. One shared array, so it never "changes".
  */
 const NO_DATA_DETECTORS: ["none"] = ["none"];
-
-/**
- * Pure and tested: "Website of {name}", the separator and the host, so the name may be cut
- * short while the separator and the host never are. The separator's spaces do not break.
- */
-export function hostLineParts(template: string, name: string, host: string) {
-  const at = template.indexOf("{host}");
-  if (at === -1) return { lead: template.replace("{name}", name), sep: "", host: "" };
-  const before = template.slice(0, at).replace("{name}", name);
-  const sep = /[\s·:|–—-]+$/u.exec(before)?.[0] ?? "";
-  return {
-    lead: before.slice(0, before.length - sep.length),
-    sep: sep.replace(/\s/g, " "),
-    host: `${host}${template.slice(at + "{host}".length).replace("{name}", name)}`,
-  };
-}
-
-/** The least height the site keeps while the page around it scrolls. */
-export const MIN_WEB_HEIGHT = 320;
-
-/**
- * Pure and tested: the site's own height on a page that scrolls (large text): 60% of the room
- * between the system bars and the tab bar, never under MIN_WEB_HEIGHT.
- */
-export function parishWebHeight(windowHeight: number, insets: number, tabBar: number): number {
-  return Math.max(MIN_WEB_HEIGHT, Math.round(0.6 * (windowHeight - insets - tabBar)));
-}
 
 /** Pure: an address without its fragment (a download's address has none). */
 function withoutHash(url: string): string {
@@ -101,58 +74,8 @@ function useAppInFront(): boolean {
   return front;
 }
 
-function ToolButton({
-  glyph,
-  label,
-  hint,
-  text,
-  disabled,
-  onPress,
-  testID,
-}: {
-  glyph: GlyphName;
-  label: string;
-  hint?: string;
-  /** A visible word beside the glyph (wide windows only). */
-  text?: string;
-  disabled?: boolean;
-  onPress: () => void;
-  testID?: string;
-}) {
-  const { colors, minTarget } = useTheme();
-  const { fontScale } = useWindowDimensions();
-  const glyphSize = Math.round(22 * Math.min(fontScale, 1.35));
-  return (
-    <Focusable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minWidth: minTarget,
-        minHeight: minTarget,
-        paddingHorizontal: text ? space.close : 0,
-        borderRadius: minTarget / 2,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.hair + 2,
-        opacity: disabled ? 0.38 : 1,
-        backgroundColor: pressed ? colors.surfacePressed : "transparent",
-      })}
-    >
-      <Glyph name={glyph} size={glyphSize} color={colors.ink} />
-      {text ? (
-        <Text variant="button" weight="medium" maxFontSizeMultiplier={1.35}>
-          {text}
-        </Text>
-      ) : null}
-    </Focusable>
-  );
-}
+/** What the heading offers in place of 1.1's toolbar. */
+type WebAction = "back" | "forward" | "stop" | "reload" | "open" | "manage";
 
 /**
  * The parish's own website inside the Parish tab (DESIGN-1.1 §6.3), locked to that site by
@@ -160,11 +83,16 @@ function ToolButton({
  * script tries, a post-check stops what slips past (Android's 250 ms answer), and anything
  * outside the site opens outside the app, only when a person started it.
  *
- * Order on every size: the host line ("Website of {name} · {host}", read by everyone, the
- * site's name and address always visible), the toolbar (Back, Forward, Reload, Open in
- * browser), then the site. The web view carries no label of its own, so VoiceOver and
- * TalkBack enter the site's own headings and links. Android's Back steps back through the
- * site while it has pages to go back to.
+ * 1.2 (owner): literally just the website, edge to edge under the screen's slim bar (the back
+ * arrow and the parish's name): no host line, no toolbar. Moving within the site is the site's
+ * own links, the iOS edge swipes (back and forward) and Android's Back (the site's history
+ * first); pull down to reload on iOS. For the screen reader the parish's name is the page's
+ * heading (drawn in the bar; here a one-point strip above the site, so the cursor lands on
+ * the name first), and it carries the old toolbar as actions: Previous page, Next page,
+ * Reload or Stop loading, Open in browser, and Change or remove parish. VoiceOver's escape
+ * inside the site goes back a page, and with none to go back to does what the back arrow
+ * does. The web view carries no label of its own, so VoiceOver and TalkBack enter the site's
+ * own headings and links.
  */
 export function ParishWebView({
   parishName,
@@ -172,7 +100,8 @@ export function ParishWebView({
   scope,
   onCantShow,
   html,
-  webHeight,
+  headingRef,
+  onManage,
 }: {
   parishName: string;
   /** The site's https address. */
@@ -182,16 +111,14 @@ export function ParishWebView({
   onCantShow: () => void;
   /** Development only (the lock-down fixture): a page given as HTML, at `startUrl`. */
   html?: string;
-  /**
-   * The site's own height when the page around it scrolls (large text): the site keeps a
-   * usable height whatever the card and the host line take. Otherwise it fills the space.
-   */
-  webHeight?: number;
+  /** The screen's heading (the parish's name), focused when the screen opens. */
+  headingRef?: RefObject<ViewRef | null>;
+  /** What the back arrow does (the "change or remove" question): an action, and the last escape. */
+  onManage?: () => void;
 }) {
   const t = useT();
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const { windowClass } = useWindowClass();
   const platform: "ios" | "android" = Platform.OS === "android" ? "android" : "ios";
   const web = useRef<WebRef>(null);
   const openOutside = useOpenOutside();
@@ -502,102 +429,60 @@ export function ParishWebView({
   };
 
   const host = displayHost(parseUrl(page.url)?.hostname ?? parseUrl(startUrl)?.hostname ?? "");
-  const lineTemplate = t("parish.web.hostLine", { name: "{name}", host: "{host}" });
-  const parts = hostLineParts(lineTemplate, parishName, host);
-  const spokenLine = spoken(t("parish.web.hostLine", { name: parishName, host }));
-  const big = fontScale > 1.3;
-  const wide = windowClass !== "compact";
-  const fixed = webHeight != null;
+
+  // The old toolbar, as the heading's actions (VoiceOver's rotor, TalkBack's actions menu):
+  // only what can be done now. Named here; what each does is looked up when it is chosen.
+  const actions: { name: WebAction; label: string }[] = [
+    ...(page.canGoBack ? [{ name: "back" as const, label: t("parish.web.back") }] : []),
+    ...(page.canGoForward ? [{ name: "forward" as const, label: t("parish.web.forward") }] : []),
+    page.loading
+      ? { name: "stop" as const, label: t("parish.web.stop") }
+      : { name: "reload" as const, label: t("parish.web.reload") },
+    { name: "open" as const, label: t("parish.web.openBrowser") },
+    ...(onManage ? [{ name: "manage" as const, label: t("myParish.manage") }] : []),
+  ];
+  const onAction = (e: AccessibilityActionEvent) => {
+    switch (e.nativeEvent.actionName as WebAction) {
+      case "back":
+        return web.current?.goBack();
+      case "forward":
+        return web.current?.goForward();
+      case "stop":
+        return web.current?.stopLoading();
+      case "reload":
+        return web.current?.reload();
+      case "open":
+        return openOutside(page.url);
+      case "manage":
+        return onManage?.();
+    }
+  };
+  // VoiceOver's escape (two-finger scrub) inside the site: back a page, else the back arrow's.
+  const escape = () => {
+    if (page.canGoBack) web.current?.goBack();
+    else onManage?.();
+  };
 
   return (
-    <View style={fixed ? undefined : { flex: 1 }} testID="parish-web">
+    <View style={{ flex: 1 }} testID="parish-web">
+      {/*
+        The page's heading for the screen reader: the parish's name, which the bar draws at
+        the top centre. A one-point strip at the top of the site (nothing to see), read first.
+      */}
       <View
+        ref={headingRef}
         accessible
-        accessibilityLabel={spokenLine}
-        testID="parish-host-line"
-        style={{
-          flexDirection: big ? "column" : "row",
-          paddingHorizontal: space.gutter,
-          paddingTop: space.close,
-          paddingBottom: space.tight,
-        }}
-      >
-        {/* Large text: the name on one line, the host on the next (never cut short). */}
-        <Text
-          variant="meta"
-          tone="soft"
-          numberOfLines={1}
-          maxFontSizeMultiplier={CHROME_TEXT_MAX}
-          style={{ flexShrink: 1 }}
-        >
-          {big ? `${parts.lead}${parts.sep.trimEnd()}` : parts.lead}
-        </Text>
-        {big ? null : (
-          <Text variant="meta" tone="soft" maxFontSizeMultiplier={CHROME_TEXT_MAX}>
-            {parts.sep}
-          </Text>
-        )}
-        <Text variant="meta" tone="soft" weight="medium" maxFontSizeMultiplier={CHROME_TEXT_MAX}>
-          {parts.host}
-        </Text>
-      </View>
-      <View
-        accessibilityRole="toolbar"
-        accessibilityLabel={t("parish.web.toolbar")}
-        testID="parish-toolbar"
-        style={{
-          marginHorizontal: space.tight,
-          marginBottom: space.tight,
-          minHeight: TOOLBAR,
-          borderRadius: TOOLBAR / 2,
-          borderWidth: 1,
-          borderColor: colors.rule,
-          backgroundColor: colors.paperBright,
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: space.hair,
-        }}
-      >
-        <ToolButton
-          testID="web-back"
-          glyph="back"
-          label={t("parish.web.back")}
-          disabled={!page.canGoBack}
-          onPress={() => web.current?.goBack()}
-        />
-        <ToolButton
-          testID="web-forward"
-          glyph="forward"
-          label={t("parish.web.forward")}
-          disabled={!page.canGoForward}
-          onPress={() => web.current?.goForward()}
-        />
-        {page.loading ? (
-          <ToolButton
-            testID="web-stop"
-            glyph="stop"
-            label={t("parish.web.stop")}
-            onPress={() => web.current?.stopLoading()}
-          />
-        ) : (
-          <ToolButton
-            testID="web-reload"
-            glyph="reload"
-            label={t("parish.web.reload")}
-            onPress={() => web.current?.reload()}
-          />
-        )}
-        <View style={{ flex: 1 }} />
-        <ToolButton
-          testID="web-open"
-          glyph="external"
-          label={t("parish.web.openBrowser")}
-          hint={t("parish.web.openBrowserHint", { host })}
-          text={wide ? t("site:common.open") : undefined}
-          onPress={() => openOutside(page.url)}
-        />
-      </View>
-      <View style={fixed ? { height: webHeight } : { flex: 1 }} testID="parish-webview-box">
+        accessibilityRole="header"
+        accessibilityLabel={parishName}
+        // Which site this is (the host the 1.1 host line showed), said after the name.
+        accessibilityValue={host ? { text: host } : undefined}
+        accessibilityActions={actions.map(({ name, label }) => ({ name, label }))}
+        onAccessibilityAction={onAction}
+        pointerEvents="none"
+        testID="parish-web-heading"
+        style={{ height: 1, alignSelf: "stretch" }}
+      />
+      <View style={{ flex: 1 }} testID="parish-webview-box" onAccessibilityEscape={escape}>
         <WebView
           ref={web}
           key={remountKey}
@@ -629,11 +514,10 @@ export function ParishWebView({
           sharedCookiesEnabled={false}
           thirdPartyCookiesEnabled={false}
           textZoom={Math.round(100 * Math.min(fontScale, 2))}
-          // Android: inside a page that scrolls, the site keeps its own scrolling.
-          nestedScrollEnabled={fixed}
           pullToRefreshEnabled
           applicationNameForUserAgent={USER_AGENT_NAME}
-          contentInsetAdjustmentBehavior={fixed ? "never" : "automatic"}
+          // iOS: the site scrolls under the floating tab bar and its last line clears it.
+          contentInsetAdjustmentBehavior="automatic"
           onLoadStart={(e) => postCheck(e.nativeEvent.url)}
           onNavigationStateChange={onNavigation}
           onLoadProgress={(e) => {

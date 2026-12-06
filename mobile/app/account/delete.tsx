@@ -9,6 +9,7 @@ import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { tabsShowing } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
@@ -48,7 +49,9 @@ export default function DeleteAccountScreen() {
       await deleteAccount(password);
       setPassword("");
       haptics.success();
-      router.dismissTo("/profile");
+      // 1.2: signed out, the landing takes over (stream B's gate); while the tabs still show,
+      // back to Profile as before. Either way the outcome is said once the page has settled.
+      if (tabsShowing()) router.dismissTo("/profile");
       announceAfterClosing(t("account.deleted"));
     } catch (e) {
       if (e instanceof ApiError && e.reason === "wrong_password") {
