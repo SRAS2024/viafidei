@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { ActionSheetIOS, Alert, Platform, View } from "react-native";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ActionSheetIOS, Alert, findNodeHandle, Platform, View } from "react-native";
 
-import { announceAfterClosing } from "@/a11y";
+import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { Button } from "@/components/Button";
 import { Sheet } from "@/components/Sheet";
 import { useT, type MessageKey, type Translate } from "@/i18n";
@@ -41,19 +41,29 @@ export function confirmDelete(
 /**
  * The More (⋯) menu of a journal (1.3, J1): Edit, and Delete in red, with Cancel. On iOS the
  * system's action sheet (Delete is its destructive row); elsewhere the app's own sheet.
- * Delete goes on to its question.
+ * Delete goes on to its question. `anchor` goes on the ⋯ button: an iPad draws the system's
+ * menu as a popover, which points at it (without it the menu floated in the middle of the
+ * screen, away from the button), as the profile photo's menu does.
  */
 export function useJournalMenu(actions: { onEdit: () => void; onDelete: () => void }): {
   open: () => void;
   sheet: ReactNode;
+  anchor: RefObject<ViewRef | null>;
 } {
   const t = useT();
   const [visible, setVisible] = useState(false);
+  const anchor = useRef<ViewRef>(null);
   const open = () => {
     if (Platform.OS === "ios") {
       const options = [t("site:common.edit"), t("site:common.delete"), t("site:common.cancel")];
+      const tag = anchor.current ? findNodeHandle(anchor.current) : null;
       ActionSheetIOS.showActionSheetWithOptions(
-        { options, cancelButtonIndex: 2, destructiveButtonIndex: 1 },
+        {
+          options,
+          cancelButtonIndex: 2,
+          destructiveButtonIndex: 1,
+          ...(tag ? { anchor: tag } : {}),
+        },
         (index) => {
           if (index === 0) actions.onEdit();
           else if (index === 1) actions.onDelete();
@@ -103,5 +113,5 @@ export function useJournalMenu(actions: { onEdit: () => void; onDelete: () => vo
         </View>
       </Sheet>
     );
-  return { open, sheet };
+  return { open, sheet, anchor };
 }

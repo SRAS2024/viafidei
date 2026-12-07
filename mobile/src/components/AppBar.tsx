@@ -58,6 +58,8 @@ export type HeaderAction = {
   testID?: string;
   hint?: string;
   icon?: IconName;
+  /** The icon's button, for what must point at it (on an iPad the journals' More menu). */
+  ref?: Ref<ViewRef>;
 };
 
 /** The bell on the Explore main page (E6): its panel is the Screen's. */
@@ -728,6 +730,7 @@ export function AppBar({
         <IconButton
           key="action"
           testID={headerAction.testID ?? "header-action"}
+          buttonRef={headerAction.ref}
           label={headerAction.label}
           hint={headerAction.hint}
           onPress={headerAction.onPress}

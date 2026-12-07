@@ -30,6 +30,16 @@ jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
+// On a phone every view has a native tag; the test renderer gives none. The ⋯ button's view
+// gets one here, so the menu's anchor can be checked; every other view keeps none, as before.
+jest.mock("react-native/Libraries/ReactNative/RendererProxy", () => {
+  const actual = jest.requireActual("@react-native/jest-preset/jest/mocks/RendererProxy");
+  return {
+    ...actual,
+    findNodeHandle: (instance: { props?: { testID?: string } } | null) =>
+      instance?.props?.testID === "journal-more" ? 4242 : actual.findNodeHandle(instance),
+  };
+});
 type Send = (method: string, path: string, body?: unknown) => Promise<unknown>;
 const mockSend: jest.MockedFunction<Send> = jest.fn();
 jest.mock("@/api/index", () => {
@@ -249,6 +259,8 @@ describe("reading a journal", () => {
     expect(config.options).toEqual(["Edit", "Delete", "Cancel"]);
     expect(config.destructiveButtonIndex).toBe(1);
     expect(config.cancelButtonIndex).toBe(2);
+    // An iPad draws it as a popover pointing at ⋯ (the button's own view), not in mid-screen.
+    expect(config.anchor).toBe(4242);
 
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await act(async () => {

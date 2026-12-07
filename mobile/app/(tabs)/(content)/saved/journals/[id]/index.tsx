@@ -114,6 +114,7 @@ export default function JournalPage() {
           label: t("journals.more"),
           hint: t("journals.more.hint"),
           testID: "journal-more",
+          ref: menu.anchor,
           onPress: menu.open,
         }}
       >
