@@ -98,17 +98,22 @@ export function FormatBar({ onFormat }: { onFormat: (format: Format) => void }) 
  * Pure and tested: where the Android bar sits. `shrank` is how much shorter the page is with
  * the keyboard up than without (the window resizes for it on some Androids and not on
  * others): when it shrank by about the keyboard's height the bar is already above the
- * keyboard; else it is lifted by the keyboard's height.
+ * keyboard; else it is lifted by the keyboard's height and `navigationBar`, the system bar
+ * under the keyboard, which React Native's keyboard height leaves out (lifted by the keyboard
+ * alone, the bar sat that much behind the keyboard, its buttons half hidden).
  */
-export function barLift(keyboard: number, shrank: number): number {
+export function barLift(keyboard: number, shrank: number, navigationBar = 0): number {
   if (keyboard <= 0) return 0;
-  return shrank >= keyboard * 0.6 ? 0 : keyboard;
+  return shrank >= keyboard * 0.6 ? 0 : keyboard + navigationBar;
 }
 
 /**
  * Where the bar lives while the text field is being written in: on iOS, the keyboard's own
- * accessory (InputAccessoryView); on Android, a bar above the keyboard, drawn over the bottom
- * of the page. `children` is the page, which is given the bar's height to keep clear of.
+ * accessory (InputAccessoryView); on Android, a bar on the keyboard's top. On Android the page
+ * (`children`) ends at the keyboard's top, and at the bar's while it is shown: the window is
+ * not made shorter for the keyboard there, so the page went on under it, and on a tablet held
+ * sideways the text being written was hidden behind the bar and the keyboard. In the shorter
+ * page the field being written in is scrolled into sight and kept there as the lines come.
  */
 export function FormatBarHost({
   active,
@@ -118,7 +123,7 @@ export function FormatBarHost({
   /** The text field has the keyboard. */
   active: boolean;
   onFormat: (format: Format) => void;
-  children: (barHeight: number) => ReactNode;
+  children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const [keyboard, setKeyboard] = useState(0);
@@ -140,7 +145,7 @@ export function FormatBarHost({
   if (Platform.OS !== "android") {
     return (
       <>
-        {children(0)}
+        {children}
         <InputAccessoryView nativeID={FORMAT_BAR_ID}>
           <FormatBar onFormat={onFormat} />
         </InputAccessoryView>
@@ -149,7 +154,7 @@ export function FormatBarHost({
   }
 
   const shown = active && keyboard > 0;
-  const lift = barLift(keyboard, full > 0 ? full - now : 0);
+  const lift = barLift(keyboard, full > 0 ? full - now : 0, insets.bottom);
   const onLayout = (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setNow(h);
@@ -158,7 +163,12 @@ export function FormatBarHost({
   };
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
-      {children(shown ? barHeight : 0)}
+      <View
+        testID="journal-format-page"
+        style={{ flex: 1, marginBottom: keyboard > 0 ? lift + (shown ? barHeight : 0) : 0 }}
+      >
+        {children}
+      </View>
       {shown ? (
         <View
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}

@@ -4,13 +4,15 @@
  * the keyboard is up, and the page kept clear of it.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, Platform, Text } from "react-native";
+import { Keyboard, Platform, StyleSheet, Text } from "react-native";
 
 import { FORMAT_BAR_ID, FormatBar, FormatBarHost } from "@/journal/FormatBar";
 import type { Format } from "@/journal/model";
 
+/** The system bars' insets; `bottom` is the navigation bar (a phone's gesture bar, a tablet's taskbar). */
+const mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => mockInsets,
   SafeAreaProvider: ({ children }: { children: unknown }) => children,
 }));
 
@@ -50,11 +52,14 @@ describe("on Android", () => {
       return { remove: () => undefined };
     }) as never);
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    mockInsets.bottom = 0;
+  });
 
   const page = (active: boolean) => (
     <FormatBarHost active={active} onFormat={() => undefined}>
-      {(h) => <Text testID="page">{`clear ${h}`}</Text>}
+      <Text testID="page">The page</Text>
     </FormatBarHost>
   );
 
@@ -68,5 +73,37 @@ describe("on Android", () => {
     await rerender(page(true));
     await act(async () => listeners.keyboardDidHide!({}));
     expect(screen.queryByTestId("journal-format-bar")).toBeNull();
+  });
+
+  it("sits on the keyboard's top: the navigation bar under the keyboard is counted too", async () => {
+    // React Native's keyboard height leaves out the navigation bar under the keyboard; lifted by
+    // that height alone, the bar sat behind the keyboard by the navigation bar's height, its
+    // buttons half hidden (a phone's 24 pt gesture bar, a tablet's 32 pt taskbar).
+    mockInsets.bottom = 32;
+    await render(page(true));
+    await act(async () => listeners.keyboardDidShow!({ endCoordinates: { height: 336 } }));
+    const holder = screen.getByTestId("journal-format-bar").parent!;
+    expect(StyleSheet.flatten(holder.props.style)).toMatchObject({
+      position: "absolute",
+      bottom: 368,
+    });
+  });
+
+  it("the page ends at the keyboard's top, and at the bar's while it is shown", async () => {
+    // The window is not made shorter for the keyboard: a page left full height went on under
+    // the keyboard and could not be scrolled, the text being written hidden behind it.
+    mockInsets.bottom = 32;
+    const { rerender } = await render(page(true));
+    const box = () => StyleSheet.flatten(screen.getByTestId("journal-format-page").props.style);
+    expect(box().marginBottom).toBe(0);
+    await act(async () => listeners.keyboardDidShow!({ endCoordinates: { height: 336 } }));
+    await fireEvent.layout(screen.getByTestId("journal-format-bar").parent!, { height: 65 });
+    expect(box().marginBottom).toBe(368 + 65);
+    // The title being written in: no bar, the page still ends at the keyboard.
+    await rerender(page(false));
+    expect(box().marginBottom).toBe(368);
+    await act(async () => listeners.keyboardDidHide!({}));
+    expect(box().marginBottom).toBe(0);
+    expect(screen.getByTestId("page")).toBeTruthy();
   });
 });

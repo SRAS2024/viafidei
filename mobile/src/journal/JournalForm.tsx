@@ -197,133 +197,130 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
 
   return (
     <FormatBarHost active={writing} onFormat={format}>
-      {(barHeight) => (
-        <Screen
-          header="stack"
-          title={pageTitle}
-          align="start"
-          testID={entry ? "screen-journal-edit" : "screen-journal-new"}
-          headerAction={{
-            label: t("site:profile.journal.save"),
-            onPress: () => void save(),
-            testID: "journal-save",
-          }}
-          footer={barHeight ? <View style={{ height: barHeight }} /> : undefined}
-        >
-          <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
-            {restored ? (
-              <Notice
-                testID="journal-draft-notice"
-                text={t("site:profile.journal.draftBack")}
-                live
-                action={
+      <Screen
+        header="stack"
+        title={pageTitle}
+        align="start"
+        testID={entry ? "screen-journal-edit" : "screen-journal-new"}
+        headerAction={{
+          label: t("site:profile.journal.save"),
+          onPress: () => void save(),
+          testID: "journal-save",
+        }}
+      >
+        <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
+          {restored ? (
+            <Notice
+              testID="journal-draft-notice"
+              text={t("site:profile.journal.draftBack")}
+              live
+              action={
+                <Button
+                  variant="quiet"
+                  label={t("journals.discard")}
+                  hint={t("journals.discard.hint")}
+                  onPress={discard}
+                  testID="journal-discard"
+                />
+              }
+            />
+          ) : null}
+          {message ? (
+            <Notice
+              testID="journal-failure"
+              tone="error"
+              live
+              text={t(message.key, message.vars)}
+              action={
+                failure === "unavailable" || failure === "missing" ? undefined : (
                   <Button
-                    variant="quiet"
-                    label={t("journals.discard")}
-                    hint={t("journals.discard.hint")}
-                    onPress={discard}
-                    testID="journal-discard"
+                    variant="secondary"
+                    label={t("error.retry")}
+                    onPress={() => void save()}
+                    busy={saving}
+                    testID="journal-retry"
                   />
-                }
-              />
-            ) : null}
-            {message ? (
-              <Notice
-                testID="journal-failure"
-                tone="error"
-                live
-                text={t(message.key, message.vars)}
-                action={
-                  failure === "unavailable" || failure === "missing" ? undefined : (
-                    <Button
-                      variant="secondary"
-                      label={t("error.retry")}
-                      onPress={() => void save()}
-                      busy={saving}
-                      testID="journal-retry"
-                    />
-                  )
-                }
-              />
-            ) : null}
-            <TextField
-              ref={titleRef}
-              testID="journal-title"
-              label={t("site:profile.journal.title")}
-              value={title}
-              onChangeText={(v) => {
-                setTitle(v);
-                if (checked || problems.title) check({ title: v, body });
-              }}
-              error={titleError}
-              liveError={false}
-              autoCapitalize="sentences"
-              returnKeyType="next"
-              onSubmitEditing={() => bodyRef.current?.focus()}
+                )
+              }
             />
-            <View style={{ gap: space.hair + 2 }}>
-              <FieldLabel>{t("site:facts.date")}</FieldLabel>
-              <Focusable
-                testID="journal-date"
-                accessibilityRole="button"
-                accessibilityLabel={t("site:facts.date")}
-                accessibilityValue={{ text: spokenDate }}
-                accessibilityHint={t("journals.date.hint")}
-                onPress={() => setPicking(true)}
-                style={({ pressed }) => ({
-                  minHeight: minTarget,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: space.close,
-                  paddingHorizontal: space.close + 2,
-                  paddingVertical: space.tight,
-                  borderRadius: siteRadius.control,
-                  borderWidth: border.hairline,
-                  borderColor: colors.ruleControl,
-                  backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
-                })}
-              >
-                <Text variant="input" style={{ flexShrink: 1 }}>
-                  {spokenDate}
-                </Text>
-                <Icon name="calendar" size={22} color={colors.ink} />
-              </Focusable>
-            </View>
-            <TextField
-              ref={bodyRef}
-              testID="journal-body"
-              label={t("site:profile.journal.body")}
-              hint={t("journals.body.hint")}
-              value={body}
-              onChangeText={(v) => {
-                setBody(v);
-                if (problems.body) check({ title, body: v });
-              }}
-              error={bodyError}
-              multiline
-              minHeight={260}
-              textAlignVertical="top"
-              autoCapitalize="sentences"
-              selection={forced}
-              onSelectionChange={(e) => {
-                setSelection(e.nativeEvent.selection);
-                setForced(undefined);
-              }}
-              onFocus={() => setWriting(true)}
-              onBlur={() => setWriting(false)}
-              inputAccessoryViewID={Platform.OS === "ios" ? FORMAT_BAR_ID : undefined}
-            />
-          </View>
-          <DatePicker
-            key={date}
-            visible={picking}
-            value={date}
-            onChange={(d) => setDate(d)}
-            onClose={() => setPicking(false)}
+          ) : null}
+          <TextField
+            ref={titleRef}
+            testID="journal-title"
+            label={t("site:profile.journal.title")}
+            value={title}
+            onChangeText={(v) => {
+              setTitle(v);
+              if (checked || problems.title) check({ title: v, body });
+            }}
+            error={titleError}
+            liveError={false}
+            autoCapitalize="sentences"
+            returnKeyType="next"
+            onSubmitEditing={() => bodyRef.current?.focus()}
           />
-        </Screen>
-      )}
+          <View style={{ gap: space.hair + 2 }}>
+            <FieldLabel>{t("site:facts.date")}</FieldLabel>
+            <Focusable
+              testID="journal-date"
+              accessibilityRole="button"
+              accessibilityLabel={t("site:facts.date")}
+              accessibilityValue={{ text: spokenDate }}
+              accessibilityHint={t("journals.date.hint")}
+              onPress={() => setPicking(true)}
+              style={({ pressed }) => ({
+                minHeight: minTarget,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: space.close,
+                paddingHorizontal: space.close + 2,
+                paddingVertical: space.tight,
+                borderRadius: siteRadius.control,
+                borderWidth: border.hairline,
+                borderColor: colors.ruleControl,
+                backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
+              })}
+            >
+              <Text variant="input" style={{ flexShrink: 1 }}>
+                {spokenDate}
+              </Text>
+              <Icon name="calendar" size={22} color={colors.ink} />
+            </Focusable>
+          </View>
+          <TextField
+            ref={bodyRef}
+            testID="journal-body"
+            label={t("site:profile.journal.body")}
+            hint={t("journals.body.hint")}
+            value={body}
+            onChangeText={(v) => {
+              setBody(v);
+              if (problems.body) check({ title, body: v });
+            }}
+            error={bodyError}
+            multiline
+            minHeight={260}
+            textAlignVertical="top"
+            autoCapitalize="sentences"
+            selection={forced}
+            onSelectionChange={(e) => {
+              setSelection(e.nativeEvent.selection);
+              setForced(undefined);
+            }}
+            onFocus={() => setWriting(true)}
+            onBlur={() => setWriting(false)}
+            inputAccessoryViewID={Platform.OS === "ios" ? FORMAT_BAR_ID : undefined}
+          />
+        </View>
+        <DatePicker
+          key={date}
+          visible={picking}
+          value={date}
+          onChange={(d) => setDate(d)}
+          onClose={() => setPicking(false)}
+        />
+      </Screen>
     </FormatBarHost>
   );
 }

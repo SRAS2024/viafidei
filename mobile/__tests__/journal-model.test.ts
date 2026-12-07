@@ -221,6 +221,13 @@ describe("failures", () => {
     expect(barLift(300, 200)).toBe(0);
     expect(barLift(300, 100)).toBe(300);
   });
+
+  it("and over the navigation bar under the keyboard, which the keyboard's height leaves out", () => {
+    expect(barLift(300, 0, 24)).toBe(324);
+    expect(barLift(300, 100, 24)).toBe(324);
+    expect(barLift(300, 300, 24)).toBe(0);
+    expect(barLift(0, 0, 24)).toBe(0);
+  });
 });
 
 describe("the list, page by page (the server's envelope, as the favorites')", () => {
