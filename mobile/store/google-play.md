@@ -34,8 +34,9 @@ apps only) is blocked in `app.config.ts` and refused by the release check.
 
 ## Account deletion
 
-People delete their account in the app: the Profile tab (Settings, at its foot since 1.2) ›
-Account management › Delete account; they type their password, then confirm once more. It stays reachable
+People delete their account in the app: Profile › Account management › Delete account. The app
+confirms first ("Delete your account?"), then asks for the password, and the account, with its
+favorites, journals and saved readings, is deleted at once. It stays reachable
 from the Agreement screen too ("Delete my account instead"), before the Agreement is accepted,
 and the server never holds a deletion for the Agreement. The public page Google Play asks for:
 https://etviafidei.com/account-deletion.

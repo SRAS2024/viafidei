@@ -44,7 +44,7 @@ localizations, checked 2026-12-04).
 ## Names
 
 "Via Fidei" alone is taken on the App Store, so the App Store record (created 2026-12-05) and the
-Google Play app are both named **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2); the
+Google Play app are both named **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2; the owner changed both consoles to these names on 2026-12-06); the
 home-screen name stays "Via Fidei". Each other language has "Via Fidei - " and the website's own tagline in that
 language (`brand.tagline`), the same on both stores, where it fits the 30 characters; the subtitle names the rest
 ("Saints, readings & parishes" in English). The checker holds this table (`NAMES`), and the app's Profile shows the
@@ -73,13 +73,16 @@ is refused use the English name, **Via Fidei - The Way of Faith**, for that lang
 every localization). Never "Via Fidei: Catholic Prayers": the owner replaced that name in 1.2. Keywords that the
 subtitles already say were swapped for words the listing lacked (for example "gospel" in English).
 
-## 1.2 texts (staged: enter them only when 1.2 is submitted)
+## 1.3 texts (staged: enter them only when 1.3 is submitted)
 
-The listings on this branch are 1.2's: the names above, the account required (a free account, created or signed in
-to on first open, keeps favorites, settings and My Parish on every device), the four tabs (Explore, My Parish, My
-Content, Profile) and a What's New / release notes for 1.2 in every language. **While 1.1.0 (4) is in review, the
-stores keep 1.1's texts (from `main`): enter these only with the 1.2 submission.** The review notes and Play's App
-access answers for 1.2 are in `review-and-compliance.md` (demo account, "All or some functionality is restricted").
+The listings on this branch are 1.3's: the names above (already changed in both consoles on 2026-12-06), the
+account required (a free account, created or signed in to on first open, keeps favorites, settings, journals,
+saved readings and My Parish on every device), the four tabs (Explore, My Parish, Saved, Profile: Saved holds
+Prayers & Devotions, Saved Readings, Saints, Sacraments and Journals; Profile holds only the profile and
+Settings) and a What's New / release notes for 1.3 in every language (`### What's New`, and Google Play's
+`### Release notes`, same text). The review notes and Play's App access answers for 1.3 are in
+`review-and-compliance.md` (demo account, "All or some functionality is restricted"). The screenshot captions
+are unchanged; the pictures themselves still show 1.2's tab names until they are retaken.
 
 ## Limits checked (all pass: 11 languages, 104 fields, 0 problems, 0 warnings)
 
