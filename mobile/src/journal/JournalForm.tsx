@@ -90,6 +90,7 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
     latest.current = { title, body, date };
   });
   const finished = useRef(false);
+  const sending = useRef(false);
   const dirtyOf = (f: JournalFields) =>
     entry
       ? f.title !== base.title || f.body !== base.body || f.date !== base.date
@@ -136,7 +137,10 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
       : null;
 
   const save = async () => {
-    if (saving) return;
+    // One save at a time, and none once saved: `saving` is the page as last drawn, so a second
+    // press before it draws again (a quick double tap, a key pressed twice) still read false
+    // and sent the journal twice. The ref is current the moment the first press takes it.
+    if (sending.current || finished.current) return;
     setFailure(null);
     setChecked(true);
     const found = check({ title, body });
@@ -146,8 +150,11 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
       focusField(found.title ? titleRef : bodyRef);
       return;
     }
+    sending.current = true;
     setSaving(true);
-    const result = await saveJournal(entry?.id ?? null, { title, body, date });
+    const result = await saveJournal(entry?.id ?? null, { title, body, date }).finally(() => {
+      sending.current = false;
+    });
     setSaving(false);
     if (!result.ok) {
       setFailure(result.failure);

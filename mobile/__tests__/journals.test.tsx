@@ -159,6 +159,19 @@ afterEach(async () => {
 
 const said = () => say.mock.calls.map((c) => c[0] as string);
 
+/**
+ * What a press on `el` runs, found as fireEvent finds it (the components that drew it). Called
+ * directly, two presses can land before the page draws again, which fireEvent cannot do.
+ */
+function pressOf(el: unknown): () => void {
+  type Fiber = { memoizedProps?: { onPress?: unknown } | null; return: Fiber | null };
+  for (let f = (el as { unstable_fiber?: Fiber }).unstable_fiber ?? null; f; f = f.return) {
+    const press = f.memoizedProps?.onPress;
+    if (typeof press === "function") return press as () => void;
+  }
+  throw new Error("Nothing here answers a press.");
+}
+
 async function open(url = "/saved/journals") {
   await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.navigate(url));
@@ -446,6 +459,22 @@ describe("writing a journal", () => {
     expect(useJournals.getState().drafts).toEqual({});
     expect(useJournals.getState().entries.map((e) => e.title)).toEqual(["Gratitude"]);
     await waitFor(() => expect(said()).toContain("Journal saved."), { timeout: 3000 });
+  });
+
+  it("Save pressed twice before the page draws again makes one journal, not two", async () => {
+    await open("/saved/journals/new");
+    await fireEvent.changeText(await screen.findByTestId("journal-title"), "Gratitude");
+    const press = pressOf(screen.getByTestId("journal-save"));
+    // Both presses land before React draws the page again, as a quick double tap or a key
+    // pressed twice can (an Android tablet sent two at the same moment).
+    await act(async () => {
+      press();
+      press();
+    });
+    await waitFor(() => expect(screen.queryByTestId("journal-save")).toBeNull());
+    expect(mockSend.mock.calls.filter(([method]) => method === "POST")).toHaveLength(1);
+    expect(server.map((e) => e.title)).toEqual(["Gratitude"]);
+    expect(useJournals.getState().entries.map((e) => e.title)).toEqual(["Gratitude"]);
   });
 
   it("a save that fails keeps every word, says why, and Try again sends it", async () => {
