@@ -859,6 +859,14 @@ describe("the sign-in wall, on the app", () => {
       "#111111",
       "#FBF8F1",
     ]);
+    // No letter is ever cut to "…" (on Android the paper copy of the E was: "VIA FID…I"):
+    // both copies of every letter clip instead.
+    for (const letter of ["V", "I", "A", "F", "D", "E"]) {
+      for (const copy of screen.getAllByText(letter, { includeHiddenElements: true })) {
+        expect(copy.props.ellipsizeMode).toBe("clip");
+      }
+    }
+    expect(screen.getAllByText("E", { includeHiddenElements: true })).toHaveLength(2);
     await fireEvent.press(skip);
     await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
     expect(r.getPathname()).toBe("/");

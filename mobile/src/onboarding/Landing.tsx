@@ -733,12 +733,18 @@ export function Landing() {
                   // The header's tracking on both systems, the lockup centred.
                   ...wordmarkLetterSpacing(i, spacing, Platform.OS),
                 };
+                // A letter is clipped, never cut to "…": the paper copy's box below is the ink
+                // letter's, rounded to the screen's pixels, and on Android (where the tracking
+                // is a margin) a letter a hair wider than that box was drawn as "…" ("VIA
+                // FID…I" over the night picture). Clipping loses at most a sliver of the
+                // letter's own spacing.
                 return (
                   <Animated.View key={i} style={{ opacity: letters[i] }}>
                     <Text
                       variant="wordmarkBar"
                       allowFontScaling={false}
                       numberOfLines={1}
+                      ellipsizeMode="clip"
                       style={look}
                     >
                       {letter}
@@ -754,6 +760,7 @@ export function Landing() {
                           variant="wordmarkBar"
                           allowFontScaling={false}
                           numberOfLines={1}
+                          ellipsizeMode="clip"
                           style={[look, { color: colors.paper }]}
                         >
                           {letter}
