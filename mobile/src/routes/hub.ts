@@ -1,129 +1,115 @@
 import type { SectionKey } from "@/api/types";
 import type { MessageKey } from "@/i18n";
 
+/** One section the Explore menu opens: the website's words and the app page it opens. */
+export type MenuSection = { key: string; title: MessageKey; href: string };
+
 /**
- * The website's navigation groups, in its order (HeaderNav.tsx), as the content sections the
- * app lists (app/(tabs)/…/explore/[section].tsx reads its known sections and titles here).
+ * One of the ≡ menu's six content types (1.3.1 M2): its first page lists the types, and a
+ * type's own page lists its sections, the type's own section first. The type's key is that
+ * section's key, which is also where a search from the type's page looks (Q1).
  */
-export const HUB_GROUPS: {
+export type MenuType = {
+  key: Extract<SectionKey, "prayers" | "saints" | "sacraments" | "guides" | "liturgy" | "history">;
   title: MessageKey;
-  sections: { key: SectionKey; title: MessageKey }[];
-}[] = [
-  {
-    title: "site:nav.prayers",
-    sections: [
-      { key: "prayers", title: "site:nav.prayers" },
-      { key: "litanies", title: "site:nav.litanies" },
-      { key: "devotions", title: "site:nav.devotions" },
-      { key: "novenas", title: "site:nav.novenas" },
-    ],
-  },
-  {
-    title: "site:nav.saintsTab",
-    sections: [
-      { key: "saints", title: "site:nav.saintsTab" },
-      { key: "our-lady", title: "site:nav.spiritualGuidance" },
-      { key: "doctors", title: "site:nav.doctors" },
-      { key: "popes", title: "site:nav.popes" },
-    ],
-  },
-  {
-    title: "site:nav.sacraments",
-    sections: [
-      { key: "sacraments", title: "site:nav.sacraments" },
-      { key: "spiritual-life", title: "site:nav.spiritualLife" },
-    ],
-  },
-  { title: "site:nav.guides", sections: [{ key: "guides", title: "site:nav.guides" }] },
-  {
-    title: "site:nav.liturgy",
-    sections: [
-      { key: "liturgy", title: "site:nav.liturgy" },
-      { key: "rites", title: "site:nav.rites" },
-    ],
-  },
-  {
-    title: "site:nav.history",
-    sections: [
-      { key: "history", title: "site:nav.history" },
-      { key: "church-documents", title: "site:nav.churchDocuments" },
-    ],
-  },
-];
+  sections: readonly MenuSection[];
+};
 
-/** A section's name as the website's navigation says it ("Prayers", "Our Lady"). */
-export function sectionTitle(key: SectionKey): MessageKey {
-  if (key === "parishes") return "site:nav.parishes";
-  for (const group of HUB_GROUPS) {
-    const found = group.sections.find((s) => s.key === key);
-    if (found) return found.title;
-  }
-  return "site:nav.search";
-}
-
-/** One entry of the Explore menu: the website's words and the app page it opens. */
-export type MenuEntry = { key: string; title: MessageKey; href: string };
-export type MenuGroup = MenuEntry & { items: MenuEntry[] };
-
-const section = (key: SectionKey, title: MessageKey): MenuEntry => ({
+const section = (key: SectionKey, title: MessageKey): MenuSection => ({
   key,
   title,
   href: `/explore/${key}`,
 });
 
 /**
- * 1.2: the Explore tab's bookshelf menu (E3) = the website's NAV_GROUPS (HeaderNav.tsx), in its
- * order, each parent followed by its sub-tabs; Profile and Settings are left out (the app has
- * its own Profile tab). Parishes is under Sacraments and the Liturgical Calendar under
- * Liturgy, as on the website.
+ * 1.3.1 (M2): the Explore tab's ≡ menu in two levels. The first lists the six content types,
+ * in the website's order (NAV_GROUPS, HeaderNav.tsx); the second, a type's sections, as the
+ * website's groups hold them (Parishes under Sacraments, the Liturgical Calendar under
+ * Liturgy). Home, Profile and Settings are left out: the X and the lockup go home, and the app
+ * has its own Profile tab.
  */
-export const MENU_GROUPS: readonly MenuGroup[] = [
-  { key: "home", title: "site:nav.home", href: "/", items: [] },
+export const MENU_TYPES: readonly MenuType[] = [
   {
-    ...section("prayers", "site:nav.prayers"),
-    items: [
+    key: "prayers",
+    title: "site:nav.prayers",
+    sections: [
+      section("prayers", "site:nav.prayers"),
       section("litanies", "site:nav.litanies"),
       section("devotions", "site:nav.devotions"),
       section("novenas", "site:nav.novenas"),
     ],
   },
   {
-    ...section("saints", "site:nav.saintsTab"),
-    items: [
+    key: "saints",
+    title: "site:nav.saintsTab",
+    sections: [
+      section("saints", "site:nav.saintsTab"),
       section("our-lady", "site:nav.spiritualGuidance"),
       section("doctors", "site:nav.doctors"),
       section("popes", "site:nav.popes"),
     ],
   },
   {
-    ...section("sacraments", "site:nav.sacraments"),
-    items: [
+    key: "sacraments",
+    title: "site:nav.sacraments",
+    sections: [
+      section("sacraments", "site:nav.sacraments"),
       { key: "parishes", title: "site:nav.parishes", href: "/parishes" },
       section("spiritual-life", "site:nav.spiritualLife"),
     ],
   },
-  { ...section("guides", "site:nav.guides"), items: [] },
+  { key: "guides", title: "site:nav.guides", sections: [section("guides", "site:nav.guides")] },
   {
-    ...section("liturgy", "site:nav.liturgy"),
-    items: [
+    key: "liturgy",
+    title: "site:nav.liturgy",
+    sections: [
+      section("liturgy", "site:nav.liturgy"),
       { key: "calendar", title: "site:nav.liturgicalCalendar", href: "/calendar" },
       section("rites", "site:nav.rites"),
     ],
   },
   {
-    ...section("history", "site:nav.history"),
-    items: [section("church-documents", "site:nav.churchDocuments")],
+    key: "history",
+    title: "site:nav.history",
+    sections: [
+      section("history", "site:nav.history"),
+      section("church-documents", "site:nav.churchDocuments"),
+    ],
   },
 ];
 
 /**
- * The menu's entries in reading order: each parent, then its sub-tabs. A sub-tab carries its
- * group's title (`group`), so a screen reader hears where it belongs ("Parishes, under
- * Sacraments"): the indent only shows it.
+ * Pure and tested: a section's name as the website's navigation says it ("Prayers", "Our
+ * Lady"), from the menu's own list, so the two never differ.
  */
-export function menuEntries(): (MenuEntry & { level: 0 | 1; group?: MessageKey })[] {
-  return MENU_GROUPS.flatMap((g) => [
-    { key: g.key, title: g.title, href: g.href, level: 0 as const },
-    ...g.items.map((i) => ({ ...i, level: 1 as const, group: g.title })),
-  ]);
+export function sectionTitle(key: SectionKey): MessageKey {
+  for (const type of MENU_TYPES) {
+    const found = type.sections.find((s) => s.key === key);
+    if (found) return found.title;
+  }
+  return "site:nav.search";
+}
+
+/** Pure and tested: a content type by its key (a type page's address), or none. */
+export function menuType(key: unknown): MenuType | undefined {
+  return MENU_TYPES.find((type) => type.key === key);
+}
+
+/**
+ * Pure and tested: the content type that holds a section ("litanies" is under Prayers, the
+ * calendar under Liturgy), so the menu can mark where the reader came from.
+ */
+export function menuTypeOf(sectionKey: string | null | undefined): MenuType | undefined {
+  if (!sectionKey) return undefined;
+  return MENU_TYPES.find((type) => type.sections.some((s) => s.key === sectionKey));
+}
+
+/** Pure and tested: a type of one section (Guides) opens that section, not a page of one row. */
+export function soleSection(type: MenuType): MenuSection | undefined {
+  return type.sections.length === 1 ? type.sections[0] : undefined;
+}
+
+/** Pure and tested: where a content type in the menu's first level goes (M2.2, M2.3). */
+export function menuTypeHref(type: MenuType): string {
+  return soleSection(type)?.href ?? `/menu/${type.key}`;
 }

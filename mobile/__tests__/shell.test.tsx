@@ -302,6 +302,18 @@ describe("iOS: the system's tab bar (native tabs)", () => {
     expect(host().props.tabBarHidden).toBe(false);
   });
 
+  it("1.3.1: a content type's page is the menu's too; the bar comes back with the page chosen there", async () => {
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await screen.findByRole("header", { name: HOME_TITLE });
+    await fireEvent.press(screen.getByRole("button", { name: "Open menu" }));
+    await fireEvent.press(await screen.findByRole("link", { name: "Prayers" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/menu/prayers"));
+    expect(host().props.tabBarHidden).toBe(true);
+    await fireEvent.press(await screen.findByTestId("menu-section-litanies"));
+    await waitFor(() => expect(r.getPathname()).toBe("/explore/litanies"));
+    expect(host().props.tabBarHidden).toBe(false);
+  });
+
   it("before iOS 26 there is no accessory: the screens draw their own Now praying bar", async () => {
     version("18.6");
     await act(async () => nowPraying().setState({ on: true }));
