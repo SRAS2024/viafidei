@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native/Libraries/NativeComponent/BaseViewConfig.ios.js b/node_modules/react-native/Libraries/NativeComponent/BaseViewConfig.ios.js
+index d22a686..b5f10f5 100644
+--- a/node_modules/react-native/Libraries/NativeComponent/BaseViewConfig.ios.js
++++ b/node_modules/react-native/Libraries/NativeComponent/BaseViewConfig.ios.js
+@@ -381,6 +381,9 @@ const validAttributesForNonEventProps = {
+ const validAttributesForEventProps = ConditionallyIgnoredEventHandlers({
+   onLayout: true,
+   onMagicTap: true,
++  // viafidei-patch: the native view (AccessibilityProps.cpp) hands the magic tap to
++  // onMagicTap only when it is told onAccessibilityMagicTap; let that through.
++  onAccessibilityMagicTap: true,
+ 
+   // Accessibility
+   onAccessibilityAction: true,
