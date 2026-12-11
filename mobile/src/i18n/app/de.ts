@@ -11,6 +11,8 @@ import { v13ade } from "./parts/v13a/de";
 import { v13bde } from "./parts/v13b/de";
 import { v13cde } from "./parts/v13c/de";
 import { v13dde } from "./parts/v13d/de";
+import { v131ade } from "./parts/v131a/de";
+import { v131bde } from "./parts/v131b/de";
 
 const base: BaseDict = {
   "tabs.today": "Heute",
@@ -363,4 +365,6 @@ export const de: AppDict = {
   ...v13bde,
   ...v13cde,
   ...v13dde,
+  ...v131ade,
+  ...v131bde,
 };

@@ -11,6 +11,8 @@ import { v13ala } from "./parts/v13a/la";
 import { v13bla } from "./parts/v13b/la";
 import { v13cla } from "./parts/v13c/la";
 import { v13dla } from "./parts/v13d/la";
+import { v131ala } from "./parts/v131a/la";
+import { v131bla } from "./parts/v131b/la";
 
 const base: BaseDict = {
   "tabs.today": "Hodie",
@@ -354,4 +356,6 @@ export const la: AppDict = {
   ...v13bla,
   ...v13cla,
   ...v13dla,
+  ...v131ala,
+  ...v131bla,
 };

@@ -11,6 +11,8 @@ import { v13azh } from "./parts/v13a/zh";
 import { v13bzh } from "./parts/v13b/zh";
 import { v13czh } from "./parts/v13c/zh";
 import { v13dzh } from "./parts/v13d/zh";
+import { v131azh } from "./parts/v131a/zh";
+import { v131bzh } from "./parts/v131b/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -338,4 +340,6 @@ export const zh: AppDict = {
   ...v13bzh,
   ...v13czh,
   ...v13dzh,
+  ...v131azh,
+  ...v131bzh,
 };

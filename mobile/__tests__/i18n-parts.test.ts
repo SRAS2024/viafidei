@@ -27,6 +27,8 @@ const PARTS = [
   "v13b",
   "v13c",
   "v13d",
+  "v131a",
+  "v131b",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 

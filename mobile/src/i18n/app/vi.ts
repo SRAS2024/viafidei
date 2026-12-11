@@ -11,6 +11,8 @@ import { v13avi } from "./parts/v13a/vi";
 import { v13bvi } from "./parts/v13b/vi";
 import { v13cvi } from "./parts/v13c/vi";
 import { v13dvi } from "./parts/v13d/vi";
+import { v131avi } from "./parts/v131a/vi";
+import { v131bvi } from "./parts/v131b/vi";
 
 const base: BaseDict = {
   "tabs.today": "Hôm nay",
@@ -356,4 +358,6 @@ export const vi: AppDict = {
   ...v13bvi,
   ...v13cvi,
   ...v13dvi,
+  ...v131avi,
+  ...v131bvi,
 };

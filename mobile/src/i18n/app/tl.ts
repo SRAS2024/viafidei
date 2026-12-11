@@ -11,6 +11,8 @@ import { v13atl } from "./parts/v13a/tl";
 import { v13btl } from "./parts/v13b/tl";
 import { v13ctl } from "./parts/v13c/tl";
 import { v13dtl } from "./parts/v13d/tl";
+import { v131atl } from "./parts/v131a/tl";
+import { v131btl } from "./parts/v131b/tl";
 
 const base: BaseDict = {
   "tabs.today": "Ngayon",
@@ -362,4 +364,6 @@ export const tl: AppDict = {
   ...v13btl,
   ...v13ctl,
   ...v13dtl,
+  ...v131atl,
+  ...v131btl,
 };

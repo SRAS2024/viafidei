@@ -10,6 +10,8 @@ import { v13aen } from "./parts/v13a/en";
 import { v13ben } from "./parts/v13b/en";
 import { v13cen } from "./parts/v13c/en";
 import { v13den } from "./parts/v13d/en";
+import { v131aen } from "./parts/v131a/en";
+import { v131ben } from "./parts/v131b/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -361,6 +363,8 @@ export const en = {
   ...v13ben,
   ...v13cen,
   ...v13den,
+  ...v131aen,
+  ...v131ben,
 } as const;
 
 export type AppKey = keyof typeof en;
