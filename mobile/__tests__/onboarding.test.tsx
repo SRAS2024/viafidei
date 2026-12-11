@@ -9,7 +9,7 @@ import { render, renderHook } from "@testing-library/react-native";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import fs from "node:fs";
 import path from "node:path";
-import { AccessibilityInfo, Animated, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Animated, AppState, BackHandler, StyleSheet, Text } from "react-native";
 
 import { deleteAccount, resetBootForTests, signOut } from "@/account";
 import { translate } from "@/i18n";
@@ -18,11 +18,14 @@ import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
 import { redirectSystemPath } from "../app/+native-intent";
 import { verifyAfterEntry } from "../app/account/sign-up";
 import {
+  endOf,
   ENTERING,
+  GENTLE,
   MARK_START_SCALE,
   OPENING,
   SPLASH,
   STILL_FADE_MS,
+  type Beat,
 } from "@/onboarding/landingMotion";
 import { resetSplashForTests, SPLASH_HAND_OFF_MAX_MS, splashUp } from "@/onboarding/splash";
 import {
@@ -97,6 +100,8 @@ const mockEmma = {
   lastName: "Dawson",
   emailVerified: true,
 };
+/** The Agreement the server asks for at the next sign-in (null: none to accept). */
+const mockAgreement: { doc: unknown } = { doc: null };
 
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
@@ -118,8 +123,22 @@ jest.mock("@/api/index", () => {
       me: async () => ({ user: mockEmma, agreement: null }),
       logout: async () => undefined,
       settings: async () => null,
-      agreement: async () => null,
-      agreementCheck: async () => ({ doc: null, state: "absent" }),
+      favorites: async () => [],
+      savedReadings: async () => [],
+      // The Log in page's own request; with an Agreement waiting, it is still to accept.
+      login: async () => ({
+        user: mockEmma,
+        agreement: mockAgreement.doc ? { required: true } : null,
+      }),
+      agreement: async () => mockAgreement.doc,
+      agreementCheck: async () =>
+        mockAgreement.doc
+          ? { doc: mockAgreement.doc, state: "live" }
+          : { doc: null, state: "absent" },
+      acceptAgreement: async () => {
+        mockAgreement.doc = null;
+        return { agreement: { required: false } };
+      },
       registrationToken: async () => null,
       deleteAccount: async () => undefined,
     }),
@@ -152,8 +171,9 @@ const GRANTED = { granted: true, status: "granted", canAskAgain: true };
 
 /**
  * This device: by default a fresh install (nothing saved, the system never asked), signed
- * out, with Reduce Motion on (the landing is whole at once). `saved` + `kept` make it signed
- * in (the account saved here and its sign-in in the Keychain).
+ * out, with Reduce Motion on (the landing is whole at once) and no screen reader. `saved` +
+ * `kept` make it signed in (the account saved here and its sign-in in the Keychain); `reader`
+ * runs VoiceOver or TalkBack.
  */
 async function device({
   location = UNDETERMINED,
@@ -162,8 +182,15 @@ async function device({
   kept = false,
   firstEntryDone = false,
   still = true,
+  reader = false,
 } = {}) {
   mockSession.signedIn = kept;
+  mockAgreement.doc = null;
+  // The preset's own mock (spyOn would hand it back and keep what is set here): set for every
+  // test, so none inherits another's screen reader.
+  (AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock).mockImplementation(() =>
+    Promise.resolve(reader),
+  );
   Location.getForegroundPermissionsAsync.mockClear();
   Location.requestForegroundPermissionsAsync.mockClear();
   Location.getForegroundPermissionsAsync.mockResolvedValue(location);
@@ -201,6 +228,11 @@ function said(): string[] {
   ];
   return calls.map((c) => String(c[0]));
 }
+
+/** The entering's one accessible element (1.3.1, A2.2), and what it says. */
+const DOORS = "The cathedral doors are opening.";
+const DOORS_HINT = "Double-tap to skip.";
+const WELCOME = "Welcome, Emma. You're signed in.";
 
 /** Log in from the landing: the page slides in; the account is set; the page goes back. */
 async function logIn(r: { getPathname(): string }) {
@@ -784,41 +816,6 @@ describe("the sign-in wall, on the app", () => {
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["Reduce Motion", { still: true, reader: false }],
-    ["VoiceOver or TalkBack", { still: false, reader: true }],
-  ])(
-    "with %s, a sign-in plays none of the entering (no colour, zoom, doors or light)",
-    async (_, { still, reader }) => {
-      await device({ location: DENIED, notifications: DENIED, still });
-      // The preset's own mock (spyOn would keep what is set here): undone at the end.
-      const screenReader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
-      screenReader.mockImplementation(() => Promise.resolve(reader));
-      const timing = jest.spyOn(Animated, "timing");
-      try {
-        const r = await renderRouter(APP, { initialUrl: "/" });
-        await logIn(r);
-        await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
-        await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
-          timeout: 3000,
-        });
-        const played = timing.mock.calls.map(([, config]) => config);
-        for (const beat of [
-          ENTERING.colour,
-          ENTERING.zoom,
-          ENTERING.doors,
-          ENTERING.bloom,
-          ENTERING.veil,
-          ENTERING.move,
-        ]) {
-          expect(played).not.toContainEqual(expect.objectContaining(beat));
-        }
-      } finally {
-        screenReader.mockImplementation(() => Promise.resolve(false));
-      }
-    },
-  );
-
   it("with motion: the opening plays (a tap skips it), then the entering, then the tabs", async () => {
     await device({ location: DENIED, notifications: DENIED, still: false });
     const r = await renderRouter(APP, { initialUrl: "/" });
@@ -830,9 +827,18 @@ describe("the sign-in wall, on the app", () => {
     expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
     const timing = jest.spyOn(Animated, "timing");
     await logIn(r);
-    // The entering: the buttons leave the tree; a tap skips to the end.
-    const skip = await screen.findByTestId("landing-skip", { includeHiddenElements: true });
+    // The entering: the buttons leave the tree; its one element is the doors, over the whole
+    // page, and a tap anywhere skips to the end.
+    const skip = await screen.findByRole("button", { name: DOORS });
+    expect(StyleSheet.flatten(skip.props.style)).toMatchObject({
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+    });
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
     expect(tabsShowing()).toBe(false);
     // Every beat plays, on the native driver.
     await waitFor(() =>
@@ -879,12 +885,15 @@ describe("the sign-in wall, on the app", () => {
       await screen.findByTestId("landing-skip", { includeHiddenElements: true }),
     );
     await logIn(r);
-    expect(await screen.findByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: DOORS })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
     // The server refuses the new sign-in at once.
     await act(async () => useAccount.setState({ user: null }));
     expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    expect(screen.queryByTestId("landing-doors", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+    // The heading is back for the screen reader.
+    expect(screen.getByRole("header", { name: "Via Fidei" })).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(5000);
     });
@@ -1159,6 +1168,459 @@ describe("the sign-in wall, on the app", () => {
   });
 });
 
+describe("1.3.1 A2: the entering after every sign-in, a screen reader running too", () => {
+  const AGREEMENT_DOC = {
+    version: "2026-12-01",
+    sha256: "a".repeat(64),
+    locale: "en",
+    screen: {
+      title: "Via Fidei Agreement",
+      lead: "Please read and accept.",
+      keyPointsHeading: "Key points",
+      keyPoints: [],
+      read: "Read it",
+      agreementCheckbox: "I agree to the Via Fidei Agreement.",
+      faithCheckbox: "I consent.",
+      englishGoverns: "English governs.",
+      englishShown: null,
+      missing: "Check the boxes to continue.",
+      submit: "Agree and continue",
+      accepted: "Accepted.",
+    },
+  };
+
+  /** How often a beat was played (Animated.timing with its delay and duration). */
+  function played(timing: jest.SpyInstance, beat: Beat): number {
+    return timing.mock.calls.filter(
+      ([, c]: [unknown, { delay?: number; duration?: number }]) =>
+        c.delay === beat.delay && c.duration === beat.duration,
+    ).length;
+  }
+
+  /** What the screen reader was put on, by label, in order. */
+  function focused(focus: jest.SpyInstance): (string | undefined)[] {
+    return focus.mock.calls
+      .filter(([, kind]) => kind === "focus")
+      .map(
+        ([node]) =>
+          (node as { props?: { accessibilityLabel?: string } } | null)?.props?.accessibilityLabel,
+      );
+  }
+
+  /** Logs in on the Log in page itself, as a member does. */
+  async function signInOnThePage(r: { getPathname(): string }) {
+    await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), mockEmma.email);
+    await fireEvent.changeText(screen.getByTestId("sign-in-password"), "a-password");
+    await fireEvent.press(screen.getByTestId("sign-in-submit"));
+  }
+
+  /**
+   * Listeners kept the way the system keeps them (the preset's mocks never forget one): who
+   * listens to `mock` for `event` now, and a way to tell them all something.
+   */
+  function listeners<T>(mock: unknown, event: string) {
+    const fn = mock as jest.Mock;
+    const now = new Set<(value: T) => void>();
+    const before = fn.getMockImplementation();
+    fn.mockImplementation((name: string, handler: (value: T) => void) => {
+      if (name === event) now.add(handler);
+      return { remove: () => now.delete(handler) };
+    });
+    return {
+      tell: (value: T) =>
+        act(async () => {
+          [...now].forEach((l) => l(value));
+        }),
+      undo: () => fn.mockImplementation(before ?? (() => ({ remove: jest.fn() }))),
+    };
+  }
+
+  /** The app's state as the system reports it (A2.5). */
+  function appState() {
+    const app = AppState as unknown as { currentState: unknown };
+    const before = app.currentState;
+    const change = listeners<string>(AppState.addEventListener, "change");
+    return {
+      set: (state: string) => {
+        app.currentState = state;
+        return change.tell(state);
+      },
+      undo: () => {
+        change.undo();
+        app.currentState = before;
+      },
+    };
+  }
+
+  it("A2.1 every sign-in plays it: the first on this device, after Profile's Sign out, through the Agreement, and a new account", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    let entered = 0;
+    const throughTheDoors = async () => {
+      expect(await screen.findByRole("button", { name: DOORS }, { timeout: 3000 })).toBeTruthy();
+      entered += 1;
+      expect(played(timing, ENTERING.zoom)).toBe(entered);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+      await waitFor(() => expect(r.getPathname()).toBe("/"));
+    };
+    const signOutInProfile = async () => {
+      await act(async () => {
+        router.navigate("/profile");
+      });
+      await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+      await fireEvent.press(await screen.findByTestId("account-sign-out"));
+      await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+      expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    };
+    // The first sign-in on this device, on the Log in page.
+    await signInOnThePage(r);
+    await throughTheDoors();
+    // Profile → Sign out → the landing → Log in: through the doors again.
+    await signOutInProfile();
+    await signInOnThePage(r);
+    await throughTheDoors();
+    // A sign-in with the Agreement to accept first: the doors once it is accepted.
+    await signOutInProfile();
+    mockAgreement.doc = AGREEMENT_DOC;
+    await signInOnThePage(r);
+    await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
+    await fireEvent.press(await screen.findByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("check-faith"));
+    await fireEvent.press(screen.getByTestId("agreement-submit"));
+    await throughTheDoors();
+    // A new account, made with its Agreement: what the page does once it is made
+    // (sign-up.test.tsx): the account is set and the page goes back to the landing.
+    await signOutInProfile();
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-up"));
+    await act(async () => useAccount.getState().setUser(mockEmma, null));
+    await act(async () => router.back());
+    await throughTheDoors();
+  }, 60000);
+
+  it("A2.1 a launch already signed in plays none of it (a screen reader running)", async () => {
+    await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false, reader: true });
+    const earlier = said().length;
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await waitFor(() => expect(tabsShowing()).toBe(true));
+    expect(r.getPathname()).toBe("/");
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(screen.queryByTestId("landing", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: DOORS })).toBeNull();
+    for (const beat of [ENTERING.colour, ENTERING.zoom, ENTERING.doors, ENTERING.bloom]) {
+      expect(played(timing, beat)).toBe(0);
+    }
+    expect(said().slice(earlier)).not.toContain(WELCOME);
+  });
+
+  it("A2.2 VoiceOver or TalkBack, Reduce Motion off: the full entering; the doors, its one element, take the screen reader; double-tap skips; the welcome once", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const earlier = said().length;
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    const doors = await screen.findByRole("button", { name: DOORS });
+    expect(doors.props.accessibilityHint).toBe(DOORS_HINT);
+    // The one element the screen reader meets: no heading, no Log in, the art hidden.
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("header")).toBeNull();
+    expect(screen.queryByTestId("cathedral")).toBeNull();
+    expect(screen.getByTestId("cathedral", { includeHiddenElements: true })).toBeTruthy();
+    // It takes the screen reader as the doors begin.
+    await waitFor(() => expect(focused(focus).at(-1)).toBe(DOORS));
+    // Exactly as for sighted people: every beat, on the native driver, the lockup kept legible.
+    for (const beat of Object.values(ENTERING)) {
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ...beat, useNativeDriver: true }),
+      );
+    }
+    expect(screen.getByTestId("landing-night-shade", { includeHiddenElements: true })).toBeTruthy();
+    // Double-tap: straight to the end, the tabs' heading next, the welcome said once.
+    focus.mockClear();
+    await fireEvent.press(doors);
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 1500 });
+    expect(r.getPathname()).toBe("/");
+    await waitFor(() => expect(said().slice(earlier)).toContain(WELCOME), { timeout: 3000 });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(
+      said()
+        .slice(earlier)
+        .filter((s) => s === WELCOME),
+    ).toHaveLength(1);
+    expect(focused(focus)).not.toContain(DOORS);
+    const tabsHeading = focus.mock.calls.find(([, kind]) => kind === "focus")?.[0] as unknown as {
+      props: { accessibilityRole?: string };
+    };
+    expect(tabsHeading.props.accessibilityRole).toBe("header");
+  });
+
+  it.each([
+    ["the magic tap (iOS)", "magicTap"],
+    ["the escape gesture (iOS)", "escape"],
+    ["Android's Back (TalkBack)", "back"],
+  ] as const)("A2.2 %s skips the entering to its end", async (_, how) => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const back = jest.spyOn(BackHandler, "addEventListener");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    const doors = await screen.findByRole("button", { name: DOORS });
+    expect(tabsShowing()).toBe(false);
+    if (how === "magicTap") {
+      // What lets iOS hand the tap to the view (patches/react-native+0.88.0.patch).
+      expect(doors.props.onAccessibilityMagicTap).toBe(true);
+      await fireEvent(doors, "magicTap");
+    } else if (how === "escape") {
+      await fireEvent(doors, "accessibilityEscape");
+    } else {
+      const [event, handler] = back.mock.calls.at(-1)!;
+      expect(event).toBe("hardwareBackPress");
+      let handled: boolean | null | undefined;
+      await act(async () => {
+        handled = (handler as () => boolean)();
+      });
+      // Handled here: Back never leaves the app part way.
+      expect(handled).toBe(true);
+    }
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 1500 });
+    expect(r.getPathname()).toBe("/");
+  });
+
+  it("A2.2 a screen reader turned on part way: the opening ends at once, its buttons there; the entering plays on", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false });
+    const reader = listeners<boolean>(AccessibilityInfo.addEventListener, "screenReaderChanged");
+    const timing = jest.spyOn(Animated, "timing");
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      expect(await screen.findByRole("header", { name: "Via Fidei" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+      await reader.tell(true);
+      expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+      expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+      await logIn(r);
+      await screen.findByRole("button", { name: DOORS });
+      await reader.tell(true);
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      // Still entering: nothing skipped it.
+      expect(tabsShowing()).toBe(false);
+      expect(screen.getByRole("button", { name: DOORS })).toBeTruthy();
+      expect(played(timing, ENTERING.move)).toBe(1);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+    } finally {
+      reader.undo();
+    }
+  });
+
+  it("A2.3 Reduce Motion: the gentle entering (the colour, the doors, the light; nothing zooms or flies), then the tabs, about 2 s", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: true });
+    const earlier = said().length;
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    const doors = await screen.findByRole("button", { name: DOORS });
+    expect(doors.props.accessibilityHint).toBe(DOORS_HINT);
+    expect(screen.queryByRole("header")).toBeNull();
+    for (const beat of Object.values(GENTLE)) {
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ...beat, useNativeDriver: true }),
+      );
+    }
+    for (const beat of [ENTERING.colour, ENTERING.zoom, ENTERING.veil, ENTERING.move]) {
+      expect(played(timing, beat)).toBe(0);
+    }
+    // The lockup stays on the paper, over the cathedral where it rests: no shade over the top,
+    // no letters in the paper's colour.
+    expect(screen.queryByTestId("landing-night-shade", { includeHiddenElements: true })).toBeNull();
+    expect(
+      screen.queryByTestId("landing-letter-turn-0", { includeHiddenElements: true }),
+    ).toBeNull();
+    // Then the tabs cross-fade in (its length, about 2 s, is pinned in onboarding-motion.test.ts:
+    // here a native-driver beat ends as soon as its delay has passed).
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 4000 });
+    expect(r.getPathname()).toBe("/");
+    await waitFor(() => expect(said().slice(earlier)).toContain(WELCOME), { timeout: 3000 });
+  });
+
+  it("A2.3 Reduce Motion with a screen reader: the same one element takes the screen reader; the escape gesture skips; the welcome once", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: true, reader: true });
+    const earlier = said().length;
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    await logIn(r);
+    const doors = await screen.findByRole("button", { name: DOORS });
+    expect(doors.props.accessibilityHint).toBe(DOORS_HINT);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("header")).toBeNull();
+    await waitFor(() => expect(focused(focus).at(-1)).toBe(DOORS));
+    expect(played(timing, GENTLE.colour)).toBe(1);
+    expect(played(timing, ENTERING.zoom)).toBe(0);
+    await fireEvent(doors, "accessibilityEscape");
+    await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 1000 });
+    expect(r.getPathname()).toBe("/");
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(
+      said()
+        .slice(earlier)
+        .filter((s) => s === WELCOME),
+    ).toHaveLength(1);
+  });
+
+  it("A2.4 a launch signed out with a screen reader: the opening plays, its buttons whole and working from the first frame; nothing over the page; the heading named", async () => {
+    await device({ still: false, reader: true });
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    const timing = jest.spyOn(Animated, "timing");
+    const r = await renderRouter(APP, { initialUrl: "/" });
+    // From the first frame, under the splash: both buttons in the tree, whole and touchable.
+    const logInButton = await screen.findByRole("button", { name: "Log in" });
+    expect(splashUp()).toBe(true);
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    const actions = () => screen.getByTestId("landing-actions");
+    expect(StyleSheet.flatten(actions().props.style).opacity).toBe(1);
+    expect(actions().props.pointerEvents).toBe("box-none");
+    // No full-screen skip target to take the screen reader.
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+    // The heading takes the screen reader, as before.
+    await waitFor(() => expect(focused(focus)).toContain("Via Fidei"));
+    // Once the splash has gone, only the decorative parts move, on the native driver.
+    await act(async () => {
+      jest.advanceTimersByTime(SPLASH_HAND_OFF_MAX_MS);
+    });
+    expect(splashUp()).toBe(false);
+    await waitFor(() => expect(played(timing, OPENING.art)).toBe(1));
+    for (const beat of [OPENING.mark, OPENING.write, OPENING.rise, OPENING.art]) {
+      expect(timing).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ...beat, useNativeDriver: true }),
+      );
+    }
+    expect(played(timing, OPENING.buttons)).toBe(0);
+    // Part way through, the buttons are still whole, and Log in works.
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(StyleSheet.flatten(actions().props.style).opacity).toBe(1);
+    await fireEvent.press(logInButton);
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+  });
+
+  it.each([
+    ["Reduce Motion", false],
+    ["Reduce Motion and a screen reader", true],
+  ])("A2.4 with %s the opening is unchanged: the landing whole at once", async (_, reader) => {
+    await device({ reader });
+    const timing = jest.spyOn(Animated, "timing");
+    await renderRouter(APP, { initialUrl: "/" });
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(SPLASH_HAND_OFF_MAX_MS);
+    });
+    for (const beat of Object.values(OPENING)) expect(played(timing, beat)).toBe(0);
+    expect(screen.queryByTestId("landing-skip", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("A2.5 the entering waits while the app is not active (a sheet over it), then plays", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const app = appState();
+    const timing = jest.spyOn(Animated, "timing");
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+      await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+      await act(async () => useAccount.getState().setUser(mockEmma));
+      // iOS's "Save Password?" sheet comes over the app as the page goes.
+      await app.set("inactive");
+      await act(async () => router.back());
+      await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(screen.queryByTestId("landing-doors", { includeHiddenElements: true })).toBeNull();
+      expect(played(timing, ENTERING.colour)).toBe(0);
+      expect(tabsShowing()).toBe(false);
+      // The sheet is answered: the entering starts.
+      await app.set("active");
+      expect(await screen.findByRole("button", { name: DOORS })).toBeTruthy();
+      expect(played(timing, ENTERING.colour)).toBe(1);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+    } finally {
+      app.undo();
+    }
+  });
+
+  it("A2.5 away before half-way: it starts again from the beginning once the app is active (once only)", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const app = appState();
+    const timing = jest.spyOn(Animated, "timing");
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      await logIn(r);
+      await screen.findByRole("button", { name: DOORS });
+      expect(played(timing, ENTERING.colour)).toBe(1);
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      await app.set("inactive");
+      // Held at its beginning while the app is not active: nothing more plays.
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(tabsShowing()).toBe(false);
+      expect(screen.getByRole("button", { name: DOORS })).toBeTruthy();
+      expect(played(timing, ENTERING.colour)).toBe(1);
+      // Active again: from the beginning.
+      await app.set("active");
+      expect(played(timing, ENTERING.colour)).toBe(2);
+      // Away again before half-way: it has started again once already, so it plays on.
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      await app.set("inactive");
+      await app.set("active");
+      expect(played(timing, ENTERING.colour)).toBe(2);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+      expect(r.getPathname()).toBe("/");
+    } finally {
+      app.undo();
+    }
+  });
+
+  it("A2.5 away past half-way: it plays on to the end", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const app = appState();
+    const timing = jest.spyOn(Animated, "timing");
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      await logIn(r);
+      await screen.findByRole("button", { name: DOORS });
+      await act(async () => {
+        jest.advanceTimersByTime(endOf(ENTERING) / 2 + 200);
+      });
+      await app.set("inactive");
+      await app.set("active");
+      expect(played(timing, ENTERING.colour)).toBe(1);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
+      expect(r.getPathname()).toBe("/");
+    } finally {
+      app.undo();
+    }
+  });
+});
+
 describe("links that arrive while the app is open, signed out or entering", () => {
   const LINK = "https://etviafidei.com/prayers/hail-mary";
 
@@ -1188,7 +1650,7 @@ describe("links that arrive while the app is open, signed out or entering", () =
       await screen.findByTestId("landing-skip", { includeHiddenElements: true }),
     );
     await logIn(r);
-    expect(await screen.findByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: DOORS })).toBeTruthy();
     expect(await redirectSystemPath({ path: LINK, initial: false })).toBe("");
     expect(rootStack(r)).toEqual(["landing"]);
     await waitFor(() => expect(r.getPathname()).toContain("hail-mary"), { timeout: 8000 });
@@ -1260,6 +1722,9 @@ describe("the words", () => {
       "onboarding.notifications.body",
       "onboarding.changeLater",
       "landing.welcomeNoName",
+      // 1.3.1: the entering's one element, and its hint.
+      "landing.doorsOpening",
+      "landing.doorsOpeningHint",
     ] as const;
     for (const key of keys) {
       const english = translate("en", key);

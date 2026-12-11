@@ -11,6 +11,8 @@ import {
 import {
   AccessibilityInfo,
   Animated,
+  AppState,
+  BackHandler,
   Easing,
   Image,
   Platform,
@@ -44,11 +46,22 @@ import { tracking } from "@/theme/tokens";
 import { CATHEDRAL_ASPECT, CathedralStage, NightShade } from "./Cathedral";
 import { enterApp, usePhase } from "./gate";
 import {
+  appIsActive,
+  landingMode,
+  readLandingFlags,
+  restartAfterAway,
+  type LandingMode,
+} from "./landingMode";
+import {
   barTarget,
   bloomReach,
+  DOORS_FOCUS_MS,
+  endOf,
   ENTERING,
   ENTERING_SETTLE_MS,
   estimateWordWidth,
+  GENTLE,
+  GENTLE_BLOOM,
   HERO,
   landingCathedralWidth,
   LEGIBLE,
@@ -56,6 +69,7 @@ import {
   lockupMove,
   MARK_START_SCALE,
   OPENING,
+  OPENING_DECORATIVE,
   openingStart,
   SPLASH,
   STILL_FADE_MS,
@@ -66,7 +80,6 @@ import {
   type Box,
 } from "./landingMotion";
 import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
-import { stillness } from "./reveal";
 import { releaseSplashAfterFrames, splashUp, whenSplashGone } from "./splash";
 import { cancelWelcome, sayWelcome } from "./welcome";
 
@@ -108,6 +121,20 @@ type Values = Record<
 
 type Move = ReturnType<typeof lockupMove>;
 type Zoom = ReturnType<typeof zoomInto>;
+/** The entering about to play: the full one, or the gentle one (Reduce Motion: no zoom, no move). */
+type Plan =
+  { kind: "full"; move: Move; zoom: Zoom; bloom: number } | { kind: "gentle"; bloom: number };
+
+/** The values the entering moves, back at 0 when it starts again (A2.5) or the person signs out. */
+const ENTERING_VALUES = ["colour", "doors", "zoom", "bloom", "veil", "move"] as const;
+
+/**
+ * iOS's magic tap (the two-finger double tap) reaches a view only when this is set. React
+ * Native 0.88's view config sends the handler as `onMagicTap`, but its native view asks for
+ * `onAccessibilityMagicTap` before it hands the tap over (patches/react-native+0.88.0.patch lets
+ * that through); the tap then calls the view's onMagicTap.
+ */
+const MAGIC_TAP = { onAccessibilityMagicTap: true } as const;
 
 /** 0 → 1 across a window of a beat's progress (or 1 → 0, `falling`), held outside it. */
 function across(
@@ -149,12 +176,19 @@ function timeline(
  * a line drawing made from his picture), Log in across the bottom and Create account under it.
  * Nothing else.
  *
- * Each time it opens it plays the opening (landingMotion.ts); after a sign-in or a new
- * account it plays the entering and lets the person in. Both are skipped by a tap anywhere;
- * with Reduce Motion, or with VoiceOver or TalkBack running, nothing moves: the landing
- * cross-fades in whole, and a sign-in cross-fades straight to the tabs. The screen reader is
- * put on the heading once the landing is whole; the buttons are touchable (and in the
- * accessibility tree) from the moment they show.
+ * Each time it opens it plays the opening (landingMotion.ts); after every sign-in or new
+ * account it plays the entering and lets the person in. Both are skipped by a tap anywhere.
+ * How they play follows the landing's own mode (landingMode.ts, 1.3.1):
+ * - VoiceOver or TalkBack running: the opening plays with its buttons whole and working from
+ *   the first frame, and the screen reader is put on the heading as before; the entering plays
+ *   in full. While it plays, its one accessible element is the doors ("The cathedral doors are
+ *   opening.", a button: activating it, the magic tap, the escape gesture or Android's Back skip
+ *   to the end); then the tabs' heading takes the screen reader and the welcome is said once.
+ * - Reduce Motion: the landing cross-fades in whole, and the entering is the gentle one (the
+ *   colour, the doors and the light; nothing zooms or flies), then the tabs cross-fade in.
+ * The entering waits for the app to be active and starts again (once) if the app stops being
+ * active before it is half-way. The buttons are touchable (and in the accessibility tree) from
+ * the moment they show.
  */
 export function Landing() {
   const t = useT();
@@ -187,9 +221,19 @@ export function Landing() {
   }));
   /** "opening" → "ready" (whole, the buttons work) → "entering" → "in" (the tabs take over). */
   const [stage, setStage] = useState<"opening" | "ready" | "entering" | "in">("opening");
-  const [still, setStill] = useState<boolean | null>(null);
+  /** How this landing's opening plays, once the phone's settings are read (landingMode.ts). */
+  const [opening, setOpening] = useState<LandingMode["opening"] | null>(null);
   const [live, setLive] = useState(false);
   const running = useRef<Animated.CompositeAnimation | null>(null);
+  // The entering's run: a new one starts it again from the beginning (A2.5). When the run
+  // started, how long it lasts, how often it has started again, and whether it is held until
+  // the app is active again.
+  const [round, setRound] = useState(0);
+  const startedAt = useRef(0);
+  const span = useRef(0);
+  const restarts = useRef(0);
+  const holding = useRef(false);
+  const doors = useRef<ViewRef>(null);
   // A launch: the landing opens under the native splash and starts where it ends, the crucifix
   // where the splash drew it, on the splash's ivory (in dark mode too), until the splash goes.
   const [fromSplash] = useState(splashUp);
@@ -256,7 +300,7 @@ export function Landing() {
     ),
   );
   const measured = useRef(false);
-  const [plan, setPlan] = useState<{ move: Move; zoom: Zoom; bloom: number } | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
 
   // --- The opening ----------------------------------------------------------------------
 
@@ -273,13 +317,19 @@ export function Landing() {
 
   useEffect(() => {
     let on = true;
-    void stillness().then((s) => {
+    void readLandingFlags().then((flags) => {
       if (!on) return;
-      setStill(s);
-      if (!s) return;
-      // Nothing moves.
-      whole();
+      const mode = landingMode(flags).opening;
+      setOpening(mode);
+      if (mode === "full") return;
+      // A screen reader or Reduce Motion: the buttons are whole, in the accessibility tree and
+      // working from the first frame (with a screen reader the decorative parts still play,
+      // below, once the splash is gone).
+      v.buttons.setValue(1);
       ready();
+      if (mode === "decorative") return;
+      // Reduce Motion: nothing moves.
+      whole();
       if (fromSplash) {
         // The splash's crucifix, drawn again over the landing, cross-fades to the landing,
         // whole, once the splash is gone.
@@ -308,11 +358,25 @@ export function Landing() {
   }, [whole, ready, v, fromSplash]);
 
   useEffect(() => {
-    if (still !== false || stage !== "opening" || !splashGone) return undefined;
+    if (!splashGone || opening === null || opening === "still") return undefined;
+    if (opening === "full" && stage !== "opening") return undefined;
     // The lockup is measured (or its estimate stands) and the splash is gone: the opening plays.
     let showing: ReturnType<typeof setTimeout> | undefined;
     const go = setTimeout(
       () => {
+        if (opening === "decorative") {
+          // A screen reader runs: only the crucifix, the wordmark and the drawing move. The
+          // buttons are already there and working, and nothing stands over the page.
+          const run = timeline(v, OPENING_DECORATIVE, {
+            mark: Easing.out(Easing.cubic),
+            art: Easing.out(Easing.cubic),
+          });
+          running.current = run;
+          run.start(() => {
+            if (running.current === run) running.current = null;
+          });
+          return;
+        }
         const run = timeline(v, OPENING, {
           mark: Easing.out(Easing.cubic),
           art: Easing.out(Easing.cubic),
@@ -331,9 +395,9 @@ export function Landing() {
       clearTimeout(go);
       if (showing) clearTimeout(showing);
     };
-    // Once, when stillness is known and the splash is gone.
+    // Once, when the opening's mode is known and the splash is gone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [still, splashGone]);
+  }, [opening, splashGone]);
 
   // The heading takes the screen reader once the landing is whole (the first arrival, and
   // after a sign-out). When the landing comes back from the page a button opened (Log in or
@@ -381,95 +445,151 @@ export function Landing() {
   }, []);
 
   // Signed in (a sign-in, a new account, or the Agreement accepted) and the landing is back
-  // on screen: in through the doors.
+  // on screen: in through the doors, every time, a screen reader running or not. While the app
+  // is not active (a system sheet over it) it waits, and starts once the app is active again.
   useEffect(() => {
-    if (!focused || !user || stage === "entering" || stage === "in" || still === null) {
-      return undefined;
-    }
-    const id = setTimeout(() => {
-      whole();
-      setLive(false);
-      scroll.current?.scrollTo({ y: 0, animated: false });
-      const name = user.firstName.trim();
-      welcome.current = name ? t("landing.welcome", { name }) : t("landing.welcomeNoName");
-      haptics.success();
-      if (still) {
-        finish();
+    if (!focused || !user || opening === null) return undefined;
+    if (stage === "entering" || stage === "in") return undefined;
+    let on = true;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    let waiting: { remove: () => void } | null = null;
+    const due = () => {
+      if (appIsActive(AppState.currentState)) {
+        begin();
         return;
       }
-      const b = boxes.current;
-      const mark = {
-        x: b.lockup.x + b.mark.x,
-        y: b.lockup.y + b.mark.y,
-        width: b.mark.width,
-        height: b.mark.height,
-      };
-      const word = {
-        x: b.lockup.x + b.word.x,
-        y: b.lockup.y + b.word.y,
-        width: b.word.width,
-        height: b.word.height,
-      };
-      // Where the tabs' header draws its lockup: beside the Android rail or under the iPad's
-      // floating tab bar when the window is not compact; exactly where the header last said it
-      // was, once it has said so for a window of this size.
-      const target = barTarget({
-        os: Platform.OS,
-        insets,
-        fontScale,
-        heroMarkWidth: HERO.markWidth,
-        chrome: tabsChrome({
+      waiting = AppState.addEventListener("change", (state) => {
+        if (!appIsActive(state)) return;
+        waiting?.remove();
+        waiting = null;
+        id = setTimeout(due, ENTERING_SETTLE_MS);
+      });
+    };
+    // How it plays is read as it starts: a setting changed since the landing opened counts.
+    const begin = () =>
+      void readLandingFlags().then((flags) => {
+        if (!on) return;
+        whole();
+        setLive(false);
+        scroll.current?.scrollTo({ y: 0, animated: false });
+        const name = user.firstName.trim();
+        welcome.current = name ? t("landing.welcome", { name }) : t("landing.welcomeNoName");
+        haptics.success();
+        restarts.current = 0;
+        holding.current = false;
+        if (landingMode(flags).entering === "gentle") {
+          // Reduce Motion: the cathedral stays where it rests and the lockup where it stands.
+          setPlan({ kind: "gentle", bloom: GENTLE_BLOOM });
+          setStage("entering");
+          return;
+        }
+        const b = boxes.current;
+        const mark = {
+          x: b.lockup.x + b.mark.x,
+          y: b.lockup.y + b.mark.y,
+          width: b.mark.width,
+          height: b.mark.height,
+        };
+        const word = {
+          x: b.lockup.x + b.word.x,
+          y: b.lockup.y + b.word.y,
+          width: b.word.width,
+          height: b.word.height,
+        };
+        // Where the tabs' header draws its lockup: beside the Android rail or under the iPad's
+        // floating tab bar when the window is not compact; exactly where the header last said
+        // it was, once it has said so for a window of this size.
+        const target = barTarget({
           os: Platform.OS,
-          windowClass,
-          isPad: Platform.OS === "ios" && Boolean((Platform as { isPad?: boolean }).isPad),
-          insetsLeft: insets.left,
-        }),
-        measured: measuredHeaderLockup(screen),
+          insets,
+          fontScale,
+          heroMarkWidth: HERO.markWidth,
+          chrome: tabsChrome({
+            os: Platform.OS,
+            windowClass,
+            isPad: Platform.OS === "ios" && Boolean((Platform as { isPad?: boolean }).isPad),
+            insetsLeft: insets.left,
+          }),
+          measured: measuredHeaderLockup(screen),
+        });
+        const zoom = zoomInto(b.stage, screen);
+        setPlan({
+          kind: "full",
+          move: lockupMove(mark, word, heroWord, target),
+          zoom,
+          bloom: bloomReach(b.stage, screen, zoom),
+        });
+        setStage("entering");
       });
-      const zoom = zoomInto(b.stage, screen);
-      setPlan({
-        move: lockupMove(mark, word, heroWord, target),
-        zoom,
-        bloom: bloomReach(b.stage, screen, zoom),
-      });
-      setStage("entering");
-    }, ENTERING_SETTLE_MS);
-    return () => clearTimeout(id);
-  }, [
-    focused,
-    user,
-    stage,
-    still,
-    whole,
-    finish,
-    t,
-    insets,
-    fontScale,
-    heroWord,
-    screen,
-    windowClass,
-  ]);
+    id = setTimeout(due, ENTERING_SETTLE_MS);
+    return () => {
+      on = false;
+      clearTimeout(id);
+      waiting?.remove();
+    };
+  }, [focused, user, opening, stage, whole, t, insets, fontScale, heroWord, screen, windowClass]);
 
+  // The entering plays (again from the beginning in a new round: A2.5), every value on the
+  // native driver.
   useEffect(() => {
     if (stage !== "entering" || !plan) return;
+    const beats = plan.kind === "gentle" ? GENTLE : ENTERING;
     const run = timeline(
       v,
-      ENTERING,
-      {
-        buttons: Easing.out(Easing.quad),
-        colour: Easing.inOut(Easing.quad),
-        // Slow at first, then on into the light.
-        zoom: Easing.in(Easing.cubic),
-        bloom: Easing.in(Easing.quad),
-        veil: Easing.linear,
-      },
+      beats,
+      plan.kind === "gentle"
+        ? {
+            buttons: Easing.out(Easing.quad),
+            colour: Easing.inOut(Easing.quad),
+            bloom: Easing.out(Easing.quad),
+          }
+        : {
+            buttons: Easing.out(Easing.quad),
+            colour: Easing.inOut(Easing.quad),
+            // Slow at first, then on into the light.
+            zoom: Easing.in(Easing.cubic),
+            bloom: Easing.in(Easing.quad),
+            veil: Easing.linear,
+          },
       { buttons: 0 },
     );
     running.current = run;
+    startedAt.current = Date.now();
+    span.current = endOf(beats);
     run.start(({ finished }) => {
       if (finished) finish();
     });
-  }, [stage, plan, v, finish]);
+  }, [stage, plan, round, v, finish]);
+
+  // A2.5: the app stops being active during the entering (a system sheet over it, or the
+  // person leaves). Before half-way the entering is held at its beginning and starts again
+  // once the app is active again (once); past half-way it plays on.
+  useEffect(() => {
+    if (stage !== "entering") return undefined;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (appIsActive(state)) {
+        if (!holding.current) return;
+        holding.current = false;
+        setRound((r) => r + 1);
+        return;
+      }
+      if (holding.current || !running.current) return;
+      const pastHalf = Date.now() - startedAt.current >= span.current / 2;
+      if (!restartAfterAway(pastHalf, restarts.current)) return;
+      restarts.current += 1;
+      holding.current = true;
+      running.current.stop();
+      running.current = null;
+      for (const k of ENTERING_VALUES) v[k].setValue(0);
+    });
+    return () => sub.remove();
+  }, [stage, v]);
+
+  // The doors' element takes the screen reader as the entering starts (and starts again).
+  useEffect(() => {
+    if (stage !== "entering") return undefined;
+    return focusScreenReaderOn(doors, DOORS_FOCUS_MS);
+  }, [stage, round]);
 
   // Through the doors: the tabs replace the landing (their header's lockup is where this one
   // ended), cross-fading in. Once: the landing may still be drawn while the tabs come in.
@@ -485,16 +605,29 @@ export function Landing() {
       whole();
       ready();
     } else if (stage === "entering") {
-      // Straight to the last frame: the paper, the lockup in the header's place.
+      // Straight to the last frame: the paper, the lockup in the header's place (the gentle
+      // entering: the picture, its doors open on the light).
       running.current?.stop();
       running.current = null;
-      for (const k of ["colour", "doors", "zoom", "bloom", "veil", "move"] as const) {
-        v[k].setValue(1);
-      }
+      holding.current = false;
+      const last =
+        plan?.kind === "gentle" ? (["colour", "doors", "bloom"] as const) : ENTERING_VALUES;
+      for (const k of last) v[k].setValue(1);
       v.buttons.setValue(0);
       finish();
     }
-  }, [stage, whole, ready, finish, v]);
+  }, [stage, whole, ready, finish, v, plan]);
+
+  // Android's Back (TalkBack's escape) during the entering skips to its end, as the escape
+  // gesture does on iOS.
+  useEffect(() => {
+    if (stage !== "entering") return undefined;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      skip();
+      return true;
+    });
+    return () => sub.remove();
+  }, [stage, skip]);
 
   // Signed out again before the tabs took over (the server refused the new sign-in at once):
   // the landing comes back whole, its doors shut, with its buttons.
@@ -504,9 +637,9 @@ export function Landing() {
         if (!prev.user || s.user) return;
         running.current?.stop();
         running.current = null;
-        for (const k of ["colour", "doors", "zoom", "bloom", "veil", "move"] as const) {
-          v[k].setValue(0);
-        }
+        holding.current = false;
+        restarts.current = 0;
+        for (const k of ENTERING_VALUES) v[k].setValue(0);
         whole();
         left.current = false;
         welcome.current = "";
@@ -521,24 +654,32 @@ export function Landing() {
     [v, whole],
   );
 
-  // A screen reader or Reduce Motion turned on part way: everything is simply there.
+  // Reduce Motion turned on part way: everything is simply there (the entering at its end). A
+  // screen reader turned on during the opening: the landing is whole at once, its buttons there
+  // and working; during the entering it plays on (its doors are there for the screen reader).
   useEffect(() => {
-    const now = (on: boolean) => {
-      if (on) skip();
-    };
     const subs = [
-      AccessibilityInfo.addEventListener("reduceMotionChanged", now),
-      AccessibilityInfo.addEventListener("screenReaderChanged", now),
+      AccessibilityInfo.addEventListener("reduceMotionChanged", (on: boolean) => {
+        if (!on) return;
+        // The decorative opening may still be playing under a landing that is ready.
+        if (stage === "ready") whole();
+        else skip();
+      }),
+      AccessibilityInfo.addEventListener("screenReaderChanged", (on: boolean) => {
+        if (on && stage === "opening") skip();
+      }),
     ];
     return () => subs.forEach((sub) => sub.remove());
-  }, [skip]);
+  }, [skip, stage, whole]);
 
   // --- Layout ---------------------------------------------------------------------------
 
   const onLockup = (e: LayoutChangeEvent) => {
     const { x, y, width, height } = e.nativeEvent.layout;
     boxes.current.lockup = { x, y, width, height };
-    if (stage === "opening" && !measured.current) {
+    // Its first layout gives the opening its start (with a screen reader the landing is ready,
+    // its buttons working, before the decorative opening plays).
+    if (!measured.current) {
       measured.current = true;
       setStart(openingStart(boxes.current.lockup, HERO.markWidth, screen));
     }
@@ -598,8 +739,11 @@ export function Landing() {
   );
   const turn = scheme === "dark" ? day : night;
 
-  const move = plan?.move;
-  const zoom = plan?.zoom;
+  // Only the full entering zooms, moves the lockup and passes the night picture behind it (the
+  // gentle one leaves the lockup on the paper, over the cathedral where it rests).
+  const full = plan?.kind === "full" ? plan : null;
+  const move = full?.move;
+  const zoom = full?.zoom;
   const entering = stage === "entering" || stage === "in";
 
   return (
@@ -635,8 +779,10 @@ export function Landing() {
             paddingRight: Math.max(insets.right, 16),
           }}
         >
-          {/* A tap anywhere skips to the end (not a control: the screen reader never meets it). */}
-          {stage === "opening" || stage === "entering" ? (
+          {/* The opening: a tap anywhere skips to the end (not a control: the screen reader
+              never meets it; with a screen reader the landing is ready from the first frame
+              and this is never drawn). */}
+          {stage === "opening" ? (
             <Pressable
               testID="landing-skip"
               onPress={skip}
@@ -646,12 +792,35 @@ export function Landing() {
               style={StyleSheet.absoluteFill}
             />
           ) : null}
+          {/* The entering: the one element the screen reader meets (the art, the heading and
+              the buttons are hidden meanwhile). It takes the screen reader as the doors begin;
+              activating it, the magic tap or the escape gesture skips to the end, as a tap
+              anywhere does. */}
+          {stage === "entering" ? (
+            <Pressable
+              ref={doors}
+              testID="landing-doors"
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={t("landing.doorsOpening")}
+              accessibilityHint={t("landing.doorsOpeningHint")}
+              onPress={skip}
+              onMagicTap={skip}
+              onAccessibilityEscape={skip}
+              {...MAGIC_TAP}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
           <Animated.View
             ref={heading}
             testID="landing-heading"
             accessible
             accessibilityRole="header"
             accessibilityLabel={t("site:brand.name")}
+            // While the entering plays, the doors are the one element (the tabs' heading is
+            // next).
+            accessibilityElementsHidden={entering}
+            importantForAccessibility={entering ? "no-hide-descendants" : "auto"}
             onLayout={onLockup}
             pointerEvents="none"
             style={{
@@ -749,7 +918,7 @@ export function Landing() {
                     >
                       {letter}
                     </Text>
-                    {plan ? (
+                    {full ? (
                       // The same letter in the paper's colour, over it while the entering
                       // passes something dark (light theme) or light (dark theme) behind it.
                       <Animated.View
@@ -844,7 +1013,7 @@ export function Landing() {
               />
             </Animated.View>
           </ScreenFocusContext>
-          {plan ? (
+          {full ? (
             <NightShade
               width={screen.width}
               height={insets.top + TOP + HERO.markHeight + LEGIBLE.shade.below}
@@ -861,8 +1030,8 @@ export function Landing() {
         </View>
       </ScrollView>
       {fromSplash ? (
-        // Nothing moves (Reduce Motion, a screen reader): the splash, drawn again, cross-fades
-        // to the landing, whole.
+        // Nothing moves (Reduce Motion): the splash, drawn again, cross-fades to the landing,
+        // whole.
         <Animated.View
           testID="landing-splash-cover"
           pointerEvents="none"
