@@ -426,6 +426,35 @@ describe("Explore's header as drawn", () => {
       useLists.setState({ lists: {} });
     });
 
+    it("it puts itself away as on a section's page: an empty submit, a blur with nothing typed, the escape", async () => {
+      const moved: string[] = [];
+      jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (type === "focus" && id) moved.push(id);
+      });
+      await show(<AppBar mode="menuGroup" searchSection="liturgy" />);
+      const open = async () => {
+        await fireEvent.press(screen.getByTestId("header-search"));
+        return screen.getByTestId("header-search-input");
+      };
+      await fireEvent(await open(), "submitEditing");
+      expect(mockRouter.push).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      await fireEvent(await open(), "blur");
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      const field = await open();
+      await fireEvent.changeText(field, "advent");
+      await fireEvent(field, "blur");
+      expect(screen.getByTestId("header-search-input")).toBeTruthy();
+      await act(async () => {
+        screen.getByTestId("header-search-open").props.onAccessibilityEscape();
+      });
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      // The screen reader is given back the magnifier once the field is put away.
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(moved).toContain("header-search");
+    });
+
     it("an Android tablet: the open field stops at 320 there too", async () => {
       const os = Platform.OS;
       Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
