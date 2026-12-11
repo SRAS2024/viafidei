@@ -420,6 +420,61 @@ describe("Explore's header as drawn", () => {
     }
   });
 
+  describe("Android: a finger on a bar icon names its button (TalkBack's explore by touch)", () => {
+    // On the emulator a touch on the ≡'s bars, the X/arrow or the bell's drawing said nothing:
+    // the icon's own views swallowed the hover TalkBack names things from. A bare pad laid over
+    // the whole button, drawn after the icon, takes it for the button.
+    const os = Platform.OS;
+    beforeEach(() => {
+      windowOf(390);
+      Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    });
+    afterEach(() => {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    });
+    const padOf = (id: string) => {
+      const button = screen.getByTestId(id);
+      const pad = within(button).getByTestId(`${id}-hover`, hidden);
+      expect(pad.props.importantForAccessibility).toBe("no");
+      expect(pad.props.collapsable).toBe(false);
+      expect(flat(pad.props.style)).toMatchObject({
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+      });
+      // Drawn last, so it lies over the icon.
+      const kids = button.children.filter((k) => typeof k !== "string");
+      expect(kids.length).toBeGreaterThan(1);
+      expect(kids[kids.length - 1]).toBe(pad);
+    };
+
+    it("the main page: the bell and the ≡", async () => {
+      await show(<AppBar mode="explore" home bell={bell()} />);
+      ["header-bell", "header-menu"].forEach(padOf);
+    });
+
+    it("the menu: its X", async () => {
+      await show(<AppBar mode="menu" />);
+      padOf("header-menu-close");
+    });
+
+    it("a content type's page: the back arrow, the magnifier and the field's Close", async () => {
+      await show(<AppBar mode="menuGroup" searchSection="saints" />);
+      ["header-back", "header-search"].forEach(padOf);
+      await fireEvent.press(screen.getByTestId("header-search"));
+      padOf("header-search-close");
+    });
+
+    it("not on iOS: VoiceOver finds a button by its frame", async () => {
+      Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
+      await show(<AppBar mode="explore" home bell={bell()} />);
+      expect(screen.queryByTestId("header-menu-hover", hidden)).toBeNull();
+      expect(screen.queryByTestId("header-bell-hover", hidden)).toBeNull();
+    });
+  });
+
   it("large text: the mark alone and the magnifier, each still named", async () => {
     windowOf(390, 1.5);
     await show(<AppBar mode="explore" searchSection="saints" />);

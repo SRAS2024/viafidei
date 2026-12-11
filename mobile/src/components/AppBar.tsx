@@ -293,6 +293,19 @@ function IconButton({
       }}
     >
       {children}
+      {Platform.OS === "android" ? (
+        // TalkBack's explore by touch names what the finger is on from the hover Android sends
+        // from the view under it. The icon's own drawing (the menu's morphing bars take no
+        // pointer, the bell's SVG path) swallowed that hover, so a finger on the icon said
+        // nothing and only the button's rim answered. This bare pad over the icon takes the
+        // hover for the button.
+        <View
+          testID={`${testID}-hover`}
+          collapsable={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
     </Focusable>
   );
 }
