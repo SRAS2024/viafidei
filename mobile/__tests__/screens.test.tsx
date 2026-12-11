@@ -1297,6 +1297,34 @@ describe("Section lists", () => {
 });
 
 describe("Item pages", () => {
+  it.each([
+    ["/prayers/hail-mary", "Hail Mary"],
+    ["/guides/how-to-pray-the-rosary", null],
+    ["/novenas/divine-mercy-novena", null],
+    ["/sacraments/baptism", null],
+    ["/saints/saint-catherine-laboure", null],
+    ["/parishes/blessed-trinity-catholic-church-jacksonville", null],
+  ])(
+    "1.3.1 Q1: %s has the magnifier at the top right, not a full bar, and it opens the field",
+    async (url, title) => {
+      const r = await renderRouter(APP, { initialUrl: url });
+      if (title) expect(await screen.findByRole("header", { name: title })).toBeTruthy();
+      await waitFor(() => expect(r.getPathname()).toBe(url));
+      const toggle = await screen.findByTestId("header-search");
+      expect(toggle.props.accessibilityRole).toBe("button");
+      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(toggle.props.accessibilityLabel).toMatch(/^Search /);
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      // Back, the lockup, the magnifier, then the menu: the Explore bar.
+      expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
+      await fireEvent.press(toggle);
+      const field = screen.getByTestId("header-search-input");
+      expect(field.props.accessibilityLabel).toBe(toggle.props.accessibilityLabel);
+      await fireEvent.press(screen.getByRole("button", { name: "Close search" }));
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+    },
+  );
+
   it("a prayer is the title, the website's row of boxes, then the prayer with its language boxes", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();
