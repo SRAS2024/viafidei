@@ -24,7 +24,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focusScreenReaderOn, useA11yFlag, useReduceMotion, type ViewRef } from "@/a11y";
 import type { SectionKey } from "@/api/types";
-import { goToMainPage, takeMenuChoice, usePageNavigation } from "@/explore/navigation";
+import {
+  goToMainPage,
+  pruneUnderMenu,
+  takeMenuChoice,
+  usePageNavigation,
+} from "@/explore/navigation";
 import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
@@ -314,6 +319,7 @@ function BackArrow({ onPress, icon, hint }: { onPress: () => void; icon: number;
 function SearchBar({
   section,
   keepFilter,
+  pruneFirst,
   icon,
   maxField,
   onExpanded,
@@ -324,6 +330,12 @@ function SearchBar({
    * type's page in the menu shows no list, so its search looks through the whole section.
    */
   keepFilter: boolean;
+  /**
+   * A content type's page in the menu: its search is a choice made in the menu, so, as every
+   * other choice there, it first takes out the pages an earlier visit left under the menu
+   * (pruneUnderMenu). The results land as [main page, menu, type's page, Search] (1.3.1 M2.5).
+   */
+  pruneFirst: boolean;
   icon: number;
   /** The widest the open field is drawn (searchFieldMax); none on a phone. */
   maxField: number | undefined;
@@ -332,6 +344,7 @@ function SearchBar({
 }) {
   const t = useT();
   const router = useNav();
+  const navigation = usePageNavigation();
   const { colors, minTarget } = useTheme();
   const reduceMotion = useReduceMotion();
   const [expanded, setExpanded] = useState(false);
@@ -371,6 +384,8 @@ function SearchBar({
     if (!words) return close(true);
     // On a section's page its list's filter rides along (the website's list search keeps it).
     const filter = section && keepFilter ? useLists.getState().lists[section]?.filter : null;
+    // On a content type's page the stack is bounded first, as for any choice in the menu.
+    if (pruneFirst) pruneUnderMenu(navigation);
     router.push(sectionSearchHref(section, filter, words));
     close(false);
   };
@@ -846,6 +861,7 @@ export function AppBar({
             <SearchBar
               section={searchSection}
               keepFilter={mode === "explore"}
+              pruneFirst={mode === "menuGroup"}
               icon={icon}
               maxField={searchFieldMax(padRegular, windowClassFor(window.width))}
               onExpanded={setSearchOpen}

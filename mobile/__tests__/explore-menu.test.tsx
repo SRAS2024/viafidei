@@ -433,6 +433,7 @@ describe("a content type's page (M2.2)", () => {
       await fireEvent(field, "submitEditing");
       await waitFor(() => expect(r.getPathname()).toBe("/search"));
       expect(r.getSearchParams()).toEqual({ section: key, q: "peter" });
+      expect(stackOf(r)).toEqual(["index", "menu", "menu/[group]", "search"]);
       await act(async () => router.back());
       await waitFor(() => expect(r.getPathname()).toBe(`/menu/${key}`));
       await fireEvent.press(screen.getByRole("button", { name: "Back" }));
@@ -591,6 +592,43 @@ describe("the stack stays bounded (M2.5)", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Liturgical Calendar" }));
     await waitFor(() => expect(r.getPathname()).toBe("/calendar"));
     expect(stackOf(r)).toEqual(["index", "menu", "menu/[group]", "calendar"]);
+  });
+
+  it("a search from a type's page is a choice too: reopened from a deeper page, it lands as [main page, menu, type's page, Search], however often", async () => {
+    const r = await renderRouter(FILES as never, { initialUrl: "/" });
+    await openMenu();
+    await openType(r, "Prayers", "prayers");
+    await fireEvent.press(screen.getByRole("link", { name: "Litanies" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/explore/litanies"));
+    // A page the section opens; each round reopens the ≡ from a page like it.
+    await act(async () => router.push("/prayers/hail-mary"));
+    await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));
+    for (let round = 1; round <= 3; round++) {
+      await openMenu();
+      await openType(r, "Saints", "saints");
+      await fireEvent.press(screen.getByRole("button", { name: "Search saints" }));
+      const field = screen.getByTestId("header-search-input");
+      await fireEvent.changeText(field, "peter");
+      await fireEvent(field, "submitEditing");
+      await waitFor(() => expect(r.getPathname()).toBe("/search"));
+      expect(r.getSearchParams()).toEqual({ section: "saints", q: "peter" });
+      // What the earlier visits left under the menu is gone, as after any choice.
+      expect(stackOf(r)).toEqual(["index", "menu", "menu/[group]", "search"]);
+      // A result opens its page (what the chosen page opens stays on top of it).
+      await act(async () => router.push("/prayers/hail-mary"));
+      await waitFor(() => expect(r.getPathname()).toBe("/prayers/hail-mary"));
+      expect(stackOf(r)).toEqual(["index", "menu", "menu/[group]", "search", "prayers/[slug]"]);
+    }
+    // Back steps one level at a time: the results, the type's page, the menu; the X, home.
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/search"));
+    await pressAndroidBack();
+    await waitFor(() => expect(r.getPathname()).toBe("/menu/saints"));
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/menu"));
+    await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
+    expect(stackOf(r)).toEqual(["index"]);
   });
 
   it("looking through the menu and closing it takes nothing away: the X returns to the page it was opened from", async () => {

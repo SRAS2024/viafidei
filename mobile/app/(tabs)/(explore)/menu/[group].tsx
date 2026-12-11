@@ -31,7 +31,9 @@ import { space } from "@/theme/tokens";
  * the screen reader hears whose page it is wherever it lands. The section the menu was opened
  * from, when it is one of these, carries the accent rule and is spoken as selected, and the
  * screen reader lands on it; else on the first row. A choice keeps the stack to [main page,
- * menu, this page, chosen page] and slides the section in, its back arrow returning here.
+ * menu, this page, chosen page] and slides the section in, its back arrow returning here; the
+ * search at the top right is a choice too, its results landing as [main page, menu, this page,
+ * Search] (M2.5; AppBar's SearchBar prunes the same way before it opens them).
  */
 export default function MenuTypePage() {
   const t = useT();

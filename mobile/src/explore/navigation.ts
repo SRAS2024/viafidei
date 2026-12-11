@@ -51,11 +51,11 @@ export const MENU_ROUTE = "menu";
 /**
  * Pure and tested: the stack to keep when a choice is made in the menu (E3/E4, 1.3.1 M2.5:
  * "no unbounded stack"). The choice is made on the menu's first page (Guides) or on a content
- * type's page above it; under the menu may be pages opened from an earlier visit to it
- * ([main page, menu, Prayers' page, Litanies, menu, Saints' page]). Only the first page and
- * the menu's own pages from the topmost menu up are kept, so the choice lands as
- * [main page, menu, chosen page] or [main page, menu, type's page, chosen page]. Null when
- * there is nothing to remove.
+ * type's page above it (a section, or its search's results); under the menu may be pages
+ * opened from an earlier visit to it ([main page, menu, Prayers' page, Litanies, menu,
+ * Saints' page]). Only the first page and the menu's own pages from the topmost menu up are
+ * kept, so the choice lands as [main page, menu, chosen page] or [main page, menu, type's
+ * page, chosen page]. Null when there is nothing to remove.
  */
 export function prunedForChoice<S extends { index?: number; routes: readonly { name: string }[] }>(
   state: S,
