@@ -55,6 +55,9 @@ nothing has been entered in App Store Connect or Play Console.
 - What's New: the listing files hold 1.3's (the Saved tab with journals and saved readings, Profile for the
   profile and Settings only, search from an icon, entering a cathedral), in every language, for App Store
   Connect's What's New and Google Play's release notes, entered with the 1.3 submission.
+- 1.3.1 (the cathedral entering after every sign-in, the menu in two levels): Google Play gets an update note
+  for people who have 1.3.0. App Store Connect has no What's New, because 1.3.1 is the app's first App Store
+  version. In the notes below, Parishes is under Sacraments and Prayers' list under Prayers.
 
 ## App Review information (App Store Connect)
 
@@ -87,11 +90,11 @@ Create account: month and year of birth (no account under 13; ages 13 to 17 tick
 
 Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?" and confirms first, then asks for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
 
-My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Explore > the menu (three lines) > Parishes > search, or Parishes near me > choose a parish > Make this my parish.
+My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Explore > the menu (three lines) > Sacraments > Parishes > search, or Parishes near me > choose a parish > Make this my parish.
 
 Location: approximate (about 1 km), used only when the person taps Parishes near me, to find nearby parishes. No background location.
 
-Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > search for Hail Mary, open it, choose Pray along, then lock the device.
+Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > Prayers > search for Hail Mary (or use the search icon at the top right), open it, choose Pray along, then lock the device.
 
 Notifications: reminders are scheduled on the device (Saved > Prayers & Devotions > Add a prayer, or Pray this daily on a prayer's page). There is no push service.
 
