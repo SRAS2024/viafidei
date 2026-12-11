@@ -387,6 +387,10 @@ describe("Android: the M3 navigation bar and rail", () => {
     expect(barStepsAside("/menu", true)).toBe(true);
     expect(barStepsAside("/menu", false)).toBe(false);
     expect(barStepsAside("/explore/prayers", true)).toBe(false);
+    // 1.3.1: a content type's page is the menu's too (the bar comes back with a chosen page).
+    expect(barStepsAside("/menu/prayers", true)).toBe(true);
+    expect(barStepsAside("/menu/prayers", false)).toBe(false);
+    expect(barStepsAside("/menus", true)).toBe(false);
   });
 
   it("pressing the chosen tab again goes back to its first page", async () => {
