@@ -17,10 +17,13 @@ import { CATHEDRAL_ASPECT, DOORS, DRAWING } from "./cathedralArt";
  * zooms toward the doors, and the doors swing open on their hinges onto warm light; the light
  * blooms out of the doorway and the zoom goes on into it; the page's paper comes back over the
  * light and the lockup moves to where the tabs' header draws it (top left), the tabs
- * cross-fading in under it.
+ * cross-fading in under it. It plays after every sign-in (1.3.1, A2), VoiceOver or TalkBack
+ * running too (landingMode.ts).
  *
- * Reduce Motion, or VoiceOver / TalkBack running: neither moves. The landing cross-fades in
- * already whole, and a sign-in cross-fades straight to the tabs.
+ * Reduce Motion: the opening does not move (the landing cross-fades in already whole), and the
+ * entering is the gentle one (GENTLE): the colour cross-fades in while the doors open and the
+ * light blooms, the cathedral where it rests and the lockup where it stands; then the tabs
+ * cross-fade in. With a screen reader the opening plays, its buttons whole from the first frame.
  */
 
 export type Beat = { delay: number; duration: number };
@@ -31,6 +34,17 @@ export const OPENING = {
   rise: { delay: 1950, duration: 750 },
   art: { delay: 2550, duration: 700 },
   buttons: { delay: 2850, duration: 500 },
+} as const satisfies Record<string, Beat>;
+
+/**
+ * The opening with a screen reader running (1.3.1, A2.4): only its decorative beats. The
+ * buttons are whole and work from the first frame, so nothing about them moves.
+ */
+export const OPENING_DECORATIVE = {
+  mark: OPENING.mark,
+  write: OPENING.write,
+  rise: OPENING.rise,
+  art: OPENING.art,
 } as const satisfies Record<string, Beat>;
 
 /** After the account page has slid away, before anything moves. */
@@ -46,7 +60,29 @@ export const ENTERING = {
   move: { delay: 2950, duration: 600 },
 } as const satisfies Record<string, Beat>;
 
-/** Reduce Motion / a screen reader: the landing simply fades in, whole. */
+/**
+ * The gentle entering (1.3.1, A2.3: Reduce Motion, with or without a screen reader), about 2 s
+ * after the page has slid away: the buttons go; the drawing colours into the owner's picture
+ * (a cross-fade) while the doors swing open, then the light blooms out of the doorway. Nothing
+ * zooms and the lockup stays where it stands; the tabs then cross-fade in.
+ */
+export const GENTLE = {
+  buttons: { delay: 0, duration: 220 },
+  colour: { delay: 0, duration: 900 },
+  doors: { delay: 450, duration: 900 },
+  bloom: { delay: 1150, duration: 650 },
+} as const satisfies Record<string, Beat>;
+
+/**
+ * How far the gentle light blooms (the bloom disc's last scale; BLOOM): a glow round the open
+ * doorway and its portal, never the whole screen (nothing zooms toward it).
+ */
+export const GENTLE_BLOOM = 1.4;
+
+/** The doors' accessible element takes the screen reader this long after the entering starts. */
+export const DOORS_FOCUS_MS = 250;
+
+/** Reduce Motion: the landing simply fades in, whole. */
 export const STILL_FADE_MS = 300;
 
 export function endOf(beats: Record<string, Beat>): number {
