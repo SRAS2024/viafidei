@@ -24,7 +24,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focusScreenReaderOn, useA11yFlag, useReduceMotion, type ViewRef } from "@/a11y";
 import type { SectionKey } from "@/api/types";
-import { goToMainPage, takeMenuChoice, usePageNavigation } from "@/explore/navigation";
+import {
+  goToMainPage,
+  pruneUnderMenu,
+  takeMenuChoice,
+  usePageNavigation,
+} from "@/explore/navigation";
 import { MorphIcon, type Glyph } from "@/explore/MorphIcon";
 import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
@@ -42,11 +47,12 @@ const MARK = require("../../assets/images/header-mark.png");
 
 /**
  * 1.2 contract 2: "explore" (Explore's pages: the lockup, the bell on the main page or a search
- * bar elsewhere, the ≡ menu), "menu" (the bookshelf menu: its X), "tab" (the other tabs' first
- * pages: the lockup), "stack" (pushed pages in the other tabs: Back), "modal" (the account
- * pages: Close).
+ * bar elsewhere, the ≡ menu), "menu" (the bookshelf menu's first page: its X), "menuGroup"
+ * (1.3.1 M2: a content type's page in the menu: the back arrow and the search icon), "tab"
+ * (the other tabs' first pages: the lockup), "stack" (pushed pages in the other tabs: Back),
+ * "modal" (the account pages: Close).
  */
-export type AppBarMode = "explore" | "menu" | "tab" | "stack" | "modal";
+export type AppBarMode = "explore" | "menu" | "menuGroup" | "tab" | "stack" | "modal";
 
 /**
  * A button at the bar's top right (1.2 contract 2: `headerAction`): its words, or (1.3) a line
@@ -129,6 +135,8 @@ export type AppBarPlan = {
  * - explore, the main page: the lockup at the top left; the bell, then ≡ at the top right.
  * - explore, any other page: Back, the lockup; the search bar, then ≡.
  * - menu: the X (the ≡ turned into it), the lockup.
+ * - menuGroup (a content type's page, 1.3.1 M2): Back (the X turned into it), the lockup; the
+ *   search icon (Q1). No ≡: the page is the menu's own.
  * - tab (the other tabs' first pages): the lockup, where Explore has it; a page's action.
  * - stack: Back (unless a tab's first page that does not ask for it), the compact title, then a
  *   page's action, or the slot (Complete, on a prayer opened from a reminder).
@@ -152,6 +160,8 @@ export function appBarPlan(opts: {
       };
     case "menu":
       return { leading: "menuClose", lockup: true, title: false, trailing: [] };
+    case "menuGroup":
+      return { leading: "back", lockup: true, title: false, trailing: ["search"] };
     case "tab":
       return { leading: "none", lockup: true, title: false, trailing: action ? ["action"] : [] };
     case "modal":
@@ -308,11 +318,24 @@ function BackArrow({ onPress, icon, hint }: { onPress: () => void; icon: number;
  */
 function SearchBar({
   section,
+  keepFilter,
+  pruneFirst,
   icon,
   maxField,
   onExpanded,
 }: {
   section?: SectionKey;
+  /**
+   * The list's filter rides along (a section's own page, where the list shows it); a content
+   * type's page in the menu shows no list, so its search looks through the whole section.
+   */
+  keepFilter: boolean;
+  /**
+   * A content type's page in the menu: its search is a choice made in the menu, so, as every
+   * other choice there, it first takes out the pages an earlier visit left under the menu
+   * (pruneUnderMenu). The results land as [main page, menu, type's page, Search] (1.3.1 M2.5).
+   */
+  pruneFirst: boolean;
   icon: number;
   /** The widest the open field is drawn (searchFieldMax); none on a phone. */
   maxField: number | undefined;
@@ -321,6 +344,7 @@ function SearchBar({
 }) {
   const t = useT();
   const router = useNav();
+  const navigation = usePageNavigation();
   const { colors, minTarget } = useTheme();
   const reduceMotion = useReduceMotion();
   const [expanded, setExpanded] = useState(false);
@@ -358,14 +382,11 @@ function SearchBar({
   const submit = () => {
     const words = text.trim();
     if (!words) return close(true);
-    // The list's filter rides along, so a search can be narrowed by category (the website's).
-    router.push(
-      sectionSearchHref(
-        section,
-        section ? useLists.getState().lists[section]?.filter : null,
-        words,
-      ),
-    );
+    // On a section's page its list's filter rides along (the website's list search keeps it).
+    const filter = section && keepFilter ? useLists.getState().lists[section]?.filter : null;
+    // On a content type's page the stack is bounded first, as for any choice in the menu.
+    if (pruneFirst) pruneUnderMenu(navigation);
+    router.push(sectionSearchHref(section, filter, words));
     close(false);
   };
 
@@ -569,7 +590,7 @@ function Bell({ bell, icon }: { bell: BellState; icon: number }) {
  * only drawn (the screen's heading already says it), never read twice.
  *
  * The screen reader meets the bar's controls in the order they are drawn: Back (or the X), the
- * lockup, then the bell or the search bar, then the menu.
+ * lockup, then the bell or the search bar, then the menu (none on the menu's own pages).
  */
 export function AppBar({
   mode = "tab",
@@ -591,7 +612,7 @@ export function AppBar({
   title?: string;
   /** Explore's main page (the bell instead of the search bar). */
   home?: boolean;
-  /** The section a search bar searches (Explore pages). */
+  /** The section a search bar searches (Explore pages, a content type's page in the menu). */
   searchSection?: SectionKey;
   bell?: BellState;
   /** Content is under the bar. */
@@ -839,6 +860,8 @@ export function AppBar({
           {plan.trailing.includes("search") ? (
             <SearchBar
               section={searchSection}
+              keepFilter={mode === "explore"}
+              pruneFirst={mode === "menuGroup"}
               icon={icon}
               maxField={searchFieldMax(padRegular, windowClassFor(window.width))}
               onExpanded={setSearchOpen}

@@ -7,6 +7,7 @@ import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-li
 import { Pressable, Text } from "react-native";
 
 import { redirectSystemPath } from "../app/+native-intent";
+import type { SectionKey } from "@/api/types";
 import {
   entryForRoute,
   goToMainPage,
@@ -17,6 +18,14 @@ import {
 } from "@/explore/navigation";
 import { markTabsMounted, resetGate, signedInForTests } from "@/onboarding/gate";
 import { takeHeldLink } from "@/onboarding/heldLink";
+import {
+  MENU_TYPES,
+  menuType,
+  menuTypeHref,
+  menuTypeOf,
+  sectionTitle,
+  soleSection,
+} from "@/routes/hub";
 import { currentTab, inOwningTab, inTab, isTabRoot, owningTab, useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 
@@ -199,7 +208,7 @@ describe("1.2: a reminder's page, the tabs' first pages", () => {
 describe("1.2: the bookshelf menu keeps the Explore stack bounded (E3/E4)", () => {
   const r = (name: string) => ({ key: `${name}-k`, name });
 
-  it("a choice keeps only the main page and the menu under the page it opens", () => {
+  it("a choice on the menu's first page keeps only the main page and the menu under the page it opens", () => {
     const state = {
       key: "stack",
       index: 3,
@@ -212,6 +221,100 @@ describe("1.2: the bookshelf menu keeps the Explore stack bounded (E3/E4)", () =
     });
     // Nothing between the main page and the menu: nothing to take out.
     expect(prunedForChoice({ index: 1, routes: [r("index"), r("menu")] })).toBeNull();
+  });
+
+  it("1.3.1 M2.5: a choice on a content type's page keeps [main page, menu, type's page]", () => {
+    // Opened again from a page deep in an earlier choice: everything under the menu goes.
+    const deep = {
+      key: "stack",
+      index: 6,
+      routes: [
+        "index",
+        "menu",
+        "menu/[group]",
+        "explore/[section]",
+        "prayers/[slug]",
+        "menu",
+        "menu/[group]",
+      ].map((name, i) => ({ name, key: `${name}-${i}` })),
+    };
+    expect(prunedForChoice(deep)?.routes.map((x) => x.key)).toEqual([
+      "index-0",
+      "menu-5",
+      "menu/[group]-6",
+    ]);
+    expect(prunedForChoice(deep)?.index).toBe(2);
+    // Already the shape: nothing to take out.
+    expect(
+      prunedForChoice({ index: 2, routes: [r("index"), r("menu"), r("menu/[group]")] }),
+    ).toBeNull();
+    // No menu in the stack at all: nothing to take out either.
+    expect(prunedForChoice({ index: 2, routes: [r("index"), r("a"), r("b")] })).toBeNull();
+  });
+
+  it("1.3.1 M2: the six content types, their pages and where each one goes", () => {
+    expect(MENU_TYPES.map((type) => type.key)).toEqual([
+      "prayers",
+      "saints",
+      "sacraments",
+      "guides",
+      "liturgy",
+      "history",
+    ]);
+    expect(MENU_TYPES.map((type) => type.title)).toEqual([
+      "site:nav.prayers",
+      "site:nav.saintsTab",
+      "site:nav.sacraments",
+      "site:nav.guides",
+      "site:nav.liturgy",
+      "site:nav.history",
+    ]);
+    // A type's own section comes first on its page (and is where its search looks).
+    for (const type of MENU_TYPES) expect(type.sections[0]!.key).toBe(type.key);
+    expect(menuTypeHref(menuType("prayers")!)).toBe("/menu/prayers");
+    expect(menuTypeHref(menuType("history")!)).toBe("/menu/history");
+    // Guides has one section: it opens the Guides list itself.
+    expect(soleSection(menuType("guides")!)?.href).toBe("/explore/guides");
+    expect(menuTypeHref(menuType("guides")!)).toBe("/explore/guides");
+    expect(soleSection(menuType("saints")!)).toBeUndefined();
+    expect(menuType("home")).toBeUndefined();
+    expect(menuType(undefined)).toBeUndefined();
+    // The type that holds a section (the menu marks it).
+    expect(menuTypeOf("litanies")?.key).toBe("prayers");
+    expect(menuTypeOf("our-lady")?.key).toBe("saints");
+    expect(menuTypeOf("parishes")?.key).toBe("sacraments");
+    expect(menuTypeOf("calendar")?.key).toBe("liturgy");
+    expect(menuTypeOf("church-documents")?.key).toBe("history");
+    expect(menuTypeOf("guides")?.key).toBe("guides");
+    expect(menuTypeOf("home")).toBeUndefined();
+    expect(menuTypeOf(null)).toBeUndefined();
+  });
+
+  it("a section's name comes from the menu's own list (the search field says it)", () => {
+    expect(sectionTitle("prayers")).toBe("site:nav.prayers");
+    expect(sectionTitle("our-lady")).toBe("site:nav.spiritualGuidance");
+    expect(sectionTitle("parishes")).toBe("site:nav.parishes");
+    expect(sectionTitle("church-documents")).toBe("site:nav.churchDocuments");
+    // Every section the app lists is in the menu.
+    const keys: SectionKey[] = [
+      "prayers",
+      "litanies",
+      "saints",
+      "our-lady",
+      "doctors",
+      "popes",
+      "sacraments",
+      "parishes",
+      "spiritual-life",
+      "guides",
+      "liturgy",
+      "rites",
+      "history",
+      "church-documents",
+      "devotions",
+      "novenas",
+    ];
+    for (const key of keys) expect(sectionTitle(key)).not.toBe("site:nav.search");
   });
 
   it("the menu marks the page it was opened from", () => {

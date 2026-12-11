@@ -94,6 +94,8 @@ export function MorphIcon({
         return (
           <Animated.View
             key={i}
+            // Which drawing it set out from (tests: the X that became the arrow, M2.2).
+            testID={i === 0 ? `morph-from-${from}` : undefined}
             style={{
               position: "absolute",
               left: (12 - BAR / 2) * u,

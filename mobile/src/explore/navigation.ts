@@ -45,18 +45,28 @@ export function usePageNavigation(): NavLike | null {
   return useNavigationOrNull();
 }
 
+/** The menu's first page in Explore's stack (app/(tabs)/(explore)/menu.tsx). */
+export const MENU_ROUTE = "menu";
+
 /**
- * Pure and tested: the stack to keep when a choice is made in the menu (E3/E4, "no unbounded
- * stack"). The menu is the stack's top; under it may be pages opened from an earlier visit to
- * the menu ([main page, menu, Prayers, menu]). Only the first page and this menu are kept, so
- * the choice lands as [main page, menu, chosen page]. Null when there is nothing to remove.
+ * Pure and tested: the stack to keep when a choice is made in the menu (E3/E4, 1.3.1 M2.5:
+ * "no unbounded stack"). The choice is made on the menu's first page (Guides) or on a content
+ * type's page above it (a section, or its search's results); under the menu may be pages
+ * opened from an earlier visit to it ([main page, menu, Prayers' page, Litanies, menu,
+ * Saints' page]). Only the first page and the menu's own pages from the topmost menu up are
+ * kept, so the choice lands as [main page, menu, chosen page] or [main page, menu, type's
+ * page, chosen page]. Null when there is nothing to remove.
  */
-export function prunedForChoice<S extends { index?: number; routes: readonly unknown[] }>(
+export function prunedForChoice<S extends { index?: number; routes: readonly { name: string }[] }>(
   state: S,
 ): S | null {
   const top = state.index ?? state.routes.length - 1;
-  if (top < 2 || state.routes.length < 3) return null;
-  return { ...state, routes: [state.routes[0], state.routes[top]], index: 1 };
+  let menu = top;
+  while (menu > 0 && state.routes[menu]!.name !== MENU_ROUTE) menu--;
+  // No menu, or the menu already right above the first page: nothing to take out.
+  if (menu <= 1) return null;
+  const routes = [state.routes[0]!, ...state.routes.slice(menu, top + 1)];
+  return { ...state, routes, index: routes.length - 1 };
 }
 
 /** Removes the pages between the first page and the menu, before the menu opens a choice. */
@@ -65,14 +75,6 @@ export function pruneUnderMenu(navigation: NavLike | null): void {
   const state = navigation.getState() as StateLike | undefined;
   const pruned = state ? prunedForChoice(state) : null;
   if (pruned) navigation.dispatch({ type: "RESET", payload: pruned });
-}
-
-/** Back to the stack's first page (the menu's "Home"). */
-export function popToFirst(navigation: NavLike | null): boolean {
-  if (!navigation) return false;
-  const state = navigation.getState() as StateLike | undefined;
-  if ((state?.index ?? 0) > 0) navigation.dispatch({ type: "POP_TO_TOP" });
-  return true;
 }
 
 /**
@@ -97,7 +99,12 @@ export function goToMainPage(navigation: NavLike | null): boolean {
   return true;
 }
 
-/** A choice in the menu, so the page it opens can turn the X into its back arrow (E4). */
+/**
+ * A choice on the menu's first page, so the page it opens can turn the X into its back arrow
+ * (E4; 1.3.1 M2.2, M2.3: a content type's page, or the Guides list). A choice on a type's page
+ * is not noted: that page already shows the arrow, so the page it opens has the arrow from
+ * the start (M2.4).
+ */
 let choiceAt = 0;
 const CHOICE_FRESH_MS = 1500;
 
@@ -126,12 +133,12 @@ export function exploreStackOf(state: unknown): StateLike | undefined {
 
 /**
  * Pure and tested: the page the menu was opened from, in Explore's stack (the route under the
- * topmost menu).
+ * topmost menu; a content type's page above the menu sees the same one).
  */
 export function routeUnderMenu(stack: StateLike | undefined): RouteLike | undefined {
   const routes = stack?.routes ?? [];
   for (let i = routes.length - 1; i > 0; i--) {
-    if (routes[i]!.name === "menu") return routes[i - 1];
+    if (routes[i]!.name === MENU_ROUTE) return routes[i - 1];
   }
   return undefined;
 }

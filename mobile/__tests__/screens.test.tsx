@@ -20,7 +20,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { translate } from "@/i18n";
 import { NOVENA_DAYS, pathFor } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
-import { menuEntries } from "@/routes/hub";
+import { MENU_TYPES } from "@/routes/hub";
 import { routeForIncoming, openExternal } from "@/routes/links";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -1238,7 +1238,7 @@ describe("Section lists", () => {
     expect(screen.queryByRole("link", { name: "Hail Mary. Marian" })).toBeNull();
   });
 
-  it("every entry of the bookshelf menu opens the app's own page for it (A's menu, these pages)", async () => {
+  it("every section of the ≡ menu's two levels opens the app's own page, its search a magnifier (1.3.1 M2, Q1)", async () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     const heading = (href: string) =>
       href === "/parishes"
@@ -1247,13 +1247,25 @@ describe("Section lists", () => {
           ? "Liturgical Calendar"
           : translate("en", sectionHero(href.replace("/explore/", "") as never).title);
     const opened: string[] = [];
-    for (const entry of menuEntries().filter((e) => e.href !== "/")) {
-      await fireEvent.press(await screen.findByRole("button", { name: "Open menu" }));
-      await fireEvent.press(await screen.findByTestId(`menu-${entry.key}`));
-      await waitFor(() => expect(r.getPathname()).toBe(entry.href));
-      expect(await screen.findByRole("header", { name: heading(entry.href) })).toBeTruthy();
-      expect(screen.queryByRole("header", { name: "Page not found" })).toBeNull();
-      opened.push(entry.href);
+    for (const type of MENU_TYPES) {
+      for (const section of type.sections) {
+        await fireEvent.press(await screen.findByRole("button", { name: "Open menu" }));
+        await fireEvent.press(await screen.findByTestId(`menu-${type.key}`));
+        if (type.sections.length > 1) {
+          // The type's own page first, then the section on it.
+          await waitFor(() => expect(r.getPathname()).toBe(`/menu/${type.key}`));
+          await fireEvent.press(await screen.findByTestId(`menu-section-${section.key}`));
+        }
+        await waitFor(() => expect(r.getPathname()).toBe(section.href));
+        expect(await screen.findByRole("header", { name: heading(section.href) })).toBeTruthy();
+        expect(screen.queryByRole("header", { name: "Page not found" })).toBeNull();
+        // Q1: the magnifier at the top right, not a full bar, until it is pressed.
+        expect(screen.getByTestId("header-search").props.accessibilityState).toEqual({
+          expanded: false,
+        });
+        expect(screen.queryByTestId("header-search-input")).toBeNull();
+        opened.push(section.href);
+      }
     }
     expect(opened).toEqual([
       "/explore/prayers",
@@ -1285,6 +1297,34 @@ describe("Section lists", () => {
 });
 
 describe("Item pages", () => {
+  it.each([
+    ["/prayers/hail-mary", "Hail Mary"],
+    ["/guides/how-to-pray-the-rosary", null],
+    ["/novenas/divine-mercy-novena", null],
+    ["/sacraments/baptism", null],
+    ["/saints/saint-catherine-laboure", null],
+    ["/parishes/blessed-trinity-catholic-church-jacksonville", null],
+  ])(
+    "1.3.1 Q1: %s has the magnifier at the top right, not a full bar, and it opens the field",
+    async (url, title) => {
+      const r = await renderRouter(APP, { initialUrl: url });
+      if (title) expect(await screen.findByRole("header", { name: title })).toBeTruthy();
+      await waitFor(() => expect(r.getPathname()).toBe(url));
+      const toggle = await screen.findByTestId("header-search");
+      expect(toggle.props.accessibilityRole).toBe("button");
+      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(toggle.props.accessibilityLabel).toMatch(/^Search /);
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      // Back, the lockup, the magnifier, then the menu: the Explore bar.
+      expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
+      await fireEvent.press(toggle);
+      const field = screen.getByTestId("header-search-input");
+      expect(field.props.accessibilityLabel).toBe(toggle.props.accessibilityLabel);
+      await fireEvent.press(screen.getByRole("button", { name: "Close search" }));
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+    },
+  );
+
   it("a prayer is the title, the website's row of boxes, then the prayer with its language boxes", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     expect(await screen.findByRole("header", { name: "Hail Mary" })).toBeTruthy();

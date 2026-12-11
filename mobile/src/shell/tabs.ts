@@ -61,11 +61,12 @@ export function sidebarAllowed(fontScale: number): boolean {
 }
 
 /**
- * Pure and tested: the bookshelf menu (Explore's menu page) covers the whole screen on a phone,
- * as on the website, so the tab bar steps aside while it is open (its X and the edge swipe, or
- * the screen reader's escape, close it). Beside a rail or under an iPad's bar it is a page as
- * any other.
+ * Pure and tested: the bookshelf menu (Explore's menu page, and since 1.3.1 each content type's
+ * page in it, /menu/prayers …) covers the whole screen on a phone, as on the website, so the
+ * tab bar steps aside while it is open (its X and the edge swipe, or the screen reader's
+ * escape, close it; Back steps from a type's page to the first one). Beside a rail or under an
+ * iPad's bar it is a page as any other.
  */
 export function barStepsAside(pathname: string, compact: boolean): boolean {
-  return compact && pathname === "/menu";
+  return compact && (pathname === "/menu" || pathname.startsWith("/menu/"));
 }

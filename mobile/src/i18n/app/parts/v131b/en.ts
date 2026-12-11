@@ -4,6 +4,9 @@
  * that changes a base word must be listed in ./overrides.ts. Every language file of this part has exactly
  * these keys (a missing or extra one is a type error).
  */
-export const v131ben = {} as const;
+export const v131ben = {
+  /** The hint of a content type in the ≡ menu's first page that opens its page of sections. */
+  "menu.typeHint": "Shows its sections.",
+} as const;
 export type V131BKey = keyof typeof v131ben;
 export type V131BDict = Record<V131BKey, string>;

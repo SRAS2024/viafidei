@@ -105,6 +105,9 @@ type Params = Record<string, string | string[] | undefined>;
 const usePageParams: () => Params =
   typeof useLocalSearchParams === "function" ? () => useLocalSearchParams() as Params : () => ({});
 
+/** The bars that belong to Explore alone (its pages and the ≡ menu's own pages). */
+const EXPLORE_BARS: ReadonlySet<string> = new Set(["explore", "menu", "menuGroup"]);
+
 /**
  * Pure and tested: the bar a page gets (1.2 contract 2). A prayer opened from a reminder
  * (`?session=`) is a pushed page with Complete, whatever it asked for; an Explore page opened
@@ -116,9 +119,7 @@ export function barModeFor(
 ): AppBarMode | "none" {
   if (header === "none" || header === "modal") return header;
   if (opts.session) return "stack";
-  if ((header === "explore" || header === "menu") && opts.tab && opts.tab !== "(explore)") {
-    return "stack";
-  }
+  if (EXPLORE_BARS.has(header) && opts.tab && opts.tab !== "(explore)") return "stack";
   return header;
 }
 
@@ -188,13 +189,14 @@ export type ScreenProps<T = unknown> = {
   /**
    * 1.2 contract 2. "explore": Explore's pages (the lockup; the bell on the main page, a search
    * bar elsewhere; the ≡ menu; Back when the page is not the main page). "menu": the bookshelf
-   * menu (the X). "tab": the other tabs' first pages (the lockup at the top left). "stack":
-   * pushed pages in the other tabs (Back). "modal": the account screens (Close on the left).
-   * An Explore page opened in another tab, and any page opened from a reminder
+   * menu's first page (the X). "menuGroup" (1.3.1 M2): a content type's page in the menu (Back,
+   * the lockup, the search icon). "tab": the other tabs' first pages (the lockup at the top
+   * left). "stack": pushed pages in the other tabs (Back). "modal": the account screens (Close
+   * on the left). An Explore page opened in another tab, and any page opened from a reminder
    * (`?session=<id>`), is drawn as "stack" (the latter with Complete at the top right).
    */
-  header?: "explore" | "menu" | "tab" | "stack" | "modal" | "none";
-  /** Explore: the section the header's search bar searches ("Search Prayers"). */
+  header?: "explore" | "menu" | "menuGroup" | "tab" | "stack" | "modal" | "none";
+  /** Explore and menuGroup: the section the header's search bar searches ("Search Prayers"). */
   searchSection?: SectionKey;
   /** Explore's main page: the bell (and its panel) instead of the search bar. */
   home?: boolean;
@@ -591,7 +593,7 @@ export function Screen<T = unknown>({
         ? showBack
           ? (onBack ?? goBack)
           : undefined
-        : mode === "menu" || (mode === "explore" && !home)
+        : mode === "menu" || mode === "menuGroup" || (mode === "explore" && !home)
           ? goBack
           : panelOpen
             ? closeBell
