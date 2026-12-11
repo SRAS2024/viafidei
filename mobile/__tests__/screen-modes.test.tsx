@@ -298,6 +298,8 @@ describe("1.2: every screen draws its own bar (contract 2)", () => {
     ["explore", "(explore)", false, "explore"],
     ["explore", "(content)", false, "stack"],
     ["menu", "(profile)", false, "stack"],
+    ["menuGroup", "(explore)", false, "menuGroup"],
+    ["menuGroup", "(content)", false, "stack"],
     ["explore", null, false, "explore"],
     ["tab", "(parish)", true, "stack"],
     ["explore", "(explore)", true, "stack"],

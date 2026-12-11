@@ -88,6 +88,15 @@ describe("what the bar draws (1.2 contract 2)", () => {
     });
   });
 
+  it("1.3.1: a content type's page in the menu: Back (the X turned into it), the lockup, the search icon; no ≡", () => {
+    expect(appBarPlan({ mode: "menuGroup" })).toEqual({
+      leading: "back",
+      lockup: true,
+      title: false,
+      trailing: ["search"],
+    });
+  });
+
   it("the other tabs' first pages: the lockup where Explore has it, and a page's action", () => {
     expect(appBarPlan({ mode: "tab" })).toMatchObject({ leading: "none", lockup: true });
     expect(appBarPlan({ mode: "tab", action: true }).trailing).toEqual(["action"]);
@@ -373,6 +382,69 @@ describe("Explore's header as drawn", () => {
     expect(order()).toEqual(["Close menu", "Via Fidei, Home"]);
     await fireEvent.press(screen.getByRole("button", { name: "Close menu" }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  describe("1.3.1 Q1: a content type's page in the menu", () => {
+    it("Back, the lockup, then the magnifier at the top right; Back goes back", async () => {
+      await show(<AppBar mode="menuGroup" searchSection="prayers" />);
+      expect(order()).toEqual(["Back", "Via Fidei, Home", "Search prayers"]);
+      expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
+      const toggle = screen.getByTestId("header-search");
+      expect(toggle.props.accessibilityHint).toBe("Opens the search field.");
+      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    });
+
+    it("the magnifier opens the full field across the bar: the lockup gives way, Close at its end", async () => {
+      await show(<AppBar mode="menuGroup" searchSection="saints" />);
+      await fireEvent.press(screen.getByTestId("header-search"));
+      const field = screen.getByTestId("header-search-input");
+      expect(field.props.accessibilityLabel).toBe("Search saints");
+      expect(field.props.autoFocus).toBe(true);
+      expect(screen.queryByText("VIA FIDEI")).toBeNull();
+      expect(order()).toEqual(["Back", "Close search"]);
+      // A phone: the field takes all the room the row leaves (no field width cap).
+      expect(flat(screen.getByTestId("header-search-open").props.style).maxWidth).toBeUndefined();
+      await fireEvent.press(screen.getByRole("button", { name: "Close search" }));
+      expect(screen.getByRole("button", { name: "Search saints" })).toBeTruthy();
+    });
+
+    it("submitting searches the type's own section, without a filter its list may hold", async () => {
+      useLists.getState().set("prayers", { filter: "marian" });
+      await show(<AppBar mode="menuGroup" searchSection="prayers" />);
+      await fireEvent.press(screen.getByTestId("header-search"));
+      const field = screen.getByTestId("header-search-input");
+      await fireEvent.changeText(field, " rosary ");
+      await fireEvent(field, "submitEditing");
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        expect.stringMatching(/\/search\?section=prayers&q=rosary$/),
+        expect.anything(),
+      );
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      useLists.setState({ lists: {} });
+    });
+
+    it("an Android tablet: the open field stops at 320 there too", async () => {
+      const os = Platform.OS;
+      Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+      try {
+        windowOf(1280);
+        await show(<AppBar mode="menuGroup" searchSection="history" />);
+        await fireEvent.press(screen.getByTestId("header-search"));
+        expect(flat(screen.getByTestId("header-search-open").props.style).maxWidth).toBe(320);
+      } finally {
+        Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      }
+    });
+
+    it("large text: the mark alone and the magnifier, each still named", async () => {
+      windowOf(390, 1.5);
+      await show(<AppBar mode="menuGroup" searchSection="history" />);
+      expect(screen.queryByText("VIA FIDEI")).toBeNull();
+      expect(order()).toEqual(["Back", "Via Fidei, Home", "Search History"]);
+    });
   });
 });
 
