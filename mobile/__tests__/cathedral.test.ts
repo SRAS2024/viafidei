@@ -4,6 +4,7 @@ import path from "node:path";
 import { PICTURE_FEATHER } from "@/onboarding/Cathedral";
 import {
   CATHEDRAL_ASPECT,
+  colourWindow,
   DOOR_LIGHT,
   DOOR_SWING_DEG,
   DOORS,
@@ -168,6 +169,7 @@ describe("the doors and the stage", () => {
       const g = stageGeometry(width);
       const k = width / 850;
       expect(g.k).toBeCloseTo(k, 10);
+      expect(g.width).toBe(width);
       expect(g.height).toBe(Math.round(width * CATHEDRAL_ASPECT));
       // The whole picture, the drawing's part exactly over the drawing: the sky above it, the
       // cobbles below.
@@ -198,6 +200,25 @@ describe("the doors and the stage", () => {
       expect(g.perspective).toBeGreaterThan(2 * g.doors.height);
     }
   });
+
+  it("the colour comes in over the whole picture (the full entering) or only inside the drawing's own box (the gentle one, 1.3.1 A2.3)", () => {
+    for (const width of [140, 251, 257, 328, 358, 485, 560]) {
+      const g = stageGeometry(width);
+      // The full entering: the whole frame, the sky above the drawing and the cobbles below
+      // it, for the zoom to spread over the screen.
+      expect(colourWindow(g, "picture")).toEqual(g.picture);
+      // The gentle one (nothing zooms): exactly where the drawing rests, never above it (where
+      // the lockup stands) nor below it (the buttons' place).
+      const gentle = colourWindow(g, "drawing");
+      expect(gentle).toEqual({ x: 0, y: 0, width, height: g.height });
+      expect(gentle.y).toBeGreaterThan(g.picture.y);
+      expect(gentle.y + gentle.height).toBeLessThan(g.picture.y + g.picture.height);
+      // It still holds the doors, their light and the leaves (cut from the same picture).
+      const doorsTop = g.picture.y + g.doors.y;
+      expect(doorsTop).toBeGreaterThan(gentle.y);
+      expect(doorsTop + g.doors.height).toBeLessThan(gentle.y + gentle.height);
+    }
+  });
 });
 
 describe("in Via Fidei's colours", () => {
@@ -221,10 +242,17 @@ describe("in Via Fidei's colours", () => {
     expect(PICTURE_FEATHER.side).toBeGreaterThanOrEqual(0.1);
     expect(2 * PICTURE_FEATHER.side).toBeLessThan(1);
     expect(PICTURE_FEATHER.top + PICTURE_FEATHER.bottom).toBeLessThan(1);
-    // The doors stay clear of them: inside the unfeathered middle of the picture.
+    // The doors stay clear of them: inside the unfeathered middle of the picture...
     expect(DOORS.x / PICTURE.width).toBeGreaterThan(PICTURE_FEATHER.side);
     expect((DOORS.x + DOORS.width) / PICTURE.width).toBeLessThan(1 - PICTURE_FEATHER.side);
     expect((DOORS.y + DOORS.height) / PICTURE.height).toBeLessThan(1 - PICTURE_FEATHER.bottom);
+    // ...and of the drawing's own box, where the gentle entering's edges melt (1.3.1, A2.3).
+    const x = (DOORS.x - DRAWING.x) / DRAWING.width;
+    const y = (DOORS.y - DRAWING.y) / DRAWING.height;
+    expect(x).toBeGreaterThan(PICTURE_FEATHER.side);
+    expect(x + DOORS.width / DRAWING.width).toBeLessThan(1 - PICTURE_FEATHER.side);
+    expect(y).toBeGreaterThan(PICTURE_FEATHER.top);
+    expect(y + DOORS.height / DRAWING.height).toBeLessThan(1 - PICTURE_FEATHER.bottom);
   });
 });
 

@@ -20,6 +20,7 @@ import { verifyAfterEntry } from "../app/account/sign-up";
 import {
   endOf,
   ENTERING,
+  ENTERING_SETTLE_MS,
   GENTLE,
   MARK_START_SCALE,
   OPENING,
@@ -1197,6 +1198,10 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
     ).length;
   }
 
+  /** A decorative part's own style (the cathedral is hidden from screen readers). */
+  const look = (id: string) =>
+    StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+
   /** What the screen reader was put on, by label, in order. */
   function focused(focus: jest.SpyInstance): (string | undefined)[] {
     return focus.mock.calls
@@ -1343,6 +1348,10 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
       );
     }
     expect(screen.getByTestId("landing-night-shade", { includeHiddenElements: true })).toBeTruthy();
+    // The whole picture comes in (its sky, its cobbles) for the zoom to spread over the screen:
+    // nothing clips it, and its own edges melt into the paper.
+    expect(look("cathedral-window").overflow).toBe("visible");
+    expect(look("cathedral-feather")).toMatchObject({ left: 0, top: 0 });
     // Double-tap: straight to the end, the tabs' heading next, the welcome said once.
     focus.mockClear();
     await fireEvent.press(doors);
@@ -1440,8 +1449,30 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
     for (const beat of [ENTERING.colour, ENTERING.zoom, ENTERING.veil, ENTERING.move]) {
       expect(played(timing, beat)).toBe(0);
     }
-    // The lockup stays on the paper, over the cathedral where it rests: no shade over the top,
-    // no letters in the paper's colour.
+    // The drawing colours in where it rests: the picture, its light and its leaves are clipped
+    // to the drawing's own box, whose edges melt into the paper. The picture's night sky
+    // (above the drawing) never reaches up behind the lockup, nor its cobbles down into the
+    // buttons' place, so the lockup stays on the paper: no shade over the top, no letters in
+    // the paper's colour.
+    const stage = look("cathedral");
+    expect(look("cathedral-window")).toMatchObject({
+      left: 0,
+      top: 0,
+      width: stage.width,
+      height: stage.height,
+      overflow: "hidden",
+    });
+    const clip = screen.getByTestId("cathedral-window", { includeHiddenElements: true });
+    const picture = screen.getByTestId("cathedral-picture", { includeHiddenElements: true });
+    expect(picture.parent).toBe(clip);
+    const whole = look("cathedral-picture");
+    expect(whole.top).toBeLessThan(0);
+    expect(Number(whole.top) + Number(whole.height)).toBeGreaterThan(Number(stage.height));
+    // The feather lies on the drawing's own edges (in the picture's points: its sky above).
+    const feather = look("cathedral-feather");
+    expect(feather.left).toBeCloseTo(-Number(whole.left), 6);
+    expect(feather.top).toBeCloseTo(-Number(whole.top), 6);
+    expect([feather.width, feather.height]).toEqual([stage.width, stage.height]);
     expect(screen.queryByTestId("landing-night-shade", { includeHiddenElements: true })).toBeNull();
     expect(
       screen.queryByTestId("landing-letter-turn-0", { includeHiddenElements: true }),
@@ -1557,6 +1588,55 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
       expect(await screen.findByRole("button", { name: DOORS })).toBeTruthy();
       expect(played(timing, ENTERING.colour)).toBe(1);
       await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+    } finally {
+      app.undo();
+    }
+  });
+
+  it("A2.5 the app stops being active while the entering gets ready (its settings still being read): it waits, then plays from the beginning", async () => {
+    await device({ location: DENIED, notifications: DENIED, still: false, reader: true });
+    const app = appState();
+    const timing = jest.spyOn(Animated, "timing");
+    const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+    try {
+      const r = await renderRouter(APP, { initialUrl: "/" });
+      await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
+      await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+      await act(async () => useAccount.getState().setUser(mockEmma));
+      // As the entering starts it reads the phone's settings: that answer is held.
+      const answers: ((on: boolean) => void)[] = [];
+      reader.mockImplementation(() => new Promise<boolean>((resolve) => answers.push(resolve)));
+      await act(async () => router.back());
+      await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+      await act(async () => {
+        jest.advanceTimersByTime(ENTERING_SETTLE_MS + 50);
+      });
+      // It was due while the app was active, and is reading the settings...
+      expect(answers.length).toBeGreaterThan(0);
+      // ...when iOS's "Save Password?" sheet comes over the app; then the answer arrives.
+      await app.set("inactive");
+      reader.mockImplementation(() => Promise.resolve(true));
+      await act(async () => answers.forEach((answer) => answer(true)));
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      // Nothing plays under the sheet.
+      expect(played(timing, ENTERING.colour)).toBe(0);
+      expect(played(timing, ENTERING.zoom)).toBe(0);
+      expect(tabsShowing()).toBe(false);
+      // The sheet is answered: the entering starts, from the beginning.
+      await app.set("active");
+      expect(played(timing, ENTERING.colour)).toBe(1);
+      expect(screen.getByRole("button", { name: DOORS })).toBeTruthy();
+      // Waiting was not one of its restarts: away again before half-way, it starts again once.
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      await app.set("inactive");
+      await app.set("active");
+      expect(played(timing, ENTERING.colour)).toBe(2);
+      await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 6000 });
+      expect(r.getPathname()).toBe("/");
     } finally {
       app.undo();
     }

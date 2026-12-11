@@ -533,6 +533,15 @@ export function Landing() {
   // native driver.
   useEffect(() => {
     if (stage !== "entering" || !plan) return;
+    // A2.5, checked where it starts: the app stopped being active after the entering was due
+    // (while the settings were read, a "Save Password?" sheet came up). It waits at its
+    // beginning; the listener below starts it once the app is active again. Nothing played, so
+    // this is not one of its restarts.
+    if (!appIsActive(AppState.currentState)) {
+      holding.current = true;
+      for (const k of ENTERING_VALUES) v[k].setValue(0);
+      return;
+    }
     const beats = plan.kind === "gentle" ? GENTLE : ENTERING;
     const run = timeline(
       v,
@@ -563,7 +572,9 @@ export function Landing() {
 
   // A2.5: the app stops being active during the entering (a system sheet over it, or the
   // person leaves). Before half-way the entering is held at its beginning and starts again
-  // once the app is active again (once); past half-way it plays on.
+  // once the app is active again (once); past half-way it plays on. One held before it began
+  // (above) starts here too. Subscribed in the same pass as the run above, so no change is
+  // missed between them.
   useEffect(() => {
     if (stage !== "entering") return undefined;
     const sub = AppState.addEventListener("change", (state) => {
@@ -739,8 +750,9 @@ export function Landing() {
   );
   const turn = scheme === "dark" ? day : night;
 
-  // Only the full entering zooms, moves the lockup and passes the night picture behind it (the
-  // gentle one leaves the lockup on the paper, over the cathedral where it rests).
+  // Only the full entering zooms, moves the lockup and passes the night picture behind it. The
+  // gentle one colours in only inside the drawing's own box (CathedralStage clipToDrawing): the
+  // sky never reaches up behind the lockup, which stays on the paper with nothing to shade.
   const full = plan?.kind === "full" ? plan : null;
   const move = full?.move;
   const zoom = full?.zoom;
@@ -974,6 +986,7 @@ export function Landing() {
                 doors={v.doors}
                 bloom={v.bloom}
                 bloomTo={plan?.bloom}
+                clipToDrawing={plan?.kind === "gentle"}
               />
             </Animated.View>
           </View>

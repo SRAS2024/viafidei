@@ -47,6 +47,7 @@ export type StageGeometry = {
   /** Points per picture pixel. */
   k: number;
   /** The drawing (the stage's own box). */
+  width: number;
   height: number;
   /** The whole picture: it reaches above (the sky) and below (the cobbles) the drawing. */
   picture: Rect;
@@ -70,6 +71,7 @@ export function stageGeometry(width: number): StageGeometry {
   });
   return {
     k,
+    width,
     height,
     picture: {
       x: -DRAWING.x * k,
@@ -86,6 +88,22 @@ export function stageGeometry(width: number): StageGeometry {
     // Deep enough that an open leaf looks like a door seen from the street, not a card.
     perspective: 2.4 * DOORS.height * k,
   };
+}
+
+/**
+ * Where the colour comes in, relative to the stage (the drawing's top left), as the owner's
+ * picture replaces the drawing:
+ * - "picture", the full entering: the whole picture, the night sky above the drawing and the
+ *   cobbles below it, which the zoom soon spreads over the screen (the Landing keeps its lockup
+ *   legible over it: landingMotion.ts LEGIBLE);
+ * - "drawing", the gentle entering (1.3.1, A2.3: Reduce Motion, nothing zooms): only the
+ *   drawing's own box, so the drawing colours in where it rests. Unclipped, the sky reached up
+ *   behind the lockup on phones (its dark letters on a navy band) and the cobbles down into the
+ *   buttons' place.
+ * Either way the box's edges melt into the paper (Cathedral.tsx, PICTURE_FEATHER).
+ */
+export function colourWindow(g: StageGeometry, shown: "picture" | "drawing"): Rect {
+  return shown === "picture" ? g.picture : { x: 0, y: 0, width: g.width, height: g.height };
 }
 
 export type Scheme = "light" | "dark";

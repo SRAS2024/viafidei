@@ -2,7 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { AccessibilityInfo } from "react-native";
 
-import { CATHEDRAL_ASPECT, DOORS, DRAWING } from "@/onboarding/cathedralArt";
+import {
+  CATHEDRAL_ASPECT,
+  colourWindow,
+  DOORS,
+  DRAWING,
+  stageGeometry,
+} from "@/onboarding/cathedralArt";
 import {
   appIsActive,
   ENTERING_RESTARTS,
@@ -535,6 +541,62 @@ describe("1.3.1 A2: the landing's own motion", () => {
       expect(GENTLE_BLOOM).toBeLessThan(bloomReach(stage, screen, zoomInto(stage, screen)));
     }
     expect(GENTLE_BLOOM).toBeGreaterThan(BLOOM.from);
+  });
+
+  it("the gentle colour comes in where the drawing rests: never up behind the lockup, never down into the buttons' place", () => {
+    // The landing's layout, upright, at the usual text size: the lockup 60 tall, 24 under the
+    // safe area; the two buttons (116) 24 over its bottom; the room between them less 16 on
+    // each side; the drawing centred in it (landingCathedralWidth).
+    for (const { screen, wide, safe, stage } of [
+      // iPhone 15
+      {
+        screen: { width: 390, height: 844 },
+        wide: false,
+        safe: { top: 59, bottom: 34 },
+        stage: { x: 31, y: 167.5, width: 328, height: 478 },
+      },
+      // iPhone SE
+      {
+        screen: { width: 375, height: 667 },
+        wide: false,
+        safe: { top: 20, bottom: 0 },
+        stage: { x: 59, y: 128, width: 257, height: 375 },
+      },
+      // An Android phone (412 x 915, gesture navigation)
+      {
+        screen: { width: 412, height: 915 },
+        wide: false,
+        safe: { top: 48, bottom: 24 },
+        stage: { x: 26, y: 179, width: 360, height: 525 },
+      },
+      // A 12.9-inch iPad, upright
+      {
+        screen: { width: 1024, height: 1366 },
+        wide: true,
+        safe: { top: 24, bottom: 20 },
+        stage: { x: 232, y: 248.5, width: 560, height: 817 },
+      },
+    ]) {
+      const lockupBottom = safe.top + 24 + HERO.markHeight;
+      const buttonsTop = screen.height - safe.bottom - 24 - 116;
+      const room = buttonsTop - lockupBottom - 32;
+      expect(landingCathedralWidth(screen.width, wide, 1, room)).toBe(stage.width);
+      expect(stage.x).toBe((screen.width - stage.width) / 2);
+      expect(stage.y).toBe(lockupBottom + 16 + (room - stage.height) / 2);
+      const g = stageGeometry(stage.width);
+      expect(g.height).toBe(stage.height);
+      // The gentle entering (nothing zooms): the drawing's own box, under the lockup's paper
+      // and over the buttons' place.
+      const gentle = colourWindow(g, "drawing");
+      expect(stage.y + gentle.y).toBeGreaterThanOrEqual(lockupBottom + 16);
+      expect(stage.y + gentle.y + gentle.height).toBeLessThanOrEqual(buttonsTop - 16);
+      // The whole picture reaches both: its night sky up behind the lockup, its cobbles down
+      // where the buttons were. Only the full entering shows it, its zoom spreading it over
+      // the screen while the lockup keeps its night shade and ivory letters (LEGIBLE).
+      const whole = colourWindow(g, "picture");
+      expect(stage.y + whole.y).toBeLessThan(lockupBottom);
+      expect(stage.y + whole.y + whole.height).toBeGreaterThan(buttonsTop);
+    }
   });
 
   it("with a screen reader the opening keeps its decorative beats, not the buttons'", () => {
