@@ -25,10 +25,15 @@ const mockRouter = {
   dismissTo: jest.fn(),
   canGoBack: () => true,
 };
+// The page's focus effect is kept, not run: a test runs it to bring the page in front, and runs
+// what it returns to leave the page.
+const mockFocus: { effect?: () => void | (() => void) } = {};
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    mockFocus.effect = effect;
+  },
 }));
 
 const PHONE = {
@@ -298,6 +303,52 @@ describe("Explore's header as drawn", () => {
       await act(() => new Promise((r) => setTimeout(r, 300)));
       expect(screen.queryByTestId("header-search-input")).toBeNull();
       expect(moved).toContain("header-search");
+    });
+
+    it("a blur with nothing typed gives the screen reader back to the magnifier, as Close does (1.3.1 Q1)", async () => {
+      const moved: string[] = [];
+      jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (type === "focus" && id) moved.push(id);
+      });
+      const field = await open();
+      await fireEvent(field, "blur");
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      expect(moved).toContain("header-search");
+    });
+
+    it("but not on a page being left (the tap that took the keyboard away opened another page)", async () => {
+      const moved: string[] = [];
+      jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (type === "focus" && id) moved.push(id);
+      });
+      const enter = () => {
+        const leave = mockFocus.effect?.();
+        return () => {
+          if (typeof leave === "function") leave();
+        };
+      };
+      // The field's blur first, then the page is left before the magnifier is given focus.
+      let field = await open();
+      let leave = enter();
+      await act(async () => {
+        field.props.onBlur();
+      });
+      await act(async () => leave());
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(moved).not.toContain("header-search");
+      // The page is left first, then the field's blur arrives.
+      leave = enter();
+      await fireEvent.press(screen.getByTestId("header-search"));
+      field = screen.getByTestId("header-search-input");
+      const blur = field.props.onBlur as () => void;
+      await act(async () => leave());
+      await act(async () => blur());
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(screen.queryByTestId("header-search-input")).toBeNull();
+      expect(moved).not.toContain("header-search");
     });
 
     it("a blur with words typed keeps the field open", async () => {

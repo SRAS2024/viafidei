@@ -356,6 +356,10 @@ function SearchBar({
   // Whether closing should hand the screen reader back to the magnifier (not when the page
   // itself is left).
   const giveBack = useRef(false);
+  // Whether this page is the one in front, and the magnifier's focus while it is still to come:
+  // a page being left gives nothing back (the tap that took the keyboard away opened another).
+  const inFront = useRef(true);
+  const givingBack = useRef<(() => void) | null>(null);
   // The words of the page it opens: the website's list search ("Search the Doctors of the
   // Church"), or "Search Liturgy" where the website has none.
   const listWords = section ? LIST_SEARCH[section] : undefined;
@@ -409,7 +413,9 @@ function SearchBar({
   useEffect(() => {
     if (expanded || !giveBack.current) return;
     giveBack.current = false;
-    return focusScreenReaderOn(toggle, 200);
+    const cancel = focusScreenReaderOn(toggle, 200);
+    givingBack.current = cancel;
+    return cancel;
   }, [expanded]);
   // Android Back puts the field away first.
   useEffect(() => {
@@ -421,13 +427,21 @@ function SearchBar({
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
-  // Leaving the page (Back returns to it later) never leaves the field open.
+  // Leaving the page (Back returns to it later) never leaves the field open, and never hands the
+  // screen reader to the magnifier of the page being left.
   useFocusEffect(
     useCallback(
-      () => () => {
-        setText("");
-        setExpanded(false);
-        onExpanded(false);
+      () => {
+        inFront.current = true;
+        return () => {
+          inFront.current = false;
+          giveBack.current = false;
+          givingBack.current?.();
+          givingBack.current = null;
+          setText("");
+          setExpanded(false);
+          onExpanded(false);
+        };
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [],
@@ -497,7 +511,9 @@ function SearchBar({
               onChangeText={setText}
               onSubmitEditing={submit}
               onBlur={() => {
-                if (!text.trim()) close(false);
+                // Left empty: put away, and the screen reader is given back the magnifier, as
+                // with Close and the escape (1.3.1 Q1), unless the page itself was left.
+                if (!text.trim()) close(inFront.current);
               }}
               autoFocus
               autoCorrect={false}
