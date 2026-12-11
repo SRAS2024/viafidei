@@ -375,6 +375,10 @@ describe("the main page as drawn", () => {
     useHours.setState({ available: false });
     // 1.2's sign-in wall: the main page is the signed-in app's (signed out: the landing).
     signedInForTests();
+    // The /today fixture is the day of 2026-12-06, and the page draws a day only when it is the
+    // phone's today (dayResult). So the clock starts at noon that day, whatever the real date.
+    // renderRouter turns on fake timers itself and keeps the time it finds, so this holds.
+    jest.useFakeTimers({ now: new Date(2026, 11, 6, 12, 0) });
   });
 
   it("I. Begin here: the welcome, Spiritual Life, and the five first places to go", async () => {
