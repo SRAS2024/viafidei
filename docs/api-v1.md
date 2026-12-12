@@ -1473,7 +1473,7 @@ enough: an empty checkbox, **"I Agree with Terms & Conditions"**, whose words ar
   "locale": "en", "requestedLocale": "en", "translated": false,
   "shownSha256": "…",              // of the text shown (the language's own, else the English)
   "title": "Via Fidei Agreement", "material": true, // true: everyone accepts it again
-  "changeSummary": "…",            // what changed, in one line; null for a version without one
+  "changeSummary": "…",            // what changed, in one line, in the language of the text shown; or null
   "url": "https://etviafidei.com/agreement", "privacyUrl": "https://etviafidei.com/privacy",
   "termsUrl": "https://etviafidei.com/terms",        // since 1.4
   "screen": { "title": "…", "lead": "…", "keyPointsHeading": "…", "keyPoints": ["…"], "read": "…",

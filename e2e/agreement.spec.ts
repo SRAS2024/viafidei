@@ -6,7 +6,7 @@ import argon2 from "argon2";
 
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
 import { SUPPORTED_LOCALES } from "../src/lib/i18n/locales";
-import { AGREEMENT_EARLIER_VERSIONS, currentAgreement } from "../src/lib/legal/agreement";
+import { currentAgreement } from "../src/lib/legal/agreement";
 
 // The Via Fidei Agreement in a real browser, as a screen reader meets it: its whole text,
 // the Terms & Conditions and Privacy Policy pages it is read as, the one control that agrees
@@ -18,6 +18,11 @@ import { AGREEMENT_EARLIER_VERSIONS, currentAgreement } from "../src/lib/legal/a
 const CURRENT = currentAgreement("en");
 /** A material version tells everyone what changed; before one, a new member is only asked. */
 const TELLS_EVERYONE = CURRENT.material && CURRENT.changeSummary !== null;
+/**
+ * A version of the day before the current one, made up here. Stored versions are never
+ * changed, so a test's words must not stand under a published version's name.
+ */
+const EARLIER = new Date(Date.parse(CURRENT.version) - 24 * 3600_000).toISOString().slice(0, 10);
 
 const newPassword = () => `Vf${randomBytes(12).toString("base64url")}a1!`;
 const newEmail = () => `vf-e2e-agree-${randomBytes(5).toString("hex")}@example.test`;
@@ -34,11 +39,8 @@ function freshContext(browser: Browser, baseURL: string | undefined) {
   });
 }
 
-/**
- * A member (E2E_DATABASE_URL): from before the Agreement, with no acceptance, or one who
- * agreed to `accepted`, an earlier version.
- */
-async function makeMember(accepted?: string) {
+/** A member (E2E_DATABASE_URL): one with no acceptance, or one who agreed to EARLIER. */
+async function makeMember({ agreed = false } = {}) {
   const url = process.env.E2E_DATABASE_URL;
   test.skip(!url, "E2E_DATABASE_URL is needed to make a member from before this version");
   const prisma = new PrismaClient({ datasources: { db: { url } } });
@@ -56,31 +58,30 @@ async function makeMember(accepted?: string) {
         profile: { create: { languageOverride: "en" } },
       },
     });
-    if (accepted) {
-      // A new database holds only the current version; the earlier one is put there once.
-      const sha256 = createHash("sha256").update(`e2e ${accepted}`).digest("hex");
+    if (agreed) {
+      const sha256 = createHash("sha256").update(`e2e ${EARLIER}`).digest("hex");
       await prisma.agreementVersion.createMany({
         data: [
           {
-            version: accepted,
+            version: EARLIER,
             locale: "en",
             title: "Via Fidei Agreement",
-            body: `# Via Fidei Agreement\n\nAs it was on ${accepted}.\n`,
+            body: `# Via Fidei Agreement\n\nAs it was on ${EARLIER}.\n`,
             sha256,
             englishSha256: sha256,
-            effectiveAt: new Date(`${accepted}T00:00:00.000Z`),
-            material: AGREEMENT_EARLIER_VERSIONS.some((v) => v.version === accepted && v.material),
+            effectiveAt: new Date(`${EARLIER}T00:00:00.000Z`),
+            material: false,
           },
         ],
         skipDuplicates: true,
       });
       const stored = await prisma.agreementVersion.findUniqueOrThrow({
-        where: { version_locale: { version: accepted, locale: "en" } },
+        where: { version_locale: { version: EARLIER, locale: "en" } },
       });
       await prisma.agreementAcceptance.create({
         data: {
           userId: member.id,
-          version: accepted,
+          version: EARLIER,
           sha256: stored.sha256,
           shownLocale: "en",
           shownSha256: stored.sha256,
@@ -429,19 +430,14 @@ test("a member who agreed to an earlier version is told what changed since", asy
   browser,
   baseURL,
 }) => {
-  const newestMaterial = [CURRENT, ...AGREEMENT_EARLIER_VERSIONS].find((v) => v.material)!.version;
-  const earlier = AGREEMENT_EARLIER_VERSIONS.map((v) => v.version);
-  // Asked again only when a version since was material; told on Profile when none was.
-  const asked = earlier.find((version) => version < newestMaterial);
-  const told = earlier.find((version) => version >= newestMaterial);
   test.skip(!CURRENT.changeSummary, "this version says nothing of what changed");
-
-  const member = await makeMember(asked ?? told);
+  const member = await makeMember({ agreed: true });
   const context = await freshContext(browser, baseURL);
   const page = await context.newPage();
   await signIn(page, member);
 
-  if (asked) {
+  if (CURRENT.material) {
+    // Asked again: what changed, then the one control.
     await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "The Terms & Conditions were updated",
