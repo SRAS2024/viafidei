@@ -17,43 +17,11 @@ import { signedInForTests } from "@/onboarding/gate";
 import { takeHeldLink } from "@/onboarding/heldLink";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
+import { reminderResponse, tap } from "./support/outside";
 import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
 
-/** Hands a tapped notification to the app, as expo-notifications' hook does. */
-let mockTap: ((response: unknown) => void) | null = null;
-jest.mock("expo-notifications", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const React = require("react") as typeof import("react");
-  return {
-    useLastNotificationResponse: () => {
-      const [response, set] = React.useState<unknown>(null);
-      React.useEffect(() => {
-        mockTap = set;
-        return () => {
-          mockTap = null;
-        };
-      }, []);
-      return response;
-    },
-    // As the module's own: the hook then answers null.
-    clearLastNotificationResponse: jest.fn(() => mockTap?.(null)),
-    setNotificationHandler: () => undefined,
-    getPermissionsAsync: jest.fn(async () => ({ granted: true })),
-    requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
-    getAllScheduledNotificationsAsync: jest.fn(async () => []),
-    cancelScheduledNotificationAsync: jest.fn(async () => undefined),
-    cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
-    dismissAllNotificationsAsync: jest.fn(async () => undefined),
-    scheduleNotificationAsync: jest.fn(async () => "id"),
-    setNotificationChannelAsync: jest.fn(async () => undefined),
-    getPresentedNotificationsAsync: jest.fn(async () => []),
-    dismissNotificationAsync: jest.fn(async () => undefined),
-    addNotificationReceivedListener: jest.fn(() => ({ remove: () => undefined })),
-    SchedulableTriggerInputTypes: { DAILY: "daily", WEEKLY: "weekly", DATE: "date" },
-    AndroidImportance: { MIN: 3, LOW: 4, DEFAULT: 5, HIGH: 6 },
-    IosAuthorizationStatus: { PROVISIONAL: 3 },
-  };
-});
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+jest.mock("expo-notifications", () => require("./support/outside").notifications());
 
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
@@ -77,22 +45,11 @@ jest.mock("@/api/index", () => {
   };
 });
 
-const reminder = (id: string, title: string, url: string, date = 1) => ({
-  actionIdentifier: "x",
-  notification: {
-    date,
-    request: {
-      identifier: `r:${id}`,
-      content: { title, body: "", data: { kind: "prayer", reminderId: id, url } },
-    },
-  },
-});
-const HAIL_MARY = reminder("abc", "Hail Mary", "/prayers/hail-mary");
+const HAIL_MARY = reminderResponse("abc", "Hail Mary", "/prayers/hail-mary");
 
 jest.setTimeout(60_000);
 const was = Platform.OS;
 const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
-const tap = (response: unknown) => act(async () => mockTap!(response));
 const forgotten = () => jest.mocked(Notifications.clearLastNotificationResponse).mock.calls.length;
 
 describe.each(["ios", "android"] as const)("a tapped reminder opens its prayer, on %s", (os) => {
@@ -182,7 +139,7 @@ describe.each(["ios", "android"] as const)("a tapped reminder opens its prayer, 
 
   it("the one tapped last, when two are tapped at once", async () => {
     const r = await open();
-    await tap(reminder("def", "Our Father", "/prayers/our-father"));
+    await tap(reminderResponse("def", "Our Father", "/prayers/our-father"));
     await settle(100);
     await tap(HAIL_MARY);
     await settle(3000);
@@ -195,7 +152,7 @@ describe.each(["ios", "android"] as const)("a tapped reminder opens its prayer, 
     await settle(3000);
     await act(async () => router.navigate("/"));
     await settle();
-    await tap(reminder("abc", "Hail Mary", "/prayers/hail-mary", 2));
+    await tap(reminderResponse("abc", "Hail Mary", "/prayers/hail-mary", { date: 2 }));
     await settle(3000);
     atHailMary(r);
   });

@@ -17,29 +17,10 @@ import { Platform } from "react-native";
 import { signedInForTests } from "@/onboarding/gate";
 import { openFromOutside } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
+import { incomingLinks } from "./support/outside";
 import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
 
-/**
- * The links' listeners, as expo-router registers them. Its test renderer has its own
- * expo-linking, so the listener is put on that one, before anything is drawn.
- */
-let listeners: ((event: { url: string }) => void)[] = [];
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-(require("expo-linking") as { addEventListener: unknown }).addEventListener = (
-  _type: string,
-  listener: (event: { url: string }) => void,
-) => {
-  listeners.push(listener);
-  return {
-    remove: () => {
-      listeners = listeners.filter((l) => l !== listener);
-    },
-  };
-};
-const arrive = (url: string) =>
-  act(async () => {
-    listeners.forEach((listener) => listener({ url }));
-  });
+const arrive = incomingLinks();
 
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");

@@ -28,6 +28,7 @@ import {
 } from "@/routes/hub";
 import {
   currentTab,
+  firstPageOf,
   inOwningTab,
   inTab,
   isFirstPage,
@@ -241,6 +242,11 @@ describe("1.2: a reminder's page, the tabs' first pages", () => {
     ["/account/agreement", false],
   ] as const)("the path %j is a tab's first page: %s", (href, first) => {
     expect(isFirstPage(href as Href)).toBe(first);
+  });
+
+  it("each tab's first page by its path", () => {
+    expect(TAB_GROUPS.map(firstPageOf)).toEqual(["/", "/parish", "/my-content", "/profile"]);
+    expect(firstPageOf(null)).toBe("/");
   });
 });
 

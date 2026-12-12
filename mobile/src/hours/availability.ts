@@ -3,7 +3,8 @@
  * (GET /api/v1/hours/{hour} answering 200 with something the Hour screen can show). Until
  * then (owner, 2026-11-28: the free parts in Via Fidei with the reference to the full
  * approved text; App Review 2.1: no placeholder screens) the Reminders screen has no Hours
- * section, no Hour reminder is scheduled or counted, and an /hours link opens Today.
+ * section, no Hour reminder is scheduled or counted, and what asks for an Hour from outside opens
+ * a tab's first page (hourOrFirstPage).
  *
  * The answer is asked once per run (at launch, and again when Reminders opens if no answer
  * came) and remembered, so once the Hours are there they stay offline too. Only a real
@@ -15,6 +16,7 @@ import { create } from "zustand";
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { Reminder } from "@/reminders/model";
+import { currentTab, firstPageOf } from "@/routes/nav";
 import { civilDate, deviceTimeZone } from "@/screens/time";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
@@ -69,6 +71,19 @@ export function hourAnswerUsable(data: unknown): boolean {
 /** Pure and tested: the reminders that may be scheduled and counted (no Hours while hidden). */
 export function remindersInUse<R extends Pick<Reminder, "kind">>(items: R[], hours: boolean): R[] {
   return hours ? items : items.filter((r) => r.kind !== "hour");
+}
+
+/**
+ * The page to open for `route`, which something outside the app asked for (a link, a
+ * notification, the bell): an Hour's, while the Hours are hidden, is the first page of the tab
+ * the Hour would have opened in; any other page is itself. Asked as the page opens: a link may
+ * have waited for the tabs, and the answer come meanwhile.
+ */
+export function hourOrFirstPage(route: string): string {
+  const parts = route.split(/[?#]/)[0]!.split("/").filter(Boolean);
+  const tab = currentTab(parts);
+  if (parts[tab ? 2 : 0] !== "hours" || useHours.getState().available) return route;
+  return firstPageOf(tab);
 }
 
 let answered = false;

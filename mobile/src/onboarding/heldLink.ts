@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { hourOrFirstPage } from "@/hours/availability";
 import { openFromOutside, useNav } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
 import { markTabsMounted, tabsShowing } from "./gate";
@@ -96,7 +97,7 @@ export function useOpenHeldLink(): void {
     return () => markTabsMounted(false);
   }, []);
   useEffect(() => {
-    openInTabs = (route) => openFromOutside(router, route);
+    openInTabs = (route) => openFromOutside(router, hourOrFirstPage(route));
     return () => {
       openInTabs = null;
     };
@@ -108,7 +109,7 @@ export function useOpenHeldLink(): void {
     // After the tabs' first page has been named by the screen reader.
     const timer = setTimeout(() => {
       opened = true;
-      router.push(route, { withAnchor: true });
+      router.push(hourOrFirstPage(route), { withAnchor: true });
     }, 400);
     return () => {
       clearTimeout(timer);

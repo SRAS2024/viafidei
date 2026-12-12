@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef } from "react";
 
+import { hourOrFirstPage } from "@/hours/availability";
 import { holdLink } from "@/onboarding/heldLink";
 import { tabsShowing } from "@/onboarding/gate";
 import { routeForIncoming } from "@/routes/links";
@@ -58,7 +59,7 @@ export function useNotificationTaps(router: Nav): void {
       opening.current = null;
       // The tab's first page stays under it, so Back returns to Saved; the Agreement or an
       // account page that stands over the tabs closes first.
-      if (tabsShowing()) openFromOutside(nav.current, path);
+      if (tabsShowing()) openFromOutside(nav.current, hourOrFirstPage(path));
       else holdLink(path);
       // Handled once: a later launch must not open it again.
       try {

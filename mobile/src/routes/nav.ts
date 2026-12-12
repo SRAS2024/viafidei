@@ -22,6 +22,11 @@ export const TAB_ROOTS: ReadonlyMap<string, TabGroup> = new Map([
   ["/profile", "(profile)"],
 ]);
 
+/** The path of a tab's first page (Explore's main page, where no tab is meant). */
+export function firstPageOf(tab: TabGroup | null): string {
+  return [...TAB_ROOTS].find(([, group]) => group === tab)?.[0] ?? "/";
+}
+
 /** Each tab's first page as its route segment ("" for Explore's index, which has none). */
 const ROOT_SEGMENT: Readonly<Record<TabGroup, string>> = {
   "(explore)": "",

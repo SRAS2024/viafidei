@@ -1,5 +1,5 @@
-import { Redirect, useLocalSearchParams } from "expo-router";
-import { useRef } from "react";
+import { useFocusEffect, useLocalSearchParams, useSegments } from "expo-router";
+import { useCallback, useRef } from "react";
 import { View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
@@ -15,11 +15,14 @@ import {
   Screen,
   Skeleton,
   Text,
+  shortUrl,
 } from "@/components";
 import type { Block } from "@/api/types";
+import { usePageNavigation } from "@/explore/navigation";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { openExternal } from "@/routes/links";
+import { currentTab, firstPageOf, useNav } from "@/routes/nav";
 import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
 import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
@@ -43,13 +46,24 @@ type HourAnswer = {
  * free parts in Via Fidei, then the app's Pray this daily box (the Hour's own daily reminder,
  * at its own time), then, at the bottom, the reference to the full approved text (owner
  * decision).
- * Only once the website serves the texts (src/hours/availability.ts); until then a link or
- * an old reminder that reaches this screen opens Today instead of an empty page.
+ * Only while the website serves the texts (src/hours/availability.ts). Nothing opens this page
+ * otherwise (hourOrFirstPage); should the texts be taken away while it is open, it goes by itself
+ * once the person is on it: back to the page under it, or to its tab's first page.
  */
 export default function HourScreen() {
   const served = useHours((s) => s.available);
-  if (!served) return <Redirect href="/" />;
-  return <Hour />;
+  const router = useNav();
+  const navigation = usePageNavigation();
+  const tab = currentTab(useSegments() as readonly string[]);
+  useFocusEffect(
+    useCallback(() => {
+      if (served) return;
+      const { index = 0 } = (navigation?.getState() ?? {}) as { index?: number };
+      if (index > 0) router.back();
+      else router.dismissTo(firstPageOf(tab));
+    }, [served, navigation, router, tab]),
+  );
+  return served ? <Hour /> : null;
 }
 
 function Hour() {
@@ -124,7 +138,7 @@ function Hour() {
                 style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
               >
                 <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
-                  {d.fullText.url.replace(/^https:\/\//, "")}
+                  {shortUrl(d.fullText.url)}
                 </Text>
               </Focusable>
             ) : null}
