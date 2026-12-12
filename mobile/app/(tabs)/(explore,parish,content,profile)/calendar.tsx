@@ -23,7 +23,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, useWeekStart, type MessageKey } from "@/i18n";
 import { READINGS_PATH } from "@/reminders/model";
 import { parseWeek } from "@/reminders/readings";
-import { todayHere } from "@/reminders/useToday";
+import { usePrayingDay, useToday } from "@/reminders/useToday";
 import {
   CalendarControls,
   CalendarDayResult,
@@ -37,7 +37,6 @@ import { refreshLabel } from "@/screens/SectionParts";
 import {
   addDays,
   calendarDateParam,
-  civilDate,
   deviceTimeZone,
   formatDate,
   inRange,
@@ -102,8 +101,21 @@ export default function CalendarScreen() {
   const church = linkChurch ?? settingsChurch;
   const jumpToReadings = jumpFor === link;
   const jumped = useCallback(() => setJumpFor(null), []);
-  const [date, setDate] = useState(() => asked ?? civilDate(new Date()));
-  const [gridMonth, setGridMonth] = useState(() => monthOf(asked ?? civilDate(new Date())));
+  // Today is what is marked, and gone to. The page itself stays on the day it was opened on while
+  // that day may still be read (over midnight), and is today's again in the morning, unless
+  // another day was asked for or chosen.
+  const today = useToday();
+  const own = usePrayingDay();
+  const [date, setDate] = useState(() => asked ?? own);
+  const [gridMonth, setGridMonth] = useState(() => monthOf(asked ?? own));
+  const [seenOwn, setSeenOwn] = useState(own);
+  if (seenOwn !== own) {
+    setSeenOwn(own);
+    if (date === seenOwn) {
+      setDate(own);
+      setGridMonth(monthOf(own));
+    }
+  }
   const lastAsked = useRef(asked);
   useEffect(() => {
     // A later link to another day, with the Calendar already open, moves to that day.
@@ -117,7 +129,6 @@ export default function CalendarScreen() {
   const [choosingChurch, setChoosingChurch] = useState(false);
   const tz = deviceTimeZone();
   const day = useApiResource<Today>("/today", { query: { date, tz, church } });
-  const today = civilDate(new Date());
 
   // The week's colours (one cached call per week; without it the dots are simply absent).
   const weekFirst = startOfWeek(date, weekStart);
@@ -148,15 +159,16 @@ export default function CalendarScreen() {
 
   const { shown } = dayResult(day, date, church);
   const isToday = date === today;
+  // What is today's only (the Hours) stays with the day the page was opened on, too.
+  const asToday = isToday || date === own;
   // 1.4: opened at the readings, and today's kept open long enough to pray them: they count for
-  // the prayer streak. Browsing the calendar never does. (After a flight this page's today can
-  // still be that of the zone the app started in; the streak goes by the phone's zone now.)
+  // the prayer streak. Browsing the calendar never does.
   usePrayedHere(
     askedReadings && shown?.readings && shown.readings.hasText !== false
       ? {
           paths: [READINGS_PATH],
           seconds: () => WHOLE_PRAYER_SECONDS,
-          day: isToday ? todayHere() : date,
+          day: date,
         }
       : null,
   );
@@ -219,9 +231,9 @@ export default function CalendarScreen() {
           date={date}
           church={church}
           what={t("tabs.calendar")}
-          isToday={isToday}
+          hours={asToday}
           // The Mass the link asked for, on the day it asked for (today when it named none).
-          mass={date === (asked ?? today) ? askedMass : null}
+          mass={date === (asked ?? own) ? askedMass : null}
           jumpToReadings={jumpToReadings}
           onJumped={jumped}
         />
@@ -229,7 +241,7 @@ export default function CalendarScreen() {
     </CalendarPanel>
   );
   // Under the panel: the saints, the prayer of the day and, today, the Hours.
-  const aside = shown ? <DayAside data={shown} hours={isToday} /> : null;
+  const aside = shown ? <DayAside data={shown} hours={asToday} /> : null;
 
   return (
     <Screen
