@@ -2,32 +2,39 @@ import { useRef } from "react";
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
-import type { MilestoneFailure } from "@/api/milestones";
 import { FailureNotice, Focusable, Icon, Text } from "@/components";
 import { useT } from "@/i18n";
+import { useMilestones } from "@/store/milestones";
+import { useNotKept } from "@/store/phone";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
+import { whyNow, type Waits } from "@/waiting/model";
+import { toldReason } from "@/waiting/words";
 import type { MilestonePreset } from "./model";
-import type { Attempts, Recording } from "./useMilestoneWrites";
-import { failureKey } from "./words";
+import type { Recording } from "./useMilestoneWrites";
+import { whyNotThere } from "./words";
+
+/** How a preset stands that is recorded: in the account, or (`waits`) on this phone so far. */
+export type Recorded = { waits?: Waits };
 
 /**
  * The website's presets as centred rows, in the look of the ≡ menu's (MenuRows): one press
- * records the milestone. The row stays where it is and says so ("Baptism, already recorded"),
- * so whoever goes down the list never loses their place; why one could not be recorded stands
- * under its row.
+ * records the milestone. The row stays where it is and says so ("Baptism, already recorded", or
+ * that it is not in the account yet), so whoever goes down the list never loses their place; why
+ * one could not be recorded stands under its row.
  */
 export function PresetRows({
   presets,
   recorded,
-  going,
-  failures,
-  onRecord,
-}: Attempts & {
+  held,
+  recording,
+}: {
   presets: readonly MilestonePreset[];
-  /** The slugs that are recorded. */
-  recorded: ReadonlySet<string>;
-  onRecord: Recording["record"];
+  /** Those that are recorded, by their slugs. */
+  recorded: ReadonlyMap<string, Recorded>;
+  /** The Terms & Conditions are waiting to be accepted. */
+  held: boolean;
+  recording: Recording;
 }) {
   const { colors } = useTheme();
   return (
@@ -46,10 +53,10 @@ export function PresetRows({
           ) : null}
           <PresetRow
             preset={preset}
-            recorded={recorded.has(preset.slug)}
-            busy={going.has(preset.slug)}
-            failure={failures[preset.slug]}
-            onRecord={onRecord}
+            recorded={recorded.get(preset.slug)}
+            held={held}
+            busy={recording.going.has(preset.slug)}
+            recording={recording}
           />
         </View>
       ))}
@@ -60,15 +67,15 @@ export function PresetRows({
 function PresetRow({
   preset,
   recorded,
+  held,
   busy,
-  failure,
-  onRecord,
+  recording,
 }: {
   preset: MilestonePreset;
-  recorded: boolean;
+  recorded: Recorded | undefined;
+  held: boolean;
   busy: boolean;
-  failure: MilestoneFailure | undefined;
-  onRecord: Recording["record"];
+  recording: Recording;
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
@@ -76,8 +83,13 @@ function PresetRow({
   const ref = useRef<ViewRef>(null);
   const testID = `preset-${preset.slug}`;
   const name = t(preset.name);
-  const already = t("site:profile.milestones.alreadyRecorded");
-  const still = recorded || busy;
+  const waits = recorded?.waits;
+  const unkept = useNotKept(useMilestones);
+  const why = waits ? whyNow(waits.why, held) : null;
+  const state = recorded
+    ? t(waits ? "waits.new" : "site:profile.milestones.alreadyRecorded")
+    : null;
+  const still = recorded !== undefined || busy;
   const word = (
     <Text variant="cardTitle" style={{ textAlign: "center", flexShrink: busy ? 1 : undefined }}>
       {name}
@@ -90,11 +102,11 @@ function PresetRow({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={name}
-        accessibilityValue={recorded ? { text: already } : undefined}
+        accessibilityValue={state ? { text: state } : undefined}
         accessibilityHint={still ? undefined : t("milestones.record.hint")}
         accessibilityState={still ? { disabled: true, ...(busy ? { busy } : null) } : undefined}
         disabled={still ? true : undefined}
-        onPress={() => onRecord(preset, ref)}
+        onPress={() => recording.record(preset, ref)}
         style={({ pressed }) => ({
           alignItems: "center",
           justifyContent: "center",
@@ -115,9 +127,9 @@ function PresetRow({
         ) : (
           word
         )}
-        {recorded ? (
+        {state ? (
           <View
-            testID={`${testID}-recorded`}
+            testID={`${testID}-${waits ? "waits" : "recorded"}`}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -127,24 +139,29 @@ function PresetRow({
             }}
           >
             <Icon
-              name="checkCircle"
+              name={waits ? "clock" : "checkCircle"}
               size={Math.round(18 * Math.min(fontScale, 2))}
-              color={colors.link}
+              color={waits ? colors.inkSoft : colors.link}
             />
-            <Text variant="meta" weight="medium" tone="link" style={{ flexShrink: 1 }}>
-              {already}
+            <Text
+              variant="meta"
+              weight="medium"
+              tone={waits ? "soft" : "link"}
+              style={{ flexShrink: 1 }}
+            >
+              {state}
             </Text>
           </View>
         ) : null}
       </Focusable>
-      {failure && !recorded ? (
+      {why ? (
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.gutter }}>
           <FailureNotice
             testID={testID}
-            failure={failure}
-            text={t(failureKey("record", failure))}
+            failure={why}
+            text={t(whyNotThere(preset.tier, toldReason(why, unkept)))}
             busy={busy}
-            again={() => onRecord(preset, ref, true)}
+            again={() => recording.again(preset, ref)}
           />
         </View>
       ) : null}

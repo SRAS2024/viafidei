@@ -1,41 +1,41 @@
 import type { MilestoneFailure } from "@/api/milestones";
 import { counted, type MessageKey, type Translate } from "@/i18n";
+import type { NotThere } from "@/waiting/useWaits";
+import { commonReason } from "@/waiting/words";
+import { milestoneName, type MilestoneTier } from "./model";
+import type { MilestoneHere } from "./unsent";
 
-/** What was being done: recording a preset, removing a milestone, saving the member's words. */
-export type MilestoneWrite = "record" | "remove" | "save";
+/**
+ * Pure and tested: why a milestone is not in the account: one of the website's presets, or what
+ * the member wrote of a personal one.
+ */
+export function whyNotThere(tier: MilestoneTier, why: NotThere): MessageKey {
+  if (why === "unavailable") return "milestones.unavailable";
+  if (tier !== "personal") {
+    if (why === "agreement") return "milestones.held";
+    if (why === "invalid") return "milestones.recordFailed";
+  }
+  return why === "invalid" ? "waits.invalid" : commonReason(why);
+}
 
-const FAILURE_WORDS: Record<MilestoneWrite, Record<MilestoneFailure, MessageKey>> = {
-  record: {
-    offline: "error.noAnswer",
-    rate_limited: "error.tooManyChanges",
-    agreement: "milestones.held",
-    unavailable: "milestones.unavailable",
-    invalid: "milestones.recordFailed",
-    server: "milestones.recordFailed",
-  },
-  remove: {
-    offline: "error.noAnswer",
-    rate_limited: "error.tooManyChanges",
-    // Removing never waits for the Agreement.
-    agreement: "site:profile.milestones.removeFailed",
-    unavailable: "milestones.unavailable",
-    invalid: "site:profile.milestones.removeFailed",
-    server: "site:profile.milestones.removeFailed",
-  },
-  // Each of these says that what was written is still there, as a goal's and a journal's do.
-  save: {
-    offline: "site:profile.journal.saveFailed",
-    rate_limited: "site:profile.journal.rateLimited",
-    agreement: "agreement.notSaved",
-    unavailable: "milestones.unavailable",
-    invalid: "site:profile.journal.serverFailed",
-    server: "site:profile.journal.serverFailed",
-  },
-};
+/** Pure and tested: what is said once one is saved, in the account or (`waits`) here. */
+export function savedWords(t: Translate, milestone: MilestoneHere): string {
+  const name = milestoneName(milestone, t);
+  return milestone.waits ? `${name}. ${t("waits.saved")}` : t("milestones.said.recorded", { name });
+}
 
-/** Pure and tested: the sentence for a write that did not work. */
-export function failureKey(write: MilestoneWrite, failure: MilestoneFailure): MessageKey {
-  return FAILURE_WORDS[write][failure];
+/** Pure and tested: why one was not removed (nothing was being saved). */
+export function removeFailure(failure: MilestoneFailure): MessageKey {
+  switch (failure) {
+    case "offline":
+      return "waits.needsInternet";
+    case "rate_limited":
+      return "error.tooManyChanges";
+    case "unavailable":
+      return "milestones.unavailable";
+    default:
+      return "site:profile.milestones.removeFailed";
+  }
 }
 
 /** Pure and tested: how many are recorded, in the reader's plural ("None recorded yet."). */

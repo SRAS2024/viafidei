@@ -15,6 +15,7 @@ import {
   Button,
   EmptyState,
   LoadProblem,
+  NotKeptNotice,
   Screen,
   SegmentedControl,
   Text,
@@ -31,8 +32,11 @@ import { countWords } from "@/milestones/words";
 import { RemovablePart } from "@/mycontent/removal";
 import { useNav } from "@/routes/nav";
 import { useParam } from "@/routes/param";
-import { useMilestones } from "@/store/milestones";
+import { useAccount } from "@/store/account";
+import { milestonesHere, useMilestones } from "@/store/milestones";
+import { useNotKept } from "@/store/phone";
 import { space } from "@/theme/tokens";
+import { whyNow } from "@/waiting/model";
 
 /**
  * Profile › Milestones (1.4, design D5), laid out and spoken as the Goals page is: the website's
@@ -40,7 +44,8 @@ import { space } from "@/theme/tokens";
  * website's presets, each recorded with one press; under Personal the member's own, written on a
  * page of their own, and those their finished goals became. Then what is recorded, each with
  * Remove. The list is asked for each time the page is shown, and is kept on the phone, so it
- * reads offline; a server without milestones yet says so calmly. While an account signs out, the
+ * reads offline. What was recorded here and is not in the account yet stands in it, and says so;
+ * with a server that has no milestones yet, only that is shown. While an account signs out, the
  * page stays as it is until the landing is there (useWhileSignedIn).
  */
 export default function MilestonesPage() {
@@ -49,24 +54,29 @@ export default function MilestonesPage() {
   const page = useScreenHandle();
   const toggle = useRef<ViewRef>(null);
   const recordedHeading = useRef<ViewRef>(null);
-  const items = useWhileSignedIn(useMilestones((s) => s.items));
+  const here = useWhileSignedIn(useMilestones(milestonesHere));
   const fetched = useWhileSignedIn(useMilestones((s) => s.fetched));
   const unavailable = useWhileSignedIn(useMilestones((s) => s.unavailable));
   useAnnounced(unavailable ? t("milestones.unavailable") : null);
+  const held = useWhileSignedIn(useAccount((s) => s.agreementRequired));
   const { problem, load } = useLoading(refreshMilestones);
   const [kind, setKind] = useKind();
 
-  // What the reader is looking at when an answer comes: a kind, or (null) another page.
-  const looking = useRef<MilestoneTier | null>(null);
+  // What the reader is looking at when an answer comes: a kind, all that waits (with a server
+  // that has no milestones), or (null) another page.
+  const looking = useRef<MilestoneTier | "all" | null>(null);
   useFocusEffect(
     useCallback(() => {
-      looking.current = kind;
+      looking.current = unavailable ? "all" : kind;
       return () => {
         looking.current = null;
       };
-    }, [kind]),
+    }, [kind, unavailable]),
   );
-  const stillShown = useCallback((tier: MilestoneTier) => looking.current === tier, []);
+  const stillShown = useCallback(
+    (tier: MilestoneTier) => looking.current === tier || looking.current === "all",
+    [],
+  );
   // The server turned out to have no milestones after a press: what was pressed has left the
   // page, so the cursor goes to its heading (where it lands anyway when the reader comes back).
   const leaveRows = useCallback(() => {
@@ -75,9 +85,19 @@ export default function MilestonesPage() {
   const recording = useRecording(page, leaveRows, stillShown);
   const removal = useRemoval(leaveRows, stillShown);
 
-  const shown = useMemo(() => items.filter((m) => m.tier === kind), [items, kind]);
-  const ids = useMemo(() => shown.map((m) => m.id), [shown]);
-  const slugs = useMemo(() => new Set(items.map((m) => m.slug)), [items]);
+  // One that was just pressed is in the list once it is known how that went.
+  const { going } = recording;
+  const items = useMemo(
+    () => here.filter((m) => !m.waits || going.get(m.slug) !== "first"),
+    [here, going],
+  );
+  const shown = useMemo(
+    () => items.filter((m) => (unavailable ? m.waits : m.tier === kind)),
+    [items, unavailable, kind],
+  );
+  const ids = useMemo(() => shown.map((m) => m.slug), [shown]);
+  const recorded = useMemo(() => new Map(items.map((m) => [m.slug, m])), [items]);
+  const unkept = useNotKept(useMilestones) && items.some((m) => m.waits);
 
   // A switch is answered in words, once they are known; the screen reader stays on the toggle.
   // When they cannot be had, the notice that says why is the answer.
@@ -96,19 +116,31 @@ export default function MilestonesPage() {
         testID="screen-milestones"
         handle={page}
         list={{
-          data: unavailable ? [] : shown,
-          keyExtractor: (m) => m.id,
+          data: shown,
+          // The same while it goes to the account, which gives it an id of its own.
+          keyExtractor: (m) => m.slug,
           gap: space.close,
           renderItem: (m) => (
             <MilestoneCard
               milestone={m}
-              removing={removal.going.has(m.id)}
-              failure={removal.failures[m.id]}
+              // The page says it of a server without milestones, and its row of a preset.
+              why={
+                m.waits && m.tier === "personal" && !unavailable ? whyNow(m.waits.why, held) : null
+              }
+              sending={going.has(m.slug)}
+              onAgain={recording.again}
+              removing={removal.going.has(m.slug)}
+              failure={removal.failures[m.slug]}
               onRemove={removal.remove}
             />
           ),
         }}
       >
+        {unkept ? (
+          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.tight }}>
+            <NotKeptNotice store={useMilestones} text="waits.notKept" />
+          </View>
+        ) : null}
         {unavailable ? (
           <EmptyState testID="milestones-unavailable" text={t("milestones.unavailable")} />
         ) : (
@@ -145,7 +177,7 @@ export default function MilestonesPage() {
                   load={load}
                   onLoaded={() => {
                     focusScreenReaderOn(toggle, 250);
-                    const now = useMilestones.getState().items;
+                    const now = milestonesHere(useMilestones.getState());
                     const count = now.filter((m) => m.tier === looking.current).length;
                     announceAfterClosing(countWords(t, count));
                   }}
@@ -172,7 +204,7 @@ export default function MilestonesPage() {
                 </Text>
               )}
             </View>
-            {kind !== "personal" && fetched ? (
+            {kind !== "personal" && (fetched || problem) ? (
               <>
                 <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related }}>
                   <AnchorHeading
@@ -184,43 +216,42 @@ export default function MilestonesPage() {
                 </View>
                 <PresetRows
                   presets={MILESTONE_PRESETS[kind]}
-                  recorded={slugs}
-                  going={recording.going}
-                  failures={recording.failures}
-                  onRecord={recording.record}
+                  recorded={recorded}
+                  held={held}
+                  recording={recording}
                 />
               </>
             ) : null}
-            {fetched || shown.length ? (
-              <View
-                style={{
-                  paddingHorizontal: space.gutter,
-                  paddingTop: space.related,
-                  paddingBottom: space.gutter,
-                  gap: space.gutter,
-                }}
-              >
-                <AnchorHeading
-                  id="recorded"
-                  look="eyebrow"
-                  align="center"
-                  title={t("milestones.recorded")}
-                  headingRef={recordedHeading}
-                />
-                {shown.length ? null : (
-                  <Text
-                    variant="note"
-                    tone="soft"
-                    style={{ textAlign: "center" }}
-                    testID="milestones-none"
-                  >
-                    {t("milestones.none")}
-                  </Text>
-                )}
-              </View>
-            ) : null}
           </>
         )}
+        {shown.length || (fetched && !unavailable) ? (
+          <View
+            style={{
+              paddingHorizontal: space.gutter,
+              paddingTop: space.related,
+              paddingBottom: space.gutter,
+              gap: space.gutter,
+            }}
+          >
+            <AnchorHeading
+              id="recorded"
+              look="eyebrow"
+              align="center"
+              title={t("milestones.recorded")}
+              headingRef={recordedHeading}
+            />
+            {shown.length ? null : (
+              <Text
+                variant="note"
+                tone="soft"
+                style={{ textAlign: "center" }}
+                testID="milestones-none"
+              >
+                {t("milestones.none")}
+              </Text>
+            )}
+          </View>
+        ) : null}
       </Screen>
     </RemovablePart>
   );

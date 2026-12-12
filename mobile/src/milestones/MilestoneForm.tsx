@@ -1,177 +1,156 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, TextInput } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { TextInput } from "react-native";
 
-import { announceAfterClosing } from "@/a11y";
-import { noLongerWaits, whenAccepted } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
-import type { MilestoneFailure } from "@/api/milestones";
 import {
   Button,
   DraftNotice,
-  FailureNotice,
   FormPanel,
   NotKeptNotice,
   Screen,
   TextField,
   useKeptWords,
+  useOnePress,
   useScreenHandle,
 } from "@/components";
-import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { useParam } from "@/routes/param";
 import { useClosing } from "@/routes/whenShown";
 import { useAccount } from "@/store/account";
-import { useMilestones, type MilestoneDraft } from "@/store/milestones";
-import { showAgreement } from "@/sync/account";
-import { keepDraft, savePersonal } from "./actions";
+import { findMilestone, NEW_MILESTONE, useMilestones } from "@/store/milestones";
+import { sameWords } from "@/waiting/compare";
+import { useSaving } from "@/waiting/useSaving";
+import { WaitsNotice } from "@/waiting/WaitsNotice";
+import { keepDraft, savePersonal, sendMilestoneAgain } from "./actions";
 import {
   MILESTONE_DESCRIPTION_MAX,
   MILESTONE_TITLE_MAX,
   milestoneProblems,
-  newPersonalSlug,
   storableWords,
   type MilestoneProblems,
   type MilestoneWords,
 } from "./model";
-import { failureKey } from "./words";
+import { savedWords, whyNotThere } from "./words";
 
 const NO_PROBLEMS: MilestoneProblems = { title: null, description: null };
 
 /** Where a saved one is: the list the form was opened from, whatever opened it. */
 const PERSONAL_PATH = "/profile/milestones?kind=personal";
 
-/** What waits for the Terms & Conditions here (whenAccepted); a preset's slug is its own. */
-const WRITING = "personal";
-
-/** The words left from last time, for the member they belong to. */
-function draftOf(userId: string | null): MilestoneDraft | null {
-  const { owner, draft } = useMilestones.getState();
-  return userId !== null && owner === userId ? draft : null;
+/**
+ * What the form opens with: for the one that waits under `asked`, its slug and words, else
+ * nothing; and the words that were left there last time without saving.
+ */
+function begin(asked: string | undefined): {
+  first: string | null;
+  now: MilestoneWords;
+  draft: MilestoneWords | null;
+} {
+  const none: MilestoneWords = { title: "", description: "" };
+  const milestones = useMilestones.getState();
+  const me = useAccount.getState().user?.id;
+  if (!me || milestones.owner !== me) return { first: null, now: none, draft: null };
+  const milestone = asked ? findMilestone(milestones, asked) : null;
+  // What a finished goal became is the goal's: only the member's own words are changed here.
+  const own = milestone?.tier === "personal" && !milestone.goalId ? milestone : null;
+  return {
+    first: own?.slug ?? null,
+    now: own ? { title: own.title, description: own.description ?? "" } : none,
+    draft: milestones.drafts[own?.slug ?? NEW_MILESTONE] ?? null,
+  };
 }
 
 /**
  * Milestones › Add personal milestone (1.4, design D5): a title, which is required, and a
- * description. What is written is kept on the phone until the server has it: a save that does
- * not work says why, keeps every word and offers Try again, which never records the milestone
- * twice. Held for the Terms & Conditions, they open over the form; once they are accepted, it is
- * saved without another press, also when the form has been left meanwhile with the words as they
- * were. Saved, the page closes and the list it came from has the new one.
+ * description. With `?slug=` it changes the one that waits here under it. Saved, it is on this
+ * phone and goes to the account, at once or when the internet is back: the page closes either way
+ * and the list it came from has it. One that the account refuses stays in the form, which says
+ * why: the next Save changes the same milestone, and does not make another. What is written and
+ * not saved stays on the phone as a draft.
  */
 export function MilestoneForm() {
   const t = useT();
   const nav = useNav();
   const page = useScreenHandle();
-  const { shown, close } = useClosing();
-
-  const [me] = useState(() => useAccount.getState().user?.id ?? null);
-  const [draft] = useState(() => draftOf(me));
-  // What these words are recorded under: the same at every try (src/milestones/actions.ts).
-  const [slug, setSlug] = useState(() => draft?.slug ?? newPersonalSlug());
-  const [title, setTitle] = useState(draft?.title ?? "");
-  const [description, setDescription] = useState(draft?.description ?? "");
-  const [restored, setRestored] = useState(draft !== null);
+  const { close } = useClosing();
+  const asked = useParam("slug");
+  const [{ first, now, draft }] = useState(() => begin(asked));
+  const [restored, setRestored] = useState(draft !== null && !sameWords(draft, now));
+  const [title, setTitle] = useState((draft ?? now).title);
+  const [description, setDescription] = useState((draft ?? now).description);
   const [checked, setChecked] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<MilestoneFailure | null>(null);
+
+  const words: MilestoneWords = { title, description };
+  const saves = useSaving({
+    store: useMilestones,
+    find: (slug) => findMilestone(useMilestones.getState(), slug),
+    first,
+    fields: words,
+    begun: now,
+    page,
+    reason: (failure) => t(whyNotThere("personal", failure)),
+    quiet: restored,
+    again: sendMilestoneAgain,
+    said: (saved) => savedWords(t, saved),
+    done: () => close(() => nav.dismissTo(PERSONAL_PATH)),
+  });
+  const { me, id, opened, startFrom, why, text, unkeptText, refused, doing, save, isSaved } = saves;
+  const saving = doing !== null;
 
   const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
   const descriptionRef = useRef<ComponentRef<typeof TextInput>>(null);
-
-  const sending = useRef(false);
-  const saved = useRef(false);
-  /** The words Save was last pressed on. */
-  const pressed = useRef<MilestoneWords | null>(null);
+  const newPress = useOnePress();
 
   useKeptWords(() => {
-    if (saved.current) return;
-    keepDraft(me, title.trim() || description.trim() ? { slug, title, description } : null);
-  }, [slug, title, description]);
-  const latest = useRef<MilestoneWords>({ title, description });
-  useEffect(() => {
-    latest.current = { title, description };
-  });
-  useEffect(() => {
-    // Words that waited for the Terms & Conditions are in this form again: Save is the member's.
-    noLongerWaits(WRITING);
-    return () => {
-      // Changed since Save was pressed, they are a draft, and nothing sends them by itself.
-      const { title, description } = latest.current;
-      const sent = pressed.current;
-      if (title !== sent?.title || description !== sent.description) noLongerWaits(WRITING);
-    };
-  }, []);
+    if (isSaved()) return;
+    const dirty = id ? !sameWords(words, opened) : Boolean(title.trim() || description.trim());
+    keepDraft(me, id ?? NEW_MILESTONE, dirty ? words : null);
+  }, [title, description]);
 
-  const problems = checked ? milestoneProblems({ title, description }) : NO_PROBLEMS;
-  const written = storableWords({ title, description });
-  const tooLong = (text: string | null, max: number) =>
-    t("error.tooLong", { count: text?.length ?? 0, max });
+  const problems = checked ? milestoneProblems(words) : NO_PROBLEMS;
+  const written = storableWords(words);
+  const tooLong = (typed: string | null, max: number) =>
+    t("error.tooLong", { count: typed?.length ?? 0, max });
 
-  const save = async () => {
-    // One save at a time, and none once saved: the page as last drawn would let a second press
-    // in before it draws again.
-    if (sending.current || saved.current) return;
-    noLongerWaits(WRITING);
+  /**
+   * One of the buttons that save. The page shows that it is saving (and takes no press) only once
+   * it has drawn again: the second half of a double press is asked for here.
+   */
+  const pressed = (of: string) => {
+    if (!newPress()) return;
     setChecked(true);
-    const words = { title, description };
     const found = milestoneProblems(words);
     if (found.title || found.description) {
       focusField(found.title ? titleRef : descriptionRef);
       return;
     }
-    // Not on another page, where a save that waited may find the reader.
-    if (shown.current) Keyboard.dismiss();
-    pressed.current = words;
-    sending.current = true;
-    setSaving(true);
-    const result = await savePersonal(me, slug, words);
-    sending.current = false;
-    setSaving(false);
-    if (result.ok) {
-      saved.current = true;
-      haptics.success();
-      announceAfterClosing(t("milestones.said.recorded", { name: result.value.title }));
-      close(() => nav.dismissTo(PERSONAL_PATH));
-      return;
-    }
-    if (result.failure === "signed_out") return;
-    setFailure(result.failure);
-    haptics.error();
-    announceAfterClosing(t(failureKey("save", result.failure)));
-    if (result.failure === "agreement") {
-      page.keepPress();
-      whenAccepted(WRITING, () => void saveNow.current());
-      showAgreement();
-    }
+    void save(of, savePersonal);
   };
-  const saveNow = useRef(save);
-  useEffect(() => {
-    saveNow.current = save;
-  });
 
   const discard = () => {
-    keepDraft(me, null);
-    // Other words are another milestone: what an earlier try may have recorded stays.
-    setSlug(newPersonalSlug());
-    setTitle("");
-    setDescription("");
+    keepDraft(me, first ?? NEW_MILESTONE, null);
+    setTitle(now.title);
+    setDescription(now.description);
+    startFrom(now);
     setChecked(false);
-    setFailure(null);
     setRestored(false);
-    noLongerWaits(WRITING);
   };
 
   return (
     <Screen
       header="stack"
-      title={t("site:profile.milestones.addCustom")}
+      title={t(first ? "milestones.editTitle" : "site:profile.milestones.addCustom")}
       testID="screen-milestone-new"
       handle={page}
     >
       <FormPanel>
-        {restored ? (
+        {restored && !refused ? (
           <DraftNotice testID="milestone" page={page} disabled={saving} onDiscard={discard} />
         ) : null}
-        <NotKeptNotice store={useMilestones} />
+        {unkeptText ? (
+          <NotKeptNotice store={useMilestones} text={unkeptText} saving={saving} />
+        ) : null}
         <TextField
           ref={titleRef}
           testID="milestone-title"
@@ -208,13 +187,13 @@ export function MilestoneForm() {
           textAlignVertical="top"
           autoCapitalize="sentences"
         />
-        {failure ? (
-          <FailureNotice
+        {why ? (
+          <WaitsNotice
             testID="milestone"
-            failure={failure}
-            text={t(failureKey("save", failure))}
-            busy={saving}
-            again={() => void save()}
+            why={why}
+            text={text}
+            doing={doing}
+            again={() => pressed("retry")}
           />
         ) : null}
         <Button
@@ -222,7 +201,7 @@ export function MilestoneForm() {
           block
           label={t("site:common.save")}
           busy={saving}
-          onPress={() => void save()}
+          onPress={() => pressed("save")}
         />
       </FormPanel>
     </Screen>
