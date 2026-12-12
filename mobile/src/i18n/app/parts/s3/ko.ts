@@ -1,7 +1,6 @@
 import type { S3Dict } from "./en";
 
 export const s3ko: S3Dict = {
-  "today.eyebrowToday": "{date} · 오늘",
   "today.jumpHint": "해당 부분으로 이동합니다.",
   "today.chip.saints": "성인",
   "today.chip.prayer": "기도",

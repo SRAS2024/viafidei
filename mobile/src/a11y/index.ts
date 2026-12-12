@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useEffect, useState, type ComponentRef, type RefObject } from "react";
 import { AccessibilityInfo, Platform, type View } from "react-native";
 
 export type ViewRef = ComponentRef<typeof View>;
@@ -69,21 +69,6 @@ export function useReduceMotion(): boolean {
 
 export function useScreenReaderOn(): boolean {
   return useAccessibilityFlag(readScreenReader, "screenReaderChanged");
-}
-
-/**
- * Puts the screen reader on a screen's title each time the screen appears, so a person
- * hears where they arrived (and the title is the first stop, before the tab bar).
- */
-export function useFocusTitleOnAppear(ref: RefObject<ViewRef | null>, active: boolean): void {
-  const first = useRef(true);
-  useEffect(() => {
-    if (!active) return;
-    // The first appearance is handled by the navigator's own screen-change focus.
-    const delay = first.current ? 600 : 400;
-    first.current = false;
-    return focusScreenReaderOn(ref, delay);
-  }, [active, ref]);
 }
 
 /** Drawn separators made speakable: a middle dot reads as a comma. */

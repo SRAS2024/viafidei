@@ -20,7 +20,6 @@ import {
   disclosureA11y,
   ChipGroup,
   ListRow,
-  LiturgicalColorBar,
   Notice,
   SegmentedControl,
   Sheet,
@@ -28,13 +27,12 @@ import {
   Text,
   TextField,
   Toggle,
-  normalizeLiturgicalColor,
   serifFamilyFor,
 } from "@/components";
 import { breaksInsideWord, wordsOf } from "@/components/wholeWords";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
-import { fonts } from "@/theme/tokens";
+import { fonts, normalizeLiturgicalColor } from "@/theme/tokens";
 
 const tIn = (locale: Locale): Translate =>
   Object.assign(
@@ -433,16 +431,12 @@ describe("feedback", () => {
 });
 
 describe("liturgical colour", () => {
-  it("writes the colour's name (never colour alone) and is one stop", async () => {
-    await render(<LiturgicalColorBar color="green" testID="c" />);
-    expect(screen.getByTestId("c").props.accessibilityLabel).toBe("Liturgical color: Green");
-    expect(screen.getByText("Green")).toBeTruthy();
-  });
-
   it("knows the website's spellings", () => {
     expect(normalizeLiturgicalColor("Purple")).toBe("violet");
     expect(normalizeLiturgicalColor("rose")).toBe("rose");
-    expect(normalizeLiturgicalColor("teal")).toBe("unknown");
+    expect(normalizeLiturgicalColor(" Pink ")).toBe("rose");
+    for (const none of ["teal", "", "toString", null, undefined])
+      expect(normalizeLiturgicalColor(none)).toBe("unknown");
   });
 });
 

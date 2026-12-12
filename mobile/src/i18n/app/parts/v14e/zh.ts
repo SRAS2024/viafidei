@@ -181,7 +181,6 @@ export const v14ezh: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "礼仪颜色",
-  "liturgical.spoken": "礼仪颜色：{color}",
   "sources.forLede": "本页所依据的资料来源，以及所阅读的页面和各自的许可。",
   "downloads.lede": "保存在此设备上的页面及跟读音频，飞行模式下也可使用。",
   "home.featured.dominical": "天主经",

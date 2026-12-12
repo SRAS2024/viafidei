@@ -181,7 +181,6 @@ export const v14eko: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "전례 색",
-  "liturgical.spoken": "전례 색: {color}",
   "sources.forLede": "이 페이지가 참고한 출처와 읽은 페이지, 각 출처의 라이선스입니다.",
   "downloads.lede":
     "이 기기에 저장한 페이지와 기도 음성입니다. 비행기 모드에서도 이용할 수 있습니다.",

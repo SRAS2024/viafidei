@@ -181,7 +181,6 @@ export const v14ede: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "Liturgische Farbe",
-  "liturgical.spoken": "Liturgische Farbe: {color}",
   "sources.forLede":
     "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
   "downloads.lede": "Seiten und ihr Gebetston auf diesem Gerät, bereit im Flugmodus.",

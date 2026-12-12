@@ -39,8 +39,3 @@ export function contrastRatio(fg: string, bg: string): number {
   const [hi, lo] = a > b ? [a, b] : [b, a];
   return (hi + 0.05) / (lo + 0.05);
 }
-
-/** The ink to write on a swatch (liturgical colour labels drawn on the colour). */
-export function readableInk(bg: string): "#111111" | "#FFFFFF" {
-  return contrastRatio("#111111", bg) >= contrastRatio("#FFFFFF", bg) ? "#111111" : "#FFFFFF";
-}

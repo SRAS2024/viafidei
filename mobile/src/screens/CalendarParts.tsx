@@ -21,7 +21,6 @@ import {
   Focusable,
   Icon,
   type IconName,
-  normalizeLiturgicalColor,
   Notice,
   ReadingsView,
   Text,
@@ -31,7 +30,7 @@ import { useT, type Translate } from "@/i18n";
 import { SaveReadingsBox } from "@/mycontent/SaveReadingsBox";
 import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
-import { liturgical, siteRadius, space } from "@/theme/tokens";
+import { liturgical, normalizeLiturgicalColor, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
 import { celebrationWords, obligationWords } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";

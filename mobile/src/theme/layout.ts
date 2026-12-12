@@ -98,17 +98,6 @@ export function inRows<T>(items: readonly T[], n: number): T[][] {
 }
 
 /**
- * A word longer than this cannot sit whole in half a phone's width ("Barmherzigkeitsrosenkranz",
- * "przypomnienie" in capitals): two-up rows of such words stack instead of breaking them.
- */
-export const LONG_WORD = 16;
-
-/** Pure and tested: the length of a text's longest word (in characters). */
-export function longestWord(text: string): number {
-  return Math.max(0, ...text.split(/[\s\u00a0/-]+/u).map((w) => [...w].length));
-}
-
-/**
  * Two-up rows (buttons, segments) stack from this text size: at Android's 1.3 a half-width
  * button already breaks a long word in the middle.
  */

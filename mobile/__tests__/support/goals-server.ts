@@ -15,7 +15,8 @@ type Row = Goal & {
 };
 export type Milestone = { id: string; slug: string; title: string; goalId: string | null };
 
-const APP_ID = /^[a-z][a-z0-9]{19,39}$/;
+/** The ids the real one takes from an app (the website's CLIENT_ID). */
+export const APP_ID = /^[a-z][a-z0-9]{19,39}$/;
 const clean = (v: unknown) => String(v ?? "").replace(/\r\n?/g, "\n");
 
 const refused = (status: number, reason?: string, retryAfter?: number) => {

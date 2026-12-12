@@ -1,7 +1,6 @@
 import type { S3Dict } from "./en";
 
 export const s3la: S3Dict = {
-  "today.eyebrowToday": "{date} · Hodie",
   "today.jumpHint": "Ad hanc partem transit.",
   "today.chip.saints": "Sancti",
   "today.chip.prayer": "Oratio",

@@ -12,7 +12,6 @@ import {
   ListRow,
   MonthGrid,
   MonthHeader,
-  normalizeLiturgicalColor,
   PageHero,
   Screen,
   Sheet,
@@ -47,7 +46,7 @@ import {
 } from "@/screens/time";
 import { CHURCHES, useSettings, type Church } from "@/store/settings";
 import { usePrayedHere, WHOLE_PRAYER_SECONDS } from "@/streak/usePrayedHere";
-import { useTheme, useWindowClass } from "@/theme";
+import { normalizeLiturgicalColor, useTheme, useWindowClass } from "@/theme";
 import { space, type LiturgicalColor } from "@/theme/tokens";
 
 const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
@@ -230,7 +229,7 @@ export default function CalendarScreen() {
     </CalendarPanel>
   );
   // Under the panel: the saints, the prayer of the day and, today, the Hours.
-  const aside = shown ? <DayAside data={shown} variant="calendar" hours={isToday} /> : null;
+  const aside = shown ? <DayAside data={shown} hours={isToday} /> : null;
 
   return (
     <Screen

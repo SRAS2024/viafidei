@@ -49,20 +49,6 @@ import { Paper } from "./Paper";
 import { Text } from "./Text";
 
 /**
- * The page's column: the whole width of a phone; on a wide screen (iPad, a tablet) the
- * website's 736 pt column (.vf-column), centred, with the paper still reaching the edges.
- */
-export const COLUMN = { width: "100%", maxWidth: layout.column, alignSelf: "center" } as const;
-/** A screen with two panes on a wide window keeps this wider column. */
-export const WIDE_COLUMN = { width: "100%", maxWidth: layout.wide, alignSelf: "center" } as const;
-/** A page to read (a prayer, a saint): lines never run wider than 680 pt. */
-export const READING_COLUMN = {
-  width: "100%",
-  maxWidth: layout.reading,
-  alignSelf: "center",
-} as const;
-
-/**
  * Pure and tested: where the page's column stands in a screen whose left and right edges are
  * covered (the iPad sidebar, a landscape cut-out): centred in what is left, never wider than
  * `maxWidth`, never under the cover. `screenWidth` is the screen's own width (on an Android

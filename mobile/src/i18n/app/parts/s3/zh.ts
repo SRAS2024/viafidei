@@ -1,7 +1,6 @@
 import type { S3Dict } from "./en";
 
 export const s3zh: S3Dict = {
-  "today.eyebrowToday": "{date} · 今日",
   "today.jumpHint": "跳到该部分。",
   "today.chip.saints": "圣人",
   "today.chip.prayer": "祈祷",

@@ -11,7 +11,6 @@ import { AppState } from "react-native";
 
 import { onAgreementPrompt, resetAgreementPrompt } from "@/account/agreementPrompt";
 import { ApiError } from "@/api/errors";
-import { isNewId } from "@/api/ids";
 import {
   addStep,
   completeGoal,
@@ -41,7 +40,7 @@ import {
 import { forgetJournals, useJournals } from "@/store/journals";
 import { sendGoalTicks, startAccountSync, syncGoalTicks, syncNow } from "@/sync/account";
 
-import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { APP_ID, GoalsServer, OFFLINE } from "./support/goals-server";
 import { internet } from "./support/network";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -189,7 +188,7 @@ describe("a new goal", () => {
       failed: false,
     });
     const { id } = state().drafts[NEW_GOAL]!;
-    expect(isNewId(id)).toBe(true);
+    expect(id).toMatch(APP_ID);
     go();
     const result = await making;
     expect(result).toMatchObject({ ok: true, value: { id, title: "Fast", status: "active" } });
@@ -484,7 +483,7 @@ describe("the checklist", () => {
     writeStep("g1", " Bread ");
     expect(await addStep("g1")).toMatchObject({ ok: true });
     expect(labels()).toEqual(["Fish", "Water", "Bread"]);
-    expect(isNewId(server.bodies[0]!.body.id)).toBe(true);
+    expect(server.bodies[0]!.body.id).toMatch(APP_ID);
     expect(state().steps).toEqual({});
   });
 

@@ -181,7 +181,6 @@ export const v14ela: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "Color liturgicus",
-  "liturgical.spoken": "Color liturgicus: {color}",
   "sources.forLede": "Fontes quibus haec pagina nititur, cum paginis lectis et licentia cuiusque.",
   "downloads.lede":
     "Paginae et earum soni orationis in hoc instrumento servati, parati in modo aeroplani.",

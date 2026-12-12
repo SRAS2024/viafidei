@@ -44,9 +44,6 @@ export type CodeRefusal =
   | "offline"
   | "error";
 
-/** Retyping is the fix: the field takes the screen reader's cursor again. */
-export const RETYPE: ReadonlySet<CodeRefusal> = new Set(["format", "invalid_code", "error"]);
-
 export function codeRefusalOf(e: unknown): CodeRefusal {
   if (!(e instanceof ApiError)) return "error";
   if (e.code === "offline") return "offline";

@@ -199,11 +199,6 @@ export function ButtonRow({
   );
 }
 
-/** For controls drawn like a button but not a Button (the Favorite toggle): fill a row's share. */
-export function useInButtonRow(): boolean {
-  return use(RowContext);
-}
-
 /**
  * A square button that shows only a line icon (‹ and › around a date): outlined as the
  * website's secondary button, at least 44 pt / 48 dp each way. Its name is spoken (and is

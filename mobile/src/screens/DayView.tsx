@@ -1,31 +1,18 @@
-import { useRef, useState, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, type ViewRef } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
-import type {
-  ItemDetail,
-  ItemSummary,
-  LiturgicalDay,
-  Readings,
-  ReadingsResponse,
-  Today,
-} from "@/api/types";
+import type { ItemDetail, ItemSummary, Today } from "@/api/types";
 import type { PrayAlongTarget } from "@/audio";
 import {
   AnchorHeading,
   Button,
   Card,
-  Eyebrow,
   GroupedList,
   GroupedRow,
   JumpChips,
   lineHeightFor,
-  normalizeLiturgicalColor,
   Notice,
   PrayAlongPlayer,
-  ReadingsView,
-  Text,
   useCardFrame,
 } from "@/components";
 import { useHours } from "@/hours/availability";
@@ -34,10 +21,7 @@ import { lineWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
-import { liturgical, radius, space, type TypeRole } from "@/theme/tokens";
-import { celebrationWords, obligationWords } from "./dayWords";
-import { rankLabel, seasonLabel } from "./liturgyWords";
-import { civilDate, formatDate } from "./time";
+import { radius, space, type TypeRole } from "@/theme/tokens";
 
 /** Which Mass a readings choice is (the website's ?mass=vigil|day). */
 export function massOf(url: string): "vigil" | "day" | null {
@@ -45,7 +29,7 @@ export function massOf(url: string): "vigil" | "day" | null {
   return m ? (m[1] as "vigil" | "day") : null;
 }
 
-/** The Hours shown on Today (the principal Hours of the day), once the website serves them. */
+/** The Hours listed for today (the principal Hours of the day), once the website serves them. */
 const TODAY_HOURS = ["morning", "midday", "evening", "night"] as const;
 
 /**
@@ -74,7 +58,7 @@ export function dayResult(
   return { shown, failed };
 }
 
-/** Pure and tested: the sections Today's chips jump to, in the page's order. */
+/** Pure and tested: the sections the chips under a day jump to, in the page's order. */
 export function dayJumpLinks(
   t: (k: MessageKey) => string,
   data: Today,
@@ -123,283 +107,8 @@ export function DayNotices({
   );
 }
 
-/**
- * The day's colour, season and rank on one centred line: "● Violet · Advent · Weekday", in
- * the reader's language. The colour is always named (never colour alone); for the screen
- * reader the colour is one stop ("Liturgical color: Violet") and the season and rank another.
- *
- * With large text the line wraps without a separator at the start of a line: the "·" after
- * the colour fades out when the season moves to the next line, and inside "Advent · Weekday"
- * the space before the "·" does not break, so a break comes only after it.
- */
-function ColorLine({ day }: { day: LiturgicalDay }) {
-  const t = useT();
-  const { colors, scheme } = useTheme();
-  const key = normalizeLiturgicalColor(day.color);
-  const name = t(`liturgical.${key}` as const);
-  const parts = [seasonLabel(t, day), rankLabel(t, day)].filter((p): p is string => Boolean(p));
-  const rest = parts.join("\u00a0· ");
-  // Words the app said in the reader's language carry no language of their own; the API's
-  // own English keeps its tag.
-  const own = parts.join() === [day.seasonLabel, day.rankLabel].filter(Boolean).join();
-  // The season and rank wrapped under the colour: the colour's own "·" would end its line.
-  const top = useRef<{ colour?: number; rest?: number }>({});
-  const [wrapped, setWrapped] = useState(false);
-  const measured = (which: "colour" | "rest", y: number) => {
-    top.current[which] = y;
-    const { colour, rest: restY } = top.current;
-    if (colour != null && restY != null) setWrapped(restY > colour + 1);
-  };
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "center",
-        alignItems: "center",
-        // About one space between the colour's name and the middle dot that follows it.
-        columnGap: 5,
-      }}
-    >
-      <View
-        accessible
-        accessibilityRole="text"
-        accessibilityLabel={t("liturgical.spoken", { color: name })}
-        testID="day-colour"
-        onLayout={(e) => measured("colour", e.nativeEvent.layout.y)}
-        style={{ flexDirection: "row", alignItems: "center", gap: space.tight - 2 }}
-      >
-        <View
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: liturgical[key],
-            // White on ivory, and the dark colours on charcoal, keep a visible edge.
-            borderWidth: key === "white" || key === "unknown" || scheme === "dark" ? 1 : 0,
-            borderColor: colors.ruleControl,
-          }}
-        />
-        <Text variant="meta" weight="medium">
-          {name}
-        </Text>
-        {rest ? (
-          <Text
-            variant="meta"
-            tone="faint"
-            aria-hidden
-            testID="day-colour-sep"
-            // Faded, not removed: the line keeps its width, so it never flips back and forth.
-            style={{ opacity: wrapped ? 0 : 1 }}
-          >
-            ·
-          </Text>
-        ) : null}
-      </View>
-      {rest ? (
-        <Text
-          variant="meta"
-          tone="faint"
-          lang={own ? day.lang : undefined}
-          accessibilityLabel={spoken(parts.join(" · "))}
-          onLayout={(e) => measured("rest", e.nativeEvent.layout.y)}
-          style={{ textAlign: "center" }}
-          testID="day-season-rank"
-        >
-          {rest}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/** A centred placeholder line while the day loads (the shape of what is coming). */
-function Bar({ width, role }: { width: `${number}%`; role: TypeRole }) {
-  const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
-  const h = lineHeightFor(role, fontScale);
-  return (
-    <View style={{ height: h, justifyContent: "center", alignItems: "center" }} aria-hidden>
-      <View
-        style={{
-          width,
-          height: Math.max(6, Math.round(h * 0.42)),
-          backgroundColor: colors.skeleton,
-          borderRadius: radius.small,
-        }}
-      />
-    </View>
-  );
-}
-
-/**
- * The day's opening, centred (DESIGN-1.1 §4.1): on Today the date and "Today" as the eyebrow,
- * the celebration as the large title (the screen's heading, read "Today, <celebration>"),
- * the colour line, the cycles, the calendar, and a 2 pt rule in the day's colour. On the
- * Calendar the date is the eyebrow and the celebration a section heading.
- */
-export function DayHeader({
-  variant,
-  date,
-  data,
-  loading = false,
-  headingRef,
-}: {
-  variant: "today" | "calendar";
-  date: string;
-  data: Today | null;
-  loading?: boolean;
-  headingRef?: RefObject<ViewRef | null>;
-}) {
-  const t = useT();
-  const day = data?.day ?? null;
-  const cal = data?.calendar ?? null;
-  const today = variant === "today";
-  const fullDate = formatDate(date, t.locale);
-  const shortDate = formatDate(date, t.locale, { weekday: "long", month: "long", day: "numeric" });
-  const facts = day
-    ? [
-        day.sundayCycle
-          ? t("explore.fact", { label: t("site:home.today.sundayCycle"), value: day.sundayCycle })
-          : null,
-        day.weekdayCycle
-          ? t("explore.fact", { label: t("site:home.today.weekdayCycle"), value: day.weekdayCycle })
-          : null,
-      ].filter((f): f is string => Boolean(f))
-    : [];
-  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
-  const obligation =
-    day?.holyDayOfObligation && day.obligationLabel
-      ? obligationWords(t, day.obligationLabel, day.lang)
-      : null;
-  const balance = {
-    textAlign: "center" as const,
-  };
-  return (
-    <View
-      testID={`day-header-${variant}`}
-      style={{
-        paddingHorizontal: space.gutter,
-        paddingTop: today ? space.close : space.wide,
-        gap: space.tight,
-      }}
-    >
-      <Eyebrow align="center" accessibilityLabel={fullDate} testID="day-date">
-        {today ? t("today.eyebrowToday", { date: shortDate }) : fullDate}
-      </Eyebrow>
-      {today ? (
-        // The screen's heading: "Today" with the day's celebration as its value, so it reads
-        // "Today, Saturday of the 1st Week of Advent, heading".
-        <View
-          ref={headingRef}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={t("tabs.today")}
-          accessibilityValue={name ? { text: name.text } : undefined}
-          // One element has one voice: the interface's, so "Today" is said in its language.
-          testID="today-heading"
-        >
-          {day ? (
-            <Text
-              variant="largeTitle"
-              lang={name?.lang}
-              style={balance}
-              textBreakStrategy="balanced"
-              lineBreakStrategyIOS="push-out"
-              testID="celebration"
-            >
-              {name?.text}
-            </Text>
-          ) : loading ? (
-            <Bar width="80%" role="largeTitle" />
-          ) : (
-            <Text variant="largeTitle" style={balance}>
-              {t("tabs.today")}
-            </Text>
-          )}
-        </View>
-      ) : day ? (
-        <Text
-          variant="section"
-          accessibilityRole="header"
-          lang={name?.lang}
-          style={balance}
-          textBreakStrategy="balanced"
-          lineBreakStrategyIOS="push-out"
-          testID="celebration"
-        >
-          {name?.text}
-        </Text>
-      ) : null}
-      {loading && !day ? (
-        <View style={{ gap: space.hair }}>
-          <Bar width="56%" role="meta" />
-          <Bar width="44%" role="meta" />
-        </View>
-      ) : null}
-      {day ? <ColorLine day={day} /> : null}
-      {obligation ? (
-        <Text variant="note" weight="medium" lang={obligation.lang} style={balance}>
-          {obligation.text}
-        </Text>
-      ) : null}
-      {facts.length ? (
-        <Text variant="meta" tone="faint" accessibilityLabel={facts.join(". ")} style={balance}>
-          {facts.join(" · ")}
-        </Text>
-      ) : null}
-      {cal?.name && day ? (
-        <Text variant="meta" tone="faint" style={balance} testID="day-calendar">
-          {cal.name}
-        </Text>
-      ) : null}
-      {day ? (
-        <View
-          aria-hidden
-          style={{
-            height: 2,
-            marginTop: space.hair,
-            borderRadius: 1,
-            backgroundColor: liturgical[normalizeLiturgicalColor(day.color)],
-          }}
-        />
-      ) : null}
-      {cal && !cal.available ? (
-        <Notice text={cal.message ?? t("calendar.notAvailable")} testID="church-unavailable" />
-      ) : null}
-      {cal?.note ? <Notice text={cal.note} /> : null}
-    </View>
-  );
-}
-
-/** The readings of the day, each on its card, with the Mass or vigil choice. */
-export function DayReadings({ data, church }: { data: Today; church: string }) {
-  const t = useT();
-  const [mass, setMass] = useState<"vigil" | "day" | null>(null);
-  const chosen = useApiResource<ReadingsResponse>(mass ? "/readings" : null, {
-    query: { date: data.date, mass: mass ?? undefined, church },
-  });
-  const readings: Readings | null | undefined =
-    mass && chosen.data?.readings ? chosen.data.readings : data.readings;
-  if (!readings) return null;
-  return (
-    <View style={{ paddingTop: space.wide, gap: space.close }} testID="day-readings">
-      <View style={{ paddingHorizontal: space.gutter }}>
-        <AnchorHeading id="day-readings" look="eyebrow" title={t("site:readings.readings")} />
-      </View>
-      <ReadingsView
-        readings={readings}
-        onChooseMass={(variant) => {
-          const m = readings.masses?.find((x) => (x.variant ?? "day") === (variant ?? "day"));
-          setMass(m ? massOf(m.url) : null);
-        }}
-      />
-    </View>
-  );
-}
-
 /** The saints of the day, each a card that opens the saint. */
-export function DaySaints({ data, variant }: { data: Today; variant: "today" | "calendar" }) {
+export function DaySaints({ data }: { data: Today }) {
   const t = useT();
   const router = useNav();
   if (!data.saints?.length) return null;
@@ -408,11 +117,7 @@ export function DaySaints({ data, variant }: { data: Today; variant: "today" | "
       style={{ paddingTop: space.wide, paddingHorizontal: space.gutter, gap: space.close }}
       testID="day-saints"
     >
-      <AnchorHeading
-        id="day-saints"
-        look="eyebrow"
-        title={variant === "today" ? t("site:saints.today.title") : t("calendar.saints")}
-      />
+      <AnchorHeading id="day-saints" look="eyebrow" title={t("calendar.saints")} />
       {data.saints.map((s) => (
         <Card
           key={s.id}
@@ -518,22 +223,13 @@ export function DayChips({
 }
 
 /**
- * The day's sections after the readings (the right pane on a wide Today): the saints, the
- * prayer of the day and, on today's date once the website serves them, the Hours (1.2: the
- * Calendar shows them for today, Today's page being gone).
+ * The day's sections after the readings on the Calendar (its second column on a wide window):
+ * the saints, the prayer of the day and, on today's date once the website serves them, the Hours.
  */
-export function DayAside({
-  data,
-  variant,
-  hours = variant === "today",
-}: {
-  data: Today;
-  variant: "today" | "calendar";
-  hours?: boolean;
-}) {
+export function DayAside({ data, hours }: { data: Today; hours: boolean }) {
   return (
     <View>
-      <DaySaints data={data} variant={variant} />
+      <DaySaints data={data} />
       {data.prayerOfTheDay ? <DayPrayer item={data.prayerOfTheDay} /> : null}
       {hours ? <DayHours /> : null}
     </View>
@@ -580,60 +276,6 @@ export function DayBodySkeleton({ what, inset = space.gutter }: { what: string; 
           </View>
         </View>
       ))}
-    </View>
-  );
-}
-
-/** Kept for 1.0 callers: the whole loading shape of a day (header lines and readings). */
-export function DaySkeleton({ what }: { what: string; dateLabel?: string }) {
-  return <DayBodySkeleton what={what} />;
-}
-
-/**
- * A day as the Calendar shows it: the header, then the readings, the saints and the prayer
- * of the day; loading shows the day's shape, offline with nothing saved for this date and
- * Church says so, with Try again.
- */
-export function DayState({
-  day,
-  date,
-  church,
-  what,
-}: {
-  day: ResourceState<Today>;
-  date: string;
-  church: string;
-  what: string;
-  /** 1.0's date line (the header now always shows the date). */
-  dateLabel?: string;
-}) {
-  const { shown, failed } = dayResult(day, date, church);
-  return (
-    <View testID="day-state">
-      {shown || day.status === "loading" ? (
-        <DayHeader variant="calendar" date={date} data={shown} loading={day.status === "loading"} />
-      ) : null}
-      <DayNotices day={day} failed={failed} shown={shown} />
-      {day.status === "loading" && !shown ? <DayBodySkeleton what={what} /> : null}
-      {shown ? (
-        <View key={`${date}|${church}`}>
-          {/* As Today's were: chips that jump to the day's parts (1.2). */}
-          <DayChips data={shown} hoursShown={date === civilDate(new Date())} />
-          <DayReadings data={shown} church={church} />
-          <DayAside data={shown} variant="calendar" hours={date === civilDate(new Date())} />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** For 1.0 callers: one day's body (the readings, saints and prayer), as the Calendar draws it. */
-export function DayView({ data, church }: { data: Today; church: string; dateLabel?: string }) {
-  return (
-    <View>
-      <DayHeader variant="calendar" date={data.date} data={data} />
-      <DayReadings data={data} church={church} />
-      <DayAside data={data} variant="calendar" />
     </View>
   );
 }

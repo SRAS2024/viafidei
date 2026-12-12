@@ -181,7 +181,6 @@ export const v14evi: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "Màu phụng vụ",
-  "liturgical.spoken": "Màu phụng vụ: {color}",
   "sources.forLede":
     "Các nguồn mà trang này dựa vào, cùng các trang đã đọc và giấy phép của từng nguồn.",
   "downloads.lede":

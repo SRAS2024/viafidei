@@ -4,7 +4,6 @@ import type { BaseKey } from "../../en";
 export const OVERRIDES = [
   "rosary.prayedOn",
   "liturgical.label",
-  "liturgical.spoken",
   "sources.forLede",
   "downloads.lede",
   "parish.widened",

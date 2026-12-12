@@ -96,19 +96,3 @@ export function failureOf<N extends "unavailable" | "missing">(
       return "server";
   }
 }
-
-/** The translation key the app shows for an error (messages from the server are for logs only). */
-export function errorMessageKey(
-  code: ApiErrorCode,
-): "error.generic" | "error.rateLimited" | "error.withdrawn" | "offline.nothingSaved" {
-  switch (code) {
-    case "offline":
-      return "offline.nothingSaved";
-    case "rate_limited":
-      return "error.rateLimited";
-    case "withdrawn":
-      return "error.withdrawn";
-    default:
-      return "error.generic";
-  }
-}

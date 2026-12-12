@@ -1,7 +1,7 @@
 /**
  * The independent review's fixes before the store submission (2026-12-05): the Liturgy of
- * the Hours only once the website serves it, no store named inside the app, the drawn verb
- * on Pray along's halves and on Downloads' buttons, Android's download sizes, eyebrows read
+ * the Hours only once the website serves it, no store named inside the app, the verbs of Pray
+ * along's bar and of Downloads' buttons, Android's download sizes, eyebrows read
  * as written, the parish the account refuses said instead of erased. Each fails on b0147375.
  */
 import { act, render, screen } from "@testing-library/react-native";
@@ -10,7 +10,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError } from "@/api/errors";
 import { targetKey, usePlayer } from "@/audio";
 import { Eyebrow, PrayAlongPlayer } from "@/components";
-import { HALF_LABEL, HALF_LABEL_MAX } from "@/components/PrayAlongPlayer";
 import {
   hourAnswerUsable,
   probeHours,
@@ -22,7 +21,7 @@ import { APP_DICTIONARIES } from "@/i18n/app";
 import { s1en } from "@/i18n/app/parts/s1/en";
 import { s2en } from "@/i18n/app/parts/s2/en";
 import { s3en } from "@/i18n/app/parts/s3/en";
-import { translate, SUPPORTED_LOCALES, type MessageKey } from "@/i18n";
+import { translate, SUPPORTED_LOCALES } from "@/i18n";
 import { downloadClip } from "@/offline/clips";
 import { hourReminders } from "@/store/reminders";
 
@@ -168,24 +167,15 @@ describe("Pray along's two halves show the verb alone", () => {
     await act(async () => usePlayer.setState({ key: null, state: "idle" }));
   });
 
-  it("in every language each drawn verb is inside its spoken name (Voice Control finds it)", () => {
+  it("in every language the bar's actions are three different verbs, each the one its box says", () => {
     for (const l of SUPPORTED_LOCALES) {
-      for (const [whole, short] of Object.entries(HALF_LABEL)) {
-        const name = translate(l, whole as MessageKey, { title: "Ave Maria" }).toLocaleLowerCase();
-        const drawn = translate(l, short as MessageKey).toLocaleLowerCase();
-        expect(`${l}: ${name}`).toContain(drawn);
-      }
-    }
-  });
-
-  it("in every language each drawn half fits half a phone's card on one line (Filipino Pause wrapped)", () => {
-    for (const l of SUPPORTED_LOCALES) {
-      for (const short of Object.values(HALF_LABEL)) {
-        const drawn = translate(l, short as MessageKey);
-        expect(`${l}: ${drawn} (${[...drawn].length})`).toBe(
-          `${l}: ${drawn} (${Math.min([...drawn].length, HALF_LABEL_MAX)})`,
-        );
-      }
+      const verbs = (["pause", "resume", "stop"] as const).map((what) => {
+        const box = translate(l, `site:prayAlong.${what}`, { title: "Ave Maria" });
+        const verb = translate(l, `prayAlong.${what}Short`).toLocaleLowerCase();
+        expect(`${l}: ${box.toLocaleLowerCase()}`).toContain(verb);
+        return verb;
+      });
+      expect(`${l}: ${new Set(verbs).size}`).toBe(`${l}: 3`);
     }
   });
 

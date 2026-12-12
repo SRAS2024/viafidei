@@ -964,8 +964,3 @@ function TextButton({
     </Focusable>
   );
 }
-
-/** The bar's height on this device (the safe area's top and the row), for what sits under it. */
-export function appBarHeight(insetsTop: number): number {
-  return insetsTop + LOCKUP.row[Platform.OS === "android" ? "android" : "ios"];
-}

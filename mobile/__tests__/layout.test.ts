@@ -7,8 +7,6 @@ import {
   gridColumnsFor,
   inRows,
   isPadRegular,
-  LONG_WORD,
-  longestWord,
   multiColumnFor,
   stackLabels,
   valueUnderTitle,
@@ -77,11 +75,5 @@ describe("long words and large text (review D3)", () => {
     expect(valueUnderTitle(1, "Deutsch")).toBe(false);
     expect(valueUnderTitle(1, "Wie jedes Gebet es wählt")).toBe(true);
     expect(valueUnderTitle(1.2999999523162842, "12")).toBe(true);
-  });
-
-  it("a title with a word too long for half a phone stacks the featured cards", () => {
-    expect(longestWord("Wie man den Barmherzigkeitsrosenkranz betet")).toBe(25);
-    expect(longestWord("How to pray the Divine Mercy Chaplet")).toBeLessThanOrEqual(LONG_WORD);
-    expect(longestWord("")).toBe(0);
   });
 });

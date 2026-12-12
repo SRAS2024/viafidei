@@ -185,7 +185,6 @@ export const v14etl: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "Kulay liturhiko",
-  "liturgical.spoken": "Kulay liturhiko: {color}",
   "sources.forLede":
     "Ang mga pinagkunang ginamit ng pahinang ito, kasama ang mga pahinang binasa at ang lisensiya ng bawat isa.",
   "downloads.lede":

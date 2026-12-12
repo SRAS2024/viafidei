@@ -351,8 +351,6 @@ export type ParishBody = {
 
 /** §6.2 `website`: `secure` is false for an http-only site (it opens in the browser). */
 export type ParishWebsite = { url: string; host: string; secure: boolean };
-
-export type ParishPage = { items: ParishSummary[]; page: PageInfo; q?: string };
 export type NearPage = {
   items: ParishSummary[];
   total: number;

@@ -145,7 +145,7 @@ export function Sheet({
           style={{
             transform: [{ translateY: shift }],
             maxHeight: "85%",
-            // On a wide screen the sheet keeps the page's column, centred (Screen's COLUMN).
+            // On a wide screen the sheet keeps the page's column, centred.
             width: "100%",
             maxWidth: layout.column,
             alignSelf: "center",

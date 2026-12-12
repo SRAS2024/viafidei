@@ -7,7 +7,7 @@
  */
 import { goalFailure, GoalsApi, type GoalFailure } from "@/api/goals";
 import { ApiError } from "@/api/errors";
-import { isNewId, newId } from "@/api/ids";
+import { newId } from "@/api/ids";
 import { problemOf } from "@/components";
 import { inTurn } from "@/goals/inTurn";
 import {
@@ -38,7 +38,7 @@ import {
 import { deleteFailure } from "@/journal/failure";
 import { civilDate } from "@/screens/time";
 
-import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { APP_ID, GoalsServer, OFFLINE } from "./support/goals-server";
 
 const translator = (locale: Locale) =>
   Object.assign((k: MessageKey, v?: Record<string, string | number>) => translate(locale, k, v), {
@@ -203,23 +203,8 @@ describe("what a form holds", () => {
 describe("the ids the app makes", () => {
   it("are ones the server takes, and never twice the same", () => {
     const made = Array.from({ length: 200 }, newId);
-    for (const id of made) expect(isNewId(id)).toBe(true);
+    for (const id of made) expect(id).toMatch(APP_ID);
     expect(new Set(made).size).toBe(200);
-  });
-
-  it("isNewId: 20 to 40 lower-case letters and digits, starting with a letter", () => {
-    expect(isNewId("c".repeat(20))).toBe(true);
-    expect(isNewId(`c${"0".repeat(39)}`)).toBe(true);
-    for (const bad of [
-      "c".repeat(19),
-      "c".repeat(41),
-      `1${"a".repeat(24)}`,
-      "C".repeat(24),
-      "",
-      null,
-    ]) {
-      expect(isNewId(bad)).toBe(false);
-    }
   });
 });
 

@@ -203,7 +203,6 @@ export const v14een = {
   "size.kb": "{n} KB",
   // English as America writes it (the website's own English).
   "liturgical.label": "Liturgical color",
-  "liturgical.spoken": "Liturgical color: {color}",
   "sources.forLede": "The sources this page draws on, with the pages read and each license.",
   // Words that read badly: the Korean line under Downloads; a reminder's name after a preposition
   // ("Heure de Le Chapelet", "Uhrzeit für Der Barmherzigkeitsrosenkranz").

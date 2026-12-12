@@ -10,8 +10,3 @@ export function newId(): string {
   const bytes = Crypto.getRandomBytes(16);
   return `c${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
-
-/** Pure and tested: whether the server takes `id` as one made by the app. */
-export function isNewId(id: unknown): id is string {
-  return typeof id === "string" && /^[a-z][a-z0-9]{19,39}$/.test(id);
-}

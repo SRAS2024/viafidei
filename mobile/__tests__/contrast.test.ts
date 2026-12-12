@@ -1,5 +1,5 @@
-import { contrastRatio, parseColor, readableInk } from "@/theme/contrast";
-import { dark, light, liturgical, type Palette } from "@/theme/tokens";
+import { contrastRatio, parseColor } from "@/theme/contrast";
+import { dark, light, type Palette } from "@/theme/tokens";
 
 const GROUNDS: (keyof Palette)[] = [
   "paper",
@@ -43,12 +43,6 @@ it("the website's exact core colours are kept", () => {
   expect(light.accent).toBe("#1F3A8A");
   expect(light.destructive).toBe("#8B1A1A");
   expect(dark.accentEdge).toBe("#A9C1F2");
-});
-
-it("a readable ink exists for every liturgical swatch", () => {
-  for (const c of Object.values(liturgical)) {
-    expect(contrastRatio(readableInk(c), c)).toBeGreaterThanOrEqual(4.5);
-  }
 });
 
 /** A colour as #RRGGBB (an rgba composited over `over`). */

@@ -111,15 +111,6 @@ export const dark: Palette = {
   barSolid: "rgba(46,46,46,0.94)",
 };
 
-/**
- * A card's shadow in the light theme (iOS shadow; Android elevation 1). The dark theme has
- * none: the lighter card colour carries the depth.
- */
-export const shadowCard = {
-  light: { color: "#000000", opacity: 0.06, radius: 12, y: 2 },
-  dark: null,
-} as const;
-
 /** The website's calendar swatches (LiturgicalCalendarBrowser.tsx); the name is always written beside. */
 export const liturgical = {
   white: "#F5F0E1",
@@ -132,6 +123,14 @@ export const liturgical = {
   unknown: "#CCCCCC",
 } as const;
 export type LiturgicalColor = keyof typeof liturgical;
+
+/** Pure and tested: the swatch of a colour as the API names it (its "Purple" is violet). */
+export function normalizeLiturgicalColor(input: string | null | undefined): LiturgicalColor {
+  const c = (input ?? "").trim().toLowerCase();
+  if (c === "purple") return "violet";
+  if (c === "pink") return "rose";
+  return Object.prototype.hasOwnProperty.call(liturgical, c) ? (c as LiturgicalColor) : "unknown";
+}
 
 /** PostScript names = file names (assets/fonts), the fontFamily on iOS and Android alike. */
 export const fonts = {

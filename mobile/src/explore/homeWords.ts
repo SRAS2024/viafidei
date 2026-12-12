@@ -1,8 +1,8 @@
 import type { ItemSummary, LiturgicalDay, PrayerBody } from "@/api/types";
-import { normalizeLiturgicalColor } from "@/components/LiturgicalColorBar";
 import type { MessageKey, Translate } from "@/i18n";
 import { formatLocalDate } from "@/i18n/format";
 import { seasonLabel } from "@/screens/liturgyWords";
+import { normalizeLiturgicalColor } from "@/theme/tokens";
 import { md5Hex } from "./md5";
 
 /**

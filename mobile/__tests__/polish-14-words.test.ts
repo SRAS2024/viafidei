@@ -397,9 +397,7 @@ describe("words found wrong in the pictures", () => {
       .filter(([, v]) => british.test(v))
       .map(([k]) => k);
     expect(said).toEqual([]);
-    expect(translate("en", "liturgical.spoken", { color: "Green" })).toBe(
-      "Liturgical color: Green",
-    );
+    expect(translate("en", "liturgical.label")).toBe("Liturgical color");
   });
 
   it("the Korean line under Downloads reads as one natural sentence each", () => {

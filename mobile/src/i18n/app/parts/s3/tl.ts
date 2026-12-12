@@ -1,7 +1,6 @@
 import type { S3Dict } from "./en";
 
 export const s3tl: S3Dict = {
-  "today.eyebrowToday": "{date} · Ngayon",
   "today.jumpHint": "Pupunta sa bahaging iyon.",
   "today.chip.saints": "Mga Santo",
   "today.chip.prayer": "Panalangin",

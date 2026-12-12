@@ -181,7 +181,6 @@ export const v14eit: V14EDict = {
   "size.mb": "{n} MB",
   "size.kb": "{n} KB",
   "liturgical.label": "Colore liturgico",
-  "liturgical.spoken": "Colore liturgico: {color}",
   "sources.forLede":
     "Le fonti su cui si basa questa pagina, con le pagine consultate e la licenza di ciascuna.",
   "downloads.lede":

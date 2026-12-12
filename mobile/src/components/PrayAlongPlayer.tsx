@@ -19,23 +19,6 @@ import { SegmentedControl } from "./SegmentedControl";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
 
-/**
- * The short verb for each of the website's whole phrases (Now praying and Today draw it beside
- * their icon; the boxes here are the website's round icons and only speak the whole phrase).
- */
-export const HALF_LABEL: Partial<Record<MessageKey, MessageKey>> = {
-  "site:prayAlong.pause": "prayAlong.pauseShort",
-  "site:prayAlong.resume": "prayAlong.resumeShort",
-  "site:prayAlong.stop": "prayAlong.stopShort",
-};
-
-/**
- * The longest verb a half may draw (in characters): with its icon, in capitals, it then stays
- * on one line in half a phone's card at the default text size, so the halves stay alike.
- * Filipino's "Ihinto sandali" (14) broke onto two lines beside "Itigil" on a Pixel.
- */
-export const HALF_LABEL_MAX = 10;
-
 const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",
