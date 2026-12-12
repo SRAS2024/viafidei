@@ -40,6 +40,9 @@ interface Words {
   device: RegExp;
   reminders: RegExp;
   pastNotifications: RegExp;
+  favorites: RegExp;
+  /** The marks on prayers that were prayed. */
+  prayed: RegExp;
   /** Words are on the device before they are sent, and unsaved ones only come back. */
   typed: RegExp;
   unsaved: RegExp;
@@ -68,6 +71,8 @@ const WORDS: Record<Locale, Words> = {
     device: /device/,
     reminders: /[Rr]eminders/,
     pastNotifications: /past notifications/,
+    favorites: /favorites/,
+    prayed: /prayers you marked as prayed/,
     typed: /even before you send it/,
     unsaved: /not saved yet comes back/,
     fingerprint: /fingerprint/,
@@ -90,6 +95,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /[Rr]ecordatorios/,
     pastNotifications: /notificaciones anteriores/,
+    favorites: /favoritos/,
+    prayed: /oraciones que has marcado como rezadas/,
     typed: /incluso antes de que lo envíes/,
     unsaved: /aún no habías guardado vuelve/,
     fingerprint: /huella/,
@@ -112,6 +119,8 @@ const WORDS: Record<Locale, Words> = {
     device: /appareil/,
     reminders: /[Rr]appels/,
     pastNotifications: /notifications passées/,
+    favorites: /favoris/,
+    prayed: /prières que vous avez marquées comme priées/,
     typed: /même avant que vous l’envoyiez/,
     unsaved: /pas encore enregistré revient/,
     fingerprint: /empreinte/,
@@ -134,6 +143,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /promemoria/,
     pastNotifications: /notifiche passate/,
+    favorites: /preferiti/,
+    prayed: /preghiere che hai segnato come pregate/,
     typed: /anche prima che tu lo invii/,
     unsaved: /non avevi ancora salvato ritorna/,
     fingerprint: /impronta/,
@@ -159,6 +170,8 @@ const WORDS: Record<Locale, Words> = {
     device: /Gerät/,
     reminders: /Erinnerungen/,
     pastNotifications: /früheren Mitteilungen/,
+    favorites: /Favoriten/,
+    prayed: /als gebetet markierten Gebete/,
     typed: /auch bevor Sie es senden/,
     unsaved: /noch nicht gespeichert hatten, kommt zurück/,
     fingerprint: /Fingerabdr[uü]ck/,
@@ -181,6 +194,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /lembretes/,
     pastNotifications: /notificações anteriores/,
+    favorites: /favoritos/,
+    prayed: /orações que você marcou como rezadas/,
     typed: /mesmo antes de você enviar/,
     unsaved: /ainda não tinha salvado volta/,
     fingerprint: /impressão digital/,
@@ -203,6 +218,8 @@ const WORDS: Record<Locale, Words> = {
     device: /urządzeni/,
     reminders: /[Pp]rzypomnienia/,
     pastNotifications: /wcześniejszych powiadomień/,
+    favorites: /ulubione/,
+    prayed: /oznaczenia odmówionych modlitw/,
     typed: /także zanim to wyślesz/,
     unsaved: /nie zostało jeszcze zapisane, wraca/,
     fingerprint: /odcisk/,
@@ -230,6 +247,8 @@ const WORDS: Record<Locale, Words> = {
     device: /instrument/,
     reminders: /[Mm]onita/,
     pastNotifications: /nuntiorum tuorum praeteritorum/,
+    favorites: /dilecta/,
+    prayed: /orationes quas ut oratas notavisti/,
     typed: /etiam antequam ea mittis/,
     unsaved: /nondum servaveras redit/,
     fingerprint: /vestigium/,
@@ -252,6 +271,8 @@ const WORDS: Record<Locale, Words> = {
     device: /device/,
     reminders: /paalala/,
     pastNotifications: /nakaraang abiso/,
+    favorites: /paborito/,
+    prayed: /panalanging minarkahan mong nadasal na/,
     typed: /kahit bago mo ipadala/,
     unsaved: /hindi mo pa na-save ay bumabalik/,
     fingerprint: /fingerprint/,
@@ -274,6 +295,8 @@ const WORDS: Record<Locale, Words> = {
     device: /thiết bị/,
     reminders: /[Ll]ời nhắc/,
     pastNotifications: /thông báo trước đây/,
+    favorites: /mục yêu thích/,
+    prayed: /kinh bạn đã đánh dấu là đã cầu nguyện/,
     typed: /kể cả trước khi bạn gửi đi/,
     unsaved: /chưa lưu sẽ trở lại/,
     fingerprint: /dấu vân tay/,
@@ -299,6 +322,8 @@ const WORDS: Record<Locale, Words> = {
     device: /기기/,
     reminders: /알림/,
     pastNotifications: /지난 알림/,
+    favorites: /즐겨찾기/,
+    prayed: /바친 것으로 표시한 기도문/,
     typed: /보내기 전이라도/,
     unsaved: /아직 저장하지 않은 내용은/,
     fingerprint: /지문/,
@@ -321,6 +346,8 @@ const WORDS: Record<Locale, Words> = {
     device: /设备/,
     reminders: /提醒/,
     pastNotifications: /过往通知/,
+    favorites: /收藏/,
+    prayed: /标记为已祈祷的祈祷文/,
     typed: /即使您尚未发送/,
     unsaved: /尚未保存的内容会恢复/,
     fingerprint: /指纹/,
@@ -496,6 +523,16 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
     expect(line(31, here)).toMatch(words.typed);
     expect(line(31, here, 1)).toMatch(words.unsaved);
     expect(line(31, here, 2)).toBe(line(31, "(o) "));
+  });
+
+  it("keeps from the next one who logs in there all that stays when a member logs out", () => {
+    const { favorites, reminders, prayed, pastNotifications } = words;
+    const told = line(31, "(n) ", 1);
+    // Named where the text says what stays, and again where it says what others never see.
+    for (const said of [favorites, reminders, prayed, pastNotifications]) {
+      expect(told.split(said).length - 1, String(said)).toBeGreaterThanOrEqual(2);
+    }
+    expect(told).toMatch(words.myParish);
   });
 
   // The apps 1.2 to 1.3.1 show these two boxes and take their words from the website's API.
