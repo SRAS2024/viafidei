@@ -255,6 +255,7 @@ export async function deliverPasswordReset(
       return;
     }
     if (delivery.delivery === "skipped") {
+      await allowance.notSent();
       // No Resend API key: nothing was sent. Logged at error level so the
       // operator notices that password recovery is silently inert.
       logger.error("auth.password_reset.email_skipped", {

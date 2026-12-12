@@ -197,6 +197,10 @@ describe("reset emails to an address nobody has verified", () => {
       () => sendPasswordResetEmail.mockRejectedValue(new Error("socket hang up")),
     ],
     [
+      "no email service is set up",
+      () => sendPasswordResetEmail.mockResolvedValue({ ok: true, delivery: "skipped" }),
+    ],
+    [
       "no link can be made",
       () => issuePasswordResetToken.mockRejectedValue(new Error("deadlock detected")),
     ],
