@@ -22,6 +22,7 @@ import { v14ezh } from "./parts/v14e/zh";
 import { v14fzh } from "./parts/v14f/zh";
 import { v14gzh } from "./parts/v14g/zh";
 import { v14hzh } from "./parts/v14h/zh";
+import { v14wzh } from "./parts/v14w/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -306,4 +307,5 @@ export const zh: AppDict = {
   ...v14fzh,
   ...v14gzh,
   ...v14hzh,
+  ...v14wzh,
 };

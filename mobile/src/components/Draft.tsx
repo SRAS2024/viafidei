@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { announceAfterClosing, useAnnounced } from "@/a11y";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { Button } from "./Button";
 import { Notice } from "./Notice";
@@ -31,12 +31,25 @@ export function useKeptWords(keep: () => void, words: readonly unknown[]): void 
 
 /**
  * While the phone does not take the words of such a form (its storage is full, for one), it says
- * so, aloud too: only a save keeps them then. `store` is where the form's drafts are kept.
+ * so, aloud too: only a save keeps them then. `store` is where the form's drafts are kept;
+ * `text`, the form's own words for it where nothing is saved (Support sends). While a save is
+ * under way (`saving`) it stays as it is: what comes of that says the rest.
  */
-export function NotKeptNotice({ store }: { store: NamedStore }) {
+export function NotKeptNotice({
+  store,
+  text = "drafts.notKept",
+  saving = false,
+}: {
+  store: NamedStore;
+  text?: MessageKey;
+  saving?: boolean;
+}) {
   const t = useT();
-  if (!useNotKept(store)) return null;
-  return <Notice live tone="error" testID="draft-not-kept" text={t("drafts.notKept")} />;
+  const now = useNotKept(store) ? text : null;
+  const [shown, setShown] = useState(now);
+  if (!saving && shown !== now) setShown(now);
+  if (!shown) return null;
+  return <Notice live tone="error" testID="draft-not-kept" text={t(shown)} />;
 }
 
 /**

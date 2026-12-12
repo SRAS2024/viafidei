@@ -260,6 +260,9 @@ type Rehydrates = { persist: { rehydrate: () => Promise<void> | void } };
 const unread = new Set<string>();
 const waitingForAll = new Set<() => void>();
 
+/** Each store's writing: what tells when nothing of it is left to write. */
+const writers = new Map<string, { kept: () => Promise<void> }>();
+
 /** What is to be changed in a store's content, should the phone's answer still be on its way. */
 const changes = new Map<string, (change: Change) => void>();
 type Change = (kept: Fields) => Fields;
@@ -311,6 +314,7 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
     /** The newest content, until it is written. */
     let newest: StorageValue<P> | null = null;
     let writing = false;
+    let untilKept: (() => void)[] = [];
 
     /** Ends when the phone has answered, however long that takes. */
     const ask = async (): Promise<void> => {
@@ -350,6 +354,9 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
         }
       }
       writing = false;
+      if (newest || reading) return;
+      for (const done of untilKept) done();
+      untilKept = [];
     };
 
     const storage: PersistStorage<P> = {
@@ -386,6 +393,12 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
       },
     };
 
+    writers.set(name, {
+      kept: () =>
+        newest || writing || reading
+          ? new Promise((resolve) => untilKept.push(resolve))
+          : Promise.resolve(),
+    });
     unread.add(name);
     changes.set(name, (change) => {
       if (reading) changed.push(change);
@@ -478,6 +491,13 @@ export function changeKept<S>(
  * than the store was first used, and not the member's doing.
  */
 export const fromPhone = (): boolean => giving;
+
+/** Resolves once what `stores` hold now is on the phone, however long that takes. */
+export async function whenKept(stores: readonly NamedStore[]): Promise<void> {
+  await Promise.all(
+    stores.map((store) => writers.get(store.persist.getOptions().name ?? "")?.kept()),
+  );
+}
 
 /** Whether every store has been read (or goes on without: PATIENCE_MS after its start at most). */
 export const storesRead = (): boolean => unread.size === 0;
