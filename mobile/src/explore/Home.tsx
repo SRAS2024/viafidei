@@ -17,6 +17,7 @@ import { Focusable, pressedLook } from "@/components/Focusable";
 import { Notice } from "@/components/Notice";
 import { PrayAlongPlayer } from "@/components/PrayAlongPlayer";
 import { Text } from "@/components/Text";
+import { useWholeWords } from "@/components/wholeWords";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { pathForItem } from "@/routes/links";
@@ -57,6 +58,32 @@ import {
  * the two closing panels. Everything 1.1's Today tab had stays a tap away: the readings and the
  * Mass or vigil choice (the calendar page), the saints, the prayer with Pray along, the Hours.
  */
+
+/**
+ * A fact's name on Today: in its column beside the value, or, when the column is too narrow
+ * for one of its words, across the whole row with the value below it. A name never breaks
+ * inside a word: the German iPad store picture showed "Wochentagslesej / ahr" in the column.
+ * Its own lines are read as for the buttons (useWholeWords); a wider window or a smaller text
+ * size gives the column back.
+ */
+export function FactName({ text }: { text: string }) {
+  const { whole, onTextLayout } = useWholeWords(text);
+  const oneWord = !/\s/u.test(text.trim());
+  return (
+    <Text
+      variant="fieldLabel"
+      tone="faint"
+      onTextLayout={onTextLayout}
+      // Across the whole row a single word that is still too wide is set just small enough.
+      numberOfLines={whole && oneWord ? 1 : undefined}
+      adjustsFontSizeToFit={whole && oneWord ? true : undefined}
+      style={{ width: whole ? "100%" : "42%", paddingTop: 2 }}
+      testID="home-fact-name"
+    >
+      {text}
+    </Text>
+  );
+}
 
 /** The hero (HomeHero.tsx): the tagline, a short rule, the page's title, the lede, two buttons. */
 export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null> }) {
@@ -291,9 +318,7 @@ function ReadingsPart({
                 testID={`home-fact-${f.key}`}
                 style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16 }}
               >
-                <Text variant="fieldLabel" tone="faint" style={{ width: "42%", paddingTop: 2 }}>
-                  {f.label}
-                </Text>
+                <FactName text={f.label} />
                 <Text variant="factValue" style={{ flex: 1, minWidth: 120 }}>
                   {f.value}
                 </Text>

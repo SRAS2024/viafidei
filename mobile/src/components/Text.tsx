@@ -13,6 +13,28 @@ export function serifFamilyFor(text: unknown, base: string = fonts.serif): strin
 
 export type Tone = "ink" | "soft" | "faint" | "accent" | "link" | "error" | "onAccent";
 
+/**
+ * Vietnamese letters with two marks stacked above (ấ ầ ẩ ẫ ậ, ắ … ặ, ế … ệ, ố … ộ). In capitals
+ * the upper mark rises well above the usual top of the line, and Android cuts off whatever
+ * rises above a set line height: the 1.3.1 store pictures showed "TIÊNG LATINH" for "TIẾNG
+ * LATINH" at the largest text size. iOS draws above the line, so only Android needs the room.
+ */
+const STACKED_MARKS = /[\u1EA4-\u1EB7\u1EBE-\u1EC7\u1ED0-\u1ED9]/u;
+/** The line height (in sizes) that holds a capital with two stacked marks whole. */
+export const STACKED_CAPS_LINE = 1.6;
+
+/** The words of a text's children, as far as they are plain strings. */
+function plainText(children: unknown): string {
+  if (typeof children === "string") return children;
+  if (Array.isArray(children)) return children.map(plainText).join("");
+  return "";
+}
+
+/** Whether Android must give this text the taller line (capitals with stacked marks). */
+export function needsStackedRoom(uppercase: boolean | undefined, children: unknown): boolean {
+  return Platform.OS === "android" && uppercase === true && STACKED_MARKS.test(plainText(children));
+}
+
 /** Headings and reading text are serif; controls, labels and metadata are sans (the website's rule). */
 const SERIF_ROLES: ReadonlySet<TypeRole> = new Set([
   "display",
@@ -136,7 +158,12 @@ export function Text({
     // slant an italic file a second time), so there the family alone is enough.
     ...(serif && italic && Platform.OS === "ios" ? { fontStyle: "italic" as const } : null),
     fontSize: spec.size,
-    lineHeight: Math.round(spec.size * spec.line),
+    lineHeight: Math.round(
+      spec.size *
+        (needsStackedRoom(uppercase, children)
+          ? Math.max(spec.line, STACKED_CAPS_LINE)
+          : spec.line),
+    ),
     color,
     // Lining figures everywhere (Cormorant's old-style "1" reads as "I").
     fontVariant: ["lining-nums"],
