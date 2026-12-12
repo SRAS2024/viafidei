@@ -34,11 +34,12 @@ apps only) is blocked in `app.config.ts` and refused by the release check.
 
 ## Account deletion
 
-People delete their account in the app: Profile › Account management › Delete account. The app
-confirms first ("Delete your account?"), then asks for the password, and the account, with its
-favorites, journals and saved readings, is deleted at once. It stays reachable
-from the Agreement screen too ("Delete my account instead"), before the Agreement is accepted,
-and the server never holds a deletion for the Agreement. The public page Google Play asks for:
+People delete their account in the app: Profile › Account management › Delete account (since 1.4
+Account management is a page of its own). The app confirms first ("Delete your account?"), then
+asks for the password, and the account, with its favorites, journals, saved readings, goals,
+milestones and prayer streak, is deleted at once. It stays reachable from the Terms & Conditions
+page a member is shown for a new version too ("Delete my account instead"), before that version is
+accepted, and the server never holds a deletion for it. The public page Google Play asks for:
 https://etviafidei.com/account-deletion.
 
 ## Icons

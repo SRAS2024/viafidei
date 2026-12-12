@@ -84,12 +84,16 @@ describe("release plumbing", () => {
       "NSPrivacyCollectedDataTypeOtherUserContent",
       "NSPrivacyCollectedDataTypeOtherDiagnosticData",
       "NSPrivacyCollectedDataTypePhotosorVideos",
+      // 1.4: the days prayed (the prayer streak) are kept with the account.
+      "NSPrivacyCollectedDataTypeOtherUsageData",
     ]);
     expect(names(false)).toEqual([
       "NSPrivacyCollectedDataTypeCoarseLocation",
       "NSPrivacyCollectedDataTypeSearchHistory",
-      "NSPrivacyCollectedDataTypeOtherUsageData",
     ]);
+    // App Store Connect takes each type once, so linked and not linked never share one.
+    expect(new Set(types.map((t) => t.NSPrivacyCollectedDataType)).size).toBe(types.length);
+    expect(types).toHaveLength(11);
     expect(
       types.every(
         (t: { NSPrivacyCollectedDataTypeTracking: boolean }) =>
