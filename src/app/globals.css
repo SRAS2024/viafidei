@@ -3745,12 +3745,11 @@
     text-align: center;
   }
 
-  /* Capped by the width as a section title is, so "Connexion" and "Forgot password" stay
-     on the page at enlarged text on a phone. Nothing changes from 320 wide at 100%. */
+  /* Capped by the width, so "Connexion", "Forgot password" and "Geschäftsbedingungen", the
+     longest, stay whole between the margins at enlarged text on a phone. Nothing changes
+     from 320 wide at 100%. */
   .vf-account-title {
-    font-size: min(var(--fs-section), 10.5vw);
-    /* Said, not inherited: so capped, its longest word stays whole. */
-    overflow-wrap: normal;
+    font-size: min(var(--fs-section), 10vw);
     text-wrap: balance;
   }
 
@@ -7226,7 +7225,7 @@
   /* The titles of the Agreement's pages: their longest word, "Geschäftsbedingungen", stays
      whole at 400% zoom and in larger text. */
   .vf-agreement-title {
-    font-size: min(var(--fs-page-title), 10.3vw);
+    font-size: min(var(--fs-page-title), 10vw);
   }
   /* Larger text on a phone: a heading's or a contents link's long word breaks, at a hyphen
      where it can, rather than push the page sideways. */

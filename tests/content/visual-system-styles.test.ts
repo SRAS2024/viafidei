@@ -345,14 +345,13 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
     }
   });
 
-  // At 8.7em, "Geschäftsbedingungen" needs a title of at most 10.3vw to stay whole between a
-  // phone's margins of 5vw.
-  it("keeps the longest word of the two pages' titles whole", () => {
-    expect(cap(".vf-agreement-title")).toBeLessThanOrEqual(10.3);
+  // "Geschäftsbedingungen" is 8.7em, and a phone's margins leave it 90vw, less a scroll bar.
+  it("keeps the longest word of the titles whole", () => {
+    expect(cap(".vf-agreement-title")).toBeLessThanOrEqual(10);
     expect(css.indexOf("\n  .vf-agreement-title {")).toBeGreaterThan(
       css.indexOf("\n  .vf-detail-title {"),
     );
-    expect(firstRule(".vf-account-title")).toMatch(/overflow-wrap: normal;/);
+    expect(cap(".vf-account-title")).toBeLessThanOrEqual(10);
   });
 
   // In a grid WebKit keeps the legend at the width it first had, so turning the phone to
