@@ -86,8 +86,8 @@ const t = (locale: Locale) => {
   return f;
 };
 
-/** Opens the page and lets it be named. */
-async function open(ui: React.ReactElement) {
+/** Opens the page and lets it be named (450 ms after it opens). */
+async function open(ui: React.ReactElement, ms = 1000) {
   await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -98,7 +98,7 @@ async function open(ui: React.ReactElement) {
       {ui}
     </SafeAreaProvider>,
   );
-  await wait(1000);
+  await wait(ms);
 }
 /** Opens the page; it has been named, and the member begins. */
 async function show(ui: React.ReactElement) {
@@ -625,6 +625,31 @@ describe("the email's Verify email link, opened in the app", () => {
     expect(useAccount.getState().user?.emailVerified).toBe(true);
     // The token left memory once sent.
     expect(useVerifyLink.getState().pending).toBeNull();
+  });
+
+  it("a slow answer: that it is being checked is said once, after the page's name; then the answer", async () => {
+    let accept: (answer: unknown) => void = () => undefined;
+    mockApi.verifyEmailLink.mockImplementationOnce(
+      () => new Promise((resolve) => (accept = resolve)),
+    );
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await open(<VerifyLinkScreen />, 600);
+    // Not into the page's name, which would cut it off.
+    expect(said()).toEqual([]);
+    await wait(5000);
+    expect(said()).toEqual([translate("en", "site:auth.verify.checking")]);
+    await act(async () => accept({ user: { ...EMMA, emailVerified: true } }));
+    await wait(1000);
+    expect(focused().at(-1)).toBe("verify-link-result");
+    expect(said()).toHaveLength(1);
+  });
+
+  it("a quick answer is all there is to hear", async () => {
+    mockApi.verifyEmailLink.mockResolvedValueOnce({ user: { ...EMMA, emailVerified: true } });
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await open(<VerifyLinkScreen />, 3000);
+    expect(focused().at(-1)).toBe("verify-link-result");
+    expect(said()).toEqual([]);
   });
 
   it("signed out, the link still verifies (it is the proof), without a bearer", async () => {

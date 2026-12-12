@@ -2,7 +2,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
 import { verifyEmailLink } from "@/account";
 import {
   linkNeedsNewEmail,
@@ -22,6 +22,9 @@ import { space } from "@/theme/tokens";
 
 type State = { kind: "verified" } | { kind: LinkRefusal };
 type Result = { n: number; token: string; state: State };
+
+/** The page is named 450 ms after it opens; the answer, however quick, takes the cursor after that. */
+const ANSWER_FOCUS_MS = 550;
 
 /** Whether the page right under this one is the code page (after Create account). */
 function overTheCodePage(navigation: NavLike): boolean {
@@ -73,13 +76,17 @@ export default function VerifyLinkScreen() {
   // The answer takes the screen reader's cursor (it is what the person came for).
   useEffect(() => {
     if (!result) return;
-    return focusScreenReaderOn(resultRef, 350);
+    return focusScreenReaderOn(resultRef, ANSWER_FOCUS_MS);
   }, [result]);
 
   // A link without a token (even while an old answer is shown): the code, or Today.
   const plain = pending !== null && pending.token === null;
   const checking = pending !== null && !plain && (!result || result.n !== pending.n);
   const state: State | "checking" | null = checking ? "checking" : (result?.state ?? null);
+  // Said once the page has been named, which would cut it off; not at all when the answer is
+  // there by then.
+  const beingChecked = t("site:auth.verify.checking");
+  useAnnounced(checking ? beingChecked : null);
   if (plain || !state) return <Redirect href={signedIn ? "/account/verify-email" : "/"} />;
 
   const title = t("site:auth.verify.title");
@@ -87,7 +94,7 @@ export default function VerifyLinkScreen() {
     return (
       <Screen header="stack" title={title} testID="screen-verify-link">
         <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-          <Notice text={t("site:auth.verify.checking")} live testID="verify-link-checking" />
+          <Notice text={beingChecked} testID="verify-link-checking" />
           <Skeleton what={title} layout="detail" />
         </View>
       </Screen>

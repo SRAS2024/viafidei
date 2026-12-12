@@ -1,9 +1,10 @@
 /**
- * Getting in, whole, on iPhone and on Android: the app is drawn with its own client, login and
- * account code, against a small server that answers as docs/api-v1.md §7 does. One thing opens at
- * a time: the doors and the welcome, the code page that follows Create account, the two questions
- * of a new phone, the tabs, and last the link the person came with. Each takes the screen
- * reader's cursor when it is its turn, and nothing is said over it.
+ * Getting in, whole, on iPhone and on Android, with a screen reader on (and the two longest ways
+ * without one): the app is drawn with its own client, login and account code, against a small
+ * server that answers as docs/api-v1.md §7 does. One thing opens at a time: the doors and the
+ * welcome, the code page that follows Create account, the two questions of a new phone, the tabs,
+ * and last the link the person came with. Each takes the screen reader's cursor when it is its
+ * turn, and what is said is heard whole.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -18,7 +19,7 @@ import { useOnboarding } from "@/onboarding/plan";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 
-import { AGREEMENT, listen, onDevice, press, pressOf, type } from "./support/app";
+import { AGREEMENT, listen, onDevice, press as pressIt, pressOf, type } from "./support/app";
 import { incomingLinks, reminderResponse, tap } from "./support/outside";
 import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
 
@@ -145,8 +146,19 @@ const mockFetch = async (url: string, init: RequestInit = {}) => {
   } as unknown as Response;
 };
 
+/** Whether a screen reader is on. Without one nobody hears anything, so nothing is asked about it. */
+let reader = true;
 /** What was said and where the cursor was put (by name), in order. */
 let heard: string[] = [];
+/** What is being said, and until when: a move of the cursor before that cuts it off. */
+let saying: { text: string; until: number } | null = null;
+let cutOff: string[] = [];
+const A_SENTENCE_MS = 2000;
+/** The person's own press ends what is being said: that is theirs to do. */
+const press = (id: string) => {
+  saying = null;
+  return pressIt(id);
+};
 const pass = async (ms: number) => {
   for (let left = ms; left > 0; left -= 100) {
     await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(left, 100))));
@@ -159,14 +171,35 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(`${TODAY.date}T18:00:00Z`) });
   listen();
   heard = [];
-  const say = (text: string) => void heard.push(`said: ${text}`);
+  cutOff = [];
+  saying = null;
+  reader = true;
+  jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockImplementation(async () => reader);
+  // The iPhone tells when a sentence has been said to its end.
+  const toldOfTheEnd = new Set<(e: { announcement: string }) => void>();
+  jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((event, run) => {
+    const listener = run as unknown as (e: { announcement: string }) => void;
+    if (event === "announcementFinished") toldOfTheEnd.add(listener);
+    return { remove: () => void toldOfTheEnd.delete(listener) } as never;
+  });
+  const say = (text: string) => {
+    heard.push(`said: ${text}`);
+    saying = { text, until: Date.now() + A_SENTENCE_MS };
+    setTimeout(() => {
+      for (const tell of [...toldOfTheEnd]) tell({ announcement: text });
+    }, A_SENTENCE_MS);
+  };
   jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(say);
   jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(say);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, kind) => {
     const { props } = node as unknown as {
       props: { testID?: string; accessibilityLabel?: string };
     };
-    if (kind === "focus") heard.push(`on: ${props.accessibilityLabel ?? props.testID}`);
+    if (kind !== "focus") return;
+    const name = props.accessibilityLabel ?? props.testID;
+    heard.push(`on: ${name}`);
+    if (saying && Date.now() < saying.until) cutOff.push(`${saying.text} (by: ${name})`);
+    saying = null;
   });
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(mockNeverAsked as never);
   global.fetch = mockFetch as never;
@@ -200,6 +233,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     Object.defineProperty(Platform, "Version", { value: 34, configurable: true });
     try {
       await onDevice({ os, width: 390, height: 844 }, run);
+      if (reader) expect(cutOff).toEqual([]);
     } finally {
       if (was) Object.defineProperty(Platform, "Version", was);
     }
@@ -243,6 +277,11 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     heard = [];
     return last;
   };
+  /** This was heard since the last time this was asked, in this order, and nothing else. */
+  const wasHeard = (...expected: string[]) => {
+    const last = justHeard();
+    if (reader) expect(last).toEqual(expected);
+  };
   const asking = () =>
     screen.queryByTestId("first-entry")
       ? (screen.getByTestId(/^onboarding-(location|notifications)$/).props.testID as string)
@@ -253,14 +292,15 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   /** The two questions, one after the other, each with the cursor, the tabs shut under them. */
   async function answerTheQuestions(r: Rendered) {
     expect([asking(), shut()]).toEqual(["onboarding-location", true]);
-    expect(justHeard()).toEqual(["on: Find parishes near you"]);
+    wasHeard("on: Find parishes near you");
     // As long as it takes: nothing else comes up meanwhile.
     await pass(8000);
-    expect([asking(), r.getPathname(), heard]).toEqual(["onboarding-location", "/", []]);
+    expect([asking(), r.getPathname()]).toEqual(["onboarding-location", "/"]);
+    wasHeard();
     await press("onboarding-continue");
     await pass(2000);
     expect([asking(), shut()]).toEqual(["onboarding-notifications", true]);
-    expect(justHeard()).toEqual(["on: Daily readings and reminders"]);
+    wasHeard("on: Daily readings and reminders");
     await press("onboarding-continue");
     await pass(2000);
     expect(asking()).toBeNull();
@@ -274,11 +314,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(asking()).toBeNull();
     expect(screen.getByTestId("verify-code")).toBeVisible();
     // The doors, the page, and one welcome.
-    expect(justHeard()).toEqual([
-      "on: The cathedral doors are opening.",
-      "on: Verify email",
-      WELCOME,
-    ]);
+    wasHeard("on: The cathedral doors are opening.", "on: Verify email", WELCOME);
   }
   const PRAYER_LINK = "https://etviafidei.com/prayers/our-father";
   /** The prayer, in its own tab, with that tab's first page under it, and nothing over it. */
@@ -286,20 +322,29 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(r.getPathname()).toBe("/prayers/our-father");
     expect(rootOf(r)).toEqual(["(tabs)"]);
     expect(stackOf(r, "(explore)")).toEqual(["index", "prayers/[slug]"]);
-    expect(justHeard()).toEqual(["on: Our Father"]);
+    wasHeard("on: Our Father");
   }
+  /** The longest ways in are gone with a screen reader and without one. */
+  const WITH_AND_WITHOUT = [
+    ["with a screen reader", true],
+    ["without one", false],
+  ] as const;
 
-  it("Create account on a new phone, come by a link: the code page, the questions, then the link", () =>
-    phone(async () => {
-      const r = await launch();
-      await tapLink(PRAYER_LINK);
-      await createAccount();
-      await theCodePageAlone(r);
-      await press("verify-later");
-      await pass(2000);
-      await answerTheQuestions(r);
-      theLinkIsOpen(r);
-    }));
+  it.each(WITH_AND_WITHOUT)(
+    "Create account on a new phone, come by a link, %s: the code page, the questions, then the link",
+    (_name, on) =>
+      phone(async () => {
+        reader = on;
+        const r = await launch();
+        await tapLink(PRAYER_LINK);
+        await createAccount();
+        await theCodePageAlone(r);
+        await press("verify-later");
+        await pass(2000);
+        await answerTheQuestions(r);
+        theLinkIsOpen(r);
+      }),
+  );
 
   it("the code is typed: verified, Continue, the questions, and the tabs are named last", () =>
     phone(async () => {
@@ -309,13 +354,13 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await type("verify-code", "123 456");
       await press("verify-submit");
       await pass(2000);
-      expect(justHeard()).toEqual(["on: Your email is verified. Thank you!"]);
+      wasHeard("on: Your email is verified. Thank you!");
       expect(asking()).toBeNull();
       await press("verify-continue");
       await pass(2000);
       await answerTheQuestions(r);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
-      expect(justHeard()).toEqual(["on: A quiet place to pray, to learn, and to return."]);
+      wasHeard("on: A quiet place to pray, to learn, and to return.");
       expect(shut()).toBe(false);
     }));
 
@@ -364,31 +409,36 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       theLinkIsOpen(r);
     }));
 
-  it("Log in on a new phone, come by a link: the questions, then the link; a later link waits for neither", () =>
-    phone(async () => {
-      server.made = true;
-      const r = await launch();
-      await tapLink("https://etviafidei.com/saints/saint-joseph");
-      await openLogIn();
-      await press("sign-in-submit");
-      await pass(9000);
-      expect(justHeard()).toEqual([
-        "on: The cathedral doors are opening.",
-        "on: A quiet place to pray, to learn, and to return.",
-        WELCOME,
-        "on: Find parishes near you",
-      ]);
-      // Tapped during the question: it waits too, and is the one that opens (the last one asked for).
-      await tapLink(PRAYER_LINK);
-      await pass(2000);
-      expect([asking(), r.getPathname(), heard]).toEqual(["onboarding-location", "/", []]);
-      heard = ["on: Find parishes near you"];
-      await answerTheQuestions(r);
-      theLinkIsOpen(r);
-      await tapLink("https://etviafidei.com/profile/settings");
-      await pass(1500);
-      expect(r.getPathname()).toBe("/profile/settings");
-    }));
+  it.each(WITH_AND_WITHOUT)(
+    "Log in on a new phone, come by a link, %s: the questions, then the link; a later link waits for neither",
+    (_name, on) =>
+      phone(async () => {
+        reader = on;
+        server.made = true;
+        const r = await launch();
+        await tapLink("https://etviafidei.com/saints/saint-joseph");
+        await openLogIn();
+        await press("sign-in-submit");
+        await pass(9000);
+        wasHeard(
+          "on: The cathedral doors are opening.",
+          "on: A quiet place to pray, to learn, and to return.",
+          WELCOME,
+          "on: Find parishes near you",
+        );
+        // Tapped during the question: it waits too, and is the one that opens (the last one asked for).
+        await tapLink(PRAYER_LINK);
+        await pass(2000);
+        expect([asking(), r.getPathname()]).toEqual(["onboarding-location", "/"]);
+        wasHeard();
+        heard = ["on: Find parishes near you"];
+        await answerTheQuestions(r);
+        theLinkIsOpen(r);
+        await tapLink("https://etviafidei.com/profile/settings");
+        await pass(1500);
+        expect(r.getPathname()).toBe("/profile/settings");
+      }),
+  );
 
   it("a link to another tab's own first page waits too; then that tab is the one that is named", () =>
     phone(async () => {
@@ -404,7 +454,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect([r.getPathname(), rootOf(r)]).toEqual(["/profile", ["(tabs)"]]);
       expect(stackOf(r, "(profile)")).toEqual(["profile"]);
       // Profile's heading is the member's name.
-      expect(justHeard()).toEqual(["on: Emma Dawson"]);
+      wasHeard("on: Emma Dawson");
     }));
 
   it("a reminder tapped while the code page or a question is open waits for both, then opens its prayer", () =>
@@ -414,13 +464,14 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await theCodePageAlone(r);
       await tap(reminderResponse("morning", "Our Father", "/prayers/our-father"));
       await pass(2000);
-      expect([r.getPathname(), heard]).toEqual(["/account/verify-email", []]);
+      expect(r.getPathname()).toBe("/account/verify-email");
+      wasHeard();
       await press("verify-later");
       await pass(2000);
       await answerTheQuestions(r);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/prayers/our-father", ["(tabs)"]]);
       expect(stackOf(r, "(content)")).toEqual(["my-content", "prayers/[slug]"]);
-      expect(justHeard()).toEqual(["on: Our Father"]);
+      wasHeard("on: Our Father");
     }));
 
   it("an answer to Log in that comes while Forgot password stands over it: in, and nothing is left over the tabs", () =>
@@ -455,7 +506,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(3000);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/landing", ["landing"]]);
       // Back keeps the place: the button that opened the page.
-      expect(justHeard()).toEqual(["on: Log in", "said: Email or password is incorrect."]);
+      wasHeard("on: Log in", "said: Email or password is incorrect.");
     }));
 
   it("Back was pressed while the account was being made: in all the same, through one landing", () =>
