@@ -335,7 +335,7 @@ describe("deleting the account clears the member's data on this phone", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByTestId("delete-on-this-phone")).toHaveTextContent(
-      "On this device, Via Fidei also removes your favorites, your parish, your reminders, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
+      "On this device, Via Fidei also removes your favorites, your parish, your reminders and notifications, the prayers you marked as prayed, your prayer streak, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
     );
     await fireEvent.changeText(screen.getByTestId("delete-password"), "correct horse");
     // "Are you sure?" was asked before this screen opened (Profile's alert): one press deletes.

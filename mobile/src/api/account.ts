@@ -202,6 +202,12 @@ export type ReadingRef = {
 /** A saved reading as the account lists it (§7.9), newest saved first. */
 export type ServerSavedReading = ReadingRef & { savedId: string; savedAt: string; title: string };
 
+/**
+ * A change to the days of prayer (§7.10), done in this order: erase them all, take days away, add
+ * days. At most 400 dates in each list. They go in the body, never in the address.
+ */
+export type PrayerDaysChange = { clear?: true; remove?: string[]; add?: string[] };
+
 /** Pure and tested: a saved reading's address: its date in the path, the rest in the query. */
 export function savedReadingPath(r: ReadingRef): string {
   const query = [
@@ -591,6 +597,30 @@ export class AccountApi {
   deleteSavedReading(r: ReadingRef): Promise<unknown> {
     return this.client.send("DELETE", savedReadingPath(r), undefined, { auth: true });
   }
+
+  /** §7.10 (1.4): the days the member prayed, newest first: dates, and nothing else. */
+  async prayerDays(): Promise<string[]> {
+    return daysAnswered(
+      await this.client.send<{ days?: unknown }>("GET", "/me/prayer-days", undefined, {
+        auth: true,
+      }),
+    );
+  }
+
+  /** §7.10: changes them; answers the days the account has afterwards. */
+  async changePrayerDays(change: PrayerDaysChange): Promise<string[]> {
+    return daysAnswered(
+      await this.client.send<{ days?: unknown }>("PATCH", "/me/prayer-days", change, {
+        auth: true,
+      }),
+    );
+  }
+}
+
+/** The days in an answer; one without any list is a failed call, not a member without days. */
+function daysAnswered(res: { days?: unknown } | null): string[] {
+  if (!Array.isArray(res?.days)) throw new ApiError("server_error", 500);
+  return res.days.filter((d): d is string => typeof d === "string");
 }
 
 /** The words shown for a refused account call (the server's messages are for logs only). */

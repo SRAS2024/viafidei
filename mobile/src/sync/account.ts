@@ -16,6 +16,7 @@
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
+ * - The days of prayer (1.4) have a file of their own: ./prayerDays.ts.
  */
 import { AppState } from "react-native";
 
@@ -33,6 +34,7 @@ import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
+import { usePrayerDays } from "@/store/prayerDays";
 import {
   forgetSavedReadings,
   readingKey,
@@ -50,6 +52,7 @@ import {
   type ParishNotice,
   type PrayerLanguage,
 } from "@/store/settings";
+import { syncPrayerDaysWith } from "./prayerDays";
 
 let api: AccountApi | null = null;
 export function setAccountApi(a: AccountApi): void {
@@ -318,6 +321,11 @@ export function syncSavedReadings(): Promise<void> {
     }
   });
   return readingsRun;
+}
+
+/** The days the member prayed (1.4): see ./prayerDays.ts. */
+export function syncPrayerDays(): Promise<void> {
+  return api ? syncPrayerDaysWith(api) : Promise.resolve();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -593,7 +601,7 @@ export function startAccountSync(): () => void {
   if (started) return () => undefined;
   started = true;
   const run = () => {
-    void syncSettings().then(syncFavorites).then(syncSavedReadings);
+    void syncSettings().then(syncFavorites).then(syncSavedReadings).then(syncPrayerDays);
   };
   run();
   const app = AppState.addEventListener("change", (st) => {
@@ -627,16 +635,22 @@ export function startAccountSync(): () => void {
       setTimeout(() => void syncSavedReadings(), 300);
     }
   });
+  const unsubPrayerDays = usePrayerDays.subscribe((s, prev) => {
+    if (s.edits !== prev.edits && useAccount.getState().user) {
+      setTimeout(() => void syncPrayerDays(), 300);
+    }
+  });
   return () => {
     started = false;
     app.remove();
     unsubSettings();
     unsubFav();
     unsubReadings();
+    unsubPrayerDays();
   };
 }
 
 /** After signing in, creating an account or accepting the Agreement. */
 export function syncNow(): void {
-  void syncSettings().then(syncFavorites).then(syncSavedReadings);
+  void syncSettings().then(syncFavorites).then(syncSavedReadings).then(syncPrayerDays);
 }

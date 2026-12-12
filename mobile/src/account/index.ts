@@ -9,11 +9,19 @@ import type { AgreementConsent, AgreementDoc, BirthAnswer, User } from "@/api/ac
 import { ApiError } from "@/api/errors";
 import { deviceLocaleTags, type MessageKey } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
+import { useCompletions } from "@/inbox/completions";
+import { useInbox } from "@/inbox/store";
 import { setFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
+import {
+  forgetPrayerDays,
+  keepPrayerDaysOf,
+  leavePrayerDays,
+  prayerDaysWaiting,
+} from "@/store/prayerDays";
 import { forgetSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
@@ -24,7 +32,9 @@ import {
   setAccountApi,
   startAccountSync,
   syncNow,
+  syncPrayerDays,
 } from "@/sync/account";
+import { atMost } from "@/sync/prayerDays";
 
 export const locale = () => resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 
@@ -58,6 +68,8 @@ function forgetAccountHere(): void {
   useAccount.getState().clear();
   // Saved readings are the account's only: they leave the phone with it (1.3).
   forgetSavedReadings();
+  // So do the days of prayer it has; those it has not yet wait here for the same member (1.4).
+  leavePrayerDays();
   if (user) {
     useAccount.getState().setPrevious({
       id: user.id,
@@ -77,9 +89,15 @@ function forgetAccountHere(): void {
  * leave the phone first. They are that account's (it keeps them); none of it is sent to
  * this one. What was saved here while signed out stays, and goes to the account as before.
  * The same account signing in again keeps everything, merged as before.
+ *
+ * 1.4: the prayers someone else marked as prayed, and the days of prayer their account has not
+ * heard of, leave the phone too.
  */
 export function handOver(userId: string): void {
   const previous = useAccount.getState().previous;
+  if (keepPrayerDaysOf(userId) || (previous && previous.id !== userId)) {
+    useCompletions.getState().clear();
+  }
   if (!previous) return;
   useAccount.getState().setPrevious(null);
   if (previous.id === userId) return;
@@ -276,6 +294,18 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
   };
 }
 
+/** Signing out waits at most this long for days of prayer the account has not heard of. */
+const LAST_SEND_MS = 2000;
+
+/**
+ * Before this phone's session ends: days of prayer still waiting go to the account now, if that
+ * is a matter of a moment. What cannot go stays here for the same member (1.4).
+ */
+export async function sendWaitingPrayerDays(): Promise<void> {
+  if (!prayerDaysWaiting(useAccount.getState().agreementRequired)) return;
+  await atMost(LAST_SEND_MS, syncPrayerDays());
+}
+
 /**
  * Signs out. The phone forgets the account whatever the server answers, so the sign-in wall
  * (src/onboarding/gate.ts) brings the landing back at once. `line`: what the landing then says;
@@ -284,6 +314,7 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
 export function signOut(line: MessageKey | null = null): Promise<void> {
   return partingWith(line, async () => {
     try {
+      await sendWaitingPrayerDays();
       await getAccountApi().logout();
     } finally {
       forgetAccountHere();
@@ -372,6 +403,7 @@ export async function signOutEverywhere(): Promise<boolean> {
   const triedBefore = id !== null && unanswered.logoutAll === id;
   return partingWith("account.everywhere.done", async () => {
     try {
+      await sendWaitingPrayerDays();
       await getAccountApi().logoutAll();
     } catch (e) {
       if (mayHaveWorked(e)) unanswered.logoutAll = id;
@@ -390,7 +422,8 @@ export async function signOutEverywhere(): Promise<boolean> {
  * After the account is deleted, what was the member's on this phone goes too (the delete
  * screen says so): favorites, My parish and its notice, the prayer language, voice and
  * speed, every reminder with its scheduled and delivered notifications, and what was typed
- * into the lists' searches. The look, the language, the Church and downloaded pages stay
+ * into the lists' searches; since 1.4 also the prayer streak, the prayers marked as prayed and
+ * the bell's list of notifications. The look, the language, the Church and downloaded pages stay
  * (public content, and how the app looks). The account is forgotten first, so none of this
  * is sent anywhere.
  */
@@ -406,6 +439,8 @@ export async function clearAccountDataHere(): Promise<void> {
   useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
   forgetJournals();
+  forgetPrayerDays();
+  useCompletions.getState().clear();
   useSettings.setState({
     myParish: null,
     parishNotice: null,
@@ -418,6 +453,8 @@ export async function clearAccountDataHere(): Promise<void> {
     readings: { enabled: false, days: [], church: null, unavailable: false },
     scheduledTz: null,
   });
+  // After the reminders: their leaving lists what had fired until now (src/inbox/feed.ts).
+  useInbox.getState().clear();
   useLists.setState({ lists: {} });
   const quietly = (f: () => Promise<unknown>) =>
     Promise.resolve()
@@ -427,6 +464,8 @@ export async function clearAccountDataHere(): Promise<void> {
     quietly(() => Notifications.cancelAllScheduledNotificationsAsync()),
     quietly(() => Notifications.dismissAllNotificationsAsync()),
   ]);
+  // Again: a look at Notification Center that was on its way listed what was still in it.
+  useInbox.getState().clear();
 }
 
 /**

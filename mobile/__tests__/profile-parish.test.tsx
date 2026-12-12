@@ -2129,7 +2129,7 @@ describe("Profile", () => {
     await waitFor(
       () =>
         expect(log).toContain(
-          "said:Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
+          "said:Your account was deleted. Its favorites, parish, reminders and prayer streak were removed from this device too.",
         ),
       { timeout: 3000 },
     );
