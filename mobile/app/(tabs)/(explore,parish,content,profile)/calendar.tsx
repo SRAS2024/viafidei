@@ -22,7 +22,9 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT, useWeekStart, type MessageKey } from "@/i18n";
+import { READINGS_PATH } from "@/reminders/model";
 import { parseWeek } from "@/reminders/readings";
+import { todayHere } from "@/reminders/useToday";
 import {
   CalendarControls,
   CalendarDayResult,
@@ -44,6 +46,7 @@ import {
   startOfWeek,
 } from "@/screens/time";
 import { CHURCHES, useSettings, type Church } from "@/store/settings";
+import { usePrayedHere, WHOLE_PRAYER_SECONDS } from "@/streak/usePrayedHere";
 import { useTheme, useWindowClass } from "@/theme";
 import { space, type LiturgicalColor } from "@/theme/tokens";
 
@@ -146,6 +149,18 @@ export default function CalendarScreen() {
 
   const { shown } = dayResult(day, date, church);
   const isToday = date === today;
+  // 1.4: opened at the readings, and today's kept open long enough to pray them: they count for
+  // the prayer streak. Browsing the calendar never does. (After a flight this page's today can
+  // still be that of the zone the app started in; the streak goes by the phone's zone now.)
+  usePrayedHere(
+    askedReadings && shown?.readings && shown.readings.hasText !== false
+      ? {
+          paths: [READINGS_PATH],
+          seconds: () => WHOLE_PRAYER_SECONDS,
+          day: isToday ? todayHere() : date,
+        }
+      : null,
+  );
   const colorName = shown?.day?.color
     ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
     : null;

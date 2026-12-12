@@ -48,6 +48,7 @@ import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
+import { prayerPageOf, usePrayedHere } from "@/streak/usePrayedHere";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 
@@ -470,6 +471,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const body = (d?.body ?? {}) as Body;
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
   const path = `/${segment}/${d?.slug ?? slug ?? ""}`;
+  // 1.4: a prayer kept open long enough to pray it counts for the prayer streak, in silence.
+  usePrayedHere(d ? prayerPageOf(d, path, `/${segment}/${slug ?? ""}`) : null);
   const guide = d?.type === "guide" ? (d as ItemDetail<GuideBody>) : null;
   const parish = d?.type === "parish" ? (d as ItemDetail<ParishBody>) : null;
   const rosary = Boolean(guide?.body.rosary?.sets.length);

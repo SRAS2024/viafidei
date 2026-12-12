@@ -4,6 +4,9 @@
  * behind the lock screen (src/audio). A prayer's page kept open has its own file
  * (streak-open-page.test.tsx). None of them may change Complete, the Prayed marks or the player.
  */
+import fs from "node:fs";
+import path from "node:path";
+
 import {
   getPlayer,
   PrayAlongEngine,
@@ -430,4 +433,44 @@ describe("Pray along", () => {
     engine.set({ state: "finished" });
     expect(days()).toEqual([TODAY]);
   });
+});
+
+it("nothing else is praying: a reminder, a bookmark, a journal, a goal or the app opened", () => {
+  const root = path.join(__dirname, "..");
+  const files = (dir: string): string[] =>
+    fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => {
+      const file = `${dir}/${e.name}`;
+      return e.isDirectory() ? files(file) : /\.tsx?$/.test(file) ? [file] : [];
+    });
+  const code = [...files("src"), ...files("app")].map(
+    (file) => [file, fs.readFileSync(path.join(root, file), "utf8")] as const,
+  );
+  /** The files that call `name`, but for the one it is written in. */
+  const callersOf = (name: string, home: string) =>
+    code
+      .filter(([file, text]) => file !== home && new RegExp(`\\b${name}\\(`).test(text))
+      .map(([file]) => file.replace("(explore,parish,content,profile)", "*"))
+      .sort();
+  // The three signs, each called in the one place where it happens.
+  expect(callersOf("recordCompleted", "src/streak/record.ts")).toEqual(["src/inbox/session.ts"]);
+  expect(callersOf("watchPrayAlong", "src/streak/record.ts")).toEqual(["src/audio/index.ts"]);
+  expect(callersOf("recordKeptOpen", "src/streak/record.ts")).toEqual([
+    "src/streak/usePrayedHere.ts",
+  ]);
+  // Complete is a button on a prayer's page and on its card in Saved, and nothing else.
+  expect(callersOf("completeSession", "src/inbox/session.ts")).toEqual([
+    "src/inbox/SessionComplete.tsx",
+    "src/mycontent/PrayingCard.tsx",
+  ]);
+  // The pages kept open: an item's, today's readings and an Hour.
+  expect(callersOf("usePrayedHere", "src/streak/usePrayedHere.ts")).toEqual([
+    "app/(tabs)/*/calendar.tsx",
+    "app/(tabs)/*/hours/[hour].tsx",
+    "src/screens/ItemScreen.tsx",
+  ]);
+  // And nobody writes a day past them.
+  const writers = code.filter(
+    ([, text]) => /\busePrayerDays\b/.test(text) && /\.record\(/.test(text),
+  );
+  expect(writers.map(([file]) => file)).toEqual(["src/streak/record.ts"]);
 });

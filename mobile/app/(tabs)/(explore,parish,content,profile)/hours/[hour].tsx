@@ -23,6 +23,7 @@ import { openExternal } from "@/routes/links";
 import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
 import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
+import { usePrayedHere, WHOLE_PRAYER_SECONDS } from "@/streak/usePrayedHere";
 import { space } from "@/theme/tokens";
 
 /**
@@ -63,6 +64,10 @@ function Hour() {
     query: { date: civilDate(new Date()), tz: deviceTimeZone(), church },
   });
   const d = res.data;
+  // 1.4: an Hour kept open long enough to pray it counts for the prayer streak.
+  usePrayedHere(
+    d?.parts?.length ? { paths: [`/hours/${key}`], seconds: () => WHOLE_PRAYER_SECONDS } : null,
+  );
   return (
     <Screen
       header="explore"
