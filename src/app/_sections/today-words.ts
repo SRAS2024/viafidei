@@ -1,5 +1,6 @@
 import { civilDate, eveningMass, type MassOption } from "@/lib/content-shared/liturgical-calendar";
 import type { Locale } from "@/lib/i18n/locales";
+import { LATIN_DATE_MONTHS } from "@/lib/i18n/months";
 import type { Translator } from "@/lib/i18n/translator";
 
 /**
@@ -72,10 +73,9 @@ function intlLocale(locale: Locale): string {
   return locale === "tl" ? "fil" : locale;
 }
 
-// Intl has no Latin, and would write an English date on a Latin page. These are the
-// Church's own names: the weekdays as the Roman calendar numbers them, in the ablative
-// of the day something falls on ("Sabbato vespere", on Saturday evening), and the
-// months in the genitive a date takes ("8 Maii 2027").
+// Intl has no Latin, and would write an English weekday on a Latin page. These are the
+// Church's own names, as the Roman calendar numbers the days, in the ablative of the day
+// something falls on ("Sabbato vespere", on Saturday evening).
 const LATIN_WEEKDAYS = [
   "Dominica",
   "Feria secunda",
@@ -84,21 +84,6 @@ const LATIN_WEEKDAYS = [
   "Feria quinta",
   "Feria sexta",
   "Sabbato",
-] as const;
-
-const LATIN_MONTHS = [
-  "Ianuarii",
-  "Februarii",
-  "Martii",
-  "Aprilis",
-  "Maii",
-  "Iunii",
-  "Iulii",
-  "Augusti",
-  "Septembris",
-  "Octobris",
-  "Novembris",
-  "Decembris",
 ] as const;
 
 /** A day of the week in the reader's language: "Saturday", "sábado", "토요일". */
@@ -123,7 +108,7 @@ export function todayHeadingParts(
   if (locale === "la") {
     return {
       first: `${LATIN_WEEKDAYS[date.getUTCDay()]},`,
-      second: `${date.getUTCDate()} ${LATIN_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`,
+      second: `${date.getUTCDate()} ${LATIN_DATE_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`,
       gap: " ",
     };
   }

@@ -167,6 +167,7 @@ function shownDetails(source: ParishSource): PublicParishDetails {
 
 interface Prepared {
   source: ParishSource;
+  locale: Locale;
   title: string;
   original: string | null;
   country: string | null;
@@ -188,6 +189,7 @@ async function prepare(sources: readonly ParishSource[], locale: Locale): Promis
     const { title, original } = splitOriginal(local?.title ?? source.title, source.title);
     return {
       source,
+      locale,
       title,
       original,
       country: text(local?.country) ?? text(field(source, "country")),
@@ -214,7 +216,7 @@ function summaryOf(p: Prepared): ApiParishSummary {
     title: p.title,
     titleOriginal: p.original,
     designation,
-    designationLabel: parishDesignationLabel(designation),
+    designationLabel: parishDesignationLabel(designation, p.locale),
     place,
     country: p.country,
     countryCode: p.countryCode,
@@ -268,7 +270,7 @@ export async function presentParish(source: ParishSource, locale: Locale): Promi
     nameOriginal: prepared.original,
     nameLang: parishTextLanguage(prepared.original ?? prepared.title, prepared.countryCode) ?? null,
     designation,
-    designationLabel: parishDesignationLabel(designation),
+    designationLabel: parishDesignationLabel(designation, locale),
     addressLines,
     addressLang: parishTextLanguage(addressLines.join(" "), prepared.countryCode) ?? null,
     location,
@@ -294,4 +296,22 @@ export async function presentParishSummary(
 ): Promise<ApiParishSummary> {
   const [summary] = await presentParishSummaries([source], locale);
   return summary!;
+}
+
+/**
+ * A parish's one-line subtitle in the reader's language: its designation, its town with
+ * the country's name in that language, and its diocese when confirmed ("Parroquia ·
+ * Baltimore, MD, Estados Unidos · Archdiocese of Baltimore"). The stored subtitle is
+ * English; the API detail shows this one.
+ */
+export async function presentParishSubtitle(source: ParishSource, locale: Locale): Promise<string> {
+  const [p] = await prepare([source], locale);
+  const designation = text(field(source, "designation")) ?? "parish";
+  const shown = shownDetails(source);
+  const place = [text(field(source, "city")), text(field(source, "state")), p?.country]
+    .filter(Boolean)
+    .join(", ");
+  return [parishDesignationLabel(designation, locale), place || null, shown.diocese]
+    .filter(Boolean)
+    .join(" · ");
 }

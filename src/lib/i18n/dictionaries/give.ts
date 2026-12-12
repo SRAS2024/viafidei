@@ -29,6 +29,8 @@ const en: Dict = {
   "give.email.hint": "Stripe sends the receipt to this address. Via Fidei does not keep it.",
   "give.wallets.label": "Apple Pay or Google Pay",
   "give.card.heading": "Or pay by card",
+  "give.card.brands":
+    "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay",
   "give.submit": "Give {total}",
   "give.processing": "Processing your gift…",
   "give.loading": "Loading the secure payment form…",
@@ -78,6 +80,8 @@ const es: Dict = {
   "give.email.hint": "Stripe envía el recibo a esta dirección. Via Fidei no la guarda.",
   "give.wallets.label": "Apple Pay o Google Pay",
   "give.card.heading": "O paga con tarjeta",
+  "give.card.brands":
+    "Tarjetas aceptadas: Visa, Mastercard, American Express, Discover, Diners Club, JCB y UnionPay",
   "give.submit": "Donar {total}",
   "give.processing": "Procesando tu donativo…",
   "give.loading": "Cargando el formulario de pago seguro…",
@@ -128,6 +132,8 @@ const fr: Dict = {
   "give.email.hint": "Stripe envoie le reçu à cette adresse. Via Fidei ne la conserve pas.",
   "give.wallets.label": "Apple Pay ou Google Pay",
   "give.card.heading": "Ou payez par carte",
+  "give.card.brands":
+    "Cartes acceptées : Visa, Mastercard, American Express, Discover, Diners Club, JCB et UnionPay",
   "give.submit": "Donner {total}",
   "give.processing": "Traitement de votre don…",
   "give.loading": "Chargement du formulaire de paiement sécurisé…",
@@ -179,6 +185,8 @@ const it: Dict = {
   "give.email.hint": "Stripe invia la ricevuta a questo indirizzo. Via Fidei non lo conserva.",
   "give.wallets.label": "Apple Pay o Google Pay",
   "give.card.heading": "Oppure paga con carta",
+  "give.card.brands":
+    "Carte accettate: Visa, Mastercard, American Express, Discover, Diners Club, JCB e UnionPay",
   "give.submit": "Dona {total}",
   "give.processing": "Elaborazione della donazione…",
   "give.loading": "Caricamento del modulo di pagamento sicuro…",
@@ -229,6 +237,8 @@ const de: Dict = {
   "give.email.hint": "Stripe sendet die Quittung an diese Adresse. Via Fidei speichert sie nicht.",
   "give.wallets.label": "Apple Pay oder Google Pay",
   "give.card.heading": "Oder mit Karte bezahlen",
+  "give.card.brands":
+    "Akzeptierte Karten: Visa, Mastercard, American Express, Discover, Diners Club, JCB und UnionPay",
   "give.submit": "{total} spenden",
   "give.processing": "Ihre Spende wird verarbeitet…",
   "give.loading": "Das sichere Zahlungsformular wird geladen…",
@@ -284,6 +294,8 @@ const pt: Dict = {
   "give.email.hint": "A Stripe envia o recibo para este endereço. A Via Fidei não o guarda.",
   "give.wallets.label": "Apple Pay ou Google Pay",
   "give.card.heading": "Ou pague com cartão",
+  "give.card.brands":
+    "Cartões aceitos: Visa, Mastercard, American Express, Discover, Diners Club, JCB e UnionPay",
   "give.submit": "Doar {total}",
   "give.processing": "Processando a sua doação…",
   "give.loading": "Carregando o formulário de pagamento seguro…",
@@ -333,6 +345,8 @@ const pl: Dict = {
   "give.email.hint": "Stripe wyśle potwierdzenie na ten adres. Via Fidei go nie przechowuje.",
   "give.wallets.label": "Apple Pay lub Google Pay",
   "give.card.heading": "Albo zapłać kartą",
+  "give.card.brands":
+    "Akceptowane karty: Visa, Mastercard, American Express, Discover, Diners Club, JCB i UnionPay",
   "give.submit": "Przekaż {total}",
   "give.processing": "Przetwarzanie darowizny…",
   "give.loading": "Wczytywanie bezpiecznego formularza płatności…",
@@ -380,6 +394,8 @@ const la: Dict = {
   "give.email.hint": "Stripe apocham ad hanc inscriptionem mittit. Via Fidei eam non servat.",
   "give.wallets.label": "Apple Pay vel Google Pay",
   "give.card.heading": "Vel charta solve",
+  "give.card.brands":
+    "Chartae acceptae: Visa, Mastercard, American Express, Discover, Diners Club, JCB et UnionPay",
   "give.submit": "Dona {total}",
   "give.processing": "Donum tuum tractatur…",
   "give.loading": "Forma solutionis tuta oneratur…",
@@ -430,6 +446,8 @@ const tl: Dict = {
     "Ipinapadala ng Stripe ang resibo sa address na ito. Hindi ito itinatago ng Via Fidei.",
   "give.wallets.label": "Apple Pay o Google Pay",
   "give.card.heading": "O magbayad gamit ang card",
+  "give.card.brands":
+    "Mga tinatanggap na card: Visa, Mastercard, American Express, Discover, Diners Club, JCB at UnionPay",
   "give.submit": "Magbigay ng {total}",
   "give.processing": "Pinoproseso ang iyong donasyon…",
   "give.loading": "Nilo-load ang ligtas na form ng pagbabayad…",
@@ -482,6 +500,8 @@ const vi: Dict = {
   "give.email.hint": "Stripe gửi biên nhận đến địa chỉ này. Via Fidei không lưu giữ địa chỉ.",
   "give.wallets.label": "Apple Pay hoặc Google Pay",
   "give.card.heading": "Hoặc thanh toán bằng thẻ",
+  "give.card.brands":
+    "Thẻ được chấp nhận: Visa, Mastercard, American Express, Discover, Diners Club, JCB và UnionPay",
   "give.submit": "Dâng {total}",
   "give.processing": "Đang xử lý khoản dâng cúng của bạn…",
   "give.loading": "Đang tải biểu mẫu thanh toán an toàn…",
@@ -531,6 +551,8 @@ const ko: Dict = {
     "Stripe가 이 주소로 영수증을 보냅니다. Via Fidei는 이 주소를 보관하지 않습니다.",
   "give.wallets.label": "Apple Pay 또는 Google Pay",
   "give.card.heading": "또는 카드로 결제",
+  "give.card.brands":
+    "사용 가능한 카드: Visa, Mastercard, American Express, Discover, Diners Club, JCB, UnionPay",
   "give.submit": "{total} 후원하기",
   "give.processing": "후원을 처리하는 중입니다…",
   "give.loading": "안전한 결제 양식을 불러오는 중입니다…",
@@ -578,6 +600,8 @@ const zh: Dict = {
   "give.email.hint": "Stripe 会把收据发送到此地址。Via Fidei 不会保存它。",
   "give.wallets.label": "Apple Pay 或 Google Pay",
   "give.card.heading": "或使用银行卡支付",
+  "give.card.brands":
+    "接受的银行卡：Visa、Mastercard、American Express、Discover、Diners Club、JCB 和 UnionPay",
   "give.submit": "奉献 {total}",
   "give.processing": "正在处理您的奉献…",
   "give.loading": "正在加载安全支付表单…",

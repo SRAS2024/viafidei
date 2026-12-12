@@ -49,6 +49,24 @@ describe("support, download and footer words", () => {
     }
   });
 
+  it("names the store that has the app, and the devices whose app is still to come", () => {
+    for (const [locale, dict] of Object.entries(SUPPORT_DICTIONARIES)) {
+      const play = dict["download.googlePlayOnly"]!;
+      const apple = dict["download.appStoreOnly"]!;
+      for (const name of ["Google Play", "Android", "iPhone", "iPad"]) {
+        expect(play, `${locale} Google Play only`).toContain(name);
+      }
+      expect(play, `${locale} Google Play only`).not.toContain("App Store");
+      // What can be had comes before what is to come.
+      expect(play.indexOf("Android"), locale).toBeLessThan(play.indexOf("iPhone"));
+      for (const name of ["App Store", "iPhone", "iPad", "Android"]) {
+        expect(apple, `${locale} App Store only`).toContain(name);
+      }
+      expect(apple, `${locale} App Store only`).not.toContain("Google Play");
+      expect(apple.indexOf("iPhone"), locale).toBeLessThan(apple.indexOf("Android"));
+    }
+  });
+
   it("says 'Download Via Fidei' in English, exactly", () => {
     expect(ENGLISH["download.title"]).toBe("Download Via Fidei");
     for (const dict of Object.values(SUPPORT_DICTIONARIES))

@@ -1,7 +1,9 @@
 /**
- * The Via Fidei Agreement's key points ("The points that matter most") as the Agreement
- * screen and the sign-up form list them, each with a stable id, and the parts of the
- * Agreement that apply only on the website.
+ * The Via Fidei Agreement's key points ("The points that matter most") as the API lists
+ * them, each with a stable id, and the parts of the Agreement that apply only on the
+ * website. The apps 1.2 to 1.3.1 show the list above their two boxes; the website's forms
+ * and the apps from 1.4 ask with one box and no list ("I Agree with Terms & Conditions"),
+ * and the Agreement's own opening says the same points.
  *
  * The apps never mention giving (owner, 2026-11-28 and 2026-12-04): their Agreement screen
  * leaves out the key point about gifts, and their full text keeps Part 3 (Giving) folded

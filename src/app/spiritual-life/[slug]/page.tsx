@@ -63,6 +63,7 @@ export default async function SpiritualLifeDetailPage({ params }: Props) {
       <PublishedDetail
         t={t}
         item={withPrayerList(practice, prayers)}
+        prayersInFull={prayers.map((p) => p.slug)}
         action={
           <SaveContentButton
             contentType="SPIRITUAL_PRACTICE"

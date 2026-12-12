@@ -10,6 +10,7 @@ import { sacramentKnowledge } from "@/lib/checklist/knowledge/sacraments";
 import { MT_TARGET_LOCALES } from "../languages";
 import { planItem, unitHash, type PlannableItem, type Unit } from "../segments";
 import { EDITOR_TRANSLATIONS_2026_11_28 } from "./2026-11-28";
+import { EDITOR_TRANSLATIONS_2026_12_06 } from "./2026-12-06";
 
 /** The closing words of the Confession guide's step 5, the only sentence of it that changed. */
 export const CONFESSION_CLOSING =
@@ -79,8 +80,38 @@ export function editorTranslationRows(): EditorTranslationRow[] {
   return rows;
 }
 
-/** Migration 0193's statement for these rows. */
-export function editorTranslationSql(rows: readonly EditorTranslationRow[]): string {
+/**
+ * The Litany of Humility's sixteen sentences whose response changed on 2026-12-06
+ * ("deliver me, Jesus."), cut as the planner cuts the live row.
+ */
+export function litanyChangedUnits(): Unit[] {
+  const entry = ALL_CURATED_ENTRIES.find(
+    (e) => e.contentType === "PRAYER" && e.slug === "litany-of-humility",
+  );
+  if (!entry) throw new Error("the Litany of Humility is missing from the curated knowledge");
+  const plan = planItem({
+    contentType: "PRAYER",
+    slug: "litany-of-humility",
+    title: String(entry.payload.title),
+    payload: { body: entry.payload.body },
+  });
+  return plan.units.filter((u) => u.kind === "text" && /, deliver me, Jesus\.$/.test(u.source));
+}
+
+/** One finished Spanish row per changed Litany sentence (migration 0195). */
+export function litanyEditorTranslationRows(): EditorTranslationRow[] {
+  return litanyChangedUnits().map((unit) => {
+    const text = EDITOR_TRANSLATIONS_2026_12_06[unit.source]?.es;
+    if (!text?.trim()) throw new Error(`no es translation for: ${unit.source}`);
+    return { lang: "es", hash: unitHash("es", unit), unit, text };
+  });
+}
+
+/** Migration 0193's statement for these rows (0195's, with its own model label). */
+export function editorTranslationSql(
+  rows: readonly EditorTranslationRow[],
+  model = "editors@2026-11-28",
+): string {
   const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
   const arr = (vs: readonly string[]) =>
     vs.length === 0 ? "ARRAY[]::text[]" : `ARRAY[${vs.map(q).join(", ")}]::text[]`;
@@ -95,7 +126,7 @@ export function editorTranslationSql(rows: readonly EditorTranslationRow[]): str
    "status", "attempts", "createdAt", "updatedAt")
 SELECT 'editor-' || md5(given."lang" || ':' || given."sourceHash"), given."lang", given."sourceHash",
        given."kind", given."sourceLang", given."source", given."protect", given."text",
-       'editors@2026-11-28', 'done', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+       ${q(model)}, 'done', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM (VALUES
 ${values}
 ) AS given("lang", "sourceHash", "kind", "sourceLang", "source", "protect", "text")

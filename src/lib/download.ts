@@ -9,8 +9,9 @@
  * a link-preview fetcher is never redirected, even when it says it is a phone.
  *
  * Until a store's listing exists its link below is empty, and a phone of that kind gets
- * the page too, which says the apps are coming soon and shows no store link. Filling a
- * link in is the whole of the change when the listing goes live.
+ * the page too, which says what can be had now and what is coming soon, and links only to
+ * the store that has it. Filling a link in is the whole of the change when the listing goes
+ * live.
  *
  * The middleware decides per request, from User-Agent alone, and nothing keeps the
  * answer: the redirect says `Vary: User-Agent` and `Cache-Control: private, no-store`,
@@ -22,13 +23,12 @@
 export const DOWNLOAD_PATH = "/download";
 
 /**
- * The store listings. Empty until each listing is live (fill in the exact listing URL,
- * e.g. https://apps.apple.com/app/id<number> and
- * https://play.google.com/store/apps/details?id=com.averentium.viafidei).
+ * The store listings. Google Play's has been live since December 2026. The App Store's is
+ * empty until its listing is (fill in the exact URL, https://apps.apple.com/app/id<number>).
  */
 export const STORE_LINKS: { appStore: string; googlePlay: string } = {
   appStore: "",
-  googlePlay: "",
+  googlePlay: "https://play.google.com/store/apps/details?id=com.averentium.viafidei",
 };
 
 /** Help's list, for the same reasons (see Help's lib/download.ts). */
@@ -82,7 +82,14 @@ export function storeLinkFor(
   return null;
 }
 
-/** Whether any listing is live, so the page shows store links rather than "coming soon". */
-export function anyStoreLive(links: { appStore: string; googlePlay: string } = STORE_LINKS) {
-  return Boolean(links.appStore || links.googlePlay);
+/**
+ * The key of the words that say what can be had now (dictionaries/support.ts): shown on the
+ * page, and the description the link unfurls with, so neither promises an app a store does
+ * not have yet.
+ */
+export function downloadWords(links: { appStore: string; googlePlay: string } = STORE_LINKS) {
+  if (links.appStore && links.googlePlay) return "download.description";
+  if (links.googlePlay) return "download.googlePlayOnly";
+  if (links.appStore) return "download.appStoreOnly";
+  return "download.comingSoon";
 }

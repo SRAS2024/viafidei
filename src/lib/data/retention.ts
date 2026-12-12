@@ -11,6 +11,7 @@ import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
 import { purgeExpiredOptOuts } from "../legal/opt-out";
 import { MEMBER_PHOTOS_ONLY } from "../media/member-photo";
+import { pruneEndedPrayerStreaks } from "./prayer-days";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -143,6 +144,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     unfinishedGifts,
     oldGiftRecords,
     unusedMemberPhotos,
+    endedPrayerStreakDays,
   ] = await Promise.all([
     prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
@@ -176,6 +178,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     pruneOldGiftRecords(now),
     // Profile photos nothing shows any more (replaced, removed, or their account gone).
     pruneUnusedMemberPhotos(now),
+    // The days of prayer streaks whose last day is more than 60 days ago.
+    pruneEndedPrayerStreaks(now),
   ]);
 
   return {
@@ -196,5 +200,6 @@ export async function runRetentionSweep(now: Date = new Date()) {
     unfinishedGifts,
     oldGiftRecords,
     unusedMemberPhotos,
+    endedPrayerStreakDays,
   };
 }

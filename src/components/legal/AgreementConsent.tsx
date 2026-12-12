@@ -1,51 +1,78 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  AGREEMENT_FIELD,
-  AGREEMENT_SHA_FIELD,
-  AGREEMENT_VERSION_FIELD,
-  FAITH_FIELD,
-} from "@/lib/legal/fields";
+import { AGREEMENT_SHA_FIELD, AGREEMENT_VERSION_FIELD, TERMS_FIELD } from "@/lib/legal/fields";
+import { TERMS_PATH } from "@/lib/legal/pages";
 
 /**
- * The clickwrap boxes (docs/legal/implementation.md §4), shared by the sign-up form and
- * the acceptance screen: the key points, a link to the whole Agreement, the agreement
- * box and the faith-consent box, both unchecked to start. The submit button stays
- * enabled: pressing it with a box unchecked keeps the person here, moves focus to the
- * first unchecked box and says "Check the boxes to continue." (a disabled button is
+ * The one control that agrees to the Terms & Conditions, shared by the sign-up form and the
+ * acceptance page (owner, 2026-12-11): an empty box and the words "I Agree with Terms &
+ * Conditions". What agreeing means (the Privacy Policy too, at sign-up and at every later
+ * update, and the consent to keep what a member saves) is in the Terms & Conditions
+ * themselves, section 2, not here.
+ *
+ * A screen reader meets two stops: the box, whose name is exactly the sentence, and the
+ * link "Terms & Conditions", which says that it opens in a new tab. The words around the
+ * link are the box's own name, so they are not read a second time. Pressing the words
+ * checks the box; pressing the link only opens the page.
+ *
+ * The submit button stays enabled: pressing it with the box empty keeps the person here,
+ * moves focus to the box and says "Check this box to continue." (a disabled button is
  * skipped or read as dimmed with no reason).
  */
 
+/** The words of the control; the sentence is taken apart by linkParts. */
 export type AgreementConsentLabels = {
-  /** The group's name ("Via Fidei Agreement"). */
-  legend: string;
-  keyPoints: string;
-  points: readonly string[];
-  read: string;
-  agreement: string;
-  faith: string;
-  englishGoverns: string;
+  /** The whole sentence: the box's name. */
+  name: string;
+  before: string;
+  /** The link's own words. */
+  link: string;
+  after: string;
+  /** "(opens in a new tab)", for a screen reader, on the link only. */
+  opensInNewTab: string;
   missing: string;
 };
 
-export function useAgreementConsent(initiallyMissing = false) {
-  const agreementRef = useRef<HTMLInputElement>(null);
-  const faithRef = useRef<HTMLInputElement>(null);
-  const [missing, setMissing] = useState(initiallyMissing);
-  /** True when both boxes are checked; otherwise focuses the first unchecked one. */
-  function check(): boolean {
-    const first = [agreementRef.current, faithRef.current].find((box) => box && !box.checked);
-    if (!first) {
-      setMissing(false);
+export interface AgreementConsentState {
+  boxRef: React.RefObject<HTMLInputElement>;
+  /** How many presses found the box empty since it was last checked; 0 shows no message. */
+  missing: number;
+  clearMissing: () => void;
+  /** True when the box is checked; otherwise says so next to it and moves focus to it. */
+  check: () => boolean;
+}
+
+export function useAgreementConsent(initiallyMissing = false): AgreementConsentState {
+  const boxRef = useRef<HTMLInputElement>(null);
+  const [missing, setMissing] = useState(initiallyMissing ? 1 : 0);
+  const focusNext = useRef(false);
+
+  // Once the message is on the page: the box is then read with it, and the two are brought
+  // into view together, however large the text.
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    const box = boxRef.current;
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    const message = box.getAttribute("aria-describedby");
+    if (message) document.getElementById(message)?.scrollIntoView?.({ block: "nearest" });
+    box.scrollIntoView?.({ block: "nearest" });
+  }, [missing]);
+
+  const clearMissing = useCallback(() => setMissing(0), []);
+  const check = useCallback(() => {
+    if (boxRef.current?.checked) {
+      setMissing(0);
       return true;
     }
-    setMissing(true);
-    first.focus();
+    focusNext.current = true;
+    setMissing((presses) => presses + 1);
     return false;
-  }
-  return { agreementRef, faithRef, missing, setMissing, check };
+  }, []);
+  return { boxRef, missing, clearMissing, check };
 }
 
 export function AgreementConsent({
@@ -54,69 +81,47 @@ export function AgreementConsent({
   sha256,
   consent,
   idPrefix = "agreement",
-  showPoints = true,
 }: {
   labels: AgreementConsentLabels;
   version: string;
   sha256: string;
-  consent: ReturnType<typeof useAgreementConsent>;
+  consent: AgreementConsentState;
   idPrefix?: string;
-  showPoints?: boolean;
 }) {
+  const boxId = `${idPrefix}-accept`;
   const errorId = `${idPrefix}-missing`;
-  const invalid = consent.missing ? { "aria-invalid": true, "aria-describedby": errorId } : {};
   return (
-    <fieldset className="vf-consent" data-testid="agreement-consent">
-      <legend className="sr-only">{labels.legend}</legend>
+    <div className="vf-consent" data-testid="agreement-consent">
       <input type="hidden" name={AGREEMENT_VERSION_FIELD} value={version} />
       <input type="hidden" name={AGREEMENT_SHA_FIELD} value={sha256} />
-      {showPoints ? (
-        <>
-          <h2 className="vf-subhead-sm" id={`${idPrefix}-points`}>
-            {labels.keyPoints}
-          </h2>
-          <ul className="vf-consent-points" aria-labelledby={`${idPrefix}-points`}>
-            {labels.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <p>
-        <a href="/agreement" target="_blank" rel="noopener" className="vf-link">
-          {labels.read}
-        </a>
-      </p>
+      {/* The whole row is the label, so a finger anywhere on it but the link checks the box. */}
+      <label htmlFor={boxId} className="vf-consent-box vf-consent-terms">
+        <input
+          ref={consent.boxRef}
+          id={boxId}
+          name={TERMS_FIELD}
+          type="checkbox"
+          value="on"
+          aria-label={labels.name}
+          aria-invalid={consent.missing ? true : undefined}
+          aria-describedby={consent.missing ? errorId : undefined}
+          onChange={() => consent.missing && consent.clearMissing()}
+        />
+        <span>
+          {labels.before ? <span aria-hidden="true">{labels.before}</span> : null}
+          <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer" className="vf-link">
+            {labels.link}
+            <span className="sr-only"> {labels.opensInNewTab}</span>
+          </a>
+          {labels.after ? <span aria-hidden="true">{labels.after}</span> : null}
+        </span>
+      </label>
       {consent.missing ? (
-        <p id={errorId} role="alert" className="vf-notice vf-notice-error">
+        // Made anew at each press, so that a second press is said as the first was.
+        <p key={consent.missing} id={errorId} role="alert" className="vf-field-error">
           {labels.missing}
         </p>
       ) : null}
-      <div className="vf-consent-box">
-        <input
-          ref={consent.agreementRef}
-          id={`${idPrefix}-accept`}
-          name={AGREEMENT_FIELD}
-          type="checkbox"
-          value="on"
-          onChange={() => consent.missing && consent.setMissing(false)}
-          {...invalid}
-        />
-        <label htmlFor={`${idPrefix}-accept`}>{labels.agreement}</label>
-      </div>
-      <div className="vf-consent-box">
-        <input
-          ref={consent.faithRef}
-          id={`${idPrefix}-faith`}
-          name={FAITH_FIELD}
-          type="checkbox"
-          value="on"
-          onChange={() => consent.missing && consent.setMissing(false)}
-          {...invalid}
-        />
-        <label htmlFor={`${idPrefix}-faith`}>{labels.faith}</label>
-      </div>
-      <p className="vf-form-note">{labels.englishGoverns}</p>
-    </fieldset>
+    </div>
   );
 }

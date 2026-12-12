@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { TermsChanges } from "@/components/legal/TermsChanges";
 import { AccountPage } from "@/components/profile/AccountPage";
 import { requireUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { agreementStatusFor } from "@/lib/legal/acceptance";
 import { currentAgreement } from "@/lib/legal/agreement";
+import { changesToAccept } from "@/lib/legal/changes";
 import { agreementConsentLabels } from "@/lib/legal/labels";
 import { getTranslator } from "@/lib/i18n/server";
 
@@ -15,13 +17,14 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const { t } = await getTranslator();
-  return { title: t("agreement.title"), robots: { index: false } };
+  return { title: t("terms.title"), robots: { index: false } };
 }
 
 /**
- * The screen a member meets once, at their next sign-in, when they have not accepted
- * the current Via Fidei Agreement: the key points, a link to the whole text, the two
- * boxes, "Agree and continue", "Log out", and a way to delete the account instead.
+ * The page a member meets once, at their next sign-in, when they have not agreed to the
+ * current Terms & Conditions (the Via Fidei Agreement): what changed, the same one control
+ * as the sign-up form, Continue, "Log out", and a way to delete the account instead. One
+ * who has never agreed to any version is only asked.
  */
 export default async function AgreementAcceptPage({
   searchParams,
@@ -37,16 +40,28 @@ export default async function AgreementAcceptPage({
 
   const { t, locale } = await getTranslator();
   const agreement = currentAgreement(locale);
+  const { updated, changes } = await changesToAccept(user.id, locale);
   const error = typeof rawError === "string" ? rawError : null;
 
   return (
-    <AccountPage title={t("agreement.title")} subtitle={t("agreement.interstitialLead")}>
+    <AccountPage
+      title={t(updated ? "terms.updatedTitle" : "terms.title")}
+      subtitle={changes.length > 0 ? undefined : t("terms.firstLead")}
+    >
+      {changes.length > 0 ? (
+        <section aria-labelledby="terms-changes" className="vf-terms-updated">
+          <h2 id="terms-changes" className="vf-subhead-sm">
+            {t("terms.changesHeading")}
+          </h2>
+          <TermsChanges changes={changes} locale={locale} />
+        </section>
+      ) : null}
       <AgreementAcceptForm
         labels={{
           consent: agreementConsentLabels(t),
-          submit: t("agreement.submit"),
+          submit: t("common.continue"),
           accepting: t("agreement.accepting"),
-          accepted: t("agreement.accepted"),
+          accepted: t("terms.accepted"),
           failed: t("agreement.failed"),
           outdated: t("agreement.outdated"),
         }}

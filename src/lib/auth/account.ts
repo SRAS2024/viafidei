@@ -12,9 +12,9 @@ import { hashPassword, verifyPassword } from "./password";
 
 /**
  * What a member can do to their own account, from the website and the apps alike:
- * change the password, and delete the account (Apple App Review 5.1.1(v); Google
- * Play's account-deletion policy). Routes check the session and the request; these
- * functions do the work.
+ * change the password, log out of every device, and delete the account (Apple App Review
+ * 5.1.1(v); Google Play's account-deletion policy). Routes check the session and the
+ * request; these functions do the work.
  */
 
 export type ChangePasswordOutcome = { ok: true } | { ok: false; reason: "wrong_password" };
@@ -58,6 +58,23 @@ export async function changePassword(input: {
     }),
   ]);
   return { ok: true };
+}
+
+/**
+ * Log out of every device: every website sign-in of the account ends (cookies from before
+ * server-side sessions too, through a new credential version) and every app sign-in, the
+ * one that asks included. All of them or none, so what the member is told is true of every
+ * device. An account deleted a moment before has no sign-ins left, which is no failure.
+ */
+export async function endEverySignIn(userId: string): Promise<void> {
+  await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id: userId },
+      data: { credentialVersion: crypto.randomBytes(32).toString("base64url") },
+    }),
+    prisma.session.deleteMany({ where: { userId } }),
+    prisma.appSession.deleteMany({ where: { userId } }),
+  ]);
 }
 
 /**
@@ -107,13 +124,13 @@ export type DeleteAccountOutcome =
 
 /**
  * Delete a member's account and everything that is theirs, at once: the profile and
- * its settings, journal entries, goals and their checklists, milestones, favorites,
- * every website and app sign-in, reset and verification links (all `onDelete:
- * Cascade` from User), a profile photo nobody else uses, the member's name, address
- * and connection details in the audit log, and their Via Fidei support conversations
- * (queued with the deletion, then sent). A record that an account was deleted, by its id alone,
- * is kept, and so are the account's Agreement records, marked deleted so they are
- * purged 5 years later (Agreement section 37).
+ * its settings, journal entries, goals and their checklists, milestones, the days they
+ * prayed (their prayer streak), favorites, saved readings, every website and app sign-in,
+ * reset and verification links (all `onDelete: Cascade` from User), a profile photo nobody
+ * else uses, the member's name, address and connection details in the audit log, and their
+ * Via Fidei support conversations (queued with the deletion, then sent). A record that an
+ * account was deleted, by its id alone, is kept, and so are the account's Agreement
+ * records, marked deleted so they are purged 5 years later (Agreement section 37).
  */
 export async function deleteAccount(input: {
   userId: string;

@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { SaveContentButton } from "@/components/profile";
 import { PrayAlongButton } from "@/components/pray-along/PrayAlongButton";
 import { PrayerLanguageToggle, ShareButton } from "@/components/ui";
+import { ItemNotices } from "@/components/ui/ItemNotices";
 import { PrayerText } from "@/components/ui/PrayerText";
+import { WikipediaAttribution } from "@/components/ui/WikipediaAttribution";
 import { resolvePrayerLanguage } from "@/lib/content-shared/prayer-language";
+import { itemNotices } from "@/lib/content-shared/sources/item-notices";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import { loadNamedPrayers, publishedPrayerVariants } from "@/lib/data/prayer-sets";
 import { getLocale, getTranslator } from "@/lib/i18n/server";
-import { SourcesLink } from "@/components/ui/SourcesLink";
 import { displayItem, displayPrayerVariants } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
 import { englishWhereUntranslated } from "@/lib/translation/shown-language";
@@ -54,7 +56,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * in English), the summary, an "Official text" box, "When it is prayed" chips of
  * stored tokens ("three-oclock-hour"), related saints, or a Sources footer. The
  * payload keeps every one of those fields; search, the /prayers filters and the
- * share card still read them.
+ * share card still read them. Only a notice its words' source asks for stands at the
+ * foot (the Roman Missal's, on the Creeds and the Confiteor, and on a prayer that opens
+ * one of them in place).
  */
 export default async function PrayerDetailPage({ params }: Props) {
   const { slug } = await params;
@@ -109,7 +113,16 @@ export default async function PrayerDetailPage({ params }: Props) {
       ) : (
         <PrayerText text={body} headingLevel={2} />
       )}
-      <SourcesLink id={prayer.id} title={shown.title} t={(await getTranslator()).t} />
+      <div className="vf-credits">
+        <WikipediaAttribution contentType="PRAYER" payload={payload} />
+        <ItemNotices
+          notices={itemNotices(
+            prayer,
+            linkedPrayers.map((p) => p.slug),
+          )}
+          t={(await getTranslator()).t}
+        />
+      </div>
     </article>
   );
 }

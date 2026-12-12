@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk } from "@/lib/http";
+import { goalRefused } from "@/lib/http/goal-routes";
 import { completeGoal } from "@/lib/data/goals";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
@@ -18,8 +19,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (needsAgreement) return needsAgreement;
 
   const result = await completeGoal(user.id, id);
-  if (!result.ok) {
-    return result.reason === "not_found" ? jsonError("not_found") : jsonError("forbidden");
-  }
+  if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ goal: result.goal, milestone: result.milestone });
 }

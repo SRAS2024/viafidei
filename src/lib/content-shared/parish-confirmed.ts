@@ -50,6 +50,20 @@ export function confirmedParishFields(source: unknown): ReadonlySet<string> {
   return new Set(list.filter((v): v is string => typeof v === "string"));
 }
 
+/**
+ * The confirmed fields that only an official source confirms: all but "website", which the
+ * worker may also confirm on its own when the parish's site shows the parish's address
+ * (the address-match lane, src/lib/admin-worker/parish-website-match.ts). A listing whose
+ * only confirmed field is its website has not been checked against an official directory:
+ * the deploy loader still applies an official file's rows to it, and the lanes that spare
+ * officially confirmed listings (merges, address research, communion checks) do not spare
+ * it. scripts/apply-parish-verifications.js keeps the same rule; a test holds them equal.
+ */
+export function officiallyConfirmedFields(source: unknown): ReadonlySet<string> {
+  const all = confirmedParishFields(source);
+  return new Set([...all].filter((field) => field !== "website"));
+}
+
 function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }

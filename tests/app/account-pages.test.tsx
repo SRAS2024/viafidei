@@ -26,7 +26,7 @@ vi.mock("@/lib/i18n/server", async () => {
 
 import ForgotPasswordPage from "@/app/forgot-password/page";
 import LoginPage from "@/app/login/page";
-import RegisterPage from "@/app/register/page";
+import RegisterPage, { generateMetadata as registerMetadata } from "@/app/register/page";
 import ResetPasswordPage from "@/app/reset-password/page";
 import { keepFormFields } from "@/lib/auth/form-flash";
 import { checkSignupForm } from "@/lib/auth/signup-guard";
@@ -166,6 +166,44 @@ describe("/register", () => {
     await showRegister({ error: "daily_limit" });
     expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.dailyLimit"]!);
     expect(EN["auth.error.dailyLimit"]).toMatch(/tomorrow/);
+  });
+
+  // One control (owner, 2026-12-11): nothing about agreements but the box and its link.
+  it("asks with the one box, and says nothing else about agreements", async () => {
+    await showRegister({});
+    expect((await registerMetadata()).title).toBe(EN["auth.register"]);
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(screen.getAllByRole("checkbox")).toEqual([box]);
+    expect(box).not.toBeChecked();
+    expect(
+      screen.getByRole("link", { name: "Terms & Conditions (opens in a new tab)" }),
+    ).toHaveAttribute("href", "/terms");
+    expect(document.querySelector("a[href='/privacy'], a[href='/agreement']")).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /privacy policy|Via Fidei Agreement|arbitration|matter most|English text|I consent/i,
+    );
+  });
+
+  it("goes back to the box a plain post left empty, with the reason under it alone", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "agreement" });
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(box).toHaveFocus();
+    expect(box).toHaveAccessibleDescription("Check this box to continue.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("maria@example.test");
+  });
+
+  it("says when the Terms & Conditions changed while the page was open, with the box empty", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "agreement_outdated" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The Terms & Conditions were updated while this page was open. Please agree to them again.",
+    );
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(box).not.toBeChecked();
+    expect(box).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveValue("María");
   });
 
   // The month and year of birth (Agreement section 4).
@@ -331,6 +369,60 @@ describe("/login", () => {
     await showLogin({});
     expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("");
   });
+
+  // Words that are on the page when it loads: a live region says nothing about those, so
+  // focus goes to them and a screen reader reads them out.
+  it.each([
+    [
+      "every device was logged out",
+      { notice: "logged_out_everywhere" },
+      "You were logged out of every device. Log in again wherever you want to use your account.",
+    ],
+    [
+      "the login here had ended, so the other devices were not logged out",
+      { notice: "login_ended", next: "/profile/settings" },
+      "You were no longer logged in here, so this did not log out your other devices. Log in, then choose “Log out of every device” again.",
+    ],
+    ["the password was reset", { notice: "password_reset" }, EN["auth.login.passwordReset"]!],
+    ["the account was made", { registered: "1" }, EN["auth.login.registered"]!],
+  ])(
+    "says that %s, with focus on the words and the form after them",
+    async (_what, params, words) => {
+      await showLogin(params as Record<string, string>);
+      const notice = screen.getByText(words);
+      expect(notice).toHaveFocus();
+      expect(notice).toHaveAttribute("tabindex", "-1");
+      const email = screen.getByLabelText(EN["auth.email"]!);
+      expect(notice.compareDocumentPosition(email)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(email).not.toHaveAttribute("aria-invalid");
+    },
+  );
+
+  it("takes the reader back to Settings after a login that had ended", async () => {
+    await showLogin({ notice: "login_ended", next: "/profile/settings" });
+    expect(hiddenNext()).toBe("/profile/settings");
+  });
+
+  it("leaves a reader who is already in a field where they are", async () => {
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    try {
+      await showLogin({ notice: "logged_out_everywhere" });
+      expect(field).toHaveFocus();
+    } finally {
+      field.remove();
+    }
+  });
+
+  it.each([{}, { notice: "constructor" }, { notice: "anything" }, { registered: "2" }])(
+    "says nothing, and moves nothing, for %j",
+    async (params) => {
+      await showLogin(params as Record<string, string>);
+      expect(document.querySelector(".vf-notice")).toBeNull();
+      expect(document.body).toHaveFocus();
+    },
+  );
 
   // A connection held after many wrong passwords from it (someone else's, on a shared
   // Wi-Fi or phone network) was told "Too many requests. Please wait a moment" until

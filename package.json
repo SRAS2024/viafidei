@@ -89,6 +89,7 @@
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.20",
+    "esbuild": "0.28.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.29",
     "jest-axe": "^9.0.0",

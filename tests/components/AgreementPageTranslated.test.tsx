@@ -30,6 +30,13 @@ describe("/agreement in the reader's language", () => {
     expect(screen.getByRole("heading", { level: 3, name: /^21\. Acuerdo de arbitraje/ }).id).toBe(
       "section-21",
     );
+    // The English heading's anchor lands on the Spanish section too.
+    const s38 = screen.getByRole("heading", { level: 3, name: /^38\. / });
+    expect(s38.id).toBe("section-38");
+    expect(document.getElementById("38-deleting-your-account")!.nextElementSibling).toBe(s38);
+    expect(s38.parentElement!.textContent).toContain(
+      "en la aplicación (Perfil, luego Gestión de la cuenta, luego Eliminar la cuenta)",
+    );
     const english = screen.getByRole("link", { name: "agreement.readEnglish" });
     expect(english.getAttribute("href")).toBe("/agreement?text=en");
     expect(english.getAttribute("hreflang")).toBe("en");

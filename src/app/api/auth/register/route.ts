@@ -35,12 +35,7 @@ import {
 import { checkAuthTokenStorage } from "@/lib/security/auth-storage";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, getClientIpOrNull, redirectTo } from "@/lib/security/request";
-import {
-  AGREEMENT_FIELD,
-  AGREEMENT_SHA_FIELD,
-  AGREEMENT_VERSION_FIELD,
-  FAITH_FIELD,
-} from "@/lib/legal/fields";
+import { AGREEMENT_SHA_FIELD, AGREEMENT_VERSION_FIELD, consentsFromForm } from "@/lib/legal/fields";
 import {
   AgreementAcceptanceError,
   checkAcceptance,
@@ -123,8 +118,7 @@ async function readRegisterPayload(req: NextRequest): Promise<
         formToken: FormDataEntryValue | null;
         trap: FormDataEntryValue | null;
         proof: FormDataEntryValue | null;
-        agreement: FormDataEntryValue | null;
-        faithConsent: FormDataEntryValue | null;
+        consents: ReturnType<typeof consentsFromForm>;
         agreementVersion: FormDataEntryValue | null;
         agreementSha256: FormDataEntryValue | null;
         /** Read for the age check only; never kept, logged or passed on. */
@@ -155,8 +149,7 @@ async function readRegisterPayload(req: NextRequest): Promise<
         formToken: form.get(SIGNUP_FORM_TOKEN_FIELD),
         trap: form.get(SIGNUP_FORM_TRAP_FIELD),
         proof: form.get(SIGNUP_FORM_PROOF_FIELD),
-        agreement: form.get(AGREEMENT_FIELD),
-        faithConsent: form.get(FAITH_FIELD),
+        consents: consentsFromForm((field) => form.get(field)),
         agreementVersion: form.get(AGREEMENT_VERSION_FIELD),
         agreementSha256: form.get(AGREEMENT_SHA_FIELD),
         birthMonth: form.get(BIRTH_MONTH_FIELD),
@@ -233,12 +226,10 @@ export async function POST(req: NextRequest) {
       return await redirectWithError("birth_date_required");
     }
 
-    // The Via Fidei Agreement: both boxes ticked, on the version this server has now.
-    // A form from before a new version is sent back to be read again.
-    const consents = {
-      agreement: payload.data.agreement === "on",
-      faith: payload.data.faithConsent === "on",
-    };
+    // "I Agree with Terms & Conditions", checked, on the version this server has now: both
+    // consents the record keeps (Agreement section 2). A form from before a new version is
+    // sent back to agree to that one.
+    const { consents } = payload.data;
     try {
       checkAcceptance({
         version: payload.data.agreementVersion,

@@ -61,6 +61,7 @@ export default async function GivePage() {
     emailHint: t("give.email.hint"),
     wallets: t("give.wallets.label"),
     cardHeading: t("give.card.heading"),
+    cardBrands: t("give.card.brands"),
     submit: t("give.submit"),
     agreementBefore: t("give.agreement.before"),
     agreementLink: t("give.agreement.link"),

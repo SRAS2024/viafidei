@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { goalRefused } from "@/lib/http/goal-routes";
+import { goalTitle } from "@/lib/data/goal-fields";
 import { createGoal } from "@/lib/data/goals";
 import { getGoalTemplate } from "@/lib/data/goal-templates";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -10,7 +12,7 @@ import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 const schema = z.object({
   templateSlug: z.string().min(1).max(120),
   dueDate: z.string().datetime().nullish(),
-  titleOverride: z.string().min(1).max(200).nullish(),
+  titleOverride: goalTitle.nullish(),
 });
 
 export async function POST(req: NextRequest) {
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
       ? new Date(Date.now() + template.defaultDurationDays * 24 * 60 * 60 * 1000)
       : null;
 
-  const goal = await createGoal({
+  const made = await createGoal({
     userId: user.id,
     title: parsed.data.titleOverride ?? template.title,
     description: template.description,
@@ -44,5 +46,6 @@ export async function POST(req: NextRequest) {
     templateSlug: template.slug,
     checklist: template.checklist.map((label) => ({ label })),
   });
-  return jsonOk({ goal });
+  if (!made.ok) return goalRefused(made.reason);
+  return jsonOk({ goal: made.goal });
 }

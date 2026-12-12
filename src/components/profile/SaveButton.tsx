@@ -5,6 +5,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoginRequiredPopup } from "@/components/ui/LoginRequiredPopup";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
+import { noteSaved, useSaved } from "./saved-here";
+
 // One segment per /api/saved/* route. Each must have a matching
 // src/app/api/saved/<kind>/route.ts; see SAVEABLE_CONTENT.
 export type SaveKind =
@@ -69,7 +71,7 @@ export function SaveButton({
   className,
 }: Props) {
   const merged = { ...DEFAULT_LABELS, ...labels };
-  const [saved, setSaved] = useState(initiallySaved);
+  const saved = useSaved(kind, entityId, initiallySaved, labels);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -86,7 +88,7 @@ export function SaveButton({
         });
         if (await sendToAgreementIfRequired(res)) return;
         if (!res.ok) throw new Error("save failed");
-        setSaved(true);
+        noteSaved(kind, entityId, true);
       } catch {
         setError(merged.failed);
       }
@@ -102,7 +104,7 @@ export function SaveButton({
           method: "DELETE",
         });
         if (!res.ok) throw new Error("remove failed");
-        setSaved(false);
+        noteSaved(kind, entityId, false);
       } catch {
         setError(merged.removeFailed);
       }

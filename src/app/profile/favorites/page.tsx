@@ -6,6 +6,7 @@ import { PageHero } from "@/components/ui/PageHero";
 import { requireUser } from "@/lib/auth";
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/saved";
+import { pluralForms } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 
 import { FavoritesBrowser, type FavoriteFilter, type FavoriteItem } from "./FavoritesBrowser";
@@ -75,7 +76,7 @@ export default async function FavoritesPage(props: Props) {
   const user = await requireUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(here)}`);
   await requireAgreementForPage(user.id, here);
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
 
   const rows = await listSavedContent(user.id);
   const items: FavoriteItem[] = rows.map((row) => {
@@ -107,7 +108,7 @@ export default async function FavoritesPage(props: Props) {
       <PageHero
         eyebrow={t("profile.title")}
         title={t("profile.tab.favorites")}
-        subtitle="Everything you've favorited, filterable by type."
+        subtitle={t("profile.favorites.intro")}
       />
       <FavoritesBrowser
         items={items}
@@ -121,6 +122,10 @@ export default async function FavoritesPage(props: Props) {
           removeTitle: t("profile.saved.removeTitle"),
           removeBody: t("profile.saved.removeBody"),
           removeFailed: t("profile.favorites.removeFailed"),
+          counts: pluralForms(t, "profile.favorites.count"),
+          locale,
+          empty: t("profile.favorites.empty"),
+          emptyFilter: t("profile.favorites.emptyFilter"),
         }}
       />
     </div>

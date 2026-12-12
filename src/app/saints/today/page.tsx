@@ -5,7 +5,10 @@ import { listSaintsForFeast } from "@/lib/data/published";
 import { TodayDateLabel } from "./TodayDateLabel";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Today's Feast Day Saints" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("saints.today.title") };
+}
 
 type Props = { searchParams: Promise<{ month?: string; day?: string }> };
 

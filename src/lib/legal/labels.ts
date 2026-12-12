@@ -1,22 +1,17 @@
 import type { AgreementConsentLabels } from "@/components/legal/AgreementConsent";
-
-import { agreementKeyPoints } from "./key-points";
+import { linkParts } from "@/lib/i18n/link-text";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
-/** The clickwrap's words in the reader's language (the website's: every key point). */
-export function agreementConsentLabels(
-  t: T,
-  opts: { newTab?: boolean } = {},
-): AgreementConsentLabels {
+/** The one control's words in the reader's language: "I Agree with Terms & Conditions". */
+export function agreementConsentLabels(t: T): AgreementConsentLabels {
+  const { before, link, after, whole } = linkParts(t("terms.check"));
   return {
-    legend: t("agreement.title"),
-    keyPoints: t("agreement.keyPoints"),
-    points: agreementKeyPoints(t, "web"),
-    read: opts.newTab === false ? t("agreement.read") : t("agreement.readNewTab"),
-    agreement: t("agreement.check.agreement"),
-    faith: t("agreement.check.faith"),
-    englishGoverns: t("agreement.englishGoverns"),
-    missing: t("agreement.missing"),
+    name: whole,
+    before,
+    link,
+    after,
+    opensInNewTab: t("common.opensInNewTab"),
+    missing: t("terms.missing"),
   };
 }

@@ -104,6 +104,24 @@ describe("the print page", () => {
     findUniqueMock.mockResolvedValue({ ...ENTRY, userId: "someone-else" });
     expect((await download()).status).toBe(404);
   });
+
+  it("is dated by the entry's own date, as the journal list shows it", async () => {
+    // A date the member chose in the app (1.3): a calendar day, not the day it was written.
+    findUniqueMock.mockResolvedValue({ ...ENTRY, entryDate: new Date("2026-10-31T00:00:00Z") });
+    const res = await download();
+    const html = await res.text();
+    expect(html).toContain("Diario · 31 de octubre de 2026</p>");
+    expect(res.headers.get("content-disposition")).toContain('filename="journal-2026-10-31-');
+    // Without one, the day it was written, the same in every server time zone.
+    findUniqueMock.mockResolvedValue({
+      ...ENTRY,
+      entryDate: null,
+      createdAt: new Date("2026-11-07T23:30:00Z"),
+    });
+    const plain = await download();
+    expect(await plain.text()).toContain("Diario · 7 de noviembre de 2026</p>");
+    expect(plain.headers.get("content-disposition")).toContain('filename="journal-2026-11-07-');
+  });
 });
 
 describe("renderJournalBody", () => {

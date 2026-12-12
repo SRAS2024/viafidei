@@ -64,7 +64,6 @@ async function signUp(context: BrowserContext) {
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   // A new account lands on the verification step ("We have sent a verification email …");
   // "Not now" goes on to the profile.
@@ -137,11 +136,25 @@ test("an over-long journal entry stays in the form, with the reason", async ({
   const words = "word ".repeat(4001);
   await page.fill("#journalTitle", "Too long");
   await page.fill("#journalBody", words);
-  await page.locator("form[action='/api/journal'] button[type=submit]").click();
+  const save = page.locator("form[action='/api/journal'] button[type=submit]");
+  await save.click();
 
-  await expect(page.locator("#journal-body-error")).toContainText("20,000");
-  await expect(page.locator("#journalBody")).toHaveValue(words);
-  await expect(page.locator("#journalBody")).toBeFocused();
+  // Said once, and found again from the field it is about, which is where focus is.
+  const body = page.locator("#journalBody");
+  const reason = page.locator("form[action='/api/journal'] [role=alert]");
+  await expect(reason).toHaveCount(1);
+  await expect(reason).toContainText("20,000");
+  await expect(body).toHaveValue(words);
+  await expect(body).toBeFocused();
+  await expect(body).toHaveAttribute("aria-invalid", "true");
+  await expect(body).toHaveAccessibleDescription((await reason.textContent())!);
+
+  // Short enough, the reason goes, and the entry is saved.
+  await body.fill("Short enough");
+  await expect(reason).toHaveCount(0);
+  await expect(body).not.toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(page.getByRole("status").filter({ hasText: "Entry saved." })).toBeVisible();
   await context.close();
 });
 
@@ -326,7 +339,6 @@ test.describe("with no script", () => {
     await page.selectOption("#birthMonth", "3");
     await page.fill("#birthYear", "1987");
     await page.check("#register-agreement-accept");
-    await page.check("#register-agreement-faith");
     await waitAsAPersonWould(page, openedAt);
     await Promise.all([
       page.waitForURL(/\/register\?error=retry/),
@@ -436,7 +448,6 @@ test("a taken address keeps the typed fields, and never the passwords", async ({
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   await Promise.all([
     page.waitForURL(/error=exists/),

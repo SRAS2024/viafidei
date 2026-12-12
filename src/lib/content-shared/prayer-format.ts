@@ -250,6 +250,7 @@ const KNOWN_RESPONSES: ReadonlySet<string> = new Set([
   "deliver us, o lord",
   "deliver us, o jesus",
   "deliver me, o jesus",
+  "deliver me, jesus",
   "lord, save your people",
   "lord, hear our prayer",
   "we beseech you, hear us",

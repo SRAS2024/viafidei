@@ -9,11 +9,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { EDITOR_TRANSLATIONS_2026_11_28 } from "@/lib/translation/editor/2026-11-28";
+import { EDITOR_TRANSLATIONS_2026_12_06 } from "@/lib/translation/editor/2026-12-06";
 import {
   CONFESSION_CLOSING,
   changedUnits,
   editorTranslationRows,
   editorTranslationSql,
+  litanyChangedUnits,
+  litanyEditorTranslationRows,
 } from "@/lib/translation/editor/units";
 import { MT_TARGET_LOCALES } from "@/lib/translation/languages";
 
@@ -50,5 +53,44 @@ describe(`migration ${NAME}`, () => {
   it("never stores the old sentences' wording", () => {
     expect(raw).not.toContain("past life");
     expect(raw).not.toContain("RCIA / OCIA office");
+  });
+});
+
+describe("migration 0195_the_litany_of_humility_in_spanish", () => {
+  const litanyRaw = readFileSync(
+    join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "0195_the_litany_of_humility_in_spanish",
+      "migration.sql",
+    ),
+    "utf8",
+  );
+
+  it("is certified re-runnable and bounds its locks before anything else", () => {
+    expect(litanyRaw).toContain("@idempotent-recoverable");
+    expect(litanyRaw.replace(/^--[^\n]*$/gm, "").trim()).toMatch(/^SET LOCAL lock_timeout/);
+  });
+
+  it("is exactly the statement the code generates", () => {
+    expect(litanyRaw).toContain(
+      editorTranslationSql(litanyEditorTranslationRows(), "editors@2026-12-06"),
+    );
+  });
+
+  it("gives Spanish for each of the sixteen changed sentences, and nothing else", () => {
+    const units = litanyChangedUnits();
+    expect(units).toHaveLength(16);
+    expect(new Set(Object.keys(EDITOR_TRANSLATIONS_2026_12_06))).toEqual(
+      new Set(units.map((u) => u.source)),
+    );
+    const rows = litanyEditorTranslationRows();
+    expect(rows).toHaveLength(16);
+    for (const row of rows) {
+      expect(row.lang).toBe("es");
+      expect(row.text).toMatch(/, líbrame, Jesús\.$/);
+      expect(row.text).not.toContain("oh Jesús");
+    }
   });
 });

@@ -3,6 +3,7 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { fill } from "@/lib/i18n/fill";
 import { useModalDialog } from "./useModalDialog";
 
 type Props = {
@@ -43,7 +44,7 @@ export function ConfirmDialog({
 
   if (!open || typeof document === "undefined") return null;
 
-  const interpolated = entityName ? body.replaceAll("{name}", entityName) : body;
+  const interpolated = entityName ? fill(body, { name: entityName }) : body;
 
   // Portalled to <body>: the page's <main> is its own stacking context, so from
   // inside it even a high z-index would leave the sticky header painted on top.

@@ -18,6 +18,7 @@ import { NavSection } from "@/components/layout/NavSection";
 const LABELS = {
   open: "Open menu",
   close: "Close menu",
+  menu: "Mobile navigation",
 };
 
 const NAV = [
@@ -39,6 +40,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     const toggle = screen.getByRole("button", { name: LABELS.open });
@@ -55,6 +57,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     const toggle = screen.getByRole("button", { name: LABELS.open });
@@ -73,6 +76,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -93,6 +97,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -109,6 +114,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     const toggle = screen.getByRole("button", { name: LABELS.open });
@@ -128,6 +134,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={{ href: "/login", label: "Log in" }}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -142,6 +149,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
         showSettings
         settingsLabel="Settings"
       />,
@@ -161,6 +169,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
         authedActions={[{ type: "form-button", action: "/api/auth/logout", label: "Log out" }]}
       />,
     );
@@ -196,6 +205,7 @@ describe("HeaderMobileMenu", () => {
           signInItem={null}
           openLabel={LABELS.open}
           closeLabel={LABELS.close}
+          menuLabel={LABELS.menu}
         />,
       );
       await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -231,6 +241,7 @@ describe("HeaderMobileMenu", () => {
           signInItem={null}
           openLabel={LABELS.open}
           closeLabel={LABELS.close}
+          menuLabel={LABELS.menu}
         />,
       );
       await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -253,6 +264,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={null}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     await user.click(screen.getByRole("button", { name: LABELS.open }));
@@ -275,6 +287,7 @@ describe("HeaderMobileMenu", () => {
           signInItem={null}
           openLabel={LABELS.open}
           closeLabel={LABELS.close}
+          menuLabel={LABELS.menu}
         />
         <NavSection href="/church-documents" />
       </>,
@@ -298,6 +311,7 @@ describe("HeaderMobileMenu", () => {
             signInItem={null}
             openLabel={LABELS.open}
             closeLabel={LABELS.close}
+            menuLabel={LABELS.menu}
             {...extra}
           />
           <button type="button">Outside</button>
@@ -353,6 +367,7 @@ describe("HeaderMobileMenu", () => {
             signInItem={null}
             openLabel={LABELS.open}
             closeLabel={LABELS.close}
+            menuLabel={LABELS.menu}
           />
           <button type="button">Outside</button>
         </>,
@@ -368,11 +383,23 @@ describe("HeaderMobileMenu", () => {
       ];
       route.path = "/a";
       const view = render(
-        <HeaderMobileMenu navItems={nav} signInItem={null} openLabel="Open" closeLabel="Close" />,
+        <HeaderMobileMenu
+          navItems={nav}
+          signInItem={null}
+          openLabel="Open"
+          closeLabel="Close"
+          menuLabel={LABELS.menu}
+        />,
       );
       route.path = "/b/1";
       view.rerender(
-        <HeaderMobileMenu navItems={nav} signInItem={null} openLabel="Open" closeLabel="Close" />,
+        <HeaderMobileMenu
+          navItems={nav}
+          signInItem={null}
+          openLabel="Open"
+          closeLabel="Close"
+          menuLabel={LABELS.menu}
+        />,
       );
       fireEvent.click(screen.getByRole("button", { name: "Open" }));
       expect(screen.getByRole("link", { name: "B one" })).toHaveAttribute("aria-current", "page");
@@ -387,6 +414,7 @@ describe("HeaderMobileMenu", () => {
         signInItem={{ href: "/login", label: "Log in" }}
         openLabel={LABELS.open}
         closeLabel={LABELS.close}
+        menuLabel={LABELS.menu}
       />,
     );
     await user.click(screen.getByRole("button", { name: LABELS.open }));

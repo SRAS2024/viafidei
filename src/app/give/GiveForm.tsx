@@ -71,6 +71,8 @@ export type GiveLabels = {
   emailHint: string;
   wallets: string;
   cardHeading: string;
+  /** The one name of the row of accepted card marks. */
+  cardBrands: string;
   /** Contains {total}. */
   submit: string;
   processing: string;
@@ -113,6 +115,17 @@ const INERT = (Number.parseInt(reactVersion, 10) >= 19 ? { inert: true } : { ine
   string,
   boolean | string
 >;
+
+/** The accepted networks, in the order the row draws them: files in public/give/cards. */
+const CARD_BRANDS = [
+  "visa",
+  "mastercard",
+  "amex",
+  "discover",
+  "diners",
+  "jcb",
+  "unionpay",
+] as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HOLD_UNTIL_MS = GIVE_FORM_MIN_FILL_MS + 300;
@@ -716,6 +729,16 @@ export function GiveForm({
         <h2 id={cardHeadingId} className="vf-give-card-heading">
           {labels.cardHeading}
         </h2>
+        {/* The cards this gift can be paid with, each in its own network's mark, as one picture
+            to a screen reader: the row's name says which, so no mark is read alone. */}
+        <div role="img" aria-label={labels.cardBrands} className="vf-give-brands">
+          {CARD_BRANDS.map((brand) => (
+            <span key={brand} className="vf-give-brand">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a self-hosted SVG mark, drawn to the network's own */}
+              <img src={`/give/cards/${brand}.svg`} alt="" width={39} height={25} />
+            </span>
+          ))}
+        </div>
         {/* The card form's room is held while Stripe draws it, with the loading line inside
             it, so the Give button under it stays where it is: it used to drop some 230px,
             then another 70-100 in two more steps, as the form arrived. Given up if Stripe

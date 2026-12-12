@@ -12,7 +12,10 @@ import {
 } from "../groups";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sacraments" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("nav.sacraments") };
+}
 
 export default async function SacramentsPage() {
   const { t } = await getTranslator();

@@ -40,6 +40,17 @@ describe("source catalogue", () => {
     expect(resolveSource("https://www.diocesidicremona.it/x")?.title).toBe("diocesidicremona.it");
   });
 
+  it("credits Rogier van der Weyden's Seven Sacraments Altarpiece as public domain, shown in the apps", () => {
+    const work = CATALOGUE.find((s) => s.key === "seven-sacraments-altarpiece-1440");
+    expect(work?.author).toBe("Rogier van der Weyden");
+    expect(work?.publisher).toContain("Royal Museum of Fine Arts Antwerp");
+    expect(work?.year).toBe("c. 1440–1445");
+    expect(work?.licence).toBe("public-domain");
+    expect(work?.note).toContain("apps");
+    expect(sourceForUrl(work!.url)?.key).toBe(work!.key);
+    expect(letterOf(work!.title)).toBe("S");
+  });
+
   it("files titles under their first letter, leading articles dropped, others under #", () => {
     expect(letterOf("The Raccolta")).toBe("R");
     expect(letterOf("Ávila")).toBe("A");

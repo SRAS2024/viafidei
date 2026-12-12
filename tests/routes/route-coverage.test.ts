@@ -82,7 +82,10 @@ describe("route coverage", () => {
     "/forgot-password",
     "/reset-password",
     "/verify-email",
+    "/terms",
     "/privacy",
+    "/agreement",
+    "/agreement/accept",
   ];
 
   it.each(REQUIRED_STATIC_ROUTES)("required static route %s exists as a page", (route) => {

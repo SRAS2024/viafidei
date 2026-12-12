@@ -116,6 +116,7 @@ export default async function DevotionDetailPage({ params }: Props) {
     <PublishedDetail
       t={t}
       item={withPrayerList(item, prayers)}
+      prayersInFull={prayers.map((p) => p.slug)}
       // "Devotion to Christ" / "Marian devotion · 20 min" says less than the
       // eyebrow and the duration line.
       showSubtitle={false}

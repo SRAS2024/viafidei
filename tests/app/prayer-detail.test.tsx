@@ -140,9 +140,10 @@ describe("prayer detail page", () => {
     ]) {
       expect(text, gone).not.toContain(gone);
     }
-    // No source list on the page: only the one small link to its sources (item 8).
-    const links = screen.queryAllByRole("link");
-    expect(links.map((l) => l.getAttribute("aria-label"))).toEqual(["Sources for Our Father"]);
+    // No source list on the page, and no link to its sources (1.3: the site-wide Sources
+    // is enough); the Our Father owes no notice, so nothing at all is linked.
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(text).not.toContain("Sources");
   });
 
   it("opens the prayers a Rosary or chaplet prayer names, in place, with their Latin", async () => {
@@ -171,6 +172,46 @@ describe("prayer detail page", () => {
     expect(
       screen.getByText("Pater noster, qui es in caelis.").closest(".vf-prayer"),
     ).toHaveAttribute("translate", "no");
+  });
+
+  it("carries ICEL's notice at its foot on a Creed, and on a prayer that opens one in place", async () => {
+    const ICEL =
+      "Excerpts from the English translation of The Roman Missal © 2010, International Commission on English in the Liturgy Corporation. All rights reserved.";
+    seed({ body: OUR_FATHER_BODY });
+    published.set("PRAYER:apostles-creed", {
+      id: "p3",
+      contentType: "PRAYER",
+      slug: "apostles-creed",
+      title: "Apostles' Creed",
+      subtitle: "",
+      authorityLevel: "LITURGICAL_BOOK",
+      version: 1,
+      payload: { body: "I believe in God,\nthe Father almighty,\nCreator of heaven and earth," },
+    } as unknown as PublishedItem);
+    const creed = render(
+      await PrayerDetailPage({ params: Promise.resolve({ slug: "apostles-creed" }) }),
+    );
+    const line = screen.getByText(ICEL);
+    expect(line.tagName).toBe("P");
+    expect(line).toHaveClass("vf-fineprint");
+    expect(line.closest(".vf-credits")).not.toBeNull();
+    // A quiet line, not a link or a Sources button.
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    creed.unmount();
+
+    published.set("PRAYER:rosary-opening-prayers", {
+      id: "p2",
+      contentType: "PRAYER",
+      slug: "rosary-opening-prayers",
+      title: "Opening Prayers of the Rosary",
+      subtitle: "",
+      authorityLevel: "USCCB",
+      version: 1,
+      payload: { body: "1. On the crucifix, pray the Apostles' Creed.", prayerType: "rosary" },
+    } as unknown as PublishedItem);
+    render(await PrayerDetailPage({ params: Promise.resolve({ slug: "rosary-opening-prayers" }) }));
+    expect(screen.getByRole("button", { name: /Apostles' Creed/ })).toBeInTheDocument();
+    expect(screen.getAllByText(ICEL)).toHaveLength(1);
   });
 
   it("never links a prayer's own name inside its text", async () => {

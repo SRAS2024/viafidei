@@ -44,7 +44,6 @@ async function fillAccount(page: Page, born: { month: string; year: string }) {
   await page.getByRole("combobox", { name: "Month" }).selectOption(born.month);
   await page.getByRole("textbox", { name: "Year" }).fill(born.year);
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
 }
 
 const submit = (page: Page) =>
@@ -96,7 +95,7 @@ test("13 to 17: the parent's box appears, is said, and must be ticked", async ({
     "Because you are under 18, a parent or guardian must agree too. Check the box below.",
   );
   const box = page.getByRole("checkbox", {
-    name: "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
+    name: "My parent or guardian has reviewed the Terms & Conditions and agrees to them with me.",
   });
   await expect(box).toBeVisible();
   await expect(box).not.toBeChecked();

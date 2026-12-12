@@ -46,6 +46,11 @@ import {
 } from "@/lib/content-shared/wikipedia-attribution";
 import { publicDomainTextSource } from "@/lib/content-shared/public-domain-attribution";
 import {
+  itemNotices,
+  noticeLine,
+  type NoticeLine,
+} from "@/lib/content-shared/sources/item-notices";
+import {
   daysForMysterySet,
   isRosaryGuide,
   mysterySetForWeekday,
@@ -83,7 +88,7 @@ import { displayItem, displayOverlay, displayPrayerVariants } from "@/lib/transl
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
 
 import { apiTypeOf, itemUrl, type ApiType } from "../types";
-import { presentParish } from "./parish";
+import { presentParish, presentParishSubtitle } from "./parish";
 import {
   mentionsIn,
   presentBlocks,
@@ -169,6 +174,13 @@ export interface ApiCredit {
   licenseUrl: string | null;
 }
 
+/**
+ * A licence or copyright notice the item's page must carry (§3.2): the same line the
+ * website prints at the page's foot, `url` the link it asks for (or null), `licenseUrl` the
+ * licence an adaptation names (or null), `lang` the language `text` is in.
+ */
+export type ApiNotice = NoticeLine;
+
 export interface ApiItemDetail {
   id: string;
   type: ApiType;
@@ -184,12 +196,19 @@ export interface ApiItemDetail {
   related: Array<ApiLink & { relation: string }>;
   prayAlong: PrayAlongTarget | null;
   credit: ApiCredit | null;
+  /** Notices a licence or a permission asks to stand on the page, beyond `credit` (1.3). */
+  notices: ApiNotice[];
 }
 
 export interface PresentContext {
   locale: Locale;
   /** Weekday the reader is on (0 = Sunday), for today's Rosary set. */
   weekday?: number;
+  /**
+   * Filled while one item is presented (presentItem sets it): the slugs of the other
+   * prayers its page shows in full, for the notices their source asks for.
+   */
+  prayersInFull?: Set<string>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,13 +411,17 @@ function eyebrowOf(label: string | null | undefined, title: string, t: Translato
   return translateDetailLabel(label, t);
 }
 
-/** The prayers a page lists, in the reader's language, as API prayer texts. */
+/**
+ * The prayers a page lists, in the reader's language, as API prayer texts. Each is noted
+ * in `ctx.prayersInFull`, since the page shows its words in full.
+ */
 async function prayerTexts(
   prayers: readonly PrayerWithVariants[],
-  locale: Locale,
+  ctx: PresentContext,
 ): Promise<{ localized: PrayerWithVariants[]; texts: ApiPrayerText[] }> {
-  const localized = await localizePrayers(prayers, { locale });
-  return { localized, texts: localized.map((p) => presentPrayerText(p, locale)) };
+  for (const prayer of prayers) ctx.prayersInFull?.add(prayer.slug);
+  const localized = await localizePrayers(prayers, { locale: ctx.locale });
+  return { localized, texts: localized.map((p) => presentPrayerText(p, ctx.locale)) };
 }
 
 function creditFor(item: PublishedItem): ApiCredit | null {
@@ -498,7 +521,7 @@ const prayerBody: BodyBuilder = async ({ stored, item, t, ctx }) => {
     [resolvePrayerLanguage(storedVariants, null).vernacular?.text ?? ""],
     { matchCase: true, exclude: stored.slug },
   );
-  const { localized, texts } = await prayerTexts(named, ctx.locale);
+  const { localized, texts } = await prayerTexts(named, ctx);
   const shownTitle = displayItem(item).title;
   const prayer = presentPrayerText(
     {
@@ -642,7 +665,7 @@ const marianTitleBody: BodyBuilder = async (args) => {
     linksFor("APPARITION", [item.payload.associatedApparitionSlug]),
     loadPrayerSet(item.payload.associatedPrayers),
   ]);
-  const { localized, texts } = await prayerTexts(set, ctx.locale);
+  const { localized, texts } = await prayerTexts(set, ctx);
   return {
     body: {
       ...generic(args, {
@@ -724,7 +747,7 @@ const novenaBody: BodyBuilder = async (args) => {
       matchCase: true,
     },
   );
-  const { localized, texts } = await prayerTexts(named, ctx.locale);
+  const { localized, texts } = await prayerTexts(named, ctx);
   const days = toDisclosureItems(shown.payload.days) ?? toDisclosureItems(item.payload.days) ?? [];
   // Read from the stored record, not the translated one: a link is never translated.
   // toDisclosureItems keeps one item per stored day, so the indexes line up.
@@ -781,7 +804,7 @@ const devotionBody: BodyBuilder = async (args) => {
     item.payload.relatedPrayers,
     instructions,
   );
-  const { localized, texts } = await prayerTexts(named, ctx.locale);
+  const { localized, texts } = await prayerTexts(named, ctx);
   const background = str(item.payload.background);
   const howToPray = INSTRUCTION_FIELDS.filter((key) => {
     const value = item.payload[key];
@@ -850,7 +873,7 @@ const practiceBody: BodyBuilder = async (args) => {
     item.payload.relatedPrayers,
     typeof instructions === "string" ? [instructions] : [],
   );
-  const { localized, texts } = await prayerTexts(named, ctx.locale);
+  const { localized, texts } = await prayerTexts(named, ctx);
   const minutes = item.payload.durationMinutes;
   const { tradition, frequency } = shown.payload;
   return {
@@ -950,10 +973,7 @@ export function rosarySets(slug: string, weekday?: number) {
 const guideBody: BodyBuilder = async ({ item, shown, t, ctx }) => {
   const payload = item.payload;
   const shownPayload = shown.payload;
-  const { localized, texts } = await prayerTexts(
-    await loadPrayerSet(payload.relatedPrayers),
-    ctx.locale,
-  );
+  const { localized, texts } = await prayerTexts(await loadPrayerSet(payload.relatedPrayers), ctx);
   const steps = toGuideSteps(shownPayload.steps) ?? toGuideSteps(payload.steps) ?? [];
   const intro = str(shownPayload.intro);
   const whenToPray = str(shownPayload.whenToPray);
@@ -1083,25 +1103,38 @@ export async function presentItem(
       : ((await localizeItem(prepared, { locale: ctx.locale })) ?? prepared);
   const shown = displayItem(item);
   const overlay = displayOverlay(item);
-  const built = await BUILDERS[stored.contentType]({ stored: prepared, item, shown, t, ctx });
+  const prayersInFull = new Set<string>();
+  const built = await BUILDERS[stored.contentType]({
+    stored: prepared,
+    item,
+    shown,
+    t,
+    ctx: { ...ctx, prayersInFull },
+  });
   const title =
     stored.contentType === "PARISH" && typeof built.body.name === "string"
       ? (built.body.name as string)
       : shown.title;
   const url = itemUrl(stored.contentType, stored.slug);
+  // A parish's subtitle is built in the reader's language (its designation, town and
+  // country's name, confirmed diocese); its name is a proper name and stays as written.
+  const parish = stored.contentType === "PARISH";
+  const subtitle = parish
+    ? await presentParishSubtitle(stored, ctx.locale)
+    : (shown.subtitle ?? "");
   return {
     id: stored.id,
     type: apiTypeOf(stored.contentType),
     slug: stored.slug,
     title,
-    subtitle: shown.subtitle ?? "",
+    subtitle,
     version: stored.version,
     updatedAt: stored.updatedAt ? stored.updatedAt.toISOString() : null,
     url,
     share: { url, title },
     language: {
       requested: ctx.locale,
-      shown: overlay?.machineTranslated ? ctx.locale : "en",
+      shown: parish || overlay?.machineTranslated ? ctx.locale : "en",
       machineTranslated: overlay?.machineTranslated === true,
       pending: overlay?.pendingUnits ?? 0,
     },
@@ -1109,6 +1142,7 @@ export async function presentItem(
     related: built.related ?? [],
     prayAlong: built.prayAlong ?? null,
     credit: creditFor(stored),
+    notices: itemNotices(stored, prayersInFull).map((notice) => noticeLine(notice, t)),
   };
 }
 

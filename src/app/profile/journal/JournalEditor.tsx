@@ -2,39 +2,37 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAttemptId } from "../member-change";
+import { stillAt } from "../still-at";
 import {
   JournalDraftNotice,
   JournalSaveAlert,
   forgetJournalDraft,
-  journalFieldProblems,
   keepJournalDraft,
   readJournalDraft,
   sendJournalEntry,
+  useJournalFieldProblems,
   useJournalLeaveGuard,
   type JournalDraft,
-  type JournalFieldProblems,
   type JournalSaveFailure,
   type JournalSaveLabels,
 } from "./journal-save";
 
-const TITLE_ERROR_ID = "journal-title-error";
-const BODY_ERROR_ID = "journal-body-error";
+type Format = "bold" | "italic" | "heading" | "quote" | "bullets" | "numbers";
 
-type ToolbarAction = {
-  label: string;
+const TOOLBAR: {
+  /** Which of the page's words names the button, whose face is only a mark. */
+  name: Format;
+  mark: string;
   insertBefore: string;
   insertAfter: string;
-  /** ARIA label for the button. */
-  aria: string;
-};
-
-const TOOLBAR: ToolbarAction[] = [
-  { label: "B", insertBefore: "**", insertAfter: "**", aria: "Bold" },
-  { label: "I", insertBefore: "_", insertAfter: "_", aria: "Italic" },
-  { label: "H", insertBefore: "\n## ", insertAfter: "\n", aria: "Heading" },
-  { label: "“ ”", insertBefore: "\n> ", insertAfter: "\n", aria: "Blockquote" },
-  { label: "• ", insertBefore: "\n- ", insertAfter: "", aria: "Bulleted list item" },
-  { label: "1.", insertBefore: "\n1. ", insertAfter: "", aria: "Numbered list item" },
+}[] = [
+  { name: "bold", mark: "B", insertBefore: "**", insertAfter: "**" },
+  { name: "italic", mark: "I", insertBefore: "_", insertAfter: "_" },
+  { name: "heading", mark: "H", insertBefore: "\n## ", insertAfter: "\n" },
+  { name: "quote", mark: "“ ”", insertBefore: "\n> ", insertAfter: "\n" },
+  { name: "bullets", mark: "• ", insertBefore: "\n- ", insertAfter: "" },
+  { name: "numbers", mark: "1.", insertBefore: "\n1. ", insertAfter: "" },
 ];
 
 function wrapSelection(textarea: HTMLTextAreaElement, insertBefore: string, insertAfter: string) {
@@ -49,35 +47,51 @@ function wrapSelection(textarea: HTMLTextAreaElement, insertBefore: string, inse
   textarea.focus();
 }
 
+export type JournalEditorLabels = {
+  title: string;
+  body: string;
+  placeholder: string;
+  /** The formatting marks' group, and each mark. */
+  format: Record<Format | "group", string>;
+  save: string;
+  cancel: string;
+  newEntry: string;
+  saved: string;
+} & JournalSaveLabels;
+
 export function JournalEditor({
   draftKey,
   labels,
+  laterNews = null,
+  onSaved,
 }: {
   /** Where this form's unsaved words are kept. Carries the account, so that nobody else
       who signs in with this tab open is handed them. */
   draftKey: string;
-  labels: {
-    title: string;
-    body: string;
-    save: string;
-    cancel: string;
-    newEntry: string;
-    saved: string;
-  } & JournalSaveLabels;
+  labels: JournalEditorLabels;
+  /** What the page has told the reader of since: "Entry saved." is old by then, and goes. */
+  laterNews?: object | null;
+  onSaved?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<JournalSaveFailure | null>(null);
-  const [problems, setProblems] = useState<JournalFieldProblems>({ title: null, body: null });
+  const problems = useJournalFieldProblems(labels);
   const [restored, setRestored] = useState<JournalDraft | null>(null);
   const router = useRouter();
+  const attempt = useAttemptId();
+  const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const refocusOpen = useRef(false);
 
   useJournalLeaveGuard(draftKey, labels.leaveWarning);
+
+  useEffect(() => {
+    if (laterNews) setSaved(false);
+  }, [laterNews]);
 
   // Words left unsaved when the reader went elsewhere are waiting when they come back.
   useEffect(() => {
@@ -88,7 +102,7 @@ export function JournalEditor({
   }, [draftKey]);
 
   // Opening puts the reader in the first field, unless the draft's notice has taken focus
-  // to say why the form is open; cancelling puts them back on the button that opened it.
+  // to say why the form is open; closing puts them back on the button that opened it.
   useEffect(() => {
     if (open) {
       if (!restored) titleRef.current?.focus();
@@ -98,33 +112,22 @@ export function JournalEditor({
     }
   }, [open, restored]);
 
-  function keepDraft() {
-    keepJournalDraft(draftKey, {
-      title: titleRef.current?.value ?? "",
-      body: bodyRef.current?.value ?? "",
-    });
-  }
-
-  function checkFields(): JournalFieldProblems {
-    const found = journalFieldProblems(
-      titleRef.current?.value ?? "",
-      bodyRef.current?.value ?? "",
-      labels,
-    );
-    setProblems(found);
-    return found;
-  }
+  const written = (): JournalDraft => ({
+    title: titleRef.current?.value ?? "",
+    body: bodyRef.current?.value ?? "",
+  });
 
   // Once a field has been found too long, its message goes as soon as its reason does.
   function onFieldChange() {
-    keepDraft();
-    if (problems.title || problems.body) checkFields();
+    const now = written();
+    keepJournalDraft(draftKey, now);
+    problems.recheck(now.title, now.body);
   }
 
-  function closeForm() {
+  function closeForm(here: boolean) {
     forgetJournalDraft(draftKey);
     setRestored(null);
-    refocusOpen.current = true;
+    refocusOpen.current = here;
     setOpen(false);
   }
 
@@ -133,30 +136,38 @@ export function JournalEditor({
     event.preventDefault();
     if (saving) return;
     setFailure(null);
-    const found = checkFields();
-    if (found.title || found.body) {
-      (found.title ? titleRef : bodyRef).current?.focus();
+    setSaved(false);
+    const { title, body } = written();
+    const tooLong = problems.check(title, body);
+    if (tooLong) {
+      (tooLong === "title" ? titleRef : bodyRef).current?.focus();
       return;
     }
     setSaving(true);
     const { failure: failed } = await sendJournalEntry("/api/journal", "POST", {
-      title: titleRef.current?.value ?? "",
-      body: bodyRef.current?.value ?? "",
+      id: attempt.idFor(JSON.stringify([title, body])),
+      title,
+      body,
     });
     setSaving(false);
     if (failed) {
       setFailure(failed);
       return;
     }
-    closeForm();
+    attempt.done();
     setSaved(true);
+    onSaved?.();
     router.refresh();
+    // Words written since Save was pressed are not in it. They stay, unsaved.
+    if (titleRef.current?.value !== title || bodyRef.current?.value !== body) return;
+    closeForm(stillAt(formRef.current));
   }
 
   return (
     <>
       {open ? (
         <form
+          ref={formRef}
           method="post"
           action="/api/journal"
           className="vf-panel vf-form w-full"
@@ -175,14 +186,9 @@ export function JournalEditor({
               className="vf-input"
               defaultValue={restored?.title}
               onInput={onFieldChange}
-              aria-invalid={problems.title ? true : undefined}
-              aria-describedby={problems.title ? TITLE_ERROR_ID : undefined}
+              {...problems.title.aria}
             />
-            {problems.title ? (
-              <p id={TITLE_ERROR_ID} role="alert" className="vf-field-error">
-                {problems.title}
-              </p>
-            ) : null}
+            {problems.title.problem}
           </div>
           <div>
             <label className="vf-label" htmlFor="journalBody">
@@ -191,12 +197,12 @@ export function JournalEditor({
             {/* Lightweight formatting bar. Inserts simple Markdown syntax into the
                 textarea so the journal stays plain text but renders richly in the PDF
                 export. A plain group: each mark is its own stop for the Tab key. */}
-            <div role="group" aria-label="Formatting" className="vf-format-bar">
+            <div role="group" aria-label={labels.format.group} className="vf-format-bar">
               {TOOLBAR.map((a) => (
                 <button
-                  key={a.aria}
+                  key={a.name}
                   type="button"
-                  aria-label={a.aria}
+                  aria-label={labels.format[a.name]}
                   className="vf-btn vf-btn-sm vf-btn-ghost"
                   onClick={() => {
                     const ta = bodyRef.current;
@@ -205,7 +211,7 @@ export function JournalEditor({
                     onFieldChange();
                   }}
                 >
-                  {a.label}
+                  {a.mark}
                 </button>
               ))}
             </div>
@@ -216,17 +222,12 @@ export function JournalEditor({
               required
               ref={bodyRef}
               className="vf-input vf-input-prose"
-              placeholder="Write freely. Markdown shortcuts: **bold**, _italic_, ## heading, > quote, - bullet."
+              placeholder={labels.placeholder}
               defaultValue={restored?.body}
               onInput={onFieldChange}
-              aria-invalid={problems.body ? true : undefined}
-              aria-describedby={problems.body ? BODY_ERROR_ID : undefined}
+              {...problems.body.aria}
             />
-            {problems.body ? (
-              <p id={BODY_ERROR_ID} role="alert" className="vf-field-error">
-                {problems.body}
-              </p>
-            ) : null}
+            {problems.body.problem}
           </div>
           <JournalSaveAlert failure={failure} labels={labels} />
           <div className="flex flex-wrap gap-2">
@@ -242,9 +243,9 @@ export function JournalEditor({
               type="button"
               className="vf-btn vf-btn-ghost"
               onClick={() => {
-                closeForm();
+                closeForm(true);
                 setFailure(null);
-                setProblems({ title: null, body: null });
+                problems.clear();
               }}
             >
               {labels.cancel}

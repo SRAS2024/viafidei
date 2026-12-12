@@ -156,9 +156,10 @@ describe("an empty list's way back", () => {
 });
 
 describe("an account page's title", () => {
-  // "Connexion" pushed /login sideways at 300% text on a phone.
-  it("is capped by the width as a section title is", () => {
-    expect(rule(".vf-account-title")).toMatch(/font-size: min\(var\(--fs-section\), 10\.5vw\)/);
+  // "Connexion" pushed /login sideways at 300% text on a phone, and "Geschäftsbedingungen"
+  // (8.7em) was wider than the acceptance page's column, 90vw, at a section title's 10.5vw.
+  it("is capped by the width", () => {
+    expect(rule(".vf-account-title")).toMatch(/font-size: min\(var\(--fs-section\), 10vw\)/);
   });
 });
 

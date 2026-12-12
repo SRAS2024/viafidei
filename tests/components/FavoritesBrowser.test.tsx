@@ -12,7 +12,11 @@ import {
 
 /** The address the page's router reads (`useSearchParams`); null: no router, as in a bare render. */
 const router = vi.hoisted(() => ({ address: null as URLSearchParams | null }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => router.address }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => router.address,
+  useRouter: () => ({ refresh }),
+}));
 
 const ITEMS: FavoriteItem[] = [
   {
@@ -115,7 +119,8 @@ describe("FavoritesBrowser", () => {
     const fetchMock = vi.fn(async () => ({ ok: true }) as Response);
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<FavoritesBrowser items={ITEMS} />);
+    const asRead = [...ITEMS];
+    render(<FavoritesBrowser items={asRead} />);
     // The control names what it removes, among a page of identical buttons.
     fireEvent.click(screen.getByRole("button", { name: "Remove: The Memorare" }));
 
@@ -139,6 +144,45 @@ describe("FavoritesBrowser", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("link", { name: "Saint Francis" })),
     );
+    // Every other page that shows it is read again.
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // Back brings the list as it was read, with the favorite still in it.
+    cleanup();
+    render(<FavoritesBrowser items={asRead} />);
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("2 favorites");
+  });
+
+  it("shows what the page, read again, has: a favorite added or removed elsewhere", () => {
+    const { rerender } = render(<FavoritesBrowser items={ITEMS.slice(0, 1)} />);
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 favorite$/);
+    rerender(<FavoritesBrowser items={ITEMS.slice(1)} />);
+    expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
+  });
+
+  it("keeps the chosen filter once the last favorite under it has gone", () => {
+    const filters = [
+      { key: "ALL", label: "All" },
+      { key: "PRAYER", label: "Prayers" },
+      { key: "SAINT", label: "Saints" },
+    ];
+    const { rerender } = render(
+      <FavoritesBrowser items={ITEMS.slice(0, 2)} filters={filters} initialFilter="SAINT" />,
+    );
+    rerender(
+      <FavoritesBrowser
+        items={ITEMS.slice(0, 1)}
+        filters={filters.slice(0, 2)}
+        initialFilter="SAINT"
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^Saints/ })).toHaveTextContent("0");
+    expect(screen.getByText("No favorites of this type.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^All/ }));
+    expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Saints/ })).not.toBeInTheDocument();
   });
 
   it("keeps the favorite when the confirmation is cancelled", () => {
@@ -166,7 +210,7 @@ describe("FavoritesBrowser", () => {
 
   it("shows an empty state when there are no favorites", () => {
     render(<FavoritesBrowser items={[]} />);
-    expect(screen.getByText(/haven't favorited anything yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/have not favorited anything yet/i)).toBeInTheDocument();
   });
 
   it("supports favorited parishes under the Parishes tab", () => {

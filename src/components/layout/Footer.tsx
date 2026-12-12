@@ -4,8 +4,8 @@ import { visibleFooterLinks } from "@/lib/footer-links";
 import { getTranslator } from "@/lib/i18n/server";
 
 /**
- * The foot of every public page: a few small links (Give, Support, Sources, Agreement
- * and Privacy, see @/lib/footer-links), then the copyright line. A page the apps opened
+ * The foot of every public page: a few small links (Give, Support, Sources, Terms and
+ * Privacy, see @/lib/footer-links), then the copyright line. A page the apps opened
  * leaves out Give, and Give is a plain link that loads its page afresh (@/lib/give/paths).
  * The links are a list inside a named navigation landmark, so VoiceOver says how many
  * there are and the landmarks rotor finds them; each is at least 44 pixels tall. On a

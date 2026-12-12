@@ -9,12 +9,14 @@ import { useEffect, useRef, type ReactNode } from "react";
  */
 let awaited: { href: string; focus: Element | null } | null = null;
 
-const ITEMS = "main .vf-grid, main .vf-result-group";
+const ITEMS = "main .vf-grid, main .vf-result-group, main .vf-panel-list";
 const OWN_HEADING = ":scope > .vf-section-head h2, :scope > .vf-result-head h2";
+const FIRST_HEADING = ":scope > .vf-panel h2";
 
 /**
  * Where this pager's new items begin: the first list after any pager before it, or
- * the heading that list stands under, since a heading says what the items are.
+ * the heading that list stands under, since a heading says what the items are. Items
+ * printed in full, as a journal's are, begin with the first one's own heading.
  */
 function startOfItems(pager: HTMLElement): HTMLElement | null {
   const pagers = Array.from(document.querySelectorAll("main [data-pager]"));
@@ -25,7 +27,11 @@ function startOfItems(pager: HTMLElement): HTMLElement | null {
     (items) => follows(items, pager) && (!before || follows(before, items)),
   );
   if (!first) return null;
-  return first.closest("section")?.querySelector<HTMLElement>(OWN_HEADING) ?? first;
+  return (
+    first.closest("section")?.querySelector<HTMLElement>(OWN_HEADING) ??
+    first.querySelector<HTMLElement>(FIRST_HEADING) ??
+    first
+  );
 }
 
 /**

@@ -43,6 +43,22 @@ const KEYS: Record<string, string[]> = {
   "profile.journal.printButton": [],
 };
 
+/** The control's name, the same on the website and in the apps (the 1.4 design's table). */
+const LOG_OUT_EVERYWHERE: Record<Locale, string> = {
+  en: "Log out of every device",
+  es: "Cerrar sesión en todos los dispositivos",
+  fr: "Se déconnecter de tous les appareils",
+  it: "Esci da tutti i dispositivi",
+  de: "Auf allen Geräten abmelden",
+  pt: "Sair de todos os dispositivos",
+  pl: "Wyloguj się ze wszystkich urządzeń",
+  la: "Exi ex omnibus instrumentis",
+  tl: "Mag-log out sa lahat ng device",
+  vi: "Đăng xuất khỏi mọi thiết bị",
+  ko: "모든 기기에서 로그아웃",
+  zh: "在所有设备上退出登录",
+};
+
 describe("account and journal dictionaries", () => {
   it("covers every site language", () => {
     expect(SUPPORTED_LOCALES).toHaveLength(12);
@@ -129,6 +145,16 @@ describe("account and journal dictionaries", () => {
     // Not the old "wait a moment": the hold lasts up to 15 minutes.
     expect(message).not.toMatch(/moment/);
     expect(EN["auth.error.networkHeld"]).not.toBe(EN["auth.error.accountLocked"]);
+  });
+
+  // A login that had ended here means the press logged nobody out: the member is sent to log
+  // in and told which control to choose again, so it must be named exactly as it reads.
+  it.each(SUPPORTED_LOCALES)("%s: names Log out of every device as the control does", (locale) => {
+    const dict = DICTIONARIES[locale]!;
+    expect(dict["account.logoutAll.heading"]).toBe(LOG_OUT_EVERYWHERE[locale]);
+    expect(dict["account.logoutAll.loginEnded"]).toContain(LOG_OUT_EVERYWHERE[locale]);
+    expect(dict["account.logoutAll.done"]).not.toBe(dict["account.logoutAll.loginEnded"]);
+    expect(dict["account.logoutAll.failed"]).not.toBe(dict["account.logoutAll.noAnswer"]);
   });
 
   it("tells the two empty journal views apart", () => {

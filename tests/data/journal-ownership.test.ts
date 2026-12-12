@@ -71,7 +71,7 @@ describe("journal ownership scoping", () => {
     const result = await deleteJournalEntry("e1", "user-A");
     expect(result).toEqual({ ok: false, reason: "forbidden" });
     // Critical: the delete must not have been attempted.
-    expect(prismaMock.journalEntry.delete).not.toHaveBeenCalled();
+    expect(prismaMock.journalEntry.deleteMany).not.toHaveBeenCalled();
   });
 
   it("deleteJournalEntry deletes only when the user owns the row", async () => {
@@ -79,9 +79,11 @@ describe("journal ownership scoping", () => {
       id: "e1",
       userId: "user-A",
     });
-    prismaMock.journalEntry.delete.mockResolvedValue({});
+    prismaMock.journalEntry.deleteMany.mockResolvedValue({ count: 1 });
     const result = await deleteJournalEntry("e1", "user-A");
     expect(result).toEqual({ ok: true });
-    expect(prismaMock.journalEntry.delete).toHaveBeenCalledWith({ where: { id: "e1" } });
+    expect(prismaMock.journalEntry.deleteMany).toHaveBeenCalledWith({
+      where: { id: "e1", userId: "user-A" },
+    });
   });
 });

@@ -28,9 +28,10 @@ const REPO_ROOT = resolve(__dirname, "..", "..");
 const SRC = join(REPO_ROOT, "src");
 
 // A sign-out ends server-side state: the admin session row, the member's website
-// session row (revokeWebSession), or the whole account (deleteAccount removes every
-// session row before the cookie goes).
-const REVOKE_CALL = /\b(?:revokeCurrentAdminSession|revokeWebSession|deleteAccount)\s*\(/;
+// session row (revokeWebSession), every sign-in they have (endEverySignIn), or the whole
+// account (deleteAccount removes every session row before the cookie goes).
+const REVOKE_CALL =
+  /\b(?:revokeCurrentAdminSession|revokeWebSession|endEverySignIn|deleteAccount)\s*\(/;
 const DESTROY_CALL = /\bsession\.destroy\s*\(\s*\)/;
 
 /**
@@ -74,6 +75,7 @@ describe("the sign-out scan itself works", () => {
   it("finds the sign-out handlers (guards against an empty scan)", () => {
     expect(signOuts.length).toBeGreaterThanOrEqual(3);
     expect(signOuts.map((s) => s.file)).toContain("src/app/api/auth/logout/route.ts");
+    expect(signOuts.map((s) => s.file)).toContain("src/app/api/account/logout-all/route.ts");
   });
 
   it("would notice a handler that stopped revoking", () => {

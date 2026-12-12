@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The footer's links on a phone, measured in a browser. The owner (2026-12-05): on an
-// iPhone, Give, Support, Sources, Agreement and Privacy share one line ("Agreement" had
+// iPhone, Give, Support, Sources, Terms and Privacy share one line (a longer word had
 // dropped to a second line). Each stays a 44px target with its whole focus ring in view,
 // and nothing runs past the screen's edge at any width: enlarged text or a language with
 // longer words wraps the row between links instead. Run in Chromium and, by name, in
 // WebKit (E2E_WEBKIT=1 ... --project=webkit).
 
-const ENGLISH = ["Give", "Support", "Sources", "Agreement", "Privacy"];
+const ENGLISH = ["Give", "Support", "Sources", "Terms", "Privacy"];
 
 type FooterLayout = {
   /** The links' words, one array per line. */
@@ -128,7 +128,27 @@ test.describe("320px wide", () => {
   });
 });
 
-test.describe("390px wide in German", () => {
+// The longest words that still share one line on an iPhone.
+for (const width of [375, 390, 414]) {
+  test.describe(`${width}px wide in Polish and German`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test("the five links share one line", async ({ context, page, baseURL }) => {
+      for (const [locale, words] of [
+        ["pl", ["Wesprzyj", "Pomoc", "Źródła", "Regulamin", "Prywatność"]],
+        ["de", ["Spenden", "Hilfe", "Quellen", "AGB", "Datenschutz"]],
+      ] as const) {
+        await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
+        await page.goto("/support");
+        const layout = await footerLayout(page);
+        expect(layout.rows).toEqual([words]);
+        expectOnScreen(layout);
+      }
+    });
+  });
+}
+
+test.describe("390px wide in French", () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
   test("longer words wrap the row between links, never off the screen", async ({
@@ -136,15 +156,16 @@ test.describe("390px wide in German", () => {
     page,
     baseURL,
   }) => {
-    await context.addCookies([{ name: "vf_locale", value: "de", url: baseURL! }]);
+    await context.addCookies([{ name: "vf_locale", value: "fr", url: baseURL! }]);
     await page.goto("/support");
     const layout = await footerLayout(page);
+    expect(layout.rows.length).toBe(2);
     expect(layout.rows.flat()).toEqual([
-      "Spenden",
-      "Hilfe",
-      "Quellen",
-      "Vereinbarung",
-      "Datenschutz",
+      "Faire un don",
+      "Assistance",
+      "Sources",
+      "Conditions",
+      "Confidentialité",
     ]);
     for (const link of layout.links) {
       expect(link.height, link.label).toBeGreaterThanOrEqual(44);

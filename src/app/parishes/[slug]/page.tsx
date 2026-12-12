@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 
 import { SaveContentButton } from "@/components/profile";
 import { ShareButton } from "@/components/ui";
+import { ItemNotices } from "@/components/ui/ItemNotices";
 import { ParishCard } from "@/components/ui/ParishCard";
-import { SourcesLink } from "@/components/ui/SourcesLink";
 import { getTranslator } from "@/lib/i18n/server";
+import { itemNotices } from "@/lib/content-shared/sources/item-notices";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import {
   parishFromOpenStreetMap,
@@ -64,6 +65,9 @@ export default async function ParishDetailPage({ params }: Props) {
   const shownDetails = publicParishDetails(payload);
 
   const { t } = await getTranslator();
+  // The OpenStreetMap credit its licence asks for is in the card, shown only when the record
+  // came from OpenStreetMap; any other notice a source asks for stands under the card.
+  const notices = itemNotices(item);
   return (
     <>
       <ParishCard
@@ -87,9 +91,11 @@ export default async function ParishDetailPage({ params }: Props) {
           </>
         }
       />
-      {/* This church's own sources, one link away. The OpenStreetMap credit its licence
-          asks for is in the card, shown only when the record came from OpenStreetMap. */}
-      <SourcesLink id={item.id} title={shown!.title} t={t} />
+      {notices.length > 0 ? (
+        <div className="vf-credits">
+          <ItemNotices notices={notices} t={t} />
+        </div>
+      ) : null}
     </>
   );
 }

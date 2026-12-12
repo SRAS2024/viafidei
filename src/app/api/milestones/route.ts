@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { goalDescription, goalTitle, slugName } from "@/lib/data/goal-fields";
 import { createMilestone, listMilestones } from "@/lib/data/milestones";
 import type { MilestoneTier } from "@prisma/client";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -11,9 +12,9 @@ const TIERS: MilestoneTier[] = ["SACRAMENT", "SPIRITUAL", "PERSONAL"];
 
 const createSchema = z.object({
   tier: z.enum(TIERS as [MilestoneTier, ...MilestoneTier[]]),
-  slug: z.string().min(1).max(120),
-  title: z.string().min(1).max(200),
-  description: z.string().max(4000).nullish(),
+  slug: slugName,
+  title: goalTitle,
+  description: goalDescription.optional(),
 });
 
 export async function GET(req: NextRequest) {

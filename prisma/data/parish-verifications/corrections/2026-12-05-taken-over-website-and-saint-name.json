@@ -1,0 +1,29 @@
+{
+  "note": "2026-12-05, from the 1.1 store screenshots. Holy Rosary, Baltimore: its officially confirmed website http://holyrosarypl.org/en/ now redirects to https://www.vita-shock.com/sarm/, an Indonesian gambling-spam page (title 'Dewi11 …') on a taken-over domain, read 2026-12-05 with the parish check's own reader. The website is no longer called confirmed, so the API and the site stop showing it; the website value itself and the official check stay on record (snapshot first). The National Shrine of Saint Frances Xavier Cabrini, Chicago: the name misspelled the saint ('Francis'); the shrine's own site (https://cabrininationalshrine.org/, title 'The National Shrine of Saint Frances Xavier Cabrini', read 2026-12-05) and the Archdiocese of Chicago's paper (chicagocatholic.com) give 'Frances'. The slug is kept, so every link keeps working.",
+  "corrections": [
+    {
+      "id": "cmvwocxr77yhsirm6m9b402p7",
+      "slug": "holy-rosary-catholic-church-baltimore",
+      "reason": "the confirmed website now redirects to a spam site on a taken-over domain (https://www.vita-shock.com/sarm/)",
+      "live": {
+        "website": "http://holyrosarypl.org/en/"
+      },
+      "restore": {},
+      "unverify": ["website"]
+    },
+    {
+      "id": "cmts2a8yj0pkmjzzfp92xxe1y",
+      "slug": "national-shrine-of-saint-francis-xavier-cabrini-chicago",
+      "reason": "the saint is Frances Xavier Cabrini (the shrine's own site and the Archdiocese of Chicago)",
+      "live": {
+        "title": "National Shrine of Saint Francis Xavier Cabrini",
+        "summary": "National Shrine of Saint Francis Xavier Cabrini is a Roman Catholic shrine in Chicago, United States, listed in OpenStreetMap as a Catholic place of worship (denomination \"roman_catholic\")."
+      },
+      "restore": {
+        "title": "National Shrine of Saint Frances Xavier Cabrini",
+        "summary": "National Shrine of Saint Frances Xavier Cabrini is a Roman Catholic shrine in Chicago, United States, listed in OpenStreetMap as a Catholic place of worship (denomination \"roman_catholic\")."
+      },
+      "unverify": []
+    }
+  ]
+}

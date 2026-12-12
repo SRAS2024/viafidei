@@ -1,13 +1,15 @@
 import Link from "next/link";
 
 import { AgreementBody } from "@/components/legal/AgreementBody";
+import { linkParts } from "@/lib/i18n/link-text";
 import { formatEffectiveDate } from "@/lib/legal/agreement";
 import type { AgreementDocument } from "@/lib/legal/markdown";
 
 /**
- * /agreement, /agreement/{version} and /privacy: the Agreement's own words, in the
+ * /terms, /privacy, /agreement and /agreement/{version}: the Agreement's own words, in the
  * reader's language when it has a translation (the English text governs, and the page
- * links to it), inside the page's chrome in the reader's language.
+ * links to it), inside the page's chrome in the reader's language. /terms and /privacy
+ * show some of its parts and name the other page under the title.
  */
 export function AgreementPage({
   doc,
@@ -15,6 +17,9 @@ export function AgreementPage({
   effectiveDate,
   title,
   partIds,
+  showOpening = !partIds,
+  companion,
+  partLinks,
   lang = "en",
   path,
   hasTranslation = false,
@@ -26,7 +31,14 @@ export function AgreementPage({
   effectiveDate: string;
   /** The page's level-1 heading (in the Agreement's language). */
   title: string;
+  /** The parts this page shows; the whole text when omitted. */
   partIds?: readonly string[];
+  /** The points that matter most, above the contents; the whole text has them by default. */
+  showOpening?: boolean;
+  /** The line under the title that links to the other page, its link in square brackets. */
+  companion?: { sentence: string; href: string };
+  /** Parts on a page of their own: the contents name them too, as links there. */
+  partLinks?: Readonly<Record<string, string>>;
   /** The language of the Agreement's words. */
   lang?: string;
   /** This page's path, for the link between the translation and the English text. */
@@ -68,22 +80,27 @@ export function AgreementPage({
       </p>
     );
   }
+  const other = companion ? { ...linkParts(companion.sentence), href: companion.href } : null;
   return (
     <article className="vf-detail">
       <header className="vf-detail-header">
         <p className="vf-eyebrow">Via Fidei</p>
-        <h1 className="vf-detail-title" lang={lang !== locale ? lang : undefined}>
+        <h1
+          className="vf-detail-title vf-agreement-title"
+          lang={lang !== locale ? lang : undefined}
+        >
           {title}
         </h1>
         <p className="vf-lede">
           {t("agreement.version", { version, date: formatEffectiveDate(effectiveDate, locale) })}
         </p>
-        {partIds ? (
+        {other ? (
           <p className="vf-lede">
-            {t("agreement.privacyPart")}{" "}
-            <Link href="/agreement" className="vf-link">
-              {t("agreement.readWhole")}
+            {other.before}
+            <Link href={other.href} className="vf-link">
+              {other.link}
             </Link>
+            {other.after}
           </p>
         ) : null}
         {languageNote}
@@ -92,7 +109,8 @@ export function AgreementPage({
         <AgreementBody
           doc={doc}
           partIds={partIds}
-          showPreamble={!partIds}
+          partLinks={partLinks}
+          showPreamble={showOpening}
           contentsLabel={t("agreement.contents")}
           backLabel={t("agreement.backToContents")}
           chromeLang={chromeLang}

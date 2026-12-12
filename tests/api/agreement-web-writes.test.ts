@@ -15,8 +15,22 @@ const state = vi.hoisted(() => ({
 const saveItem = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }));
 const unsaveItem = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const createJournalEntry = vi.hoisted(() => vi.fn().mockResolvedValue({ id: "e1" }));
-const createGoal = vi.hoisted(() => vi.fn().mockResolvedValue({ id: "g1" }));
+const createJournalEntryOnce = vi.hoisted(() => vi.fn());
 const createMilestone = vi.hoisted(() => vi.fn().mockResolvedValue({ id: "m1" }));
+const deleteMilestone = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }));
+/** Everything that changes a goal, and what deletes one or a step of it. */
+const goals = vi.hoisted(() => ({
+  createGoal: vi.fn(),
+  updateGoal: vi.fn(),
+  completeGoal: vi.fn(),
+  archiveGoal: vi.fn(),
+  restoreGoal: vi.fn(),
+  addChecklistItem: vi.fn(),
+  updateChecklistItem: vi.fn(),
+  reorderChecklist: vi.fn(),
+  deleteGoal: vi.fn(),
+  deleteChecklistItem: vi.fn(),
+}));
 
 vi.mock("@/lib/auth", () => ({ requireUser: async () => ({ id: "user-1", email: "a@b.c" }) }));
 vi.mock("@/lib/security/rate-limit", () => ({
@@ -39,13 +53,30 @@ vi.mock("@/lib/data/journal", () => ({
   countJournalEntries: vi.fn(),
   listJournalEntries: vi.fn(),
   createJournalEntry,
+  createJournalEntryOnce,
 }));
-vi.mock("@/lib/data/goals", () => ({ createGoal, listGoals: vi.fn() }));
-vi.mock("@/lib/data/milestones", () => ({ createMilestone, listMilestones: vi.fn() }));
+vi.mock("@/lib/data/goals", () => ({ ...goals, listGoals: vi.fn(), getGoal: vi.fn() }));
+vi.mock("@/lib/data/milestones", () => ({
+  createMilestone,
+  deleteMilestone,
+  listMilestones: vi.fn(),
+}));
 
 import { DELETE as unsavePrayer, POST as savePrayer } from "@/app/api/saved/prayers/route";
 import { POST as postJournal } from "@/app/api/journal/route";
+import { POST as archiveGoal } from "@/app/api/goals/[id]/archive/route";
+import {
+  DELETE as deleteStep,
+  PATCH as patchStep,
+} from "@/app/api/goals/[id]/checklist/[itemId]/route";
+import { POST as reorderSteps } from "@/app/api/goals/[id]/checklist/reorder/route";
+import { POST as postStep } from "@/app/api/goals/[id]/checklist/route";
+import { POST as completeGoal } from "@/app/api/goals/[id]/complete/route";
+import { POST as restoreGoal } from "@/app/api/goals/[id]/restore/route";
+import { DELETE as deleteGoal, PATCH as patchGoal } from "@/app/api/goals/[id]/route";
+import { POST as postFromTemplate } from "@/app/api/goals/from-template/route";
 import { POST as postGoal } from "@/app/api/goals/route";
+import { DELETE as deleteMilestoneRoute } from "@/app/api/milestones/[id]/route";
 import { POST as postMilestone } from "@/app/api/milestones/route";
 
 function json(url: string, body: unknown, method = "POST"): NextRequest {
@@ -97,7 +128,7 @@ describe("a member who has not accepted the current Agreement", () => {
     const res = await postJournal(json("/api/journal", { title: "T", body: "B" }));
     expect(res.status).toBe(403);
     await expect(res.json()).resolves.toMatchObject({ error: "agreement_required" });
-    expect(createJournalEntry).not.toHaveBeenCalled();
+    expect(createJournalEntryOnce).not.toHaveBeenCalled();
   });
 
   it("is sent to the acceptance screen, and back, by a plain form post", async () => {
@@ -119,15 +150,43 @@ describe("a member who has not accepted the current Agreement", () => {
     expect(location.searchParams.get("next")).toBe("/profile/journal");
   });
 
-  it("cannot add a goal or a milestone", async () => {
-    const goal = await postGoal(json("/api/goals", { title: "Pray" }));
-    expect(goal.status).toBe(403);
-    expect(createGoal).not.toHaveBeenCalled();
-    const milestone = await postMilestone(
-      json("/api/milestones", { tier: "PERSONAL", slug: "personal-1", title: "First" }),
-    );
-    expect(milestone.status).toBe(403);
+  const of = { params: Promise.resolve({ id: "g1", itemId: "s1" }) };
+  const at = "/api/goals/g1";
+
+  it("cannot add or change a goal, its steps or a milestone", async () => {
+    const answers = await Promise.all([
+      postGoal(json("/api/goals", { title: "Pray" })),
+      postFromTemplate(json("/api/goals/from-template", { templateSlug: "daily-rosary" })),
+      patchGoal(json(at, { title: "Pray" }, "PATCH"), of),
+      completeGoal(json(`${at}/complete`, {}), of),
+      archiveGoal(json(`${at}/archive`, {}), of),
+      restoreGoal(json(`${at}/restore`, {}), of),
+      postStep(json(`${at}/checklist`, { label: "Kneel" }), of),
+      patchStep(json(`${at}/checklist/s1`, { isCompleted: true }, "PATCH"), of),
+      reorderSteps(json(`${at}/checklist/reorder`, { itemIds: ["s1"] }), of),
+      postMilestone(json("/api/milestones", { tier: "PERSONAL", slug: "personal-1", title: "A" })),
+    ]);
+    for (const res of answers) {
+      expect(res.status).toBe(403);
+      await expect(res.json()).resolves.toMatchObject({
+        error: "agreement_required",
+        url: "/agreement/accept",
+      });
+    }
+    for (const change of Object.values(goals)) expect(change).not.toHaveBeenCalled();
     expect(createMilestone).not.toHaveBeenCalled();
+  });
+
+  it("can still delete a goal, a step and a milestone", async () => {
+    goals.deleteGoal.mockResolvedValue({ ok: true });
+    goals.deleteChecklistItem.mockResolvedValue({ ok: true });
+    for (const remove of [deleteGoal, deleteStep, deleteMilestoneRoute]) {
+      const res = await remove(new NextRequest(`http://localhost${at}`, { method: "DELETE" }), of);
+      expect(res.status).toBe(200);
+    }
+    expect(goals.deleteGoal).toHaveBeenCalledWith("user-1", "g1");
+    expect(goals.deleteChecklistItem).toHaveBeenCalledWith("user-1", "g1", "s1");
+    expect(deleteMilestone).toHaveBeenCalledWith("user-1", "g1");
   });
 });
 

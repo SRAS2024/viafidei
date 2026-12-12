@@ -15,6 +15,8 @@ export type ClientNavEntry =
 
 type Props = {
   entries: ClientNavEntry[];
+  /** What a screen reader calls the tabs among the page's landmarks. */
+  label: string;
 };
 
 function isActive(pathname: string, href: string): boolean {
@@ -50,7 +52,7 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-export function HeaderNavClient({ entries }: Props) {
+export function HeaderNavClient({ entries, label }: Props) {
   const pathname = usePathname() ?? "/";
   const section = useNavSection();
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function HeaderNavClient({ entries }: Props) {
   return (
     <nav
       ref={navRef}
-      aria-label="Primary"
+      aria-label={label}
       className="vf-nav-tabs flex w-full flex-wrap items-center justify-center gap-y-1"
     >
       {entries.map((entry) => {

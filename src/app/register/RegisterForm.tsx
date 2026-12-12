@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, version as reactVersion } from "react";
 import {
   AgreementConsent,
@@ -60,16 +59,13 @@ export type RegisterFormLabels = {
   hide: string;
   weakPassword: string;
   mismatch: string;
-  privacyBefore: string;
-  privacyLink: string;
-  privacyAfter: string;
   /** The trap field's label, seen only where the page's styles never load. */
   leaveEmpty: string;
   /** Said where the browser runs no JavaScript, without which no account can be made. */
   needsScript: string;
   /** The month and year of birth, and the parent's box for ages 13 to 17. */
   birthDate: BirthDateLabels;
-  /** The Via Fidei Agreement's boxes. */
+  /** The one control that agrees to the Terms & Conditions. */
   agreement: AgreementConsentLabels;
 };
 
@@ -111,7 +107,7 @@ export function RegisterForm({
   today: todayProp,
 }: {
   labels: RegisterFormLabels;
-  /** The current Agreement version and its English text's SHA-256, posted back with the boxes. */
+  /** The current Agreement version and its English text's SHA-256, posted back with the box. */
   agreement: { version: string; sha256: string };
   /** The server's signed note of when this copy of the form was made. */
   formToken?: string;
@@ -132,7 +128,7 @@ export function RegisterForm({
   // fields. The requirements message is hidden by default and surfaces only
   // when a constraint is broken — never as a passive hint.
   const [touched, setTouched] = useState(false);
-  // The server sends a missing box back as errorField "agreement": the boxes say so.
+  // The server sends an empty box back as errorField "agreement": the box says so.
   const consent = useAgreementConsent(errorField === "agreement");
   const firstNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -201,8 +197,8 @@ export function RegisterForm({
   useEffect(() => {
     if (!error) return;
     if (errorField === "agreement") {
-      consent.agreementRef.current?.focus({ preventScroll: true });
-      consent.agreementRef.current?.scrollIntoView?.({ block: "nearest" });
+      consent.boxRef.current?.focus({ preventScroll: true });
+      consent.boxRef.current?.scrollIntoView?.({ block: "nearest" });
       return;
     }
     const field: HTMLElement | null =
@@ -585,14 +581,6 @@ export function RegisterForm({
           </div>
         </>
       ) : null}
-
-      <p className="vf-form-note" data-testid="register-privacy-notice">
-        {labels.privacyBefore}
-        <Link href="/privacy" className="vf-link">
-          {labels.privacyLink}
-        </Link>
-        {labels.privacyAfter}
-      </p>
 
       <AgreementConsent
         labels={labels.agreement}

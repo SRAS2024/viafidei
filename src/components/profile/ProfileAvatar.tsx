@@ -16,6 +16,8 @@ type Props = {
    */
   onSaved?: (avatarUrl: string | null) => void;
   labels?: {
+    /** What the photo is called, for a reader who cannot see it. */
+    name?: string;
     saving?: string;
     saved?: string;
     error?: string;
@@ -25,6 +27,7 @@ type Props = {
 };
 
 const DEFAULT_LABELS = {
+  name: "Profile photo",
   saving: "Saving photo…",
   saved: "Photo saved",
   error: "Could not save photo",
@@ -124,7 +127,7 @@ export function ProfileAvatar({
 
   return (
     <div className="vf-avatar-wrapper">
-      <div className="vf-avatar" role="group" aria-label="Profile photo">
+      <div className="vf-avatar" role="group" aria-label={merged.name}>
         {previewSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={previewSrc} alt="" className="vf-avatar-img" />

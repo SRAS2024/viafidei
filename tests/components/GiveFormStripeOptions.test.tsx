@@ -1,6 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -24,6 +26,8 @@ const LABELS: GiveLabels = {
   emailHint: "Stripe sends the receipt.",
   wallets: "Apple Pay or Google Pay",
   cardHeading: "Or pay by card",
+  cardBrands:
+    "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay",
   submit: "Give {total}",
   processing: "Processing",
   loading: "Loading",
@@ -191,8 +195,8 @@ describe("GiveForm: Stripe Elements", () => {
 // Give button under it dropped each time. The form's room is held from the first paint.
 describe("GiveForm: the card form's room", () => {
   function mount() {
-    const heading = screen.getByRole("heading", { name: "Or pay by card" });
-    return heading.nextElementSibling as HTMLElement;
+    const cards = screen.getByRole("img", { name: /^Accepted cards:/ });
+    return cards.nextElementSibling as HTMLElement;
   }
 
   it("is held while Stripe loads, with the loading line inside it", async () => {
@@ -218,5 +222,42 @@ describe("GiveForm: the card form's room", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Unavailable");
     expect(mount()).not.toHaveClass("vf-give-card-mount");
     script!.remove();
+  });
+});
+
+// The accepted cards' own marks, one row under "Or pay by card", spoken as one picture.
+describe("GiveForm: the accepted card marks", () => {
+  it("is one image with one name, in the card section right under its heading", () => {
+    renderForm();
+    const row = screen.getByRole("img", { name: LABELS.cardBrands });
+    const heading = screen.getByRole("heading", { name: "Or pay by card" });
+    expect(heading.nextElementSibling).toBe(row);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(row.getAttribute("aria-label")).toBe(
+      "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay",
+    );
+  });
+
+  it("draws the seven networks' self-hosted marks, in order, each hidden from a screen reader", () => {
+    const { container } = renderForm();
+    const marks = [...container.querySelectorAll(".vf-give-brands img")] as HTMLImageElement[];
+    expect(marks.map((m) => m.getAttribute("src"))).toEqual(
+      ["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay"].map(
+        (n) => `/give/cards/${n}.svg`,
+      ),
+    );
+    for (const mark of marks) expect(mark.getAttribute("alt")).toBe("");
+    // The names are never written out: only the row's one name says them.
+    expect(container.querySelector(".vf-give-brands")?.textContent).toBe("");
+  });
+
+  it("has a file for every mark, and a licence note beside them", () => {
+    const dir = join(process.cwd(), "public", "give", "cards");
+    for (const n of ["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay"]) {
+      const svg = readFileSync(join(dir, `${n}.svg`), "utf8");
+      expect(svg.startsWith("<svg"), n).toBe(true);
+      expect(svg, n).not.toMatch(/<script|onload=|<image|href=/i);
+    }
+    expect(readFileSync(join(dir, "README.md"), "utf8")).toMatch(/Apache License 2\.0/);
   });
 });

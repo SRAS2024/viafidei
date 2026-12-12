@@ -15,6 +15,17 @@ export function pluralCategory(locale: string | undefined, count: number): Intl.
   }
 }
 
+/** Every form a language has of a counted phrase, for a part of a page in the browser. */
+export function pluralForms(t: Translator, base: string): Record<string, string> {
+  const forms: Record<string, string> = {};
+  for (const form of ["zero", "one", "two", "few", "many", "other"]) {
+    const key = `${base}.${form}`;
+    const text = t(key);
+    if (text !== key) forms[form] = text;
+  }
+  return forms;
+}
+
 /**
  * A phrase that agrees with a number: `${base}.${category}` from the
  * dictionary, where category is the number's CLDR plural category in the

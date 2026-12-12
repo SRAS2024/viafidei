@@ -59,6 +59,8 @@ interface Removal {
   reason: string;
   evidenceUrl: string;
   evidenceExcerpt: string;
+  /** A removal on the owner's own yes, when no official list gives the address. */
+  approval?: { by: "owner"; on: string; words: string };
   expect: { address: string; postalCode: string | null };
 }
 interface Correction {
@@ -304,19 +306,46 @@ describe("removals on official evidence", () => {
     "st-joseph-traditional-catholic-church-wayne": ["3521 4th Street", "48184"],
     "sacred-heart-of-jesus-traditional-catholic-church-a": ["450 Dennison Avenue", "44312"],
     "our-lady-of-fatima-mission-piedmont": ["15 Bennett Street", "29673"],
+    // The Liberal Catholic Church listings, removed on the owner's yes (2026-12-05).
+    "liberal-catholic-church-of-saint-francis-chicago": ["1945 North Mozart Street", "60647"],
+    "saint-albans-liberal-catholic-church-los-angeles": ["North Gower Street", "90028"],
+    "saint-pierre-liberal-catholic-church-melbourne": ["Masterson Street", "32935"],
+    "st-sophia-liberal-catholic-church-stockholm": ["N3036 Anker Lane", "54769"],
+    "the-liberal-catholic-church-of-st-alban-brisbane": ["351 Wickham Terrace", "4000"],
   };
   const atOsm = (r: Removal) => ({ address: OSM[r.slug]![0], postalCode: OSM[r.slug]![1] });
 
   it("name each listing with its reason, the official page that proves it and its address", () => {
-    expect(removals.length).toBe(16); // 13 SSPX + 3 CMRI
+    expect(removals.length).toBe(21); // 13 SSPX + 3 CMRI + 5 Liberal Catholic Church
     for (const r of removals) {
       expect(["closed", "not_in_communion", "not_catholic", "duplicate"]).toContain(r.reason);
       expect(r.evidenceUrl).toMatch(/^https:\/\//);
       expect(r.evidenceExcerpt.length).toBeGreaterThan(20);
-      expect(isStreetAddress(r.expect.address)).toBe(true);
-      expect(r.expect.postalCode).toMatch(/^\d{5}(?:-\d{4})?$/);
       expect(r.evidenceExcerpt).toContain(r.expect.address);
+      if (r.approval) {
+        // On the owner's own yes: his words in the record, the listing's own address as the
+        // guard (a street that never had a number included), a postal code always stated.
+        expect(r.approval).toEqual({ by: "owner", on: "2026-12-05", words: "Yes, remove them" });
+        expect(r.evidenceExcerpt).toContain(`"${r.approval.words}"`);
+        expect(r.expect.postalCode).toMatch(/^\d{4,5}$/);
+      } else {
+        expect(isStreetAddress(r.expect.address)).toBe(true);
+        expect(r.expect.postalCode).toMatch(/^\d{5}(?:-\d{4})?$/);
+      }
     }
+    // Only the five the owner named were removed on his yes.
+    expect(
+      removals
+        .filter((r) => r.approval)
+        .map((r) => r.slug)
+        .sort(),
+    ).toEqual([
+      "liberal-catholic-church-of-saint-francis-chicago",
+      "saint-albans-liberal-catholic-church-los-angeles",
+      "saint-pierre-liberal-catholic-church-melbourne",
+      "st-sophia-liberal-catholic-church-stockholm",
+      "the-liberal-catholic-church-of-st-alban-brisbane",
+    ]);
     expect(removals.some((r) => r.slug === "our-lady-of-perpetual-help-church-los-gatos")).toBe(
       false,
     );
@@ -368,6 +397,29 @@ describe("removals on official evidence", () => {
       expect(loader.removalSkipReason(live({}, moved), r)).toBe(
         "not at the official list's address",
       );
+    }
+    // A street that never had a number: the same street and a stated postal code, exactly.
+    const gower = removals.find(
+      (x) => x.slug === "saint-albans-liberal-catholic-church-los-angeles",
+    )!;
+    const at = (payload: Record<string, unknown>) => ({
+      contentType: "PARISH",
+      slug: gower.slug,
+      title: gower.title,
+      isPublished: true,
+      payload,
+    });
+    expect(
+      loader.removalSkipReason(at({ address: "North Gower Street", postalCode: "90028" }), gower),
+    ).toBeNull();
+    for (const moved of [
+      { address: "South Gower Street", postalCode: "90028" },
+      { address: "North Gower Street", postalCode: null },
+      { address: "North Gower", postalCode: "90028" },
+      { address: "12 North Gower Street", postalCode: "90028" },
+      { address: "North Gower Street", postalCode: "90029" },
+    ]) {
+      expect(loader.removalSkipReason(at(moved), gower)).toBe("not at the official list's address");
     }
     // A removal without the official address is never applied.
     const bare = { ...r, expect: undefined } as unknown as Removal;
@@ -429,6 +481,7 @@ describe("removals on official evidence", () => {
     );
   const CMRI = "2026-12-04-cmri-chapels.json";
   const SSPX = "2026-12-04-sspx-chapels.json";
+  const LCC = "2026-12-05-liberal-catholic-church.json";
 
   it("withdraw each listing once, backed up first, and never one the owner restored", async () => {
     const rows = listings();
@@ -436,10 +489,15 @@ describe("removals on official evidence", () => {
     expect(await run(fakeDb(rows, logged), true)).toEqual({
       [CMRI]: { "dry run: would remove": 3 },
       [SSPX]: { "dry run: would remove": 13 },
+      [LCC]: { "dry run: would remove": 5 },
     });
     const first = fakeDb(rows, logged);
-    expect(await run(first)).toEqual({ [CMRI]: { removed: 3 }, [SSPX]: { removed: 13 } });
-    expect(logged.size).toBe(16);
+    expect(await run(first)).toEqual({
+      [CMRI]: { removed: 3 },
+      [SSPX]: { removed: 13 },
+      [LCC]: { removed: 5 },
+    });
+    expect(logged.size).toBe(21);
     expect(first.writes.slice(0, 3)).toEqual([
       'INSERT INTO "ParishRemoval"',
       'UPDATE "ChecklistItem"',
@@ -451,6 +509,7 @@ describe("removals on official evidence", () => {
     expect(await run(again)).toEqual({
       [CMRI]: { "already removed or unpublished": 3 },
       [SSPX]: { "already removed or unpublished": 13 },
+      [LCC]: { "already removed or unpublished": 5 },
     });
     expect(again.writes).toEqual([]);
 
@@ -465,6 +524,7 @@ describe("removals on official evidence", () => {
       expect(await run(next, dryRun)).toEqual({
         [CMRI]: { "already removed or unpublished": 2, "restored: kept": 1 },
         [SSPX]: { "already removed or unpublished": 13 },
+        [LCC]: { "already removed or unpublished": 5 },
       });
       expect(next.writes).toEqual([]);
       expect(rows.get(restored.id)!.isPublished).toBe(true);
@@ -486,6 +546,7 @@ describe("removals on official evidence", () => {
     expect(await run(db)).toEqual({
       [CMRI]: { "error: backup not written (0 rows): kept": 3 },
       [SSPX]: { "error: backup not written (0 rows): kept": 13 },
+      [LCC]: { "error: backup not written (0 rows): kept": 5 },
     });
     // Only the inserts ran (rolled back with their transaction); nothing was unpublished.
     expect(new Set(db.writes)).toEqual(new Set(['INSERT INTO "ParishRemoval"']));

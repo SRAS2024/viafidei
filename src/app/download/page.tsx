@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { anyStoreLive, STORE_LINKS } from "@/lib/download";
+import { downloadWords, STORE_LINKS } from "@/lib/download";
 import { getTranslator } from "@/lib/i18n/server";
 import { DOWNLOAD_IMAGE, downloadMetadata } from "./_metadata";
 
@@ -10,8 +10,8 @@ import { DOWNLOAD_IMAGE, downloadMetadata } from "./_metadata";
  * A phone whose store has a listing never sees this page: the middleware sends it to
  * its store before anything renders (@/lib/download). What arrives here is everything
  * else: desktops, the iPad whose Safari calls itself a Mac, every link-preview fetcher
- * (which is why the share card lives here), and, until the listings exist, every phone,
- * which is told the apps are coming soon and shown no store link that would lead
+ * (which is why the share card lives here), and a phone whose store has no listing yet,
+ * which is told that its app is coming soon and shown no store link that would lead
  * nowhere.
  *
  * Dynamic outright, so the page a crawler gets never sits in a cache that could hand it
@@ -26,12 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DownloadPage() {
   const { t } = await getTranslator();
-  const live = anyStoreLive();
 
   /*
-   * One heading, then either the store links or the "coming soon" line. The icon above
-   * them is the app's own and says nothing the heading does not, so it has an empty
-   * alt and a screen reader passes over it. Each store link's name says which app and
+   * One heading, then what can be had now, then a link to each store that has the app. The
+   * icon above them is the app's own and says nothing the heading does not, so it has an
+   * empty alt and a screen reader passes over it. Each store link's name says which app and
    * which store, so the links rotor tells them apart. The App Store comes first: the
    * iPad that asks for desktop sites lands here, and that is the store it wants.
    */
@@ -46,25 +45,21 @@ export default async function DownloadPage() {
         className="vf-download-icon"
       />
       <h1 className="vf-account-title">{t("download.title")}</h1>
-      {live ? (
-        <>
-          <p className="vf-lede">{t("download.description")}</p>
-          <div className="vf-download-actions">
-            {STORE_LINKS.appStore ? (
-              <a href={STORE_LINKS.appStore} className="vf-btn vf-btn-primary">
-                {t("download.appStore")}
-              </a>
-            ) : null}
-            {STORE_LINKS.googlePlay ? (
-              <a href={STORE_LINKS.googlePlay} className="vf-btn vf-btn-primary">
-                {t("download.googlePlay")}
-              </a>
-            ) : null}
-          </div>
-        </>
-      ) : (
-        <p className="vf-lede">{t("download.comingSoon")}</p>
-      )}
+      <p className="vf-lede">{t(downloadWords())}</p>
+      {STORE_LINKS.appStore || STORE_LINKS.googlePlay ? (
+        <div className="vf-download-actions">
+          {STORE_LINKS.appStore ? (
+            <a href={STORE_LINKS.appStore} className="vf-btn vf-btn-primary">
+              {t("download.appStore")}
+            </a>
+          ) : null}
+          {STORE_LINKS.googlePlay ? (
+            <a href={STORE_LINKS.googlePlay} className="vf-btn vf-btn-primary">
+              {t("download.googlePlay")}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       <Link href="/" className="vf-link-action">
         {t("download.continue")}
       </Link>

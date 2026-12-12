@@ -250,6 +250,17 @@ export function dateFor(raw: string | undefined, tz: string | undefined, path = 
   return date;
 }
 
+/** A real calendar date in a request's body, as the Date (midnight UTC) the database keeps. */
+export const calendarDate = z.string({ message: "Expected YYYY-MM-DD." }).transform((raw, ctx) => {
+  const date = parseCivilDate(raw);
+  if (date) return date;
+  ctx.addIssue({
+    code: "custom",
+    message: "Expected a real date, YYYY-MM-DD, between 1970-01-01 and 2099-12-31.",
+  });
+  return z.NEVER;
+});
+
 /** The liturgical day as the app shows it. */
 export function presentDay(
   date: Date,

@@ -7,20 +7,23 @@
  * with nothing said, and maxLength cut pasted text at the limit, also with nothing said.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
-}));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 import { GoalJournalPanel } from "@/app/profile/goals/GoalJournalPanel";
 import { GoalManager } from "@/app/profile/goals/GoalManager";
+import { goalJournalLabels, goalLabels } from "@/app/profile/goals/labels";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { CLIENT_ID } from "@/lib/content-shared/client-id";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const labels = {
+  ...goalJournalLabels(createTranslator("en"), "en"),
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out.",
@@ -55,6 +58,7 @@ function browserWouldAsk(): boolean {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  refresh.mockReset();
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   window.history.pushState({}, "", "/profile/goals");
 });
@@ -88,6 +92,9 @@ async function fillIn(title = "A title", body = "Some words.") {
 const save = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: "Save entry" }));
 
+/** What each save carried. */
+const sent = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+
 describe("GoalJournalPanel", () => {
   it("adds the saved entry and empties the form", async () => {
     fetchMock.mockResolvedValueOnce(savedAnswer());
@@ -96,6 +103,8 @@ describe("GoalJournalPanel", () => {
     expect(await screen.findByRole("heading", { name: "A title" })).toBeInTheDocument();
     expect(titleField()).toHaveValue("");
     expect(titleField()).toHaveFocus();
+    // So that Back to the journal page, which lists it too, does not bring the list without it.
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("sends the entry against its goal", async () => {
@@ -103,13 +112,30 @@ describe("GoalJournalPanel", () => {
     const user = await fillIn();
     await save(user);
     await screen.findByRole("heading", { name: "A title" });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/journal",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ title: "A title", body: "Some words.", goalId: "g1" }),
-      }),
-    );
+    expect(sent()).toEqual([
+      { id: expect.stringMatching(CLIENT_ID), title: "A title", body: "Some words.", goalId: "g1" },
+    ]);
+    expect(fetchMock.mock.calls[0]).toMatchObject(["/api/journal", { method: "POST" }]);
+  });
+
+  it("sends the words again under the same id, so that they are saved once", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
+    fetchMock.mockImplementation(async () => savedAnswer());
+    const user = await fillIn();
+    await save(user);
+    await screen.findByRole("alert");
+    await save(user);
+    expect(await screen.findAllByRole("heading", { name: "A title" })).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const [first, second] = sent();
+    expect(second).toEqual(first);
+
+    // The same words once more, after they were saved, are another entry.
+    fireEvent.change(titleField(), { target: { value: "A title" } });
+    fireEvent.change(bodyField(), { target: { value: "Some words." } });
+    await save(user);
+    await vi.waitFor(() => expect(sent()).toHaveLength(3));
+    expect(sent()[2]!.id).not.toBe(first!.id);
   });
 
   it.each([
@@ -156,6 +182,45 @@ describe("GoalJournalPanel", () => {
     await screen.findByRole("heading", { name: "A title" });
   });
 
+  describe("while a save is on its way", () => {
+    async function saveHeldBack() {
+      let finish: (res: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+      const user = await fillIn();
+      await save(user);
+      return { user, finish: () => act(async () => finish(savedAnswer())) };
+    }
+
+    it("keeps what is written since, as words not yet saved", async () => {
+      const { user, finish } = await saveHeldBack();
+      await user.type(bodyField(), " And more.");
+      await finish();
+      expect(screen.getByRole("heading", { name: "A title" })).toBeInTheDocument();
+      expect(titleField()).toHaveValue("A title");
+      expect(bodyField()).toHaveValue("Some words. And more.");
+      expect(bodyField()).toHaveFocus();
+      expect(browserWouldAsk()).toBe(true);
+      // Saved in their turn, they are an entry of their own.
+      fetchMock.mockResolvedValueOnce(savedAnswer());
+      await save(user);
+      await vi.waitFor(() => expect(titleField()).toHaveValue(""));
+      expect(sent()[1]).toMatchObject({ body: "Some words. And more." });
+      expect(sent()[1]!.id).not.toBe(sent()[0]!.id);
+      expect(browserWouldAsk()).toBe(false);
+    });
+
+    it("leaves a reader who has gone on to something else there", async () => {
+      const { user, finish } = await saveHeldBack();
+      const elsewhere = document.body.appendChild(document.createElement("input"));
+      await user.type(elsewhere, "Ign");
+      await finish();
+      expect(titleField()).toHaveValue("");
+      expect(elsewhere).toHaveFocus();
+      // The count is live, and says it was saved.
+      expect(screen.getByText(/^Journal · 1$/)).toHaveAttribute("aria-live", "polite");
+    });
+  });
+
   it("clears the form even if the answer cannot be read: the entry is saved", async () => {
     fetchMock.mockResolvedValueOnce(new Response("not json", { status: 200 }));
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ entries: [] }), { status: 200 }));
@@ -165,6 +230,111 @@ describe("GoalJournalPanel", () => {
     expect(browserWouldAsk()).toBe(false);
     // The list is fetched again, so the entry shows.
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("GoalJournalPanel, opening", () => {
+  const panel = (open: boolean) => <GoalJournalPanel goalId="g1" open={open} labels={labels} />;
+  const listed = (...entries: object[]) =>
+    new Response(JSON.stringify({ entries }), { status: 200 });
+
+  it("shows the goal's entries, each with its own day", async () => {
+    // Late in the evening where the reader is, which is the next day in some places.
+    const evening = (day: number) => new Date(2026, 10, day, 22).toISOString();
+    fetchMock.mockResolvedValueOnce(
+      listed(
+        // Dated in an app, and written some days later.
+        {
+          id: "e2",
+          title: "Dated",
+          body: "Two.",
+          createdAt: evening(20),
+          entryDate: "2026-11-07T00:00:00.000Z",
+        },
+        { id: "e1", title: "Undated", body: "One.", createdAt: evening(5) },
+      ),
+    );
+    render(panel(true));
+    expect(await screen.findByRole("heading", { name: "Dated" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/journal?goalId=g1&sort=newest&take=200&skip=0",
+    ]);
+    expect(screen.getByText("Journal · 2")).toBeInTheDocument();
+    expect(screen.getByText("Nov 7, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nov 5, 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Nov 20, 2026")).not.toBeInTheDocument();
+  });
+
+  const entry = (n: number) => ({
+    id: `e${n}`,
+    title: `Day ${n}`,
+    body: "Words",
+    createdAt: "2026-11-07T12:00:00.000Z",
+  });
+  const days = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => entry(from - i));
+
+  it("reads every one, however many requests that takes", async () => {
+    // One was written in an app between the first request and the second.
+    fetchMock.mockResolvedValueOnce(listed(...days(450, 251)));
+    fetchMock.mockResolvedValueOnce(listed(...days(251, 52)));
+    fetchMock.mockResolvedValueOnce(listed(...days(51, 1)));
+    render(panel(true));
+    expect(await screen.findByText("Journal · 450")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url.split("&skip=")[1])).toEqual([
+      "0",
+      "200",
+      "400",
+    ]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
+      days(450, 1).map((day) => day.title),
+    );
+  });
+
+  it("says there are none, or how many, only once it knows", async () => {
+    let answer: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+    render(panel(true));
+    expect(screen.getByText("Journal")).toBeInTheDocument();
+    expect(screen.queryByText(labels.noEntries)).not.toBeInTheDocument();
+    answer(listed());
+    expect(await screen.findByText(labels.noEntries)).toBeInTheDocument();
+    expect(screen.getByText("Journal · 0")).toBeInTheDocument();
+  });
+
+  it("keeps an entry saved while the others were still on their way", async () => {
+    let first: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (first = resolve)));
+    render(panel(true));
+    fireEvent.change(titleField(), { target: { value: "A title" } });
+    fireEvent.change(bodyField(), { target: { value: "Some words." } });
+    fetchMock.mockResolvedValueOnce(savedAnswer());
+    fetchMock.mockResolvedValueOnce(
+      listed({ ...entry(2), id: "e1", title: "A title" }, { ...entry(1), id: "e0" }),
+    );
+    await save(userEvent.setup());
+    expect(await screen.findByText("Journal · 2")).toBeInTheDocument();
+    // The first list, read before it was saved, comes last.
+    await act(async () => first(listed({ ...entry(1), id: "e0" })));
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "A title",
+      "Day 1",
+    ]);
+  });
+
+  it.each([
+    ["the server fails", () => Promise.resolve(new Response("{}", { status: 500 }))],
+    ["no answer comes", () => Promise.reject(new TypeError("Load failed"))],
+  ])("says so when %s, and asks again the next time it is opened", async (_, answer) => {
+    fetchMock.mockImplementationOnce(answer);
+    const { rerender } = render(panel(true));
+    expect(await screen.findByRole("alert")).toHaveTextContent(labels.loadFailed);
+    expect(screen.queryByText(labels.noEntries)).not.toBeInTheDocument();
+    rerender(panel(false));
+    fetchMock.mockResolvedValueOnce(listed());
+    rerender(panel(true));
+    expect(await screen.findByText(labels.noEntries)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 
@@ -291,23 +461,14 @@ describe("GoalJournalPanel, when the reader leaves", () => {
     };
     render(
       <GoalManager
-        initialGoals={[goal]}
-        labels={
-          {
-            journalSave: labels,
-            newGoal: "New goal",
-            edit: "Edit",
-            complete: "Complete",
-            archive: "Archive",
-            delete: "Delete",
-          } as never
-        }
+        read={{ goals: [goal], completedCount: 0 }}
+        labels={{ ...goalLabels(createTranslator("en"), "en"), journal: labels }}
       />,
     );
     const notice = await screen.findByText(labels.draftBack);
     await vi.waitFor(() => expect(notice).toHaveFocus());
     expect(bodyField()).toHaveValue("Some words.");
-    expect(screen.getByRole("button", { name: "Hide journal" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Hide journal: Pray daily" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

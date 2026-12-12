@@ -39,6 +39,8 @@ const LABELS: GiveLabels = {
   emailHint: "Stripe sends the receipt.",
   wallets: "Apple Pay or Google Pay",
   cardHeading: "Or pay by card",
+  cardBrands:
+    "Accepted cards: Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay",
   submit: "Give {total}",
   processing: "Processing",
   loading: "Loading",

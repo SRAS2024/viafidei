@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DOWNLOAD_PATH } from "@/lib/download";
+import { DOWNLOAD_PATH, downloadWords } from "@/lib/download";
 
 /** The share card's image: the app icon exactly as it ships, a 1024-pixel square. */
 export const DOWNLOAD_IMAGE = {
@@ -20,7 +20,7 @@ type Translate = (key: string, replacements?: Record<string, string | number>) =
  */
 export function downloadMetadata(t: Translate): Metadata {
   const title = t("download.title");
-  const description = t("download.description");
+  const description = t(downloadWords());
   const alt = t("download.imageAlt");
   return {
     title: { absolute: title },

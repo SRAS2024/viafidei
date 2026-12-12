@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
+import { noteChange } from "../ReadAgain";
 
 type Props = {
   entryId: string;
@@ -21,6 +22,12 @@ export function JournalFavoriteButton({
   failedLabel = "Could not save. Please try again.",
 }: Props) {
   const [fav, setFav] = useState(isFavorite);
+  // Back brings the page as it was last read, and then it is read again.
+  const [read, setRead] = useState(isFavorite);
+  if (isFavorite !== read) {
+    setRead(isFavorite);
+    setFav(isFavorite);
+  }
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -37,6 +44,7 @@ export function JournalFavoriteButton({
         if (await sendToAgreementIfRequired(res)) return;
         if (!res.ok) throw new Error("save failed");
         setFav((v) => !v);
+        noteChange();
       } catch {
         setFailed(true);
       }

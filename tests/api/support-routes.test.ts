@@ -202,10 +202,21 @@ describe("POST /api/v1/support (the apps)", () => {
   it("takes a visitor's request with no token", async () => {
     const res = await appPost(appRequest({ ...FIELDS, channel: "android", locale: "pl" }));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ ok: true, outcome: "filed", number: "42" });
+    // A number, which is all the apps tell the member of it (the website's page takes text).
+    expect(await res.json()).toEqual({ ok: true, outcome: "filed", number: 42 });
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({ channel: "android", locale: "pl", userId: null }),
     );
+  });
+
+  it("gives a number that is not one as it is, and none when the desk gave none", async () => {
+    submit.mockResolvedValueOnce({ outcome: "filed", number: "VF-42" });
+    expect(await (await appPost(appRequest(FIELDS))).json()).toMatchObject({ number: "VF-42" });
+    submit.mockResolvedValueOnce({ outcome: "filed", number: null });
+    expect(await (await appPost(appRequest(FIELDS))).json()).toEqual({
+      ok: true,
+      outcome: "filed",
+    });
   });
 
   it("takes a request with a token it cannot resolve as a visitor's, never refusing it", async () => {

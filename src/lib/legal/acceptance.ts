@@ -15,11 +15,13 @@ import { prisma } from "../db/client";
 import { logger } from "../observability";
 import { getPurposeKey } from "../security/keys";
 import {
-  AGREEMENT_CHANGE_SUMMARY,
+  AGREEMENT_EARLIER_VERSIONS,
   AGREEMENT_EFFECTIVE_DATE,
+  AGREEMENT_GOVERNING_LOCALE,
   AGREEMENT_MATERIAL,
   AGREEMENT_TEXT_LOCALES,
   AGREEMENT_VERSION,
+  agreementChangeSummary,
   agreementTextFor,
   currentAgreement,
   englishAgreement,
@@ -39,10 +41,17 @@ export type AgreementMethod = (typeof AGREEMENT_METHODS)[number];
  */
 export const AGREEMENT_RECORD_RETENTION_MS = 1830 * 24 * 60 * 60 * 1000;
 
+/**
+ * What an acceptance gives. The one control, "I Agree with Terms & Conditions", gives both,
+ * because section 2 of the text says so; the apps 1.2 to 1.3.1 ask in two boxes.
+ */
 export interface AgreementConsents {
-  /** The Agreement, including section 21, and acknowledging the Privacy Policy. */
+  /** The whole Agreement, with section 21 and the Privacy Policy (section 2). */
   agreement: true;
-  /** Keeping saved items that may show the member's faith (sections 29 and 36). */
+  /**
+   * Keeping what a member saves and the days they pray, which may show their faith
+   * (sections 2, 29 and 36).
+   */
   faith: true;
 }
 
@@ -82,7 +91,7 @@ export function ensureAgreementVersionStored(db: PrismaClient = prisma): Promise
               englishSha256: english.sha256,
               effectiveAt: new Date(`${AGREEMENT_EFFECTIVE_DATE}T00:00:00.000Z`),
               material: AGREEMENT_MATERIAL,
-              changeSummary: AGREEMENT_CHANGE_SUMMARY,
+              changeSummary: agreementChangeSummary(locale),
             },
             select: { sha256: true },
           });
@@ -193,49 +202,138 @@ export async function prepareAgreementAcceptance(): Promise<void> {
 }
 
 export interface AgreementStatus {
+  /** The current version and its governing English hash: what a new acceptance names. */
   version: string;
   sha256: string;
   /** True when this person must accept the current version before using account features. */
   required: boolean;
-  /** The newest acceptance of the current version, on any platform. */
+  /**
+   * The newest acceptance that still holds, on any platform: of the current version, or of
+   * an earlier one when every version since is non-material (`version` says which).
+   */
   accepted: { version: string; at: string; platform: string } | null;
-  /** True when the current version was accepted on the platform asked about. */
+  /** True when an acceptance that still holds was made on the platform asked about. */
   acceptedOnPlatform: boolean;
+}
+
+/** A version an acceptance can name: the version and its governing English text's hash. */
+export interface AcceptedVersion {
+  version: string;
+  sha256: string;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The versions whose acceptance still holds today, newest first (docs/legal/implementation.md
+ * §6): the current version and, while it is non-material, each earlier version back to and
+ * including the newest material one. A correction or clarification asks no one to accept
+ * again; a material version asks everyone, and from then on only an acceptance of it, or of
+ * a later non-material version, counts.
+ *
+ * The earlier versions are those the code lists (AGREEMENT_EARLIER_VERSIONS) and those with
+ * a stored English row; a version is material if either says so, so a doubt always asks.
+ * Each counts with the hash of its stored English text, which is what an acceptance of it
+ * named. A version with no stored row was never accepted (its rows are written before its
+ * first acceptance, and at every server start), so it adds nothing, but a material one still
+ * ends the walk. The current version is the code's, material if the code or its stored row
+ * says so. A version after the current one (a deploy rolled back) never counts.
+ */
+export async function versionsStillAccepted(db: Db = prisma): Promise<AcceptedVersion[]> {
+  const current: AcceptedVersion = {
+    version: AGREEMENT_VERSION,
+    sha256: englishAgreement().sha256,
+  };
+  if (AGREEMENT_MATERIAL) return [current];
+  const rows = await db.agreementVersion.findMany({
+    where: { locale: AGREEMENT_GOVERNING_LOCALE },
+    select: { version: true, sha256: true, material: true },
+  });
+  if (rows.some((row) => row.version === AGREEMENT_VERSION && row.material)) return [current];
+  const earlier = new Map<string, { material: boolean; sha256: string | null }>();
+  for (const listed of AGREEMENT_EARLIER_VERSIONS) {
+    if (listed.version < AGREEMENT_VERSION) {
+      earlier.set(listed.version, { material: listed.material, sha256: null });
+    }
+  }
+  for (const row of rows) {
+    if (!ISO_DAY.test(row.version) || row.version >= AGREEMENT_VERSION) continue;
+    const listed = earlier.get(row.version);
+    earlier.set(row.version, {
+      material: row.material || listed?.material === true,
+      sha256: row.sha256,
+    });
+  }
+  const counted = [current];
+  for (const version of [...earlier.keys()].sort().reverse()) {
+    const { material, sha256 } = earlier.get(version)!;
+    if (sha256) counted.push({ version, sha256 });
+    if (material) break;
+  }
+  return counted;
 }
 
 /**
  * Where a member stands with the current version. On the website one acceptance on any
  * platform is enough; in an app the screen is shown once on that platform too (the
  * owner's "the first time on the app"), so `required` there needs one made in an app of
- * that platform.
+ * that platform. An acceptance counts while it is of a version that still holds
+ * (versionsStillAccepted) and names that version's own English text. An arbitration
+ * opt-out (section 21(l)) changes nothing here: the rest of the Agreement still binds. The
+ * records of a deleted account are only reached again if that account is restored, and
+ * then its acceptance still stands.
  */
 export async function agreementStatusFor(
   userId: string,
   platform: AgreementPlatform,
   db: Db = prisma,
 ): Promise<AgreementStatus> {
-  const sha256 = englishAgreement().sha256;
+  const counted = await versionsStillAccepted(db);
+  const current = counted[0]!;
   const rows = await db.agreementAcceptance.findMany({
-    where: { userId, version: AGREEMENT_VERSION, sha256 },
+    where: {
+      userId,
+      OR: counted.map(({ version, sha256 }) => ({ version, sha256 })),
+    },
     orderBy: { acceptedAt: "desc" },
-    select: { platform: true, acceptedAt: true },
-    take: 10,
+    select: { version: true, sha256: true, platform: true, acceptedAt: true },
+    take: 50,
   });
-  const newest = rows[0] ?? null;
-  const acceptedOnPlatform = rows.some((r) => r.platform === platform);
+  // The query already asked for these pairs; checked again so a row only ever counts for
+  // the exact version and text it names.
+  const holding = rows.filter((row) =>
+    counted.some((v) => v.version === row.version && v.sha256 === row.sha256),
+  );
+  const newest = holding[0] ?? null;
+  const acceptedOnPlatform = holding.some((row) => row.platform === platform);
   return {
-    version: AGREEMENT_VERSION,
-    sha256,
+    version: current.version,
+    sha256: current.sha256,
     required: platform === "web" ? !newest : !acceptedOnPlatform,
     accepted: newest
       ? {
-          version: AGREEMENT_VERSION,
+          version: newest.version,
           at: newest.acceptedAt.toISOString(),
           platform: newest.platform,
         }
       : null,
     acceptedOnPlatform,
   };
+}
+
+/**
+ * True when the newest acceptance on record is of the current version, made on `platform`.
+ * One that is sent again (its answer was lost on the way, or the button was pressed twice)
+ * finds itself here, and nothing more is recorded. An acceptance of an earlier version that
+ * still holds, or one made on another platform, is not this one: agreeing to the current
+ * text here is recorded.
+ */
+export function isAcceptanceOnRecord(
+  status: AgreementStatus | null,
+  platform: AgreementPlatform,
+): boolean {
+  if (!status?.accepted) return false;
+  return status.accepted.version === status.version && status.accepted.platform === platform;
 }
 
 /** Mark a deleted account's records so the 5-year clock starts (inside deleteAccount's transaction). */

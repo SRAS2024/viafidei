@@ -21,6 +21,7 @@ import { displayItem } from "@/lib/translation/display";
 import { englishWhereUntranslated, pageIsNotEnglish } from "@/lib/translation/shown-language";
 import { documentDatePrecision } from "@/lib/content-shared/church-history/timeline";
 import { formatHistoryDate } from "@/lib/content-shared/church-history/types";
+import { itemNotices } from "@/lib/content-shared/sources/item-notices";
 import { splitParagraphs, toDisclosureItems } from "@/lib/content-shared/structured-content";
 import {
   fieldLabel,
@@ -34,10 +35,10 @@ import { Disclosure } from "./Disclosure";
 import { FactList, type FactItem } from "./FactList";
 import { PrayerLinkedText } from "./PrayerLinkedText";
 import { PrayerText } from "./PrayerText";
+import { ItemNotices } from "./ItemNotices";
 import { PublicDomainAttribution } from "./PublicDomainAttribution";
 import { eyebrowClass } from "./eyebrow";
 import { ShareButton } from "./ShareButton";
-import { SourcesLink } from "./SourcesLink";
 import { WikipediaAttribution } from "./WikipediaAttribution";
 import type { GuidePrayerData } from "./GuidePrayers";
 
@@ -59,6 +60,12 @@ export interface PublishedDetailProps {
    * so those pages render exactly as before.
    */
   linkedPrayers?: GuidePrayerData[];
+  /**
+   * The other prayers whose words the page shows in full besides `linkedPrayers` (a
+   * devotion's or a practice's list of prayers), by slug. A notice their source asks for
+   * (the Roman Missal's, on the Creeds and the Confiteor) then stands at the page's foot.
+   */
+  prayersInFull?: readonly string[];
   /**
    * Per-field renderers: override how a named payload field's value is rendered
    * (e.g. an address that opens native Maps, a phone as a tel: link). The
@@ -264,6 +271,7 @@ export function PublishedDetail({
   secondaryFields,
   action,
   linkedPrayers,
+  prayersInFull,
   fieldRenderers,
   footer,
   eyebrow,
@@ -518,14 +526,21 @@ export function PublishedDetail({
       {secondary.map(renderField)}
 
       {footer ? <footer className="vf-detail-footer">{footer}</footer> : null}
-      {/* Which article to credit is read from the stored record. */}
+      {/* What to credit is read from the stored record. The notices a licence or a
+          permission asks for stand here, on the page itself (1.3: no per-item Sources link). */}
       <div className="vf-credits">
         <WikipediaAttribution contentType={item.contentType} payload={payload} />
         {KEEPS_SOURCE_LINES.has(item.contentType) ? (
           <PublicDomainAttribution payload={payload} />
         ) : null}
+        <ItemNotices
+          notices={itemNotices(item, [
+            ...(linkedPrayers ?? []).map((p) => p.slug),
+            ...(prayersInFull ?? []),
+          ])}
+          t={t}
+        />
       </div>
-      <SourcesLink id={item.id} title={shown.title} t={t} />
     </article>
   );
 }
