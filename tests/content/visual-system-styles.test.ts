@@ -330,6 +330,49 @@ describe("a placeholder's label and row of buttons", () => {
   });
 });
 
+describe("the sign-up form, the acceptance page and the notice of an update, in larger text", () => {
+  // "Geschäftsbedingungen" at 200% text pushed the acceptance page sideways and ran out of
+  // the notice's button. e2e/agreement.spec.ts measures them in a browser.
+  it("breaks a word too long for its line, at a hyphen where the line is narrow", () => {
+    expect(firstRule(".vf-account")).toMatch(/overflow-wrap: break-word;/);
+    expect(firstRule(".vf-terms-notice-actions .vf-btn")).toMatch(/overflow-wrap: anywhere;/);
+    const at = css.indexOf("@container vf-terms-words (max-width: 14rem) {");
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at, css.indexOf("\n  }\n", at));
+    expect(block).toMatch(/\n {6}hyphens: auto;/);
+    for (const part of [".vf-account-lede", ".vf-consent-terms", ".vf-terms-notice > .vf-notice"]) {
+      expect(block).toContain(part);
+    }
+  });
+
+  // At 8.7em, "Geschäftsbedingungen" needs a title of at most 10.3vw to stay whole between a
+  // phone's margins of 5vw.
+  it("keeps the longest word of the two pages' titles whole", () => {
+    expect(cap(".vf-agreement-title")).toBeLessThanOrEqual(10.3);
+    expect(css.indexOf("\n  .vf-agreement-title {")).toBeGreaterThan(
+      css.indexOf("\n  .vf-detail-title {"),
+    );
+    expect(firstRule(".vf-account-title")).toMatch(/overflow-wrap: normal;/);
+  });
+
+  // In a grid WebKit keeps the legend at the width it first had, so turning the phone to
+  // portrait left it wider than the page.
+  it("keeps the birth date's fields out of a grid, so its name follows the page's width", () => {
+    expect(firstRule(".vf-birth-date")).not.toMatch(/display: (grid|flex)/);
+    expect(firstRule(".vf-birth-date > legend ~ * + *")).toMatch(/margin-top: 0\.5rem;/);
+  });
+
+  // Two equal halves cut the month's menu on a phone, "Choose a mo", in ten languages.
+  it("gives the month the width its words need", () => {
+    expect(firstRule(".vf-birth-date > .vf-field-pair")).toMatch(/display: flex;/);
+    expect(firstRule(".vf-birth-date > .vf-field-pair > *")).toMatch(/flex: 1 1 auto;/);
+    const menu = firstRule(".vf-birth-date > .vf-field-pair select.vf-input");
+    // 16px at the normal size (iOS zooms the page into anything smaller), then up to the
+    // largest that holds "Choisissez un mois".
+    expect(menu).toMatch(/font-size: min\(1rem, 6\.8vw\);/);
+  });
+});
+
 describe("the Agreement's pages on a phone, at 400% zoom and in larger text", () => {
   // At 200% text on a phone the long words of the contents list pushed the page sideways
   // ("Nutzungsbedingungen"), and the tables' last column was off the screen.

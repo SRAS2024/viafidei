@@ -85,7 +85,10 @@ export function AgreementPage({
     <article className="vf-detail">
       <header className="vf-detail-header">
         <p className="vf-eyebrow">Via Fidei</p>
-        <h1 className="vf-detail-title" lang={lang !== locale ? lang : undefined}>
+        <h1
+          className="vf-detail-title vf-agreement-title"
+          lang={lang !== locale ? lang : undefined}
+        >
           {title}
         </h1>
         <p className="vf-lede">

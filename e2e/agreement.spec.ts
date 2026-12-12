@@ -40,7 +40,7 @@ function freshContext(browser: Browser, baseURL: string | undefined) {
 }
 
 /** A member (E2E_DATABASE_URL): one with no acceptance, or one who agreed to EARLIER. */
-async function makeMember({ agreed = false } = {}) {
+async function makeMember({ agreed = false, locale = "en" } = {}) {
   const url = process.env.E2E_DATABASE_URL;
   test.skip(!url, "E2E_DATABASE_URL is needed to make a member from before this version");
   const prisma = new PrismaClient({ datasources: { db: { url } } });
@@ -53,9 +53,9 @@ async function makeMember({ agreed = false } = {}) {
         firstName: "Marcus",
         lastName: "Bryan",
         passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
-        language: "en",
+        language: locale,
         emailVerifiedAt: new Date(),
-        profile: { create: { languageOverride: "en" } },
+        profile: { create: { languageOverride: locale } },
       },
     });
     if (agreed) {
@@ -476,11 +476,39 @@ test("a member who agreed to an earlier version is told what changed since", asy
   await context.close();
 });
 
-test("at 400% zoom and in 200% text nothing scrolls sideways, in any language", async ({
+/** The words of the page's title that are broken over two lines. */
+const brokenTitleWords = (page: Page) =>
+  page.getByRole("heading", { level: 1 }).evaluate((title) => {
+    const text = title.firstChild!;
+    return [...(text.nodeValue ?? "").matchAll(/[\p{L}\p{M}’']{3,}/gu)].flatMap((word) => {
+      const range = document.createRange();
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      return lines.size > 1 ? [word[0]] : [];
+    });
+  });
+
+/** The choices of the page's menus that their field cuts. */
+const cutChoices = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLSelectElement>("main select")].flatMap((menu) => {
+      const style = getComputedStyle(menu);
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room =
+        menu.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return [...menu.options]
+        .map((option) => option.text)
+        .filter((text) => pen.measureText(text).width > room);
+    }),
+  );
+
+test("from 400% zoom to a computer, and in larger text, nothing is cut or scrolls sideways", async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(120_000); // two pages in twelve languages
+  test.setTimeout(180_000); // three pages in twelve languages, at five sizes
   const context = await browser.newContext({
     baseURL: baseURL ?? "http://127.0.0.1",
     ignoreHTTPSErrors: true,
@@ -488,14 +516,17 @@ test("at 400% zoom and in 200% text nothing scrolls sideways, in any language", 
   const page = await context.newPage();
   for (const locale of SUPPORTED_LOCALES) {
     await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
-    for (const path of ["/terms", "/privacy"]) {
+    for (const path of ["/terms", "/privacy", "/register"]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       // 320 px is what 400% zoom leaves of a 1280 px window (WCAG 1.4.10); then a phone with
-      // its text twice the size (1.4.4).
+      // its text twice the size (1.4.4), and three times.
       for (const [width, text] of [
+        [1280, 100],
+        [375, 100],
         [320, 100],
         [375, 200],
+        [375, 300],
       ] as const) {
         await page.setViewportSize({ width, height: 640 });
         const beyond = await page.evaluate((size) => {
@@ -507,14 +538,70 @@ test("at 400% zoom and in 200% text nothing scrolls sideways, in any language", 
             ).length,
           };
         }, text);
-        expect(beyond, `${path} in ${locale}, ${width} px, ${text}% text`).toEqual({
-          page: 0,
-          tables: 0,
-        });
+        const where = `${path} in ${locale}, ${width} px, ${text}% text`;
+        expect(beyond, where).toEqual({ page: 0, tables: 0 });
+        expect(await brokenTitleWords(page), where).toEqual([]);
+        expect(await cutChoices(page), where).toEqual([]);
       }
     }
   }
   await context.close();
+});
+
+test("in larger text on a phone, what a member is asked and told stays inside its box", async ({
+  browser,
+  baseURL,
+}) => {
+  // German, whose "Geschäftsbedingungen" is the longest word of all twelve languages here.
+  for (const agreed of [false, true]) {
+    const member = await makeMember({ agreed, locale: "de" });
+    const context = await freshContext(browser, baseURL);
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 375, height: 700 });
+    await signIn(page, member);
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    // The acceptance page, or the notice on Profile of a version that asks no one again.
+    const told = agreed && !CURRENT.material;
+    const box = page.locator(told ? ".vf-terms-notice > section" : ".vf-account");
+    await expect(box).toContainText("Geschäftsbedingungen");
+    for (const size of [200, 300]) {
+      const beyond = await box.evaluate((root, percent) => {
+        document.documentElement.style.fontSize = `${percent}%`;
+        const edge = root.getBoundingClientRect().right + 0.5;
+        const found: string[] = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.nodeValue?.trim() || node.parentElement?.closest(".sr-only")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          if ([...range.getClientRects()].some((rect) => rect.right > edge || rect.left < 0)) {
+            found.push(node.nodeValue.trim());
+          }
+        }
+        return found;
+      }, size);
+      expect(beyond, `${told ? "the notice" : "the acceptance page"}, ${size}% text`).toEqual([]);
+      if (!told) expect(await brokenTitleWords(page)).toEqual([]);
+    }
+    await context.close();
+  }
+});
+
+test("turning a phone with larger text leaves the sign-up form inside the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await page.goto("/register");
+  for (const width of [812, 375]) {
+    await page.setViewportSize({ width, height: 1187 - width });
+    const beyond = await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+      const legend = document.querySelector("fieldset legend")!.getBoundingClientRect();
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return { page: scrollWidth - clientWidth, legend: Math.max(0, legend.right - clientWidth) };
+    });
+    expect(beyond, `${width} px wide`).toEqual({ page: 0, legend: 0 });
+  }
 });
 
 test("a table whose rows stand by themselves on a phone is still a table to a screen reader", async ({

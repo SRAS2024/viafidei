@@ -3736,6 +3736,8 @@
     max-width: 26rem;
     margin-inline: auto;
     padding-bottom: var(--space-related);
+    /* Larger text on a phone: a long word breaks rather than push the page sideways. */
+    overflow-wrap: break-word;
   }
 
   .vf-account-head {
@@ -3747,6 +3749,8 @@
      on the page at enlarged text on a phone. Nothing changes from 320 wide at 100%. */
   .vf-account-title {
     font-size: min(var(--fs-section), 10.5vw);
+    /* Said, not inherited: so capped, its longest word stays whole. */
+    overflow-wrap: normal;
     text-wrap: balance;
   }
 
@@ -3814,8 +3818,6 @@
   /* The sign-up form's month and year of birth: one group, named by its legend, with its
      note under the name and the two fields after it. No frame, like the form's other fields. */
   .vf-birth-date {
-    display: grid;
-    gap: 0.5rem;
     margin: 0;
     padding: 0;
     border: 0;
@@ -3824,6 +3826,37 @@
 
   .vf-birth-date > legend {
     padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Margins, not a grid's gap: WebKit keeps a grid's legend at the width it first had, so
+     turning a phone with larger text pushed the page sideways. */
+  .vf-birth-date > legend ~ * + * {
+    margin-top: 0.5rem;
+  }
+
+  /* The month takes the width its words need ("Choisissez un mois"; half the form cut them)
+     and the year the rest; where both do not fit, one stands under the other. */
+  .vf-birth-date > .vf-field-pair {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .vf-birth-date > .vf-field-pair > * {
+    flex: 1 1 auto;
+  }
+
+  .vf-birth-date > .vf-field-pair > :last-child {
+    flex-basis: 5.5rem;
+  }
+
+  /* A menu cannot wrap: in larger text on a phone its words grow until they fill the field,
+     as a title's do, and stay whole. */
+  .vf-birth-date > .vf-field-pair select.vf-input {
+    padding-inline: min(0.875rem, 4.4vw) min(2.25rem, 11.25vw);
+    font-size: min(1rem, 6.8vw);
+    background-position: right min(0.875rem, 4.4vw) center;
+    background-size: min(0.75rem, 3.75vw);
   }
 
   /* A password's Show control shares the label's line but follows the field in
@@ -7169,6 +7202,31 @@
     flex-wrap: wrap;
     gap: 0.5rem 0.75rem;
     margin-top: 0.75rem;
+  }
+  .vf-terms-notice-actions .vf-btn {
+    overflow-wrap: anywhere;
+  }
+  /* Larger text on a phone: where the line is narrow for its text, a word too long for it
+     breaks at a hyphen ("Geschäfts-bedingungen"). */
+  .vf-account-head,
+  .vf-consent,
+  .vf-terms-updated,
+  .vf-terms-notice > .vf-notice {
+    container: vf-terms-words / inline-size;
+  }
+  @container vf-terms-words (max-width: 14rem) {
+    .vf-account-lede,
+    .vf-consent-terms,
+    .vf-terms-updated > *,
+    .vf-terms-notice > .vf-notice > * {
+      -webkit-hyphens: auto;
+      hyphens: auto;
+    }
+  }
+  /* The titles of the Agreement's pages: their longest word, "Geschäftsbedingungen", stays
+     whole at 400% zoom and in larger text. */
+  .vf-agreement-title {
+    font-size: min(var(--fs-page-title), 10.3vw);
   }
   /* Larger text on a phone: a heading's or a contents link's long word breaks, at a hyphen
      where it can, rather than push the page sideways. */
