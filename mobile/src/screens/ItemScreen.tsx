@@ -42,6 +42,7 @@ import { counted, matchLocale, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
 import {
   headingWords,
   lineWords,
+  mysteryWords,
   phraseWords,
   prayersHeadingWords,
   rosaryDaysSentence,
@@ -105,11 +106,14 @@ export function JumpLinks({ links }: { links: { id: string; title: string; lang?
 function Mysteries({
   sets,
   todaySet,
+  lang,
   title,
   guide,
 }: {
   sets: RosarySet[];
   todaySet: string;
+  /** The language the guide says its mysteries are in (English on every page, for now). */
+  lang?: string;
   title: string;
   /** The guide's own title and pray-along: the set on show is prayed, as on the website. */
   guide: { title: string; prayAlong?: ItemDetail["prayAlong"]; path: string };
@@ -119,9 +123,6 @@ function Mysteries({
   const set = sets.find((s) => s.key === key) ?? sets[0];
   if (!set) return null;
   const own = set.prayAlong ?? (guide.prayAlong ? { ...guide.prayAlong, set: set.key } : null);
-  // The sets and their days are the reader's own words; each mystery's name, its passage and
-  // its fruit are the website's content, which it has in English only.
-  const english = t.locale === "en" ? undefined : "en";
   return (
     <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.close }}>
       <AnchorHeading id="guide-mysteries" title={title} />
@@ -151,39 +152,46 @@ function Mysteries({
       <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
         {rosaryDaysSentence(t, set)}
       </Text>
-      {set.mysteries.map((m) => (
-        <View
-          key={m.number}
-          accessible
-          accessibilityLabel={[
-            t("rosary.mystery", { n: m.number, name: m.name }),
-            m.scripture,
-            m.fruit ? t("rosary.fruit", { fruit: m.fruit }) : null,
-          ]
-            .filter(Boolean)
-            .join(". ")}
-          style={{ flexDirection: "row", gap: space.close }}
-        >
-          <Text variant="subsection" tone="accent" style={{ minWidth: 24, fontSize: 22 }}>
-            {m.number}
-          </Text>
-          <View style={{ flex: 1 }}>
-            <Text variant="cardTitle" lang={english} style={{ fontSize: 21, lineHeight: 26 }}>
-              {m.name}
+      {set.mysteries.map((m) => {
+        const said = mysteryWords(t, set, m, lang);
+        return (
+          <View
+            key={m.number}
+            accessible
+            accessibilityLabel={[
+              t("rosary.mystery", { n: m.number, name: said.name.text }),
+              said.scripture?.text,
+              said.fruit,
+            ]
+              .filter(Boolean)
+              .join(". ")}
+            style={{ flexDirection: "row", gap: space.close }}
+          >
+            <Text variant="subsection" tone="accent" style={{ minWidth: 24, fontSize: 22 }}>
+              {m.number}
             </Text>
-            {m.scripture ? (
-              <Text variant="meta" tone="faint" lang={english}>
-                {m.scripture}
+            <View style={{ flex: 1 }}>
+              <Text
+                variant="cardTitle"
+                lang={said.name.lang}
+                style={{ fontSize: 21, lineHeight: 26 }}
+              >
+                {said.name.text}
               </Text>
-            ) : null}
-            {m.fruit ? (
-              <Text variant="meta" tone="soft">
-                {t("rosary.fruit", { fruit: m.fruit })}
-              </Text>
-            ) : null}
+              {said.scripture ? (
+                <Text variant="meta" tone="faint" lang={said.scripture.lang}>
+                  {said.scripture.text}
+                </Text>
+              ) : null}
+              {said.fruit ? (
+                <Text variant="meta" tone="soft">
+                  {said.fruit}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -273,6 +281,7 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
         <Mysteries
           sets={b.rosary.sets}
           todaySet={b.rosary.todaySet}
+          lang={b.rosary.lang}
           title={mysteriesTitle}
           guide={{ title: d.title, prayAlong: d.prayAlong, path }}
         />

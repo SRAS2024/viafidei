@@ -18,6 +18,7 @@
 import type { SectionKey } from "@/api/types";
 import { formatDayOfYear, formatLocalDate, parseEnglishDate, weekdayLabel } from "./format";
 import { counted, type MessageKey, type Translate } from "./index";
+import { referenceWords } from "./scripture";
 import { NO_BREAK } from "./typography";
 
 /** Words to show, and the language they are in when it is not the reader's. */
@@ -670,6 +671,67 @@ export function rosaryDaysSentence(t: Translate, set: RosarySetWords): string {
     ?.map((day) => weekdayLabel(day, t.locale))
     .join(t.locale === "zh" ? "、" : ", ");
   return t("rosary.prayedOn", { name: rosarySetName(t, set), days: named ?? set.days });
+}
+
+/** The fruit of each mystery, by the website's words for it. */
+const MYSTERY_FRUITS: Readonly<Record<string, MessageKey>> = {
+  Humility: "mystery.fruit.humility",
+  "Love of Neighbor": "mystery.fruit.neighbor",
+  "Poverty of Spirit": "mystery.fruit.poverty",
+  Obedience: "mystery.fruit.obedience",
+  "Joy in Finding Jesus": "mystery.fruit.finding",
+  "Sorrow for Sin": "mystery.fruit.sorrow",
+  Purity: "mystery.fruit.purity",
+  "Moral Courage": "mystery.fruit.courage",
+  Patience: "mystery.fruit.patience",
+  Perseverance: "mystery.fruit.perseverance",
+  Faith: "mystery.fruit.faith",
+  Hope: "mystery.fruit.hope",
+  "Love of God": "mystery.fruit.god",
+  "Devotion to Mary": "mystery.fruit.mary",
+  "Eternal Happiness": "mystery.fruit.happiness",
+  "Openness to the Holy Spirit": "mystery.fruit.spirit",
+  "To Jesus through Mary": "mystery.fruit.through",
+  "Repentance and Trust in God": "mystery.fruit.trust",
+  "Desire for Holiness": "mystery.fruit.holiness",
+  Adoration: "mystery.fruit.adoration",
+};
+
+type MysteryNumber = 1 | 2 | 3 | 4 | 5;
+const isMystery = (n: number): n is MysteryNumber => Number.isInteger(n) && n >= 1 && n <= 5;
+
+/**
+ * A mystery of the Rosary: its name, where Scripture tells it, and its fruit. The website's
+ * pray-along announces all twenty in the words of each language's own Church, but its guide
+ * sends their English names only; these are the pray-along's, by the set and the mystery's
+ * place in it. `lang` is the language the guide says its Rosary is in.
+ */
+export function mysteryWords(
+  t: Translate,
+  set: Pick<RosarySetWords, "key">,
+  m: { number: number; name: string; scripture?: string; fruit?: string },
+  lang = "en",
+): { name: Said; scripture: Said | null; fruit: string | null } {
+  const fruitLine = (fruit: string) => t("rosary.fruit", { fruit });
+  if (lang !== "en" || t.locale === "en") {
+    // English for an English reader, or a guide the server has translated.
+    const sent = (text: string): Said => (lang === t.locale ? { text } : { text, lang });
+    return {
+      name: sent(m.name),
+      scripture: m.scripture ? sent(m.scripture) : null,
+      fruit: m.fruit ? fruitLine(m.fruit) : null,
+    };
+  }
+  const key =
+    isRosarySet(set.key) && isMystery(m.number)
+      ? (`mystery.${set.key}.${m.number}` as const)
+      : null;
+  const fruitKey = m.fruit ? MYSTERY_FRUITS[m.fruit] : undefined;
+  return {
+    name: key ? { text: t(key) } : { text: m.name, lang },
+    scripture: m.scripture ? referenceWords(t, m.scripture) : null,
+    fruit: m.fruit ? fruitLine(fruitKey ? t(fruitKey) : m.fruit) : null,
+  };
 }
 
 /** What an event of the Church's history is; a document's own kind comes with it. */

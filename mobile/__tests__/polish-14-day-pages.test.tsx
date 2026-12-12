@@ -157,8 +157,10 @@ describe("the Calendar", () => {
         "시편 번호: 독서집 98, 두에-랭스(불가타) 97. 독서집이 한 절의 일부(a/b/c)만 읽는 곳에는 두에-랭스의 그 절 전체를 보여 줍니다.",
       ),
     ).toBeTruthy();
-    // The place in Scripture is the Douay-Rheims' own, an English Bible's.
-    expect(screen.getByText("Psalm 98:1, 2-3ab, 3cd-4").props.accessibilityLanguage).toBe("en");
+    // The place in Scripture as a Korean Bible and its lectionary write it.
+    const place = screen.getByLabelText("시편 98,1.2-3ㄱㄴ.3ㄷㄹ-4");
+    expect(place.props.accessibilityLanguage).toBeUndefined();
+    expect(screen.queryByText(/Psalm/)).toBeNull();
     expect(screen.queryByText(/Immaculate|Holy day|lectionary/)).toBeNull();
   });
 

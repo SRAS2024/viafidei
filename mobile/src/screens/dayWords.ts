@@ -23,6 +23,7 @@
 import type { MessageKey, Translate } from "@/i18n";
 import type { Said } from "@/i18n/content";
 import { formatDayOfYear, ordinalLabel, parseEnglishDate, weekdayLabel } from "@/i18n/format";
+import { passageList, referenceWords, verseWords } from "@/i18n/scripture";
 import { NO_BREAK } from "@/i18n/typography";
 
 /** The days with a name of their own, as the website's calendar writes them. */
@@ -206,6 +207,14 @@ export function obligationWords(t: Translate, label: string, lang?: string): Sai
 /** "42 and 43" → "42–43": a psalm the two countings cut differently is two psalms in a row. */
 const psalms = (numbers: string) => numbers.replace(/ and /g, "–");
 
+/** "42:4, 42:5" → "42:4-5": the verses one modern verse is cut into, one after the other. */
+function verseRuns(verses: string): string[] {
+  const all = verses.split(", ");
+  const [chapter, first] = all[0]!.split(":");
+  if (all.length < 2 || !all.every((v) => v.startsWith(`${chapter}:`))) return all;
+  return [`${chapter}:${first}-${all[all.length - 1]!.split(":")[1]}`];
+}
+
 /** "modern 43:4 spans Douay 42:4, 42:5; modern 5:3-4 is one Douay verse (5:3)", in figures. */
 function dividedVerses(t: Translate, parts: string): string | null {
   const said: string[] = [];
@@ -214,9 +223,17 @@ function dividedVerses(t: Translate, parts: string): string | null {
       /^modern (\S+) spans Douay ([\d:, ]+)$/.exec(part) ??
       /^modern (\S+) is one Douay verse \(([\d:]+)\)$/.exec(part);
     if (!m) return null;
-    said.push(t("readings.note.dividedVerse", { modern: m[1]!, douay: m[2]! }));
+    said.push(
+      t("readings.note.dividedVerse", {
+        modern: verseWords(t.locale, m[1]!),
+        douay: passageList(
+          t.locale,
+          verseRuns(m[2]!).map((v) => verseWords(t.locale, v)),
+        ),
+      }),
+    );
   }
-  return said.join("; ");
+  return passageList(t.locale, said);
 }
 
 /** Every sentence the website writes under a reading, and the words for it. */
@@ -230,7 +247,7 @@ const READING_NOTES: readonly (readonly [
   ],
   [
     /^Verse numbers follow the Douay-Rheims: ([^.]+?)(?: \(Vulgate numbering\))?\.(?: |$)/,
-    (t, m) => t("readings.note.verses", { verses: m[1]! }),
+    (t, m) => t("readings.note.verses", { verses: referenceWords(t, m[1]!, { douay: true }).text }),
   ],
   [
     /^The Douay-Rheims divides verses differently here: ([^.]+)\.(?: |$)/,

@@ -57,7 +57,14 @@ const GUIDE = {
           key: "glorious",
           name: "Glorious Mysteries",
           days: "Sunday & Wednesday",
-          mysteries: [{ number: 1, name: "The Resurrection", scripture: "John 20:1–29" }],
+          mysteries: [
+            {
+              number: 1,
+              name: "The Resurrection",
+              scripture: "Luke 24:1–12",
+              fruit: "Faith",
+            },
+          ],
         },
       ],
     },
@@ -270,8 +277,15 @@ describe("the Rosary's page", () => {
         }),
       }),
     ).toBeTruthy();
-    // A mystery's name and passage are the website's English: said in an English voice.
-    expect(screen.getByText("The Resurrection").props.accessibilityLanguage).toBe("en");
+    // Each mystery too, in the words of the Church in Spain; one label says the whole of it.
+    const mystery = screen.getByText("La Resurrección del Hijo de Dios");
+    expect(mystery.props.accessibilityLanguage).toBeUndefined();
+    expect(
+      screen.getByLabelText(
+        "Misterio 1: La Resurrección del Hijo de Dios. Lucas 24,1–12. Fruto: la fe",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Resurrection|Luke|Faith/)).toBeNull();
   });
 
   it("in English the sentence is whole too, and the website's names stand", async () => {

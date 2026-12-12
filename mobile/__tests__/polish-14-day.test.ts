@@ -8,6 +8,7 @@
  */
 import { SUPPORTED_LOCALES, translatorFor, type Locale, type Translate } from "@/i18n";
 import { ordinalLabel, romanNumeral } from "@/i18n/format";
+import { referenceWords } from "@/i18n/scripture";
 import {
   celebrationWords,
   massNoteWords,
@@ -279,12 +280,15 @@ describe("the notes of the readings", () => {
       for (const note of given.readingNotes) {
         const words = readingNoteWords(T[locale], note);
         expect([note, words.lang]).toEqual([note, undefined]);
-        // The place in the Douay-Rheims is named as that Bible prints it ("Isaias 9:1-4").
-        const place = /Verse numbers follow the Douay-Rheims: ([^.(]+)/.exec(note)?.[1] ?? "";
-        expect(words.text).toContain(place.trim());
-        expect(words.text.replace(place.trim(), "")).not.toMatch(ENGLISH);
+        // The place in the Douay-Rheims is written as the reading's own reference is.
+        const cited = /Verse numbers follow the Douay-Rheims: ([^.(]+)/.exec(note)?.[1]?.trim();
+        const place = cited ? referenceWords(T[locale], cited, { douay: true }) : null;
+        expect([cited, place?.lang]).toEqual([cited, undefined]);
+        expect(words.text).toContain(place?.text ?? "");
+        expect(words.text.replace(place?.text ?? "", "")).not.toMatch(ENGLISH);
         if (note.startsWith("Text withheld")) continue;
-        const figures = (text: string) => (text.match(/\d+/g) ?? []).sort().join();
+        // Every figure is there ("42:4, 42:5" is written once, as "42,4-5").
+        const figures = (text: string) => [...new Set(text.match(/\d+/g) ?? [])].sort().join();
         expect([note, figures(words.text)]).toEqual([note, figures(note)]);
       }
     }
@@ -300,7 +304,16 @@ describe("the notes of the readings", () => {
         "Psalms 42 and 43 of the lectionary are Psalms 41 and 42 in the Douay-Rheims (Vulgate) numbering. The Douay-Rheims divides verses differently here: modern 43:4 spans Douay 42:4, 42:5.",
       ).text,
     ).toBe(
-      "Zählung der Psalmen: 42–43 im Lektionar, 41–42 in der Douay-Rheims (Vulgata). Die Douay-Rheims teilt die Verse hier anders ein: 43:4 = Douay 42:4, 42:5.",
+      "Zählung der Psalmen: 42–43 im Lektionar, 41–42 in der Douay-Rheims (Vulgata). Die Douay-Rheims teilt die Verse hier anders ein: 43,4 = Douay 42,4-5.",
+    );
+    // Its place in the Douay-Rheims is written as the reading's own reference above it is.
+    expect(
+      readingNoteWords(
+        T.it,
+        "Verse numbers follow the Douay-Rheims: Isaias 63:16-17, 19—64:1, 3-8. The Douay-Rheims divides verses differently here: modern 63:19 spans Douay 63:19, 64:1.",
+      ).text,
+    ).toBe(
+      "I versetti sono numerati come nella Douay-Rheims (Vulgata): Isaia 63,16-17.19–64,1.3-8. La Douay-Rheims divide qui i versetti in altro modo: 63,19 = Douay 63,19; 64,1.",
     );
   });
 

@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
 import { useT } from "@/i18n";
+import { referenceWords } from "@/i18n/scripture";
 import { openExternal } from "@/routes/links";
 import { massNoteWords, readingNoteWords } from "@/screens/dayWords";
 import { massLabel, readingLabel } from "@/screens/liturgyWords";
@@ -52,7 +53,9 @@ function Section({
   const alts = section.alternatives ?? [];
   const chosen = alts[index] ?? alts[0] ?? null;
   const body = chosen ? chosen.body : section.body;
-  const reference = chosen?.reference ?? section.reference ?? section.citation;
+  const cited = chosen?.reference ?? section.reference ?? section.citation;
+  // As the reader's own Bible writes it ("Isaías 26,1-6"), whichever Bible the text is from.
+  const reference = cited ? referenceWords(t, cited) : null;
   const layout = chosen ? chosen.layout : section.layout;
   const written = chosen ? chosen.note : section.note;
   const note = written ? readingNoteWords(t, written) : null;
@@ -70,21 +73,23 @@ function Section({
         {heading}
       </Text>
       {reference ? (
-        // The Douay-Rheims is an English Bible: its books have their English names.
         <Text
           variant="meta"
           tone="faint"
           weight="medium"
-          lang="en"
+          lang={reference.lang}
           accessibilityLiveRegion={alts.length > 1 ? "polite" : "none"}
         >
-          {reference}
+          {reference.text}
         </Text>
       ) : null}
       {alts.length > 1 ? (
         <ChipGroup
           label={t("readings.choose", { label: heading })}
-          options={alts.map((a, i) => ({ key: String(i), label: a.reference ?? a.citation ?? "" }))}
+          options={alts.map((a, i) => ({
+            key: String(i),
+            label: referenceWords(t, a.reference ?? a.citation ?? "").text,
+          }))}
           value={String(index)}
           onChange={(k) => setIndex(Number(k))}
         />
