@@ -40,6 +40,9 @@ interface Words {
   device: RegExp;
   reminders: RegExp;
   pastNotifications: RegExp;
+  /** Words are on the device before they are sent, and unsaved ones only come back. */
+  typed: RegExp;
+  unsaved: RegExp;
   /** What is kept of a typed email address in place of it. */
   fingerprint: RegExp;
   /** The kind of email that no member gets. */
@@ -65,6 +68,8 @@ const WORDS: Record<Locale, Words> = {
     device: /device/,
     reminders: /[Rr]eminders/,
     pastNotifications: /past notifications/,
+    typed: /even before you send it/,
+    unsaved: /not saved yet comes back/,
     fingerprint: /fingerprint/,
     security: /security/i,
     noted: /acknowledg/i,
@@ -85,6 +90,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /[Rr]ecordatorios/,
     pastNotifications: /notificaciones anteriores/,
+    typed: /incluso antes de que lo envíes/,
+    unsaved: /aún no habías guardado vuelve/,
     fingerprint: /huella/,
     security: /seguridad/i,
     noted: /reconozco/i,
@@ -105,6 +112,8 @@ const WORDS: Record<Locale, Words> = {
     device: /appareil/,
     reminders: /[Rr]appels/,
     pastNotifications: /notifications passées/,
+    typed: /même avant que vous l’envoyiez/,
+    unsaved: /pas encore enregistré revient/,
     fingerprint: /empreinte/,
     security: /sécurité/i,
     noted: /prends acte/i,
@@ -125,6 +134,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /promemoria/,
     pastNotifications: /notifiche passate/,
+    typed: /anche prima che tu lo invii/,
+    unsaved: /non avevi ancora salvato ritorna/,
     fingerprint: /impronta/,
     security: /sicurezza/i,
     noted: /prendo atto/i,
@@ -148,6 +159,8 @@ const WORDS: Record<Locale, Words> = {
     device: /Gerät/,
     reminders: /Erinnerungen/,
     pastNotifications: /früheren Mitteilungen/,
+    typed: /auch bevor Sie es senden/,
+    unsaved: /noch nicht gespeichert hatten, kommt zurück/,
     fingerprint: /Fingerabdr[uü]ck/,
     security: /Sicherheit/i,
     noted: /zur Kenntnis/i,
@@ -168,6 +181,8 @@ const WORDS: Record<Locale, Words> = {
     device: /dispositivo/,
     reminders: /lembretes/,
     pastNotifications: /notificações anteriores/,
+    typed: /mesmo antes de você enviar/,
+    unsaved: /ainda não tinha salvado volta/,
     fingerprint: /impressão digital/,
     security: /segurança/i,
     noted: /reconheço/i,
@@ -188,6 +203,8 @@ const WORDS: Record<Locale, Words> = {
     device: /urządzeni/,
     reminders: /[Pp]rzypomnienia/,
     pastNotifications: /wcześniejszych powiadomień/,
+    typed: /także zanim to wyślesz/,
+    unsaved: /nie zostało jeszcze zapisane, wraca/,
     fingerprint: /odcisk/,
     security: /bezpiecze/i,
     noted: /do wiadomości/i,
@@ -213,6 +230,8 @@ const WORDS: Record<Locale, Words> = {
     device: /instrument/,
     reminders: /[Mm]onita/,
     pastNotifications: /nuntiorum tuorum praeteritorum/,
+    typed: /etiam antequam ea mittis/,
+    unsaved: /nondum servaveras redit/,
     fingerprint: /vestigium/,
     security: /securitas/i,
     noted: /agnosco/i,
@@ -233,6 +252,8 @@ const WORDS: Record<Locale, Words> = {
     device: /device/,
     reminders: /paalala/,
     pastNotifications: /nakaraang abiso/,
+    typed: /kahit bago mo ipadala/,
+    unsaved: /hindi mo pa na-save ay bumabalik/,
     fingerprint: /fingerprint/,
     security: /seguridad/i,
     noted: /kinikilala/i,
@@ -253,6 +274,8 @@ const WORDS: Record<Locale, Words> = {
     device: /thiết bị/,
     reminders: /[Ll]ời nhắc/,
     pastNotifications: /thông báo trước đây/,
+    typed: /kể cả trước khi bạn gửi đi/,
+    unsaved: /chưa lưu sẽ trở lại/,
     fingerprint: /dấu vân tay/,
     security: /bảo mật/i,
     noted: /xác nhận/i,
@@ -276,6 +299,8 @@ const WORDS: Record<Locale, Words> = {
     device: /기기/,
     reminders: /알림/,
     pastNotifications: /지난 알림/,
+    typed: /보내기 전이라도/,
+    unsaved: /아직 저장하지 않은 내용은/,
     fingerprint: /지문/,
     security: /보안/i,
     noted: /확인했/i,
@@ -296,6 +321,8 @@ const WORDS: Record<Locale, Words> = {
     device: /设备/,
     reminders: /提醒/,
     pastNotifications: /过往通知/,
+    typed: /即使您尚未发送/,
+    unsaved: /尚未保存的内容会恢复/,
     fingerprint: /指纹/,
     security: /安全/i,
     noted: /知悉/i,
@@ -466,6 +493,8 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
     for (const said of [words.device, words.reminders, words.pastNotifications]) {
       expect(line(31, here, 1)).toMatch(said);
     }
+    expect(line(31, here)).toMatch(words.typed);
+    expect(line(31, here, 1)).toMatch(words.unsaved);
     expect(line(31, here, 2)).toBe(line(31, "(o) "));
   });
 

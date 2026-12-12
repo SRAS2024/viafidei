@@ -56,6 +56,36 @@ describe("section 32, cookies and browser storage", () => {
     expect(named.sort()).toEqual([...set].sort());
   });
 
+  it("says how long each cookie stays", () => {
+    const stays = Object.fromEntries(
+      table.rows.map((row) => [plainText(row[0]!).trim(), plainText(row[2]!).trim()]),
+    );
+    const code = (path: string) => sources.find((source) => source.path === path)!.code;
+    const YEAR = "60 * 60 * 24 * 365";
+
+    // iron-session's own time, 14 days, which the website's options leave as it is.
+    expect(stays["vf_session"]).toBe("Until you log out, or 14 days");
+    expect(code("src/lib/auth/session.ts")).not.toMatch(/\bttl\b/);
+
+    for (const name of ["vf_theme", "vf_rite", "vf_country"]) {
+      expect(stays[name], name).toBe("1 year, and removed when you log out");
+    }
+    expect(code("src/lib/i18n/theme-cookie.ts")).toContain(`ONE_YEAR_SECONDS = ${YEAR};`);
+    expect(code("src/lib/i18n/rite-cookie.ts")).toContain(`maxAge: ${YEAR},`);
+
+    // After Log out of every device, and after an account is deleted, the language stays for the
+    // page that says so.
+    expect(stays["vf_locale"]).toBe("1 year, and removed within a minute after you log out");
+    expect(code("src/lib/i18n/cookie.ts")).toContain(`maxAge: ${YEAR},`);
+    expect(code("src/lib/i18n/preference-cookies.ts")).toContain("ARRIVAL_SECONDS = 60;");
+
+    expect(stays["vf_dev_id"]).toBe("1 year");
+    expect(code("src/middleware.ts")).toContain(`DEVICE_CREDENTIAL_MAX_AGE_S = ${YEAR};`);
+
+    expect(stays["vf_form_flash"]).toBe("60 seconds");
+    expect(code("src/lib/auth/form-flash.ts")).toContain("FORM_FLASH_TTL_SECONDS = 60;");
+  });
+
   it("names what each file that uses browser storage keeps there", () => {
     const using = sources
       .filter(({ code }) => /\b(local|session)Storage\b\s*[.[]/.test(code))
