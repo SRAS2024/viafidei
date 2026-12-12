@@ -57,6 +57,10 @@ const en: Dict = {
   "download.description": "The Via Fidei app for iPhone, iPad and Android.",
   "download.comingSoon":
     "The Via Fidei apps for iPhone, iPad and Android are coming soon. Until then, all of Via Fidei is here on the website.",
+  "download.googlePlayOnly":
+    "Via Fidei is now on Google Play, for Android phones and tablets. The app for iPhone and iPad is coming soon. Until then, all of Via Fidei is here on the website.",
+  "download.appStoreOnly":
+    "Via Fidei is now on the App Store, for iPhone and iPad. The app for Android is coming soon. Until then, all of Via Fidei is here on the website.",
   "download.appStore": "Download Via Fidei on the App Store",
   "download.googlePlay": "Get Via Fidei on Google Play",
   "download.imageAlt": "The Via Fidei app icon, a crucifix on ivory",
@@ -111,6 +115,10 @@ const es: Dict = {
   "download.description": "La aplicación Via Fidei para iPhone, iPad y Android.",
   "download.comingSoon":
     "Las aplicaciones de Via Fidei para iPhone, iPad y Android llegarán pronto. Mientras tanto, todo Via Fidei está aquí, en el sitio web.",
+  "download.googlePlayOnly":
+    "Via Fidei ya está en Google Play, para teléfonos y tabletas Android. La aplicación para iPhone y iPad llegará pronto. Mientras tanto, todo Via Fidei está aquí, en el sitio web.",
+  "download.appStoreOnly":
+    "Via Fidei ya está en el App Store, para iPhone y iPad. La aplicación para Android llegará pronto. Mientras tanto, todo Via Fidei está aquí, en el sitio web.",
   "download.appStore": "Descargar Via Fidei en el App Store",
   "download.googlePlay": "Obtener Via Fidei en Google Play",
   "download.imageAlt": "El icono de la aplicación Via Fidei, un crucifijo sobre marfil",
@@ -166,6 +174,10 @@ const fr: Dict = {
   "download.description": "L'application Via Fidei pour iPhone, iPad et Android.",
   "download.comingSoon":
     "Les applications Via Fidei pour iPhone, iPad et Android arrivent bientôt. D'ici là, tout Via Fidei se trouve ici, sur le site web.",
+  "download.googlePlayOnly":
+    "Via Fidei est désormais sur Google Play, pour les téléphones et tablettes Android. L’application pour iPhone et iPad arrive bientôt. D’ici là, tout Via Fidei se trouve ici, sur le site web.",
+  "download.appStoreOnly":
+    "Via Fidei est désormais dans l’App Store, pour iPhone et iPad. L’application pour Android arrive bientôt. D’ici là, tout Via Fidei se trouve ici, sur le site web.",
   "download.appStore": "Télécharger Via Fidei dans l'App Store",
   "download.googlePlay": "Obtenir Via Fidei sur Google Play",
   "download.imageAlt": "L'icône de l'application Via Fidei, un crucifix sur fond ivoire",
@@ -220,6 +232,10 @@ const it: Dict = {
   "download.description": "L'app Via Fidei per iPhone, iPad e Android.",
   "download.comingSoon":
     "Le app di Via Fidei per iPhone, iPad e Android arriveranno presto. Nel frattempo, tutto Via Fidei è qui, sul sito.",
+  "download.googlePlayOnly":
+    "Via Fidei è ora su Google Play, per telefoni e tablet Android. L’app per iPhone e iPad arriverà presto. Nel frattempo, tutto Via Fidei è qui, sul sito.",
+  "download.appStoreOnly":
+    "Via Fidei è ora sull’App Store, per iPhone e iPad. L’app per Android arriverà presto. Nel frattempo, tutto Via Fidei è qui, sul sito.",
   "download.appStore": "Scarica Via Fidei dall'App Store",
   "download.googlePlay": "Scarica Via Fidei da Google Play",
   "download.imageAlt": "L'icona dell'app Via Fidei, un crocifisso su fondo avorio",
@@ -276,6 +292,10 @@ const de: Dict = {
   "download.description": "Die Via Fidei App für iPhone, iPad und Android.",
   "download.comingSoon":
     "Die Via Fidei Apps für iPhone, iPad und Android erscheinen bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
+  "download.googlePlayOnly":
+    "Via Fidei gibt es jetzt bei Google Play, für Smartphones und Tablets mit Android. Die App für iPhone und iPad erscheint bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
+  "download.appStoreOnly":
+    "Via Fidei gibt es jetzt im App Store, für iPhone und iPad. Die App für Android erscheint bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
   "download.appStore": "Via Fidei im App Store laden",
   "download.googlePlay": "Via Fidei bei Google Play holen",
   "download.imageAlt": "Das Symbol der Via Fidei App, ein Kruzifix auf Elfenbein",
@@ -329,6 +349,10 @@ const pt: Dict = {
   "download.description": "O aplicativo Via Fidei para iPhone, iPad e Android.",
   "download.comingSoon":
     "Os aplicativos do Via Fidei para iPhone, iPad e Android chegam em breve. Até lá, todo o Via Fidei está aqui, no site.",
+  "download.googlePlayOnly":
+    "O Via Fidei já está no Google Play, para celulares e tablets Android. O aplicativo para iPhone e iPad chega em breve. Até lá, todo o Via Fidei está aqui, no site.",
+  "download.appStoreOnly":
+    "O Via Fidei já está na App Store, para iPhone e iPad. O aplicativo para Android chega em breve. Até lá, todo o Via Fidei está aqui, no site.",
   "download.appStore": "Baixar o Via Fidei na App Store",
   "download.googlePlay": "Baixar o Via Fidei no Google Play",
   "download.imageAlt": "O ícone do aplicativo Via Fidei, um crucifixo sobre marfim",
@@ -380,6 +404,10 @@ const pl: Dict = {
   "download.description": "Aplikacja Via Fidei na iPhone'a, iPada i Androida.",
   "download.comingSoon":
     "Aplikacje Via Fidei na iPhone'a, iPada i Androida pojawią się wkrótce. Do tego czasu całe Via Fidei jest tutaj, na stronie internetowej.",
+  "download.googlePlayOnly":
+    "Via Fidei jest już w Google Play, na telefony i tablety z Androidem. Aplikacja na iPhone’a i iPada pojawi się wkrótce. Do tego czasu całe Via Fidei jest tutaj, na stronie internetowej.",
+  "download.appStoreOnly":
+    "Via Fidei jest już w App Store, na iPhone’a i iPada. Aplikacja na Androida pojawi się wkrótce. Do tego czasu całe Via Fidei jest tutaj, na stronie internetowej.",
   "download.appStore": "Pobierz Via Fidei z App Store",
   "download.googlePlay": "Pobierz Via Fidei z Google Play",
   "download.imageAlt": "Ikona aplikacji Via Fidei: krucyfiks na kości słoniowej",
@@ -433,6 +461,10 @@ const la: Dict = {
   "download.description": "Applicatio Via Fidei pro iPhone, iPad et Android.",
   "download.comingSoon":
     "Applicationes Via Fidei pro iPhone, iPad et Android mox aderunt. Interea tota Via Fidei hic in situ praesto est.",
+  "download.googlePlayOnly":
+    "Via Fidei iam in Google Play est, pro instrumentis Android. Applicatio pro iPhone et iPad mox aderit. Interea tota Via Fidei hic in situ praesto est.",
+  "download.appStoreOnly":
+    "Via Fidei iam in App Store est, pro iPhone et iPad. Applicatio pro Android mox aderit. Interea tota Via Fidei hic in situ praesto est.",
   "download.appStore": "Via Fidei ex App Store deprome",
   "download.googlePlay": "Via Fidei ex Google Play deprome",
   "download.imageAlt": "Signum applicationis Via Fidei: crucifixus in campo eburneo",
@@ -487,6 +519,10 @@ const tl: Dict = {
   "download.description": "Ang Via Fidei app para sa iPhone, iPad at Android.",
   "download.comingSoon":
     "Malapit nang dumating ang mga Via Fidei app para sa iPhone, iPad at Android. Habang hinihintay, narito sa website ang buong Via Fidei.",
+  "download.googlePlayOnly":
+    "Nasa Google Play na ang Via Fidei, para sa mga Android phone at tablet. Malapit nang dumating ang app para sa iPhone at iPad. Habang hinihintay, narito sa website ang buong Via Fidei.",
+  "download.appStoreOnly":
+    "Nasa App Store na ang Via Fidei, para sa iPhone at iPad. Malapit nang dumating ang app para sa Android. Habang hinihintay, narito sa website ang buong Via Fidei.",
   "download.appStore": "I-download ang Via Fidei sa App Store",
   "download.googlePlay": "Kunin ang Via Fidei sa Google Play",
   "download.imageAlt": "Ang icon ng Via Fidei app, isang krusipiho sa kulay garing",
@@ -540,6 +576,10 @@ const vi: Dict = {
   "download.description": "Ứng dụng Via Fidei cho iPhone, iPad và Android.",
   "download.comingSoon":
     "Các ứng dụng Via Fidei cho iPhone, iPad và Android sắp ra mắt. Trong lúc chờ đợi, toàn bộ Via Fidei có ở đây, trên trang web.",
+  "download.googlePlayOnly":
+    "Via Fidei đã có trên Google Play, dành cho điện thoại và máy tính bảng Android. Ứng dụng cho iPhone và iPad sắp ra mắt. Trong lúc chờ đợi, toàn bộ Via Fidei có ở đây, trên trang web.",
+  "download.appStoreOnly":
+    "Via Fidei đã có trên App Store, dành cho iPhone và iPad. Ứng dụng cho Android sắp ra mắt. Trong lúc chờ đợi, toàn bộ Via Fidei có ở đây, trên trang web.",
   "download.appStore": "Tải Via Fidei trên App Store",
   "download.googlePlay": "Tải Via Fidei trên Google Play",
   "download.imageAlt": "Biểu tượng ứng dụng Via Fidei, một cây thánh giá trên nền ngà",
@@ -590,6 +630,10 @@ const ko: Dict = {
   "download.description": "iPhone, iPad, Android용 Via Fidei 앱.",
   "download.comingSoon":
     "iPhone, iPad, Android용 Via Fidei 앱이 곧 출시됩니다. 그때까지는 이 웹사이트에서 Via Fidei의 모든 것을 이용하실 수 있습니다.",
+  "download.googlePlayOnly":
+    "이제 Google Play에서 Android 휴대폰과 태블릿용 Via Fidei를 받으실 수 있습니다. iPhone과 iPad용 앱도 곧 출시됩니다. 그때까지는 이 웹사이트에서 Via Fidei의 모든 것을 이용하실 수 있습니다.",
+  "download.appStoreOnly":
+    "이제 App Store에서 iPhone과 iPad용 Via Fidei를 받으실 수 있습니다. Android용 앱도 곧 출시됩니다. 그때까지는 이 웹사이트에서 Via Fidei의 모든 것을 이용하실 수 있습니다.",
   "download.appStore": "App Store에서 Via Fidei 다운로드",
   "download.googlePlay": "Google Play에서 Via Fidei 받기",
   "download.imageAlt": "Via Fidei 앱 아이콘, 상아색 바탕의 십자고상",
@@ -636,6 +680,10 @@ const zh: Dict = {
   "download.description": "适用于 iPhone、iPad 和 Android 的 Via Fidei 应用。",
   "download.comingSoon":
     "适用于 iPhone、iPad 和 Android 的 Via Fidei 应用即将推出。在此之前，Via Fidei 的全部内容都在本网站上。",
+  "download.googlePlayOnly":
+    "Via Fidei 现已在 Google Play 上架，适用于 Android 手机和平板电脑。适用于 iPhone 和 iPad 的应用即将推出。在此之前，Via Fidei 的全部内容都在本网站上。",
+  "download.appStoreOnly":
+    "Via Fidei 现已在 App Store 上架，适用于 iPhone 和 iPad。适用于 Android 的应用即将推出。在此之前，Via Fidei 的全部内容都在本网站上。",
   "download.appStore": "在 App Store 下载 Via Fidei",
   "download.googlePlay": "在 Google Play 获取 Via Fidei",
   "download.imageAlt": "Via Fidei 应用图标：象牙色底上的苦像十字架",
