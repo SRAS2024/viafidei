@@ -21,20 +21,18 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ filter?: string; error?: string; page?: string }>;
 
-/** One page of the entries, read once for the tab's title and the page itself. */
-const readEntries = cache(async (userId: string, favoritesOnly: boolean, asked: number) => {
-  const read = (page: number) =>
-    listJournalEntriesByDate(userId, {
-      favoritesOnly,
-      take: LIST_PAGE_SIZE,
-      skip: (page - 1) * LIST_PAGE_SIZE,
-    });
-  const { total, entries } = await read(asked);
-  const pageCount = Math.max(1, Math.ceil(total / LIST_PAGE_SIZE));
-  // Past the end is the last page: what was on this one may just have been deleted.
-  const page = Math.min(asked, pageCount);
-  return { page, pageCount, entries: page === asked ? entries : (await read(page)).entries };
-});
+/**
+ * One page of the entries, read once for the tab's title and the page itself. Past the end is
+ * the last page: what was on this one may just have been deleted.
+ */
+const readEntries = cache((userId: string, favoritesOnly: boolean, page: number) =>
+  listJournalEntriesByDate(userId, {
+    favoritesOnly,
+    page,
+    pageSize: LIST_PAGE_SIZE,
+    lastIfPast: true,
+  }),
+);
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
   const { t, locale } = await getTranslator();

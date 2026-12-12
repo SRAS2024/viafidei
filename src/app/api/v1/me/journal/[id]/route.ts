@@ -1,7 +1,9 @@
 import { requireAgreedAuth } from "@/lib/api-v1/agreement";
 import { notFound, ok, requireAuth, v1RouteWith } from "@/lib/api-v1/http";
+import { changedElsewhere } from "@/lib/api-v1/ids";
 import { JOURNAL_PATCH, presentJournalEntry, readJsonCapped } from "@/lib/api-v1/journal";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
+import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 import { deleteJournalEntry, getJournalEntry, updateJournalEntry } from "@/lib/data/journal";
 
 export const dynamic = "force-dynamic";
@@ -22,17 +24,25 @@ export const GET = v1RouteWith<Params>(
   },
 );
 
-/** Change title, body and/or date. `isFavorite` is never changed here. */
+/**
+ * Change title, body and/or date. `isFavorite` is never changed here. With `baseUpdatedAt`, a
+ * change made on an older version than the one there is answers 409 with that one.
+ */
 export const PATCH = v1RouteWith<Params>({ policy: null, cache: "none" }, async (ctx, params) => {
   const { user } = await requireAgreedAuth(ctx);
   await takeOrRefuse(`journal:${user.id}`, "userWrite", { ip: ctx.ip, userId: user.id });
-  const input = await readJsonCapped(ctx, JOURNAL_PATCH);
-  const result = await updateJournalEntry(params.id, user.id, {
+  const input = await readJsonCapped(ctx, JOURNAL_PATCH, JOURNAL_JSON_LIMIT_BYTES);
+  const patch = {
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.body !== undefined ? { body: input.body } : {}),
     ...(input.date !== undefined ? { entryDate: input.date } : {}),
-  });
-  if (!result.ok) throw notFound(NOT_FOUND);
+  };
+  const result = await updateJournalEntry(params.id, user.id, patch, input.baseUpdatedAt);
+  if (!result.ok) {
+    throw result.reason === "changed_elsewhere"
+      ? changedElsewhere({ entry: presentJournalEntry(result.entry) })
+      : notFound(NOT_FOUND);
+  }
   return ok({ entry: presentJournalEntry(result.entry) });
 });
 

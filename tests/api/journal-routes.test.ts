@@ -12,7 +12,7 @@ const rateLimitMock = vi.fn();
 const createJournalEntryMock = vi.fn();
 const createJournalEntryOnceMock = vi.fn();
 const listJournalEntriesMock = vi.fn();
-const listJournalEntriesByDateMock = vi.fn();
+const setJournalFavoriteMock = vi.fn();
 const updateJournalEntryMock = vi.fn();
 const deleteJournalEntryMock = vi.fn();
 
@@ -29,7 +29,7 @@ vi.mock("@/lib/legal/acceptance", () => ({
 vi.mock("@/lib/data/journal", () => ({
   countJournalEntries: vi.fn(async () => 2),
   listJournalEntries: (...args: unknown[]) => listJournalEntriesMock(...args),
-  listJournalEntriesByDate: (...args: unknown[]) => listJournalEntriesByDateMock(...args),
+  setJournalFavorite: (...args: unknown[]) => setJournalFavoriteMock(...args),
   createJournalEntry: (...args: unknown[]) => createJournalEntryMock(...args),
   createJournalEntryOnce: (...args: unknown[]) => createJournalEntryOnceMock(...args),
   getJournalEntry: vi.fn(),
@@ -41,7 +41,12 @@ import { AccountGoneError } from "@/lib/db/member";
 import { GET, POST } from "@/app/api/journal/route";
 import { PATCH } from "@/app/api/journal/[id]/route";
 import { POST as DELETE_ENTRY } from "@/app/api/journal/[id]/delete/route";
-import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { POST as FAVORITE } from "@/app/api/journal/[id]/favorite/route";
+import {
+  JOURNAL_BODY_MAX,
+  JOURNAL_FORM_LIMIT_BYTES,
+  JOURNAL_TITLE_MAX,
+} from "@/app/profile/journal/limits";
 
 function jsonRequest(body: unknown): NextRequest {
   return new Request("http://localhost/api/journal", {
@@ -51,11 +56,16 @@ function jsonRequest(body: unknown): NextRequest {
   }) as unknown as NextRequest;
 }
 
+/** As a browser posts a form: its length is said before it. */
 function formRequest(fields: Record<string, string>): NextRequest {
+  const body = new URLSearchParams(fields).toString();
   return new Request("http://localhost/api/journal", {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(fields).toString(),
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      "content-length": String(body.length),
+    },
+    body,
   }) as unknown as NextRequest;
 }
 
@@ -83,20 +93,30 @@ describe("GET /api/journal", () => {
   const list = (query: string) =>
     GET(new Request(`http://localhost/api/journal${query}`) as unknown as NextRequest);
 
-  it("lists the newest by the date an entry is shown with, and otherwise as it did", async () => {
-    listJournalEntriesByDateMock.mockResolvedValue({ entries: [{ id: "dated" }], total: 1 });
-    listJournalEntriesMock.mockResolvedValue([{ id: "updated" }]);
+  it("lists the entries in the order asked for, and says where the rest begins", async () => {
+    listJournalEntriesMock.mockResolvedValue({ entries: [{ id: "long" }], nextSkip: 1 });
     const newest = await list("?sort=newest&goalId=g1&take=200");
-    expect(await newest.json()).toMatchObject({ entries: [{ id: "dated" }], sort: "newest" });
-    const page = { take: 200, skip: 0, favoritesOnly: false, goalId: "g1" };
-    expect(listJournalEntriesByDateMock).toHaveBeenCalledExactlyOnceWith("u1", page);
-    const plain = await list("");
-    expect(await plain.json()).toMatchObject({ entries: [{ id: "updated" }], sort: "updated" });
-    expect(listJournalEntriesByDateMock).toHaveBeenCalledTimes(1);
+    expect(await newest.json()).toEqual({
+      ok: true,
+      entries: [{ id: "long" }],
+      nextSkip: 1,
+      total: 2,
+      sort: "newest",
+      take: 200,
+      skip: 0,
+    });
+    const page = { take: 200, skip: 0, favoritesOnly: false };
+    expect(listJournalEntriesMock).toHaveBeenCalledExactlyOnceWith("u1", {
+      sort: "newest",
+      goalId: "g1",
+      ...page,
+    });
+    listJournalEntriesMock.mockResolvedValue({ entries: [], nextSkip: null });
+    expect(await (await list("")).json()).toMatchObject({ sort: "updated", nextSkip: null });
   });
 
   it("reads a page number no list has as a page past the end, not as a fault", async () => {
-    listJournalEntriesMock.mockReset().mockResolvedValue([]);
+    listJournalEntriesMock.mockReset().mockResolvedValue({ entries: [], nextSkip: null });
     for (const [query, take, skip] of [
       ["?skip=1e30", 50, 1_000_000],
       ["?skip=Infinity&take=Infinity", 200, 1_000_000],
@@ -150,12 +170,22 @@ describe("POST /api/journal, as the form sends it", () => {
     expect(createJournalEntryOnceMock).toHaveBeenCalledTimes(1);
   });
 
-  it("asks for a title and some words that show", async () => {
+  it("asks for a title that shows", async () => {
     for (const nothing of ["", "  ", "\u200b", "\u2800\n"]) {
       expect((await POST(jsonRequest({ title: nothing, body: "B" }))).status).toBe(400);
-      expect((await POST(jsonRequest({ title: "T", body: nothing }))).status).toBe(400);
     }
     expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the words of an entry that is its title alone as a new one", async () => {
+    const res = await POST(jsonRequest({ title: "T", body: "", date: "2026-12-11" }));
+    expect(res.status).toBe(200);
+    expect(createJournalEntryOnceMock).toHaveBeenCalledWith({
+      userId: "u1",
+      title: "T",
+      body: "",
+      entryDate: new Date("2026-12-11T00:00:00.000Z"),
+    });
   });
 
   it("tells a signed-out reader apart, and one whose account has just been deleted", async () => {
@@ -239,6 +269,31 @@ describe("POST /api/journal, as a plain form post", () => {
     expect(saved.body).toHaveLength(JOURNAL_BODY_MAX);
   });
 
+  it("saves the longest entry there may be, of letters a form writes with nine bytes", async () => {
+    const entry = {
+      title: "기".repeat(JOURNAL_TITLE_MAX),
+      body: "기도".repeat(JOURNAL_BODY_MAX / 2),
+    };
+    const request = formRequest(entry);
+    expect(new URLSearchParams(entry).toString().length).toBeGreaterThan(900_000);
+    expect((await POST(request)).headers.get("location")).toMatch(/\/profile\/journal$/);
+    expect(createJournalEntryMock).toHaveBeenCalledWith(expect.objectContaining(entry));
+  });
+
+  it("does not read what no entry can be", async () => {
+    const request = new Request("http://localhost/api/journal", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "content-length": String(JOURNAL_FORM_LIMIT_BYTES + 1),
+      },
+      body: "title=T&body=B",
+    }) as unknown as NextRequest;
+    const res = await POST(request);
+    expect(res.headers.get("location")).toContain("/profile/journal?error=not_saved");
+    expect(createJournalEntryMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an over-long body", { title: "T", body: "x".repeat(JOURNAL_BODY_MAX + 1) }],
     ["an over-long title", { title: "t".repeat(JOURNAL_TITLE_MAX + 1), body: "B" }],
@@ -279,19 +334,73 @@ describe("PATCH /api/journal/[id]", () => {
   it("saves an edit with a NUL or half of an emoji in it", async () => {
     const res = await PATCH(patchRequest({ title: "A\0 title", body: "Some\ud83d words" }), params);
     expect(res.status).toBe(200);
-    expect(updateJournalEntryMock).toHaveBeenCalledWith("e1", "u1", {
-      title: "A title",
-      body: "Some\ufffd words",
+    expect(updateJournalEntryMock).toHaveBeenCalledWith(
+      "e1",
+      "u1",
+      { title: "A title", body: "Some\ufffd words" },
+      undefined,
+    );
+  });
+
+  it("says which version the change was made on, and shows a newer one it was refused for", async () => {
+    const entry = { id: "e1", title: "T", body: "Newer", updatedAt: "2026-12-12T10:00:00.000Z" };
+    updateJournalEntryMock.mockResolvedValue({ ok: false, reason: "changed_elsewhere", entry });
+    const res = await PATCH(
+      patchRequest({ body: "Mine", baseUpdatedAt: "2026-12-12T09:00:00.000Z" }),
+      params,
+    );
+    expect(updateJournalEntryMock).toHaveBeenCalledExactlyOnceWith(
+      "e1",
+      "u1",
+      { body: "Mine" },
+      new Date("2026-12-12T09:00:00.000Z"),
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "conflict",
+      message: "changed_elsewhere",
+      details: { entry },
     });
+    expect((await PATCH(patchRequest({ body: "B", baseUpdatedAt: "now" }), params)).status).toBe(
+      400,
+    );
+  });
+
+  it.each([
+    ["not_found", 404],
+    ["forbidden", 403],
+  ])("tells an entry that is %s apart", async (reason, status) => {
+    updateJournalEntryMock.mockResolvedValue({ ok: false, reason });
+    setJournalFavoriteMock.mockResolvedValue({ ok: false, reason });
+    for (const res of [
+      await PATCH(patchRequest({ body: "B" }), params),
+      await FAVORITE(jsonRequest({ isFavorite: true }), params),
+    ]) {
+      expect([res.status, (await res.json()).error]).toEqual([status, reason]);
+    }
+  });
+
+  it("tells a reader whose account has just been deleted", async () => {
+    updateJournalEntryMock.mockRejectedValue(new AccountGoneError());
+    setJournalFavoriteMock.mockRejectedValue(new AccountGoneError());
+    for (const res of [
+      await PATCH(patchRequest({ body: "B" }), params),
+      await FAVORITE(jsonRequest({ isFavorite: true }), params),
+    ]) {
+      expect([res.status, (await res.json()).error]).toEqual([401, "unauthorized"]);
+    }
   });
 
   it("saves plain newlines", async () => {
     const res = await PATCH(patchRequest({ title: "T", body: "one\r\ntwo" }), params);
     expect(res.status).toBe(200);
-    expect(updateJournalEntryMock).toHaveBeenCalledWith("e1", "u1", {
-      title: "T",
-      body: "one\ntwo",
-    });
+    expect(updateJournalEntryMock).toHaveBeenCalledWith(
+      "e1",
+      "u1",
+      { title: "T", body: "one\ntwo" },
+      undefined,
+    );
   });
 
   it("takes an entry of exactly the limit", async () => {
@@ -302,10 +411,12 @@ describe("PATCH /api/journal/[id]", () => {
   it("corrects an entry an app kept with its title alone, and leaves it without words", async () => {
     const res = await PATCH(patchRequest({ title: "Corrected", body: "" }), params);
     expect(res.status).toBe(200);
-    expect(updateJournalEntryMock).toHaveBeenCalledWith("e1", "u1", {
-      title: "Corrected",
-      body: "",
-    });
+    expect(updateJournalEntryMock).toHaveBeenCalledWith(
+      "e1",
+      "u1",
+      { title: "Corrected", body: "" },
+      undefined,
+    );
     for (const title of ["", " ", "\u200b"]) {
       expect((await PATCH(patchRequest({ title, body: "B" }), params)).status).toBe(400);
     }

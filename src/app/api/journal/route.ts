@@ -8,7 +8,6 @@ import {
   createJournalEntry,
   createJournalEntryOnce,
   listJournalEntries,
-  listJournalEntriesByDate,
   type JournalSort,
 } from "@/lib/data/journal";
 import { visibleText } from "@/lib/content-shared/plain-text";
@@ -16,12 +15,12 @@ import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId } from "@/lib/data/goal-fields";
 import { journalText, journalTitle } from "@/lib/data/journal-fields";
 import { AccountGoneError } from "@/lib/db/member";
-import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
+import { jsonError, jsonOk, readFormBody, readJsonBody, tooManyRequests } from "@/lib/http";
 import { memberRoute } from "@/lib/http/member-route";
 import { wholeNumberParam } from "@/lib/http/query";
 import { logger } from "@/lib/observability";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
-import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
+import { JOURNAL_FORM_LIMIT_BYTES, JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 
 const SORTS: JournalSort[] = ["newest", "oldest", "updated", "favorite"];
 
@@ -33,11 +32,16 @@ const createSchema = z.object({
   // answer that was lost saves nothing twice.
   id: clientId.optional(),
   title: journalTitle,
-  // A new entry is asked for its words: Enter in the title's field must not save one without.
-  body: journalText.refine((text) => visibleText(text) !== "", "Some text is required."),
+  // May be empty: an entry kept in an app with its title alone can be saved as a new one here.
+  body: journalText,
   // The writer's own day. A server cannot tell it, and what it would take is the day in UTC.
   date: calendarDate.optional(),
   goalId: z.string().min(1).max(64).optional(),
+});
+
+/** A plain form post is asked for its words: Enter in the title's field must not save one without. */
+const formSchema = createSchema.extend({
+  body: journalText.refine((text) => visibleText(text) !== "", "Some text is required."),
 });
 
 /**
@@ -73,15 +77,12 @@ export async function GET(req: NextRequest) {
   const favoritesOnly = url.searchParams.get("favoritesOnly") === "1";
   const goalId = url.searchParams.get("goalId") ?? undefined;
 
-  const page = { take, skip, favoritesOnly, goalId };
-  const [entries, total] = await Promise.all([
-    // "Newest" is by the date an entry is shown with, which an app lets its writer choose.
-    sort === "newest"
-      ? listJournalEntriesByDate(user.id, page).then((found) => found.entries)
-      : listJournalEntries(user.id, { sort, ...page }),
+  const [{ entries, nextSkip }, total] = await Promise.all([
+    listJournalEntries(user.id, { sort, take, skip, favoritesOnly, goalId }),
     countJournalEntries(user.id),
   ]);
-  return jsonOk({ entries, total, sort, take, skip });
+  // Long entries make an answer end before `take` of them: `nextSkip` is where to go on.
+  return jsonOk({ entries, total, sort, take, skip, nextSkip });
 }
 
 export const POST = memberRoute(async (req: NextRequest) => {
@@ -121,11 +122,12 @@ export const POST = memberRoute(async (req: NextRequest) => {
     }
   }
 
-  const form = await req.formData().catch(() => null);
-  const goalIdValue = form?.get("goalId");
-  const parsed = createSchema.safeParse({
-    title: form?.get("title"),
-    body: form?.get("body"),
+  const read = await readFormBody(req, { limitBytes: JOURNAL_FORM_LIMIT_BYTES });
+  if (!read.ok) return redirectTo(req, NOT_SAVED);
+  const goalIdValue = read.form.get("goalId");
+  const parsed = formSchema.safeParse({
+    title: read.form.get("title"),
+    body: read.form.get("body"),
     ...(typeof goalIdValue === "string" && goalIdValue.length > 0 ? { goalId: goalIdValue } : {}),
   });
   if (!parsed.success) return redirectTo(req, NOT_SAVED);

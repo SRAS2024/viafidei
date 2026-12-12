@@ -45,23 +45,24 @@ export function entryDay(
   });
 }
 
-/** As many entries as one request is answered with. */
+/** As many entries as are asked for at once. Where they are long, fewer come. */
 const ENTRIES_AT_ONCE = 200;
 
 /** Every entry of the goal, newest first, unless the reader is logged in here no more. */
 async function readEntries(goalId: string): Promise<GoalJournalEntry[] | "logged_out"> {
   // By id: one written between two requests moves the last of the first into the second.
   const entries = new Map<string, GoalJournalEntry>();
-  for (let skip = 0; ; skip += ENTRIES_AT_ONCE) {
-    const res = await fetch(
+  for (let skip: number | null = 0; skip !== null; ) {
+    const res: Response = await fetch(
       `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`,
     );
     if (isLoggedOut(res)) return "logged_out";
     if (!res.ok) throw new Error(`journal answered ${res.status}`);
-    const more = ((await res.json()) as { entries: GoalJournalEntry[] }).entries;
-    for (const entry of more) entries.set(entry.id, entry);
-    if (more.length < ENTRIES_AT_ONCE) return [...entries.values()];
+    const more = (await res.json()) as { entries: GoalJournalEntry[]; nextSkip?: number | null };
+    for (const entry of more.entries) entries.set(entry.id, entry);
+    skip = more.nextSkip ?? null;
   }
+  return [...entries.values()];
 }
 
 type Props = {

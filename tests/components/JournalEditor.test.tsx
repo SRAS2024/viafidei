@@ -416,7 +416,7 @@ describe("JournalEditor", () => {
     typeInto(screen.getByLabelText("Title"), "A title");
     typeInto(screen.getByLabelText("Body"), "x".repeat(JOURNAL_BODY_MAX + 1));
     await save(user);
-    expect(screen.getByRole("alert")).toHaveTextContent("20.001 de 20.000.");
+    expect(screen.getByRole("alert")).toHaveTextContent("100.001 de 100.000.");
   });
 
   it("has no obvious accessibility violations with its messages showing", async () => {

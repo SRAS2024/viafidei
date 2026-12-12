@@ -539,6 +539,91 @@ describe("PATCH /me/goals/{id}", () => {
   });
 });
 
+describe("PATCH /me/goals/{id} with the version it was made on", () => {
+  const change = (id: string, body: object) => ask("PATCH", `goals/${id}`, { body });
+
+  it("never overwrites newer words, and answers with the goal as it is", async () => {
+    const opened = await makeGoal({ title: "T", description: "D" });
+    const newer = (await change(opened.id, { description: "From the other phone" })).body.goal;
+
+    const late = await change(opened.id, {
+      description: "Written offline",
+      baseUpdatedAt: opened.updatedAt,
+    });
+    expect(late.status).toBe(409);
+    expect(late.body.error).toEqual({
+      code: "conflict",
+      reason: "changed_elsewhere",
+      message: expect.any(String),
+      goal: newer,
+    });
+    expect((await ask("GET", `goals/${opened.id}`)).body.goal).toEqual(newer);
+
+    // Whoever has seen it may still put their own words in its place.
+    const chosen = await change(opened.id, {
+      description: "Written offline",
+      baseUpdatedAt: newer.updatedAt,
+    });
+    expect(chosen.status).toBe(200);
+    expect(chosen.body.goal.description).toBe("Written offline");
+    expect(chosen.body.goal.updatedAt > newer.updatedAt).toBe(true);
+  });
+
+  it("is a success when the same words are sent again, finished or not", async () => {
+    const opened = await makeGoal({ title: "T", description: "D", dueDate: "2026-12-25" });
+    const body = {
+      title: "New",
+      description: "  ",
+      dueDate: "2027-03-28",
+      baseUpdatedAt: opened.updatedAt,
+    };
+    const saved = await change(opened.id, body);
+    expect(saved.body.goal).toMatchObject({ title: "New", description: null });
+    const again = await change(opened.id, body);
+    expect([again.status, again.body]).toEqual([200, saved.body]);
+
+    const { goal } = (await ask("POST", `goals/${opened.id}/complete`)).body;
+    const third = await change(opened.id, body);
+    expect([third.status, third.body]).toEqual([200, { goal }]);
+    const other = await change(opened.id, { ...body, title: "Other words" });
+    expect([other.status, other.body.error.reason]).toEqual([409, "completed"]);
+  });
+
+  it("is not turned down for a step that was ticked meanwhile", async () => {
+    const opened = await makeGoal({ checklist: [{ label: "Kneel" }] });
+    const step = `goals/${opened.id}/checklist/${opened.checklist[0].id}`;
+    const ticked = (await ask("PATCH", step, { body: { isCompleted: true } })).body.goal;
+    expect(ticked.updatedAt > opened.updatedAt).toBe(true);
+    const saved = await change(opened.id, { title: "New", baseUpdatedAt: opened.updatedAt });
+    expect(saved.status).toBe(200);
+    expect(saved.body.goal).toMatchObject({ title: "New", checklist: [{ isCompleted: true }] });
+
+    // The time a goal is shown with may be a step's. What was saved after it is newer still,
+    // also where the server's clock has been put back since.
+    store.clock -= 60;
+    const back = (await change(opened.id, { title: "Newer" })).body.goal;
+    expect(back.updatedAt > saved.body.goal.updatedAt).toBe(true);
+    const late = await change(opened.id, {
+      title: "Late",
+      baseUpdatedAt: saved.body.goal.updatedAt,
+    });
+    expect([late.status, late.body.error.goal]).toEqual([409, back]);
+  });
+
+  it("refuses a time that is none, and one with nothing to change", async () => {
+    const goal = await makeGoal();
+    for (const [body, path] of [
+      [{ title: "New", baseUpdatedAt: "yesterday" }, "baseUpdatedAt"],
+      [{ title: "New", baseUpdatedAt: 5 }, "baseUpdatedAt"],
+      [{ baseUpdatedAt: goal.updatedAt }, ""],
+    ] as const) {
+      const res = await change(goal.id, body);
+      expect([res.status, res.body.error.issues[0].path]).toEqual([400, path]);
+    }
+    expect((await ask("GET", `goals/${goal.id}`)).body.goal).toEqual(goal);
+  });
+});
+
 describe("finishing a goal", () => {
   it("gives the day and one milestone, and the same of both however often it is asked", async () => {
     const goal = await makeGoal({ description: "D" });

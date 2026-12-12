@@ -33,6 +33,13 @@ export function secondsUntil(moment: number, now: number = Date.now()): number {
 
 type ErrorOptions = { message?: string; details?: unknown; status?: number; requestId?: string };
 
+/**
+ * A change that was made on an older version than the one there is (src/lib/data/versions.ts).
+ * `details` holds that one, as its GET gives it, so that the form can show it.
+ */
+export const changedElsewhere = (present: { entry: object } | { goal: object }): NextResponse =>
+  errorAnswer("conflict", { message: "changed_elsewhere", details: present });
+
 /** A 429 is answered by tooManyRequests(), which says when to come back. */
 export function jsonError(
   code: Exclude<ApiErrorCode, "rate_limited">,

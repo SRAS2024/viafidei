@@ -70,14 +70,6 @@ describe("a list's order has no ties", () => {
       () => pageOfMilestones("u1", page),
       () => prismaMock.milestone.findMany,
     ],
-    ...(["newest", "oldest", "favorite", "updated"] as const).map(
-      (sort) =>
-        [
-          `the journal, ${sort}`,
-          () => listJournalEntries("u1", { sort }),
-          () => prismaMock.journalEntry.findMany,
-        ] as const,
-    ),
     [
       "favorites",
       () => listSavedContent("u1", "PRAYER"),
@@ -99,23 +91,85 @@ describe("a list's order has no ties", () => {
     expect(orderOf(findMany).at(-1)).toBe("id");
   });
 
-  it("the journal by date, which is put in order here: page after page, each entry once", async () => {
-    const createdAt = new Date("2026-12-12T09:00:00Z");
-    const rows = ["ja", "jb", "jc", "jd"].map((id) => ({ id, entryDate: null, createdAt }));
-    let turn = 0;
-    prismaMock.journalEntry.findMany.mockImplementation(
-      async ({ where }: { where: { id?: { in: string[] } } }) => {
-        const found = rows.filter((row) => !where.id || where.id.in.includes(row.id));
-        // Each time in another order, as a database's rows may come.
-        return turn++ % 4 < 2 ? found : found.reverse();
-      },
-    );
-    const seen: string[] = [];
-    for (const skip of [0, 2]) {
-      const { entries } = await listJournalEntriesByDate("u1", { take: 2, skip });
-      seen.push(...entries.map((entry) => entry.id));
+  describe("the journal, which is put in order here: page after page, each entry once", () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 12, hour));
+    const SMALL = { entryDate: null, createdAt: at(9), isFavorite: false, bytes: 10 };
+
+    /** The entries as the database has them: each time in another order, as its rows may come. */
+    function holds(rows: object[]) {
+      const all = rows.map((row, n) => ({
+        ...SMALL,
+        id: `j${"abcdefgh"[n]}`,
+        updatedAt: at(9),
+        ...row,
+      }));
+      let turn = 0;
+      const given = <T>(found: T[]) => (turn++ % 4 < 2 ? found : [...found].reverse());
+      prismaMock.$queryRaw.mockImplementation(async () => given([...all]));
+      prismaMock.journalEntry.findMany.mockImplementation(
+        async ({ where }: { where: { id: { in: string[] } } }) =>
+          given(all.filter((row) => where.id.in.includes(row.id))),
+      );
     }
-    expect(seen).toEqual(["jd", "jc", "jb", "ja"]);
+    /** Every answer's entries, from the first to the one that says there is no more. */
+    async function answers(sort: "newest" | "oldest" | "favorite" | "updated", take: number) {
+      const seen: string[][] = [];
+      for (let skip: number | null = 0; skip !== null; ) {
+        const part: Awaited<ReturnType<typeof listJournalEntries>> = await listJournalEntries(
+          "u1",
+          { sort, take, skip },
+        );
+        seen.push(part.entries.map((entry) => entry.id));
+        skip = part.nextSkip;
+      }
+      return seen;
+    }
+
+    it("by date, in numbered pages, where all were made in one moment", async () => {
+      holds([{}, {}, {}, {}]);
+      const seen: string[] = [];
+      for (const page of [1, 2]) {
+        const answer = await listJournalEntriesByDate("u1", { page, pageSize: 2 });
+        expect(answer).toMatchObject({ total: 4, page, pageCount: 2 });
+        seen.push(...answer.entries.map((entry) => entry.id));
+      }
+      expect(seen).toEqual(["jd", "jc", "jb", "ja"]);
+    });
+
+    it.each(["newest", "oldest", "favorite", "updated"] as const)("%s", async (sort) => {
+      holds([{}, {}, {}, {}]);
+      const down = ["jd", "jc", "jb", "ja"];
+      const order = sort === "oldest" ? down.reverse() : down;
+      expect(await answers(sort, 2)).toEqual([order.slice(0, 2), order.slice(2)]);
+    });
+
+    it("by what each order is named for", async () => {
+      holds([
+        { entryDate: at(0), updatedAt: at(12) },
+        { entryDate: new Date("2026-12-24T00:00:00Z"), updatedAt: at(10) },
+        { entryDate: new Date("1999-12-24T00:00:00Z"), updatedAt: at(11), isFavorite: true },
+      ]);
+      expect(await answers("newest", 9)).toEqual([["jb", "ja", "jc"]]);
+      expect(await answers("oldest", 9)).toEqual([["jc", "ja", "jb"]]);
+      expect(await answers("updated", 9)).toEqual([["ja", "jc", "jb"]]);
+      expect(await answers("favorite", 9)).toEqual([["jc", "ja", "jb"]]);
+    });
+
+    it("ends an answer where its entries are long, but never without one", async () => {
+      const half = { bytes: 400 * 1024 };
+      holds([half, half, half, {}, { bytes: 2 * 1024 * 1024 }, {}]);
+      expect(await answers("newest", 200)).toEqual([["jf"], ["je"], ["jd", "jc", "jb"], ["ja"]]);
+      const pages = [];
+      for (const page of [1, 2, 3, 4, 5]) {
+        const answer = await listJournalEntriesByDate("u1", { page });
+        expect(answer).toMatchObject({ total: 6, page, pageCount: 4 });
+        pages.push(answer.entries.map((entry) => entry.id));
+      }
+      expect(pages).toEqual([["jf"], ["je"], ["jd", "jc", "jb"], ["ja"], []]);
+      // Or the last page there is, for one that has just gone.
+      const last = await listJournalEntriesByDate("u1", { page: 9, lastIfPast: true });
+      expect([last.page, last.entries.map((entry) => entry.id)]).toEqual([4, ["ja"]]);
+    });
   });
 });
 

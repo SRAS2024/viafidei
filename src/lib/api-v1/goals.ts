@@ -7,6 +7,7 @@ import { z } from "zod";
 import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId, goalDescription, goalSteps, goalTitle, stepLabel } from "@/lib/data/goal-fields";
 import type { GoalWithSteps } from "@/lib/data/goals";
+import { versionTime } from "@/lib/data/versions";
 
 import { notFound, V1Error, zPage, zPageSize } from "./http";
 import { idTaken } from "./ids";
@@ -66,6 +67,8 @@ export const GOAL_PATCH = z
     title: goalTitle.optional(),
     description: goalDescription.optional(),
     dueDate: calendarDate.nullish(),
+    /** The `updatedAt` of the version it was made on: a newer one is then never overwritten. */
+    baseUpdatedAt: versionTime.optional(),
   })
   .refine((v) => v.title !== undefined || v.description !== undefined || v.dueDate !== undefined, {
     message: "Send at least one of title, description and dueDate.",

@@ -27,6 +27,7 @@ vi.mock("@/lib/i18n/server", async () => {
 
 import { GET } from "@/app/api/journal/[id]/download/route";
 import { renderJournalBody } from "@/app/api/journal/[id]/download/render-entry";
+import { JOURNAL_BODY_MAX } from "@/app/profile/journal/limits";
 
 const ENTRY = {
   id: "entry-123456",
@@ -257,6 +258,31 @@ describe("renderJournalBody", () => {
 
   it("leaves the empty pairs the toolbar can insert as typed", () => {
     expect(renderJournalBody("**** and __")).toBe("<p>**** and __</p>");
+  });
+
+  it("pairs the marks that close, and leaves the rest of them as typed", () => {
+    expect(renderJournalBody("**a** **b c** **d")).toBe(
+      "<p><strong>a</strong> <strong>b c</strong> **d</p>",
+    );
+    expect(renderJournalBody("_a_, _b_c_ and _d")).toBe("<p><em>a</em>, <em>b_c</em> and _d</p>");
+    expect(renderJournalBody("***a*** _**b**_")).toBe(
+      "<p><strong>*a</strong>* <em><strong>b</strong></em></p>",
+    );
+  });
+
+  // Where every open mark looked for its partner to the end of the line, each of these took
+  // seconds, and in them the website answered nobody.
+  it("reads the longest entry once, whatever is left open in it", () => {
+    const full = (unit: string) =>
+      unit.repeat(Math.ceil(JOURNAL_BODY_MAX / unit.length)).slice(0, JOURNAL_BODY_MAX);
+    const began = performance.now();
+    for (const text of [full("**a "), full(" _a")]) {
+      expect(renderJournalBody(text)).toBe(`<p>${text.trim()}</p>`);
+    }
+    const apart = " ".repeat(JOURNAL_BODY_MAX - 5);
+    expect(renderJournalBody(`##${apart}x\u2028y`)).toBe("<h2>x\u2028y</h2>");
+    expect(renderJournalBody(`1.${apart}x\u2028y`)).toContain('<li value="1">x\u2028y</li>');
+    expect(performance.now() - began).toBeLessThan(1_000);
   });
 
   it("escapes everything the reader typed, marks or no marks", () => {

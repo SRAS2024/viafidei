@@ -1,104 +1,143 @@
 import { prisma } from "../db/client";
-import { isRowGone, isUniqueViolation } from "../db/errors";
+import { isUniqueViolation } from "../db/errors";
 import { withMember } from "../db/member";
 import { couldBeId } from "../db/row-id";
-import type { JournalEntry, Prisma } from "@prisma/client";
+import { Prisma, type JournalEntry } from "@prisma/client";
 
 import { getGoal } from "./goals";
-import { compareJournalByDate } from "./journal-date";
+import { compareJournalByDate, journalDateOf } from "./journal-date";
+import { changedAt, isNewer } from "./versions";
 
 export const DEFAULT_JOURNAL_PAGE_SIZE = 50;
 export const MAX_JOURNAL_PAGE_SIZE = 200;
 
+/**
+ * About as much text as one answer holds. An entry may be as long as a booklet, and a page of
+ * a hundred such would be tens of megabytes: more than a phone gets within the time it waits,
+ * and more than the server should put together at once. So a page also ends where the next
+ * entry would go over this, and the next page begins with that one. An everyday journal is
+ * never near it, and has pages of the number asked for.
+ */
+export const JOURNAL_PAGE_BYTES = 1024 * 1024;
+
 export type JournalSort = "newest" | "oldest" | "updated" | "favorite";
 
-export type ListJournalOptions = {
-  take?: number;
-  skip?: number;
-  sort?: JournalSort;
-  favoritesOnly?: boolean;
-  /**
-   * Restrict the result set to journal entries scoped to a single goal.
-   * Used by the per-goal journaling panel and the completed-goals view
-   * on the profile.
-   */
-  goalId?: string;
+/** The member's entries: every one, or only the favorites, or only those kept with one goal. */
+type JournalFilter = { favoritesOnly?: boolean; goalId?: string };
+
+/** What an entry is put in its place by, and how much text it has. */
+type JournalKey = Pick<JournalEntry, "id" | "entryDate" | "createdAt" | "updatedAt"> & {
+  isFavorite: boolean;
+  bytes: number;
 };
 
 /** The id comes last, so that entries of the same moment keep their order from page to page. */
-function orderByForSort(sort: JournalSort): Prisma.JournalEntryOrderByWithRelationInput[] {
-  switch (sort) {
-    case "newest":
-      return [{ createdAt: "desc" }, { id: "desc" }];
-    case "oldest":
-      return [{ createdAt: "asc" }, { id: "asc" }];
-    case "favorite":
-      return [{ isFavorite: "desc" }, { updatedAt: "desc" }, { id: "desc" }];
-    case "updated":
-    default:
-      return [{ updatedAt: "desc" }, { id: "desc" }];
-  }
+const byId = (a: JournalKey, b: JournalKey) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+const byUpdate = (a: JournalKey, b: JournalKey) =>
+  b.updatedAt.getTime() - a.updatedAt.getTime() || byId(a, b);
+
+const ORDER: Record<JournalSort, (a: JournalKey, b: JournalKey) => number> = {
+  // By the date an entry is shown with, which its writer may have chosen (journal-date.ts).
+  newest: compareJournalByDate,
+  oldest: (a, b) => compareJournalByDate(b, a),
+  updated: byUpdate,
+  favorite: (a, b) => Number(b.isFavorite) - Number(a.isFavorite) || byUpdate(a, b),
+};
+
+/**
+ * The keys of the member's entries in order. They are small whatever the entries hold: a page
+ * is worked out from them, and only its own rows are read in full.
+ */
+async function keysInOrder(
+  userId: string,
+  { favoritesOnly, goalId }: JournalFilter,
+  sort: JournalSort,
+): Promise<JournalKey[]> {
+  if (goalId !== undefined && !couldBeId(goalId)) return [];
+  const keys = await prisma.$queryRaw<JournalKey[]>`
+    SELECT "id", "entryDate", "createdAt", "updatedAt", "isFavorite",
+           octet_length("title") + octet_length("body") AS "bytes"
+    FROM "JournalEntry"
+    WHERE "userId" = ${userId}
+      ${favoritesOnly ? Prisma.sql`AND "isFavorite"` : Prisma.empty}
+      ${goalId === undefined ? Prisma.empty : Prisma.sql`AND "goalId" = ${goalId}`}`;
+  return keys.sort(ORDER[sort]);
 }
 
-/** The member's entries: every one, or only the favorites, or only those of one goal. */
-function entriesOf(
+/** Where the page that begins at `from` ends: after `most` entries, or JOURNAL_PAGE_BYTES. */
+function pageEnd(keys: JournalKey[], from: number, most: number): number {
+  let end = from;
+  for (let bytes = 0; end < keys.length && end - from < most; end++) {
+    bytes += keys[end]!.bytes;
+    if (end > from && bytes > JOURNAL_PAGE_BYTES) break;
+  }
+  return end;
+}
+
+/** The entries of these keys, in the same order, without one deleted at this moment. */
+async function readKeys(userId: string, keys: JournalKey[]): Promise<JournalEntry[]> {
+  if (keys.length === 0) return [];
+  const rows = await prisma.journalEntry.findMany({
+    where: { userId, id: { in: keys.map((key) => key.id) } },
+  });
+  const found = new Map(rows.map((row) => [row.id, row]));
+  return keys.flatMap((key) => found.get(key.id) ?? []);
+}
+
+const pageSizeOf = (asked: number = DEFAULT_JOURNAL_PAGE_SIZE) =>
+  Math.min(Math.max(asked, 1), MAX_JOURNAL_PAGE_SIZE);
+
+/**
+ * One numbered page of the journal by its entries' dates, newest first, and how many pages
+ * there are. Past the last one is an empty page, or with `lastIfPast` the last one itself,
+ * and `page` says which it is.
+ */
+export async function listJournalEntriesByDate(
   userId: string,
-  { favoritesOnly, goalId }: Pick<ListJournalOptions, "favoritesOnly" | "goalId">,
-): Prisma.JournalEntryWhereInput {
+  {
+    page = 1,
+    pageSize,
+    lastIfPast = false,
+    ...filter
+  }: JournalFilter & { page?: number; pageSize?: number; lastIfPast?: boolean } = {},
+) {
+  const keys = await keysInOrder(userId, filter, "newest");
+  const starts = [0];
+  for (;;) {
+    const next = pageEnd(keys, starts.at(-1)!, pageSizeOf(pageSize));
+    if (next >= keys.length) break;
+    starts.push(next);
+  }
+  const shown = lastIfPast ? Math.min(page, starts.length) : page;
+  const from = starts[shown - 1] ?? keys.length;
   return {
-    userId,
-    ...(favoritesOnly ? { isFavorite: true } : {}),
-    ...(goalId === undefined ? {} : couldBeId(goalId) ? { goalId } : { id: { in: [] } }),
+    total: keys.length,
+    page: shown,
+    pageCount: starts.length,
+    entries: await readKeys(userId, keys.slice(from, starts[shown] ?? keys.length)),
   };
 }
 
 /**
- * A page of entries by their date (journal-date.ts), newest first. The date is
- * `entryDate ?? date of createdAt`, which the database cannot order by through Prisma, so
- * the order is worked out here from the three small columns of every entry, and only the
- * page's rows are read in full.
+ * Entries from the one at `skip` on, in the order asked for: `take` of them, or fewer where
+ * they are long. `nextSkip` is where the rest begins; null when there is no more.
  */
-export async function listJournalEntriesByDate(
+export async function listJournalEntries(
   userId: string,
-  options: { take?: number; skip?: number; favoritesOnly?: boolean; goalId?: string } = {},
-) {
-  const take = Math.min(
-    Math.max(options.take ?? DEFAULT_JOURNAL_PAGE_SIZE, 1),
-    MAX_JOURNAL_PAGE_SIZE,
-  );
-  const skip = Math.max(options.skip ?? 0, 0);
-  const keys = await prisma.journalEntry.findMany({
-    where: entriesOf(userId, options),
-    select: { id: true, entryDate: true, createdAt: true },
-  });
-  const ids = keys.sort(compareJournalByDate).slice(skip, skip + take);
-  if (ids.length === 0) return { total: keys.length, entries: [] };
-  const rows = await prisma.journalEntry.findMany({
-    where: { userId, id: { in: ids.map((k) => k.id) } },
-  });
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return {
-    total: keys.length,
-    entries: ids.flatMap((k) => {
-      const row = byId.get(k.id);
-      return row ? [row] : [];
-    }),
-  };
-}
-
-export function listJournalEntries(userId: string, options: ListJournalOptions = {}) {
-  const take = Math.min(
-    Math.max(options.take ?? DEFAULT_JOURNAL_PAGE_SIZE, 1),
-    MAX_JOURNAL_PAGE_SIZE,
-  );
-  const skip = Math.max(options.skip ?? 0, 0);
-  const sort = options.sort ?? "updated";
-  return prisma.journalEntry.findMany({
-    where: entriesOf(userId, options),
-    orderBy: orderByForSort(sort),
+  {
+    sort = "updated",
     take,
-    skip,
-  });
+    skip = 0,
+    ...filter
+  }: JournalFilter & { sort?: JournalSort; take?: number; skip?: number } = {},
+) {
+  const keys = await keysInOrder(userId, filter, sort);
+  const from = Math.max(skip, 0);
+  const end = pageEnd(keys, from, pageSizeOf(take));
+  return {
+    entries: await readKeys(userId, keys.slice(from, end)),
+    nextSkip: end < keys.length ? end : null,
+  };
 }
 
 export function countJournalEntries(userId: string) {
@@ -212,36 +251,68 @@ export async function getJournalEntry(
   return { ok: true, entry };
 }
 
-/** Change an entry already known to be the member's; `not_found` when it has just been deleted. */
-async function changeEntry(
-  entryId: string,
-  data: Prisma.JournalEntryUpdateInput,
-): Promise<JournalLookupResult<JournalEntry>> {
-  try {
-    const entry = await prisma.journalEntry.update({ where: { id: entryId }, data });
-    return { ok: true, entry };
-  } catch (error) {
-    if (isRowGone(error)) return { ok: false, reason: "not_found" };
-    throw error;
-  }
-}
-
-export async function updateJournalEntry(
+/**
+ * Change one of the member's entries while no other request can: two that cross follow one
+ * another, and each sees what the one before it left. One deleted meanwhile is `not_found`.
+ * The member's row comes before the entry's (db/member.ts).
+ */
+async function changeEntry<T>(
   entryId: string,
   userId: string,
-  patch: { title?: string; body?: string; entryDate?: Date },
+  change: (tx: Prisma.TransactionClient, entry: JournalEntry) => Promise<T>,
 ) {
   const lookup = await getJournalEntry(entryId, userId);
   if (!lookup.ok) return lookup;
-  return changeEntry(entryId, {
-    ...(patch.title !== undefined ? { title: patch.title } : {}),
-    ...(patch.body !== undefined ? { body: patch.body } : {}),
-    ...(patch.entryDate !== undefined ? { entryDate: patch.entryDate } : {}),
+  return withMember(userId, async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "JournalEntry" WHERE "id" = ${entryId} FOR UPDATE`;
+    const entry = await tx.journalEntry.findFirst({ where: { id: entryId, userId } });
+    if (!entry) return { ok: false as const, reason: "not_found" as const };
+    return change(tx, entry);
   });
 }
 
-export async function setJournalFavorite(entryId: string, userId: string, isFavorite: boolean) {
-  const lookup = await getJournalEntry(entryId, userId);
-  if (!lookup.ok) return lookup;
-  return changeEntry(entryId, { isFavorite });
+type JournalPatch = { title?: string; body?: string; entryDate?: Date };
+
+/** Whether the entry is already as a change would have it. */
+function isAlready(entry: JournalEntry, { title, body, entryDate }: JournalPatch): boolean {
+  return (
+    (title === undefined || title === entry.title) &&
+    (body === undefined || body === entry.body) &&
+    (entryDate === undefined || journalDateOf({ ...entry, entryDate }) === journalDateOf(entry))
+  );
+}
+
+/**
+ * Change an entry's title, text or date. With `base`, the time of the version the change was
+ * made on (versions.ts), newer words are never lost: they are the answer, and nothing is
+ * written (`changed_elsewhere`). What is there already is no change, so the same words sent
+ * again after an answer that was lost are answered with the entry as it stands.
+ */
+export function updateJournalEntry(
+  entryId: string,
+  userId: string,
+  patch: JournalPatch,
+  base?: Date,
+) {
+  return changeEntry(entryId, userId, async (tx, entry) => {
+    if (base) {
+      if (isAlready(entry, patch)) return { ok: true as const, entry };
+      if (isNewer(entry, base)) {
+        return { ok: false as const, reason: "changed_elsewhere" as const, entry };
+      }
+    }
+    const changed = await tx.journalEntry.update({
+      where: { id: entry.id },
+      data: { ...patch, updatedAt: changedAt(entry) },
+    });
+    return { ok: true as const, entry: changed };
+  });
+}
+
+/** Mark an entry as a favorite, or not. Its words are the same, so it is no newer version. */
+export function setJournalFavorite(entryId: string, userId: string, isFavorite: boolean) {
+  return changeEntry(entryId, userId, async (tx, { id, updatedAt }) => {
+    const entry = await tx.journalEntry.update({ where: { id }, data: { isFavorite, updatedAt } });
+    return { ok: true as const, entry };
+  });
 }

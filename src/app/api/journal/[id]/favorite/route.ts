@@ -4,11 +4,14 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { setJournalFavorite } from "@/lib/data/journal";
 import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
+import { memberRoute } from "@/lib/http/member-route";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const schema = z.object({ isFavorite: z.boolean() });
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+type Params = { params: Promise<{ id: string }> };
+
+export const POST = memberRoute(async (req: NextRequest, { params }: Params) => {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -26,9 +29,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
   const result = await setJournalFavorite(id, user.id, parsed.data.isFavorite);
-  if (!result.ok) {
-    if (result.reason === "not_found") return jsonError("not_found");
-    return jsonError("forbidden");
-  }
+  if (!result.ok) return jsonError(result.reason);
   return jsonOk({ entry: result.entry });
-}
+});

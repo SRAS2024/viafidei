@@ -29,6 +29,8 @@ import { POST as siteComplete } from "@/app/api/goals/[id]/complete/route";
 import { DELETE as siteGoalDelete, PATCH as siteGoalPatch } from "@/app/api/goals/[id]/route";
 import { POST as siteFromTemplate } from "@/app/api/goals/from-template/route";
 import { POST as siteGoal } from "@/app/api/goals/route";
+import { POST as siteJournalFavorite } from "@/app/api/journal/[id]/favorite/route";
+import { PATCH as siteJournalPatch } from "@/app/api/journal/[id]/route";
 import { POST as siteJournal } from "@/app/api/journal/route";
 import { POST as siteMilestone } from "@/app/api/milestones/route";
 import { DELETE as sitePhotoDelete } from "@/app/api/profile/avatar/route";
@@ -71,6 +73,7 @@ type Member = {
   token: string;
   browser: FakeCookieJar;
   goal: { id: string; stepId: string };
+  entry: { id: string };
 };
 
 let passwordHash = "";
@@ -89,8 +92,9 @@ async function member({ accepts = true } = {}): Promise<Member> {
       goals: {
         create: { title: "Pray daily", checklist: { create: { label: "Kneel", sortOrder: 0 } } },
       },
+      journalEntries: { create: { title: "Yesterday", body: "Peace." } },
     },
-    include: { goals: { include: { checklist: true } } },
+    include: { goals: { include: { checklist: true } }, journalEntries: true },
   });
   made.push(user.id);
   for (const platform of accepts ? (["ios", "web"] as const) : []) {
@@ -119,6 +123,7 @@ async function member({ accepts = true } = {}): Promise<Member> {
     token: tokens.accessToken,
     browser,
     goal: { id: goal!.id, stepId: goal!.checklist[0]!.id },
+    entry: { id: user.journalEntries[0]!.id },
   };
 }
 
@@ -276,6 +281,7 @@ describe("an app's request that meets the deletion of its account", () => {
       goals("POST", () => "milestones", { tier: "personal", slug: "personal-lent", title: "Lent" }),
     ],
     ["a journal entry", goals("POST", () => "journal", { title: "Today" })],
+    ["an entry's new words", goals("PATCH", (w) => `journal/${w.entry.id}`, { body: "Grace." })],
     ["a new name", direct(appMe, { method: "PATCH", body: { firstName: "Emily" } })],
     ["a new language", direct(appMe, { method: "PATCH", body: { language: "pl" } })],
     ["a setting", direct(appSettings, { method: "PATCH", body: { theme: "dark" } })],
@@ -375,6 +381,14 @@ describe("the website's request that meets the deletion of its account", () => {
       site(siteMilestone, { body: { tier: "SPIRITUAL", slug: "lent", title: "Lent" } }),
     ],
     ["a journal entry", site(siteJournal, { body: { title: "Today", body: "Grace." } })],
+    [
+      "an entry's new words",
+      site(siteJournalPatch, { method: "PATCH", body: { body: "Grace." } }, (who) => who.entry),
+    ],
+    [
+      "an entry marked as a favorite",
+      site(siteJournalFavorite, { body: { isFavorite: true } }, (who) => who.entry),
+    ],
     ["a setting", site(siteProfile, { method: "PATCH", body: { audioVoice: "male" } })],
     ["the photo removed", site(sitePhotoDelete, { method: "DELETE" })],
     ["a favorite", site(sitePrayerSave, { body: { id: PRAYER } })],
