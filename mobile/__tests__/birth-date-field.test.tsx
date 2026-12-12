@@ -367,6 +367,13 @@ describe("the reader's own words", () => {
     },
   );
 
+  it('Tagalog is asked for as Filipino: for "tl" an iPhone answers in the phone\'s own language', () => {
+    const asked = jest.spyOn(Intl, "DateTimeFormat");
+    expect(monthNames("tl")[4]).toBe("Mayo");
+    expect(birthText({ month: 5, year: 1990 }, "tl")).toBe("Mayo 1990");
+    expect(asked.mock.calls.map(([tag]) => tag)).toEqual(["fil", "fil"]);
+  });
+
   it("Latin months come from the app's list, Chinese ones in figures", () => {
     expect(monthNames("la")[4]).toBe("Maius");
     expect(monthNames("zh")).toEqual(Array.from({ length: 12 }, (_, i) => `${i + 1}月`));

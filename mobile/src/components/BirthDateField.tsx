@@ -42,6 +42,9 @@ const YEAR_UNIT: Record<string, string> = { ko: "년", zh: "年" };
 const capital = (text: string, tag: string) =>
   text.charAt(0).toLocaleUpperCase(tag) + text.slice(1);
 
+/** The phone knows Tagalog as Filipino: asked for "tl", an iPhone answers in its own language. */
+const intlName = (locale: string) => (locale === "tl" ? "fil" : locale);
+
 /**
  * Pure and tested: the twelve month names in the reader's language (Latin from a list; Chinese
  * in figures, "5月", as the system's own wheel and as the date is written).
@@ -49,7 +52,7 @@ const capital = (text: string, tag: string) =>
 export function monthNames(locale: string): string[] {
   if (locale === "la") return LATIN_MONTHS;
   const make = (tag: string) => {
-    const f = new Intl.DateTimeFormat(tag, {
+    const f = new Intl.DateTimeFormat(intlName(tag), {
       month: tag === "zh" ? "short" : "long",
       timeZone: "UTC",
     });
@@ -68,7 +71,8 @@ export function monthNames(locale: string): string[] {
 export function birthText({ month, year }: BirthDate, locale: string): string {
   if (locale === "la") return `${LATIN_MONTHS[month - 1]} ${year}`;
   const day = `${year}-${String(month).padStart(2, "0")}-15`;
-  return capital(formatDate(day, locale, { month: "long", year: "numeric" }), locale);
+  const text = formatDate(day, intlName(locale), { month: "long", year: "numeric" });
+  return capital(text, locale);
 }
 
 const thisMonth = (): BirthDate => {
