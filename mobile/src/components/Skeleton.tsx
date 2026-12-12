@@ -17,7 +17,8 @@ export function lineHeightFor(role: TypeRole, fontScale = 1): number {
  * Grey bars in the shape of the page that is coming, so nothing jumps when it arrives: each
  * bar sits in a box the height of the real line it stands for (the website's 0.62 em bars in
  * real line boxes), and the boxes grow with the text size as the text will. One stop for the
- * screen reader: "Loading prayers". Never animated.
+ * screen reader: "Loading prayers", or "Loading" where the name of what is coming is not known
+ * yet. Never animated.
  */
 export function Skeleton({
   what,
@@ -25,7 +26,7 @@ export function Skeleton({
   rows = 6,
   testID,
 }: {
-  what: string;
+  what?: string;
   layout?: "list" | "detail" | "cards" | "prayer";
   rows?: number;
   testID?: string;
@@ -53,7 +54,10 @@ export function Skeleton({
     );
   };
   return (
-    <View testID={testID} {...loadingA11y(t("loading.what", { what }))}>
+    <View
+      testID={testID}
+      {...loadingA11y(what ? t("loading.what", { what }) : t("site:common.loading"))}
+    >
       {layout === "prayer" ? (
         // A prayer's page: the language choices, then the prayer's lines.
         <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>

@@ -660,7 +660,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       </DetailHeader>
       {item.status === "loading" ? (
         <Skeleton
-          what={t("site:common.loading")}
+          what={titlePending ? undefined : title}
           layout={segment === "prayers" ? "prayer" : "detail"}
           rows={8}
         />

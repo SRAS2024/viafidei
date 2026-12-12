@@ -2,8 +2,9 @@
  * What a page is, said once: "Saint Mary Magdalene, Saint, patron of converts", not "Saint, Saint".
  * A search's result and a favorite put the kind of page before the website's own line, and that
  * line often begins with it. The parts of a time likewise: several languages have one word for the
- * time and its hour.
+ * time and its hour. And a page that is still coming is "Loading", not "Loading Loading".
  */
+import { router } from "expo-router";
 import { act, screen } from "expo-router/testing-library";
 
 import type { ItemType } from "@/api/types";
@@ -13,7 +14,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
 
-import { listen, onDevice, openAt } from "./support/app";
+import { listen, onDevice, openAt, settle } from "./support/app";
 
 /** A kind as the API names it, and a line as the website writes it. */
 const SEARCHED = [
@@ -37,6 +38,8 @@ jest.mock("@/api/index", () => {
     getApiClient: () => ({
       cached: async () => null,
       get: async (path: string) => {
+        // A page that does not come.
+        if (path.startsWith("/items/")) return new Promise(() => undefined);
         if (path !== "/search") throw new Failure("not_found", 404);
         const items = SEARCHED.map(([typeLabel, title, subtitle], i) => ({
           id: `r${i}`,
@@ -77,6 +80,14 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+const kept = (type: ItemType, title: string, subtitle: string) => ({
+  id: title,
+  type,
+  slug: title.toLowerCase().replace(/ /g, "-"),
+  title,
+  subtitle,
+  savedAt: "2026-12-12",
+});
 const words = (text: string) =>
   text
     .replace(/\s+/g, " ")
@@ -139,22 +150,32 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
     }),
   );
 
+  it.each(SUPPORTED_LOCALES)("%s: a page that is coming, by its name once it has one", (locale) =>
+    onPhone(async () => {
+      await speak(locale);
+      const t = translatorFor(locale);
+      const coming = () => screen.getByRole("progressbar").props.accessibilityLabel as string;
+      await openAt("/i/cmpjatwa");
+      expect(coming()).toBe(t("site:common.loading"));
+      await act(async () => router.replace("/prayers/hail-mary"));
+      await settle(1000);
+      expect(coming()).toBe(t("site:common.loading"));
+      // A favorite's name is known before its page is here.
+      await act(async () =>
+        useFavorites.setState({ items: [kept("prayer", "Hail Mary", "Marian prayer")] }),
+      );
+      expect(coming()).toBe(t("loading.what", { what: "Hail Mary" }));
+    }),
+  );
+
   it("a favorite: the same", () =>
     onPhone(async () => {
-      const favorite = (type: ItemType, title: string, subtitle: string) => ({
-        id: title,
-        type,
-        slug: title.toLowerCase().replace(/ /g, "-"),
-        title,
-        subtitle,
-        savedAt: "2026-12-12",
-      });
       await act(async () =>
         useFavorites.setState({
           items: [
-            favorite("sacrament", "Baptism", "Sacrament of Christian Initiation"),
-            favorite("pope", "Francis", "Pope from 2013 to 2025"),
-            favorite("devotion", "The Three Hail Marys", "Marian devotion"),
+            kept("sacrament", "Baptism", "Sacrament of Christian Initiation"),
+            kept("pope", "Francis", "Pope from 2013 to 2025"),
+            kept("devotion", "The Three Hail Marys", "Marian devotion"),
           ],
         }),
       );
