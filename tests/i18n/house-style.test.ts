@@ -336,6 +336,7 @@ describe("one word for one thing", () => {
       "intensyon",
       "opsyonal",
       "abstinensya",
+      "bersyon",
     ),
     vi: words("Lòng Thương Xót", "dâng hiến", "lần hiện ra"),
     ko: /달력|순례지|성무일도|미사 독서집|이 날/,
