@@ -51,6 +51,25 @@ describe("the Italian article before a number", () => {
     );
   });
 
+  it("changes with the number in the plural and in the feminine too", () => {
+    const shown = (count: number | string) => t("history.status.all", { count });
+    expect(shown(8)).toBe("Tutti gli 8 eventi mostrati");
+    expect(shown(11)).toBe("Tutti gli 11 eventi mostrati");
+    expect(shown(84)).toBe("Tutti gli 84 eventi mostrati");
+    expect(shown("8.015")).toBe("Tutti gli 8.015 eventi mostrati");
+    expect(shown(18)).toBe("Tutti i 18 eventi mostrati");
+    expect(shown("1.528")).toBe("Tutti i 1.528 eventi mostrati");
+    const all = "I {n}, ai {n}, dei {n}, dai {n}, nei {n}, sui {n}; la {n}, Alla {n}, della {n}";
+    expect(fill(all, { n: 80 }, "it")).toBe(
+      "Gli 80, agli 80, degli 80, dagli 80, negli 80, sugli 80; l’80, All’80, dell’80",
+    );
+    expect(fill(all, { n: 13 }, "it")).toBe(
+      "I 13, ai 13, dei 13, dai 13, nei 13, sui 13; la 13, Alla 13, della 13",
+    );
+    // The same letters in another language are not an article.
+    expect(fill("i {n}, la {n}", { n: 8 }, "pl")).toBe("i 8, la 8");
+  });
+
   it("stays whole before every other number, and before a name", () => {
     for (const [day, written] of [
       ["2026-12-01", "Raggiunto il 1º dicembre 2026"],
