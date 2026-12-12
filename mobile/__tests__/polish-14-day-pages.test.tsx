@@ -16,6 +16,7 @@ import { SavedReadingCard } from "@/mycontent/SavedReadingCard";
 import { SaveReadingsBox } from "@/mycontent/SaveReadingsBox";
 import { signedInForTests } from "@/onboarding/gate";
 import { notificationWords } from "@/reminders/words";
+import { deviceTimeZone } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { useReminders } from "@/store/reminders";
 import { useSavedReadings } from "@/store/savedReadings";
@@ -83,6 +84,7 @@ const mockDay = (date: string) => {
   };
 };
 
+const mockKeep = jest.fn(async () => undefined);
 jest.mock("@/api/index", () => {
   const { ApiError: Failure } = jest.requireActual("@/api/errors") as { ApiError: typeof ApiError };
   return {
@@ -97,6 +99,7 @@ jest.mock("@/api/index", () => {
         };
       },
       store: async () => undefined,
+      keep: mockKeep,
     }),
     getAccountApi: () => ({
       agreement: async () => null,
@@ -216,6 +219,11 @@ describe("Saved Readings", () => {
     );
     await fireEvent.press(screen.getByTestId("save-readings"));
     expect(useSavedReadings.getState().items.map((r) => r.title)).toEqual(["3rd Sunday of Advent"]);
+    // Saved to open offline too: the day's answer is never dropped from this phone.
+    const tz = deviceTimeZone();
+    expect(mockKeep.mock.calls).toEqual([
+      ["/today", { query: { date: "2026-12-13", tz, church: "roman" } }],
+    ]);
     expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(
       "III domenica di Avvento",
     );
