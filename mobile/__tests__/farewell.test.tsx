@@ -145,6 +145,8 @@ describe("the landing's line", () => {
   );
 
   it("is whole sentences in all 12 languages, and wraps (no line limit)", async () => {
+    // The words as they are read: a space or a hyphen no line may end at looks like any other.
+    const read = (s: string) => s.replace(/[\u00a0\u202f]/g, " ").replace(/\u2011/g, "-");
     await openLanding("account.everywhere.done");
     for (const locale of SUPPORTED_LOCALES) {
       await act(async () => useSettings.setState({ locale }));
@@ -154,7 +156,7 @@ describe("the landing's line", () => {
         if (locale !== "en") expect(text).not.toBe(translate("en", key));
         await act(async () => setFarewell(key));
         const line = screen.getByTestId("landing-farewell");
-        expect(line.props.children).toBe(text);
+        expect(read(line.props.children as string)).toBe(read(text));
         expect(line.props.numberOfLines).toBeUndefined();
       }
     }
