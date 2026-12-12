@@ -10,4 +10,6 @@ export const v14hko: V14HDict = {
   "day.obligationEnglandWales": "잉글랜드와 웨일스의 의무 축일",
   "day.obligationNotThisYear": "올해는 의무 축일이 아님",
   "day.obligationNotHonolulu": "호놀룰루 교구에서는 의무 축일이 아님",
+  "reminders.notChosen": "먼저 기도를 고르세요.",
+  "liturgical.choice": "{first} 또는 {last}",
 };

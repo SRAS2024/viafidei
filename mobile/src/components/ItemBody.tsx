@@ -37,8 +37,8 @@ export function Facts({ facts }: { facts: Fact[] }) {
   // value, still read row by row in their order (DESIGN-1.1 §4.6).
   const grid = windowClass === "expanded" && multiColumn && facts.length > 1;
   const fact = (f: Fact, i: number) => {
-    // The API sends every value in English: a date or a phrase of its own is said in the
-    // reader's language, and what stays English is marked so.
+    // The API says which language a value is in. An English date or a phrase of its own is said in
+    // the reader's language; what stays English, or has been translated, is marked as it is.
     const value = factWords(t, f);
     return (
       <View key={i} style={{ gap: space.hair, flex: grid ? 1 : undefined }} testID={`fact-${i}`}>

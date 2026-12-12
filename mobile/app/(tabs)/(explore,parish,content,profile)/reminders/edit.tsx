@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import {
   Button,
   ButtonRow,
@@ -19,6 +19,7 @@ import {
   TimeStepper,
   Toggle,
 } from "@/components";
+import { haptics } from "@/feedback/haptics";
 import { useHours } from "@/hours/availability";
 import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
@@ -43,10 +44,11 @@ import {
   type Weekday,
 } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
+import { askToRemind } from "@/reminders/ask";
 import { refreshReadingsWeek } from "@/reminders/readings";
-import { askPermission } from "@/reminders/scheduler";
 import { reminderTitle, weekdayName } from "@/reminders/text";
 import { useNav } from "@/routes/nav";
+import { useClosing } from "@/routes/whenShown";
 import { useFavorites } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
@@ -147,23 +149,33 @@ export default function EditReminderScreen() {
   const [notify, setNotify] = useState(() =>
     existing ? existing.enabled && existing.notify !== false : true,
   );
-  const [error, setError] = useState<string | null>(null);
+  /** Save was pressed with no prayer chosen: the list that waits for one says so. */
+  const [unchosen, setUnchosen] = useState(false);
+  const unchosenRef = useRef<ViewRef | null>(null);
+  /** Save or Remove has been pressed and is being answered: a second press closes nothing more. */
+  const busy = useRef(false);
+  const { close } = useClosing();
   const isHour = choice === "hour";
   const isReadings = choice === "readings";
   const weekday: Weekday = r.repeat.kind === "daily" ? weekdayOf(todayHere()) : r.repeat.weekday;
 
+  // What may be added: the Hours once the website serves them (and not one already prayed),
+  // the readings while they are not in Praying yet.
+  const hoursFree = HOURS.filter((h) => !stored.some((x) => x.id === `hour-${h.key}` && x.enabled));
+
   const choose = (c: Choice) => {
     setChoice(c);
-    setError(null);
+    setUnchosen(false);
     if (c === "readings") return;
     if (c === "hour") {
-      // An Hour at its customary time, daily (the Hours are prayed every day).
-      const key: HourKey = r.hourKey ?? "morning";
-      const h = HOURS.find((x) => x.key === key)!;
+      // An Hour at its customary time, daily (the Hours are prayed every day): one of those that
+      // are offered. One already prayed keeps its own time.
+      const wanted: HourKey = r.hourKey ?? "morning";
+      const h = hoursFree.find((x) => x.key === wanted) ?? hoursFree[0]!;
       setR({
         ...withoutEnd(r),
         kind: "hour",
-        hourKey: key,
+        hourKey: h.key,
         hour: h.hour,
         minute: h.minute,
         repeat: { kind: "daily" },
@@ -174,20 +186,25 @@ export default function EditReminderScreen() {
     setR(c === "prayer" ? { ...r, kind: c } : { ...withoutEnd(r), kind: c });
   };
 
-  const fail = (msg: string) => {
-    setError(msg);
-    announce(msg);
-  };
-
   const onSave = async () => {
-    if (choice === "prayer" && !r.prayer) return fail(t("reminders.choosePrayer"));
-    if (notify && !(await askPermission())) return fail(t("reminders.denied"));
+    if (busy.current) return;
+    if (choice === "prayer" && !r.prayer) {
+      setUnchosen(true);
+      haptics.error();
+      focusScreenReaderOn(unchosenRef, 100);
+      return;
+    }
+    busy.current = true;
+    if (notify && !(await askToRemind(t))) {
+      busy.current = false;
+      return;
+    }
     if (isReadings) {
       setReadings({ enabled: true, notify: notify ? undefined : false });
       void refreshReadingsWeek(true).then((res) => {
         if (res === "unavailable") announce(t("reminders.readings.unavailable"));
       });
-      router.back();
+      close(() => router.back());
       announceAfterClosing(t("saved.said.added", { title: t("reminders.readings.title") }));
       return;
     }
@@ -231,7 +248,7 @@ export default function EditReminderScreen() {
         title: kept.prayer.title,
       }).catch(() => undefined);
     }
-    router.back();
+    close(() => router.back());
     announceAfterClosing(
       existing
         ? t("reminders.saved")
@@ -242,7 +259,8 @@ export default function EditReminderScreen() {
   };
 
   const onRemove = () => {
-    if (!existing) return;
+    if (!existing || busy.current) return;
+    busy.current = true;
     const title = reminderTitle(existing, t);
     stopPraying(existing.id);
     useCompletions.getState().forget(existing.id);
@@ -250,9 +268,6 @@ export default function EditReminderScreen() {
     announceAfterClosing(t("saved.said.removed", { title }));
   };
 
-  // What may be added: the Hours once the website serves them (and not one already prayed),
-  // the readings while they are not in Praying yet.
-  const hoursFree = HOURS.filter((h) => !stored.some((x) => x.id === `hour-${h.key}` && x.enabled));
   const choices: { key: Choice; label: string }[] = [
     { key: "prayer", label: r.prayer ? r.prayer.title : t("reminders.kind.prayer") },
     { key: "rosary", label: t("reminders.kind.rosary") },
@@ -270,11 +285,6 @@ export default function EditReminderScreen() {
       title={existing ? reminderTitle(r, t) : t("myContent.add")}
       testID="screen-reminder-edit"
     >
-      {error ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-          <Notice tone="error" text={error} />
-        </View>
-      ) : null}
       {/* Choices are full-width rows under their name (the website's .vf-label over a rule). */}
       {!existing ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t("myContent.what")}>
@@ -294,6 +304,17 @@ export default function EditReminderScreen() {
       {choice === "prayer" && !existing && !preset ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
+          {unchosen && !r.prayer ? (
+            <View
+              ref={unchosenRef}
+              accessible
+              accessibilityLabel={t("reminders.notChosen")}
+              testID="reminder-unchosen"
+              style={{ paddingHorizontal: space.gutter, paddingVertical: space.close }}
+            >
+              <Notice tone="error" text={t("reminders.notChosen")} />
+            </View>
+          ) : null}
           {favoritePrayers.map((f) => {
             // A novena or a devotion says what it is, unless its name already does.
             const kind = f.type === "prayer" ? null : t(favoriteGroup(f.type).one);

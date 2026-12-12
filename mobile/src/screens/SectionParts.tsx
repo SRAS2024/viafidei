@@ -3,7 +3,7 @@
  * filter (FilterChips), the notices over a list, pull to refresh and the list's end ("2 of 31",
  * Show more). Used by the section lists (/explore/<section>) and the parishes page.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import { announce, focusAfterSheet, focusScreenReaderOn, useVoiceFor, type ViewRef } from "@/a11y";
@@ -246,22 +246,24 @@ export function usePullToRefresh(reload: Reload, words: Parameters<typeof proble
 }
 
 /**
- * The end of a list: how many are shown of how many, then Show more across the column. More of
- * them is answered in words, and with the last of them the button goes: the screen reader is put
- * on the count then.
+ * The end of a list: how many are shown of how many, then Show more across the column. The screen
+ * reader goes on with the first row that came (useShowMore). When none came, though the website
+ * had counted more, the count is the answer, and has the cursor where the button goes.
  */
 export function MoreFooter({
   list,
+  showMore,
 }: {
   list: Pick<
     PagedState<unknown, unknown>,
-    "items" | "page" | "hasMore" | "loadingMore" | "moreError" | "loadMore"
+    "items" | "page" | "hasMore" | "loadingMore" | "moreError"
   >;
+  showMore: () => void;
 }) {
   const t = useT();
   const page = useWhenShown();
   const countRef = useRef<ViewRef>(null);
-  const { hasMore, loadingMore } = list;
+  const { hasMore, loadingMore, moreError } = list;
   const shown = list.items.length;
   const total = list.page?.total ?? 0;
   const count = t("list.shownOf", {
@@ -272,12 +274,12 @@ export function MoreFooter({
   const from = useRef<number | null>(null);
   useEffect(() => {
     if (from.current === null || loadingMore) return;
-    const more = shown > from.current;
+    const answered = shown > from.current || moreError !== null;
     from.current = null;
-    if (!more || !page.current) return;
+    if (answered || !page.current) return;
     if (hasMore) announce(count);
     else focusScreenReaderOn(countRef, 250);
-  }, [shown, loadingMore, hasMore, count, page]);
+  }, [shown, loadingMore, hasMore, moreError, count, page]);
   if (!total) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
@@ -286,11 +288,11 @@ export function MoreFooter({
           {count}
         </Text>
       </View>
-      {list.moreError ? (
+      {moreError ? (
         <Notice
           live
           tone="error"
-          text={t(problemIn(list.moreError) === "offline" ? "account.offline" : "list.moreFailed")}
+          text={t(problemIn(moreError) === "offline" ? "account.offline" : "list.moreFailed")}
         />
       ) : null}
       {hasMore ? (
@@ -300,7 +302,7 @@ export function MoreFooter({
           busy={loadingMore}
           onPress={() => {
             from.current = shown;
-            list.loadMore();
+            showMore();
           }}
           testID="show-more"
         />
@@ -368,7 +370,7 @@ export function ListNotices({
  * events themselves are written in English only; their date, kind and era are said in the
  * reader's language, and so are the links that are the website's own words.
  */
-export function HistoryRow({ e }: { e: HistoryEvent }) {
+export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) {
   const t = useT();
   const { minTarget } = useTheme();
   const voice = useVoiceFor();
@@ -387,6 +389,7 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
   };
   return (
     <Accordion
+      ref={ref}
       look="row"
       title={t("explore.fact", { label: said.date, value: e.title })}
       lang="en"
@@ -458,10 +461,12 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
  * subtitle passed through.
  */
 export function SectionCard({
+  ref,
   item,
   section,
   fill,
 }: {
+  ref?: Ref<ViewRef>;
   item: ItemSummary;
   section: SectionKey;
   fill?: boolean;
@@ -470,6 +475,7 @@ export function SectionCard({
   const router = useNav();
   return (
     <Card
+      ref={ref}
       title={item.title}
       meta={sectionCardLines(section, item, t)}
       excerpt={item.excerpt}

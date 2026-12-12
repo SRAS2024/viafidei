@@ -19,6 +19,7 @@ import {
   usePullToRefresh,
   useSectionHero,
 } from "@/screens/SectionParts";
+import { useShowMore } from "@/screens/showMore";
 import { SacramentBadge } from "@/components/SacramentBadges";
 import { useCardFrame } from "@/components/Card";
 import { Focusable, pressedLook } from "@/components/Focusable";
@@ -192,6 +193,7 @@ function ItemsList({ section }: { section: SectionKey }) {
     filter: filter ?? undefined,
     pageSize: grouped ? 60 : 30,
   });
+  const more = useShowMore(list);
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   const filters = meta?.filters ?? [];
   const { windowClass, multiColumn } = useWindowClass();
@@ -247,10 +249,15 @@ function ItemsList({ section }: { section: SectionKey }) {
         numColumns,
         renderItem: (item) => (
           <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
-            <SectionCard item={item} section={section} fill={numColumns > 1} />
+            <SectionCard
+              ref={more.rowRef(item)}
+              item={item}
+              section={section}
+              fill={numColumns > 1}
+            />
           </View>
         ),
-        footer: <MoreFooter list={list} />,
+        footer: <MoreFooter list={list} showMore={more.showMore} />,
       }}
     >
       {head}
@@ -270,6 +277,7 @@ function HistoryList() {
     order,
     pageSize: 60,
   });
+  const more = useShowMore(list);
   const filters = catalog.data?.sections.find((s) => s.key === "history")?.filters ?? [];
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   return (
@@ -284,8 +292,8 @@ function HistoryList() {
       list={{
         data: list.items,
         keyExtractor: (e) => `${e.type}:${e.slug}`,
-        renderItem: (e) => <HistoryRow e={e} />,
-        footer: <MoreFooter list={list} />,
+        renderItem: (e) => <HistoryRow ref={more.rowRef(e)} e={e} />,
+        footer: <MoreFooter list={list} showMore={more.showMore} />,
       }}
     >
       {hero}

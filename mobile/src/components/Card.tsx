@@ -248,6 +248,8 @@ export function Card({
       <View style={[frame, { gap: space.close }]} testID={testID}>
         {onPress ? (
           <Focusable
+            ref={ref}
+            testID={testID ? `${testID}-link` : undefined}
             accessibilityRole="link"
             accessibilityLabel={label}
             accessibilityLanguage={language}

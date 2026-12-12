@@ -10,4 +10,6 @@ export const v14hes: V14HDict = {
   "day.obligationEnglandWales": "Día de precepto en Inglaterra y Gales",
   "day.obligationNotThisYear": "Este año no es día de precepto",
   "day.obligationNotHonolulu": "No es día de precepto en la diócesis de Honolulu",
+  "reminders.notChosen": "Elige primero la oración.",
+  "liturgical.choice": "{first} o {last}",
 };

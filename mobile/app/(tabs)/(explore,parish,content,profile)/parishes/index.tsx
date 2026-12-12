@@ -19,6 +19,7 @@ import {
   usePullToRefresh,
   useSectionHero,
 } from "@/screens/SectionParts";
+import { useShowMore } from "@/screens/showMore";
 import { useListState } from "@/store/lists";
 import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
@@ -66,6 +67,7 @@ export default function ParishesScreen() {
     filter: filter ?? undefined,
     pageSize: 30,
   });
+  const more = useShowMore(list);
   const miles = usesMiles(t.locale, deviceLocaleTags());
   const near = useParishesNear();
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
@@ -175,12 +177,12 @@ export default function ParishesScreen() {
         numColumns,
         renderItem: (p) => (
           <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
-            <ParishListCard p={p} miles={miles} fill={numColumns > 1} />
+            <ParishListCard ref={more.rowRef(p)} p={p} miles={miles} fill={numColumns > 1} />
           </View>
         ),
         footer: (
           <>
-            {located ? null : <MoreFooter list={list} />}
+            {located ? null : <MoreFooter list={list} showMore={more.showMore} />}
             {shown.length ? (
               // The directory's records come from OpenStreetMap, whose licence asks for this
               // credit wherever its data is shown.

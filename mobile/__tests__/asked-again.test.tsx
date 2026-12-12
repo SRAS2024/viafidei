@@ -6,16 +6,18 @@
  */
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { Linking } from "react-native";
+import { useState } from "react";
+import { Linking, Pressable, View } from "react-native";
 
 import { useHours } from "@/hours/availability";
 import { counted, pluralMessage, translate, translatorFor } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
+import { useShowMore } from "@/screens/showMore";
 import { useSettings } from "@/store/settings";
 import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
 import { stands } from "./support/reader";
-import { asked, hold, newSite, site } from "./support/site";
+import { asked, hold, item, newSite, site } from "./support/site";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("expo-location", () => ({
@@ -226,24 +228,23 @@ describe("what a page knows of its answer", () => {
   });
 });
 
-type Host = {
-  type?: unknown;
-  props: { refreshControl: { props: { refreshing: boolean; onRefresh: () => void } } };
-  children?: unknown[];
+type Element = ReturnType<typeof screen.getByTestId>;
+/** The list of the prayers' page, as the phone has it. */
+const theList = (): Element => {
+  const find = (n: Element): Element | null =>
+    n.type === "RCTScrollView"
+      ? n
+      : n.children.reduce<Element | null>(
+          (hit, c) => hit ?? (typeof c === "string" ? null : find(c)),
+          null,
+        );
+  return find(screen.getByTestId("screen-section-prayers"))!;
 };
+
 describe("pull to refresh", () => {
-  /** The control of the page in front, as the list was given it. */
-  const spinner = () => {
-    const find = (n: Host): Host | null =>
-      n.type === "RCTScrollView"
-        ? n
-        : (n.children ?? []).reduce<Host | null>(
-            (hit, c) => hit ?? (typeof c === "object" && c ? find(c as Host) : null),
-            null,
-          );
-    const list = find(screen.getByTestId("screen-section-prayers") as unknown as Host);
-    return list!.props.refreshControl.props;
-  };
+  const spinner = () =>
+    (theList().props.refreshControl as { props: { refreshing: boolean; onRefresh: () => void } })
+      .props;
   const pull = () => act(async () => spinner().onRefresh());
 
   it("spins until the answer is here, and says what stood in the way", async () => {
@@ -267,6 +268,24 @@ describe("pull to refresh", () => {
     expect(said()).toEqual([]);
   });
 
+  it("after a Show more that failed, the longer list it brings moves nothing", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.failing = "offline";
+    await press("show-more");
+    await settle();
+    site.failing = null;
+    site.answers["/sections/prayers/items"] = {
+      items: [item(1), item(2), item(3)],
+      page: { number: 1, size: 3, count: 2, total: 6 },
+    };
+    quiet();
+    await pull();
+    await settle();
+    expect(screen.getByText("Prayer 3")).toBeTruthy();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+  });
+
   it("never spins for longer than ten seconds", async () => {
     await openAt("/explore/prayers");
     hold();
@@ -279,21 +298,34 @@ describe("pull to refresh", () => {
 });
 
 describe("Show more", () => {
-  const PLACES: [string, () => Promise<unknown>][] = [
-    ["a section's list", () => openAt("/explore/prayers")],
-    ["the parishes", () => openAt("/parishes")],
-    ["a search", () => openAt("/search?q=rosary")],
-    ["My Parish's search", searchParishes],
+  const PRAYER = "card-prayer-prayer-";
+  /** Each list, how it is opened, and what its rows are called (their number comes after it). */
+  const PLACES: [string, () => Promise<unknown>, string, string?][] = [
+    ["a section's list", () => openAt("/explore/prayers"), PRAYER],
+    ["the history", () => openAt("/explore/history"), "event-event-"],
+    ["the parishes", () => openAt("/parishes"), "parish-card-saint-", "-link"],
+    ["a search", () => openAt("/search?q=rosary"), "result-prayer-prayer-"],
+    ["a section's search", () => openAt("/search?q=rosary&section=prayers"), PRAYER],
+    [
+      "the parishes' search",
+      () => openAt("/search?q=saint&section=parishes"),
+      "parish-card-saint-",
+      "-link",
+    ],
+    ["My Parish's search", searchParishes, "parish-entry-saint-"],
   ];
+
   it.each(PLACES)(
-    "in %s it says how many there are now; with the last of them it goes, and the count has the cursor",
-    async (_name, open) => {
+    "in %s the screen reader goes on with the first row that came, also when the button goes",
+    async (_name, open, row, end = "") => {
       site.pages = 3;
       await open();
       quiet();
       await press("show-more");
       await settle();
-      expect([landedOn(), said()]).toEqual([undefined, ["4 of 6"]]);
+      expect([landedOn(), said()]).toEqual([`${row}3${end}`, []]);
+      expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "4 of 6");
+      // Not had: it says why, and the screen reader stays on the button.
       quiet();
       site.failing = "offline";
       await press("show-more");
@@ -304,10 +336,90 @@ describe("Show more", () => {
       await press("show-more");
       await settle();
       expect(screen.queryByTestId("show-more")).toBeNull();
-      expect([landedOn(), said()]).toEqual(["list-count", []]);
+      expect([landedOn(), said()]).toEqual([`${row}5${end}`, []]);
       expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "6 of 6");
     },
   );
+
+  it("nothing moves once the member has gone on to another page", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    const answered = hold();
+    await press("show-more");
+    await act(async () => router.push("/support"));
+    await settle();
+    quiet();
+    await answered();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    // Back on the page, the rows are there, and the screen reader is where it was left.
+    await act(async () => router.back());
+    await settle();
+    expect(screen.getByTestId(`${PRAYER}3`)).toBeTruthy();
+    expect(landedOn()).not.toBe(`${PRAYER}3`);
+  });
+
+  /** A list whose rows are drawn when the phone gets to them, as a long one's are. */
+  it.each([
+    ["a moment later", 1000, "row-3"],
+    ["only when it is scrolled to", 2500, undefined],
+  ])("a first new row that is drawn %s", async (_name, later, landed) => {
+    let drawUpTo: (rows: number) => void = () => undefined;
+    const Rows = () => {
+      const [items, setItems] = useState([1, 2]);
+      const [drawn, setDrawn] = useState(2);
+      drawUpTo = setDrawn;
+      const loadMore = () => setItems([1, 2, 3, 4]);
+      const { rowRef, showMore } = useShowMore({ items, loadingMore: false, loadMore });
+      return (
+        <>
+          {items.slice(0, drawn).map((n) => (
+            <View key={n} ref={rowRef(n)} testID={`row-${n}`} />
+          ))}
+          <Pressable testID="show-more" onPress={showMore} />
+        </>
+      );
+    };
+    await renderRouter({ index: Rows });
+    await settle();
+    quiet();
+    await press("show-more");
+    await settle(later);
+    expect(screen.queryByTestId("row-3")).toBeNull();
+    await act(async () => drawUpTo(4));
+    await settle();
+    expect(screen.getByTestId("row-3")).toBeTruthy();
+    expect(landedOn()).toBe(landed);
+  });
+
+  it("none came, though more had been counted: the count is the answer, and has the cursor", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.answers["/sections/prayers/items"] = {
+      items: [],
+      page: { number: 2, size: 2, count: 2, total: 2 },
+    };
+    quiet();
+    await press("show-more");
+    await settle();
+    expect(screen.queryByTestId("show-more")).toBeNull();
+    expect([landedOn(), said()]).toEqual(["list-count", []]);
+    expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "2 of 2");
+  });
+
+  it("a row added on the website meanwhile moves the others along: none is drawn twice", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.answers["/sections/prayers/items"] = {
+      items: [item(2), item(3), item(4)],
+      page: { number: 2, size: 2, count: 2, total: 5 },
+    };
+    await press("show-more");
+    await settle();
+    expect(screen.getAllByTestId(new RegExp(`^${PRAYER}`)).map((r) => r.props.testID)).toEqual(
+      [1, 2, 3, 4].map((n) => `${PRAYER}${n}`),
+    );
+    expect(landedOn()).toBe(`${PRAYER}3`);
+  });
 });
 
 describe("the parishes near the phone", () => {

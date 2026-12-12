@@ -31,6 +31,7 @@ import {
   calendarChurchParam,
   calendarMassParam,
 } from "@/screens/CalendarParts";
+import { colourWords } from "@/screens/dayWords";
 import { DayAside, dayResult } from "@/screens/DayView";
 import { usePullToRefresh } from "@/screens/SectionParts";
 import {
@@ -181,9 +182,7 @@ export default function CalendarScreen() {
         }
       : null,
   );
-  const colorName = shown?.day?.color
-    ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
-    : null;
+  const colorName = shown?.day ? colourWords(t, shown.day) : null;
 
   const refreshControl = usePullToRefresh(
     () => {
