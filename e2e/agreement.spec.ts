@@ -658,7 +658,7 @@ test("a table whose rows stand by themselves on a phone is still a table to a sc
       - rowgroup:
         - row /^vf_session/:
           - rowheader "vf_session"
-          - cell "Keeps you signed in."
+          - cell "Keeps you logged in."
           - cell
   `);
   test.skip(browserName !== "chromium", "the engine's own tree is read through Chromium's tools");
