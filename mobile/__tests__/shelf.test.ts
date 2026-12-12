@@ -622,6 +622,31 @@ describe("her shelf is slow to answer, and she is in before it does", () => {
     },
   );
 
+  it("a launch gives back what is left there, and only then asks her account", async () => {
+    let app = await phone.open();
+    await logIn(app, emma);
+    phone.close();
+    // As it is left by a phone that had no more room when it was given back.
+    const favorites = {
+      pending: [{ op: "delete", type: "prayer", slug: "emma-unwanted" }],
+      ...{ items: [], synced: ["prayer:emma-kept", "prayer:emma-unwanted"] },
+    };
+    phone.storage.set(
+      `viafidei-shelf.${emma.id}`,
+      JSON.stringify({ version: 1, owner: emma.id, parts: [{ id: "left", part: { favorites } }] }),
+    );
+    phone.asked = [];
+    setTimeout(phone.silent(/shelf/), 4000);
+    app = await phone.open();
+    await pass(2000);
+    expect(app.who()).toBe(emma.id);
+    expect(phone.calls()).toEqual(["GET /me"]);
+    await pass(8000);
+    expect(shows(app).favorites).toEqual(["emma-kept"]);
+    expect(emma.hearts()).toEqual(["emma-kept"]);
+    expect(phone.storage.has(`viafidei-shelf.${emma.id}`)).toBe(false);
+  });
+
   const SECOND = "second ";
   /**
    * She writes anew while she waits. Then all of it goes back but the words whose place is taken,

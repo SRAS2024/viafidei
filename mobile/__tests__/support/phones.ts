@@ -52,8 +52,8 @@ export class Phone {
   full = false;
   /** How long one writing to the storage takes, in milliseconds. */
   slow = 0;
-  /** Ends when the storage answers what is read of it (silent). */
-  answers: Promise<void> = Promise.resolve();
+  /** Ends when the storage answers what is read of `keys` (silent). */
+  silence: { keys: RegExp; ends: Promise<void> } | null = null;
   /** Every request of this phone, oldest first. */
   asked: Asked[] = [];
   /** The writings to its storage and Keychain so far. */
@@ -105,10 +105,10 @@ export class Phone {
       go();
     };
   }
-  /** The storage answers no reading until what this gives is called. */
-  silent(): () => void {
+  /** The storage answers no reading (of such keys) until what this gives is called. */
+  silent(keys = /./): () => void {
     let go: () => void = () => undefined;
-    this.answers = new Promise((resolve) => (go = resolve));
+    this.silence = { keys, ends: new Promise((resolve) => (go = resolve)) };
     return go;
   }
   /** The app is stopped before its `n`th writing from now (Infinity: it is not). */
@@ -268,13 +268,17 @@ function load(phone: Phone, life: Life, base: string) {
       if (phone.slow) await new Promise((resolve) => setTimeout(resolve, phone.slow));
       return phone.write(life, change, phone.full);
     };
-    const read = <T>(what: () => T) => phone.answers.then(what);
+    const read = async <T>(keys: string[], what: () => T): Promise<T> => {
+      const { silence } = phone;
+      if (silence && keys.some((k) => silence.keys.test(k))) await silence.ends;
+      return what();
+    };
     const s = {
-      getItem: (k: string) => read(() => storage.get(k) ?? null),
+      getItem: (k: string) => read([k], () => storage.get(k) ?? null),
       setItem: (k: string, v: string) => write(() => storage.set(k, v)),
       removeItem: (k: string) => write(() => storage.delete(k)),
-      getAllKeys: () => read(() => [...storage.keys()]),
-      multiGet: (ks: string[]) => read(() => ks.map((k) => [k, storage.get(k) ?? null])),
+      getAllKeys: () => read(["every key"], () => [...storage.keys()]),
+      multiGet: (ks: string[]) => read(ks, () => ks.map((k) => [k, storage.get(k) ?? null])),
       multiSet: (rows: [string, string][]) =>
         write(() => rows.forEach(([k, v]) => storage.set(k, v))),
       multiRemove: (ks: string[]) => write(() => ks.forEach((k) => storage.delete(k))),
