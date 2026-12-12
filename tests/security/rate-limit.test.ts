@@ -6,6 +6,8 @@ vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
 import {
   RATE_POLICIES,
+  privateKeyPart,
+  privateMailboxKeyPart,
   pruneExpiredRateLimits,
   rateLimit,
   rateLimitHeaders,
@@ -158,6 +160,21 @@ describe("rateLimit (memory fallback)", () => {
     expect(afterWindow.ok).toBe(true);
   });
 
+  // The database counts a refused try as well, so a caller that gives a refused try back
+  // (rate-limit-group.ts) must not free a place somebody else holds.
+  it("counts a refused try, so giving it back frees nothing", async () => {
+    prismaMock.$queryRaw.mockRejectedValue(new Error("DB down"));
+    prismaMock.rateLimitBucket.updateMany.mockRejectedValue(new Error("DB down"));
+    const policy = { windowMs: 60_000, max: 1 };
+    const key = `mem-refused-${Math.random()}`;
+    expect((await rateLimit(key, policy)).ok).toBe(true);
+    for (let i = 0; i < 3; i += 1) {
+      expect(await rateLimit(key, policy)).toMatchObject({ ok: false, remaining: 0 });
+      await releaseRateLimit(key);
+    }
+    expect((await rateLimit(key, policy)).ok).toBe(false);
+  });
+
   it("falls back to memory when the DB returns no rows", async () => {
     prismaMock.$queryRaw.mockResolvedValue([]);
     const policy = { windowMs: 60_000, max: 1 };
@@ -215,6 +232,45 @@ describe("the sign-in and reset policies (2026-12-05 review)", () => {
   it("cap one account's reset emails over a link's 15-minute life, with no daily cap", () => {
     expect(RATE_POLICIES.passwordResetAddress).toEqual({ windowMs: 15 * 60_000, max: 3 });
     expect(RATE_POLICIES).not.toHaveProperty("passwordResetAddressDaily");
+  });
+
+  // An address nobody has verified may be a stranger's that a script signed up
+  // (src/lib/auth/password-reset-request.ts mayEmailUnverified).
+  it("hold a day's reset emails only for addresses nobody has verified", () => {
+    const DAY = 24 * 60 * 60_000;
+    expect(RATE_POLICIES.passwordResetUnverified).toEqual({ windowMs: DAY, max: 5 });
+    expect(RATE_POLICIES.passwordResetUnverifiedMailbox).toEqual({ windowMs: DAY, max: 20 });
+    expect(RATE_POLICIES.passwordResetUnverifiedNetwork).toEqual({ windowMs: DAY, max: 30 });
+    expect(RATE_POLICIES.passwordResetUnverifiedSiteDaily).toEqual({ windowMs: DAY, max: 200 });
+    // No one connection can use up what others may ask for the same address.
+    expect(RATE_POLICIES.passwordResetUnverifiedMailbox.max).toBeGreaterThanOrEqual(
+      4 * RATE_POLICIES.passwordResetUnverified.max,
+    );
+  });
+});
+
+describe("privateMailboxKeyPart", () => {
+  const same = (a: string, b: string) => privateMailboxKeyPart(a) === privateMailboxKeyPart(b);
+
+  it("is one for every address that reaches the same inbox", () => {
+    expect(same("maria@example.com", " Maria+app@Example.com")).toBe(true);
+    expect(same("maria+a+b@example.com", "maria+c@example.com")).toBe(true);
+    expect(same("m.aria.g+x@gmail.com", "mariag@googlemail.com")).toBe(true);
+  });
+
+  it("is another for every other inbox", () => {
+    expect(same("maria@example.com", "maria@example.org")).toBe(false);
+    expect(same("maria@example.com", "mario@example.com")).toBe(false);
+    // Only Gmail ignores dots.
+    expect(same("m.aria@example.com", "maria@example.com")).toBe(false);
+    // A plus sign in the domain is none of a name's.
+    expect(same("a@b+c.example", "a@b+d.example")).toBe(false);
+  });
+
+  it("never holds the address", () => {
+    const part = privateMailboxKeyPart("maria+app@example.com");
+    expect(part).toMatch(/^[0-9a-f]{32}$/);
+    expect(part).toBe(privateKeyPart("maria@example.com"));
   });
 });
 

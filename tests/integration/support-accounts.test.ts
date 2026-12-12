@@ -155,6 +155,45 @@ describe("support and accounts (real DB, local desk)", () => {
     expect(await prisma.supportOutbox.count({ where: { userId: user.id } })).toBe(0);
   });
 
+  it("takes the same request, sent again after a lost answer, as one", async () => {
+    const { user, access } = await member("again");
+    const clientId = `c${randomBytes(16).toString("hex")}`;
+    const send = (body: Record<string, unknown>) =>
+      appSupportPost(appCall("/api/v1/support", { method: "POST", body, token: access }));
+    const rows = () => prisma.supportOutbox.findMany({ where: { userId: user.id } });
+
+    // The desk is down: kept here, once, however often and however close together it comes.
+    deskDown = true;
+    const first = await send({ ...request("Again"), clientId });
+    expect(first.status).toBe(202);
+    const [kept] = await rows();
+    const more = await Promise.all([1, 2, 3].map(() => send({ ...request("Again"), clientId })));
+    expect(more.map((res) => res.status)).toEqual([202, 202, 202]);
+    expect((await rows()).map((row) => row.id)).toEqual([kept!.id]);
+
+    // The desk is back: it goes once, under its id. Sent again after that, it goes under the
+    // same id, which is how the desk knows it and answers with the number it gave.
+    deskDown = false;
+    await prisma.supportOutbox.updateMany({
+      where: { userId: user.id },
+      data: { nextAttemptAt: new Date(Date.now() - 1000), lockedUntil: null },
+    });
+    await drainSupportOutbox();
+    expect((await send({ ...request("Again"), clientId })).status).toBe(201);
+    const mine = () =>
+      deliveries.filter((d) => (d.body.member as { id?: string } | null)?.id === user.id);
+    expect(mine().map((d) => d.id)).toEqual([kept!.id, kept!.id]);
+
+    // Five tries of one request took one of the hour's five places, so four more fit.
+    for (let n = 0; n < 4; n += 1) {
+      expect((await send({ ...request(`Another ${n}`) })).status).toBe(201);
+    }
+    expect((await send({ ...request("One too many") })).status).toBe(429);
+    // The request that was counted is still let through, and changed words are a new one.
+    expect((await send({ ...request("Again"), clientId })).status).toBe(201);
+    expect((await send({ ...request("Again, with more words"), clientId })).status).toBe(429);
+  });
+
   it("files a bad or missing bearer as a visitor, never refusing it", async () => {
     for (const token of [undefined, `vfa_${randomBytes(32).toString("base64url")}`]) {
       const res = await appSupportPost(

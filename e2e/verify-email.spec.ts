@@ -243,7 +243,7 @@ test("back after every email has run out, the page leads with Resend, not 'We ha
   }
   await page.goto("/verify-email?next=%2Fprofile");
   await expect(card(page).locator(".vf-notice").first()).toHaveText(
-    "Your verification email has expired. Select Resend verification email to get a new link and code.",
+    "Your verification email has expired or could not be sent. Select Resend verification email to get a new link and code.",
   );
   await expect(page.getByText(/We have sent a verification email/)).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "6-digit code" })).toBeVisible();

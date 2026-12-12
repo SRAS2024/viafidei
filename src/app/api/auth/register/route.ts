@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 import { recordSignInSuccess } from "@/lib/auth/login-guard";
+import { countNewAccount } from "@/lib/auth/new-accounts";
 import { cookies } from "next/headers";
 import {
   createUser,
@@ -375,6 +376,10 @@ export async function POST(req: NextRequest) {
       // error and let the structured log carry the diagnosis.
       return await redirectWithError("server");
     }
+
+    // The administrator hears of a day with many new accounts, this form's and the apps'
+    // together (@/lib/auth/new-accounts). It refuses nobody and never fails a sign-up.
+    await countNewAccount();
 
     // One onboarding email that welcomes the user AND carries the
     // email-verification link as its CTA, with the link's six-digit code

@@ -60,7 +60,8 @@ export type SecurityEventInput = {
    * A site-wide allowance this kind of server event's emails share (a warning that a
    * long run can raise again and again, such as the site-wide wrong-password alarm):
    * each email takes one from the bucket `key` under RATE_POLICIES[policy]; past it the
-   * event is still recorded, not mailed.
+   * event is still recorded, not mailed. An email that could not be sent gives its one
+   * back, so a warning can be raised again until it has really gone out.
    */
   emailAllowance?: { key: string; policy: RatePolicyName };
 };
@@ -103,6 +104,13 @@ export function _resetSecurityEventDedupForTests(): void {
   recentDedup = new Map();
 }
 
+/** Whose allowance an event's email takes from, when it has one. */
+function emailAllowanceOf(ev: SecurityEventInput): SecurityEventInput["emailAllowance"] {
+  return ev.source === "client"
+    ? { key: "security-alerts:client", policy: "clientSecurityAlerts" }
+    : ev.emailAllowance;
+}
+
 /**
  * Whether an event may email the administrator. Server-seen events may, unless they
  * name an allowance of their own (emailAllowance), which each email takes one from; a
@@ -110,10 +118,7 @@ export function _resetSecurityEventDedupForTests(): void {
  * arrive, only a few reach the inbox. An allowance that cannot be read sends nothing.
  */
 async function mayEmail(ev: SecurityEventInput): Promise<boolean> {
-  const allowance =
-    ev.source === "client"
-      ? { key: "security-alerts:client", policy: "clientSecurityAlerts" as const }
-      : ev.emailAllowance;
+  const allowance = emailAllowanceOf(ev);
   if (!allowance) return true;
   try {
     const { rateLimit, RATE_POLICIES } = await import("./rate-limit");
@@ -127,6 +132,18 @@ async function mayEmail(ev: SecurityEventInput): Promise<boolean> {
     { kind: ev.kind },
   );
   return false;
+}
+
+/**
+ * No email went out (the email service refused it or could not be reached, or this server has
+ * no email service set up): what the email took from its allowance goes back (mayEmail), or a
+ * warning allowed once a day would be lost for the day with nobody told.
+ */
+async function emailNotSent(ev: SecurityEventInput): Promise<void> {
+  const allowance = emailAllowanceOf(ev);
+  if (!allowance) return;
+  const { releaseRateLimit } = await import("./rate-limit");
+  await releaseRateLimit(allowance.key);
 }
 
 /**
@@ -199,8 +216,10 @@ export async function reportSuspiciousActivity(ev: SecurityEventInput): Promise<
       recommendedAction: ev.recommendedAction,
       detail: ev.detail,
     }).catch(() => null);
-    if (sendResult && sendResult.ok && sendResult.delivery === "sent") {
+    if (sendResult?.ok && sendResult.delivery === "sent") {
       await updateSecurityEventFlags(row.id, { emailSent: true }).catch(() => undefined);
+    } else {
+      await emailNotSent(ev);
     }
   } catch {
     // Best-effort — never throw from the security sink.
@@ -290,8 +309,10 @@ export async function reportSecurityBreach(ev: SecurityEventInput): Promise<void
       banDeviceUrl,
       detail: ev.detail,
     }).catch(() => null);
-    if (sendResult && sendResult.ok && sendResult.delivery === "sent") {
+    if (sendResult?.ok && sendResult.delivery === "sent") {
       await updateSecurityEventFlags(row.id, { emailSent: true }).catch(() => undefined);
+    } else {
+      await emailNotSent(ev);
     }
   } catch {
     // Best-effort — never throw from the security sink.

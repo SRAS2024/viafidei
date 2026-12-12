@@ -13,10 +13,12 @@ import {
 } from "@/lib/content-shared/structured-content";
 import { translateFacts } from "@/lib/content-shared/detail-labels";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
+import { requestLocale } from "@/lib/i18n/request-locale";
 import { getTranslator } from "@/lib/i18n/server";
 import { loadPrayersForText } from "@/lib/data/prayer-sets";
 import { displayItem } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
+import { shownValueLang } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
 
@@ -81,13 +83,19 @@ export default async function NovenaDetailPage({ params }: Props) {
   const { prayers: named, ordered } = await novenaPrayers(item.payload);
   const prayers = await localizePrayers(named);
   const { t } = await getTranslator();
+  // When it is kept, in the reader's language once that line has been translated.
+  const kept = displayItem(item).payload.typicalStartDate;
+  const keptLang = shownValueLang(requestLocale(), kept, item.payload.typicalStartDate);
 
   return (
     <PublishedDetail
       t={t}
       item={withPrayerList(item, prayers)}
       showSubtitle={false}
-      factItems={translateFacts(novenaTimingFacts(displayItem(item).payload.typicalStartDate), t)}
+      factItems={translateFacts(
+        novenaTimingFacts(kept).map((fact) => ({ ...fact, valueLang: keptLang })),
+        t,
+      )}
       primaryFields={["purpose", "intentions", "days", PRAYER_LIST_FIELD, "background"]}
       headings={{ [PRAYER_LIST_FIELD]: null }}
       fieldRenderers={{

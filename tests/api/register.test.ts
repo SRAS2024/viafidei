@@ -16,6 +16,11 @@ vi.mock("@/lib/security/rate-limit", async () => {
   return { ...actual, rateLimit: (...args: unknown[]) => rateLimitMock(...args) };
 });
 
+const reportSuspiciousActivityMock = vi.fn();
+vi.mock("@/lib/security/security-events", () => ({
+  reportSuspiciousActivity: (...args: unknown[]) => reportSuspiciousActivityMock(...args),
+}));
+
 vi.mock("@/lib/auth/web-session", () => ({
   createWebSession: async () => "vfw_test",
 }));
@@ -94,6 +99,7 @@ function buildRequest(form: Record<string, string | undefined>): NextRequest {
 const limiterKeys = () => rateLimitMock.mock.calls.map((call) => call[0] as string);
 
 beforeEach(() => {
+  reportSuspiciousActivityMock.mockReset().mockResolvedValue(undefined);
   rateLimitMock.mockReset();
   findUserByEmailMock.mockReset();
   createUserMock.mockReset();
@@ -365,7 +371,41 @@ describe("POST /api/auth/register", () => {
       const keys = limiterKeys();
       expect(keys[0]).toBe("register:203.0.113.5");
       expect(keys[1]).toMatch(/^signup-form:[A-Za-z0-9_-]{16}$/);
-      expect(keys.slice(2)).toEqual(["register-day:203.0.113.5", "register-site-day"]);
+      // The last one refuses nobody: it is the administrator's count of the day's new
+      // accounts, this form's and the apps' together (@/lib/auth/new-accounts).
+      expect(keys.slice(2)).toEqual([
+        "register-day:203.0.113.5",
+        "register-site-day",
+        "new-accounts-day",
+      ]);
+    });
+
+    it("warns the administrator at the day's hundredth account, and goes on as always", async () => {
+      reportSuspiciousActivityMock.mockRejectedValue(new Error("the email service is down"));
+      rateLimitMock.mockImplementation(async (key: string) => ({
+        ok: true,
+        remaining: key === "new-accounts-day" ? 0 : 4,
+        resetAt: Date.now() + 60_000,
+      }));
+      expectVerifyPage(await POST(buildRequest(validBody)));
+      expect(reportSuspiciousActivityMock).toHaveBeenCalledTimes(1);
+
+      // Past the hundredth the count is full; it still refuses nobody and warns no more.
+      rateLimitMock.mockImplementation(async (key: string) => ({
+        ok: key !== "new-accounts-day",
+        remaining: key === "new-accounts-day" ? 0 : 4,
+        resetAt: Date.now() + 60_000,
+      }));
+      expectVerifyPage(await POST(buildRequest(validBody)));
+      expect(createUserMock).toHaveBeenCalledTimes(2);
+      expect(sendWelcomeEmailMock).toHaveBeenCalledTimes(2);
+      expect(reportSuspiciousActivityMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("counts no account for the administrator when none was made", async () => {
+      createUserMock.mockRejectedValue(new Error("Unique constraint failed on the fields"));
+      await POST(buildRequest(validBody));
+      expect(limiterKeys()).not.toContain("new-accounts-day");
     });
   });
 

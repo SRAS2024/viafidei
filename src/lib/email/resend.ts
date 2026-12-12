@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 import { appConfig } from "@/lib/config";
 import { logger } from "@/lib/observability";
 
@@ -42,6 +44,39 @@ export type SendEmailResult =
     };
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
+
+/**
+ * How long one email may take in all, further tries included. Somebody is waiting for it: the
+ * apps give a request up after 15 seconds, and a person whose "Create account" got no answer
+ * tries again, only to hear that the address has an account.
+ */
+export const SEND_BUDGET_MS = 8_000;
+/** An email with a file to carry (the administrator's monthly report): nobody waits for it. */
+export const SEND_BUDGET_WITH_FILES_MS = 30_000;
+/** One try gets half of it, so that a connection that has died leaves time for another. */
+const TRIES_IN_BUDGET = 2;
+const MAX_TRIES = 3;
+
+/**
+ * What another try can mend: Resend takes ten requests a second and answers 429 over that, so
+ * a hall full of people signing up at once meets it; the same send still being worked on; a
+ * failure of its own. A day's or a month's allowance that is used up, an address it refuses
+ * or a key it does not know is the same a second later.
+ */
+function worthAnotherTry(status: number, errorName: string): boolean {
+  if (status === 429) return !errorName.endsWith("quota_exceeded");
+  if (status === 409) return errorName === "concurrent_idempotent_requests";
+  return status >= 500;
+}
+
+/** How long to wait before the next try: what Resend asks for, else half a second, then one. */
+function waitBefore(nextTry: number, retryAfter: string | null): number {
+  const asked = retryAfter === null ? NaN : Number(retryAfter);
+  if (Number.isFinite(asked) && asked > 0) return asked * 1000;
+  return 500 * (nextTry - 1);
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type ResendConfig = { apiKey: string; from: string };
 
@@ -153,6 +188,10 @@ async function describeResendError(res: Response): Promise<{
 /**
  * Best-effort transactional email delivery via Resend.
  *
+ * Answers within SEND_BUDGET_MS whatever the provider does: it is tried again when that can
+ * help (worthAnotherTry), always under the same idempotency key, so a try whose answer was
+ * lost never sends a second copy.
+ *
  * The function never throws. When RESEND_API_KEY is not configured the call
  * is logged and skipped with `delivery: "skipped"` — this lets reset-password,
  * welcome, and verification flows degrade gracefully (the rest of the
@@ -180,112 +219,154 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
     return { ok: true, delivery: "skipped", reason: "not_configured" };
   }
 
-  try {
-    // Use a "Display Name <address>" format for the from address so
-    // inbox providers show a recognizable sender column. New sender
-    // domains delivering to Gmail / Outlook / Apple Mail land in spam
-    // far more often when the From column shows a bare email; a
-    // friendly display name is one of the strongest single-knob
-    // deliverability improvements available.
-    const fromHeader = `${appConfig.email.fromName} <${config.from}>`;
-    const res = await fetch(RESEND_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.apiKey}`,
-        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
-      },
-      body: JSON.stringify({
-        from: fromHeader,
-        to: input.to,
-        subject: input.subject,
-        text: input.textBody,
-        html: input.htmlBody,
-        ...(input.attachments && input.attachments.length > 0
-          ? {
-              attachments: input.attachments.map((a) => ({
-                filename: a.filename,
-                content: a.content,
-                content_type: a.contentType ?? "application/octet-stream",
-              })),
-            }
-          : {}),
-        // Reply-To set on every transactional message: signals to
-        // mailbox providers that this is a real conversational
-        // message (not bulk marketing), nudging it toward the inbox.
-        reply_to: appConfig.email.replyToAddress,
-        // Headers chosen specifically to keep transactional account
-        // mail (welcome, verify, reset) in the inbox rather than the
-        // spam folder. We learned this the hard way: the plain
-        // diagnostic landed in the inbox while the HTML templates
-        // landed in spam. The fix is two parts:
-        //
-        //   1. DROP `List-Unsubscribe` / `List-Unsubscribe-Post`. Those
-        //      headers tell Gmail / Yahoo "this is bulk marketing" —
-        //      they're required only for senders exceeding 5000
-        //      messages/day. On a new sender domain with low volume,
-        //      adding them paints transactional account mail as
-        //      bulk-marketing and nudges it toward spam. Account email
-        //      is one-to-one transactional; no unsubscribe is possible.
-        //
-        //   2. ADD `Auto-Submitted: auto-generated` (RFC 3834). This
-        //      is the canonical "system-generated, not bulk" marker.
-        //      Receivers use it to route the message into the inbox's
-        //      transactional bucket rather than the marketing bucket.
-        //      Combined with `Precedence: bulk`'s absence, this puts
-        //      the message in the same class as password-reset emails
-        //      from major providers.
-        //
-        //   3. ADD `X-Auto-Response-Suppress: All` (Microsoft) to stop
-        //      Exchange / Outlook from generating auto-replies that
-        //      bounce against the noreply address.
-        headers: {
-          "Auto-Submitted": "auto-generated",
-          "X-Auto-Response-Suppress": "All",
-        },
-      }),
-    });
-    if (!res.ok) {
-      const detail = await describeResendError(res);
-      // Map common Resend error names to operator-readable categories so
-      // the structured log line names the remediation directly: an
-      // unverified sender domain, a restricted API key, or an invalid
-      // recipient address each have different fixes.
-      const category = classifyResendError(detail.name, detail.message);
-      logger.error("email.delivery_failed", {
-        status: res.status,
-        subject: input.subject,
-        from: config.from,
-        // `name` is Resend's machine-readable error code (validation_error,
-        // restricted_api_key, …). `message` is the human description.
-        // Neither contains the email body or the API key.
-        errorName: detail.name,
-        errorMessage: detail.message,
-        category,
+  // Use a "Display Name <address>" format for the from address so
+  // inbox providers show a recognizable sender column. New sender
+  // domains delivering to Gmail / Outlook / Apple Mail land in spam
+  // far more often when the From column shows a bare email; a
+  // friendly display name is one of the strongest single-knob
+  // deliverability improvements available.
+  const fromHeader = `${appConfig.email.fromName} <${config.from}>`;
+  // Built once: every try sends the same bytes, as the idempotency key asks.
+  const body = JSON.stringify({
+    from: fromHeader,
+    to: input.to,
+    subject: input.subject,
+    text: input.textBody,
+    html: input.htmlBody,
+    ...(input.attachments && input.attachments.length > 0
+      ? {
+          attachments: input.attachments.map((a) => ({
+            filename: a.filename,
+            content: a.content,
+            content_type: a.contentType ?? "application/octet-stream",
+          })),
+        }
+      : {}),
+    // Reply-To set on every transactional message: signals to
+    // mailbox providers that this is a real conversational
+    // message (not bulk marketing), nudging it toward the inbox.
+    reply_to: appConfig.email.replyToAddress,
+    // Headers chosen specifically to keep transactional account
+    // mail (welcome, verify, reset) in the inbox rather than the
+    // spam folder. We learned this the hard way: the plain
+    // diagnostic landed in the inbox while the HTML templates
+    // landed in spam. The fix is two parts:
+    //
+    //   1. DROP `List-Unsubscribe` / `List-Unsubscribe-Post`. Those
+    //      headers tell Gmail / Yahoo "this is bulk marketing" —
+    //      they're required only for senders exceeding 5000
+    //      messages/day. On a new sender domain with low volume,
+    //      adding them paints transactional account mail as
+    //      bulk-marketing and nudges it toward spam. Account email
+    //      is one-to-one transactional; no unsubscribe is possible.
+    //
+    //   2. ADD `Auto-Submitted: auto-generated` (RFC 3834). This
+    //      is the canonical "system-generated, not bulk" marker.
+    //      Receivers use it to route the message into the inbox's
+    //      transactional bucket rather than the marketing bucket.
+    //      Combined with `Precedence: bulk`'s absence, this puts
+    //      the message in the same class as password-reset emails
+    //      from major providers.
+    //
+    //   3. ADD `X-Auto-Response-Suppress: All` (Microsoft) to stop
+    //      Exchange / Outlook from generating auto-replies that
+    //      bounce against the noreply address.
+    headers: {
+      "Auto-Submitted": "auto-generated",
+      "X-Auto-Response-Suppress": "All",
+    },
+  });
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${config.apiKey}`,
+    "Idempotency-Key": input.idempotencyKey ?? crypto.randomUUID(),
+  };
+  const budget = input.attachments?.length ? SEND_BUDGET_WITH_FILES_MS : SEND_BUDGET_MS;
+  const deadline = Date.now() + budget;
+
+  for (let tries = 1; ; tries += 1) {
+    const controller = new AbortController();
+    const timeForThisTry = Math.min(budget / TRIES_IN_BUDGET, deadline - Date.now());
+    const timer = setTimeout(() => controller.abort(), Math.max(0, timeForThisTry));
+    let failure: Extract<SendEmailResult, { ok: false }>;
+    let again: boolean;
+    let retryAfter: string | null = null;
+    try {
+      const res = await fetch(RESEND_ENDPOINT, {
+        method: "POST",
+        headers,
+        body,
+        signal: controller.signal,
       });
-      return {
+      if (res.ok) return { ok: true, delivery: "sent" };
+      const detail = await describeResendError(res);
+      again = worthAnotherTry(res.status, detail.name);
+      retryAfter = res.headers.get("retry-after");
+      failure = {
         ok: false,
         reason: "delivery_failed",
         errorName: detail.name,
         errorMessage: detail.message,
         statusCode: detail.statusCode,
       };
+    } catch (error) {
+      // The line broke, or no answer came in time.
+      again = true;
+      failure = {
+        ok: false,
+        reason: "delivery_failed",
+        errorName: "transport_error",
+        errorMessage: controller.signal.aborted
+          ? "no answer in time"
+          : error instanceof Error
+            ? error.message
+            : "unknown_error",
+      };
+    } finally {
+      clearTimeout(timer);
     }
-    return { ok: true, delivery: "sent" };
-  } catch (error) {
-    // Log a sanitized error message — bodies, headers, and tokens are not logged.
-    const message = error instanceof Error ? error.message : "unknown_error";
-    logger.error("email.delivery_error", {
-      message,
-      subject: input.subject,
-      from: config.from,
-    });
-    return {
-      ok: false,
-      reason: "delivery_failed",
-      errorName: "transport_error",
-      errorMessage: message,
-    };
+
+    const wait = waitBefore(tries + 1, retryAfter);
+    if (again && tries < MAX_TRIES && Date.now() + wait < deadline) {
+      logger.warn("email.trying_again", {
+        subject: input.subject,
+        errorName: failure.errorName,
+        tries,
+      });
+      await sleep(wait);
+      continue;
+    }
+    report(failure, { tries, subject: input.subject, from: config.from });
+    return failure;
   }
+}
+
+/**
+ * The log line that says why an email did not go out. Bodies, headers, tokens and the API key
+ * are never logged.
+ */
+function report(
+  failure: Extract<SendEmailResult, { ok: false }>,
+  context: { tries: number; subject: string; from: string },
+): void {
+  const { tries, subject, from } = context;
+  if (failure.statusCode === undefined) {
+    logger.error("email.delivery_error", { message: failure.errorMessage, subject, from, tries });
+    return;
+  }
+  // Map common Resend error names to operator-readable categories so the structured log
+  // line names the remediation directly: an unverified sender domain, a restricted API key,
+  // or an invalid recipient address each have different fixes. `errorName` is Resend's
+  // machine-readable code (validation_error, restricted_api_key, …), `errorMessage` the
+  // human description.
+  logger.error("email.delivery_failed", {
+    status: failure.statusCode,
+    subject,
+    from,
+    errorName: failure.errorName,
+    errorMessage: failure.errorMessage,
+    category: classifyResendError(failure.errorName ?? "unknown", failure.errorMessage ?? ""),
+    tries,
+  });
 }

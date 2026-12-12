@@ -1,7 +1,13 @@
 import { after } from "next/server";
 
 import { checkAuthTokenStorage } from "@/lib/security/auth-storage";
-import { privateKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import {
+  privateKeyPart,
+  privateMailboxKeyPart,
+  rateLimit,
+  RATE_POLICIES,
+} from "@/lib/security/rate-limit";
+import { takePlaces } from "@/lib/security/rate-limit-group";
 import { logger } from "@/lib/observability";
 import { sendPasswordResetEmail } from "@/lib/email";
 
@@ -13,7 +19,7 @@ import {
   withdrawPasswordResetToken,
   type IssuedToken,
 } from "@/lib/auth";
-import { isKnownDeviceForUser, type SignInDevice } from "./login-guard";
+import { isKnownDeviceForUser, signInNetwork, type SignInDevice } from "./login-guard";
 
 /**
  * "Forgot password" for the website form and the apps alike (POST
@@ -64,6 +70,11 @@ function classifyFlowError(message: string): string {
   return "flow_error";
 }
 
+/** Whether a reset email may go out; `notSent` gives back what it took when none did. */
+type MayEmail = { ok: true; notSent: () => Promise<void> } | { ok: false };
+
+const NOTHING_TAKEN = async () => {};
+
 /**
  * Whether this account may be sent another reset email now. The per-connection limit in
  * the routes alone let anyone send a member dozens of genuine reset emails an hour from
@@ -78,16 +89,104 @@ function classifyFlowError(message: string): string {
  * (hasWorkingPasswordResetLink: unused, with at least 5 minutes left; a link whose email
  * never went out is withdrawn); and a browser or app install that has signed in to the
  * account before is the member's own, so it may always ask (it is not counted).
+ *
+ * All of that holds for a member who has shown that the address is theirs. One that nobody
+ * has verified may be a stranger's: see mayEmailUnverified.
  */
-async function mayEmailAccount(user: RecoveryUser, device?: SignInDevice): Promise<boolean> {
-  if (device && (await isKnownDeviceForUser(user.id, device))) return true;
-  const linkWaiting = await hasWorkingPasswordResetLink(user.id);
-  const allowance = await rateLimit(
-    `forgot-address:${privateKeyPart(user.email)}`,
-    RATE_POLICIES.passwordResetAddress,
-    { userId: user.id },
-  );
-  return allowance.ok || !linkWaiting;
+async function mayEmailAccount(
+  user: RecoveryUser,
+  from: { device?: SignInDevice; ip?: string; requestId?: string },
+): Promise<MayEmail> {
+  const own = from.device ? await isKnownDeviceForUser(user.id, from.device) : false;
+  if (!own) {
+    const linkWaiting = await hasWorkingPasswordResetLink(user.id);
+    const allowance = await rateLimit(
+      `forgot-address:${privateKeyPart(user.email)}`,
+      RATE_POLICIES.passwordResetAddress,
+      { userId: user.id },
+    );
+    if (!allowance.ok && linkWaiting) {
+      // A link that still works is already in the member's inbox; nothing more is issued
+      // or sent.
+      logger.warn("auth.password_reset.address_limited", {
+        userId: user.id,
+        requestId: from.requestId,
+      });
+      return { ok: false };
+    }
+  }
+  // Signing up is the only way to an unverified address; the administrators' accounts are
+  // not made that way, and their way back in is never held by the members' counts.
+  if (user.emailVerifiedAt || user.role !== "USER") return { ok: true, notSent: NOTHING_TAKEN };
+  return mayEmailUnverified(user, own, from);
+}
+
+/**
+ * The day's reset emails to an address nobody has verified. Anybody can make an account with
+ * a stranger's address, and the install that made it then counts as a known one, so without
+ * these every account a script makes would let it send that stranger any number of genuine
+ * reset emails (RATE_POLICIES.passwordResetUnverified and the three after it).
+ *
+ * They are wide of what a member who never verified needs, and one person cannot use them up
+ * for another: five a day asked from a device that has signed in to the account; five from
+ * any one other connection, and twenty from all of them together; thirty from one connection
+ * to any addresses; and the whole service's day, which is apart from Resend's. So somebody
+ * who keeps asking for a member's address from one place leaves room for the member's own
+ * request from another. Only a request that will be sent counts, and one that does not go
+ * out is given back. The answer never changes: it is the same for every address.
+ */
+async function mayEmailUnverified(
+  user: RecoveryUser,
+  own: boolean,
+  from: { ip?: string; requestId?: string },
+): Promise<MayEmail> {
+  const who = { ipAddress: from.ip ?? null, userId: user.id };
+  const mailbox = privateMailboxKeyPart(user.email);
+  const connection = signInNetwork(from.ip);
+  const places = await takePlaces([
+    own
+      ? [
+          {
+            key: `forgot-unverified-own:${mailbox}`,
+            policy: "passwordResetUnverified",
+            context: who,
+          },
+        ]
+      : [
+          {
+            key: `forgot-unverified:${mailbox}:${connection}`,
+            policy: "passwordResetUnverified",
+            context: who,
+          },
+          {
+            key: `forgot-unverified-mailbox:${mailbox}`,
+            policy: "passwordResetUnverifiedMailbox",
+            context: who,
+          },
+        ],
+    [
+      {
+        key: `forgot-unverified-net:${connection}`,
+        policy: "passwordResetUnverifiedNetwork",
+        context: who,
+      },
+    ],
+    [{ key: "forgot-unverified-site-day", policy: "passwordResetUnverifiedSiteDaily" }],
+  ]);
+  if (places.ok) return { ok: true, notSent: places.giveBack };
+  // The whole service's day keeps everybody who never verified from a new password, so it is
+  // logged as an error for the operator to see; the others are only a warning.
+  const everybody = places.refusedBy === "passwordResetUnverifiedSiteDaily";
+  (everybody ? logger.error : logger.warn)("auth.password_reset.unverified_limited", {
+    userId: user.id,
+    requestId: from.requestId,
+    scope: everybody
+      ? "service"
+      : places.refusedBy === "passwordResetUnverifiedNetwork"
+        ? "connection"
+        : "mailbox",
+  });
+  return { ok: false };
 }
 
 /**
@@ -100,13 +199,10 @@ export async function deliverPasswordReset(
   user: RecoveryUser,
   requestId: string | undefined,
   device?: SignInDevice,
+  ip?: string,
 ) {
-  if (!(await mayEmailAccount(user, device))) {
-    // A link that still works is already in the member's inbox; nothing more is issued
-    // or sent.
-    logger.warn("auth.password_reset.address_limited", { userId: user.id, requestId });
-    return;
-  }
+  const allowance = await mayEmailAccount(user, { device, ip, requestId });
+  if (!allowance.ok) return;
   // Fail closed rather than repairing the schema mid-request: an auth route
   // must not run DDL (see @/lib/security/auth-storage). If the token table
   // is genuinely missing, the deploy is broken and the operator log — plus
@@ -122,6 +218,7 @@ export async function deliverPasswordReset(
         ? { missing: storage.missing }
         : { detail: storage.detail }),
     });
+    await allowance.notSent();
     return;
   }
 
@@ -143,6 +240,7 @@ export async function deliverPasswordReset(
       // The link never reached the inbox, so it must not count as waiting there
       // (mayEmailAccount): the next request sends a new one.
       await withdrawPasswordResetToken(issued.token);
+      await allowance.notSent();
       // Resend rejected the send. The structured fields (errorName /
       // errorMessage — never the API key, never the email body) are what
       // the admin diagnostic renders.
@@ -157,6 +255,7 @@ export async function deliverPasswordReset(
       return;
     }
     if (delivery.delivery === "skipped") {
+      await allowance.notSent();
       // No Resend API key: nothing was sent. Logged at error level so the
       // operator notices that password recovery is silently inert.
       logger.error("auth.password_reset.email_skipped", {
@@ -174,6 +273,7 @@ export async function deliverPasswordReset(
   } catch (error) {
     // A token issued before the failure never reached the inbox either.
     if (issued) await withdrawPasswordResetToken(issued.token);
+    await allowance.notSent();
     const message = error instanceof Error ? error.message : "unknown_error";
     logger.error("auth.password_reset.flow_failed", {
       userId: user.id,
@@ -188,12 +288,14 @@ export async function deliverPasswordReset(
  * Look the address up and start the email when it is an account's. Never throws and
  * never says which: the caller answers the same either way. `device` is the browser
  * asking (the website form) or the app install (the apps' `device.installId`), when
- * there is one: one that has signed in to the account before is never held.
+ * there is one: one that has signed in to the account before is never held. `ip` is the
+ * address the edge saw (getEdgeClientIp).
  */
 export async function startPasswordReset(
   email: string,
   requestId?: string,
   device?: SignInDevice,
+  ip?: string,
 ): Promise<void> {
   let user: RecoveryUser | null = null;
   try {
@@ -208,7 +310,7 @@ export async function startPasswordReset(
   }
   const found = user;
   if (found) {
-    runDetached(() => deliverPasswordReset(found, requestId, device));
+    runDetached(() => deliverPasswordReset(found, requestId, device, ip));
   } else {
     // The address itself is not logged: an unauthenticated caller should not be
     // able to fill the operator's log with addresses they are probing.

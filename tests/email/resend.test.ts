@@ -136,7 +136,7 @@ describe("sendTransactionalEmail (Resend)", () => {
   it("returns delivery_failed when Resend responds non-2xx", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("RESEND_API_KEY", "test-resend-key");
-    const fetchSpy = vi.fn(async () => new Response("{}", { status: 500 }));
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 400 }));
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
     const { sendTransactionalEmail } = await import("@/lib/email/resend");
     const result = await sendTransactionalEmail({
@@ -146,6 +146,7 @@ describe("sendTransactionalEmail (Resend)", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("delivery_failed");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it("logs Resend's structured error name + message on a 422 unverified-domain reply", async () => {
@@ -226,5 +227,138 @@ describe("sendTransactionalEmail (Resend)", () => {
       .find((s) => s.includes('"msg":"email.delivery_failed"'));
     expect(logLine).toContain('"category":"restricted_api_key"');
     errorSpy.mockRestore();
+  });
+});
+
+describe("a send that does not go through at once", () => {
+  const EMAIL = { to: "to@example.com", subject: "Your code", textBody: "123456" };
+  type Try = { at: number; key: string; body: string };
+  /** Answers the tries in turn with these; "broken" is a line that breaks, "silent" no answer. */
+  async function send(
+    answers: Array<Response | "broken" | "silent">,
+    email: Parameters<typeof import("@/lib/email/resend").sendTransactionalEmail>[0] = EMAIL,
+  ) {
+    const started = Date.now();
+    const tries: Try[] = [];
+    globalThis.fetch = ((_url: string, init: RequestInit) => {
+      tries.push({
+        at: Date.now() - started,
+        key: (init.headers as Record<string, string>)["Idempotency-Key"]!,
+        body: String(init.body),
+      });
+      const answer = answers[tries.length - 1] ?? "silent";
+      if (answer === "broken") return Promise.reject(new TypeError("fetch failed"));
+      if (answer !== "silent") return Promise.resolve(answer);
+      return new Promise((_resolve, reject) => {
+        init.signal!.addEventListener("abort", () =>
+          reject(new DOMException("This operation was aborted", "AbortError")),
+        );
+      });
+    }) as unknown as typeof fetch;
+    const { sendTransactionalEmail } = await import("@/lib/email/resend");
+    const sending = sendTransactionalEmail(email).then((result) => ({
+      result,
+      took: Date.now() - started,
+    }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    return { ...(await sending), tries };
+  }
+  const refused = (status: number, name: string, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify({ name, message: name, statusCode: status }), { status, headers });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("is tried again when more are sent in a second than Resend takes, after the wait it asks for", async () => {
+    const { result, tries } = await send([
+      refused(429, "rate_limit_exceeded", { "retry-after": "1" }),
+      new Response("{}", { status: 200 }),
+    ]);
+    expect(result).toEqual({ ok: true, delivery: "sent" });
+    expect(tries.map((t) => t.at)).toEqual([0, 1000]);
+  });
+
+  it("says the same thing under the same key each time, so no second copy is ever sent", async () => {
+    const { result, tries } = await send([
+      "broken",
+      refused(409, "concurrent_idempotent_requests"),
+      new Response("{}", { status: 200 }),
+    ]);
+    expect(result).toEqual({ ok: true, delivery: "sent" });
+    expect(tries).toHaveLength(3);
+    expect(tries[0]!.key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(new Set(tries.map((t) => `${t.key} ${t.body}`)).size).toBe(1);
+  });
+
+  it("keeps the key its caller gave, and gives two sends two keys", async () => {
+    const ok = () => new Response("{}", { status: 200 });
+    expect((await send([ok()], { ...EMAIL, idempotencyKey: "thank-you:1" })).tries[0]!.key).toBe(
+      "thank-you:1",
+    );
+    const [a, b] = [await send([ok()]), await send([ok()])];
+    expect(a.tries[0]!.key).not.toBe(b.tries[0]!.key);
+  });
+
+  it("is not tried again when the day's or the month's emails are used up, or the address is refused", async () => {
+    for (const [status, name] of [
+      [429, "daily_quota_exceeded"],
+      [429, "monthly_quota_exceeded"],
+      [422, "validation_error"],
+      [401, "missing_api_key"],
+      [409, "invalid_idempotent_request"],
+    ] as const) {
+      const { result, tries, took } = await send([refused(status, name)]);
+      expect(result).toMatchObject({ ok: false, errorName: name, statusCode: status });
+      expect(tries).toHaveLength(1);
+      expect(took).toBe(0);
+    }
+  });
+
+  it("gives up after three tries", async () => {
+    const { result, tries } = await send([
+      refused(500, "application_error"),
+      refused(500, "application_error"),
+      refused(503, "application_error"),
+      new Response("{}", { status: 200 }),
+    ]);
+    expect(result).toMatchObject({ ok: false, reason: "delivery_failed", statusCode: 503 });
+    expect(tries.map((t) => t.at)).toEqual([0, 500, 1500]);
+  });
+
+  it("has an answer within eight seconds when Resend gives none, long before the apps stop waiting", async () => {
+    const { result, took, tries } = await send(["silent", "silent", "silent"]);
+    expect(result).toMatchObject({ ok: false, errorMessage: "no answer in time" });
+    expect(took).toBeLessThanOrEqual(8_000);
+    expect(tries).toHaveLength(2);
+  });
+
+  it("goes out on a new connection when the first one was dead", async () => {
+    const { result, took } = await send(["silent", new Response("{}", { status: 200 })]);
+    expect(result).toEqual({ ok: true, delivery: "sent" });
+    expect(took).toBe(4_500);
+  });
+
+  it("gives an email with a file more time", async () => {
+    const files = [{ filename: "report.pdf", content: "JVBERi0=" }];
+    const { took } = await send(["silent", "silent"], { ...EMAIL, attachments: files });
+    expect(took).toBeGreaterThan(8_000);
+    expect(took).toBeLessThanOrEqual(30_000);
+  });
+
+  it("never waits longer than its time for a wait Resend asks for", async () => {
+    const { result, tries, took } = await send([
+      refused(429, "rate_limit_exceeded", { "retry-after": "60" }),
+    ]);
+    expect(result).toMatchObject({ ok: false, statusCode: 429 });
+    expect(tries).toHaveLength(1);
+    expect(took).toBe(0);
   });
 });

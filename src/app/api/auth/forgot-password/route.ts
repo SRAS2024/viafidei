@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { z } from "zod";
+import { signInNetwork } from "@/lib/auth/login-guard";
 import { startPasswordReset } from "@/lib/auth/password-reset-request";
 import { keepFormFields } from "@/lib/auth/form-flash";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
@@ -39,8 +40,8 @@ const OPAQUE_ACCEPTED_BODY = { sent: true } as const;
  * The two status codes that remain distinguishable are properties of the
  * *request*, not of the account: 400 for a malformed email, 429 for the
  * per-IP rate limit. Neither one varies with whether the account exists. The
- * per-account limit on reset emails is applied off the response path
- * (startPasswordReset), so it never shows in the answer either.
+ * limits on the reset emails themselves are applied off the response path
+ * (startPasswordReset), so they never show in the answer either.
  *
  * The form sends JSON once its script has run. Pressed before that, or where
  * script never runs, it is a plain post, which gets the same answers as a
@@ -62,7 +63,9 @@ export async function POST(req: NextRequest) {
   };
 
   const ip = getEdgeClientIp(req);
-  const limit = await rateLimit(`forgot:${ip}`, RATE_POLICIES.passwordReset, { ipAddress: ip });
+  const limit = await rateLimit(`forgot:${signInNetwork(ip)}`, RATE_POLICIES.passwordReset, {
+    ipAddress: ip,
+  });
   if (!limit.ok) {
     if (plainPost) return refusePlainPost("rate_limited");
     // Tell the caller how long they have to wait so the form can render
@@ -87,10 +90,12 @@ export async function POST(req: NextRequest) {
   }
 
   const requestId = req.headers.get(REQUEST_ID_HEADER) ?? undefined;
-  await startPasswordReset(parsed.data.email, requestId, {
-    kind: "web",
-    credential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
-  });
+  await startPasswordReset(
+    parsed.data.email,
+    requestId,
+    { kind: "web", credential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null },
+    ip,
+  );
 
   if (plainPost) {
     await keepFormFields("/forgot-password", { email: parsed.data.email });

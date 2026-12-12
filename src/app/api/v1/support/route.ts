@@ -16,13 +16,17 @@ export const dynamic = "force-dynamic";
  *   POST /api/v1/support
  *   Content-Type: application/json
  *   Authorization: Bearer <app token>      (optional: a signed-in member)
- *   { "name", "email", "subject", "message", "locale"?, "channel": "ios" | "android" }
+ *   { "name", "email", "subject", "message", "locale"?, "channel": "ios" | "android",
+ *     "clientId"? }
  *
  * A signed-in member's name, address and language come from the account and the typed
  * ones are ignored. Without a token, or with one that is not (or no longer) valid, the
  * request is a visitor's, under a visitor's limits, and the reply goes to the address
  * typed. Cookies are never read here, so no other site can send a request in a
  * member's name.
+ *
+ * `clientId` is the app's own id for this request. Sent again with the same words, because the
+ * first answer was lost, it is the same request: one at the desk, with the number it had.
  *
  * Answers (JSON, docs/api-v1.md §7.13): 201 { ok: true, outcome: "filed", number } · 202
  * { ok: true, outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false,
@@ -31,6 +35,9 @@ export const dynamic = "force-dynamic";
  */
 
 const MAX_BODY_BYTES = 32 * 1024;
+
+/** An app's own id for a request. One that is not of this shape is left out, never refused. */
+const CLIENT_ID = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * The request's number as the desk gives it, a JSON number (@/lib/support/desk keeps it as
@@ -89,6 +96,8 @@ export async function POST(req: NextRequest) {
       userAgent: req.headers.get("user-agent"),
       channel,
       locale,
+      clientId:
+        typeof body.clientId === "string" && CLIENT_ID.test(body.clientId) ? body.clientId : null,
       requestId,
     });
     const ok = result.outcome === "filed" || result.outcome === "queued";

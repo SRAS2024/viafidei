@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { isIP } from "node:net";
 import type { PrismaClient } from "@prisma/client";
 import { getPurposeKey } from "@/lib/security/keys";
+import { mailboxOf } from "@/lib/security/mailbox";
 import { rateLimit, type RatePolicy } from "@/lib/security/rate-limit";
 
 /**
@@ -67,15 +68,7 @@ export function riskHash(subject: RiskSubject, value: string): string {
 }
 
 /** An email as a tester's variations of it collapse: lower case, no +tag, no dots in a Gmail name. */
-export function emailForRisk(address: string): string {
-  const lower = address.trim().toLowerCase();
-  const at = lower.lastIndexOf("@");
-  if (at <= 0) return lower;
-  let local = lower.slice(0, at).split("+")[0] ?? "";
-  const domain = lower.slice(at + 1);
-  if (domain === "gmail.com" || domain === "googlemail.com") local = local.replace(/\./g, "");
-  return `${local}@${domain === "googlemail.com" ? "gmail.com" : domain}`;
-}
+export const emailForRisk = mailboxOf;
 
 function ipv6Groups(ip: string): number[] | null {
   if (isIP(ip) !== 6) return null;

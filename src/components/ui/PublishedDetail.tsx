@@ -485,7 +485,8 @@ export function PublishedDetail({
             {shown.subtitle}
           </p>
         ) : null}
-        {/* The labels are the reader's; the values are the record's English. */}
+        {/* The labels are the reader's; the values are the record's English, unless one
+            says that it has been translated. */}
         {shownFacts ? <FactList items={shownFacts} valueLang={english} /> : null}
         {factLines.length > 0 ? (
           <div className="mt-2" lang={english}>
