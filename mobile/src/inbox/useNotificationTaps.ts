@@ -16,12 +16,25 @@ import { notificationRoute } from "./open";
  * and the tap is listed, read, in the notifications inbox; the inbox's other sources start here
  * too (src/inbox/feed.ts). While the tabs are not showing (signed out, or still entering), the
  * link waits (holdLink) and the tabs open it.
+ *
+ * It opens a moment after the app is in front, whatever happens in that moment: another tab is
+ * chosen, the Agreement opens over the tabs, the login turns out to have ended. Only once it has
+ * opened (or waits for the tabs) is the tap forgotten.
  */
 export function useNotificationTaps(router: Nav): void {
   const tapped = Notifications.useLastNotificationResponse();
   const handled = useRef<string | null>(null);
+  const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read when the page opens: the tab that is open then is another than at the tap.
+  const nav = useRef(router);
+  useEffect(() => {
+    nav.current = router;
+  }, [router]);
   useEffect(() => {
     startInbox();
+    return () => {
+      if (opening.current) clearTimeout(opening.current);
+    };
   }, []);
   useEffect(() => {
     if (!tapped) return;
@@ -41,7 +54,12 @@ export function useNotificationTaps(router: Nav): void {
     );
     if (!session && typeof url !== "string") return;
     const path = session ?? inOwningTab(holdVerifyToken(routeForIncoming(url as string)));
-    const forget = () => {
+    const open = () => {
+      opening.current = null;
+      // The tab's first page stays under it, so Back returns to Saved; the Agreement or an
+      // account page that stands over the tabs closes first.
+      if (tabsShowing()) openFromOutside(nav.current, path);
+      else holdLink(path);
       // Handled once: a later launch must not open it again.
       try {
         Notifications.clearLastNotificationResponse();
@@ -49,17 +67,9 @@ export function useNotificationTaps(router: Nav): void {
         // Older systems keep it; the id check above still stops a repeat in this run.
       }
     };
-    if (!tabsShowing()) {
-      holdLink(path);
-      forget();
-      return;
-    }
-    const timer = setTimeout(() => {
-      // The tab's first page stays under it, so Back returns to Saved; the Agreement or an
-      // account page that stands over the tabs closes first.
-      openFromOutside(router, path);
-      forget();
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [tapped, router]);
+    // Of two taps in a row the last one opens.
+    if (opening.current) clearTimeout(opening.current);
+    if (tabsShowing()) opening.current = setTimeout(open, 400);
+    else open();
+  }, [tapped]);
 }
