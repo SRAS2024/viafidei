@@ -172,7 +172,7 @@ export function agreementRefusal(error: AgreementAcceptanceError): V1Error {
     });
   }
   if (error.reason === "consent_missing") {
-    return new V1Error("unprocessable", "Both boxes must be checked.", {
+    return new V1Error("unprocessable", "Both consents must be true.", {
       reason: "consent_missing",
     });
   }
