@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { AgreementStanding, User } from "@/api/account";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { persist } from "./phone";
 import { isText } from "./stored";
 
@@ -70,6 +71,11 @@ export type AccountState = {
    * of it, are not taken. Not kept.
    */
   settingsAwaited: string | null;
+  /**
+   * The language the phone itself spoke when the account's settings were last looked at: another
+   * one now, under "Same as device", is a change made here (src/sync/account.ts).
+   */
+  phoneLanguage: Locale | null;
   unsent: UnsentSettings;
   previous: PreviousAccount | null;
   asked: Asked | null;
@@ -170,6 +176,7 @@ export const useAccount = create<AccountState>()(
       syncedUserId: null,
       settingsUserId: null,
       settingsAwaited: null,
+      phoneLanguage: null,
       unsent: NOTHING_UNSENT,
       previous: null,
       asked: null,
@@ -205,6 +212,7 @@ export const useAccount = create<AccountState>()(
         agreementRequired: s.agreementRequired,
         syncedUserId: s.syncedUserId,
         settingsUserId: s.settingsUserId,
+        phoneLanguage: s.phoneLanguage,
         unsent: s.unsent,
         previous: s.previous,
         asked: s.asked,
@@ -221,6 +229,7 @@ export const useAccount = create<AccountState>()(
           agreementRequired: p.agreementRequired === true,
           syncedUserId: isText(p.syncedUserId) ? p.syncedUserId : null,
           settingsUserId: isText(settingsUserId) ? settingsUserId : null,
+          phoneLanguage: isLocale(p.phoneLanguage) ? p.phoneLanguage : null,
           unsent: cleanUnsent(p.unsent),
           previous: cleanPrevious(p.previous),
           asked: cleanAsked(p.asked),
