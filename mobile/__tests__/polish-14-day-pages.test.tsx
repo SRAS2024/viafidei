@@ -39,7 +39,7 @@ const CONCEPTION = {
 };
 const AMBROSE = {
   ...CONCEPTION,
-  date: "2026-12-07",
+  date: "2024-12-07",
   celebration: "Saint Ambrose, Bishop and Doctor of the Church",
   rank: "MEMORIAL",
   rankLabel: "Memorial",
@@ -86,7 +86,7 @@ let mockBritain = false;
 /** The third Sunday of Advent, when the priest may wear rose or violet. */
 const GAUDETE = {
   ...CONCEPTION,
-  date: "2026-12-13",
+  date: "2025-12-14",
   celebration: "3rd Sunday of Advent",
   rank: "SUNDAY",
   rankLabel: "Sunday",
@@ -95,7 +95,10 @@ const GAUDETE = {
   holyDayOfObligation: false,
   obligationLabel: null,
 };
-/** The answer is for the date asked (the pages draw no other); its day is one of the four. */
+/**
+ * The answer is for the date asked (the pages draw no other); its day is one of the four. The two
+ * that go by their date are past: the main page asks for today, whenever this runs.
+ */
 const mockDay = (date: string) => {
   const kept = [AMBROSE, GAUDETE].find((day) => day.date === date);
   const day = mockBritain ? ASSUMPTION_IN_BRITAIN : (kept ?? CONCEPTION);
@@ -218,7 +221,7 @@ describe("the Calendar", () => {
   });
 
   it("in French: a saint's day keeps the saint's name, said in English", async () => {
-    await open("fr", "/calendar?date=2026-12-07");
+    await open("fr", `/calendar?date=${AMBROSE.date}`);
     const title = await screen.findByTestId("celebration");
     expect(title).toHaveTextContent(AMBROSE.celebration);
     expect(title.props.accessibilityLanguage).toBe("en-US");
