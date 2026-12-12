@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type Ref } from "react";
 
-import { moveCursor, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
 import type { PagedState } from "@/api/paged";
 import { useWhenShown } from "@/routes/whenShown";
 
@@ -13,7 +13,7 @@ const STILL_THERE_MS = 2000;
 function goingOn() {
   let waits = false;
   let cameAt: number | null = null;
-  let row: ViewRef | null = null;
+  const row: { current: ViewRef | null } = { current: null };
   return {
     pressed: () => {
       waits = true;
@@ -26,11 +26,11 @@ function goingOn() {
     },
     /** The first new row is drawn (or gone again). */
     drawn: (node: ViewRef | null, inFront: boolean) => {
-      row = node;
+      row.current = node;
       if (!node || !waits) return;
       waits = false;
       if (!inFront || (cameAt !== null && Date.now() - cameAt > STILL_THERE_MS)) return;
-      moveCursor(() => row, ROW_DRAWN_MS);
+      focusScreenReaderOn(row, ROW_DRAWN_MS);
     },
   };
 }
