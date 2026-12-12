@@ -232,6 +232,20 @@ describe("editing a goal", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Pray morning and night");
   });
+
+  it("leaves behind what was said of a change before it, so no reason is there twice", async () => {
+    server(() => ({ status: 401 }));
+    show();
+    fireEvent.click(button("Archive: Pray daily"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been signed out/);
+    open();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+      target: { value: "Pray morning and night" },
+    });
+    fireEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been signed out/);
+  });
 });
 
 describe("a goal's steps", () => {

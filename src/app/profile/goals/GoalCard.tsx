@@ -409,7 +409,9 @@ export function GoalCard({
                 aria-disabled={sending === "goal"}
                 aria-label={`${labels.edit}: ${goal.title}`}
                 onClick={() => {
-                  if (sending !== "goal") setEditing(true);
+                  if (sending === "goal") return;
+                  startAfresh();
+                  setEditing(true);
                 }}
               >
                 {labels.edit}
