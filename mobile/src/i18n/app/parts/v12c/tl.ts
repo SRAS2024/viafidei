@@ -2,16 +2,7 @@ import type { V12CDict } from "./en";
 
 export const v12ctl: V12CDict = {
   "box.prayDaily": "Ipagdasal araw-araw",
-  "box.prayDailyHint": "Idinadagdag ito sa Mga dasal ko sa Nilalaman Ko, na may paalala araw-araw.",
-  "box.prayDailyOnHint":
-    "Nasa Mga dasal ko ito, sa Nilalaman Ko. Binubuksan ang paalala nito: ang oras, ang mga araw, o alisin ito.",
-  "box.prayDailyAdded":
-    "Nasa Mga dasal ko na ito sa Nilalaman Ko. May paalala araw-araw sa ganap na {time}.",
   "box.prayNovena": "Ipagdasal ang nobenang ito",
-  "box.prayNovenaHint":
-    "Idinadagdag ang siyam na araw nito sa Mga dasal ko sa Nilalaman Ko, na may paalala araw-araw.",
-  "box.prayNovenaAdded":
-    "Nasa Mga dasal ko na ito sa Nilalaman Ko sa loob ng siyam na araw, hanggang {date}. May paalala araw-araw sa ganap na {time}.",
   "box.setParish": "Gawing aking parokya",
   "box.setParishHint": "Ipinapakita ito sa tab na Parokya Ko.",
   "box.setParishOnHint":
@@ -47,7 +38,6 @@ export const v12ctl: V12CDict = {
   "sacrament.anointing": "Pagpapahid ng Langis sa Maysakit",
   "sacrament.holyOrders": "Banal na Orden",
   "sacrament.matrimony": "Kasal",
-  "scope.in": "Sa {section}",
   "scope.everywhere": "Hanapin sa buong Via Fidei",
   "scope.searchIn": "Hanapin sa {section}",
   "parishes.showDirectory": "Ipakita ang buong direktoryo",

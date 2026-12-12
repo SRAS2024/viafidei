@@ -5,10 +5,6 @@
  * these keys (a missing or extra one is a type error).
  */
 export const s2en = {
-  "profile.yourFaith": "Your faith",
-  "profile.onWebsite": "On etviafidei.com",
-  "profile.onWebsiteNote":
-    "These open etviafidei.com in your browser. Log in there with the same account.",
   "profile.accountManagement": "Account management",
   "profile.helpAbout": "Help & about",
   "profile.photo": "Profile photo",
@@ -31,15 +27,10 @@ export const s2en = {
   "parish.choose.title": "Choose your parish",
   "parish.choose.lede": "Your parish's page and website, right here.",
   "parish.nearMe": "Parishes near me",
-  "parish.changeParish": "Change parish",
   "parish.cancelChange": "Keep my parish",
   "parish.nowYours": "{name} is now your parish.",
-  "parish.options": "Parish options for {name}",
   "parish.page": "Parish page",
-  "parish.otherParishes": "Other parishes",
-  "parish.emptyRight": "Choose a parish to see its page and website here.",
   "parish.menu.openWebsite": "Open website in browser",
-  "parish.web.hostLine": "Website of {name} · {host}",
   "parish.web.loaded": "{title} loaded",
   "parish.web.loadedNoTitle": "Website loaded",
   "parish.web.back": "Previous page",
@@ -47,7 +38,6 @@ export const s2en = {
   "parish.web.reload": "Reload",
   "parish.web.stop": "Stop loading",
   "parish.web.openBrowser": "Open in browser",
-  "parish.web.openBrowserHint": "Opens {host} outside Via Fidei.",
   "parish.web.none": "No website is listed for this parish yet.",
   "parish.web.cantShow": "This parish's website can't be shown in the app.",
   "parish.web.elsewhere": "This parish's website is on {host}, which opens in your browser.",
@@ -55,7 +45,6 @@ export const s2en = {
   "parish.web.tryAgain": "Try again",
   "parish.web.downloading": "Opening the file in your browser…",
   "parish.web.lackPermission": "The file opens in your browser.",
-  "parish.web.toolbar": "Website controls",
   "parish.mapCredit": "Map data © OpenStreetMap contributors",
 } as const;
 

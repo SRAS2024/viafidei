@@ -2,12 +2,7 @@ import type { V12CDict } from "./en";
 
 export const v12czh: V12CDict = {
   "box.prayDaily": "每天祈祷",
-  "box.prayDailyHint": "加入“我的内容”中的“我的祈祷”，并每天提醒。",
-  "box.prayDailyOnHint": "已在“我的内容”的“我的祈祷”中。打开其提醒：时间、日期或删除。",
-  "box.prayDailyAdded": "已加入“我的内容”中的“我的祈祷”。每天{time}会提醒您。",
   "box.prayNovena": "做此九日敬礼",
-  "box.prayNovenaHint": "将其九天加入“我的内容”中的“我的祈祷”，并每天提醒。",
-  "box.prayNovenaAdded": "已加入“我的内容”中的“我的祈祷”，为期九天，至{date}。每天{time}会提醒您。",
   "box.setParish": "设为我的堂区",
   "box.setParishHint": "在“我的堂区”标签中显示。",
   "box.setParishOnHint": "这是您的堂区，显示在“我的堂区”标签中。移除前会先询问。",
@@ -40,7 +35,6 @@ export const v12czh: V12CDict = {
   "sacrament.anointing": "病人傅油",
   "sacrament.holyOrders": "圣秩",
   "sacrament.matrimony": "婚配",
-  "scope.in": "在{section}中",
   "scope.everywhere": "在整个 Via Fidei 中搜索",
   "scope.searchIn": "搜索{section}",
   "parishes.showDirectory": "显示完整名录",

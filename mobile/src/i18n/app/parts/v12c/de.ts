@@ -2,17 +2,7 @@ import type { V12CDict } from "./en";
 
 export const v12cde: V12CDict = {
   "box.prayDaily": "Täglich beten",
-  "box.prayDailyHint":
-    "Fügt es zu „Meine Gebete“ in „Meine Inhalte“ hinzu, mit einer Erinnerung an jedem Tag.",
-  "box.prayDailyOnHint":
-    "Steht in „Meine Gebete“, in „Meine Inhalte“. Öffnet die Erinnerung: Uhrzeit, Tage oder Entfernen.",
-  "box.prayDailyAdded":
-    "Zu „Meine Gebete“ in „Meine Inhalte“ hinzugefügt. Jeden Tag um {time} kommt eine Erinnerung.",
   "box.prayNovena": "Diese Novene beten",
-  "box.prayNovenaHint":
-    "Fügt ihre neun Tage zu „Meine Gebete“ in „Meine Inhalte“ hinzu, mit einer Erinnerung an jedem Tag.",
-  "box.prayNovenaAdded":
-    "Für neun Tage zu „Meine Gebete“ in „Meine Inhalte“ hinzugefügt, bis zum {date}. Jeden Tag um {time} kommt eine Erinnerung.",
   "box.setParish": "Als meine Pfarrei festlegen",
   "box.setParishHint": "Zeigt sie im Tab „Meine Pfarrei“.",
   "box.setParishOnHint":
@@ -48,7 +38,6 @@ export const v12cde: V12CDict = {
   "sacrament.anointing": "Krankensalbung",
   "sacrament.holyOrders": "Weihesakrament",
   "sacrament.matrimony": "Ehe",
-  "scope.in": "In {section}",
   "scope.everywhere": "Ganz Via Fidei durchsuchen",
   "scope.searchIn": "{section} durchsuchen",
   "parishes.showDirectory": "Das ganze Verzeichnis zeigen",

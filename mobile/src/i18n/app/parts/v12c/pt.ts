@@ -2,16 +2,7 @@ import type { V12CDict } from "./en";
 
 export const v12cpt: V12CDict = {
   "box.prayDaily": "Rezar diariamente",
-  "box.prayDailyHint": "Adiciona a Minhas orações em Meu conteúdo, com um lembrete todos os dias.",
-  "box.prayDailyOnHint":
-    "Está em Minhas orações, em Meu conteúdo. Abre o lembrete: a hora, os dias ou removê-lo.",
-  "box.prayDailyAdded":
-    "Agora está em Minhas orações, em Meu conteúdo. Um lembrete chegará todos os dias às {time}.",
   "box.prayNovena": "Rezar esta novena",
-  "box.prayNovenaHint":
-    "Adiciona os seus nove dias a Minhas orações em Meu conteúdo, com um lembrete todos os dias.",
-  "box.prayNovenaAdded":
-    "Agora está em Minhas orações, em Meu conteúdo, por nove dias, até {date}. Um lembrete chegará todos os dias às {time}.",
   "box.setParish": "Definir como minha paróquia",
   "box.setParishHint": "Mostra-a na aba Minha paróquia.",
   "box.setParishOnHint": "É a sua paróquia, na aba Minha paróquia. Pergunta antes de removê-la.",
@@ -46,7 +37,6 @@ export const v12cpt: V12CDict = {
   "sacrament.anointing": "Unção dos Enfermos",
   "sacrament.holyOrders": "Ordem",
   "sacrament.matrimony": "Matrimônio",
-  "scope.in": "Em {section}",
   "scope.everywhere": "Pesquisar em todo o Via Fidei",
   "scope.searchIn": "Pesquisar em {section}",
   "parishes.showDirectory": "Mostrar o diretório completo",

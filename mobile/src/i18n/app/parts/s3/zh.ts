@@ -18,7 +18,6 @@ export const s3zh: S3Dict = {
   "player.praying": "祈祷中",
   "player.paused": "已暂停",
   "player.preparing": "正在准备",
-  "hub.searchField": "搜索祈祷文、圣人等",
   "liturgy.rank.solemnity": "节日",
   "liturgy.rank.feast": "庆日",
   "liturgy.rank.memorial": "纪念日",

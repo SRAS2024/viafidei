@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2ko: S2Dict = {
-  "profile.yourFaith": "나의 신앙",
-  "profile.onWebsite": "etviafidei.com에서",
-  "profile.onWebsiteNote":
-    "이 항목들은 브라우저에서 etviafidei.com을 엽니다. 같은 계정으로 로그인하세요.",
   "profile.accountManagement": "계정 관리",
   "profile.helpAbout": "도움말 및 정보",
   "profile.photo": "프로필 사진",
@@ -27,15 +23,10 @@ export const s2ko: S2Dict = {
   "parish.choose.title": "본당 선택",
   "parish.choose.lede": "본당의 페이지와 웹사이트를 바로 여기에서 봅니다.",
   "parish.nearMe": "내 주변 본당",
-  "parish.changeParish": "본당 변경",
   "parish.cancelChange": "현재 본당 유지",
   "parish.nowYours": "{name}을(를) 나의 본당으로 정했습니다.",
-  "parish.options": "{name} 본당 옵션",
   "parish.page": "본당 페이지",
-  "parish.otherParishes": "다른 본당",
-  "parish.emptyRight": "본당을 선택하면 여기에서 페이지와 웹사이트를 볼 수 있습니다.",
   "parish.menu.openWebsite": "브라우저에서 웹사이트 열기",
-  "parish.web.hostLine": "{name} 웹사이트 · {host}",
   "parish.web.loaded": "페이지를 불러왔습니다: {title}",
   "parish.web.loadedNoTitle": "웹사이트를 불러왔습니다",
   "parish.web.back": "이전 페이지",
@@ -43,7 +34,6 @@ export const s2ko: S2Dict = {
   "parish.web.reload": "새로고침",
   "parish.web.stop": "불러오기 중지",
   "parish.web.openBrowser": "브라우저에서 열기",
-  "parish.web.openBrowserHint": "Via Fidei 밖에서 {host}을(를) 엽니다.",
   "parish.web.none": "이 본당에는 아직 등록된 웹사이트가 없습니다.",
   "parish.web.cantShow": "이 본당의 웹사이트는 앱에서 표시할 수 없습니다.",
   "parish.web.elsewhere": "이 본당의 웹사이트는 {host}에 있으며 브라우저에서 열립니다.",
@@ -51,6 +41,5 @@ export const s2ko: S2Dict = {
   "parish.web.tryAgain": "다시 시도",
   "parish.web.downloading": "브라우저에서 파일을 여는 중…",
   "parish.web.lackPermission": "파일은 브라우저에서 열립니다.",
-  "parish.web.toolbar": "웹사이트 조작",
   "parish.mapCredit": "지도 데이터 © OpenStreetMap 기여자",
 };

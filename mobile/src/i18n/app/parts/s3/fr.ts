@@ -18,7 +18,6 @@ export const s3fr: S3Dict = {
   "player.praying": "En cours",
   "player.paused": "En pause",
   "player.preparing": "Préparation",
-  "hub.searchField": "Rechercher des prières, des saints et plus",
   "liturgy.rank.solemnity": "Solennité",
   "liturgy.rank.feast": "Fête",
   "liturgy.rank.memorial": "Mémoire",

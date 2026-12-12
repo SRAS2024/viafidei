@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2pl: S2Dict = {
-  "profile.yourFaith": "Twoja wiara",
-  "profile.onWebsite": "Na etviafidei.com",
-  "profile.onWebsiteNote":
-    "Otwierają etviafidei.com w przeglądarce. Zaloguj się tam na to samo konto.",
   "profile.accountManagement": "Zarządzanie kontem",
   "profile.helpAbout": "Pomoc i informacje",
   "profile.photo": "Zdjęcie profilowe",
@@ -27,15 +23,10 @@ export const s2pl: S2Dict = {
   "parish.choose.title": "Wybierz swoją parafię",
   "parish.choose.lede": "Strona i witryna Twojej parafii, właśnie tutaj.",
   "parish.nearMe": "Parafie w pobliżu",
-  "parish.changeParish": "Zmień parafię",
   "parish.cancelChange": "Zostaw moją parafię",
   "parish.nowYours": "{name} jest teraz Twoją parafią.",
-  "parish.options": "Opcje parafii {name}",
   "parish.page": "Strona parafii",
-  "parish.otherParishes": "Inne parafie",
-  "parish.emptyRight": "Wybierz parafię, aby zobaczyć tutaj jej stronę i witrynę.",
   "parish.menu.openWebsite": "Otwórz witrynę w przeglądarce",
-  "parish.web.hostLine": "Witryna: {name} · {host}",
   "parish.web.loaded": "Wczytano stronę: {title}",
   "parish.web.loadedNoTitle": "Wczytano witrynę",
   "parish.web.back": "Poprzednia strona",
@@ -43,7 +34,6 @@ export const s2pl: S2Dict = {
   "parish.web.reload": "Odśwież",
   "parish.web.stop": "Zatrzymaj wczytywanie",
   "parish.web.openBrowser": "Otwórz w przeglądarce",
-  "parish.web.openBrowserHint": "Otwiera {host} poza Via Fidei.",
   "parish.web.none": "Ta parafia nie ma jeszcze podanej witryny.",
   "parish.web.cantShow": "Witryny tej parafii nie można pokazać w aplikacji.",
   "parish.web.elsewhere":
@@ -52,6 +42,5 @@ export const s2pl: S2Dict = {
   "parish.web.tryAgain": "Spróbuj ponownie",
   "parish.web.downloading": "Otwieranie pliku w przeglądarce…",
   "parish.web.lackPermission": "Plik otworzy się w przeglądarce.",
-  "parish.web.toolbar": "Sterowanie witryną",
   "parish.mapCredit": "Dane mapy © współtwórcy OpenStreetMap",
 };

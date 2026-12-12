@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2es: S2Dict = {
-  "profile.yourFaith": "Tu fe",
-  "profile.onWebsite": "En etviafidei.com",
-  "profile.onWebsiteNote":
-    "Se abren en etviafidei.com, en tu navegador. Inicia sesión allí con la misma cuenta.",
   "profile.accountManagement": "Gestión de la cuenta",
   "profile.helpAbout": "Ayuda e información",
   "profile.photo": "Foto de perfil",
@@ -27,15 +23,10 @@ export const s2es: S2Dict = {
   "parish.choose.title": "Elige tu parroquia",
   "parish.choose.lede": "La página y el sitio web de tu parroquia, aquí mismo.",
   "parish.nearMe": "Parroquias cerca de mí",
-  "parish.changeParish": "Cambiar de parroquia",
   "parish.cancelChange": "Mantener mi parroquia",
   "parish.nowYours": "{name} es ahora tu parroquia.",
-  "parish.options": "Opciones de la parroquia {name}",
   "parish.page": "Página de la parroquia",
-  "parish.otherParishes": "Otras parroquias",
-  "parish.emptyRight": "Elige una parroquia para ver aquí su página y su sitio web.",
   "parish.menu.openWebsite": "Abrir el sitio web en el navegador",
-  "parish.web.hostLine": "Sitio web de {name} · {host}",
   "parish.web.loaded": "Página cargada: {title}",
   "parish.web.loadedNoTitle": "Sitio web cargado",
   "parish.web.back": "Página anterior",
@@ -43,7 +34,6 @@ export const s2es: S2Dict = {
   "parish.web.reload": "Volver a cargar",
   "parish.web.stop": "Detener la carga",
   "parish.web.openBrowser": "Abrir en el navegador",
-  "parish.web.openBrowserHint": "Abre {host} fuera de Via Fidei.",
   "parish.web.none": "Todavía no hay un sitio web para esta parroquia.",
   "parish.web.cantShow": "El sitio web de esta parroquia no se puede mostrar en la app.",
   "parish.web.elsewhere":
@@ -52,6 +42,5 @@ export const s2es: S2Dict = {
   "parish.web.tryAgain": "Intentar de nuevo",
   "parish.web.downloading": "Abriendo el archivo en tu navegador…",
   "parish.web.lackPermission": "El archivo se abre en tu navegador.",
-  "parish.web.toolbar": "Controles del sitio web",
   "parish.mapCredit": "Datos del mapa © colaboradores de OpenStreetMap",
 };

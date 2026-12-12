@@ -9,7 +9,6 @@
  * together).
  */
 export const s1en = {
-  "tabs.prayers": "Prayers",
   "onboarding.location.title": "Find parishes near you",
   "onboarding.location.body":
     "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.",
@@ -18,7 +17,6 @@ export const s1en = {
     "Via Fidei can remind you of the day's readings and the prayers you choose, at the times you set. Nothing else is sent.",
   "onboarding.changeLater": "You can change this later in Settings.",
   "onboarding.continue": "Continue",
-  "welcome.continueWithout": "Continue without an account",
 } as const;
 
 export type S1Key = keyof typeof s1en;

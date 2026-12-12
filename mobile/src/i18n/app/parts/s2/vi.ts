@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2vi: S2Dict = {
-  "profile.yourFaith": "Đức tin của bạn",
-  "profile.onWebsite": "Trên etviafidei.com",
-  "profile.onWebsiteNote":
-    "Các mục này mở etviafidei.com trong trình duyệt. Hãy đăng nhập ở đó bằng cùng tài khoản.",
   "profile.accountManagement": "Quản lý tài khoản",
   "profile.helpAbout": "Trợ giúp và thông tin",
   "profile.photo": "Ảnh hồ sơ",
@@ -27,15 +23,10 @@ export const s2vi: S2Dict = {
   "parish.choose.title": "Chọn giáo xứ của bạn",
   "parish.choose.lede": "Trang và website của giáo xứ bạn, ngay tại đây.",
   "parish.nearMe": "Giáo xứ gần tôi",
-  "parish.changeParish": "Đổi giáo xứ",
   "parish.cancelChange": "Giữ giáo xứ của tôi",
   "parish.nowYours": "{name} giờ là giáo xứ của bạn.",
-  "parish.options": "Tùy chọn cho giáo xứ {name}",
   "parish.page": "Trang giáo xứ",
-  "parish.otherParishes": "Giáo xứ khác",
-  "parish.emptyRight": "Chọn một giáo xứ để xem trang và website của giáo xứ đó tại đây.",
   "parish.menu.openWebsite": "Mở website trong trình duyệt",
-  "parish.web.hostLine": "Website của {name} · {host}",
   "parish.web.loaded": "Đã tải trang: {title}",
   "parish.web.loadedNoTitle": "Đã tải website",
   "parish.web.back": "Trang trước",
@@ -43,7 +34,6 @@ export const s2vi: S2Dict = {
   "parish.web.reload": "Tải lại",
   "parish.web.stop": "Dừng tải",
   "parish.web.openBrowser": "Mở trong trình duyệt",
-  "parish.web.openBrowserHint": "Mở {host} bên ngoài Via Fidei.",
   "parish.web.none": "Giáo xứ này chưa có website nào được liệt kê.",
   "parish.web.cantShow": "Không thể hiển thị website của giáo xứ này trong ứng dụng.",
   "parish.web.elsewhere":
@@ -52,6 +42,5 @@ export const s2vi: S2Dict = {
   "parish.web.tryAgain": "Thử lại",
   "parish.web.downloading": "Đang mở tệp trong trình duyệt…",
   "parish.web.lackPermission": "Tệp sẽ mở trong trình duyệt.",
-  "parish.web.toolbar": "Điều khiển website",
   "parish.mapCredit": "Dữ liệu bản đồ © những người đóng góp OpenStreetMap",
 };

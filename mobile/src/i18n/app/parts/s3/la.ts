@@ -18,7 +18,6 @@ export const s3la: S3Dict = {
   "player.praying": "Oratur",
   "player.paused": "Intermissum",
   "player.preparing": "Paratur",
-  "hub.searchField": "Orationes, sanctos et alia quaere",
   "liturgy.rank.solemnity": "Sollemnitas",
   "liturgy.rank.feast": "Festum",
   "liturgy.rank.memorial": "Memoria",

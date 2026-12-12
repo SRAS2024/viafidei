@@ -2,16 +2,7 @@ import type { V12CDict } from "./en";
 
 export const v12cla: V12CDict = {
   "box.prayDaily": "Cotidie ora",
-  "box.prayDailyHint": "Orationibus meis in Rebus meis addit, cum monito cotidiano.",
-  "box.prayDailyOnHint":
-    "Est in Orationibus meis, in Rebus meis. Monitum aperit: horam, dies, aut id tolle.",
-  "box.prayDailyAdded":
-    "Nunc est in Orationibus meis, in Rebus meis. Monitum cotidie hora {time} veniet.",
   "box.prayNovena": "Hoc novendiale ora",
-  "box.prayNovenaHint":
-    "Novem dies eius Orationibus meis in Rebus meis addit, cum monito cotidiano.",
-  "box.prayNovenaAdded":
-    "Nunc est in Orationibus meis, in Rebus meis, per novem dies, usque ad {date}. Monitum cotidie hora {time} veniet.",
   "box.setParish": "Fac paroeciam meam",
   "box.setParishHint": "Eam in pagina Paroecia mea ostendit.",
   "box.setParishOnHint": "Paroecia tua est, in pagina Paroecia mea. Rogat antequam removeatur.",
@@ -46,7 +37,6 @@ export const v12cla: V12CDict = {
   "sacrament.anointing": "Unctio infirmorum",
   "sacrament.holyOrders": "Ordo",
   "sacrament.matrimony": "Matrimonium",
-  "scope.in": "Pars: {section}",
   "scope.everywhere": "Quaere in tota Via Fidei",
   "scope.searchIn": "Quaere: {section}",
   "parishes.showDirectory": "Ostende totum indicem",

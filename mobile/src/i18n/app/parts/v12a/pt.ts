@@ -3,7 +3,6 @@ import type { V12ADict } from "./en";
 export const v12apt: V12ADict = {
   "tabs.explore": "Explorar",
   "tabs.myParish": "Minha paróquia",
-  "tabs.myContent": "Meu conteúdo",
   "explore.lockup": "Via Fidei, Início",
   "explore.searchIn": "Buscar em {section}",
   "explore.fact": "{label}: {value}",
