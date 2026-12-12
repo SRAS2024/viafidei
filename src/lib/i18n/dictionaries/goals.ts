@@ -25,6 +25,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "You have been signed out, so nothing was changed. Log in in a new tab, then come back and try again.",
     "profile.change.loadFailed":
       "This page could not be loaded because of a problem on our side. Nothing has been lost. Please try again in a moment.",
+    "profile.change.newer.look": "Look at the newer version",
+    "profile.change.newer.heading": "The newer version",
+    "profile.change.newer.saveReplaces": "If you save now, what you wrote takes its place.",
     "profile.goals.restore": "Restore",
     "profile.goals.removeDueDate": "Remove due date",
     "profile.goals.status.active": "Active",
@@ -44,6 +47,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "“{name}” has been restored.",
     "profile.goals.deleted": "“{name}” has been deleted.",
     "profile.goals.alreadyDone": "“{name}” is already completed and can no longer be changed.",
+    "profile.goals.changedElsewhere":
+      "This goal was changed elsewhere too. What you wrote is still here, and the newer version has not been replaced.",
+    "profile.goals.keepMine": "Keep my version",
     "profile.goals.unsavedEntry":
       "The journal entry you began for this goal is not saved. Save it or clear it, then try again.",
     "profile.goals.stepAdded": "Step added: {label}",
@@ -101,6 +107,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Se ha cerrado tu sesión, así que no se ha cambiado nada. Inicia sesión en otra pestaña, vuelve aquí e inténtalo de nuevo.",
     "profile.change.loadFailed":
       "No se ha podido cargar esta página por un problema de nuestra parte. No se ha perdido nada. Inténtalo de nuevo en un momento.",
+    "profile.change.newer.look": "Ver la versión más reciente",
+    "profile.change.newer.heading": "La versión más reciente",
+    "profile.change.newer.saveReplaces": "Si guardas ahora, lo que escribiste ocupará su lugar.",
     "profile.goals.restore": "Restaurar",
     "profile.goals.removeDueDate": "Quitar la fecha límite",
     "profile.goals.status.active": "Activa",
@@ -121,6 +130,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "La meta «{name}» se ha restaurado.",
     "profile.goals.deleted": "La meta «{name}» se ha eliminado.",
     "profile.goals.alreadyDone": "La meta «{name}» ya está cumplida y no se puede cambiar.",
+    "profile.goals.changedElsewhere":
+      "Esta meta también se ha cambiado en otro lugar. Lo que escribiste sigue aquí y la versión más reciente no se ha reemplazado.",
+    "profile.goals.keepMine": "Conservar mi versión",
     "profile.goals.unsavedEntry":
       "La entrada de diario que empezaste para esta meta no está guardada. Guárdala o bórrala y vuelve a intentarlo.",
     "profile.goals.stepAdded": "Paso añadido: {label}",
@@ -178,6 +190,10 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Votre session a pris fin : rien n’a été changé. Connectez-vous dans un nouvel onglet, puis revenez ici et réessayez.",
     "profile.change.loadFailed":
       "Cette page n’a pas pu être chargée à cause d’un problème de notre côté. Rien n’a été perdu. Veuillez réessayer dans un instant.",
+    "profile.change.newer.look": "Voir la version plus récente",
+    "profile.change.newer.heading": "La version plus récente",
+    "profile.change.newer.saveReplaces":
+      "Si vous enregistrez maintenant, votre texte prendra sa place.",
     "profile.goals.restore": "Restaurer",
     "profile.goals.removeDueDate": "Retirer l’échéance",
     "profile.goals.status.active": "En cours",
@@ -199,6 +215,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.deleted": "L’objectif « {name} » a été supprimé.",
     "profile.goals.alreadyDone":
       "L’objectif « {name} » est déjà atteint et ne peut plus être modifié.",
+    "profile.goals.changedElsewhere":
+      "Cet objectif a aussi été modifié ailleurs. Votre texte est toujours ici, et la version plus récente n’a pas été remplacée.",
+    "profile.goals.keepMine": "Garder ma version",
     "profile.goals.unsavedEntry":
       "L’entrée de journal que vous avez commencée pour cet objectif n’est pas enregistrée. Enregistrez-la ou effacez-la, puis réessayez.",
     "profile.goals.stepAdded": "Tâche ajoutée : {label}",
@@ -257,6 +276,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "La tua sessione è terminata, quindi non è cambiato nulla. Accedi in una nuova scheda, poi torna qui e riprova.",
     "profile.change.loadFailed":
       "Non è stato possibile caricare questa pagina per un problema da parte nostra. Non è andato perso nulla. Riprova tra un momento.",
+    "profile.change.newer.look": "Vedi la versione più recente",
+    "profile.change.newer.heading": "La versione più recente",
+    "profile.change.newer.saveReplaces": "Se salvi ora, ciò che hai scritto prenderà il suo posto.",
     "profile.goals.restore": "Ripristina",
     "profile.goals.removeDueDate": "Rimuovi la scadenza",
     "profile.goals.status.active": "Attivo",
@@ -278,6 +300,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.deleted": "L’obiettivo «{name}» è stato eliminato.",
     "profile.goals.alreadyDone":
       "L’obiettivo «{name}» è già raggiunto e non si può più modificare.",
+    "profile.goals.changedElsewhere":
+      "Questo obiettivo è stato modificato anche altrove. Ciò che hai scritto è ancora qui, e la versione più recente non è stata sostituita.",
+    "profile.goals.keepMine": "Tieni la mia versione",
     "profile.goals.unsavedEntry":
       "La voce di diario che hai iniziato per questo obiettivo non è salvata. Salvala o cancellala, poi riprova.",
     "profile.goals.stepAdded": "Passo aggiunto: {label}",
@@ -336,6 +361,10 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Sie wurden abgemeldet, deshalb wurde nichts geändert. Melden Sie sich in einem neuen Tab an, kommen Sie hierher zurück und versuchen Sie es erneut.",
     "profile.change.loadFailed":
       "Diese Seite konnte wegen eines Problems bei uns nicht geladen werden. Es ist nichts verloren gegangen. Bitte versuchen Sie es gleich noch einmal.",
+    "profile.change.newer.look": "Neuere Fassung ansehen",
+    "profile.change.newer.heading": "Die neuere Fassung",
+    "profile.change.newer.saveReplaces":
+      "Wenn Sie jetzt speichern, ersetzt Ihr Text diese Fassung.",
     "profile.goals.restore": "Wiederherstellen",
     "profile.goals.removeDueDate": "Fälligkeitsdatum entfernen",
     "profile.goals.status.active": "Aktiv",
@@ -357,6 +386,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.deleted": "Das Ziel „{name}“ wurde gelöscht.",
     "profile.goals.alreadyDone":
       "Das Ziel „{name}“ ist bereits erreicht und lässt sich nicht mehr ändern.",
+    "profile.goals.changedElsewhere":
+      "Dieses Ziel wurde auch anderswo geändert. Ihr Text ist noch hier, und die neuere Fassung wurde nicht ersetzt.",
+    "profile.goals.keepMine": "Meine Fassung behalten",
     "profile.goals.unsavedEntry":
       "Der Tagebucheintrag, den Sie zu diesem Ziel begonnen haben, ist nicht gespeichert. Speichern oder leeren Sie ihn und versuchen Sie es erneut.",
     "profile.goals.stepAdded": "Schritt hinzugefügt: {label}",
@@ -422,6 +454,10 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Sua sessão foi encerrada, por isso nada foi alterado. Entre em uma nova aba, volte aqui e tente novamente.",
     "profile.change.loadFailed":
       "Não foi possível carregar esta página por causa de um problema da nossa parte. Nada foi perdido. Tente novamente em um momento.",
+    "profile.change.newer.look": "Ver a versão mais recente",
+    "profile.change.newer.heading": "A versão mais recente",
+    "profile.change.newer.saveReplaces":
+      "Se você salvar agora, o que você escreveu ocupará o lugar dela.",
     "profile.goals.restore": "Restaurar",
     "profile.goals.removeDueDate": "Remover o prazo",
     "profile.goals.status.active": "Ativa",
@@ -441,6 +477,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "A meta “{name}” foi restaurada.",
     "profile.goals.deleted": "A meta “{name}” foi excluída.",
     "profile.goals.alreadyDone": "A meta “{name}” já foi cumprida e não pode mais ser alterada.",
+    "profile.goals.changedElsewhere":
+      "Esta meta também foi alterada em outro lugar. O que você escreveu continua aqui, e a versão mais recente não foi substituída.",
+    "profile.goals.keepMine": "Manter a minha versão",
     "profile.goals.unsavedEntry":
       "A anotação do diário que você começou para esta meta não foi salva. Salve-a ou apague-a e tente novamente.",
     "profile.goals.stepAdded": "Etapa adicionada: {label}",
@@ -498,6 +537,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Nastąpiło wylogowanie, więc nic się nie zmieniło. Zaloguj się w nowej karcie, wróć tutaj i spróbuj ponownie.",
     "profile.change.loadFailed":
       "Nie udało się wczytać tej strony z powodu problemu po naszej stronie. Nic nie zostało utracone. Spróbuj ponownie za chwilę.",
+    "profile.change.newer.look": "Zobacz nowszą wersję",
+    "profile.change.newer.heading": "Nowsza wersja",
+    "profile.change.newer.saveReplaces": "Jeśli teraz zapiszesz, Twój tekst zajmie jej miejsce.",
     "profile.goals.restore": "Przywróć",
     "profile.goals.removeDueDate": "Usuń termin",
     "profile.goals.status.active": "Aktywny",
@@ -517,6 +559,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "Cel „{name}” został przywrócony.",
     "profile.goals.deleted": "Cel „{name}” został usunięty.",
     "profile.goals.alreadyDone": "Cel „{name}” jest już osiągnięty i nie można go zmienić.",
+    "profile.goals.changedElsewhere":
+      "Ten cel zmieniono także gdzie indziej. Twój tekst nadal tu jest, a nowsza wersja nie została zastąpiona.",
+    "profile.goals.keepMine": "Zachowaj moją wersję",
     "profile.goals.unsavedEntry":
       "Rozpoczęty wpis w dzienniku do tego celu nie jest zapisany. Zapisz go albo wyczyść i spróbuj ponownie.",
     "profile.goals.stepAdded": "Dodano krok: {label}",
@@ -577,6 +622,10 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Exiisti, quare nihil mutatum est. In nova tabella ingredere, deinde huc redi et iterum conare.",
     "profile.change.loadFailed":
       "Haec pagina propter difficultatem ex parte nostra afferri non potuit. Nihil amissum est. Paulo post iterum conare.",
+    "profile.change.newer.look": "Textum recentiorem inspice",
+    "profile.change.newer.heading": "Textus recentior",
+    "profile.change.newer.saveReplaces":
+      "Si nunc servaveris, quod scripsisti in eius locum succedet.",
     "profile.goals.restore": "Restitue",
     "profile.goals.removeDueDate": "Diem praestitutum tolle",
     "profile.goals.status.active": "In cursu",
@@ -597,6 +646,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "Propositum «{name}» restitutum est.",
     "profile.goals.deleted": "Propositum «{name}» deletum est.",
     "profile.goals.alreadyDone": "Propositum «{name}» iam perfectum est neque iam mutari potest.",
+    "profile.goals.changedElsewhere":
+      "Hoc propositum alibi quoque mutatum est. Quod scripsisti adhuc hic manet, neque textus recentior mutatus est.",
+    "profile.goals.keepMine": "Textum meum retine",
     "profile.goals.unsavedEntry":
       "Scriptum in commentariis de hoc proposito inceptum servatum non est. Id serva aut dele, deinde iterum conare.",
     "profile.goals.stepAdded": "Gradus additus: {label}",
@@ -654,6 +706,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Na-sign out ka, kaya walang nabago. Mag-log in sa bagong tab, saka bumalik dito at subukang muli.",
     "profile.change.loadFailed":
       "Hindi na-load ang pahinang ito dahil sa problema sa aming panig. Walang nawala. Pakisubukang muli sa ilang sandali.",
+    "profile.change.newer.look": "Tingnan ang mas bagong bersyon",
+    "profile.change.newer.heading": "Ang mas bagong bersyon",
+    "profile.change.newer.saveReplaces": "Kung magse-save ka ngayon, papalitan ito ng isinulat mo.",
     "profile.goals.restore": "Ibalik",
     "profile.goals.removeDueDate": "Alisin ang takdang petsa",
     "profile.goals.status.active": "Aktibo",
@@ -674,6 +729,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "Naibalik na ang “{name}”.",
     "profile.goals.deleted": "Nabura na ang “{name}”.",
     "profile.goals.alreadyDone": "Natapos na ang “{name}” at hindi na ito mababago.",
+    "profile.goals.changedElsewhere":
+      "Binago rin sa ibang lugar ang layuning ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersyon.",
+    "profile.goals.keepMine": "Panatilihin ang bersyon ko",
     "profile.goals.unsavedEntry":
       "Hindi pa naka-save ang tala sa talaarawan na sinimulan mo para sa layuning ito. I-save o burahin ito, saka subukang muli.",
     "profile.goals.stepAdded": "Naidagdag ang hakbang: {label}",
@@ -732,6 +790,10 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Bạn đã bị đăng xuất nên chưa có gì được thay đổi. Hãy đăng nhập trong một thẻ mới, rồi quay lại đây và thử lại.",
     "profile.change.loadFailed":
       "Không thể tải trang này do sự cố từ phía chúng tôi. Không có gì bị mất. Vui lòng thử lại sau giây lát.",
+    "profile.change.newer.look": "Xem phiên bản mới hơn",
+    "profile.change.newer.heading": "Phiên bản mới hơn",
+    "profile.change.newer.saveReplaces":
+      "Nếu bạn lưu bây giờ, những gì bạn viết sẽ thay thế phiên bản này.",
     "profile.goals.restore": "Khôi phục",
     "profile.goals.removeDueDate": "Bỏ hạn chót",
     "profile.goals.status.active": "Đang thực hiện",
@@ -752,6 +814,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "Đã khôi phục mục tiêu “{name}”.",
     "profile.goals.deleted": "Đã xóa mục tiêu “{name}”.",
     "profile.goals.alreadyDone": "Mục tiêu “{name}” đã hoàn thành và không thể thay đổi nữa.",
+    "profile.goals.changedElsewhere":
+      "Mục tiêu này cũng đã được thay đổi ở nơi khác. Những gì bạn viết vẫn còn ở đây, và phiên bản mới hơn không bị thay thế.",
+    "profile.goals.keepMine": "Giữ phiên bản của tôi",
     "profile.goals.unsavedEntry":
       "Bài nhật ký bạn đang viết cho mục tiêu này chưa được lưu. Hãy lưu hoặc xóa nội dung đó rồi thử lại.",
     "profile.goals.stepAdded": "Đã thêm bước: {label}",
@@ -808,6 +873,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "로그아웃되어 아무것도 바뀌지 않았습니다. 새 탭에서 로그인한 후 여기로 돌아와 다시 시도해 주세요.",
     "profile.change.loadFailed":
       "저희 쪽 문제로 이 페이지를 불러오지 못했습니다. 사라진 내용은 없습니다. 잠시 후 다시 시도해 주세요.",
+    "profile.change.newer.look": "더 최근 버전 보기",
+    "profile.change.newer.heading": "더 최근 버전",
+    "profile.change.newer.saveReplaces": "지금 저장하면 작성한 내용이 이 버전을 대신합니다.",
     "profile.goals.restore": "복원",
     "profile.goals.removeDueDate": "기한 삭제",
     "profile.goals.status.active": "진행 중",
@@ -828,6 +896,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "“{name}” 목표를 복원했습니다.",
     "profile.goals.deleted": "“{name}” 목표를 삭제했습니다.",
     "profile.goals.alreadyDone": "“{name}” 목표는 이미 이루어져 더 이상 변경할 수 없습니다.",
+    "profile.goals.changedElsewhere":
+      "이 목표는 다른 곳에서도 변경되었습니다. 작성한 내용은 그대로 있으며, 더 최근 버전도 바뀌지 않았습니다.",
+    "profile.goals.keepMine": "내 버전 유지",
     "profile.goals.unsavedEntry":
       "이 목표에 대해 쓰던 일기 글이 저장되지 않았습니다. 저장하거나 지운 후 다시 시도해 주세요.",
     "profile.goals.stepAdded": "단계를 추가했습니다: {label}",
@@ -882,6 +953,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "您已退出登录，因此没有作出任何更改。请在新标签页中登录，然后返回此处重试。",
     "profile.change.loadFailed":
       "由于我们这边出现问题，无法加载此页面。内容没有丢失。请稍候片刻后重试。",
+    "profile.change.newer.look": "查看较新的版本",
+    "profile.change.newer.heading": "较新的版本",
+    "profile.change.newer.saveReplaces": "如果现在保存，您写的内容将取代它。",
     "profile.goals.restore": "恢复",
     "profile.goals.removeDueDate": "移除截止日期",
     "profile.goals.status.active": "进行中",
@@ -901,6 +975,9 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.restored": "目标“{name}”已恢复。",
     "profile.goals.deleted": "目标“{name}”已删除。",
     "profile.goals.alreadyDone": "目标“{name}”已经完成，不能再更改。",
+    "profile.goals.changedElsewhere":
+      "这个目标在别处也被更改过。您写的内容仍在此处，较新的版本没有被替换。",
+    "profile.goals.keepMine": "保留我的版本",
     "profile.goals.unsavedEntry": "您为此目标开始写的日记记录尚未保存。请先保存或清空，然后重试。",
     "profile.goals.stepAdded": "已添加步骤：{label}",
     "profile.goals.stepRemoved": "已移除步骤：{label}",

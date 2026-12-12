@@ -158,7 +158,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
       return;
     }
     setPending(true);
-    const sent = await sendJournalEntry("/api/journal", "POST", {
+    const sent = await sendJournalEntry({
       id: attempt.idFor(JSON.stringify([t, b])),
       title: t,
       body: b,

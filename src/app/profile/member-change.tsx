@@ -21,8 +21,9 @@ export type ChangeFailure =
   /** No answer came back, so the change may have been made all the same. */
   | "no_answer";
 
+/** `refusal` is the body of the answer that said no, where there was one. */
 export type ChangeResult<T> =
-  | { failure: ChangeFailure; data?: undefined }
+  | { failure: ChangeFailure; refusal?: unknown; data?: undefined }
   | { failure: null; data: T };
 
 async function failureOf(res: Response): Promise<ChangeFailure> {
@@ -64,7 +65,7 @@ export async function sendChange<T>(
     if (method !== "GET" && (!failure || failure === "gone" || failure === "conflict")) {
       noteChange();
     }
-    if (failure) return { failure };
+    if (failure) return { failure, refusal: await res.json().catch(() => null) };
     return { failure: null, data: (await res.json()) as T };
   } catch {
     return { failure: "no_answer" };

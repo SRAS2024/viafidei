@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import {
@@ -10,9 +10,11 @@ import {
   type ChangeFailure,
   type ChangeProblem,
 } from "../member-change";
+import { NewerVersion, type Met } from "../NewerVersion";
 import { stillAt, type FormAnswered } from "../still-at";
 import { allFit, useLimit } from "../useLimit";
-import type { GoalView } from "./goal-view";
+import { begin, changedIn, newerVersion, onto, saveChanges, type Kind } from "../writing";
+import { dueInWords, type GoalView } from "./goal-view";
 import type { GoalLabels } from "./labels";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "./limits";
 
@@ -35,14 +37,30 @@ type Fields = { title: string; description: string; due: string };
 
 const EMPTY: Fields = { title: "", description: "", due: "" };
 
-/** The same, as the API takes it. A due date is a calendar day, kept as midnight UTC. */
-const asSent = ({ title, description, due }: Fields) => ({
-  title: visibleText(title),
-  description: visibleText(description) || null,
-  dueDate: due ? `${due}T00:00:00.000Z` : null,
+const GOAL: Kind<Fields, GoalView> = {
+  fields: ({ title, description, dueDate }) => ({
+    title,
+    description: description ?? "",
+    due: dueDate?.slice(0, 10) ?? "",
+  }),
+  kept: ({ title, description, due }) => ({
+    title: visibleText(title),
+    description: visibleText(description),
+    due,
+  }),
+};
+
+/**
+ * Fields as they are kept, as the API takes them: those that are not there are left out of
+ * the JSON. A due date is a calendar day, kept as midnight UTC.
+ */
+const asSent = ({ title, description, due }: Partial<Fields>) => ({
+  title,
+  description: description === "" ? null : description,
+  dueDate: due === "" ? null : due && `${due}T00:00:00.000Z`,
 });
 
-const sameGoal = (a: Fields, b: Fields) => JSON.stringify(asSent(a)) === JSON.stringify(asSent(b));
+const sameGoal = (a: Fields, b: Fields) => changedIn(GOAL, { mine: a, opened: b }).length === 0;
 
 function DueDateField({
   value,
@@ -192,7 +210,7 @@ export function CreateGoalForm({
     setProblem(null);
     if (!allFit(limits.title, limits.description)) return;
     setBusy(true);
-    const goal = asSent(fields);
+    const goal = asSent(GOAL.kept(fields));
     const id = attempt.idFor(JSON.stringify(goal));
     const sent = await sendChange<{ goal: GoalView }>("/api/goals", "POST", {
       id,
@@ -262,77 +280,119 @@ export function CreateGoalForm({
   );
 }
 
-/** Only what the member changed, so that nothing set elsewhere in the meantime is undone. */
-function changesTo(before: Fields, fields: Fields): Partial<ReturnType<typeof asSent>> {
-  const was = asSent(before);
-  const now = asSent(fields);
-  return {
-    ...(now.title !== was.title ? { title: now.title } : {}),
-    ...(now.description !== was.description ? { description: now.description } : {}),
-    ...(now.dueDate !== was.dueDate ? { dueDate: now.dueDate } : {}),
-  };
-}
-
 export function EditGoalForm({
   goal,
   labels,
+  onNewer,
   onSaved,
   onClose,
 }: {
+  /** The newest version of the goal that the page knows of. */
   goal: GoalView;
   labels: GoalLabels;
+  /** It was changed elsewhere too, and this is how it stands. The form stays. */
+  onNewer: (goal: GoalView) => void;
   onSaved: (goal: GoalView, form: FormAnswered) => void;
   onClose: () => void;
 }) {
-  /** The goal as the server has it. */
-  const [before, setBefore] = useState<Fields>(() => ({
-    title: goal.title,
-    description: goal.description ?? "",
-    due: goal.dueDate?.slice(0, 10) ?? "",
-  }));
-  const [fields, setFields] = useState(before);
+  const [writing, setWriting] = useState(() => begin(GOAL, goal));
+  const fields = writing.mine;
   const latest = useRef(fields);
   latest.current = fields;
+  const unanswered = useRef<Partial<Fields>[]>([]);
+  const [met, setMet] = useState<Met<GoalView> | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const limits = useGoalLimits(fields, labels);
   useFocusOnOpen(true, limits.title.ref);
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  /** `opened` is what the changes are told by: what the form was opened with, or a newer version. */
+  async function save(opened: Fields) {
     if (busy) return;
     setProblem(null);
     if (!allFit(limits.title, limits.description)) return;
-    const changes = changesTo(before, fields);
-    if (Object.keys(changes).length === 0) {
+    if (sameGoal(fields, opened)) {
       onClose();
       return;
     }
     setBusy(true);
-    const sent = await sendChange<{ goal: GoalView }>(`/api/goals/${goal.id}`, "PATCH", changes);
-    setBusy(false);
-    if (!sent.failure) {
-      setBefore(fields);
-      // The form stays with what has been typed in it since. One closed meanwhile has gone
-      // already, and another may be open in its place.
-      const form = formRef.current;
-      const done = form !== null && sameGoal(latest.current, fields);
-      onSaved(sent.data.goal, { done, here: done && stillAt(form) });
-      return;
-    }
-    // Whatever the reason, the form stays, with what was typed.
-    setProblem({
-      failure: sent.failure,
-      message: changedElsewhere(sent.failure, goal, labels) ?? labels.saveFailed,
-      typed: true,
+    const result = await saveChanges<Fields, GoalView, ChangeFailure>({
+      kind: GOAL,
+      writing: { mine: fields, opened },
+      known: goal,
+      unanswered: unanswered.current,
+      send: async (changes, baseUpdatedAt) => {
+        const sent = await sendChange<{ goal: GoalView }>(`/api/goals/${goal.id}`, "PATCH", {
+          ...asSent(changes),
+          baseUpdatedAt,
+        });
+        if (!sent.failure) return { stored: sent.data.goal };
+        const newer = newerVersion<GoalView>(sent.refusal, "goal");
+        return newer ? { newer } : { failure: sent.failure };
+      },
     });
+    setBusy(false);
+    // One closed meanwhile has gone already, and another may be open in its place.
+    const form = formRef.current;
+    if ("failure" in result) {
+      // Whatever the reason, the form stays, with what was typed.
+      setProblem({
+        failure: result.failure,
+        message: changedElsewhere(result.failure, goal, labels) ?? labels.saveFailed,
+        typed: true,
+      });
+    } else if ("clash" in result) {
+      setWriting(onto(GOAL, { mine: latest.current, opened }, result.clash));
+      setMet({ newer: result.clash, text: labels.changedElsewhere, focus: stillAt(form) });
+      onNewer(result.clash);
+    } else {
+      // The form stays with what has been typed in it since.
+      setWriting(onto(GOAL, { mine: latest.current, opened: fields }, result.stored));
+      const done = form !== null && sameGoal(latest.current, fields);
+      onSaved(result.stored, { done, here: done && stillAt(form) });
+    }
   }
 
   return (
-    <form ref={formRef} className="vf-form" onSubmit={(e) => void save(e)}>
-      <GoalFields fields={fields} onChange={setFields} labels={labels} limits={limits} />
+    <form
+      ref={formRef}
+      className="vf-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save(writing.opened);
+      }}
+    >
+      <GoalFields
+        fields={fields}
+        onChange={(mine) => setWriting({ ...writing, mine })}
+        labels={labels}
+        limits={limits}
+      />
       <ChangeAlert problem={problem} labels={labels.change} next="/profile/goals" />
+      <NewerVersion
+        met={met}
+        keep={{
+          label: labels.keepMine,
+          onPress: () => {
+            if (met?.newer) void save(GOAL.fields(met.newer));
+          },
+          disabled: !visibleText(fields.title),
+          busy,
+        }}
+        onLook={() => {
+          if (met?.newer) setWriting({ ...writing, opened: GOAL.fields(met.newer) });
+        }}
+        labels={labels.newer}
+      >
+        {met?.newer ? (
+          <>
+            <p className="vf-row-title mt-3">{met.newer.title}</p>
+            <p className="vf-entry-meta">{dueInWords(met.newer, labels)}</p>
+            <p className="vf-panel-text whitespace-pre-wrap">{met.newer.description}</p>
+          </>
+        ) : null}
+      </NewerVersion>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"

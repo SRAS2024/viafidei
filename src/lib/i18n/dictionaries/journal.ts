@@ -3,9 +3,10 @@ import type { Dict } from "./types";
 
 /**
  * The journal's and the favorites' later words, in all twelve site languages: the writing
- * form's formatting marks, what is said once an entry has been deleted or could not be, and
- * the favorites' introduction, count and empty lists. The older words are in each language's
- * own file. Kept in one file and merged over each locale in ./index.ts, as ./goals is.
+ * form's formatting marks, what is said once an entry has been deleted or could not be, or was
+ * changed elsewhere while its form was open, and the favorites' introduction, count and empty
+ * lists. The older words are in each language's own file. Kept in one file and merged over
+ * each locale in ./index.ts, as ./goals is.
  *
  * The marks in `profile.journal.placeholder` (** _ ## > -) are what the journal's formatting
  * reads, so they are the same everywhere. `{name}` is an entry's title.
@@ -23,6 +24,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Numbered list",
     "profile.journal.deleted": "“{name}” has been deleted.",
     "profile.journal.deleteFailed": "Could not delete this entry. Please try again.",
+    "profile.journal.changedElsewhere":
+      "This entry was changed elsewhere too. What you wrote is still here, and the newer version has not been replaced.",
+    "profile.journal.goneElsewhere":
+      "This entry is no longer in your journal. What you wrote is still here, and you can save it as a new entry.",
+    "profile.journal.saveAsNew": "Save mine as a new entry",
+    "profile.journal.savedAsNew": "Saved as a new entry.",
     "profile.favorites.intro": "Everything you have favorited, which you can filter by type.",
     "profile.favorites.count.one": "{count} favorite",
     "profile.favorites.count.other": "{count} favorites",
@@ -42,6 +49,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Lista numerada",
     "profile.journal.deleted": "La entrada «{name}» se ha eliminado.",
     "profile.journal.deleteFailed": "No se pudo eliminar esta entrada. Inténtalo de nuevo.",
+    "profile.journal.changedElsewhere":
+      "Esta entrada también se ha cambiado en otro lugar. Lo que escribiste sigue aquí y la versión más reciente no se ha reemplazado.",
+    "profile.journal.goneElsewhere":
+      "Esta entrada ya no está en tu diario. Lo que escribiste sigue aquí y puedes guardarlo como una entrada nueva.",
+    "profile.journal.saveAsNew": "Guardar mi versión como una entrada nueva",
+    "profile.journal.savedAsNew": "Se ha guardado como una entrada nueva.",
     "profile.favorites.intro":
       "Todo lo que has añadido a tus favoritos, que puedes filtrar por tipo.",
     "profile.favorites.count.one": "{count} favorito",
@@ -62,6 +75,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Liste numérotée",
     "profile.journal.deleted": "L’entrée « {name} » a été supprimée.",
     "profile.journal.deleteFailed": "Impossible de supprimer cette entrée. Veuillez réessayer.",
+    "profile.journal.changedElsewhere":
+      "Cette entrée a aussi été modifiée ailleurs. Votre texte est toujours ici, et la version plus récente n’a pas été remplacée.",
+    "profile.journal.goneElsewhere":
+      "Cette entrée n’est plus dans votre journal. Votre texte est toujours ici, et vous pouvez l’enregistrer comme nouvelle entrée.",
+    "profile.journal.saveAsNew": "Enregistrer ma version comme nouvelle entrée",
+    "profile.journal.savedAsNew": "Enregistrée comme nouvelle entrée.",
     "profile.favorites.intro":
       "Tout ce que vous avez ajouté à vos favoris, que vous pouvez filtrer par type.",
     "profile.favorites.count.one": "{count} favori",
@@ -82,6 +101,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Elenco numerato",
     "profile.journal.deleted": "La voce «{name}» è stata eliminata.",
     "profile.journal.deleteFailed": "Impossibile eliminare questa voce. Riprova.",
+    "profile.journal.changedElsewhere":
+      "Questa voce è stata modificata anche altrove. Ciò che hai scritto è ancora qui, e la versione più recente non è stata sostituita.",
+    "profile.journal.goneElsewhere":
+      "Questa voce non è più nel tuo diario. Ciò che hai scritto è ancora qui, e puoi salvarlo come nuova voce.",
+    "profile.journal.saveAsNew": "Salva la mia versione come nuova voce",
+    "profile.journal.savedAsNew": "Salvata come nuova voce.",
     "profile.favorites.intro":
       "Tutto ciò che hai aggiunto ai preferiti, che puoi filtrare per tipo.",
     "profile.favorites.count.one": "{count} preferito",
@@ -103,6 +128,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.deleted": "Der Eintrag „{name}“ wurde gelöscht.",
     "profile.journal.deleteFailed":
       "Dieser Eintrag konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+    "profile.journal.changedElsewhere":
+      "Dieser Eintrag wurde auch anderswo geändert. Ihr Text ist noch hier, und die neuere Fassung wurde nicht ersetzt.",
+    "profile.journal.goneElsewhere":
+      "Dieser Eintrag ist nicht mehr in Ihrem Tagebuch. Ihr Text ist noch hier, und Sie können ihn als neuen Eintrag speichern.",
+    "profile.journal.saveAsNew": "Meine Fassung als neuen Eintrag speichern",
+    "profile.journal.savedAsNew": "Als neuer Eintrag gespeichert.",
     "profile.favorites.intro":
       "Alles, was Sie zu Ihren Favoriten hinzugefügt haben; Sie können es nach Art filtern.",
     "profile.favorites.count.one": "{count} Favorit",
@@ -123,6 +154,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Lista numerada",
     "profile.journal.deleted": "A anotação “{name}” foi excluída.",
     "profile.journal.deleteFailed": "Não foi possível excluir esta anotação. Tente novamente.",
+    "profile.journal.changedElsewhere":
+      "Esta anotação também foi alterada em outro lugar. O que você escreveu continua aqui, e a versão mais recente não foi substituída.",
+    "profile.journal.goneElsewhere":
+      "Esta anotação não está mais no seu diário. O que você escreveu continua aqui, e você pode salvá-lo como uma nova anotação.",
+    "profile.journal.saveAsNew": "Salvar a minha versão como uma nova anotação",
+    "profile.journal.savedAsNew": "Salva como uma nova anotação.",
     "profile.favorites.intro":
       "Tudo o que você adicionou aos favoritos, que pode ser filtrado por tipo.",
     "profile.favorites.count.one": "{count} favorito",
@@ -143,6 +180,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Lista numerowana",
     "profile.journal.deleted": "Wpis „{name}” został usunięty.",
     "profile.journal.deleteFailed": "Nie udało się usunąć tego wpisu. Spróbuj ponownie.",
+    "profile.journal.changedElsewhere":
+      "Ten wpis zmieniono także gdzie indziej. Twój tekst nadal tu jest, a nowsza wersja nie została zastąpiona.",
+    "profile.journal.goneElsewhere":
+      "Tego wpisu nie ma już w Twoim dzienniku. Twój tekst nadal tu jest i możesz go zapisać jako nowy wpis.",
+    "profile.journal.saveAsNew": "Zapisz moją wersję jako nowy wpis",
+    "profile.journal.savedAsNew": "Zapisano jako nowy wpis.",
     "profile.favorites.intro":
       "Wszystko, co jest w Twoich ulubionych; możesz to filtrować według rodzaju.",
     "profile.favorites.count.one": "{count} ulubiona pozycja",
@@ -165,6 +208,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Index numeris notatus",
     "profile.journal.deleted": "Scriptum «{name}» deletum est.",
     "profile.journal.deleteFailed": "Hoc scriptum deleri non potuit. Iterum conare.",
+    "profile.journal.changedElsewhere":
+      "Hoc scriptum alibi quoque mutatum est. Quod scripsisti adhuc hic manet, neque textus recentior mutatus est.",
+    "profile.journal.goneElsewhere":
+      "Hoc scriptum non iam in commentariis tuis est. Quod scripsisti adhuc hic manet, et ut novum scriptum servare potes.",
+    "profile.journal.saveAsNew": "Serva textum meum ut novum scriptum",
+    "profile.journal.savedAsNew": "Servatum est ut novum scriptum.",
     "profile.favorites.intro": "Omnia quae inter dilecta posuisti, quae per genus eligere potes.",
     "profile.favorites.count.one": "{count} dilectum",
     "profile.favorites.count.other": "{count} dilecta",
@@ -184,6 +233,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Listahang may numero",
     "profile.journal.deleted": "Nabura na ang talang “{name}”.",
     "profile.journal.deleteFailed": "Hindi nabura ang talang ito. Pakisubukang muli.",
+    "profile.journal.changedElsewhere":
+      "Binago rin sa ibang lugar ang talang ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersyon.",
+    "profile.journal.goneElsewhere":
+      "Wala na sa iyong talaarawan ang talang ito. Narito pa rin ang isinulat mo, at maaari mo itong i-save bilang bagong tala.",
+    "profile.journal.saveAsNew": "I-save ang bersyon ko bilang bagong tala",
+    "profile.journal.savedAsNew": "Na-save bilang bagong tala.",
     "profile.favorites.intro":
       "Lahat ng idinagdag mo sa iyong mga paborito, na masasala mo ayon sa uri.",
     "profile.favorites.count.one": "{count} paborito",
@@ -204,6 +259,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "Danh sách đánh số",
     "profile.journal.deleted": "Đã xóa bài viết “{name}”.",
     "profile.journal.deleteFailed": "Không thể xóa bài viết này. Vui lòng thử lại.",
+    "profile.journal.changedElsewhere":
+      "Bài viết này cũng đã được thay đổi ở nơi khác. Những gì bạn viết vẫn còn ở đây, và phiên bản mới hơn không bị thay thế.",
+    "profile.journal.goneElsewhere":
+      "Bài viết này không còn trong nhật ký của bạn. Những gì bạn viết vẫn còn ở đây, và bạn có thể lưu thành bài viết mới.",
+    "profile.journal.saveAsNew": "Lưu phiên bản của tôi thành bài viết mới",
+    "profile.journal.savedAsNew": "Đã lưu thành bài viết mới.",
     "profile.favorites.intro": "Tất cả những gì bạn đã yêu thích, có thể lọc theo loại.",
     "profile.favorites.count.other": "{count} mục yêu thích",
     "profile.favorites.empty":
@@ -222,6 +283,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "번호 매기기 목록",
     "profile.journal.deleted": "“{name}” 글을 삭제했습니다.",
     "profile.journal.deleteFailed": "이 글을 삭제하지 못했습니다. 다시 시도해 주세요.",
+    "profile.journal.changedElsewhere":
+      "이 글은 다른 곳에서도 변경되었습니다. 작성한 내용은 그대로 있으며, 더 최근 버전도 바뀌지 않았습니다.",
+    "profile.journal.goneElsewhere":
+      "이 글은 더 이상 일기에 없습니다. 작성한 내용은 그대로 있으며, 새 글로 저장할 수 있습니다.",
+    "profile.journal.saveAsNew": "내 버전을 새 글로 저장",
+    "profile.journal.savedAsNew": "새 글로 저장했습니다.",
     "profile.favorites.intro": "즐겨찾기에 추가한 모든 항목입니다. 종류별로 거를 수 있습니다.",
     "profile.favorites.count.other": "즐겨찾기 {count}개",
     "profile.favorites.empty":
@@ -240,6 +307,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.format.numbers": "编号列表",
     "profile.journal.deleted": "记录“{name}”已删除。",
     "profile.journal.deleteFailed": "无法删除此记录，请重试。",
+    "profile.journal.changedElsewhere":
+      "这条记录在别处也被更改过。您写的内容仍在此处，较新的版本没有被替换。",
+    "profile.journal.goneElsewhere":
+      "这条记录已不在您的日记中。您写的内容仍在此处，您可以将其保存为新记录。",
+    "profile.journal.saveAsNew": "将我的版本保存为新记录",
+    "profile.journal.savedAsNew": "已保存为新记录。",
     "profile.favorites.intro": "您收藏的所有内容，可按类型筛选。",
     "profile.favorites.count.other": "{count} 项收藏",
     "profile.favorites.empty":

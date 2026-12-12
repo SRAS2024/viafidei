@@ -9,18 +9,36 @@ import { useDeleted, useLastRead } from "../useLastRead";
 import { JournalEditButton } from "./JournalEditButton";
 import { JournalEditor } from "./JournalEditor";
 import { JournalFavoriteButton } from "./JournalFavoriteButton";
-import { forgetJournalDraft } from "./journal-save";
+import { forgetJournalDraft, isJournalUnsaved } from "./journal-save";
 import type { JournalLabels } from "./labels";
 
 export type JournalEntryView = {
   id: string;
   title: string;
   body: string;
+  /** When these words were saved: a change to them names it (writing.ts). */
+  updatedAt: string;
   isFavorite: boolean;
+  goalId: string | null;
   /** The calendar date it is listed by, and that date in the reader's words. */
   date: string;
   dateInWords: string;
 };
+
+/**
+ * The entries as they were read again, and among them, where it was, one that is no longer
+ * read but is being changed here: deleted in an app meanwhile, or moved to the next page by a
+ * new one. Its form is the only place its words can be saved from.
+ */
+function withUnsaved(read: JournalEntryView[], shown: JournalEntryView[]): JournalEntryView[] {
+  const next = [...read];
+  shown.forEach((entry, i) => {
+    if (next.some(({ id }) => id === entry.id) || !isJournalUnsaved(`entry:${entry.id}`)) return;
+    const before = shown[i - 1]?.id;
+    next.splice(next.findIndex(({ id }) => id === before) + 1, 0, entry);
+  });
+  return next;
+}
 
 /** Where an entry is written, and those there are, newest first. */
 export function JournalEntries({
@@ -38,9 +56,25 @@ export function JournalEntries({
 }) {
   const last = useLastRead(read);
   const { isDeleted, markDeleted } = useDeleted(last);
-  const [deleted, setDeleted] = useState<Notice | null>(null);
+  const [shown, setShown] = useState({ read: last, entries: last });
+  if (last && last !== shown.read) {
+    setShown({ read: last, entries: withUnsaved(last, shown.entries ?? []) });
+  }
+  const [news, setNews] = useState<Notice | null>(null);
   const { refresh } = useRouter();
-  const entries = last?.filter((entry) => !isDeleted(entry.id));
+  const entries = shown.entries?.filter((entry) => !isDeleted(entry.id));
+
+  /** What has just happened to an entry. The list is read again. */
+  function tell(text: string, focus: boolean) {
+    setNews({ text, focus });
+    refresh();
+  }
+
+  /** An entry that is there no more. A change to it that was never saved goes with it. */
+  function remove(id: string) {
+    forgetJournalDraft(`entry:${id}`);
+    markDeleted(id);
+  }
 
   return (
     <>
@@ -48,12 +82,12 @@ export function JournalEntries({
         <JournalEditor
           draftKey={draftKey}
           labels={labels}
-          laterNews={deleted}
-          onSaved={() => setDeleted(null)}
+          laterNews={news}
+          onSaved={() => setNews(null)}
         />
         {filters}
       </div>
-      <LandingNotice notice={deleted} />
+      <LandingNotice notice={news} />
       {!entries ? (
         <p role="alert" className="vf-notice vf-notice-error">
           {labels.change.loadFailed}
@@ -73,10 +107,12 @@ export function JournalEntries({
                 {/* First in the row: while open it takes a whole line above the
                     other actions. */}
                 <JournalEditButton
-                  entryId={e.id}
-                  initialTitle={e.title}
-                  initialBody={e.body}
+                  entry={e}
                   labels={labels}
+                  onNews={(text, { here, gone }) => {
+                    if (gone) remove(e.id);
+                    tell(text, here);
+                  }}
                 />
                 <JournalFavoriteButton
                   entryId={e.id}
@@ -102,11 +138,8 @@ export function JournalEntries({
                   labels={labels}
                   next="/profile/journal"
                   onDeleted={(here) => {
-                    // A change to it that was never saved has nowhere to go any more.
-                    forgetJournalDraft(`entry:${e.id}`);
-                    markDeleted(e.id);
-                    setDeleted({ text: fill(labels.deleted, { name: e.title }), focus: here });
-                    refresh();
+                    remove(e.id);
+                    tell(fill(labels.deleted, { name: e.title }), here);
                   }}
                 />
               </div>

@@ -111,7 +111,9 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
             id: e.id,
             title: e.title,
             body: e.body,
+            updatedAt: e.updatedAt.toISOString(),
             isFavorite: e.isFavorite,
+            goalId: e.goalId,
             // The date the entry is listed by: the one given in an app, else the day it was
             // made. A calendar date, so no time zone may move it.
             date: journalDateOf(e),

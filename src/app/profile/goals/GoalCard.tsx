@@ -5,7 +5,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
-import { dayInWords } from "@/lib/i18n/months";
 import { readJournalDraft } from "../journal/journal-save";
 import {
   ChangeAlert,
@@ -18,7 +17,7 @@ import { stillAt } from "../still-at";
 import { allFit, useLimit } from "../useLimit";
 import { changedElsewhere, EditGoalForm } from "./GoalForms";
 import { GoalJournalPanel, goalDraftKey } from "./GoalJournalPanel";
-import { isOverdue, type GoalStep, type GoalView } from "./goal-view";
+import { dueInWords, isOverdue, type GoalStep, type GoalView } from "./goal-view";
 import type { GoalLabels } from "./labels";
 import { GOAL_STEP_MAX } from "./limits";
 
@@ -290,8 +289,13 @@ export function GoalCard({
     setNote(fill(labels.stepRemoved, { label: step.label }));
   }
 
+  /** The goal's own words as the server has them. Its steps are changed one by one. */
+  const take = (words: GoalView) =>
+    onChange(({ status, checklist }) => ({ ...words, status, checklist }));
+
   const putAway = goal.status === "ARCHIVED";
   const overdue = isOverdue(goal, today);
+  const due = dueInWords(goal, labels);
   const stepsDone = goal.checklist.filter((c) => c.isCompleted).length;
 
   return (
@@ -305,12 +309,9 @@ export function GoalCard({
         <EditGoalForm
           goal={goal}
           labels={labels}
+          onNewer={take}
           onSaved={(saved, { done, here }) => {
-            onChange((current) => ({
-              ...saved,
-              status: current.status,
-              checklist: current.checklist,
-            }));
+            take(saved);
             if (done) closeEditor(here);
             if (!here) setNote(fill(labels.saved, { name: saved.title }));
           }}
@@ -326,14 +327,7 @@ export function GoalCard({
             <span className={overdue ? "vf-overdue" : undefined}>
               {putAway ? labels.archived : overdue ? labels.overdue : labels.active}
             </span>
-            {goal.dueDate
-              ? ` · ${fill(labels.due, {
-                  date: dayInWords(new Date(goal.dueDate), labels.locale, {
-                    style: "medium",
-                    timeZone: "UTC",
-                  }),
-                })}`
-              : ""}
+            {due ? ` · ${due}` : ""}
           </p>
           {goal.description ? <p className="vf-panel-text">{goal.description}</p> : null}
         </>
