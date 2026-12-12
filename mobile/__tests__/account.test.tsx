@@ -1,20 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
-
 import {
   AccountApi,
   accountErrorKey,
-  visibleKeyPoints,
-import { MemoryCache } from "@/api/cache";
   websiteOnlyPart,
   type AgreementDoc,
   type AgreementPart,
 } from "@/api/account";
+import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
 import { ageFrom, strongPassword } from "../app/account/sign-up";
-import { AgreementBlock } from "@/screens/AgreementBlock";
 import { agreementBlocks, agreementParts } from "@/screens/LegalText";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
@@ -47,7 +42,8 @@ const TOKENS = {
   refreshToken: "vfr_x",
   refreshTokenExpiresAt: new Date(Date.now() + 86400_000).toISOString(),
 };
-const DOC: AgreementDoc = {
+/** As the server sends it, with the words the apps before 1.4 drew from it. */
+const DOC = {
   version: "2026-12-01",
   effectiveDate: "2026-12-01",
   sha256: "a".repeat(64),
@@ -68,7 +64,7 @@ const DOC: AgreementDoc = {
     submit: "Agree and continue",
     accepted: "Agreement accepted.",
   },
-};
+} as AgreementDoc;
 
 function harness(agreementLive: boolean) {
   const sent: { method: string; url: string; body: Record<string, unknown> | null }[] = [];
@@ -183,6 +179,10 @@ describe("the Agreement check tells a server without it from no answer", () => {
     });
     expect(await offline.agreementCheck("en")).toEqual({
       doc: null,
+      state: "unknown",
+      error: expect.objectContaining({ code: "offline" }),
+    });
+    expect(await offline.agreement("en")).toBeNull();
     // Why it is not there goes with the answer: the pages say the right thing.
     expect((await api(json(503, {})).agreementCheck("en")).error).toMatchObject({ status: 503 });
     expect((await api(json(404, {})).agreementCheck("en")).error).toMatchObject({ status: 404 });
@@ -272,10 +272,6 @@ describe("the Agreement's text is kept on this device (1.4, D8)", () => {
     });
     net.doc = { ...DOC, version: "2026-12-12", sha256: "b".repeat(64) };
     expect((await api.agreementCheck("en", true)).doc?.version).toBe("2026-12-12");
-      state: "unknown",
-      error: expect.objectContaining({ code: "offline" }),
-    });
-    expect(await offline.agreement("en")).toBeNull();
   });
 });
 
@@ -412,108 +408,7 @@ describe("the Agreement's full text", () => {
   });
 });
 
-describe("the clickwrap", () => {
-  it("boxes start unchecked, the button stays enabled, and an unchecked box is named", async () => {
-    const said = jest
-      .spyOn(AccessibilityInfo, "announceForAccessibility")
-      .mockImplementation(() => undefined);
-    jest
-      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
-      .mockImplementation(() => undefined);
-    const onSubmit = jest.fn();
-    let checks = { agreement: false, faith: false, guardian: false };
-    const ui = () => (
-      <AgreementBlock
-        doc={DOC}
-        checks={checks}
-        onChecks={(c) => (checks = c)}
-        askGuardian={false}
-        onSubmit={onSubmit}
-      />
-    );
-    const r = await render(ui());
-    const boxes = await screen.findAllByRole("checkbox");
-    expect(boxes).toHaveLength(2);
-    expect(boxes[0]!.props.accessibilityState).toEqual({ checked: false });
-    // No error is drawn before the button is pressed.
-    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
-    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
-      "Check the boxes to continue.",
-      { queue: true },
-    );
-    // Seen, not only heard: each unchecked box says why, right under it, and with the box.
-    expect(screen.getByTestId("check-agreement-error")).toHaveTextContent(
-      "Check this box to continue.",
-    );
-    expect(screen.getByTestId("check-faith-error")).toHaveTextContent(
-      "Check this box to continue.",
-    );
-    expect(screen.getByTestId("check-agreement").props.accessibilityValue).toMatchObject({
-      text: "Check this box to continue.",
-    });
-    // Ticking a box clears its own error only.
-    checks = { agreement: true, faith: false, guardian: false };
-    await r.rerender(ui());
-    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
-    expect(screen.getByTestId("check-agreement").props.accessibilityValue?.text).toBeUndefined();
-    expect(screen.getByTestId("check-faith-error")).toBeTruthy();
-    checks = { agreement: true, faith: true, guardian: false };
-    await r.rerender(ui());
-    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
-    expect(onSubmit).toHaveBeenCalled();
-    await act(() => new Promise((r) => setTimeout(r, 400))); // the focus move runs
-    said.mockRestore();
-  });
-});
-
-describe("the apps' Agreement never mentions giving", () => {
-  it("drops the key point whose id names giving, never by its words or place", () => {
-    expect(
-      visibleKeyPoints({
-        keyPoints: [
-          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
-          { id: "gifts", text: "Gifts go to Averentium LLC." },
-          { id: "notSold", text: "Your information is not sold." },
-        ],
-      }).map((p) => p.text),
-    ).toEqual(["Disputes are settled by individual arbitration.", "Your information is not sold."]);
-    expect(
-      visibleKeyPoints({
-        keyPoints: ["One.", "About gifts.", "Three."],
-        keyPointIds: ["arbitration", "giving", "notSold"],
-      }).map((p) => p.text),
-    ).toEqual(["One.", "Three."]);
-    // Plain sentences without ids are shown as the server sent them (it already filtered).
-    expect(visibleKeyPoints({ keyPoints: ["A.", "B."] }).map((p) => p.text)).toEqual(["A.", "B."]);
-    expect(visibleKeyPoints({ keyPoints: ["", { text: null }] as never })).toEqual([]);
-  });
-
-  it("the clickwrap lists only the points that are shown", async () => {
-    const doc = {
-      ...DOC,
-      screen: {
-        ...DOC.screen,
-        keyPoints: [
-          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
-          { id: "giving", text: "Gifts go to Averentium LLC." },
-        ],
-      },
-    };
-    await render(
-      <AgreementBlock
-        doc={doc}
-        checks={{ agreement: false, faith: false, guardian: false }}
-        onChecks={() => undefined}
-        askGuardian={false}
-        onSubmit={() => undefined}
-      />,
-    );
-    expect(screen.getByLabelText("Disputes are settled by individual arbitration.")).toBeTruthy();
-    expect(screen.queryByText(/Gifts/)).toBeNull();
-  });
-
+describe("the Agreement's Parts", () => {
   const PARTS: AgreementPart[] = [
     { id: "terms-of-use", number: 1, heading: "Part 1. Terms of Use" },
     { id: "privacy-policy", number: 2, heading: "Part 2. Privacy Policy" },

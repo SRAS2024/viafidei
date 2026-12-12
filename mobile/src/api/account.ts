@@ -54,27 +54,14 @@ export type AgreementStanding = {
 };
 
 /**
- * A key point as the server sends it: the sentence, or `{ id, text }` once points carry
- * their stable ids. The apps' answer already leaves out the giving point; the app also
- * drops any point whose id names giving (never by its words or its place in the list).
+ * The server's words for the Agreement's pages. Since 1.4 the app asks for it with one control of
+ * its own (src/components/TermsCheck.tsx); the lead, the key points and the two boxes' sentences
+ * the server still sends beside these are for the apps before it.
  */
-export type AgreementKeyPoint = string | { id?: string | null; text?: string | null };
-
 export type AgreementScreenWords = {
   title: string;
-  lead: string;
-  keyPointsHeading: string;
-  keyPoints: AgreementKeyPoint[];
-  /** The ids of `keyPoints`, in order, when the server sends them beside plain sentences. */
-  keyPointIds?: (string | null)[];
-  read: string;
-  agreementCheckbox: string;
-  faithCheckbox: string;
-  englishGoverns: string;
+  /** Why the text is in English, for a reader of another language; null when it is not. */
   englishShown: string | null;
-  missing: string;
-  submit: string;
-  accepted: string;
 };
 
 export type AgreementDoc = {
@@ -83,11 +70,6 @@ export type AgreementDoc = {
   sha256: string;
   locale: string;
   /** The language the app asked for (`locale` is the one shown). */
-/** Whether an answer (or a saved copy) is the Agreement: an acceptance must name its sha256. */
-function isAgreement(data: AgreementDoc | null | undefined): data is AgreementDoc {
-  return Boolean(data) && typeof data?.sha256 === "string";
-}
-
   requestedLocale?: string;
   translated?: boolean;
   shownSha256?: string;
@@ -100,6 +82,11 @@ function isAgreement(data: AgreementDoc | null | undefined): data is AgreementDo
   sections?: AgreementPart[];
   body?: string;
 };
+
+/** Whether an answer (or a saved copy) is the Agreement: an acceptance must name its sha256. */
+function isAgreement(data: AgreementDoc | null | undefined): data is AgreementDoc {
+  return Boolean(data) && typeof data?.sha256 === "string";
+}
 
 /**
  * One Part of the Agreement's outline (`sections` in §7.5). For the apps the server marks
@@ -115,27 +102,6 @@ export type AgreementPart = {
   websiteOnlyNote?: string | null;
   sections?: { id: string; number?: number | string; heading: string }[];
 };
-
-/** Stable ids of the key point about gifts (the website's dictionary calls it `gifts`). */
-const GIVING_POINT_IDS = new Set(["giving", "gifts"]);
-
-/**
- * Pure and tested: the key points the app shows, in the server's order, without the one
- * about giving when the server names its id. Plain sentences without ids are shown as sent.
- */
-export function visibleKeyPoints(screen: Pick<AgreementScreenWords, "keyPoints" | "keyPointIds">) {
-  const list = Array.isArray(screen.keyPoints) ? screen.keyPoints : [];
-  const ids = Array.isArray(screen.keyPointIds) ? screen.keyPointIds : [];
-  const out: { id: string | null; text: string }[] = [];
-  list.forEach((p, i) => {
-    const text = typeof p === "string" ? p : typeof p?.text === "string" ? p.text : "";
-    const own = typeof p === "object" && p && typeof p.id === "string" ? p.id : null;
-    const id = own ?? (typeof ids[i] === "string" ? ids[i] : null);
-    if (!text.trim() || (id && GIVING_POINT_IDS.has(id.toLowerCase()))) return;
-    out.push({ id, text });
-  });
-  return out;
-}
 
 /**
  * Pure and tested: whether a Part is shown folded closed in the apps, and the note under its
@@ -262,7 +228,6 @@ export class AccountApi {
   constructor(
     private readonly client: ApiClient,
     private readonly session: Session,
-          ...(e instanceof ApiError ? { error: e } : null),
     private readonly randomBytes: (n: number) => Uint8Array = (n) => Crypto.getRandomBytes(n),
   ) {}
 
@@ -273,20 +238,6 @@ export class AccountApi {
   async agreement(locale: string, fresh = false): Promise<AgreementDoc | null> {
     return (await this.agreementCheck(locale, fresh)).doc;
   }
-  /**
-   * The copy of the Agreement saved on this device, without asking the server: in `locale`,
-   * else in English, else in any other language the app has been read in (1.4, design D8).
-   */
-  async savedAgreement(locale: Locale): Promise<SavedAgreement | null> {
-    for (const l of [locale, ...SUPPORTED_LOCALES.filter((other) => other !== locale)]) {
-      // The key agreementCheck saved it under in that language.
-      const query = { lang: l, locale: l };
-      const doc = await this.client.cached<AgreementDoc>("/agreement", { noLang: true, query });
-      if (isAgreement(doc)) return { doc, locale: l };
-    }
-    return null;
-  }
-
 
   /**
    * The Agreement and whether the answer is known: "live" (a doc), "absent" (the server
@@ -311,6 +262,7 @@ export class AccountApi {
           doc: null,
           state:
             e instanceof ApiError && (e.status === 404 || e.status === 410) ? "absent" : "unknown",
+          ...(e instanceof ApiError ? { error: e } : null),
         }));
       this.agreementProbe = probe;
       // Without a doc, or with a saved one, the server is asked again next time.
@@ -319,6 +271,20 @@ export class AccountApi {
       });
     }
     return this.agreementProbe;
+  }
+
+  /**
+   * The copy of the Agreement saved on this device, without asking the server: in `locale`,
+   * else in English, else in any other language the app has been read in (1.4, design D8).
+   */
+  async savedAgreement(locale: Locale): Promise<SavedAgreement | null> {
+    for (const l of [locale, ...SUPPORTED_LOCALES.filter((other) => other !== locale)]) {
+      // The key agreementCheck saved it under in that language.
+      const query = { lang: l, locale: l };
+      const doc = await this.client.cached<AgreementDoc>("/agreement", { noLang: true, query });
+      if (isAgreement(doc)) return { doc, locale: l };
+    }
+    return null;
   }
 
   private async device(withAppVersion: boolean) {
@@ -584,7 +550,6 @@ export class AccountApi {
     return all;
   }
 
-    // The app's own sentence (1.4): the website's adds that it can be used without an account.
   /** §7.9: saves a day's readings (again: its title is updated). */
   putSavedReading(r: ReadingRef, title: string): Promise<unknown> {
     return this.client.send("PUT", savedReadingPath(r), { title }, { auth: true });
@@ -619,6 +584,7 @@ export function accountErrorKey(e: unknown): string {
     // src/account/messages.ts accountErrorText, which fills them in).
     case "birth_date_required":
       return "account.age.invalid";
+    // The app's own sentence (1.4): the website's adds that it can be used without an account.
     case "age_too_young":
       return "account.age.tooYoung";
     case "parent_consent_required":

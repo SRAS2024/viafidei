@@ -136,6 +136,7 @@ jest.mock("@/api/index", () => {
         mockAgreement.doc
           ? { doc: mockAgreement.doc, state: "live" }
           : { doc: null, state: "absent" },
+      savedAgreement: async () => null,
       acceptAgreement: async () => {
         mockAgreement.doc = null;
         return { agreement: { required: false } };
@@ -1174,20 +1175,7 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
     version: "2026-12-01",
     sha256: "a".repeat(64),
     locale: "en",
-    screen: {
-      title: "Via Fidei Agreement",
-      lead: "Please read and accept.",
-      keyPointsHeading: "Key points",
-      keyPoints: [],
-      read: "Read it",
-      agreementCheckbox: "I agree to the Via Fidei Agreement.",
-      faithCheckbox: "I consent.",
-      englishGoverns: "English governs.",
-      englishShown: null,
-      missing: "Check the boxes to continue.",
-      submit: "Agree and continue",
-      accepted: "Accepted.",
-    },
+    screen: { title: "Via Fidei Agreement", englishShown: null },
   };
 
   /** How often a beat was played (Animated.timing with its delay and duration). */
@@ -1293,7 +1281,6 @@ describe("1.3.1 A2: the entering after every sign-in, a screen reader running to
     await signInOnThePage(r);
     await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
     await fireEvent.press(await screen.findByTestId("check-agreement"));
-    await fireEvent.press(screen.getByTestId("check-faith"));
     await fireEvent.press(screen.getByTestId("agreement-submit"));
     await throughTheDoors();
     // A new account, made with its Agreement: what the page does once it is made

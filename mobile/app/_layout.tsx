@@ -1,5 +1,4 @@
 import {
-  usePathname,
   DarkTheme,
   DefaultTheme,
   Stack,
@@ -12,8 +11,8 @@ import { AccessibilityInfo, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { bootAccount } from "@/account";
-import { TermsNotice } from "@/account/TermsNotice";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
+import { TermsNotice } from "@/account/TermsNotice";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
@@ -64,8 +63,6 @@ function useSettingsHydrated(): boolean {
   return ready;
 }
 
-const AGREEMENT_ROUTE = "/account/agreement";
-
 /**
  * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
  * screen opens once per launch, and again whenever the server holds an account write
@@ -76,18 +73,11 @@ const AGREEMENT_ROUTE = "/account/agreement";
  */
 function AccountGate({ done }: { done: boolean }) {
   const router = useNav();
-  const pathname = usePathname();
-  const where = useRef(pathname);
-  useEffect(() => {
-    where.current = pathname;
-  }, [pathname]);
   const held = useAccount((a) => Boolean(a.user) && a.agreementRequired);
   const shown = useRef(false);
   useEffect(() => {
     onAgreementPrompt(() => {
-      if (where.current === AGREEMENT_ROUTE) return;
-      if (!useAccount.getState().user) return;
-      router.push(AGREEMENT_ROUTE);
+      if (useAccount.getState().user) router.push("/account/agreement");
     });
     return () => onAgreementPrompt(null);
   }, [router]);
@@ -177,7 +167,6 @@ function Navigation({ gate }: { gate: Gate }) {
   const swap = useMemo(
     () => ({ gestureEnabled: false, animation: launching ? ("none" as const) : ("fade" as const) }),
     [launching],
-        <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
   );
   const tabs = useMemo(() => ({ ...swap, title: "Via Fidei" }), [swap]);
   // The first entry's pre-alerts are drawn over the tabs: modal for the screen reader.
@@ -188,6 +177,7 @@ function Navigation({ gate }: { gate: Gate }) {
       {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
       <View style={{ flex: 1 }} {...magicTap}>
         <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
+        <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}
