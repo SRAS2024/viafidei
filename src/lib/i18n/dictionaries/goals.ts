@@ -706,8 +706,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Na-sign out ka, kaya walang nabago. Mag-log in sa bagong tab, saka bumalik dito at subukang muli.",
     "profile.change.loadFailed":
       "Hindi na-load ang pahinang ito dahil sa problema sa aming panig. Walang nawala. Pakisubukang muli sa ilang sandali.",
-    "profile.change.newer.look": "Tingnan ang mas bagong bersyon",
-    "profile.change.newer.heading": "Ang mas bagong bersyon",
+    "profile.change.newer.look": "Tingnan ang mas bagong bersiyon",
+    "profile.change.newer.heading": "Ang mas bagong bersiyon",
     "profile.change.newer.saveReplaces": "Kung magse-save ka ngayon, papalitan ito ng isinulat mo.",
     "profile.goals.restore": "Ibalik",
     "profile.goals.removeDueDate": "Alisin ang takdang petsa",
@@ -730,8 +730,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.deleted": "Nabura na ang “{name}”.",
     "profile.goals.alreadyDone": "Natapos na ang “{name}” at hindi na ito mababago.",
     "profile.goals.changedElsewhere":
-      "Binago rin sa ibang lugar ang layuning ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersyon.",
-    "profile.goals.keepMine": "Panatilihin ang bersyon ko",
+      "Binago rin sa ibang lugar ang layuning ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersiyon.",
+    "profile.goals.keepMine": "Panatilihin ang bersiyon ko",
     "profile.goals.unsavedEntry":
       "Hindi pa naka-save ang tala sa talaarawan na sinimulan mo para sa layuning ito. I-save o burahin ito, saka subukang muli.",
     "profile.goals.stepAdded": "Naidagdag ang hakbang: {label}",

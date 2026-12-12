@@ -234,10 +234,10 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.deleted": "Nabura na ang talang “{name}”.",
     "profile.journal.deleteFailed": "Hindi nabura ang talang ito. Pakisubukang muli.",
     "profile.journal.changedElsewhere":
-      "Binago rin sa ibang lugar ang talang ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersyon.",
+      "Binago rin sa ibang lugar ang talang ito. Narito pa rin ang isinulat mo, at hindi napalitan ang mas bagong bersiyon.",
     "profile.journal.goneElsewhere":
       "Wala na sa iyong talaarawan ang talang ito. Narito pa rin ang isinulat mo, at maaari mo itong i-save bilang bagong tala.",
-    "profile.journal.saveAsNew": "I-save ang bersyon ko bilang bagong tala",
+    "profile.journal.saveAsNew": "I-save ang bersiyon ko bilang bagong tala",
     "profile.journal.savedAsNew": "Na-save bilang bagong tala.",
     "profile.favorites.intro":
       "Lahat ng idinagdag mo sa iyong mga paborito, na masasala mo ayon sa uri.",
