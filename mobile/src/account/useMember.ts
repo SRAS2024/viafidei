@@ -4,6 +4,11 @@ import { useAccount, type AccountState } from "@/store/account";
 
 export type Member = NonNullable<AccountState["user"]>;
 
+/** The member's name; the email address stands for one that was left empty. */
+export function nameOf(member: Pick<Member, "email" | "firstName" | "lastName">): string {
+  return `${member.firstName} ${member.lastName}`.trim() || member.email;
+}
+
 /**
  * `value` as it was while somebody was signed in. After Log out, a deletion, or the server
  * ending the login, the pages inside the app are drawn for a moment more while the landing

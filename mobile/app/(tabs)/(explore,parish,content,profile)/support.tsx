@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { locale as appLocale } from "@/account";
+import { nameOf, useMember } from "@/account/useMember";
 import { apiBase, getSession } from "@/api";
 import {
   Button,
@@ -15,24 +16,28 @@ import {
   TextField,
 } from "@/components";
 import { useT } from "@/i18n";
-import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
 
 export const SUPPORT_ADDRESS = "support@averentium.com";
-const LIMITS = { name: 200, email: 200, subject: 200, message: 5000 } as const;
+/** The support desk's own (src/lib/support/fields.ts). */
+const LIMITS = { name: 120, email: 200, subject: 200, message: 5000 } as const;
 
 type Outcome =
-  | { kind: "filed"; number: number | null }
+  | { kind: "filed"; number: number | string | null }
   | { kind: "queued" }
   | { kind: "error"; key: string; field?: string };
 
 /**
  * Pure and tested: what an answer of POST /api/v1/support means (src/app/api/v1/support).
- * 201 filed (with its number), 202 queued, 400 a field, 429 rate/busy, else try later.
+ * 201 filed (with its number, which servers from before 1.4 send as text), 202 queued, 400 a
+ * field, 429 rate/busy, else try later.
  */
 export function supportOutcome(status: number, body: Record<string, unknown> | null): Outcome {
-  if (status === 201)
-    return { kind: "filed", number: typeof body?.number === "number" ? body.number : null };
+  if (status === 201) {
+    const number = body?.number;
+    const told = typeof number === "number" || (typeof number === "string" && number !== "");
+    return { kind: "filed", number: told ? number : null };
+  }
   if (status === 202) return { kind: "queued" };
   if (status === 400) {
     const field = typeof body?.field === "string" ? body.field : undefined;
@@ -53,11 +58,13 @@ export function supportOutcome(status: number, body: Record<string, unknown> | n
 /** Support: a request to Averentium's support desk, as a visitor or as the signed-in member. */
 export default function SupportScreen() {
   const t = useT();
-  const user = useAccount((s) => s.user);
+  const user = useMember();
   const [f, setF] = useState({ name: "", email: "", subject: "", message: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Outcome | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // One request at a time: a second press before the page is drawn again sends nothing more.
+  const sending = useRef(false);
 
   const fail = (msg: string) => {
     setError(msg);
@@ -65,15 +72,20 @@ export default function SupportScreen() {
   };
 
   const send = async () => {
-    if (busy) return;
+    if (sending.current) return;
     if (!user && !f.name.trim()) return fail(t("site:support.error.name"));
     if (!user && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()))
       return fail(t("site:support.error.email"));
     if (!f.subject.trim()) return fail(t("site:support.error.subject"));
     if (f.message.trim().length < 2) return fail(t("site:support.error.message"));
+    sending.current = true;
     setBusy(true);
     setError(null);
     announce(t("site:support.sending"));
+    // A member writes as their account, by the login that goes with it. The name and the address
+    // go too: should the server have ended that login meanwhile, the request still arrives and
+    // the answer still finds them, instead of asking for a name that has no field here.
+    const from = user ? { name: nameOf(user), email: user.email } : f;
     try {
       const token = user
         ? await getSession()
@@ -88,8 +100,8 @@ export default function SupportScreen() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
-          name: f.name.trim(),
-          email: f.email.trim(),
+          name: from.name.trim().slice(0, LIMITS.name),
+          email: from.email.trim(),
           subject: f.subject.trim(),
           message: f.message.trim(),
           locale: appLocale(),
@@ -109,7 +121,7 @@ export default function SupportScreen() {
         announce(
           out.kind === "filed"
             ? [
-                t("site:support.sent.title"),
+                `${t("site:support.sent.title")}.`,
                 t("site:support.sent.body"),
                 out.number != null ? t("site:support.sent.number", { number: out.number }) : "",
               ].join(" ")
@@ -119,6 +131,7 @@ export default function SupportScreen() {
     } catch {
       fail(t("site:support.error.offline"));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };

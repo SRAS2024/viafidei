@@ -4,7 +4,7 @@ import { View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
 import { refreshMe, signOut } from "@/account";
-import { useMember, type Member } from "@/account/useMember";
+import { nameOf, useMember, type Member } from "@/account/useMember";
 import { Button, Screen, Text } from "@/components";
 import { MenuRows } from "@/explore/MenuRows";
 import { haptics } from "@/feedback/haptics";
@@ -45,7 +45,7 @@ function SignedIn({ user }: { user: Member }) {
   const nav = useNav();
   const nameRef = useRef<ViewRef>(null);
   const [leaving, setLeaving] = useState(false);
-  const name = `${user.firstName} ${user.lastName}`.trim() || user.email;
+  const name = nameOf(user);
 
   const logOut = () => {
     if (leaving) return;
