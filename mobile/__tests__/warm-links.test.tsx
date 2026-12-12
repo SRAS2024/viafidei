@@ -54,7 +54,8 @@ jest.mock("@/api/index", () => {
     }),
     getAccountApi: () => ({
       agreement: async () => null,
-      agreementCheck: async () => ({ doc: null, state: "unavailable" }),
+      agreementCheck: async () => ({ doc: null, state: "unknown" }),
+      savedAgreement: async () => null,
       me: async () => null,
     }),
     getSession: () => ({ signedIn: async () => false }),
