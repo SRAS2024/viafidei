@@ -11,9 +11,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
-}));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 
 import { GoalJournalPanel } from "@/app/profile/goals/GoalJournalPanel";
 import { GoalManager } from "@/app/profile/goals/GoalManager";
@@ -59,6 +58,7 @@ function browserWouldAsk(): boolean {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  refresh.mockReset();
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   window.history.pushState({}, "", "/profile/goals");
 });
@@ -103,6 +103,8 @@ describe("GoalJournalPanel", () => {
     expect(await screen.findByRole("heading", { name: "A title" })).toBeInTheDocument();
     expect(titleField()).toHaveValue("");
     expect(titleField()).toHaveFocus();
+    // So that Back to the journal page, which lists it too, does not bring the list without it.
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("sends the entry against its goal", async () => {

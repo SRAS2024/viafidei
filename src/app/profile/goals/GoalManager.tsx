@@ -41,6 +41,8 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
   const [{ goals, completedCount }, setShown] = useState(() => leftAs.get(read) ?? read);
   const [showCreate, setShowCreate] = useState(false);
   const [lastRead, setLastRead] = useState(read);
+  // Whether anything has been changed or typed here since the page appeared.
+  const [touched, setTouched] = useState(false);
   const router = useRouter();
   const today = useLocalToday();
   const newGoalRef = useRef<HTMLButtonElement>(null);
@@ -53,10 +55,12 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
   const [focusRequest, setFocusRequest] = useState<{ to: FocusTarget } | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
 
-  // A refresh has counted again, with what was finished here.
+  // The goals have been read again. Back may have brought a list from before the last change,
+  // so as long as nothing was touched here all of it is taken. After that what is shown is
+  // the newer, perhaps with something half typed in a card, and only the count is taken.
   if (read !== lastRead) {
     setLastRead(read);
-    setShown((shown) => ({ ...shown, completedCount: read.completedCount }));
+    setShown((shown) => (touched ? { ...shown, completedCount: read.completedCount } : read));
   }
 
   useEffect(() => {
@@ -77,12 +81,14 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
     }
   }, [focusRequest]);
 
-  const setGoals = (change: (goals: GoalView[]) => GoalView[]) =>
+  function setGoals(change: (goals: GoalView[]) => GoalView[]) {
+    setTouched(true);
     setShown((shown) => ({ ...shown, goals: change(shown.goals) }));
+  }
 
   function countCompleted() {
+    setTouched(true);
     setShown((shown) => ({ ...shown, completedCount: shown.completedCount + 1 }));
-    router.refresh();
   }
 
   function goTo(to: FocusTarget) {
@@ -97,10 +103,12 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
     if (goal.status === "COMPLETED") {
       countCompleted();
       goTo("completed");
-      return;
+    } else {
+      setGoals((prev) => [goal, ...prev.filter((g) => g.id !== goal.id)]);
+      goTo("first-goal");
     }
-    setGoals((prev) => [goal, ...prev.filter((g) => g.id !== goal.id)]);
-    goTo("first-goal");
+    // The profile page counts the goals.
+    router.refresh();
   }
 
   function handleLeave(goal: GoalView, how: GoalLeaves) {
@@ -122,6 +130,7 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
     }
     // Completed goals live on their own page from now on, and deleted ones nowhere.
     setGoals((prev) => prev.filter((g) => g.id !== goal.id));
+    router.refresh();
     if (how === "deleted") {
       setNotice({ text: fill(labels.deleted, { name: goal.title }) });
       return;
@@ -150,7 +159,7 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
     ));
 
   return (
-    <div>
+    <div onInput={() => setTouched(true)}>
       <div className="vf-toolbar">
         <button
           ref={newGoalRef}

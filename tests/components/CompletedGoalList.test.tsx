@@ -179,6 +179,18 @@ describe("the list", () => {
     expect(screen.getByRole("heading", { name: GOAL.title })).toBeInTheDocument();
   });
 
+  it("comes back, by Back or Forward, without what was deleted from it", async () => {
+    server(200);
+    const read = [GOAL, OTHER];
+    const { unmount } = render(list(read));
+    await deleteGoal();
+    await screen.findByText("“Walked to Santiago” has been deleted.");
+    unmount();
+    render(list(read));
+    expect(screen.queryByRole("heading", { name: GOAL.title })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: OTHER.title })).toBeInTheDocument();
+  });
+
   it("speaks each of the site's languages throughout", async () => {
     const exactly = { normalizer: (text: string) => text };
     for (const locale of SUPPORTED_LOCALES) {

@@ -10,7 +10,7 @@ import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
 import { LandingNotice } from "../../LandingNotice";
 import { ChangeAlert, sendChange, type ChangeProblem } from "../../member-change";
-import { useLastRead } from "../../useLastRead";
+import { useDeleted, useLastRead } from "../../useLastRead";
 import { entryDay, type GoalJournalEntry } from "../GoalJournalPanel";
 import type { GoalStep, GoalView } from "../goal-view";
 import type { CompletedGoalLabels } from "../labels";
@@ -143,7 +143,7 @@ export function CompletedGoalList({
   labels: CompletedGoalLabels;
 }) {
   const last = useLastRead(read);
-  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
+  const { isDeleted, markDeleted } = useDeleted(last);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const router = useRouter();
 
@@ -154,7 +154,7 @@ export function CompletedGoalList({
       </p>
     );
   }
-  const goals = last.filter((goal) => !deleted.has(goal.id));
+  const goals = last.filter((goal) => !isDeleted(goal.id));
 
   return (
     <>
@@ -178,7 +178,7 @@ export function CompletedGoalList({
               goal={goal}
               labels={labels}
               onDeleted={() => {
-                setDeleted((ids) => new Set(ids).add(goal.id));
+                markDeleted(goal.id);
                 setNotice({ text: fill(labels.deleted, { name: goal.title }) });
                 // The goals page counts these.
                 router.refresh();

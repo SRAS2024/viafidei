@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill } from "@/lib/i18n/fill";
 import { LandingNotice } from "../LandingNotice";
-import { useLastRead } from "../useLastRead";
+import { useDeleted, useLastRead } from "../useLastRead";
 import type { MilestoneLabels, NamedPreset } from "./labels";
 import { MilestoneCreator, type Tier } from "./MilestoneCreator";
 import { MilestoneDeleteButton } from "./MilestoneDeleteButton";
@@ -33,10 +33,10 @@ export function MilestoneSection({
   labels: MilestoneLabels;
 }) {
   const last = useLastRead(read);
-  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const { isDeleted, markDeleted } = useDeleted(last);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const router = useRouter();
-  const milestones = last?.filter((m) => !removed.has(m.id)) ?? [];
+  const milestones = last?.filter((m) => !isDeleted(m.id)) ?? [];
 
   return (
     <section>
@@ -63,7 +63,7 @@ export function MilestoneSection({
                 milestoneTitle={m.name}
                 labels={labels}
                 onRemoved={() => {
-                  setRemoved((ids) => new Set(ids).add(m.id));
+                  markDeleted(m.id);
                   setNotice({ text: fill(labels.removed, { name: m.name }) });
                   router.refresh();
                 }}

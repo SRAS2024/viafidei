@@ -245,6 +245,18 @@ describe("removing a milestone", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("stays done when Back or Forward brings the list from before", async () => {
+    server(200);
+    const read = [BAPTISM];
+    const { unmount } = render(section("SACRAMENT", read));
+    await remove();
+    await screen.findByText(/“Baptism” has been removed/);
+    unmount();
+    render(section("SACRAMENT", read));
+    expect(rows()).toEqual([]);
+    expect(button("Baptism")).toHaveAttribute("aria-disabled", "false");
+  });
+
   it("is not done when it is cancelled, or could not be, and says why", async () => {
     const calls = server(500);
     render(section("SACRAMENT", [BAPTISM]));

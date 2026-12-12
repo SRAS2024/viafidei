@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocalTimeZone } from "@/components/ui/useLocalToday";
 import { dayInWords } from "@/lib/i18n/months";
 import {
@@ -74,6 +75,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const attempt = useAttemptId();
+  const router = useRouter();
   const timeZone = useLocalTimeZone();
   const uid = useId();
   const titleErrorId = `${uid}-title-error`;
@@ -163,6 +165,8 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
     } else {
       setLoaded(false);
     }
+    // Back to the journal page finds it there too.
+    router.refresh();
     forgetJournalDraft(draftKey);
     setRestored(false);
     setTitle("");

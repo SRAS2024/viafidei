@@ -5,6 +5,7 @@ import { makeClientId } from "@/lib/content-shared/client-id";
 import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { isAgreementRequired } from "@/lib/legal/agreement-client";
 import type { ChangeLabels } from "./change-labels";
+import { noteChange } from "./ReadAgain";
 
 /** Why a change to the member's goals or milestones was not made. */
 export type ChangeFailure =
@@ -57,7 +58,12 @@ export async function sendChange<T>(
         ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
         : {}),
     });
-    if (!res.ok) return { failure: await failureOf(res) };
+    const failure = res.ok ? null : await failureOf(res);
+    // Not as the pages show it any more: changed by this, or found changed elsewhere.
+    if (method !== "GET" && (!failure || failure === "gone" || failure === "conflict")) {
+      noteChange();
+    }
+    if (failure) return { failure };
     return { failure: null, data: (await res.json()) as T };
   } catch {
     return { failure: "no_answer" };

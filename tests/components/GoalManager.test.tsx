@@ -454,6 +454,8 @@ describe("finishing, putting away, bringing back and deleting", () => {
     expect(notice).toHaveFocus();
     expect(heading("Pray daily")).not.toBeInTheDocument();
     expect(calls).toEqual([{ method: "DELETE", url: "/api/goals/g1" }]);
+    // The profile page counts it no more.
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -575,6 +577,8 @@ describe("a new goal", () => {
       },
     ]);
     expect(screen.getAllByRole("heading")[0]).toHaveTextContent("Read the Gospels");
+    // The profile page counts it.
+    expect(refresh).toHaveBeenCalledTimes(1);
     // The form is gone, and empty the next time.
     fireEvent.click(button("New goal"));
     expect(titleField()).toHaveValue("");
@@ -695,5 +699,37 @@ describe("the list as a whole", () => {
     expect(heading("Pray daily")).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Examen" })).toBeChecked();
     expect(screen.getByRole("link", { name: "View completed goals (1)" })).toBeInTheDocument();
+  });
+
+  const countAndHeadings = () => [
+    screen.getByRole("link", { name: /^View completed goals/ }).textContent,
+    ...screen.getAllByRole("heading").map((h) => h.textContent),
+  ];
+
+  it("is all read again as long as nothing was touched, as when Back brings an old one", () => {
+    const { rerender } = show([GOAL], 2);
+    // Since it was read, that goal was finished, and two others deleted from their page.
+    rerender(<GoalManager read={{ goals: [OTHER], completedCount: 1 }} labels={labels} />);
+    expect(countAndHeadings()).toEqual(["View completed goals (1)", "Go to confession"]);
+  });
+
+  it("keeps a change made while it was read again, which that reading may not know of", async () => {
+    server(() => changed({ status: "ARCHIVED" }));
+    const { rerender } = show([GOAL, OTHER], 2);
+    fireEvent.click(button("Archive: Pray daily"));
+    await screen.findByRole("button", { name: "Archived (1)" });
+    rerender(<GoalManager read={{ goals: [GOAL, OTHER], completedCount: 1 }} labels={labels} />);
+    expect(countAndHeadings()).toEqual(["View completed goals (1)", "Go to confession"]);
+    expect(button("Archived (1)")).toBeInTheDocument();
+  });
+
+  it("keeps a step half typed while it was read again, even in a goal finished elsewhere", () => {
+    const { rerender } = show([GOAL], 2);
+    fireEvent.input(screen.getByRole("textbox", { name: "Add step" }), {
+      target: { value: "Ask Fr. Paul" },
+    });
+    rerender(<GoalManager read={{ goals: [], completedCount: 3 }} labels={labels} />);
+    expect(countAndHeadings()).toEqual(["View completed goals (3)", "Pray daily"]);
+    expect(screen.getByRole("textbox", { name: "Add step" })).toHaveValue("Ask Fr. Paul");
   });
 });
