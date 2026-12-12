@@ -405,4 +405,6 @@ export const v14ept: V14EDict = {
   "bible.jud": "Judas",
   "bible.rev": "Apocalipse",
   "bible.see": "Veja {reference}",
+  "parish.widened": "Nenhuma estava perto, então a busca foi ampliada para {distance}.",
+  "parish.widenedAnywhere": "Nenhuma em um raio de {distance}; estas são as mais próximas.",
 };

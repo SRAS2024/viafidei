@@ -404,4 +404,6 @@ export const v14eko: V14EDict = {
   "bible.jud": "유다서",
   "bible.rev": "요한 묵시록",
   "bible.see": "{reference} 참조",
+  "parish.widened": "가까운 곳에 없어 검색 범위를 {distance}로 넓혔습니다.",
+  "parish.widenedAnywhere": "{distance} 안에 없어 가장 가까운 곳을 보여 드립니다.",
 };

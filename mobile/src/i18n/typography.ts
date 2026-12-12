@@ -25,8 +25,8 @@ export const NARROW_NO_BREAK = "\u202f";
 /** U+00A0. */
 export const NO_BREAK = "\u00a0";
 
-/** "{n} km", "5 min", "20 %": the space between a figure and its unit. */
-const UNIT = /([}\d]) (?=(?:km|mi|MB|KB|Mo|Ko|min|h|%)(?![\p{L}\p{N}]))/gu;
+/** "{n} km", "5 min", "20 %", "{n} 公里": the space between a figure and its unit. */
+const UNIT = /([}\d]) (?=(?:km|mi|mil|dặm|公里|英里|倍|MB|KB|Mo|Ko|min|h|%)(?![\p{L}\p{N}]))/gu;
 
 function french(text: string): string {
   return (

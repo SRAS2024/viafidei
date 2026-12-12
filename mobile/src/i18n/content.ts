@@ -16,7 +16,13 @@
  * Pure and tested (__tests__/polish-14-content.test.ts).
  */
 import type { SectionKey } from "@/api/types";
-import { formatDayOfYear, formatLocalDate, parseEnglishDate, weekdayLabel } from "./format";
+import {
+  formatDayOfYear,
+  formatLocalDate,
+  parseEnglishDate,
+  romanNumeral,
+  weekdayLabel,
+} from "./format";
 import { counted, type MessageKey, type Translate } from "./index";
 import { referenceWords } from "./scripture";
 import { NO_BREAK } from "./typography";
@@ -259,29 +265,11 @@ const DOCUMENT_KINDS: readonly string[] = Object.keys(PHRASES)
   .filter((phrase) => PHRASES[phrase]!.startsWith("doc."))
   .sort((a, b) => b.length - a.length);
 
-const ROMAN: readonly (readonly [number, string])[] = [
-  [10, "X"],
-  [9, "IX"],
-  [5, "V"],
-  [4, "IV"],
-  [1, "I"],
-];
-
-/** The languages that count the centuries in plain figures ("13. Jahrhundert", "13세기"). */
+/**
+ * The languages that count the centuries in plain figures ("13. Jahrhundert", "13세기"); the
+ * others write "XIII".
+ */
 const PLAIN_CENTURIES: ReadonlySet<string> = new Set(["en", "de", "tl", "ko", "zh"]);
-
-/** 13 → "XIII": the centuries, as Spanish, French, Italian, Polish and Latin write them. */
-function roman(n: number): string {
-  let left = n;
-  let out = "";
-  for (const [value, letters] of ROMAN) {
-    while (left >= value) {
-      out += letters;
-      left -= value;
-    }
-  }
-  return out;
-}
 
 /**
  * A year as a record gives it: "1226", "c. 1224", "before 304", "4 BC", "4th century". Null for
@@ -291,7 +279,7 @@ function yearWords(t: Translate, text: string): string | null {
   const century = /^(\d{1,2})(?:st|nd|rd|th) century$/.exec(text);
   if (century) {
     const n = Number(century[1]);
-    return t("date.century", { n: PLAIN_CENTURIES.has(t.locale) ? n : roman(n) });
+    return t("date.century", { n: PLAIN_CENTURIES.has(t.locale) ? n : romanNumeral(n) });
   }
   const m = /^(?:(before|after) |(c\.) ?)?(\d{1,4})( BC)?$/.exec(text);
   if (!m) return null;

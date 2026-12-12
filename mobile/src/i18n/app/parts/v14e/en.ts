@@ -445,6 +445,10 @@ export const v14een = {
   "bible.jud": "Jude",
   "bible.rev": "Revelation",
   "bible.see": "See {reference}",
+  // How far "Use my location" had to look, in the unit of the page's own distances ({distance}:
+  // "240 km", or "150 mi" where the reader's distances are in miles).
+  "parish.widened": "None were close by, so the search widened to {distance}.",
+  "parish.widenedAnywhere": "None were within {distance}; these are the nearest anywhere.",
 } as const;
 export type V14EKey = keyof typeof v14een;
 export type V14EDict = Record<V14EKey, string>;

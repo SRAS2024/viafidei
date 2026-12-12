@@ -11,4 +11,6 @@ export const OVERRIDES = [
   "sources.openLicence",
   "downloads.lede",
   "reminders.changeTime",
+  "parish.widened",
+  "parish.widenedAnywhere",
 ] as const satisfies readonly BaseKey[];

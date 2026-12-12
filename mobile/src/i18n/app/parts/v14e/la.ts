@@ -406,4 +406,6 @@ export const v14ela: V14EDict = {
   "bible.jud": "Iudae",
   "bible.rev": "Apocalypsis",
   "bible.see": "Vide: {reference}",
+  "parish.widened": "Nulla prope erat, itaque inquisitio ad {distance} dilatata est.",
+  "parish.widenedAnywhere": "Nulla intra {distance}; hae sunt proximae.",
 };

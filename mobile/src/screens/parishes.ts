@@ -8,8 +8,7 @@ import { Platform } from "react-native";
 import { getApiClient } from "@/api";
 import type { NearPage, ParishSummary } from "@/api/types";
 import type { Translate } from "@/i18n";
-import { formatNumber } from "@/i18n/format";
-import { parishDistance } from "@/screens/distance";
+import { distanceLabel, parishDistance } from "@/screens/distance";
 
 /** A directory card's lines, as the website's ParishCard "list": the kind, how far, where. */
 export function parishCardLines(
@@ -19,12 +18,8 @@ export function parishCardLines(
 ): { kind: string | null; distance: string | null; address: string[] } {
   const d = parishDistance(p, miles);
   const distance = d
-    ? t("site:parishes.distanceAway", {
-        // In the reader's figures ("0,4 km" in German), as the website words it.
-        distance: t(d.unit === "mi" ? "parish.miles" : "parish.km", {
-          n: formatNumber(d.n, t.locale, { maximumFractionDigits: 1 }),
-        }),
-      })
+    ? // In the reader's figures ("0,4 km" in German), as the website words it.
+      t("site:parishes.distanceAway", { distance: distanceLabel(t, d) })
     : null;
   const address = [p.place, p.country].map((x) => x?.trim()).filter((x): x is string => Boolean(x));
   return { kind: p.designationLabel?.trim() || null, distance, address };

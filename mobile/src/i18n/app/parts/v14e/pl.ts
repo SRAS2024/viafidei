@@ -405,4 +405,6 @@ export const v14epl: V14EDict = {
   "bible.jud": "List św. Judy",
   "bible.rev": "Apokalipsa",
   "bible.see": "Zobacz: {reference}",
+  "parish.widened": "W pobliżu nie było żadnej, więc wyszukiwanie rozszerzono do {distance}.",
+  "parish.widenedAnywhere": "Żadnej w promieniu {distance}; oto najbliższe.",
 };

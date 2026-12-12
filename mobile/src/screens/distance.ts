@@ -1,4 +1,6 @@
-import type { ParishSummary } from "@/api/types";
+import type { NearPage, ParishSummary } from "@/api/types";
+import type { Translate } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 
 /**
@@ -49,4 +51,33 @@ export function parishDistance(
   if (p.distanceKm == null) return null;
   if (!miles) return { unit: "km", n: p.distanceKm };
   return { unit: "mi", n: p.distanceMiles ?? Math.round(p.distanceKm * 0.621 * 10) / 10 };
+}
+
+/** "0.4 mi", "0,4 km", "0.4 公里": a distance in the reader's own figures. */
+export function distanceLabel(t: Translate, d: { unit: "mi" | "km"; n: number }): string {
+  return t(d.unit === "mi" ? "parish.miles" : "parish.km", {
+    n: formatNumber(d.n, t.locale, { maximumFractionDigits: 1 }),
+  });
+}
+
+/** The widest circle "Use my location" looks in, in km; past it, the nearest anywhere. */
+const WIDEST_KM = 800;
+
+/**
+ * Pure and tested: how far "Use my location" had to look when no parish was close by, in the
+ * unit of the distances listed under it ("…widened to 240 km.", "…widened to 150 mi."; 1.4: it
+ * said kilometres over a list in miles). Miles are rounded as people say them (149 is 150).
+ */
+export function widenedLine(
+  t: Translate,
+  page: Pick<NearPage, "radiusKm" | "widened">,
+  miles: boolean,
+): string | null {
+  if (!page.widened) return null;
+  const km = page.radiusKm ?? WIDEST_KM;
+  const distance = distanceLabel(
+    t,
+    miles ? { unit: "mi", n: Number((km * 0.621).toPrecision(2)) } : { unit: "km", n: km },
+  );
+  return t(page.radiusKm == null ? "parish.widenedAnywhere" : "parish.widened", { distance });
 }

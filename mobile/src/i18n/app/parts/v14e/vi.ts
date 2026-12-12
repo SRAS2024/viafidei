@@ -406,4 +406,7 @@ export const v14evi: V14EDict = {
   "bible.jud": "Giuđa",
   "bible.rev": "Khải huyền",
   "bible.see": "Xem {reference}",
+  "parish.widened": "Không có giáo xứ nào ở gần nên phạm vi tìm được mở rộng đến {distance}.",
+  "parish.widenedAnywhere":
+    "Không có giáo xứ nào trong vòng {distance}; đây là những nơi gần nhất.",
 };

@@ -7,9 +7,8 @@ import { usePagedList } from "@/api/paged";
 import type { Catalog, NearPage, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
 import { counted, deviceLocaleTags, useT } from "@/i18n";
-import { formatNumber } from "@/i18n/format";
 import { openExternal } from "@/routes/links";
-import { usesMiles } from "@/screens/distance";
+import { usesMiles, widenedLine } from "@/screens/distance";
 import { ParishListCard } from "@/screens/ParishListCard";
 import { findParishesNear, type NearProblem } from "@/screens/parishes";
 import {
@@ -158,11 +157,7 @@ export default function ParishesScreen() {
                 located.items.length
                   ? counted(t, "parish.nearFound", located.items.length)
                   : t("parish.nearNone"),
-                located.widened
-                  ? located.radiusKm == null
-                    ? t("parish.widenedAnywhere")
-                    : t("parish.widened", { km: formatNumber(located.radiusKm, t.locale) })
-                  : null,
+                widenedLine(t, located, miles),
               ]
                 .filter(Boolean)
                 .join(" ")}

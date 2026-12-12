@@ -917,6 +917,26 @@ describe("Parish tab", () => {
     ).toBeTruthy();
   });
 
+  it("A: when none is close by, how far Near me looked is said in the unit of the list under it", async () => {
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({
+      status: "granted",
+      canAskAgain: true,
+    });
+    FIXTURES["/parishes/near"] = () => ({
+      items: [{ ...PARISH_ROW, distanceKm: 201.2, distanceMiles: 125 }],
+      total: 1,
+      radiusKm: 240,
+      widened: true,
+    });
+    await renderRouter(APP, { initialUrl: "/parish" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Parishes near me" }));
+    expect(
+      await screen.findByText("None were close by, so the search widened to 150 mi."),
+    ).toBeTruthy();
+    expect(within(screen.getByTestId("near-results")).getByText(/125\smi away/)).toBeTruthy();
+    delete FIXTURES["/parishes/near"];
+  });
+
   it("B: only the website under the slim bar: the name is the heading (its site said after it), the old toolbar its actions", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });

@@ -397,4 +397,6 @@ export const v14ezh: V14EDict = {
   "bible.jud": "犹达书",
   "bible.rev": "若望默示录",
   "bible.see": "参阅{reference}",
+  "parish.widened": "附近没有，因此搜索范围已扩大到 {distance}。",
+  "parish.widenedAnywhere": "{distance}内没有；以下是最近的堂区。",
 };

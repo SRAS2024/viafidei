@@ -19,10 +19,9 @@ import {
   useAnchors,
 } from "@/components";
 import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
-import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { parishDistance, usesMiles } from "@/screens/distance";
+import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
@@ -110,12 +109,8 @@ export function parishLines(p: ParishSummary, t: Translate, miles: boolean): str
   const where = [p.place, p.country].filter(Boolean).join(", ");
   const d = parishDistance(p, miles);
   const distance = d
-    ? t("site:parishes.distanceAway", {
-        // In the reader's figures ("0,4 km" in German), as the website words it.
-        distance: t(d.unit === "mi" ? "parish.miles" : "parish.km", {
-          n: formatNumber(d.n, t.locale, { maximumFractionDigits: 1 }),
-        }),
-      })
+    ? // In the reader's figures ("0,4 km" in German), as the website words it.
+      t("site:parishes.distanceAway", { distance: distanceLabel(t, d) })
     : null;
   return [p.designationLabel, where, distance].filter((x): x is string => Boolean(x));
 }
@@ -298,9 +293,7 @@ export function ParishChooser({
             <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
             {near.page.widened ? (
               <Text variant="meta" tone="faint" style={{ marginTop: space.hair }}>
-                {near.page.radiusKm == null
-                  ? t("parish.widenedAnywhere")
-                  : t("parish.widened", { km: near.page.radiusKm })}
+                {widenedLine(t, near.page, miles)}
               </Text>
             ) : null}
           </View>

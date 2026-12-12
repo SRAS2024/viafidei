@@ -411,4 +411,6 @@ export const v14etl: V14EDict = {
   "bible.jud": "Judas",
   "bible.rev": "Pahayag",
   "bible.see": "Tingnan ang {reference}",
+  "parish.widened": "Walang malapit, kaya pinalawak ang paghahanap hanggang {distance}.",
+  "parish.widenedAnywhere": "Walang nasa loob ng {distance}; ito ang pinakamalapit saanman.",
 };

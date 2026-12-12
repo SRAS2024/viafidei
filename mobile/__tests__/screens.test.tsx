@@ -1810,6 +1810,30 @@ describe("Parishes", () => {
     ).toBeTruthy();
     expect(screen.queryByText("1 parish near you.")).toBeNull();
   });
+
+  it("when none is close by, how far it looked is said in the unit of the list under it", async () => {
+    const Location = jest.requireMock("expo-location") as {
+      requestForegroundPermissionsAsync: jest.Mock;
+    };
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({
+      status: "granted",
+      canAskAgain: true,
+    });
+    FIXTURES["/parishes/near"] = () => ({
+      items: [{ ...PARISH_ROW, distanceKm: 201.2, distanceMiles: 125 }],
+      total: 1,
+      radiusKm: 240,
+      widened: true,
+    });
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(
+      await screen.findByText(
+        "1 parish near you. None were close by, so the search widened to 150 mi.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: /125\smi away/ })).toBeTruthy();
+  });
 });
 
 describe("Parishes: the website's locator row, count and maps buttons (F18, F21)", () => {
