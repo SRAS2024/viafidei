@@ -25,6 +25,12 @@ export type ScreenFocus = {
    * for a redraw that removes the focused element (Log out, Delete account). Returns a cancel.
    */
   focusHeading: (delayMs?: number) => () => void;
+  /**
+   * Says `text` once the page has been named, at once when it has (naming.ts). Returns a cancel.
+   * Always the same function. For what stands on the page: useSaid. (Not on the landing, which
+   * times its own words.)
+   */
+  say?: (text: string) => () => void;
 };
 
 export const ScreenFocusContext = createContext<ScreenFocus | null>(null);

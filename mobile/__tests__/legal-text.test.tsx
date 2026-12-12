@@ -24,7 +24,9 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
 }));
 
 /** The server's answers, in order (the last one stays), and what this device has kept. */
@@ -103,6 +105,7 @@ const part = (heading: string, id?: string): AgreementTextPart => ({
 });
 const names = (parts: AgreementTextPart[]) => parts.map((p) => p.heading);
 
+const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 const show = async (page: React.ReactElement) => {
   await render(
     <SafeAreaProvider
@@ -114,7 +117,8 @@ const show = async (page: React.ReactElement) => {
       {page}
     </SafeAreaProvider>,
   );
-  await act(async () => undefined);
+  // The page has been named; what it opened with has been said after that.
+  await pass(1000);
 };
 const terms = (place: "stack" | "modal" = "stack") => (
   <LegalText part="terms" place={place} privacyPage="/account/privacy" />
@@ -129,6 +133,7 @@ const headers = () =>
 let said: jest.SpyInstance;
 let opened: jest.SpyInstance;
 beforeEach(async () => {
+  jest.useFakeTimers();
   mockRouter.back.mockClear();
   mockRouter.push.mockClear();
   mockCheck.mockClear();
@@ -143,7 +148,10 @@ beforeEach(async () => {
   await act(async () => useSettings.setState({ locale: null, appearance: "light" }));
 });
 /** No page of the text ever leaves the app. */
-afterEach(() => expect(opened).not.toHaveBeenCalled());
+afterEach(() => {
+  jest.useRealTimers();
+  expect(opened).not.toHaveBeenCalled();
+});
 
 const saidWords = () => said.mock.calls.map((c) => c[0] as string);
 
@@ -306,7 +314,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByText("Las condiciones.")).toBeNull();
     expect(screen.queryByTestId("agreement-notice")).toBeNull();
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await pass(600);
     expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
     expect(saidWords()).toEqual([words]);
     focus.mockRestore();
@@ -330,7 +338,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByTestId("agreement-notice")).toBeNull();
     expect(saidWords()).toEqual([words, words]);
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await pass(600);
   });
 
   it("while it asks again the button waits in its place: two presses ask once", async () => {
@@ -347,7 +355,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     });
     await act(async () => answer(live(DOC)));
     expect(screen.getByText("What is kept.")).toBeTruthy();
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await pass(600);
   });
 
   it("the server failing with a connection is not called offline", async () => {

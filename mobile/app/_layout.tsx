@@ -6,13 +6,13 @@ import {
   type ErrorBoundaryProps,
 } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { TermsNotice } from "@/account/TermsNotice";
-import { useReduceMotion } from "@/a11y";
+import { focusScreenReaderOn, HEADING_FOCUS_MS, useReduceMotion, type ViewRef } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
@@ -233,17 +233,19 @@ export default function RootLayout() {
 }
 
 /**
- * Anything that throws while drawing lands here: said aloud, in the brand look, with Retry.
- * Uses no providers (they may be what failed).
+ * Anything that throws while drawing lands here, in the brand look, with Retry; as on every page
+ * the screen reader is put on the heading, which says what happened. Uses no providers (they may
+ * be what failed).
  */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const locale = useSettings.getState().locale ?? DEFAULT_LOCALE;
   const message = translate(locale, "error.generic");
+  const heading = useRef<ViewRef>(null);
   useEffect(() => {
     // Whatever failed, the splash never stays over this page.
     releaseSplash();
-    AccessibilityInfo.announceForAccessibility(message);
-  }, [message]);
+    return focusScreenReaderOn(heading, HEADING_FOCUS_MS);
+  }, []);
   return (
     <SafeAreaProvider>
       <View
@@ -256,9 +258,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         }}
       >
         <Paper />
-        <Text variant="section" accessibilityRole="header">
-          {message}
-        </Text>
+        <View ref={heading} accessible accessibilityRole="header" accessibilityLabel={message}>
+          <Text variant="section">{message}</Text>
+        </View>
         <Button label={translate(locale, "error.retry")} onPress={() => void retry()} />
       </View>
     </SafeAreaProvider>

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, spokenTogether, type ViewRef } from "@/a11y";
+import { announce, spokenTogether, useSaid, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -137,23 +137,22 @@ export default function SearchScreen() {
       : null;
   const resultsLine = [found, filtered].filter(Boolean).join(" · ");
 
-  useEffect(() => {
-    if (q && results.status === "ready" && data) {
-      announce(
-        scope
-          ? spokenTogether(
-              count
-                ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-                : t("site:listSearch.none", { query: q }),
-              filtered,
-            )
-          : count
-            ? // Counted in the reader's plural: the website's own sentence has one form only.
-              pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-            : t("site:search.noResults"),
-      );
-    }
-  }, [q, results.status, data, count, t, scope, filtered]);
+  // Each search is answered in words; one that opens with the page, after the page's name.
+  useSaid(
+    q && results.status === "ready" && data
+      ? scope
+        ? spokenTogether(
+            count
+              ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+              : t("site:listSearch.none", { query: q }),
+            filtered,
+          )
+        : count
+          ? // Counted in the reader's plural: the website's own sentence has one form only.
+            pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+          : t("site:search.noResults")
+      : null,
+  );
 
   // Everywhere: the exact matches under their heading, then the rest under theirs (as the
   // website's groups); in a section: its own order.

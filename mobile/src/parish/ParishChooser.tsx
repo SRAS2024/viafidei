@@ -1,10 +1,7 @@
-import * as Location from "expo-location";
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Linking, TextInput, View } from "react-native";
 
-import { announce, spoken, type ViewRef } from "@/a11y";
-import { getApiClient } from "@/api";
-import { ApiError } from "@/api/errors";
+import { announce, spoken, useSaid, type ViewRef } from "@/a11y";
 import { usePagedList } from "@/api/paged";
 import type { NearPage, ParishSummary } from "@/api/types";
 import {
@@ -18,10 +15,11 @@ import {
   TextField,
   useAnchors,
 } from "@/components";
-import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
+import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
+import { findParishesNear, nearLine, nearProblemText, type NearProblem } from "@/screens/parishes";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
@@ -160,33 +158,8 @@ function ParishEntry({
 type Near =
   | { state: "idle" }
   | { state: "asking" }
-  | { state: "denied"; canAsk: boolean }
-  | { state: "failed" }
+  | { state: "problem"; problem: NearProblem }
   | { state: "done"; page: NearPage };
-
-/**
- * Coarse location only (about a kilometre), rounded again before it leaves the device, and
- * only when Parishes near me is tapped, as the location purpose string says (it names the
- * parish directory's Use my location beside it: findParishesNear, @/screens/parishes).
- */
-async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
-  const position = await Promise.race([
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-  ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-  if (!position) throw new Error("no position");
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const res = await getApiClient().get<NearPage>("/parishes/near", {
-    query: {
-      lat: round(position.coords.latitude),
-      lon: round(position.coords.longitude),
-      limit: 25,
-    },
-  });
-  return res.data;
-}
 
 /**
  * Choosing a parish (DESIGN-1.1 §6.1 state A): Parishes near me first (it runs only when
@@ -210,37 +183,29 @@ export function ParishChooser({
   }, [text]);
   const list = usePagedList<ParishSummary>(q ? "/parishes" : null, { q, pageSize: 30 });
   const total = list.page?.total ?? 0;
-  useEffect(() => {
-    if (q && list.status === "ready" && list.page) {
-      announce(
-        total
-          ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
-          : t("site:listSearch.none", { query: q }),
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, list.status, total]);
+  // Each search is answered in words.
+  useSaid(
+    q && list.status === "ready" && list.page
+      ? total
+        ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
+        : t("site:listSearch.none", { query: q })
+      : null,
+  );
 
   const open = (p: { slug: string; title: string }) =>
     router.push(pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? "/parish");
 
   const locate = () => {
     setNear({ state: "asking" });
-    findNear()
-      .then((r) => {
-        if (r === "denied" || r === "denied-final") {
-          setNear({ state: "denied", canAsk: r === "denied" });
-          return;
-        }
-        setNear({ state: "done", page: r });
-        announce(
-          r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
-        );
-      })
-      .catch((e: unknown) => {
-        setNear({ state: "failed" });
-        if (!(e instanceof ApiError)) announce(t("site:parishes.locate.unavailable"));
-      });
+    announce(t("site:parishes.locate.locating"));
+    void findParishesNear().then((r) => {
+      if (typeof r === "string") {
+        setNear({ state: "problem", problem: r });
+        return;
+      }
+      setNear({ state: "done", page: r });
+      announce(nearLine(t, r, miles));
+    });
   };
 
   return (
@@ -256,33 +221,26 @@ export function ParishChooser({
           onPress={locate}
         />
         {near.state === "asking" ? (
-          <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+          <Text variant="meta" tone="faint">
             {t("site:parishes.locate.locating")}
           </Text>
         ) : null}
-        {near.state === "denied" ? (
+        {near.state === "problem" ? (
           <Notice
             live
-            text={t("parish.locationDenied")}
+            tone={near.problem === "failed" ? "error" : undefined}
+            text={nearProblemText(t, near.problem)}
             action={
               <Button
                 variant="secondary"
-                label={near.canAsk ? t("site:parishes.locate.tryAgain") : t("parish.openSettings")}
-                onPress={() => (near.canAsk ? locate() : void Linking.openSettings())}
-              />
-            }
-          />
-        ) : null}
-        {near.state === "failed" ? (
-          <Notice
-            live
-            tone="error"
-            text={t("site:parishes.locate.lookupFailed")}
-            action={
-              <Button
-                variant="secondary"
-                label={t("site:parishes.locate.tryAgain")}
-                onPress={locate}
+                label={
+                  near.problem === "denied-final"
+                    ? t("parish.openSettings")
+                    : t("site:parishes.locate.tryAgain")
+                }
+                onPress={() =>
+                  near.problem === "denied-final" ? void Linking.openSettings() : locate()
+                }
               />
             }
           />

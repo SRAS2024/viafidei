@@ -1,34 +1,50 @@
-import { useEffect, useState, type ComponentRef, type RefObject } from "react";
-import { AccessibilityInfo, Platform, type View } from "react-native";
+import { use, useEffect, useState, type ComponentRef, type RefObject } from "react";
+import { AccessibilityInfo, type View } from "react-native";
+
+import { sayOnceNamed } from "./naming";
+import { ScreenFocusContext } from "./returnFocus";
 
 export type ViewRef = ComponentRef<typeof View>;
 
+/** Long enough for the page that comes to be named first (HEADING_FOCUS_MS, then its name). */
+const AFTER_CLOSING_MS = 750;
+
 /**
- * Says `text` with VoiceOver / TalkBack. On iOS the message waits for the current speech
- * (queue), so a screen's name is never cut off by a status message.
+ * Says `text` after a screen, a question or a sheet has closed: the screen reader goes back to what
+ * is behind it first, and a page that is being named is named whole. Returns a cancel.
  */
-export function announce(text: string): void {
-  if (!text) return;
-  if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
-    AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
-  } else {
-    AccessibilityInfo.announceForAccessibility(text);
-  }
+export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): () => void {
+  return later(() => sayOnceNamed(text), delayMs);
 }
 
-/** Says `text` after a screen closes, so the screen reader names the new screen first. */
-export function announceAfterClosing(text: string, delayMs = 750): () => void {
-  const id = setTimeout(() => announce(text), delayMs);
-  return () => clearTimeout(id);
+/** Runs `say` after `delayMs`. Returns one cancel for the waiting and for what it says. */
+function later(say: () => () => void, delayMs: number): () => void {
+  let unsay: (() => void) | undefined;
+  const id = setTimeout(() => (unsay = say()), delayMs);
+  return () => {
+    clearTimeout(id);
+    unsay?.();
+  };
 }
 
 /**
- * Says `text` (null: nothing) when it comes to stand on the page: after the page has been named,
- * since the move to its heading cuts off what is being said, and not at all when it is gone
- * again at once. Not together with a `live` notice, which says itself as it appears.
+ * Says `text` (null: nothing) as it comes to stand on the page, whole and once. The move of the
+ * screen reader to a page's heading cuts off what is being said, so what comes while the page is
+ * being named waits until it has been (ScreenFocus.say), and is not said when it has gone by then.
+ */
+export function useSaid(text: string | null): void {
+  const say = use(ScreenFocusContext)?.say ?? sayOnceNamed;
+  useEffect(() => (text ? say(text) : undefined), [say, text]);
+}
+
+/**
+ * As useSaid, a moment later: for what comes to stand on the page with the answer to a press, whose
+ * own words come first, and which may be gone again at once. Not together with a `live` notice,
+ * which says itself as it appears.
  */
 export function useAnnounced(text: string | null): void {
-  useEffect(() => (text ? announceAfterClosing(text) : undefined), [text]);
+  const say = use(ScreenFocusContext)?.say ?? sayOnceNamed;
+  useEffect(() => (text ? later(() => say(text), AFTER_CLOSING_MS) : undefined), [say, text]);
 }
 
 /** Moves the screen-reader cursor to `ref` (after the screen has settled). */
@@ -71,28 +87,11 @@ export function useScreenReaderOn(): boolean {
   return useAccessibilityFlag(readScreenReader, "screenReaderChanged");
 }
 
-/** Drawn separators made speakable: a middle dot reads as a comma. */
-export function spoken(text: string): string {
-  return text
-    .replace(/\s*[·•|]\s*/g, ", ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-/**
- * Pure and tested: two things said one after the other, each its own sentence. A full stop comes
- * between them only where the first has no mark of its own at its end (a screen reader says a
- * second one: "dot").
- */
-export function spokenTogether(first: string, second: string | null | undefined): string {
-  if (!second) return first;
-  if (/[。！？][”’」』）]*$/u.test(first)) return `${first}${second}`;
-  if (/[.!?…:][\s»”’"')\]]*$/u.test(first)) return `${first} ${second}`;
-  return /\p{Script=Han}$/u.test(first) ? `${first}。${second}` : `${first}. ${second}`;
-}
-
 export { useA11yFlag, useA11yFlags, startA11yFlags, resetA11yFlags, type A11yFlags } from "./flags";
+export { createNaming, HEADING_FOCUS_MS, type Naming } from "./naming";
 export { loadingA11y, stateInWords } from "./state";
+export { announce } from "./voice";
+export { spoken, spokenTogether } from "./words";
 export {
   ScreenFocusContext,
   RETURN_WINDOW_MS,

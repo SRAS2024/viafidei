@@ -8,9 +8,9 @@ import type { Catalog, NearPage, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
 import { counted, deviceLocaleTags, useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
-import { usesMiles, widenedLine } from "@/screens/distance";
+import { usesMiles } from "@/screens/distance";
 import { ParishListCard } from "@/screens/ParishListCard";
-import { findParishesNear, type NearProblem } from "@/screens/parishes";
+import { findParishesNear, nearLine, nearProblemText, type NearProblem } from "@/screens/parishes";
 import {
   FilterControl,
   filterLabel,
@@ -75,6 +75,7 @@ export default function ParishesScreen() {
   const locate = () => {
     const mine = ++asked.current;
     setNear({ state: "asking" });
+    announce(t("site:parishes.locate.locating"));
     void findParishesNear().then((r) => {
       if (mine !== asked.current) return;
       if (typeof r === "string") {
@@ -82,9 +83,7 @@ export default function ParishesScreen() {
         return;
       }
       setNear({ state: "done", page: r });
-      announce(
-        r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
-      );
+      announce(nearLine(t, r, miles));
     });
   };
 
@@ -144,26 +143,12 @@ export default function ParishesScreen() {
             {directoryLine}
           </Text>
         ) : null}
-        {/* Always on the page, so each new answer is said. */}
-        <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.hair }}>
-          {near.state === "asking" ? (
-            <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
-              {t("site:parishes.locate.locating")}
-            </Text>
-          ) : null}
-          {located ? (
-            <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
-              {[
-                located.items.length
-                  ? counted(t, "parish.nearFound", located.items.length)
-                  : t("parish.nearNone"),
-                widenedLine(t, located, miles),
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            </Text>
-          ) : null}
-        </View>
+        {/* That it looks, and what it found: `locate` says each as it comes. */}
+        {near.state === "asking" || located ? (
+          <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
+            {located ? nearLine(t, located, miles) : t("site:parishes.locate.locating")}
+          </Text>
+        ) : null}
         {located ? (
           <BoxRow align="center">
             <Box
@@ -184,11 +169,7 @@ export default function ParishesScreen() {
           <Notice
             live
             tone={near.problem === "failed" ? "error" : undefined}
-            text={
-              near.problem === "failed"
-                ? t("site:parishes.locate.lookupFailed")
-                : t("parish.locationDenied")
-            }
+            text={nearProblemText(t, near.problem)}
             action={
               <BoxRow>
                 <Box

@@ -374,7 +374,7 @@ describe("recording with one press", () => {
       const notice = screen.getByTestId("preset-baptism-failure");
       expect(notice).toHaveTextContent(`${words}Try again`);
       // Drawn, not live: it is said for itself.
-      expect(notice.props.accessibilityLiveRegion).toBe("none");
+      expect(notice.props.accessibilityLiveRegion).toBeUndefined();
       await settle(2000);
       expect(heard).toEqual([`said:${words}`]);
       // The row can be pressed again, and the words go once it is recorded.

@@ -33,7 +33,9 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismi
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
 }));
 
 /** The text as the server sends it, with the words the apps before 1.4 drew from it. */
@@ -166,7 +168,8 @@ async function open() {
       <AgreementScreen />
     </SafeAreaProvider>,
   );
-  await pass(0);
+  // The page has been named; what it opened with has been said after that.
+  await pass(1000);
 }
 const stateOf = (id: string) => stands(screen.getByTestId(id));
 const box = () => screen.getByTestId("check-agreement");

@@ -424,7 +424,9 @@ describe("a save that does not work", () => {
     await settle();
     expect(server.entries).toMatchObject([{ title: "Day one", goalId: "g1" }]);
     expect(app.getPathname()).toBe(GOAL);
-    expect(said()).toContain("Journal saved.");
+    // Two pages have closed: what came of each is said together, once the goal's page is named.
+    expect(said().at(-1)).toBe("You agreed to the Terms & Conditions. Journal saved.");
+    expect(cutOff()).toEqual([]);
   });
 
   it("the Agreement closed without accepting: the page says why it waits, and nothing is lost", async () => {

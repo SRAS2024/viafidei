@@ -24,6 +24,9 @@ import {
 } from "react-native";
 
 import {
+  createNaming,
+  focusScreenReaderOn,
+  HEADING_FOCUS_MS,
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
@@ -109,8 +112,6 @@ export function barModeFor(
   return header;
 }
 
-/** The heading is focused this long after a screen appears (DESIGN-1.1 §9.1-4). */
-export const HEADING_FOCUS_MS = 450;
 /** How far content must scroll before the bar takes its ground. */
 const SCROLLED_AT = 2;
 
@@ -144,23 +145,6 @@ export function useScreenHandle(): ScreenHandle {
     };
   });
   return handle;
-}
-
-/**
- * Moves the screen reader to the first of `refs` still drawn when the delay is over (the
- * element that was pressed, else the heading).
- */
-function focusFirstDrawn(refs: (RefObject<ViewRef | null> | null)[], delayMs: number): () => void {
-  const id = setTimeout(() => {
-    for (const r of refs) {
-      const node = r?.current;
-      if (node) {
-        AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-        return;
-      }
-    }
-  }, delayMs);
-  return () => clearTimeout(id);
 }
 
 export type ScreenProps<T = unknown> = {
@@ -253,6 +237,7 @@ export type ScreenProps<T = unknown> = {
  * - `columns` are two panes when the window is wide enough and the text not too large;
  * - after any navigation the heading is focused at 450 ms; when the screen comes back after a
  *   press opened another page, the pressed element is focused instead (Back keeps your place);
+ * - what the page has to say as it opens is said after that, whole (naming.ts);
  * - the Now praying bar is the screen's own last row while a prayer is under way elsewhere
  *   (Android, iOS < 26; on iOS 26 the tab bar's accessory carries it);
  * - the content keeps clear of what covers the window's sides (the iPad sidebar in
@@ -328,8 +313,11 @@ export function Screen<T = unknown>({
   }, [bellOpen]);
   const bellRef = useRef<ViewRef>(null);
   const [barBottom, setBarBottom] = useState(0);
-  const focused = useRef(false);
   const focusTarget = headingRef ?? titleRef;
+
+  // The page is named first; what else it has to say comes after that.
+  const [naming] = useState(createNaming);
+  useEffect(() => naming.title(title), [naming, title]);
 
   // Back keeps your place: the element pressed just before the screen was left.
   const lastPress = useRef<PressNote | null>(null);
@@ -342,9 +330,10 @@ export function Screen<T = unknown>({
       keepPress: (ref = lastPress.current?.ref) => {
         if (ref) lastPress.current = { ref, at: Date.now() };
       },
-      focusHeading: (delayMs = HEADING_FOCUS_MS) => focusFirstDrawn([focusTarget], delayMs),
+      focusHeading: (delayMs = HEADING_FOCUS_MS) => naming.focus(focusTarget, delayMs),
+      say: naming.say,
     }),
-    [focusTarget],
+    [focusTarget, naming],
   );
   useEffect(() => {
     handle?.attach(screenFocus);
@@ -352,14 +341,12 @@ export function Screen<T = unknown>({
   }, [handle, screenFocus]);
   useFocusEffect(
     useCallback(() => {
-      focused.current = true;
       const back = returnFocus ? returnTo.current : null;
       returnTo.current = null;
       lastPress.current = null;
-      const cancel = focusFirstDrawn([back, focusTarget], HEADING_FOCUS_MS);
+      naming.open(back, focusTarget);
       return () => {
-        focused.current = false;
-        cancel();
+        naming.leave();
         returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
         // Leaving the page closes the bell's panel; what it showed has been seen.
         if (bellOpenRef.current) {
@@ -368,7 +355,7 @@ export function Screen<T = unknown>({
           markAllRead();
         }
       };
-    }, [focusTarget, returnFocus, markAllRead]),
+    }, [focusTarget, naming, returnFocus, markAllRead]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -379,11 +366,11 @@ export function Screen<T = unknown>({
   }, [scrollTopKey]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
-    const named = wasPending.current && !titlePending;
+    if (wasPending.current === titlePending) return;
     wasPending.current = titlePending;
-    if (!named || !focused.current) return undefined;
-    return focusFirstDrawn([focusTarget], 250);
-  }, [titlePending, focusTarget]);
+    if (titlePending) naming.startOver();
+    else naming.named(focusTarget);
+  }, [titlePending, focusTarget, naming]);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
     return {
@@ -410,7 +397,7 @@ export function Screen<T = unknown>({
         } catch {
           // Measuring can fail while a layout is in flight; focus still moves.
         }
-        focusFirstDrawn([ref], 250);
+        focusScreenReaderOn(ref, 250);
         return true;
       },
     };

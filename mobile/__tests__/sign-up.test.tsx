@@ -41,7 +41,9 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
 }));
 
 const DOC = {
@@ -202,7 +204,9 @@ async function open() {
       <SignUpScreen />
     </SafeAreaProvider>,
   );
-  await pass(0);
+  // The page has been named, and the member begins.
+  await pass(1000);
+  moved.mockClear();
 }
 /** Everything right, and the box checked: only Create account is left to press. */
 async function fill({ month = 5, year = 1990, agree = true } = {}) {
@@ -420,7 +424,7 @@ describe("the account is made", () => {
     await press("sign-up-submit");
     expect(dismiss).toHaveBeenCalled();
     // 2.9 s after the page opened and asked for it.
-    await pass(2200);
+    await pass(1200);
     expect(mockServer.registrations).toHaveLength(0);
     expect(stands(submit())).toMatchObject({ busy: true, disabled: true });
     await pass(600);

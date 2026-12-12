@@ -5,10 +5,11 @@
 import * as Location from "expo-location";
 import { Platform } from "react-native";
 
+import { spokenTogether } from "@/a11y";
 import { getApiClient } from "@/api";
 import type { NearPage, ParishSummary } from "@/api/types";
-import type { Translate } from "@/i18n";
-import { distanceLabel, parishDistance } from "@/screens/distance";
+import { counted, type Translate } from "@/i18n";
+import { distanceLabel, parishDistance, widenedLine } from "@/screens/distance";
 
 /** A directory card's lines, as the website's ParishCard "list": the kind, how far, where. */
 export function parishCardLines(
@@ -57,23 +58,48 @@ export function parishMapsSearchUrl(
     : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
 
-/** Why the parishes near the phone could not be listed. */
-export type NearProblem = "denied" | "denied-final" | "failed";
+/**
+ * Why the parishes near the phone could not be listed: not allowed to ask where it is (for good,
+ * until Settings), the phone does not know where it is, or they could not be loaded.
+ */
+export type NearProblem = "denied" | "denied-final" | "unlocated" | "failed";
+
+/** Pure and tested: the same, as the reader is told it. */
+export function nearProblemText(t: Translate, problem: NearProblem): string {
+  if (problem === "failed") return t("site:parishes.locate.lookupFailed");
+  if (problem === "unlocated") return t("site:parishes.locate.unavailable");
+  return t("parish.locationDenied");
+}
+
+/** Pure and tested: how many are near, and how far it had to look: what is drawn is also said. */
+export function nearLine(t: Translate, page: NearPage, miles: boolean): string {
+  return spokenTogether(
+    page.items.length ? counted(t, "parish.nearFound", page.items.length) : t("parish.nearNone"),
+    widenedLine(t, page, miles),
+  );
+}
+
+/** The phone's position, about right (or, after 15 seconds, the last one it knew). */
+async function whereThePhoneIs(): Promise<Location.LocationObject | null> {
+  const now = await Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }).catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+  ]);
+  return now ?? (await Location.getLastKnownPositionAsync().catch(() => null));
+}
 
 /**
- * The parishes nearest the phone: asked only when the reader taps Use my location, the
- * position rounded to about a kilometre before it leaves the phone (as the Parish tab's).
+ * The parishes nearest the phone (Parishes near me on the My Parish tab, and the directory's Use
+ * my location): asked only when the reader taps it, as the location purpose string says, which
+ * names both; the position is rounded to about a kilometre before it leaves the phone.
  */
 export async function findParishesNear(): Promise<NearPage | NearProblem> {
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
+  const position = await whereThePhoneIs();
+  if (!position) return "unlocated";
+  const round = (n: number) => Math.round(n * 100) / 100;
   try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-    ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-    if (!position) return "failed";
-    const round = (n: number) => Math.round(n * 100) / 100;
     const res = await getApiClient().get<NearPage>("/parishes/near", {
       query: {
         lat: round(position.coords.latitude),

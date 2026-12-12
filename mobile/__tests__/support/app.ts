@@ -34,12 +34,13 @@ export function listen(): void {
     heard.push(`focus:${id ?? "?"}`);
     if (saying && Date.now() - saying.at < SAYING_MS) cut.push(`${saying.text} (${id})`);
   });
-  jest
-    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
-    .mockImplementation((text) => {
-      heard.push(`said:${text}`);
-      saying = { text, at: Date.now() };
-    });
+  // One way on iOS, the other on Android (announce, src/a11y/voice.ts).
+  const say = (text: string) => {
+    heard.push(`said:${text}`);
+    saying = { text, at: Date.now() };
+  };
+  jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(say);
+  jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(say);
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   browser = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   jest.spyOn(AppState, "addEventListener").mockImplementation((type, run) => {
@@ -57,6 +58,8 @@ export const said = (): string[] => of("said");
 export const landedOn = (): string | undefined => of("focus").at(-1);
 /** What was not heard whole: the screen reader was moved while it was being said. */
 export const cutOff = (): string[] => cut;
+/** What was heard, in order: "focus:screen-title" (by test id), "said:…". */
+export const heardAll = (): string[] => heard;
 /** Forgets what was heard so far. */
 export function quiet(): void {
   heard = [];
@@ -67,6 +70,14 @@ export const stayedInTheApp = (): void => expect(browser).not.toHaveBeenCalled()
 
 /** Lets time pass: a page's focus move (450 ms), what is said after a page closes (750 ms). */
 export const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
+
+/**
+ * The same in small steps, each drawn before the next begins, as on a phone: for the order in which
+ * things are heard. (In one `settle` whatever an answer changes is drawn only at its end.)
+ */
+export async function passing(ms: number, step = 25): Promise<void> {
+  for (let left = ms; left > 0; left -= step) await settle(Math.min(step, left));
+}
 
 /** The app goes to the back and comes to the front again. */
 export async function comeBack(): Promise<void> {

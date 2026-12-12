@@ -264,7 +264,8 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
   await settle();
   for (const row of rows) {
     await fireEvent.press(await screen.findByTestId(row));
-    await settle();
+    // The page is named before anything is pressed on it.
+    await settle(1000);
   }
   heard = [];
   felt = [];
@@ -545,7 +546,7 @@ describe("Delete account", () => {
     await fireEvent.press(await screen.findByTestId(rows[1]!));
     await answerYes();
     await waitFor(() => expect(opened.r.getPathname()).toBe("/profile/account/delete"));
-    await settle();
+    await settle(1000);
     heard = [];
     felt = [];
     return opened;
@@ -876,7 +877,8 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    await settle();
+    // That page has been named, and has said what it has to say itself.
+    await settle(1000);
     heard = [];
     await release();
     await settle(900);
@@ -896,7 +898,8 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    await settle();
+    // That page has been named, and has said what it has to say itself.
+    await settle(1000);
     heard = [];
     await release();
     await settle(900);
