@@ -1,11 +1,19 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { spoken } from "@/a11y";
-import { englishShownNote, websiteOnlyPart, type AgreementPart } from "@/api/account";
-import { Accordion, Button, Notice, Screen, Skeleton, Text } from "@/components";
+import { announce, spoken } from "@/a11y";
+import { getAccountApi } from "@/api";
+import {
+  englishShownNote,
+  websiteOnlyPart,
+  type AgreementDoc,
+  type AgreementPart,
+} from "@/api/account";
+import { Accordion, Button, Notice, Screen, Skeleton, Text, useScreenHandle } from "@/components";
+import { TextLink } from "@/components/TextLink";
 import { useT } from "@/i18n";
+import { isLocale, LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { useNav } from "@/routes/nav";
-import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
@@ -112,7 +120,14 @@ export function agreementParts(
   return { preamble, parts };
 }
 
-function Blocks({ blocks, lang }: { blocks: AgreementTextBlock[]; lang?: string }) {
+/** Drawn once for a text: what happens around it (a notice, Try again) does not draw it again. */
+const Blocks = memo(function Blocks({
+  blocks,
+  lang,
+}: {
+  blocks: AgreementTextBlock[];
+  lang?: string;
+}) {
   const { colors } = useTheme();
   return (
     <>
@@ -175,7 +190,7 @@ function Blocks({ blocks, lang }: { blocks: AgreementTextBlock[]; lang?: string 
       )}
     </>
   );
-}
+});
 
 /** The two pages the Agreement is read as since 1.4: Terms & Conditions, and Privacy Policy. */
 export type LegalPart = "terms" | "privacy";
@@ -198,44 +213,183 @@ export function legalParts(parts: AgreementTextPart[], page: LegalPart): Agreeme
 }
 
 /**
- * The Agreement's text, whole or one page of it, in the app (not a browser): one heading per
- * Part and per section, so the rotor's Headings and TalkBack's heading navigation move section
- * by section. Part 3 (Giving) is there, folded closed under a heading that says it applies
- * only to gifts made on the website (the apps never offer giving). Ends with Back.
+ * Why what is shown is not the server's own answer (null: it is, or is still awaited).
+ * `saved`: this language's copy, kept on this device. `otherLanguage`: the only copy kept is in
+ * another one. `needsInternet`: none was ever kept, and there is no connection. `failed`: none
+ * is kept, and the server could not give it.
  */
-function AgreementPages({
-  page,
+type Why = "saved" | "otherLanguage" | "needsInternet" | "failed";
+
+type Reading = { doc: AgreementDoc | null; why: Why | null; loading: boolean };
+
+/**
+ * The Agreement's text to read (1.4, design D8): it works signed out and offline, and never
+ * opens the browser. The copy kept on this device in this language is drawn at once, and the
+ * server is asked for the current text meanwhile (unchanged, it answers without sending it).
+ * When it cannot be asked, the kept copy stays, under a notice; with none in this language, a
+ * copy in another one (named); with none at all, a sentence that says what the page needs.
+ *
+ * `askAgain` resolves with why the server's text is still not here (null: it is), or with
+ * undefined when the page was left meanwhile.
+ */
+function useAgreementText(
+  locale: Locale,
+): Reading & { askAgain: () => Promise<Why | null | undefined> } {
+  const [reading, setReading] = useState<Reading>({ doc: null, why: null, loading: true });
+  const here = useRef(true);
+  const ask = useCallback(async (): Promise<Why | null | undefined> => {
+    const api = getAccountApi();
+    const show = (doc: AgreementDoc | null, why: Why | null) => {
+      if (!here.current) return undefined;
+      setReading((r) => ({
+        // The same words stay the same: a page being read is not drawn again.
+        doc: doc && r.doc && sameText(doc, r.doc) ? r.doc : doc,
+        why,
+        loading: false,
+      }));
+      return why;
+    };
+    const kept = await api.savedAgreement(locale).catch(() => null);
+    const own = kept?.locale === locale ? kept.doc : null;
+    if (own && here.current) {
+      setReading((r) => (r.loading ? { doc: own, why: null, loading: false } : r));
+    }
+    const answer = await api.agreementCheck(locale, true);
+    if (answer.doc && !answer.saved) return show(answer.doc, null);
+    const copy = answer.doc ?? kept?.doc ?? null;
+    const why = !copy
+      ? answer.error?.code === "offline"
+        ? "needsInternet"
+        : "failed"
+      : answer.doc || own
+        ? "saved"
+        : "otherLanguage";
+    return show(copy, why);
+  }, [locale]);
+  useEffect(() => {
+    here.current = true;
+    void ask();
+    return () => {
+      here.current = false;
+    };
+  }, [ask]);
+  return { ...reading, askAgain: ask };
+}
+
+/** Whether two answers hold the same words, in the same language. */
+function sameText(a: AgreementDoc, b: AgreementDoc): boolean {
+  return a.version === b.version && a.locale === b.locale && a.body === b.body;
+}
+
+/** The language a text is in, in its own name ("Español"). */
+function languageOf(doc: AgreementDoc): string {
+  return isLocale(doc.locale) ? LOCALE_LABELS[doc.locale] : doc.locale;
+}
+
+/** Where the Privacy Policy opens from the terms: over the same page, in the same place. */
+export type PrivacyPage = "/account/privacy" | "/profile/account/privacy";
+
+/**
+ * Terms & Conditions, or Privacy Policy (1.4, design D8): one stored document, the Via Fidei
+ * Agreement, read as two pages of the app (not a browser). "terms" is its opening, Part 1 and
+ * Part 3, with a link to the Privacy Policy (`privacyPage`) at the top; "privacy" is Part 2.
+ * `place`: "stack" slid in with Back (Profile › Account management, the landing), "modal" over
+ * the tabs with Close.
+ *
+ * One heading per Part and per section, so the rotor's Headings and TalkBack's heading
+ * navigation move section by section. Part 3 (Giving) is there, folded closed under a heading
+ * that says it applies only to gifts made on the website (the apps never offer giving). Ends
+ * with Back.
+ */
+export function LegalText(
+  props:
+    | { part: "terms"; place: LegalPlace; privacyPage: PrivacyPage }
+    | { part: "privacy"; place: LegalPlace },
+) {
+  const t = useT();
+  // Another language is another text: the page starts over.
+  return <LegalPage key={t.locale} {...props} />;
+}
+
+function LegalPage({
+  part,
   place,
-  title,
-  testID,
+  privacyPage,
 }: {
-  page: LegalPart | "whole";
+  part: LegalPart;
   place: LegalPlace;
-  /** The page's own name; without one, the document's. */
-  title?: string;
-  testID: string;
+  privacyPage?: PrivacyPage;
 }) {
   const t = useT();
   const router = useNav();
-  const { doc, loading } = useAgreementDoc();
+  const handle = useScreenHandle();
+  const { doc, why, loading, askAgain } = useAgreementText(t.locale);
+  const title = t(part === "terms" ? "terms.title" : "privacy.title");
+  const [asking, setAsking] = useState(false);
   const lang = doc?.locale;
-  const outline = Array.isArray(doc?.sections) ? doc.sections : [];
-  const text = agreementParts(doc?.body ? agreementBlocks(doc.body) : [], outline);
-  const parts = page === "whole" ? text.parts : legalParts(text.parts, page);
+  const outline = useMemo(() => (Array.isArray(doc?.sections) ? doc.sections : []), [doc]);
+  const text = useMemo(
+    () => agreementParts(doc?.body ? agreementBlocks(doc.body) : [], outline),
+    [doc, outline],
+  );
+  const parts = legalParts(text.parts, part);
   // The opening belongs to the terms.
-  const preamble = page === "privacy" ? [] : text.preamble;
+  const preamble = part === "terms" ? text.preamble : [];
+  const wordsFor = (w: Why) =>
+    w === "saved"
+      ? t("offline.showingSaved")
+      : w === "otherLanguage"
+        ? t("terms.savedIn", { language: doc ? languageOf(doc) : "" })
+        : w === "needsInternet"
+          ? t("terms.needsInternet")
+          : t("error.generic");
+  const tryAgain = async () => {
+    if (asking) return;
+    setAsking(true);
+    const before = why;
+    const after = await askAgain().finally(() => setAsking(false));
+    // Here at last: the button has gone, so the page is named again and read from its top. Not
+    // yet: a notice that says the same words again is not heard by itself, so they are said.
+    if (after === null) handle.focusHeading();
+    else if (after && after === before) announce(wordsFor(after));
+  };
+  // This language's own copy is the text, as every page shows its saved copy; the others ask
+  // the reader for something, so they are said as they appear, with Try again.
+  const calm = why === "saved";
   return (
-    <Screen
-      header={place}
-      align="start"
-      title={title ?? doc?.title ?? t("profile.agreement")}
-      titlePending={!title && loading}
-      testID={testID}
-    >
+    <Screen header={place} align="start" title={title} handle={handle} testID={`screen-${part}`}>
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {loading ? <Skeleton what={title ?? t("profile.agreement")} layout="detail" /> : null}
-        {!loading && !doc ? <Notice tone="offline" text={t("offline.nothingSaved")} /> : null}
-        {doc && englishShownNote(doc) ? (
+        {privacyPage ? (
+          // Before an account exists this is the only way to it (App Review 5.1.1), so it is
+          // here whether or not the text has come.
+          <TextLink
+            testID="terms-privacy"
+            label={t("privacy.title")}
+            onPress={() => router.push(privacyPage)}
+            style={{ alignSelf: "flex-start" }}
+          />
+        ) : null}
+        {loading ? <Skeleton what={title} layout="detail" /> : null}
+        {why ? (
+          <Notice
+            tone={why === "failed" ? "error" : "offline"}
+            text={wordsFor(why)}
+            live={!calm}
+            testID="agreement-notice"
+            action={
+              calm ? undefined : (
+                <Button
+                  variant="secondary"
+                  label={t("error.retry")}
+                  busy={asking}
+                  testID="agreement-try-again"
+                  onPress={() => void tryAgain()}
+                />
+              )
+            }
+          />
+        ) : null}
+        {doc && why !== "otherLanguage" && englishShownNote(doc) ? (
           <Text variant="meta" tone="faint" testID="agreement-english-shown">
             {englishShownNote(doc)}
           </Text>
@@ -273,7 +427,10 @@ function AgreementPages({
             style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.close }}
             testID={`agreement-part-${p.part?.id ?? i}`}
           >
-            <Blocks blocks={[{ kind: "h1", text: p.heading }, ...p.blocks]} lang={lang} />
+            <Text variant="section" accessibilityRole="header" lang={lang}>
+              {p.heading}
+            </Text>
+            <Blocks blocks={p.blocks} lang={lang} />
           </View>
         );
       })}
@@ -282,27 +439,4 @@ function AgreementPages({
       </View>
     </Screen>
   );
-}
-
-/**
- * Terms & Conditions, or Privacy Policy (1.4, design D8): one stored document, the Via Fidei
- * Agreement, read as two pages. "terms" is its opening, Part 1 and Part 3; "privacy" is Part 2.
- * `place`: "stack" slid in with Back (Profile › Account management, the landing), "modal" over
- * the tabs with Close.
- */
-export function LegalText({ part, place }: { part: LegalPart; place: LegalPlace }) {
-  const t = useT();
-  return (
-    <AgreementPages
-      page={part}
-      place={place}
-      title={t(part === "terms" ? "terms.title" : "privacy.title")}
-      testID={`screen-${part}`}
-    />
-  );
-}
-
-/** The whole Agreement on one page (/account/agreement-text: what its Read button opens). */
-export function WholeAgreement({ place }: { place: LegalPlace }) {
-  return <AgreementPages page="whole" place={place} testID="screen-agreement-text" />;
 }

@@ -10,6 +10,7 @@ import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import type { ParishSummary } from "./types";
 import { ApiError } from "./errors";
 import type { ApiClient } from "./client";
@@ -34,39 +35,36 @@ export type User = {
 export type AgreementCheck = {
   doc: AgreementDoc | null;
   state: "live" | "absent" | "unknown";
+  /** `doc` is the copy saved on this device: the server could not be asked just now. */
+  saved?: boolean;
+  /** Why there is no doc (offline, a server error, too many requests). */
+  error?: ApiError;
 };
 
+/** A copy of the Agreement saved on this device, and the language it was asked in. */
+export type SavedAgreement = { doc: AgreementDoc; locale: Locale };
+
+/** Where a member stands with the Agreement (docs/api-v1.md §7.5). */
 export type AgreementStanding = {
   required: boolean;
+  /** The version in force now. */
   version: string;
   sha256: string;
+  /** The newest acceptance that still counts: none once a new version asks everybody again. */
   accepted: { version: string; at: string } | null;
   acceptedOnThisPlatform?: boolean;
   url?: string;
 };
 
 /**
- * A key point as the server sends it: the sentence, or `{ id, text }` once points carry
- * their stable ids. The apps' answer already leaves out the giving point; the app also
- * drops any point whose id names giving (never by its words or its place in the list).
+ * The server's words for the Agreement's pages. Since 1.4 the app asks for it with one control of
+ * its own (src/components/TermsCheck.tsx); the lead, the key points and the two boxes' sentences
+ * the server still sends beside these are for the apps before it.
  */
-export type AgreementKeyPoint = string | { id?: string | null; text?: string | null };
-
 export type AgreementScreenWords = {
   title: string;
-  lead: string;
-  keyPointsHeading: string;
-  keyPoints: AgreementKeyPoint[];
-  /** The ids of `keyPoints`, in order, when the server sends them beside plain sentences. */
-  keyPointIds?: (string | null)[];
-  read: string;
-  agreementCheckbox: string;
-  faithCheckbox: string;
-  englishGoverns: string;
+  /** Why the text is in English, for a reader of another language; null when it is not. */
   englishShown: string | null;
-  missing: string;
-  submit: string;
-  accepted: string;
 };
 
 export type AgreementDoc = {
@@ -88,6 +86,11 @@ export type AgreementDoc = {
   body?: string;
 };
 
+/** Whether an answer (or a saved copy) is the Agreement: an acceptance must name its sha256. */
+function isAgreement(data: AgreementDoc | null | undefined): data is AgreementDoc {
+  return Boolean(data) && typeof data?.sha256 === "string";
+}
+
 /**
  * One Part of the Agreement's outline (`sections` in §7.5). For the apps the server marks
  * Part 3 (Giving) `websiteOnly`, with `websiteOnlyNote` in the reader's language: the app
@@ -102,27 +105,6 @@ export type AgreementPart = {
   websiteOnlyNote?: string | null;
   sections?: { id: string; number?: number | string; heading: string }[];
 };
-
-/** Stable ids of the key point about gifts (the website's dictionary calls it `gifts`). */
-const GIVING_POINT_IDS = new Set(["giving", "gifts"]);
-
-/**
- * Pure and tested: the key points the app shows, in the server's order, without the one
- * about giving when the server names its id. Plain sentences without ids are shown as sent.
- */
-export function visibleKeyPoints(screen: Pick<AgreementScreenWords, "keyPoints" | "keyPointIds">) {
-  const list = Array.isArray(screen.keyPoints) ? screen.keyPoints : [];
-  const ids = Array.isArray(screen.keyPointIds) ? screen.keyPointIds : [];
-  const out: { id: string | null; text: string }[] = [];
-  list.forEach((p, i) => {
-    const text = typeof p === "string" ? p : typeof p?.text === "string" ? p.text : "";
-    const own = typeof p === "object" && p && typeof p.id === "string" ? p.id : null;
-    const id = own ?? (typeof ids[i] === "string" ? ids[i] : null);
-    if (!text.trim() || (id && GIVING_POINT_IDS.has(id.toLowerCase()))) return;
-    out.push({ id, text });
-  });
-  return out;
-}
 
 /**
  * Pure and tested: whether a Part is shown folded closed in the apps, and the note under its
@@ -264,30 +246,48 @@ export class AccountApi {
    * The Agreement and whether the answer is known: "live" (a doc), "absent" (the server
    * answered that it has none: 404 or 410) or "unknown" (no answer: offline, a timeout, a
    * server error). Sign-up never registers on "unknown": the live server would refuse an
-   * account made without the Agreement. Only a doc is remembered for the run.
+   * account made without the Agreement. The text is kept on this device (1.4: it opens
+   * offline); when the server cannot be asked, that copy is the answer, marked `saved`.
+   * Only the server's own doc is remembered for the run. `fresh` asks again, past any copy
+   * the network keeps.
    */
   agreementCheck(locale: string, fresh = false): Promise<AgreementCheck> {
     if (!this.agreementProbe || fresh || this.agreementProbeLocale !== locale) {
       this.agreementProbeLocale = locale;
       const probe: Promise<AgreementCheck> = this.client
-        .get<AgreementDoc>("/agreement", { query: { locale } })
+        .get<AgreementDoc>("/agreement", { query: { locale }, keep: true, fresh })
         .then((r): AgreementCheck =>
-          r.data && typeof r.data.sha256 === "string"
-            ? { doc: r.data, state: "live" }
+          isAgreement(r.data)
+            ? { doc: r.data, state: "live", ...(r.source === "cache" ? { saved: true } : null) }
             : { doc: null, state: "unknown" },
         )
         .catch((e: unknown): AgreementCheck => ({
           doc: null,
           state:
             e instanceof ApiError && (e.status === 404 || e.status === 410) ? "absent" : "unknown",
+          ...(e instanceof ApiError ? { error: e } : null),
         }));
       this.agreementProbe = probe;
-      // A probe without a doc is asked again next time instead of being remembered.
+      // Without a doc, or with a saved one, the server is asked again next time.
       void probe.then((c) => {
-        if (!c.doc && this.agreementProbe === probe) this.agreementProbe = null;
+        if ((!c.doc || c.saved) && this.agreementProbe === probe) this.agreementProbe = null;
       });
     }
     return this.agreementProbe;
+  }
+
+  /**
+   * The copy of the Agreement saved on this device, without asking the server: in `locale`,
+   * else in English, else in any other language the app has been read in (1.4, design D8).
+   */
+  async savedAgreement(locale: Locale): Promise<SavedAgreement | null> {
+    for (const l of [locale, ...SUPPORTED_LOCALES.filter((other) => other !== locale)]) {
+      // The key agreementCheck saved it under in that language.
+      const query = { lang: l, locale: l };
+      const doc = await this.client.cached<AgreementDoc>("/agreement", { noLang: true, query });
+      if (isAgreement(doc)) return { doc, locale: l };
+    }
+    return null;
   }
 
   private async device(withAppVersion: boolean) {
@@ -587,8 +587,9 @@ export function accountErrorKey(e: unknown): string {
     // src/account/messages.ts accountErrorText, which fills them in).
     case "birth_date_required":
       return "account.age.invalid";
+    // The app's own sentence (1.4): the website's adds that it can be used without an account.
     case "age_too_young":
-      return "site:auth.age.tooYoung";
+      return "account.age.tooYoung";
     case "parent_consent_required":
       return "site:auth.age.parentMissing";
     default:

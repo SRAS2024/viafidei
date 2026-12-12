@@ -3,22 +3,25 @@
  * sign-up and from Account, Resend, the "Verify email" link opened in the app, and the words,
  * which are the website's (`site:auth.verify.*`).
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "@/api/errors";
+import { clearAccountDataHere, signOut } from "@/account";
 import { codeRefusalOf, codeRefusalText, normalizeEmailCode } from "@/account/verify";
 import { translate, type Locale, type Translate } from "@/i18n";
 import { routeForIncoming } from "@/routes/links";
 import { holdVerifyToken, useVerifyLink } from "@/routes/verifyLink";
-import { useAccount } from "@/store/account";
+import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 
 const mockApi = {
   verifyEmail: jest.fn(),
   resendVerification: jest.fn(),
   verifyEmailLink: jest.fn(),
   me: jest.fn(async () => null),
+  logout: jest.fn(async () => undefined),
 };
 const mockSession = { signedIn: jest.fn(async () => true) };
 const mockRouter = {
@@ -59,6 +62,8 @@ const EMMA = {
   lastName: "Dawson",
   emailVerified: false,
 };
+/** No email is live: all have expired, or none was ever sent (the website's words say both). */
+const EXPIRED = translate("en", "site:auth.verify.code.leadExpired");
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd";
 
 const t = (locale: Locale) => {
@@ -91,7 +96,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockRouter.canGoBack.mockReturnValue(true);
-  useAccount.setState({ user: { ...EMMA }, agreementRequired: false });
+  useAccount.setState({ user: { ...EMMA }, agreementRequired: false, emailUnsentFor: null });
   useVerifyLink.setState({ pending: null });
   jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
   jest
@@ -217,9 +222,7 @@ describe("the code screen", () => {
     await show(<VerifyEmailScreen />);
     await fireEvent.changeText(screen.getByLabelText("6-digit code"), "123456");
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Verify" })));
-    expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(
-      "Your verification email has expired. Select Resend verification email to get a new link and code.",
-    );
+    expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(EXPIRED);
     await act(async () =>
       fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
     );
@@ -268,6 +271,72 @@ describe("the code screen", () => {
     expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(
       "We could not send the verification email just now. Select Resend verification email to try again.",
     );
+  });
+
+  describe("opened again later, by a member whose sign-up sent no email", () => {
+    const leadIs = async (text: string | RegExp) => {
+      await show(<VerifyEmailScreen />);
+      const sent = screen.queryByTestId("verify-lead");
+      expect(sent ?? screen.getByTestId("verify-lead-notice")).toHaveTextContent(text);
+      await cleanup();
+    };
+    const WE_SENT = /^We have sent a verification email to emma\.dawson@example\.com\./;
+
+    beforeEach(() => useAccount.setState({ emailUnsentFor: EMMA.id }));
+
+    it("it never says that one was sent, until a Resend has gone out", async () => {
+      await leadIs(EXPIRED);
+      const resend = async () => {
+        await show(<VerifyEmailScreen />);
+        await act(async () =>
+          fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+        );
+      };
+      // Refused, or without an answer: still none.
+      mockApi.resendVerification
+        .mockRejectedValueOnce(new ApiError("unavailable", 503, { reason: "email_not_sent" }))
+        .mockRejectedValueOnce(new ApiError("offline", 0));
+      for (const again of [1, 2]) {
+        await resend();
+        expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(EXPIRED);
+        await cleanup();
+        expect(mockApi.resendVerification).toHaveBeenCalledTimes(again);
+      }
+      mockApi.resendVerification.mockResolvedValueOnce({ email: EMMA.email });
+      await resend();
+      expect(screen.getByTestId("verify-lead")).toHaveTextContent(WE_SENT);
+      await cleanup();
+      await leadIs(WE_SENT);
+    });
+
+    it("the phone remembers it when the app starts again, and over logging out and in", async () => {
+      const kept = await AsyncStorage.getItem(ACCOUNT_STORAGE_KEY);
+      useAccount.setState({ user: null, emailUnsentFor: null });
+      await AsyncStorage.setItem(ACCOUNT_STORAGE_KEY, kept ?? "");
+      await useAccount.persist.rehydrate();
+      await leadIs(EXPIRED);
+
+      await act(async () => signOut());
+      expect(useAccount.getState().user).toBeNull();
+      useAccount.setState({ user: { ...EMMA } });
+      await leadIs(EXPIRED);
+    });
+
+    it("it is nothing to another member, and goes with the account when that is deleted", async () => {
+      useAccount.setState({ user: { ...EMMA, id: "u2" } });
+      mockApi.resendVerification.mockResolvedValueOnce({ email: EMMA.email });
+      await leadIs(WE_SENT);
+      await show(<VerifyEmailScreen />);
+      await act(async () =>
+        fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+      );
+      await cleanup();
+      expect(useAccount.getState().emailUnsentFor).toBe(EMMA.id);
+
+      useAccount.setState({ user: { ...EMMA } });
+      await act(async () => clearAccountDataHere());
+      expect(useAccount.getState().emailUnsentFor).toBeNull();
+    });
   });
 
   it("Not now goes on into the app (verifying is never required)", async () => {

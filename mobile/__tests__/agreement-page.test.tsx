@@ -1,0 +1,688 @@
+/**
+ * The page for a member who must agree to the Terms & Conditions (1.4, design D7): what changed,
+ * the one agreement control, Continue, Not now, Delete my account instead. The page runs on the
+ * app's own account code (src/account) against a small server that answers as docs/api-v1.md §7.5
+ * does. The control itself is in terms-check.test.tsx; how the page opens over the app and from a
+ * sign-in is in onboarding.test.tsx and agreement-hold.test.tsx.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Alert, type AlertButton } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
+import type {
+  AgreementCheck,
+  AgreementConsent,
+  AgreementDoc,
+  AgreementStanding,
+  User,
+} from "@/api/account";
+import { ApiError } from "@/api/errors";
+import { translate, type MessageKey } from "@/i18n";
+import { resetGate, useGate } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
+import { useSettings } from "@/store/settings";
+import { useTerms } from "@/store/terms";
+import { syncNow } from "@/sync/account";
+import AgreementScreen, { whatIsAsked } from "../app/account/agreement";
+
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+jest.mock("expo-router", () => ({
+  useSegments: () => [],
+  useRouter: () => mockRouter,
+  useFocusEffect: () => undefined,
+}));
+
+/** The text as the server sends it, with the words the apps before 1.4 drew from it. */
+const DOC = {
+  version: "2026-12-12",
+  effectiveDate: "2026-12-12",
+  sha256: "a".repeat(64),
+  locale: "en",
+  requestedLocale: "en",
+  title: "Via Fidei Agreement",
+  material: true,
+  changeSummary: "The Terms are shorter, and they say what a prayer streak keeps.",
+  url: "https://etviafidei.com/agreement",
+  screen: {
+    title: "Via Fidei Agreement",
+    lead: "Please read and accept the Via Fidei Agreement to continue.",
+    keyPointsHeading: "The points that matter most",
+    keyPoints: ["Disputes are settled by individual arbitration.", "Gifts go to Averentium LLC."],
+    read: "Read the Via Fidei Agreement",
+    agreementCheckbox: "I agree to the Via Fidei Agreement.",
+    faithCheckbox: "I consent to Via Fidei keeping the favorites I save.",
+    englishGoverns: "The English text of the Agreement governs.",
+    englishShown: null,
+    missing: "Check the boxes to continue.",
+    submit: "Agree and continue",
+    accepted: "Agreement accepted.",
+  },
+} as unknown as AgreementDoc;
+const NEWER = {
+  ...DOC,
+  version: "2027-02-01",
+  sha256: "b".repeat(64),
+  changeSummary: "Journals are named.",
+} as AgreementDoc;
+
+const EMMA = {
+  id: "u1",
+  email: "emma.dawson@example.com",
+  firstName: "Emma",
+  lastName: "Dawson",
+  emailVerified: true,
+} as User;
+const offline = () => new ApiError("offline", 0);
+
+const mockServer = {
+  doc: DOC as AgreementDoc | null,
+  /** The text loaded in this run: asked for again only when it is asked for fresh. */
+  remembered: null as AgreementDoc | null,
+  /** What the next calls meet, one each. */
+  agreementErrors: [] as ApiError[],
+  acceptErrors: [] as ApiError[],
+  accepted: [] as AgreementConsent[],
+  /** Held until a test lets it go: a slow connection. */
+  gate: null as Promise<void> | null,
+};
+const mockApi = {
+  agreementCheck: jest.fn(async (_locale: string, fresh = false): Promise<AgreementCheck> => {
+    if (mockServer.remembered && !fresh) return { doc: mockServer.remembered, state: "live" };
+    if (mockServer.gate) await mockServer.gate;
+    const error = mockServer.agreementErrors.shift();
+    if (error) return { doc: null, state: "unknown", error };
+    if (!mockServer.doc) return { doc: null, state: "absent" };
+    mockServer.remembered = mockServer.doc;
+    return { doc: mockServer.doc, state: "live" };
+  }),
+  acceptAgreement: jest.fn(async (consent: AgreementConsent) => {
+    mockServer.accepted.push(consent);
+    if (mockServer.gate) await mockServer.gate;
+    const error = mockServer.acceptErrors.shift();
+    if (error) {
+      // As src/api/client.ts does when the server has ended the login for good.
+      if (error.status === 401) useAccount.getState().clear();
+      throw error;
+    }
+    if (consent.sha256 !== mockServer.doc?.sha256) {
+      throw new ApiError("conflict", 409, { reason: "agreement_outdated" });
+    }
+    const agreement: AgreementStanding = {
+      required: false,
+      version: consent.version,
+      sha256: consent.sha256,
+      accepted: { version: consent.version, at: "2026-12-12T12:00:00.000Z" },
+    };
+    return { agreement };
+  }),
+  logout: jest.fn(async () => {
+    if (mockServer.gate) await mockServer.gate;
+  }),
+};
+jest.mock("@/api", () => ({
+  getAccountApi: () => mockApi,
+  getSession: () => ({ signedIn: async () => false }),
+  setOnSignedOut: () => undefined,
+}));
+// What waited for the acceptance (settings, favorites) has its own tests.
+jest.mock("@/sync/account", () => ({
+  adoptPhoneSettings: jest.fn(),
+  resetSettingsSync: jest.fn(),
+  setAccountApi: jest.fn(),
+  startAccountSync: jest.fn(),
+  syncNow: jest.fn(),
+}));
+
+const en = (key: string) => translate("en", key as MessageKey);
+const TITLE = { updated: "The Terms & Conditions were updated", plain: "Terms & Conditions" };
+
+async function pass(ms: number) {
+  for (let left = ms; left >= 0; left -= 250) {
+    await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(left, 250))));
+  }
+}
+const press = (id: string) => act(async () => fireEvent.press(screen.getByTestId(id)));
+/** Two presses before React has drawn the first one's answer. */
+const pressTwice = (id: string) =>
+  act(async () => {
+    const onPress = screen.getByTestId(id).props.onClick as (e: object) => void;
+    onPress({});
+    onPress({});
+  });
+
+async function open() {
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <AgreementScreen />
+    </SafeAreaProvider>,
+  );
+  await pass(0);
+}
+const stateOf = (id: string) =>
+  screen.getByTestId(id).props.accessibilityState as Record<string, boolean>;
+const box = () => screen.getByTestId("check-agreement");
+const headers = () =>
+  screen.getAllByRole("header").map((h) => (h.props.accessibilityLabel as string) ?? textOf(h));
+const textOf = (n: unknown): string =>
+  typeof n === "string" ? n : ((n as { children?: unknown[] }).children ?? []).map(textOf).join("");
+/** What the page holds for a finger or a screen reader to act on, top to bottom. */
+const controls = () => {
+  const found: string[] = [];
+  const walk = (n: unknown) => {
+    if (!n || typeof n === "string") return;
+    const { props, children } = n as { props: Record<string, unknown>; children?: unknown[] };
+    if (/^(button|link|checkbox)$/.test(String(props.accessibilityRole ?? ""))) {
+      found.push(String(props.testID ?? props.accessibilityLabel));
+    }
+    children?.forEach(walk);
+  };
+  walk(screen.getByTestId("screen-agreement"));
+  return found;
+};
+
+/**
+ * The server's word about this member (docs/api-v1.md §7.5). `accepted` is the newest version
+ * they agreed to that still counts: none, once a version asks everybody again.
+ */
+const standing = (accepted: string | null) =>
+  useTerms.getState().learn(EMMA.id, {
+    required: true,
+    version: DOC.version,
+    accepted: accepted ? { version: accepted, at: "2026-12-04T12:00:00.000Z" } : null,
+  });
+
+let said: jest.SpyInstance;
+let moved: jest.SpyInstance;
+let alert: jest.SpyInstance;
+const heard = () => said.mock.calls.map((c) => c[0] as string);
+const focused = () =>
+  moved.mock.calls
+    .filter((c) => c[1] === "focus")
+    .map((c) => (c[0] as { props: { testID?: string } } | null)?.props.testID ?? "heading");
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 12, 12, 0) });
+  Object.assign(mockServer, {
+    doc: DOC,
+    remembered: null,
+    agreementErrors: [],
+    acceptErrors: [],
+    accepted: [],
+    gate: null,
+  });
+  for (const f of Object.values(mockApi)) f.mockClear();
+  for (const f of Object.values(mockRouter)) f.mockClear();
+  (syncNow as jest.Mock).mockClear();
+  resetGate();
+  useAccount.setState({ user: EMMA, agreementRequired: true, previous: null });
+  useTerms.setState({ standing: null, told: [] });
+  standing(null);
+  said = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation(() => undefined);
+  moved = jest
+    .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+    .mockImplementation(() => undefined);
+  alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  for (const spy of [said, moved, alert]) spy.mockClear();
+  await act(async () => useSettings.setState({ locale: null, appearance: "light" }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+describe("what the page says first", () => {
+  const doc = (over: Partial<AgreementDoc> = {}) => ({ ...DOC, ...over });
+  const small = doc({ material: false, changeSummary: "A comma." });
+  const EARLIER = { accepted: "2026-12-04" };
+  const NONE = { accepted: null };
+  it.each([
+    ["everybody is asked again: no earlier agreement counts", doc(), NONE, true, DOC.changeSummary],
+    ["this one agreed to on the website", doc(), { accepted: DOC.version }, false, null],
+    [
+      "the last word about the member is older than this one",
+      doc(),
+      EARLIER,
+      true,
+      DOC.changeSummary,
+    ],
+    ["the server has not said", doc(), null, true, DOC.changeSummary],
+    [
+      "the first text of all: nothing to compare it with",
+      doc({ changeSummary: null }),
+      NONE,
+      false,
+      null,
+    ],
+    ["an empty summary", doc({ changeSummary: "  " }), NONE, false, null],
+    ["a small one after an agreement that counts", small, EARLIER, true, "A comma."],
+    ["a small one after one that asks everybody: not the whole change", small, NONE, false, null],
+    ["a small one, the server has not said", small, null, false, null],
+    [
+      "a small one without a summary",
+      doc({ changeSummary: null, material: false }),
+      EARLIER,
+      true,
+      null,
+    ],
+  ])("%s", (_name, d, member, updated, changes) => {
+    expect(whatIsAsked(d, member)).toEqual({ updated, changes });
+  });
+});
+
+describe("one page", () => {
+  it("a new version: what changed, the one control, Continue, Not now, Delete my account instead", async () => {
+    await open();
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+    expect(screen.getByTestId("agreement-changes")).toHaveTextContent(DOC.changeSummary!);
+    expect(controls().slice(1)).toEqual([
+      "check-agreement",
+      "terms-link",
+      "agreement-submit",
+      "agreement-not-now",
+      "agreement-delete-instead",
+    ]);
+    expect(screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" })).toBe(box());
+    expect(stateOf("check-agreement").checked).toBe(false);
+    // The button is never dimmed for an empty box: pressed, it says what is missing.
+    expect(stateOf("agreement-submit")).toMatchObject({ disabled: false });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Not now (logs out of the account)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete my account instead" })).toBeTruthy();
+  });
+
+  it("nothing of the old page's extra text is left, and giving is not named", async () => {
+    await open();
+    for (const gone of [
+      /read and accept/i,
+      /points that matter/i,
+      /arbitration/i,
+      /gift|donat/i,
+      /Read the/,
+      /consent/i,
+      /faith/i,
+      /English/,
+      /Via Fidei Agreement/,
+      /Agree and continue/,
+    ]) {
+      expect(screen.queryByText(gone)).toBeNull();
+      expect(screen.queryByLabelText(gone)).toBeNull();
+    }
+    expect(screen.queryByTestId("check-faith")).toBeNull();
+  });
+
+  it("the words open the terms over the page, the box and what it holds staying", async () => {
+    await open();
+    await press("check-agreement");
+    await fireEvent.press(screen.getByRole("link", { name: "Terms & Conditions" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/account/terms");
+    expect(stateOf("check-agreement").checked).toBe(true);
+  });
+
+  it("agreed to on the website already, this app asks once too: plainly, and nothing is called a change", async () => {
+    standing(DOC.version);
+    await open();
+    expect(headers()).toEqual([TITLE.plain]);
+    expect(screen.getByTestId("agreement-ask")).toHaveTextContent(
+      "To keep using your account, please agree to the Terms & Conditions.",
+    );
+    expect(screen.queryByTestId("agreement-changes")).toBeNull();
+  });
+
+  it("what is known about another member is not said of this one", async () => {
+    useTerms.getState().learn("someone-else", {
+      required: true,
+      version: DOC.version,
+      accepted: { version: DOC.version, at: "2026-12-12T09:00:00.000Z" },
+    });
+    await open();
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+  });
+
+  it("asked for in an app open since before the new version: the new text, never the one agreed to already", async () => {
+    const EARLIER = { ...DOC, version: "2026-12-04", sha256: "e".repeat(64) } as AgreementDoc;
+    mockServer.remembered = EARLIER;
+    // What the server said at launch: nothing to agree to then.
+    useTerms.getState().learn(EMMA.id, {
+      required: false,
+      version: EARLIER.version,
+      accepted: { version: EARLIER.version, at: "2026-12-04T12:00:00.000Z" },
+    });
+    await open();
+    expect(mockApi.agreementCheck.mock.calls).toEqual([
+      ["en", false],
+      ["en", true],
+    ]);
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(mockServer.accepted.map((c) => c.sha256)).toEqual([DOC.sha256]);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("the text the server asked for, at hand already, is shown without asking again", async () => {
+    mockServer.remembered = DOC;
+    await open();
+    expect(mockApi.agreementCheck).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("agreement-changes")).toBeTruthy();
+  });
+
+  it("the summary is in the language of the text that is shown, and spoken in it", async () => {
+    mockServer.doc = { ...DOC, locale: "ko", changeSummary: "약관이 짧아졌습니다." };
+    await act(async () => useSettings.setState({ locale: "ko" }));
+    await open();
+    expect(headers()[0]).toBe(translate("ko", "terms.updated"));
+    expect(screen.getByTestId("agreement-changes").props.accessibilityLanguage).toBe("ko");
+    expect(box().props.accessibilityLabel).toBe("약관에 동의합니다");
+  });
+
+  it("over the tabs it is the modal with Close; on the landing a page with Back", async () => {
+    await open();
+    expect(screen.getByTestId("header-back")).toBeTruthy();
+    await screen.unmount();
+    useGate.setState({ entered: true });
+    await open();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.queryByTestId("header-back")).toBeNull();
+  });
+});
+
+describe("Continue", () => {
+  it("with the box empty: the box says why, with the cursor on it, and nothing is sent", async () => {
+    await open();
+    await pass(1000);
+    moved.mockClear();
+    await press("agreement-submit");
+    expect(box().props.accessibilityValue).toMatchObject({ text: "Check this box to continue." });
+    expect(
+      screen.getByTestId("check-agreement-error", { includeHiddenElements: true }),
+    ).toHaveTextContent("Check this box to continue.");
+    await pass(500);
+    expect(focused()).toEqual(["check-agreement"]);
+    expect(heard()).toEqual([]);
+    expect(mockServer.accepted).toEqual([]);
+    await press("check-agreement");
+    expect(box().props.accessibilityValue?.text).toBeUndefined();
+  });
+
+  it("agreed: both consents for the text that was shown, the account goes on, the page closes, and it is said", async () => {
+    await open();
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(mockServer.accepted).toEqual([
+      {
+        version: DOC.version,
+        sha256: DOC.sha256,
+        shownLocale: "en",
+        consents: { agreement: true, faith: true },
+      },
+    ]);
+    expect(useAccount.getState()).toMatchObject({ user: EMMA, agreementRequired: false });
+    expect(syncNow).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(heard()).toEqual([]);
+    // Nothing on the page changes while it goes, and nothing of it answers any more.
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+    expect(stateOf("agreement-submit")).toMatchObject({ busy: true, disabled: true });
+    await press("agreement-submit");
+    await press("agreement-not-now");
+    expect(mockServer.accepted).toHaveLength(1);
+    expect(mockApi.logout).not.toHaveBeenCalled();
+    await pass(750);
+    expect(heard()).toEqual(["You agreed to the Terms & Conditions."]);
+    // The update notice has nothing to tell about it (terms-notice.test.tsx).
+    expect(useTerms.getState().standing).toEqual({
+      userId: "u1",
+      version: DOC.version,
+      accepted: DOC.version,
+      required: false,
+    });
+  });
+
+  it("pressed twice, it is sent once; nothing opens over the page meanwhile", async () => {
+    await open();
+    await press("check-agreement");
+    let go: () => void = () => undefined;
+    mockServer.gate = new Promise<void>((r) => (go = r));
+    await pressTwice("agreement-submit");
+    expect(mockServer.accepted).toHaveLength(1);
+    expect(stateOf("agreement-submit")).toMatchObject({ busy: true, disabled: true });
+    for (const id of ["check-agreement", "terms-link", "agreement-delete-instead"]) {
+      expect(stateOf(id)).toMatchObject({ disabled: true });
+      await press(id);
+    }
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+    expect(stateOf("check-agreement").checked).toBe(true);
+    await act(async () => go());
+    await pass(0);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, ApiError, string]>([
+    ["offline", offline(), "account.offline"],
+    ["too many requests", new ApiError("rate_limited", 429), "site:auth.error.rateLimited"],
+    ["a server error", new ApiError("server_error", 503), "site:agreement.failed"],
+  ])(
+    "%s: said once above the button, the box as it was, and the next press goes through",
+    async (_name, error, key) => {
+      mockServer.acceptErrors = [error];
+      await open();
+      await press("check-agreement");
+      await press("agreement-submit");
+      expect(screen.getByTestId("agreement-error")).toHaveTextContent(en(key));
+      expect(heard()).toEqual([en(key)]);
+      expect(stateOf("check-agreement").checked).toBe(true);
+      expect(useAccount.getState().agreementRequired).toBe(true);
+      expect(mockRouter.back).not.toHaveBeenCalled();
+      await press("agreement-submit");
+      expect(screen.queryByTestId("agreement-error")).toBeNull();
+      expect(useAccount.getState().agreementRequired).toBe(false);
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("a newer version came meanwhile: its summary, the box emptied and saying so; only that one is agreed to", async () => {
+    await open();
+    await press("check-agreement");
+    mockServer.doc = NEWER;
+    await pass(1000);
+    moved.mockClear();
+    await press("agreement-submit");
+    expect(screen.getByTestId("agreement-changes")).toHaveTextContent("Journals are named.");
+    expect(stateOf("check-agreement").checked).toBe(false);
+    expect(box().props.accessibilityValue).toMatchObject({
+      text: "The Terms & Conditions were updated while this page was open. Please agree to them again.",
+    });
+    await pass(500);
+    expect(focused()).toEqual(["check-agreement"]);
+    expect(heard()).toEqual([]);
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(mockServer.accepted.map((c) => c.sha256)).toEqual([DOC.sha256, NEWER.sha256]);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("a newer version that cannot be loaded: said, and nothing is agreed to for the member", async () => {
+    await open();
+    await press("check-agreement");
+    mockServer.doc = NEWER;
+    mockServer.agreementErrors = [offline()];
+    await press("agreement-submit");
+    expect(screen.getByTestId("agreement-not-loaded")).toBeTruthy();
+    expect(heard()).toEqual([en("terms.notLoaded")]);
+    await press("agreement-try-again");
+    // Another text: its box is the member's to check.
+    expect(screen.getByTestId("agreement-changes")).toHaveTextContent("Journals are named.");
+    expect(stateOf("check-agreement").checked).toBe(false);
+    expect(screen.queryByTestId("agreement-error")).toBeNull();
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(mockServer.accepted.map((c) => c.sha256)).toEqual([DOC.sha256, NEWER.sha256]);
+  });
+
+  it("refused as no longer current, but the network still gives the old text: not sent again, said, and asked for at the next press", async () => {
+    await open();
+    await press("check-agreement");
+    mockServer.acceptErrors = [new ApiError("conflict", 409, { reason: "agreement_outdated" })];
+    await press("agreement-submit");
+    expect(screen.getByTestId("agreement-error")).toHaveTextContent(en("terms.notLoaded"));
+    expect(heard()).toEqual([en("terms.notLoaded")]);
+    mockServer.doc = NEWER;
+    await press("agreement-submit");
+    expect(mockServer.accepted).toHaveLength(1);
+    expect(stateOf("check-agreement").checked).toBe(false);
+    expect(screen.queryByTestId("agreement-error")).toBeNull();
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(mockServer.accepted.map((c) => c.sha256)).toEqual([DOC.sha256, NEWER.sha256]);
+  });
+
+  it("the server has ended the login meanwhile: back to the landing, without saying it was agreed to", async () => {
+    mockServer.acceptErrors = [new ApiError("unauthorized", 401)];
+    await open();
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(useAccount.getState().user).toBeNull();
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    await pass(1000);
+    expect(heard()).toEqual([]);
+  });
+
+  it("the page closed while it was sent: what is open now stays open, and the outcome is said", async () => {
+    await open();
+    await press("check-agreement");
+    let go: () => void = () => undefined;
+    mockServer.gate = new Promise<void>((r) => (go = r));
+    await press("agreement-submit");
+    await screen.unmount();
+    await act(async () => go());
+    await pass(1000);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(useAccount.getState().agreementRequired).toBe(false);
+    expect(heard()).toEqual(["You agreed to the Terms & Conditions."]);
+  });
+});
+
+describe("the text cannot be loaded", () => {
+  it("is said, with Try again; leaving and deleting do not wait for it", async () => {
+    mockServer.agreementErrors = [offline(), offline()];
+    await open();
+    expect(headers()).toEqual([TITLE.plain]);
+    const words =
+      "The Terms & Conditions could not be loaded. Check your connection and try again.";
+    expect(heard()).toEqual([words]);
+    expect(controls().slice(1)).toEqual([
+      "agreement-try-again",
+      "agreement-not-now",
+      "agreement-delete-instead",
+    ]);
+    // Not yet: the same words, said again.
+    await press("agreement-try-again");
+    expect(heard()).toEqual([words, words]);
+    await pass(1000);
+    moved.mockClear();
+    // Here at last: the page is named again, under its own title.
+    await press("agreement-try-again");
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+    expect(heard()).toHaveLength(2);
+    expect(stateOf("check-agreement").checked).toBe(false);
+  });
+
+  it("the button waits in its place while it asks: two presses ask once", async () => {
+    mockServer.agreementErrors = [offline()];
+    await open();
+    let go: () => void = () => undefined;
+    mockServer.gate = new Promise<void>((r) => (go = r));
+    await press("agreement-try-again");
+    expect(stateOf("agreement-try-again")).toMatchObject({ busy: true, disabled: true });
+    await press("agreement-try-again");
+    expect(mockApi.agreementCheck).toHaveBeenCalledTimes(2);
+    expect(stateOf("agreement-delete-instead")).toMatchObject({ disabled: false });
+    await act(async () => go());
+    expect(screen.getByTestId("agreement-changes")).toBeTruthy();
+  });
+
+  it("the copy saved on this device is shown meanwhile; agreeing needs the connection", async () => {
+    mockApi.agreementCheck.mockImplementationOnce(async () => ({
+      doc: DOC,
+      state: "live",
+      saved: true,
+    }));
+    mockServer.acceptErrors = [offline()];
+    await open();
+    await press("check-agreement");
+    await press("agreement-submit");
+    expect(heard()).toEqual([en("account.offline")]);
+  });
+});
+
+describe("Not now, and Delete my account instead", () => {
+  const LEFT =
+    "You're logged out. Agree to the Terms & Conditions when you log in to use your account.";
+
+  it("Not now logs this phone out once, whatever the server answers, and says what that means", async () => {
+    mockApi.logout.mockImplementationOnce(async () => {
+      throw offline();
+    });
+    await open();
+    await pressTwice("agreement-not-now");
+    expect(mockApi.logout).toHaveBeenCalledTimes(1);
+    expect(useAccount.getState().user).toBeNull();
+    // Opened on the landing: back to it.
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(heard()).toEqual([]);
+    await pass(750);
+    expect(heard()).toEqual([LEFT]);
+    expect(mockServer.accepted).toEqual([]);
+  });
+
+  it("over the tabs, the sign-in wall takes the page away: it does not go back by itself", async () => {
+    useGate.setState({ entered: true });
+    await open();
+    await press("agreement-not-now");
+    expect(useAccount.getState().user).toBeNull();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await pass(750);
+    expect(heard()).toEqual([LEFT]);
+  });
+
+  it("Delete asks first, then opens the password page over this one", async () => {
+    await open();
+    await press("agreement-delete-instead");
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alert.mock.calls[0] as [string, string, AlertButton[]];
+    expect(title).toBe("Delete your account?");
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Delete", "destructive"],
+    ]);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    await act(async () => buttons[1]!.onPress?.());
+    expect(mockRouter.push).toHaveBeenCalledWith("/account/delete");
+  });
+});
+
+describe("asked for while it is open", () => {
+  afterEach(() => onAgreementPrompt(null));
+
+  it("a write held meanwhile opens no second page over it, nor over the terms read from it", async () => {
+    const opened: string[] = [];
+    onAgreementPrompt((why) => opened.push(why));
+    const now = Date.now();
+    await open();
+    expect(promptAgreement("held-write", now + 60_000)).toBe(false);
+    expect(opened).toEqual([]);
+    // Closed, the next one is answered at once.
+    await screen.unmount();
+    expect(promptAgreement("held-write", now + 120_000)).toBe(true);
+    expect(opened).toEqual(["held-write"]);
+  });
+});

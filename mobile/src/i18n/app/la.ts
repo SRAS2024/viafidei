@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Admonitiones",
   "profile.downloads": "Res depromptae sine conexu",
   "profile.support": "Auxilium",
-  "profile.agreement": "Pactum Via Fidei",
   "profile.shareApp": "Via Fidei communica",
   "profile.shareAppDetail": "Nexus ad Via Fidei depromendam",
   "profile.shareAppTitle": "Via Fidei deprome",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Nexus in epistula situm Via Fidei aperit, ubi novum signum eligis.",
   "account.age.invalid": "Elige mensem et annum quo natus es.",
-  "account.checkBoxes": "Notā capsulas ut pergas.",
   "account.agreementChanged": "Pactum Via Fidei modo mutatum est. Lege et iterum accipe.",
   "account.agreementNotNow": "Non nunc (e ratione egreditur)",
   "account.agreementHeldSignedOut":
@@ -297,7 +295,6 @@ const base: BaseDict = {
     "Sine conexione es; ideo haec oratio ea voce sonat qua deprompta est. Cum iterum conexus eris, voce electa iterum deprometur.",
   "account.agreementUnreachable":
     "Pactum Via Fidei onerari non potuit; ideo ratio nondum facta est. Conexionem inspice et iterum conare.",
-  "account.agreementNow": "Lege, quaeso, Pactum Via Fidei et accipe ut rationem tuam crees.",
   "reminders.exact.note":
     "Monitiones in hoc instrumento paucis minutis serius advenire possunt. Ut tempore exacto adveniant, Via Fidei permitte Alarms & reminders.",
   "reminders.exact.allow": "Tempora exacta permitte",

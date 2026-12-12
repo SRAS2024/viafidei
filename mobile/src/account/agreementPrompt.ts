@@ -19,9 +19,26 @@ export function onAgreementPrompt(fn: Listener | null): void {
   listener = fn;
 }
 
-/** Asks the root to show the Agreement. Several asks at once open it once. */
+/** The Agreement's pages that are open (under the text it opens too). */
+let open = 0;
+
+/** The page says that it is open, and, with what this returns, that it has closed. */
+export function agreementPageOpened(): () => void {
+  open += 1;
+  let closed = false;
+  return () => {
+    if (!closed) open -= 1;
+    closed = true;
+  };
+}
+
+/**
+ * Asks the root to show the Agreement. Several asks at once open it once, and nothing opens
+ * while it is open already: a write held meanwhile would put a second one over the Terms &
+ * Conditions being read from the first.
+ */
 export function promptAgreement(why: AgreementPromptReason, now = Date.now()): boolean {
-  if (!listener || now - lastAt < QUIET_MS) return false;
+  if (!listener || open > 0 || now - lastAt < QUIET_MS) return false;
   lastAt = now;
   listener(why);
   return true;

@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Promemoria",
   "profile.downloads": "Download offline",
   "profile.support": "Assistenza",
-  "profile.agreement": "L’Accordo di Via Fidei",
   "profile.shareApp": "Condividi Via Fidei",
   "profile.shareAppDetail": "Un link per scaricare Via Fidei",
   "profile.shareAppTitle": "Scarica Via Fidei",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Il link nell'email apre il sito di Via Fidei, dove scegli una nuova password.",
   "account.age.invalid": "Scegli il mese e l'anno in cui sei nato.",
-  "account.checkBoxes": "Seleziona le caselle per continuare.",
   "account.agreementChanged":
     "L'Accordo Via Fidei è appena cambiato. Leggilo e accettalo di nuovo.",
   "account.agreementNotNow": "Non ora (esce dall'account)",
@@ -299,7 +297,6 @@ const base: BaseDict = {
     "Sei offline, quindi questa preghiera viene letta con la voce con cui è stata scaricata. Verrà scaricata di nuovo con la voce scelta appena tornerai online.",
   "account.agreementUnreachable":
     "Non è stato possibile caricare l'Accordo di Via Fidei, quindi l'account non è stato ancora creato. Controlla la connessione e riprova.",
-  "account.agreementNow": "Leggi l'Accordo di Via Fidei e accettalo per creare il tuo account.",
   "reminders.exact.note":
     "Su questo dispositivo i promemoria potrebbero arrivare con qualche minuto di ritardo. Per riceverli all'ora esatta, consenti Sveglie e promemoria per Via Fidei.",
   "reminders.exact.allow": "Consenti orari esatti",

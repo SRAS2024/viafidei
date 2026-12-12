@@ -151,7 +151,6 @@ const base: BaseDict = {
   "profile.reminders": "Erinnerungen",
   "profile.downloads": "Downloads für offline",
   "profile.support": "Hilfe",
-  "profile.agreement": "Die Via-Fidei-Vereinbarung",
   "profile.shareApp": "Via Fidei teilen",
   "profile.shareAppDetail": "Ein Link zum Herunterladen von Via Fidei",
   "profile.shareAppTitle": "Via Fidei herunterladen",
@@ -205,7 +204,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Der Link in der E-Mail öffnet die Via-Fidei-Website, auf der Sie ein neues Passwort wählen.",
   "account.age.invalid": "Bitte wählen Sie Monat und Jahr Ihrer Geburt.",
-  "account.checkBoxes": "Kreuzen Sie die Kästchen an, um fortzufahren.",
   "account.agreementChanged":
     "Die Via-Fidei-Vereinbarung wurde gerade geändert. Bitte lesen Sie sie und stimmen Sie erneut zu.",
   "account.agreementNotNow": "Nicht jetzt (meldet vom Konto ab)",
@@ -302,8 +300,6 @@ const base: BaseDict = {
     "Sie sind offline, daher erklingt dieses Gebet in der Stimme, mit der es heruntergeladen wurde. Sobald Sie wieder online sind, wird es in der gewählten Stimme neu heruntergeladen.",
   "account.agreementUnreachable":
     "Die Via-Fidei-Vereinbarung konnte nicht geladen werden, daher wurde noch kein Konto erstellt. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-  "account.agreementNow":
-    "Bitte lesen Sie die Via-Fidei-Vereinbarung und nehmen Sie sie an, um Ihr Konto zu erstellen.",
   "reminders.exact.note":
     "Erinnerungen können auf diesem Gerät einige Minuten zu spät kommen. Damit sie genau pünktlich kommen, erlauben Sie Via Fidei „Wecker und Erinnerungen“.",
   "reminders.exact.allow": "Genaue Zeiten erlauben",

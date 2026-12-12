@@ -1842,14 +1842,12 @@ describe("Profile", () => {
       "version",
     ];
     expect(order("screen-profile-settings", ids)).toEqual(ids);
-    // The Agreement could not be loaded here: the row opens the website's page.
-    const agreement = screen.getByTestId("agreement-row");
-    expect(agreement.props.accessibilityLabel).toBe("The Via Fidei Agreement");
-    expect(agreement.props.accessibilityHint).toBe("Opens in your browser.");
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await fireEvent.press(agreement);
-    expect(open).toHaveBeenCalledWith("https://etviafidei.com/agreement");
-    open.mockRestore();
+    // 1.4: the terms are under Account management, in the app; no row here is the website's.
+    expect(screen.queryByTestId("agreement-row")).toBeNull();
+    expect(screen.queryByText("The Via Fidei Agreement")).toBeNull();
+    for (const row of screen.getAllByRole(/^(link|button)$/)) {
+      expect(row.props.accessibilityHint).not.toBe("Opens in your browser.");
+    }
     // Share names no store (App Review 2.3.10); Sources is there; no giving anywhere.
     expect(
       screen.getByRole("button", { name: "Share Via Fidei, A link to download Via Fidei" }),
@@ -1878,7 +1876,6 @@ describe("Profile", () => {
       "name-row",
       "password-row",
       "email-row",
-      "agreement-row",
       "delete-row",
       "group-church",
       "church-row",
@@ -1978,10 +1975,7 @@ describe("Profile", () => {
   });
 
   it("an Agreement waiting to be accepted is offered in Profile settings (Not now leaves it there), never on Profile", async () => {
-    const check = jest.spyOn(mockAccountApi, "agreementCheck").mockResolvedValue({
-      doc: { screen: { title: "Via Fidei Agreement" } },
-      state: "live",
-    } as never);
+    // Nothing of it was loaded (no connection): it waits all the same.
     await act(async () =>
       useAccount.setState({ user: EMMA, syncedUserId: "u1", agreementRequired: true }),
     );
@@ -1990,11 +1984,18 @@ describe("Profile", () => {
     expect(screen.queryByTestId("account-agreement-held")).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: "Profile settings" }));
     const open = await screen.findByTestId("account-agreement-held");
-    expect(open.props.accessibilityLabel).toBe("Via Fidei Agreement");
+    expect(open.props.accessibilityLabel).toBe("Terms & Conditions");
+    expect(
+      within(screen.getByTestId("account-agreement-notice")).getByText(
+        /^Your account's favorites and settings are paused until you/,
+      ),
+    ).toBeTruthy();
+    expect(
+      order("screen-profile-settings", ["account-agreement-notice", "group-language"]),
+    ).toEqual(["account-agreement-notice", "group-language"]);
     expect(screen.queryByTestId("account-unverified")).toBeNull();
     await fireEvent.press(open);
     await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
-    check.mockRestore();
     await act(async () => useAccount.setState({ agreementRequired: false }));
   });
 

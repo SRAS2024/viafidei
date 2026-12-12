@@ -1,14 +1,22 @@
 /**
  * The Agreement read as two pages since 1.4 (design D8): Terms & Conditions and Privacy Policy
- * (src/screens/LegalText.tsx). How its Markdown is cut into blocks and Parts is in
- * account.test.tsx; how the pages open from Account management is in profile-pages.test.tsx.
+ * (src/screens/LegalText.tsx), signed out and offline too. How its Markdown is cut into blocks
+ * and Parts is in account.test.tsx; how the pages open from Account management is in
+ * profile-pages.test.tsx.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { translate } from "@/i18n";
-import { legalParts, LegalText, WholeAgreement, type AgreementTextPart } from "@/screens/LegalText";
+import type { AgreementCheck, AgreementDoc, SavedAgreement } from "@/api/account";
+import { ApiError } from "@/api/errors";
+import { translate, type Locale } from "@/i18n";
+import { legalParts, LegalText, type AgreementTextPart } from "@/screens/LegalText";
 import { useSettings } from "@/store/settings";
+import PrivacyScreen from "../app/account/privacy";
+import TermsScreen from "../app/account/terms";
+import ProfilePrivacyScreen from "../app/(tabs)/(profile)/profile/account/privacy";
+import ProfileTermsScreen from "../app/(tabs)/(profile)/profile/account/terms";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
@@ -17,10 +25,22 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
 }));
 
-const mockDoc: { doc: unknown; loading: boolean } = { doc: null, loading: false };
-jest.mock("@/screens/AgreementBlock", () => ({ useAgreementDoc: () => mockDoc }));
+/** The server's answers, in order (the last one stays), and what this device has kept. */
+const mockServer: { answers: (AgreementCheck | Promise<AgreementCheck>)[] } = { answers: [] };
+const mockKept: { copy: SavedAgreement | null } = { copy: null };
+const mockCheck = jest.fn(async (_locale: string, _fresh: boolean): Promise<AgreementCheck> =>
+  mockServer.answers.length > 1 ? mockServer.answers.shift()! : mockServer.answers[0]!,
+);
+jest.mock("@/api", () => ({
+  getAccountApi: () => ({
+    agreementCheck: (locale: string, fresh: boolean) => mockCheck(locale, fresh),
+    savedAgreement: async () => mockKept.copy,
+  }),
+}));
 
 const DOC = {
+  version: "2026-12-12",
+  sha256: "a".repeat(64),
   locale: "en",
   title: "Via Fidei Agreement",
   screen: { title: "Via Fidei Agreement", englishShown: null },
@@ -33,14 +53,47 @@ const DOC = {
     "# Via Fidei Agreement",
     "The opening.",
     "# Part 1. Terms of Use",
+    "## 1. About this Agreement",
     "The terms.",
     "# Part 2. Privacy Policy",
     "What is kept.",
     "# Part 3. Giving",
     "A gift is a voluntary payment.",
   ].join("\n\n"),
+} as unknown as AgreementDoc;
+
+const SPANISH = {
+  ...DOC,
+  locale: "es",
+  title: "Acuerdo de Via Fidei",
+  sections: [
+    { id: "terms-of-use", number: 1, heading: "Parte 1. Condiciones de uso" },
+    { id: "privacy-policy", number: 2, heading: "Parte 2. Política de privacidad" },
+  ],
+  body: [
+    "# Acuerdo de Via Fidei",
+    "El comienzo.",
+    "# Parte 1. Condiciones de uso",
+    "Las condiciones.",
+    "# Parte 2. Política de privacidad",
+    "Lo que se guarda.",
+  ].join("\n\n"),
+} as unknown as AgreementDoc;
+
+const live = (doc: AgreementDoc): AgreementCheck => ({ doc, state: "live" });
+const offline: AgreementCheck = {
+  doc: null,
+  state: "unknown",
+  error: new ApiError("offline", 0),
+};
+const serverDown: AgreementCheck = {
+  doc: null,
+  state: "unknown",
+  error: new ApiError("server_error", 503),
 };
 
+const en = (key: Parameters<typeof translate>[1], vars?: Record<string, string>) =>
+  translate("en", key, vars);
 const part = (heading: string, id?: string): AgreementTextPart => ({
   heading,
   part: id ? { id, number: 0, heading } : null,
@@ -61,19 +114,36 @@ const show = async (page: React.ReactElement) => {
   );
   await act(async () => undefined);
 };
+const terms = (place: "stack" | "modal" = "stack") => (
+  <LegalText part="terms" place={place} privacyPage="/account/privacy" />
+);
+const textOf = (n: unknown): string =>
+  typeof n === "string" ? n : ((n as { children?: unknown[] }).children ?? []).map(textOf).join("");
 const headers = () =>
   screen
     .getAllByRole("header")
     .map((h) => (h.props.accessibilityLabel as string | undefined) ?? textOf(h));
-const textOf = (n: unknown): string =>
-  typeof n === "string" ? n : ((n as { children?: unknown[] }).children ?? []).map(textOf).join("");
 
+let said: jest.SpyInstance;
+let opened: jest.SpyInstance;
 beforeEach(async () => {
   mockRouter.back.mockClear();
-  mockDoc.doc = DOC;
-  mockDoc.loading = false;
+  mockRouter.push.mockClear();
+  mockCheck.mockClear();
+  mockServer.answers = [live(DOC)];
+  mockKept.copy = null;
+  said = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation(() => undefined);
+  said.mockClear();
+  opened = jest.spyOn(Linking, "openURL").mockImplementation(async () => undefined);
+  opened.mockClear();
   await act(async () => useSettings.setState({ locale: null, appearance: "light" }));
 });
+/** No page of the text ever leaves the app. */
+afterEach(() => expect(opened).not.toHaveBeenCalled());
+
+const saidWords = () => said.mock.calls.map((c) => c[0] as string);
 
 describe("which Parts a page holds", () => {
   const parts = [
@@ -104,10 +174,14 @@ describe("which Parts a page holds", () => {
 });
 
 describe("the pages", () => {
-  it("Terms & Conditions: named, the opening, each Part a heading, Giving folded under its note, Back at both ends", async () => {
-    await show(<LegalText part="terms" place="stack" />);
+  it("Terms & Conditions: named, the opening, a heading for each Part and section, Giving folded under its note, Back at both ends", async () => {
+    await show(terms());
     expect(screen.getByTestId("screen-terms")).toBeTruthy();
-    expect(headers().slice(0, 2)).toEqual(["Terms & Conditions", "Part 1. Terms of Use"]);
+    expect(headers().slice(0, 3)).toEqual([
+      "Terms & Conditions",
+      "Part 1. Terms of Use",
+      "1. About this Agreement",
+    ]);
     expect(screen.getByText("The opening.")).toBeTruthy();
     expect(screen.queryByText("What is kept.")).toBeNull();
     const giving = screen.getByTestId("agreement-part-giving");
@@ -120,6 +194,8 @@ describe("the pages", () => {
     expect(backs).toHaveLength(2);
     await fireEvent.press(backs[1]!);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    // The server's own text: no notice about copies.
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
   });
 
   it("Privacy Policy: named, Part 2 and nothing of the rest; over the tabs it has Close", async () => {
@@ -130,31 +206,182 @@ describe("the pages", () => {
     expect(screen.queryByText("The opening.")).toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     expect(screen.queryByTestId("header-back")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
+});
 
-  it("the whole Agreement keeps its own title, the opening and all three Parts", async () => {
-    await show(<WholeAgreement place="modal" />);
-    expect(screen.getByTestId("screen-agreement-text")).toBeTruthy();
-    expect(headers().slice(0, 3)).toEqual([
-      "Via Fidei Agreement",
-      "Part 1. Terms of Use",
-      "Part 2. Privacy Policy",
-    ]);
-    expect(screen.getByTestId("agreement-part-giving")).toBeTruthy();
-    expect(screen.getByText("The opening.")).toBeTruthy();
-  });
-
-  it("each page keeps its name while the text loads, and when none is saved it says so under it", async () => {
-    const nothingSaved = translate("en", "offline.nothingSaved");
-    mockDoc.doc = null;
-    mockDoc.loading = true;
-    await show(<LegalText part="terms" place="stack" />);
+describe("the Privacy Policy's link at the top of the terms", () => {
+  it("is a link of the app's own, the first thing on the page, before any text has come", async () => {
+    mockServer.answers = [new Promise<AgreementCheck>(() => undefined)];
+    await show(terms());
     expect(headers()).toEqual(["Terms & Conditions"]);
-    expect(screen.queryByText(nothingSaved)).toBeNull();
-    mockDoc.loading = false;
-    await show(<LegalText part="privacy" place="stack" />);
-    expect(headers()).toEqual(["Privacy Policy"]);
-    expect(screen.getByText(nothingSaved)).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Loading Terms & Conditions" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenCalledWith("/account/privacy");
+  });
+
+  it.each([
+    ["over another page", <TermsScreen key="a" />, "/account/privacy"],
+    ["inside the Profile tab", <ProfileTermsScreen key="b" />, "/profile/account/privacy"],
+  ])("%s, it opens the page of the same place", async (_where, page, route) => {
+    await show(page);
+    expect(screen.getByTestId("screen-terms")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    // The page's address; which tab's stack holds it is the router's part (src/routes/nav.ts).
+    const [opens] = mockRouter.push.mock.calls[0] as [string];
+    expect(opens.replace(/\/\([a-z]+\)/g, "")).toBe(route);
+  });
+
+  it("both privacy pages hold Part 2", async () => {
+    await show(<PrivacyScreen />);
+    expect(screen.getByTestId("screen-privacy")).toBeTruthy();
+    expect(screen.getByText("What is kept.")).toBeTruthy();
+    await show(<ProfilePrivacyScreen />);
+    expect(screen.getByText("What is kept.")).toBeTruthy();
     expect(screen.getByTestId("header-back")).toBeTruthy();
   });
+});
+
+describe("signed out, offline, and when the server cannot answer", () => {
+  it("this device's copy is drawn at once; the server is asked for its own, and the newer text takes its place", async () => {
+    let answer: (c: AgreementCheck) => void = () => undefined;
+    mockServer.answers = [new Promise<AgreementCheck>((r) => (answer = r))];
+    mockKept.copy = { doc: DOC, locale: "en" };
+    await show(terms());
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(mockCheck).toHaveBeenCalledWith("en", true);
+    await act(async () =>
+      answer(
+        live({
+          ...DOC,
+          version: "2027-01-01",
+          body: DOC.body!.replace("The terms.", "New terms."),
+        }),
+      ),
+    );
+    expect(screen.getByText("New terms.")).toBeTruthy();
+    expect(screen.queryByText("The terms.")).toBeNull();
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
+    expect(saidWords()).toEqual([]);
+  });
+
+  it("offline, with this language's copy: the text, and the app's usual line about a saved copy", async () => {
+    mockServer.answers = [{ doc: DOC, state: "live", saved: true }];
+    mockKept.copy = { doc: DOC, locale: "en" };
+    await show(terms());
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+    // It asks nothing of the reader: not said over the page's name, and no button.
+    expect(saidWords()).toEqual([]);
+    expect(screen.queryByTestId("agreement-try-again")).toBeNull();
+  });
+
+  it("a server that has lost the text still leaves this device's copy to read", async () => {
+    mockServer.answers = [{ doc: null, state: "absent", error: new ApiError("not_found", 404) }];
+    mockKept.copy = { doc: DOC, locale: "en" };
+    await show(terms());
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+  });
+
+  it("offline, with a copy in another language only: that copy, its language named and spoken in, and Try again", async () => {
+    mockServer.answers = [offline, live(DOC)];
+    mockKept.copy = { doc: SPANISH, locale: "es" };
+    await show(terms());
+    const words = "This is the copy saved on this device, in another language: Español.";
+    expect(en("terms.savedIn", { language: "Español" })).toBe(words);
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
+    expect(saidWords()).toEqual([words]);
+    expect(screen.getByText("Las condiciones.").props.accessibilityLanguage).toBe("es");
+    expect(screen.getByText("Parte 1. Condiciones de uso").props.accessibilityLanguage).toBe("es");
+    // Connected again: the reader's own language, no notice, and the page is named again.
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    focus.mockClear();
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    expect(screen.queryByText("Las condiciones.")).toBeNull();
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
+    await act(() => new Promise((r) => setTimeout(r, 600)));
+    expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
+    expect(saidWords()).toEqual([words]);
+    focus.mockRestore();
+  });
+
+  it("offline, with no copy at all: what the page needs, and Try again that says so each time", async () => {
+    mockServer.answers = [offline, offline, live(DOC)];
+    await show(terms());
+    const words = en("terms.needsInternet");
+    expect(headers()).toEqual(["Terms & Conditions"]);
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
+      new RegExp(words.slice(0, 40)),
+    );
+    expect(saidWords()).toEqual([words]);
+    // The way to the privacy policy stays, as everywhere on this page.
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(screen.getByTestId("agreement-try-again")).toBeTruthy();
+    expect(saidWords()).toEqual([words, words]);
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
+    expect(saidWords()).toEqual([words, words]);
+    await act(() => new Promise((r) => setTimeout(r, 600)));
+  });
+
+  it("while it asks again the button waits in its place: two presses ask once", async () => {
+    let answer: (c: AgreementCheck) => void = () => undefined;
+    mockServer.answers = [offline, new Promise<AgreementCheck>((r) => (answer = r))];
+    await show(<LegalText part="privacy" place="stack" />);
+    await fireEvent.press(screen.getByTestId("agreement-try-again"));
+    await act(async () => undefined);
+    await fireEvent.press(screen.getByTestId("agreement-try-again"));
+    expect(mockCheck).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("agreement-try-again").props.accessibilityState).toMatchObject({
+      busy: true,
+      disabled: true,
+    });
+    await act(async () => answer(live(DOC)));
+    expect(screen.getByText("What is kept.")).toBeTruthy();
+    await act(() => new Promise((r) => setTimeout(r, 600)));
+  });
+
+  it("the server failing with a connection is not called offline", async () => {
+    mockServer.answers = [serverDown];
+    await show(<LegalText part="privacy" place="stack" />);
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
+      new RegExp(en("error.generic").slice(0, 20)),
+    );
+    expect(saidWords()).toEqual([en("error.generic")]);
+    expect(screen.getByTestId("agreement-try-again")).toBeTruthy();
+  });
+
+  it("a page left while it asked again says nothing over the next one", async () => {
+    let answer: (c: AgreementCheck) => void = () => undefined;
+    mockServer.answers = [offline, new Promise<AgreementCheck>((r) => (answer = r))];
+    await show(terms());
+    expect(saidWords()).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId("agreement-try-again"));
+    await act(async () => undefined);
+    await screen.unmount();
+    await act(async () => answer(offline));
+    expect(saidWords()).toHaveLength(1);
+  });
+
+  it.each(["de", "ko"] as Locale[])(
+    "in %s the notices are whole sentences of that language",
+    async (l) => {
+      await act(async () => useSettings.setState({ locale: l }));
+      mockServer.answers = [offline];
+      mockKept.copy = { doc: DOC, locale: "en" };
+      await show(terms());
+      expect(headers()[0]).toBe(translate(l, "terms.title"));
+      const words = translate(l, "terms.savedIn", { language: "English" });
+      expect(saidWords()).toEqual([words]);
+      expect(words).toContain("English");
+      expect(words).not.toContain("{");
+    },
+  );
 });

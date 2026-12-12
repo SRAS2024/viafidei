@@ -1,19 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
-
 import {
   AccountApi,
   accountErrorKey,
-  visibleKeyPoints,
   websiteOnlyPart,
   type AgreementDoc,
   type AgreementPart,
 } from "@/api/account";
+import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
 import { ageFrom, strongPassword } from "../app/account/sign-up";
-import { AgreementBlock } from "@/screens/AgreementBlock";
 import { agreementBlocks, agreementParts } from "@/screens/LegalText";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
@@ -46,7 +42,8 @@ const TOKENS = {
   refreshToken: "vfr_x",
   refreshTokenExpiresAt: new Date(Date.now() + 86400_000).toISOString(),
 };
-const DOC: AgreementDoc = {
+/** As the server sends it, with the words the apps before 1.4 drew from it. */
+const DOC = {
   version: "2026-12-01",
   effectiveDate: "2026-12-01",
   sha256: "a".repeat(64),
@@ -67,7 +64,7 @@ const DOC: AgreementDoc = {
     submit: "Agree and continue",
     accepted: "Agreement accepted.",
   },
-};
+} as AgreementDoc;
 
 function harness(agreementLive: boolean) {
   const sent: { method: string; url: string; body: Record<string, unknown> | null }[] = [];
@@ -180,8 +177,101 @@ describe("the Agreement check tells a server without it from no answer", () => {
     const offline = api(() => {
       throw new TypeError("Network request failed");
     });
-    expect(await offline.agreementCheck("en")).toEqual({ doc: null, state: "unknown" });
+    expect(await offline.agreementCheck("en")).toEqual({
+      doc: null,
+      state: "unknown",
+      error: expect.objectContaining({ code: "offline" }),
+    });
     expect(await offline.agreement("en")).toBeNull();
+    // Why it is not there goes with the answer: the pages say the right thing.
+    expect((await api(json(503, {})).agreementCheck("en")).error).toMatchObject({ status: 503 });
+    expect((await api(json(404, {})).agreementCheck("en")).error).toMatchObject({ status: 404 });
+    // An answer that is not the Agreement is no Agreement: an acceptance names its sha256.
+    expect(await api(json(200, { hello: "x" })).agreementCheck("en")).toEqual({
+      doc: null,
+      state: "unknown",
+    });
+  });
+});
+
+describe("the Agreement's text is kept on this device (1.4, D8)", () => {
+  /** One phone with its saved copies, in `locale`, on a network that a test can cut. */
+  function phone() {
+    const net = { up: true, locale: "en", doc: DOC };
+    const asked: { url: string; headers: Record<string, string> }[] = [];
+    const fetch = async (url: string, init?: RequestInit) => {
+      if (!net.up) throw new TypeError("Network request failed");
+      const headers = init?.headers as Record<string, string>;
+      asked.push({ url, headers });
+      const etag = `"${net.doc.sha256}"`;
+      if (headers["If-None-Match"] === etag) return new Response(null, { status: 304 });
+      const locale = new URL(url).searchParams.get("locale")!;
+      return new Response(JSON.stringify({ ...net.doc, locale }), {
+        status: 200,
+        headers: { ETag: etag },
+      });
+    };
+    const cache = new MemoryCache();
+    /** The app opened again: what the run remembered is gone, what the device kept is not. */
+    const launch = () =>
+      new AccountApi(
+        new ApiClient({
+          baseUrl: () => "https://etviafidei.com/api/v1",
+          locale: () => net.locale as Locale,
+          fetch,
+          cache,
+          sleep: async () => undefined,
+          maxAttempts: 1,
+        }),
+        new Session(memory(), async () => null),
+      );
+    return { net, asked, launch };
+  }
+
+  it("offline, the copy of this language is the answer, marked as one, and the server is asked again next time", async () => {
+    const { net, asked, launch } = phone();
+    expect(await launch().agreementCheck("en")).toEqual({ doc: DOC, state: "live" });
+    net.up = false;
+    const api = launch();
+    expect(await api.agreementCheck("en")).toEqual({ doc: DOC, state: "live", saved: true });
+    net.up = true;
+    expect((await api.agreementCheck("en")).saved).toBeUndefined();
+    expect(asked).toHaveLength(2);
+    // The server's own answer is remembered for the run.
+    await api.agreementCheck("en");
+    expect(asked).toHaveLength(2);
+  });
+
+  it("read without asking the server: this language's copy, else another's, named; none before any was kept", async () => {
+    const { net, launch } = phone();
+    expect(await launch().savedAgreement("en")).toBeNull();
+    net.locale = "es";
+    await launch().agreementCheck("es");
+    net.up = false;
+    expect(await launch().savedAgreement("es")).toMatchObject({
+      locale: "es",
+      doc: { locale: "es", sha256: DOC.sha256 },
+    });
+    expect(await launch().savedAgreement("ko")).toMatchObject({ locale: "es" });
+    // English before any other language.
+    net.up = true;
+    net.locale = "en";
+    await launch().agreementCheck("en");
+    expect(await launch().savedAgreement("ko")).toMatchObject({ locale: "en" });
+  });
+
+  it("asked fresh: past any copy the network keeps, and an unchanged text is not sent again", async () => {
+    const { net, asked, launch } = phone();
+    const api = launch();
+    await api.agreementCheck("en");
+    expect(asked[0]!.headers["Cache-Control"]).toBeUndefined();
+    expect(await api.agreementCheck("en", true)).toEqual({ doc: DOC, state: "live" });
+    expect(asked[1]!.headers).toMatchObject({
+      "Cache-Control": "no-cache",
+      "If-None-Match": `"${DOC.sha256}"`,
+    });
+    net.doc = { ...DOC, version: "2026-12-12", sha256: "b".repeat(64) };
+    expect((await api.agreementCheck("en", true)).doc?.version).toBe("2026-12-12");
   });
 });
 
@@ -202,7 +292,8 @@ describe("account errors in the member's words", () => {
       new ApiError("invalid_request", 400, { reason: "birth_date_required" }),
       "account.age.invalid",
     ],
-    [new ApiError("invalid_request", 400, { reason: "age_too_young" }), "site:auth.age.tooYoung"],
+    // The app's own sentence: the website's adds that it can be used without an account.
+    [new ApiError("invalid_request", 400, { reason: "age_too_young" }), "account.age.tooYoung"],
     [
       new ApiError("invalid_request", 400, { reason: "parent_consent_required" }),
       "site:auth.age.parentMissing",
@@ -317,108 +408,7 @@ describe("the Agreement's full text", () => {
   });
 });
 
-describe("the clickwrap", () => {
-  it("boxes start unchecked, the button stays enabled, and an unchecked box is named", async () => {
-    const said = jest
-      .spyOn(AccessibilityInfo, "announceForAccessibility")
-      .mockImplementation(() => undefined);
-    jest
-      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
-      .mockImplementation(() => undefined);
-    const onSubmit = jest.fn();
-    let checks = { agreement: false, faith: false, guardian: false };
-    const ui = () => (
-      <AgreementBlock
-        doc={DOC}
-        checks={checks}
-        onChecks={(c) => (checks = c)}
-        askGuardian={false}
-        onSubmit={onSubmit}
-      />
-    );
-    const r = await render(ui());
-    const boxes = await screen.findAllByRole("checkbox");
-    expect(boxes).toHaveLength(2);
-    expect(boxes[0]!.props.accessibilityState).toEqual({ checked: false });
-    // No error is drawn before the button is pressed.
-    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
-    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
-      "Check the boxes to continue.",
-      { queue: true },
-    );
-    // Seen, not only heard: each unchecked box says why, right under it, and with the box.
-    expect(screen.getByTestId("check-agreement-error")).toHaveTextContent(
-      "Check this box to continue.",
-    );
-    expect(screen.getByTestId("check-faith-error")).toHaveTextContent(
-      "Check this box to continue.",
-    );
-    expect(screen.getByTestId("check-agreement").props.accessibilityValue).toMatchObject({
-      text: "Check this box to continue.",
-    });
-    // Ticking a box clears its own error only.
-    checks = { agreement: true, faith: false, guardian: false };
-    await r.rerender(ui());
-    expect(screen.queryByTestId("check-agreement-error")).toBeNull();
-    expect(screen.getByTestId("check-agreement").props.accessibilityValue?.text).toBeUndefined();
-    expect(screen.getByTestId("check-faith-error")).toBeTruthy();
-    checks = { agreement: true, faith: true, guardian: false };
-    await r.rerender(ui());
-    await act(async () => fireEvent.press(screen.getByTestId("agreement-submit")));
-    expect(onSubmit).toHaveBeenCalled();
-    await act(() => new Promise((r) => setTimeout(r, 400))); // the focus move runs
-    said.mockRestore();
-  });
-});
-
-describe("the apps' Agreement never mentions giving", () => {
-  it("drops the key point whose id names giving, never by its words or place", () => {
-    expect(
-      visibleKeyPoints({
-        keyPoints: [
-          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
-          { id: "gifts", text: "Gifts go to Averentium LLC." },
-          { id: "notSold", text: "Your information is not sold." },
-        ],
-      }).map((p) => p.text),
-    ).toEqual(["Disputes are settled by individual arbitration.", "Your information is not sold."]);
-    expect(
-      visibleKeyPoints({
-        keyPoints: ["One.", "About gifts.", "Three."],
-        keyPointIds: ["arbitration", "giving", "notSold"],
-      }).map((p) => p.text),
-    ).toEqual(["One.", "Three."]);
-    // Plain sentences without ids are shown as the server sent them (it already filtered).
-    expect(visibleKeyPoints({ keyPoints: ["A.", "B."] }).map((p) => p.text)).toEqual(["A.", "B."]);
-    expect(visibleKeyPoints({ keyPoints: ["", { text: null }] as never })).toEqual([]);
-  });
-
-  it("the clickwrap lists only the points that are shown", async () => {
-    const doc = {
-      ...DOC,
-      screen: {
-        ...DOC.screen,
-        keyPoints: [
-          { id: "arbitration", text: "Disputes are settled by individual arbitration." },
-          { id: "giving", text: "Gifts go to Averentium LLC." },
-        ],
-      },
-    };
-    await render(
-      <AgreementBlock
-        doc={doc}
-        checks={{ agreement: false, faith: false, guardian: false }}
-        onChecks={() => undefined}
-        askGuardian={false}
-        onSubmit={() => undefined}
-      />,
-    );
-    expect(screen.getByLabelText("Disputes are settled by individual arbitration.")).toBeTruthy();
-    expect(screen.queryByText(/Gifts/)).toBeNull();
-  });
-
+describe("the Agreement's Parts", () => {
   const PARTS: AgreementPart[] = [
     { id: "terms-of-use", number: 1, heading: "Part 1. Terms of Use" },
     { id: "privacy-policy", number: 2, heading: "Part 2. Privacy Policy" },
@@ -558,9 +548,7 @@ describe("sign-in held for the network (429 network_held)", () => {
         tIn("en"),
         new ApiError("invalid_request", 400, { reason: "age_too_young" }),
       ),
-    ).toBe(
-      "Via Fidei accounts are for people 13 and older. You can still use Via Fidei without an account.",
-    );
+    ).toBe("Via Fidei accounts are for people 13 and older.");
   });
 });
 

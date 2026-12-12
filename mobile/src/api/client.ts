@@ -25,6 +25,12 @@ export type GetOptions = {
   auth?: boolean;
   /** Skip the `lang` parameter (endpoints that ignore it). */
   noLang?: boolean;
+  /**
+   * The server's own answer, past any copy the network keeps for a minute (`no-cache`): for a
+   * text that has just changed. The saved copy is still offered back (If-None-Match), so an
+   * unchanged text costs a 304.
+   */
+  fresh?: boolean;
   signal?: AbortSignal;
 };
 
@@ -197,6 +203,7 @@ export class ApiClient {
       const headers: Record<string, string> = {
         Accept: "application/json",
         "Accept-Language": this.opts.locale(),
+        ...(opts.fresh ? { "Cache-Control": "no-cache" } : null),
         ...this.opts.headers(),
       };
       if (hit?.etag) headers["If-None-Match"] = hit.etag;

@@ -7,6 +7,7 @@ import {
   promptAgreement,
   resetAgreementPrompt,
 } from "@/account/agreementPrompt";
+import { LegalText } from "@/screens/LegalText";
 
 const BODY = [
   "# Via Fidei Agreement",
@@ -48,20 +49,7 @@ const doc = (sections: AgreementDoc["sections"]): AgreementDoc =>
     locale: "en",
     title: "Via Fidei Agreement",
     url: "https://etviafidei.com/agreement",
-    screen: {
-      title: "Via Fidei Agreement",
-      lead: "Please read and accept.",
-      keyPointsHeading: "The points that matter most",
-      keyPoints: [],
-      read: "Read the Via Fidei Agreement",
-      agreementCheckbox: "I agree.",
-      faithCheckbox: "I consent.",
-      englishGoverns: "The English text governs.",
-      englishShown: null,
-      missing: "Check the boxes to continue.",
-      submit: "Agree and continue",
-      accepted: "Agreement accepted.",
-    },
+    screen: { title: "Via Fidei Agreement", englishShown: null },
     sections,
     body: BODY,
   }) as AgreementDoc;
@@ -73,14 +61,13 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
 }));
 jest.mock("@/api", () => ({
-  getAccountApi: () => ({ agreementCheck: async () => mockAnswer.current }),
+  getAccountApi: () => ({
+    agreementCheck: async () => mockAnswer.current,
+    savedAgreement: async () => null,
+  }),
 }));
-jest.mock("@/account", () => ({ locale: () => "en" }));
 
-// eslint-disable-next-line import/first
-import AgreementTextScreen from "../app/account/agreement-text";
-
-async function show(d: AgreementDoc) {
+async function show(d: AgreementDoc, part: "terms" | "privacy" = "terms") {
   mockAnswer.current = { doc: d, state: "live" };
   await render(
     <SafeAreaProvider
@@ -89,7 +76,11 @@ async function show(d: AgreementDoc) {
         insets: { top: 0, left: 0, right: 0, bottom: 0 },
       }}
     >
-      <AgreementTextScreen />
+      {part === "terms" ? (
+        <LegalText part="terms" place="stack" privacyPage="/account/privacy" />
+      ) : (
+        <LegalText part="privacy" place="stack" />
+      )}
     </SafeAreaProvider>,
   );
   await act(async () => undefined);
@@ -108,13 +99,9 @@ describe("the full Agreement in the apps", () => {
         })),
       ),
     );
-    // Parts 1 and 2 read as headings with their sections.
+    // A Part reads as a heading, and so do its sections.
     expect(screen.getByRole("header", { name: "Part 1. Terms of Use" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "1. About this Agreement" })).toBeTruthy();
-    // A table row is one stop with its column names, never the drawn bars.
-    expect(
-      screen.getByLabelText("Name: vf_session. How long: Until you sign out, or 14 days"),
-    ).toBeTruthy();
     // Part 3: a heading that says what it covers, collapsed; its text only when opened.
     const giving = screen.getByTestId("agreement-part-giving");
     expect(giving.props.accessibilityRole).toBe("header");
@@ -137,6 +124,14 @@ describe("the full Agreement in the apps", () => {
     expect(screen.getByTestId("agreement-part-giving").props.accessibilityHint).toBe(
       "Closes it again.",
     );
+  });
+
+  it("a table row is one stop with its column names, never the drawn bars", async () => {
+    await show(doc(PARTS), "privacy");
+    expect(screen.getByRole("header", { name: "32. Cookies and browser storage" })).toBeTruthy();
+    expect(
+      screen.getByLabelText("Name: vf_session. How long: Until you sign out, or 14 days"),
+    ).toBeTruthy();
   });
 
   it("a server that does not mark it yet still has Part 3 folded, with the app's own note", async () => {

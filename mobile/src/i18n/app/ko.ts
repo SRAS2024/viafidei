@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "알림",
   "profile.downloads": "오프라인용 다운로드",
   "profile.support": "지원",
-  "profile.agreement": "Via Fidei 약관",
   "profile.shareApp": "Via Fidei 공유",
   "profile.shareAppDetail": "Via Fidei를 다운로드하는 링크",
   "profile.shareAppTitle": "Via Fidei 다운로드",
@@ -200,7 +199,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "이메일의 링크는 Via Fidei 웹사이트를 열며, 그곳에서 새 비밀번호를 정합니다.",
   "account.age.invalid": "태어난 월과 연도를 선택하세요.",
-  "account.checkBoxes": "계속하려면 확인란을 선택하세요.",
   "account.agreementChanged": "Via Fidei 약관이 방금 변경되었습니다. 읽고 다시 동의해 주세요.",
   "account.agreementNotNow": "나중에(계정에서 로그아웃)",
   "account.agreementHeldSignedOut":
@@ -292,7 +290,6 @@ const base: BaseDict = {
     "오프라인 상태이므로 이 기도는 다운로드할 때의 목소리로 재생됩니다. 다시 온라인이 되면 선택한 목소리로 다시 다운로드됩니다.",
   "account.agreementUnreachable":
     "Via Fidei 약관을 불러오지 못해 아직 계정이 만들어지지 않았습니다. 연결을 확인하고 다시 시도하세요.",
-  "account.agreementNow": "계정을 만들려면 Via Fidei 약관을 읽고 동의해 주세요.",
   "reminders.exact.note":
     "이 기기에서는 알림이 몇 분 늦게 올 수 있습니다. 정확한 시간에 받으려면 Via Fidei에 알람 및 리마인더를 허용하세요.",
   "reminders.exact.allow": "정확한 시간 허용",

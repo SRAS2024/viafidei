@@ -69,6 +69,7 @@ const DOC = {
 const mockApi = {
   agreement: async () => DOC,
   agreementCheck: async () => ({ doc: DOC, state: "live" }),
+  savedAgreement: async () => null,
   me: async () => null,
   logout: jest.fn(async () => undefined),
   changePassword: jest.fn(async () => undefined),
@@ -515,7 +516,6 @@ describe("Name and Change password in the tab (D3)", () => {
     ["/account/name", "screen-name"],
     ["/account/password", "screen-password"],
     ["/account/delete", "screen-delete-account"],
-    ["/account/agreement-text", "screen-agreement-text"],
   ])("the 1.1 address %s still opens over the tabs, with Close", async (url, testID) => {
     const r = await openProfile();
     await act(async () => router.push(url as never));

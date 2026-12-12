@@ -16,6 +16,7 @@ import { useLists } from "@/store/lists";
 import { forgetSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
+import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
   resetSettingsSync,
@@ -104,6 +105,7 @@ export async function bootAccount(): Promise<void> {
     if (me?.user) {
       const live = await api.agreement(locale());
       useAccount.getState().setUser(me.user, { required: Boolean(live && me.agreement?.required) });
+      useTerms.getState().learn(me.user.id, me.agreement);
     }
   } catch (e) {
     // Offline: the saved name is drawn; a refused token already signed the phone out.
@@ -122,6 +124,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   const required = Boolean(doc) && (res.agreement ? res.agreement.required : true);
   handOver(res.user.id);
   useAccount.getState().setUser(res.user, { required });
+  useTerms.getState().learn(res.user.id, res.agreement);
   if (!required) syncNow();
   startAccountSync();
   return { agreement: required ? doc : null };
@@ -146,6 +149,9 @@ export async function signUp(input: {
   adoptPhoneSettings(res.user.id);
   syncNow();
   startAccountSync();
+  // The account is made also on a day when no more emails can go out (§7.6). The code page
+  // says so, now and later, until a Resend goes out.
+  if (res.verificationEmailSent === false) useAccount.getState().setEmailUnsentFor(res.user.id);
   return { verificationEmailSent: res.verificationEmailSent };
 }
 
@@ -166,10 +172,18 @@ export async function verifyEmailCode(code: string): Promise<void> {
   keepUser(user);
 }
 
+/** That no email went out for this account is no longer so (a Resend did), or no longer matters. */
+function forgetUnsentEmail(id: string | undefined): void {
+  const { emailUnsentFor, setEmailUnsentFor } = useAccount.getState();
+  if (id !== undefined && emailUnsentFor === id) setEmailUnsentFor(null);
+}
+
 /** §7.6: a new verification email; resolves with the address it went to. */
 export async function resendVerificationEmail(): Promise<string | null> {
+  const asking = useAccount.getState().user?.id;
   try {
     const { email } = await getAccountApi().resendVerification();
+    forgetUnsentEmail(asking);
     return email ?? useAccount.getState().user?.email ?? null;
   } catch (e) {
     // Verified already (on the website, by the link): the phone learns it too.
@@ -218,7 +232,9 @@ export async function verifyEmailLink(token: string): Promise<void> {
  * the settings changed meanwhile are sent now (src/sync/account.ts).
  */
 export async function acceptAgreement(doc: AgreementDoc): Promise<void> {
-  await getAccountApi().acceptAgreement(consentFor(doc));
+  const res = await getAccountApi().acceptAgreement(consentFor(doc));
+  const userId = useAccount.getState().user?.id;
+  if (userId) useTerms.getState().learn(userId, res?.agreement);
   useAccount.getState().setAgreementRequired(false);
   syncNow();
 }
@@ -253,6 +269,12 @@ export async function signOut(): Promise<void> {
  * is sent anywhere.
  */
 export async function clearAccountDataHere(): Promise<void> {
+  // The deletion has ended the session, and the phone has forgotten who was signed in: whose
+  // data this is stands in `previous` by now.
+  const { user, previous } = useAccount.getState();
+  const gone = user?.id ?? previous?.id;
+  if (gone) useTerms.getState().forget(gone);
+  forgetUnsentEmail(gone);
   forgetAccountHere();
   // Nothing of the deleted account is left to keep apart from the next one.
   useAccount.getState().setPrevious(null);
@@ -328,7 +350,11 @@ export async function refreshMe(now = Date.now()): Promise<void> {
   lastRefresh = now;
   try {
     const me = await getAccountApi().me();
-    if (me?.user) keepChanged(me.user);
+    if (me?.user) {
+      keepChanged(me.user);
+      // An app left open for days learns of a new version here (src/account/TermsNotice.tsx).
+      useTerms.getState().learn(me.user.id, me.agreement);
+    }
   } catch {
     // Offline or refused: what is kept stays (a refused token signs the device out itself).
   }

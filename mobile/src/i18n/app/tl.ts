@@ -151,7 +151,6 @@ const base: BaseDict = {
   "profile.reminders": "Mga paalala",
   "profile.downloads": "Mga download para sa offline",
   "profile.support": "Suporta",
-  "profile.agreement": "Ang Kasunduan ng Via Fidei",
   "profile.shareApp": "Ibahagi ang Via Fidei",
   "profile.shareAppDetail": "Isang link para i-download ang Via Fidei",
   "profile.shareAppTitle": "I-download ang Via Fidei",
@@ -204,7 +203,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Bubuksan ng link sa email ang website ng Via Fidei, kung saan ka pipili ng bagong password.",
   "account.age.invalid": "Pakipili ang buwan at taon ng iyong kapanganakan.",
-  "account.checkBoxes": "Lagyan ng tsek ang mga kahon para magpatuloy.",
   "account.agreementChanged":
     "Kababago lang ng Kasunduan ng Via Fidei. Pakibasa at tanggapin itong muli.",
   "account.agreementNotNow": "Hindi muna (mag-sign out sa account)",
@@ -301,8 +299,6 @@ const base: BaseDict = {
     "Offline ka, kaya ang dasal na ito ay tumutugtog sa boses kung saan ito na-download. Ida-download itong muli sa napili mong boses kapag online ka na ulit.",
   "account.agreementUnreachable":
     "Hindi ma-load ang Kasunduan ng Via Fidei, kaya wala pang account na nagawa. Suriin ang iyong koneksyon at subukang muli.",
-  "account.agreementNow":
-    "Pakibasa ang Kasunduan ng Via Fidei at tanggapin ito para magawa ang iyong account.",
   "reminders.exact.note":
     "Maaaring dumating nang ilang minutong huli ang mga paalala sa device na ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
   "reminders.exact.allow": "Payagan ang eksaktong oras",

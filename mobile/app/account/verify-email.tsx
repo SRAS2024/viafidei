@@ -38,7 +38,10 @@ export default function VerifyEmailScreen() {
   const router = useNav();
   const user = useAccount((s) => s.user);
   const { sent, created } = useLocalSearchParams<{ sent?: string; created?: string }>();
-  const [lead, setLead] = useState<Lead>(sent === "0" ? "notSent" : "sent");
+  // Opened later by a member whose email never went out: the words say both that it may have
+  // expired and that it may not have been sent, as on the website.
+  const unsent = useAccount((s) => s.user !== null && s.emailUnsentFor === s.user.id);
+  const [lead, setLead] = useState<Lead>(sent === "0" ? "notSent" : unsent ? "expired" : "sent");
   const [shownEmail, setShownEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [refusal, setRefusal] = useState<{ kind: CodeRefusal; triesLeft: number | null } | null>(

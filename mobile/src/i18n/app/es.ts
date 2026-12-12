@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Recordatorios",
   "profile.downloads": "Descargas sin conexión",
   "profile.support": "Asistencia",
-  "profile.agreement": "El Acuerdo de Via Fidei",
   "profile.shareApp": "Compartir Via Fidei",
   "profile.shareAppDetail": "Un enlace para descargar Via Fidei",
   "profile.shareAppTitle": "Descarga Via Fidei",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "El enlace del correo abre el sitio web de Via Fidei, donde eliges una nueva contraseña.",
   "account.age.invalid": "Elige el mes y el año en que naciste.",
-  "account.checkBoxes": "Marca las casillas para continuar.",
   "account.agreementChanged":
     "El Acuerdo de Via Fidei acaba de cambiar. Léelo y acéptalo de nuevo.",
   "account.agreementNotNow": "Ahora no (cierra la sesión de la cuenta)",
@@ -300,7 +298,6 @@ const base: BaseDict = {
     "Estás sin conexión, así que esta oración suena con la voz con la que se descargó. Se descargará de nuevo con la voz elegida cuando vuelvas a tener conexión.",
   "account.agreementUnreachable":
     "No se pudo cargar el Acuerdo de Via Fidei, así que todavía no se creó la cuenta. Revisa tu conexión e inténtalo de nuevo.",
-  "account.agreementNow": "Lee el Acuerdo de Via Fidei y acéptalo para crear tu cuenta.",
   "reminders.exact.note":
     "Es posible que los recordatorios lleguen unos minutos tarde en este dispositivo. Para recibirlos a la hora exacta, permite Alarmas y recordatorios para Via Fidei.",
   "reminders.exact.allow": "Permitir horas exactas",
