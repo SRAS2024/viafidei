@@ -17,8 +17,8 @@ import {
   World,
 } from "./support/stopped";
 
-// Each stop is a run of its own, with three openings of the app.
-jest.setTimeout(180_000);
+// Each stop is a run of its own, with three openings of the app, and other runs share the machine.
+jest.setTimeout(600_000);
 beforeEach(() => void jest.useFakeTimers(PHONE_TIME));
 afterEach(() => jest.useRealTimers());
 

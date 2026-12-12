@@ -242,7 +242,8 @@ describe("a login ends, and the same member comes back", () => {
     await pass(2 * HOUR);
     phone.lose(/auth\/refresh/);
     await phone.internet(true);
-    await pass(60_000);
+    // The longest pause before what found no answer goes again.
+    await pass(5 * 60_000);
     allHers(app);
   });
 });
