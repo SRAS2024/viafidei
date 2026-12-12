@@ -10,7 +10,7 @@ import { AccessibilityInfo, ActionSheetIOS, Alert, type AlertButton } from "reac
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "@/api/errors";
-import { translate } from "@/i18n";
+import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import {
   PICKER_OPTIONS,
   initialsOf,
@@ -35,12 +35,19 @@ jest.mock("expo-network", () => ({
 // eslint-disable-next-line import/first
 import { Avatar } from "@/profile/Avatar";
 
+import { stands } from "./support/reader";
+
 const launch = ImagePicker.launchImageLibraryAsync as jest.Mock;
 const manipulate = ImageManipulator.manipulate as jest.Mock;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Network = require("expo-network") as { getNetworkStateAsync: jest.Mock };
 
-const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+/** Time passes: by default long enough for a menu, a question or the picker to have closed. */
+const flush = async (ms = 1000) => {
+  for (let left = ms; left > 0; left -= 10) {
+    await act(async () => jest.advanceTimersByTimeAsync(Math.min(10, left)));
+  }
+};
 const ui = (node: React.ReactElement) =>
   render(
     <SafeAreaProvider
@@ -54,7 +61,10 @@ const ui = (node: React.ReactElement) =>
   );
 
 let said: jest.SpyInstance;
+/** What has been announced so far. */
+const words = () => said.mock.calls.map((c) => c[0] as string);
 beforeEach(() => {
+  jest.useFakeTimers();
   mockSet.mockClear();
   mockRemove.mockClear();
   launch.mockReset();
@@ -64,7 +74,10 @@ beforeEach(() => {
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
     .mockImplementation(() => undefined);
 });
-afterEach(() => said.mockRestore());
+afterEach(() => {
+  said.mockRestore();
+  jest.useRealTimers();
+});
 
 describe("choosing a photo", () => {
   it("opens the system picker with no editor and no crop screen (PHPicker, the Photo Picker)", () => {
@@ -150,6 +163,20 @@ describe("the server's refusals, in the website's words", () => {
     expect(translate("en", photoErrorKey(e))).toBe(words);
   });
 
+  it("one that could not be removed is not told as one that could not be saved", () => {
+    const failed = "profile.photo.removeFailed";
+    expect(translate("en", photoErrorKey(new Error("x"), failed))).toBe("Could not remove photo");
+    expect(photoErrorKey(new ApiError("offline", 0), failed)).toBe("account.offline");
+    expect(photoErrorKey(new ApiError("rate_limited", 429), failed)).toBe(
+      "site:account.rateLimited",
+    );
+    for (const locale of SUPPORTED_LOCALES) {
+      const ours = translate(locale, failed);
+      expect(ours).not.toBe(translate(locale, "site:profile.avatar.error"));
+      if (locale !== "en") expect(ours).not.toBe(translate("en", failed));
+    }
+  });
+
   it("initials, and VF without a name", () => {
     expect(initialsOf("Emma", "Dawson")).toBe("ED");
     expect(initialsOf(" ", "")).toBe("VF");
@@ -158,6 +185,13 @@ describe("the server's refusals, in the website's words", () => {
 
 describe("the avatar", () => {
   const EMMA = { firstName: "Emma", lastName: "Dawson" };
+  /** One of the actions VoiceOver and TalkBack offer on the photo. */
+  const ask = (actionName: "choose" | "remove") =>
+    act(async () => {
+      fireEvent(screen.getByRole("button", { name: "Profile photo" }), "accessibilityAction", {
+        nativeEvent: { actionName },
+      });
+    });
 
   it("without photos on the server (an older website): the initials only, no button", async () => {
     await ui(<Avatar member={EMMA} size={112} />);
@@ -237,17 +271,35 @@ describe("the avatar", () => {
       canceled: false,
       assets: [{ uri: "file:///IMG_2.jpg", width: 4032, height: 3024 }],
     });
+    let saved = () => undefined as void;
+    mockSet.mockReturnValueOnce(new Promise((done) => (saved = () => done(undefined))));
     await ui(<Avatar member={{ ...EMMA, photoUrl: null }} size={112} />);
-    await act(async () => {
-      fireEvent(screen.getByRole("button", { name: "Profile photo" }), "accessibilityAction", {
-        nativeEvent: { actionName: "choose" },
-      });
-    });
-    await flush();
-    await flush();
+    await ask("choose");
+    await flush(100);
     expect(mockSet).toHaveBeenCalledWith("/9j/AA==");
-    const words = said.mock.calls.map((c) => c[0]);
-    expect(words).toEqual(["Saving photo…", "Photo saved"]);
+    expect(stands(screen.getByRole("button", { name: "Profile photo" }))).toMatchObject({
+      busy: true,
+    });
+    // The picker is closing, and the screen reader says what is behind it.
+    expect(words()).toEqual([]);
+    await flush();
+    expect(words()).toEqual(["Saving photo…"]);
+    await act(async () => saved());
+    await flush(20);
+    expect(words()).toEqual(["Saving photo…", "Photo saved"]);
+  });
+
+  it("a photo saved at once: only that it is", async () => {
+    launch.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file:///IMG_2.jpg", width: 4032, height: 3024 }],
+    });
+    await ui(<Avatar member={{ ...EMMA, photoUrl: null }} size={112} />);
+    await ask("choose");
+    await flush(500);
+    expect(words()).toEqual([]);
+    await flush();
+    expect(words()).toEqual(["Photo saved"]);
   });
 
   it("a refusal shows the website's words and keeps the old photo", async () => {
@@ -257,12 +309,7 @@ describe("the avatar", () => {
       assets: [{ uri: "file:///big.jpg", width: 4000, height: 4000 }],
     });
     await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/old" }} size={112} />);
-    await act(async () => {
-      fireEvent(screen.getByRole("button", { name: "Profile photo" }), "accessibilityAction", {
-        nativeEvent: { actionName: "choose" },
-      });
-    });
-    await flush();
+    await ask("choose");
     await flush();
     expect(await screen.findByTestId("photo-error")).toHaveTextContent(
       "Image is too large to save",
@@ -270,37 +317,58 @@ describe("the avatar", () => {
     expect(screen.getByTestId("avatar-image").props.source).toEqual({ uri: "https://x.org/old" });
   });
 
-  it("offline: refused with the offline words, and the picker never opens", async () => {
-    Network.getNetworkStateAsync.mockResolvedValueOnce({
-      isConnected: false,
-      isInternetReachable: false,
-    });
-    await ui(<Avatar member={{ ...EMMA, photoUrl: null }} size={112} />);
-    await act(async () => {
-      fireEvent(screen.getByRole("button", { name: "Profile photo" }), "accessibilityAction", {
-        nativeEvent: { actionName: "choose" },
-      });
-    });
-    await flush();
-    expect(await screen.findByTestId("photo-error")).toHaveTextContent(
-      "You're offline. Connect to the internet and try again.",
-    );
+  it("offline: refused with the offline words each time, and the picker never opens", async () => {
+    const offline = { isConnected: false, isInternetReachable: false };
+    const why = "You're offline. Connect to the internet and try again.";
+    await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/p" }} size={112} />);
+    for (let tries = 1; tries <= 3; tries++) {
+      Network.getNetworkStateAsync.mockResolvedValueOnce(offline);
+      await ask("choose");
+      await flush();
+      expect(screen.getByTestId("photo-error")).toHaveTextContent(why);
+      // The same reason as before is heard again.
+      expect(words()).toEqual(Array.from({ length: tries }, () => why));
+    }
     expect(launch).not.toHaveBeenCalled();
+    // One that works takes the notice away.
+    await ask("choose");
+    await flush();
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("photo-error")).toBeNull();
   });
+
+  it("a removal that fails says so in its own words, each time", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/p" }} size={112} />);
+    for (let tries = 1; tries <= 2; tries++) {
+      mockRemove.mockRejectedValueOnce(new ApiError("unavailable", 503));
+      await ask("remove");
+      await act(async () => (alert.mock.calls.at(-1)![2] as AlertButton[])[1]!.onPress?.());
+      // The question is closing.
+      await flush(500);
+      expect(words()).toHaveLength(tries - 1);
+      await flush();
+      expect(words()).toEqual(Array.from({ length: tries }, () => "Could not remove photo"));
+      expect(screen.getByTestId("photo-error")).toHaveTextContent("Could not remove photo");
+    }
+    alert.mockRestore();
+  });
+
   it("Remove asks first, then removes and says Photo removed", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/p" }} size={112} />);
-    fireEvent(screen.getByRole("button", { name: "Profile photo" }), "accessibilityAction", {
-      nativeEvent: { actionName: "remove" },
-    });
+    await ask("remove");
     expect(alert.mock.calls[0]![0]).toBe("Remove photo?");
     const buttons = alert.mock.calls[0]![2] as AlertButton[];
     expect(buttons.map((b) => b.text)).toEqual(["Cancel", "Remove"]);
     expect(mockRemove).not.toHaveBeenCalled();
     await act(async () => buttons[1]!.onPress?.());
-    await flush();
+    await flush(500);
     expect(mockRemove).toHaveBeenCalled();
-    expect(said.mock.calls.map((c) => c[0])).toContain("Photo removed");
+    // Not while the question is closing, which would cut it off.
+    expect(words()).toEqual([]);
+    await flush();
+    expect(words()).toEqual(["Photo removed"]);
     alert.mockRestore();
   });
 });
