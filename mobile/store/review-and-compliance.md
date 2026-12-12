@@ -106,7 +106,7 @@ either store, so everything of 1.3.1 is new in 1.4.0.
   ```
 
 - **1.4 notes.** Notes for the reviewer (paste; replace nothing, the credentials go in their own fields). At
-  most 4,000 bytes; this text is 3,974:
+  most 4,000 bytes; this text is 3,945:
 
 ```text
 Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the day, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out). Every page is native except the parish's website.
