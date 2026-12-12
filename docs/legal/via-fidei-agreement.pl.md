@@ -318,7 +318,7 @@ Niniejsza polityka obejmuje stronę internetową, aplikacje na iPhone’a, iPada
 
 **(m) Wyszukiwania.** To, czego szukasz, służy do odpowiedzi na wyszukiwanie. Nie jest zapisywane z Twoim kontem. Może pojawić się w dziennikach zapytań dostawcy hostingu.
 
-**(n) Dane pozostające na Twoim urządzeniu.** Przypomnienia i ich godziny planuje Twoje urządzenie. Treści pobrane do użytku offline, takie jak czytania na tydzień i ich nagrania, są zapisywane na Twoim urządzeniu. Aplikacje przechowują też na Twoim urządzeniu informację, które modlitwy oznaczyłeś jako odmówione, oraz listę Twoich wcześniejszych powiadomień, trzymają Twoje tokeny logowania w bezpiecznym magazynie urządzenia i mogą przechowywać kopie stron, aby działać offline. Strona przechowuje drobne elementy w Twojej przeglądarce (punkt 32). Via Fidei nie otrzymuje tych danych, chyba że niniejsza polityka stanowi inaczej.
+**(n) Dane pozostające na Twoim urządzeniu.** Przypomnienia i ich godziny planuje Twoje urządzenie. Treści pobrane do użytku offline, takie jak czytania na tydzień i ich nagrania, są zapisywane na Twoim urządzeniu. Aplikacje przechowują też na Twoim urządzeniu informację, które modlitwy oznaczyłeś jako odmówione, oraz listę Twoich wcześniejszych powiadomień, trzymają Twoje tokeny logowania w bezpiecznym magazynie urządzenia i mogą przechowywać kopie stron oraz tego, co zapisujesz, aby działać offline. Strona przechowuje drobne elementy w Twojej przeglądarce (punkt 32). Via Fidei nie otrzymuje tych danych, chyba że niniejsza polityka stanowi inaczej.
 
 **(o) Nagrania modlitw.** Nagrania do wspólnej modlitwy tworzy własny silnik głosowy Averentium na podstawie tekstu modlitwy. Żądanie nagrania rejestruje tylko, o jaką modlitwę i jaki głos poproszono, a nie kto o nie poprosił.
 
@@ -382,7 +382,7 @@ Via Fidei wykorzystuje dane, aby:
 Jeżeli ma zastosowanie europejskie lub brytyjskie prawo ochrony danych, Averentium opiera się na:
 
 - **umowie:** aby udostępniać Twoje konto i funkcje, o które prosisz, pomoc techniczną i darowizny (art. 6(1)(b) RODO);
-- **wyraźnej zgodzie:** aby przechowywać dane, które mogą ujawniać Twoje przekonania religijne, wyrażonej przy zakładaniu konta lub przy akceptacji niniejszej Umowy jako członek (punkt 2; art. 6(1)(a) i 9(2)(a) RODO), oraz zgodzie na lokalizację i powiadomienia, wyrażonej w komunikatach Twojego urządzenia. Możesz w każdej chwili wycofać zgodę; wycofanie nie wpływa na to, co zrobiono wcześniej;
+- **wyraźnej zgodzie:** aby przechowywać dane, które mogą ujawniać Twoje przekonania religijne, wyrażonej przy zakładaniu konta lub przy akceptacji niniejszej Umowy w charakterze członka (punkt 2; art. 6(1)(a) i 9(2)(a) RODO), oraz zgodzie na lokalizację i powiadomienia, wyrażonej w komunikatach Twojego urządzenia. Możesz w każdej chwili wycofać zgodę; wycofanie nie wpływa na to, co zrobiono wcześniej;
 - **prawnie uzasadnionym interesie:** aby sprawdzać Twój wiek przy zakładaniu konta, zapewniać bezpieczeństwo Via Fidei, zapobiegać oszustwom i nadużyciom, naprawiać błędy, przechowywać dowód akceptacji niniejszej Umowy i bronić się przed roszczeniami (art. 6(1)(f) RODO); oraz
 - **obowiązku prawnym:** aby prowadzić dokumentację finansową i odpowiadać na zgodne z prawem żądania (art. 6(1)(c) RODO).
 

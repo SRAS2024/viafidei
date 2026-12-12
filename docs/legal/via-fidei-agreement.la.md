@@ -318,7 +318,7 @@ Haec ratio tegit situm, applicationes pro iPhone, iPad et Android, petitiones au
 
 **(m) Quaesitiones.** Quod quaeris ad quaesitioni respondendum adhibetur. Cum ratione tua non servatur. In tabulis petitionum hospitatoris apparere potest.
 
-**(n) Notitiae quae in instrumento tuo manent.** Monita eorumque horae ab instrumento tuo ordinantur. Depromptiones ad usum sine conexu, ut lectiones unius hebdomadis earumque soni, in instrumento tuo servantur. Applicationes etiam in instrumento tuo servant quas orationes ut oratas notaveris et indicem nuntiorum tuorum praeteritorum, signa inscriptionis tuae in repositorio tuto instrumenti tenent, et exemplaria paginarum servare possunt ut sine conexu operentur. Situs parvas res in navigatro tuo servat (sectio 32). Via Fidei has notitias non accipit, nisi haec ratio id dicat.
+**(n) Notitiae quae in instrumento tuo manent.** Monita eorumque horae ab instrumento tuo ordinantur. Depromptiones ad usum sine conexu, ut lectiones unius hebdomadis earumque soni, in instrumento tuo servantur. Applicationes etiam in instrumento tuo servant quas orationes ut oratas notaveris et indicem nuntiorum tuorum praeteritorum, signa inscriptionis tuae in repositorio tuto instrumenti tenent, et exemplaria paginarum et eorum quae servas retinere possunt ut sine conexu operentur. Situs parvas res in navigatro tuo servat (sectio 32). Via Fidei has notitias non accipit, nisi haec ratio id dicat.
 
 **(o) Soni orationum.** Soni ad simul orandum a machina vocis propria Averentium ex textu orationis fiunt. Petitio soni tantum inscribit quae oratio et quae vox petita sint, non quis petiverit.
 

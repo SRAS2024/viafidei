@@ -316,7 +316,7 @@ This policy covers the website, the iPhone, iPad and Android apps, support reque
 
 **(m) Searches.** What you search for is used to answer the search. It is not saved with your account. It can appear in the hosting provider's request logs.
 
-**(n) Information that stays on your device.** Reminders and their times are scheduled by your device. Offline downloads, such as a week of readings and their audio, are saved on your device. The apps also keep on your device which prayers you marked as prayed and your list of past notifications, keep your sign-in tokens in the device's secure storage, and may keep copies of pages to work offline. The website keeps small items in your browser (section 32). Via Fidei does not receive this information unless this policy says so.
+**(n) Information that stays on your device.** Reminders and their times are scheduled by your device. Offline downloads, such as a week of readings and their audio, are saved on your device. The apps also keep on your device which prayers you marked as prayed and your list of past notifications, keep your sign-in tokens in the device's secure storage, and may keep copies of pages, and of what you save, to work offline. The website keeps small items in your browser (section 32). Via Fidei does not receive this information unless this policy says so.
 
 **(o) Prayer audio.** Pray-along audio is made by Averentium's own voice engine from the prayer's text. Requesting audio records only which prayer and voice were asked for, not who asked.
 

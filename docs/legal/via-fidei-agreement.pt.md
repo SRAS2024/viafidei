@@ -318,7 +318,7 @@ Esta política abrange o site, os aplicativos para iPhone, iPad e Android, os pe
 
 **(m) Buscas.** O que você busca é usado para responder à busca. Não é salvo com a sua conta. Pode aparecer nos registros de requisições do provedor de hospedagem.
 
-**(n) Informações que ficam no seu dispositivo.** Os lembretes e os seus horários são agendados pelo seu dispositivo. Os downloads para uso offline, como uma semana de leituras e o áudio delas, são salvos no seu dispositivo. Os aplicativos também guardam no seu dispositivo quais orações você marcou como rezadas e a lista das suas notificações anteriores, mantêm os seus tokens de sessão no armazenamento seguro do dispositivo e podem guardar cópias de páginas para funcionar offline. O site guarda pequenos itens no seu navegador (seção 32). O Via Fidei não recebe essas informações, a menos que esta política diga.
+**(n) Informações que ficam no seu dispositivo.** Os lembretes e os seus horários são agendados pelo seu dispositivo. Os downloads para uso offline, como uma semana de leituras e o áudio delas, são salvos no seu dispositivo. Os aplicativos também guardam no seu dispositivo quais orações você marcou como rezadas e a lista das suas notificações anteriores, mantêm os seus tokens de sessão no armazenamento seguro do dispositivo e podem guardar cópias de páginas, e do que você salva, para funcionar offline. O site guarda pequenos itens no seu navegador (seção 32). O Via Fidei não recebe essas informações, a menos que esta política diga.
 
 **(o) Áudio das orações.** O áudio para rezar junto é gerado pelo mecanismo de voz próprio da Averentium a partir do texto da oração. Pedir o áudio registra apenas qual oração e qual voz foram pedidas, e não quem as pediu.
 
