@@ -75,7 +75,10 @@ export function roundsOf({
   rest: () => Sent;
 }): Rounds {
   let going: Promise<Sent> | null = null;
-  /** It was asked for while one was on its way. */
+  /**
+   * It was asked for while one was on its way. A round that ends without an answer, or because
+   * its member left, may be what another member's round waited for: that one goes next.
+   */
   let again = false;
   let later: ReturnType<typeof setTimeout> | undefined;
   let misses = 0;
@@ -140,7 +143,7 @@ export function roundsOf({
         do {
           again = false;
           ended = await round();
-        } while (again && ended === "offline");
+        } while (again && (ended === "offline" || ended === "held"));
         return ended;
       } finally {
         going = null;

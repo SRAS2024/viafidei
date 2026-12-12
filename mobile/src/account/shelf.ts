@@ -29,7 +29,13 @@ import { giveBackReadings, useSavedReadings, type ReadingsPart } from "@/store/s
 import { giveBackReminders, useReminders, type RemindersPart } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { isText } from "@/store/stored";
-import { claimSupport, giveBackSupport, takeUnsentSupport, useSupport } from "@/store/support";
+import {
+  claimSupport,
+  giveBackSupport,
+  takeUnsentSupport,
+  unsentWithout,
+  useSupport,
+} from "@/store/support";
 import { aFormIsOpen } from "./lastWords";
 import { giveBackSettings, type SettingsPart } from "./settingsPart";
 
@@ -330,6 +336,28 @@ class Shelf {
     return { cleared };
   }
 
+  /** See supportArrived. */
+  async without(id: string): Promise<void> {
+    await this.read();
+    // Its member may be back by now, and have it in its store again.
+    useSupport.getState().arrived(id);
+    let found = false;
+    const left = (parts: Stored[]): Stored[] =>
+      parts.flatMap((one) => {
+        const { support, ...others } = one.part;
+        const still = support && unsentWithout(support, id);
+        if (still === support) return [one];
+        found = true;
+        const part = still ? { ...others, support: still } : others;
+        return Object.keys(part).length ? [{ ...one, part }] : [];
+      });
+    [this.parts, this.leaving] = [left(this.parts), left(this.leaving)];
+    if (!found) return;
+    // What is on its way back to the stores leaves the phone's shelf only once these have it.
+    await whenKept(STORES);
+    await this.write();
+  }
+
   async forget(): Promise<void> {
     withWords.delete(this.owner);
     await this.read();
@@ -375,6 +403,14 @@ export function takeBack(owner: string, wanted: () => boolean): Promise<void> {
       })
       .catch(reject);
   });
+}
+
+/**
+ * The website has the support request of `owner` with this id. Its answer may come after their
+ * login ended: the words are on the shelf then, and do not come back as if they had not been sent.
+ */
+export function supportArrived(owner: string, id: string): Promise<void> {
+  return shelfOf(owner).use((shelf) => shelf.without(id));
 }
 
 /** The account is deleted: nothing of its shelf stays on this phone. */

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 
 import { locale } from "@/account";
+import { supportArrived } from "@/account/shelf";
 import { getApiClient } from "@/api";
 import { newId } from "@/api/ids";
 import { useAccount } from "@/store/account";
@@ -42,7 +43,10 @@ export async function sendSupport(me: string | null, words: SupportWords): Promi
       clientId,
     });
     const outcome = supportOutcome(status, json);
-    if (outcome.kind !== "error") useSupport.getState().arrived(clientId);
+    if (outcome.kind !== "error") {
+      useSupport.getState().arrived(clientId);
+      if (me) void supportArrived(me, clientId);
+    }
     return outcome;
   } catch {
     return { kind: "error", key: "site:support.error.offline" };

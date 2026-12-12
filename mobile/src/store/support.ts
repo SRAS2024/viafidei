@@ -33,6 +33,7 @@ type SupportState = {
   /** The website has the request with this id. What has been written since stays. */
   arrived: (id: string) => void;
 };
+type Request = Pick<SupportState, "typed" | "sent">;
 
 const EMPTY = { owner: null, typed: NO_WORDS, sent: null };
 
@@ -50,13 +51,24 @@ function cleanWords(v: unknown): SupportWords {
   };
 }
 
-function cleanRequest(v: unknown): Pick<SupportState, "typed" | "sent"> {
+function cleanRequest(v: unknown): Request {
   const { typed, sent } = (v ?? {}) as Record<string, unknown>;
   const last = sent as { id?: unknown; words?: unknown } | null | undefined;
   return {
     typed: cleanWords(typed),
     sent: last && isText(last.id) ? { id: last.id, words: cleanWords(last.words) } : null,
   };
+}
+
+/**
+ * What is left of a request once the website has the one with this id: what was written since;
+ * null for nothing. One that went under another id is left as it is.
+ */
+function leftOf<R extends Request>(request: R, id: string): R | null {
+  const { typed, sent } = request;
+  if (sent?.id !== id) return request;
+  // A member's name and address are the account's, not typed here.
+  return sameWords(typed, sent.words, ["subject", "message"]) ? null : { ...request, sent: null };
 }
 
 export const useSupport = create<SupportState>()(
@@ -75,13 +87,7 @@ export const useSupport = create<SupportState>()(
         set({ owner, typed: mine.typed, sent: { id, words } });
         return id;
       },
-      arrived: (id) =>
-        set((s) => {
-          if (s.sent?.id !== id) return {};
-          // A member's name and address are the account's, not typed here.
-          const asSent = sameWords(s.typed, s.sent.words, ["subject", "message"]);
-          return asSent ? EMPTY : { sent: null };
-        }),
+      arrived: (id) => set((s) => leftOf(s, id) ?? EMPTY),
     }),
     {
       name: "viafidei-support",
@@ -120,6 +126,15 @@ export function forgetSupport(): void {
 export function takeUnsentSupport(owner: string): unknown {
   const { owner: whose, typed, sent } = useSupport.getState();
   return whose === owner && hasWords(typed) ? { drafts: { request: { typed, sent } } } : null;
+}
+
+/** Such a part once the website has the request with this id: null when nothing of it is left. */
+export function unsentWithout(part: unknown, id: string): unknown {
+  const { drafts } = (part ?? {}) as { drafts?: { request?: unknown } | null };
+  const request = cleanRequest(drafts?.request);
+  const left = leftOf(request, id);
+  if (left === request) return part;
+  return left && { drafts: { request: left } };
 }
 
 /**

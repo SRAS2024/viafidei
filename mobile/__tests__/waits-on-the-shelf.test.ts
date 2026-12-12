@@ -24,6 +24,8 @@ const acts = () => ({
   ...(require("@/store/journals") as typeof import("@/store/journals")),
   ...(require("@/store/goals") as typeof import("@/store/goals")),
   ...(require("@/store/milestones") as typeof import("@/store/milestones")),
+  ...(require("@/support/send") as typeof import("@/support/send")),
+  ...(require("@/store/support") as typeof import("@/store/support")),
 });
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -188,6 +190,129 @@ describe("what was saved without internet, when the login ends", () => {
     expect(app.useJournals.getState().waiting).toMatchObject([
       { id, fields: { body: "One. Two." }, why: "changed" },
     ]);
+  });
+});
+
+describe("an answer that comes after the login ended", () => {
+  let website: Website;
+  let [emma, marcus]: Member[] = [];
+  let phone: Phone;
+  let app: App;
+  beforeEach(async () => {
+    website = new Website();
+    emma = hasAccount(website.join("Emma"));
+    marcus = hasAccount(website.join("Marcus"));
+    for (const m of [emma, marcus]) takesMilestones(m);
+    phone = new Phone(website);
+    app = await phone.open();
+    await logIn(app, emma);
+  });
+  afterEach(() => phone.close());
+  /** Within the time that a request has for its answer. */
+  const leaves = () => Promise.all([app.account.signOut("account.signedOut"), pass(2000)]);
+  const enters = (m: Member) => Promise.all([app.account.signIn(m.email, m.password), pass(2000)]);
+
+  it("of another member's round: what she had waiting here goes by itself", async () => {
+    await phone.internet(false);
+    writes(app);
+    await pass(5000);
+    await logOut(app);
+    await phone.internet(true);
+    await logIn(app, marcus!);
+    const answers = phone.hold(/^POST \/me\/(journal|goals|milestones)/, "after");
+    const { saveGoal, savePersonal } = acts();
+    journal("Marcus's retreat");
+    void saveGoal({
+      fields: { ...NO_GOAL, title: "Marcus's fast" },
+      opened: NO_GOAL,
+      goal: null,
+      id: null,
+      completed: false,
+    });
+    void savePersonal({ fields: { title: "Marcus's vows", description: "" }, id: null });
+    await pass(1000);
+    await leaves();
+    await enters(emma!);
+    expect(inAccount(emma!)).toEqual([]);
+    answers();
+    // The app is just left open.
+    await pass(60_000);
+    arrived(app, emma!);
+    expect(emma!.heard.join("\n")).not.toMatch(/marcus/i);
+  });
+
+  const REQUEST = { name: "", email: "", subject: "The bells", message: "They ring at night." };
+  /** Her request is filed, and its answer is on the way until what this gives is called. */
+  const asks = async () => {
+    const { sendSupport, keepSupportWords } = acts();
+    const { subject, message } = REQUEST;
+    phone.answer(/^POST \/support/, {
+      status: 201,
+      body: { ok: true, outcome: "filed", number: 41 },
+    });
+    const answers = phone.hold(/^POST \/support/, "after");
+    keepSupportWords(emma!.id, { subject, message });
+    const outcome = sendSupport(emma!.id, REQUEST);
+    await pass(1000);
+    return async () => {
+      answers();
+      await pass(1000);
+      expect(await outcome).toEqual({ kind: "filed", number: 41 });
+    };
+  };
+  const onShelf = () => phone.storage.get(`viafidei-shelf.${emma!.id}`) ?? "";
+
+  it.each([
+    ["she logged out", leaves],
+    [
+      "it was ended from elsewhere",
+      async () => {
+        website.endLogins(emma!);
+        await acts().refreshJournals();
+        await pass(1000);
+      },
+    ],
+  ])(
+    "of her request to the support desk, %s: it does not come back as a draft",
+    async (_, ends) => {
+      const answer = await asks();
+      await ends();
+      expect(app.who()).toBeNull();
+      expect(onShelf()).toContain("The bells");
+      await answer();
+      expect(onShelf()).not.toMatch(/bells|"support"/);
+      // Also when the app is closed in between.
+      app = await phone.open();
+      await enters(emma!);
+      expect(acts().useSupport.getState()).toMatchObject({ sent: null, typed: { message: "" } });
+    },
+  );
+
+  it("of her request, with more written since and a goal that waits: both are still there", async () => {
+    const answer = await asks();
+    acts().keepSupportWords(emma!.id, { message: "They ring at night, and at noon." });
+    phone.lose(/^POST \/me\/goals/, Infinity);
+    const fields = { ...NO_GOAL, title: "Emma's fast" };
+    void acts().saveGoal({ fields, opened: NO_GOAL, goal: null, id: null, completed: false });
+    await pass(1000);
+    await leaves();
+    await answer();
+    expect(onShelf()).toContain("Emma's fast");
+    await enters(emma!);
+    expect(acts().useSupport.getState()).toMatchObject({
+      sent: null,
+      typed: { message: "They ring at night, and at noon." },
+    });
+    expect(shown(app)).toEqual(["Emma's fast"]);
+  });
+
+  it("of her request, when she is back already: the form is empty", async () => {
+    const answer = await asks();
+    await leaves();
+    await enters(emma!);
+    expect(acts().useSupport.getState().typed.message).toBe(REQUEST.message);
+    await answer();
+    expect(acts().useSupport.getState()).toMatchObject({ sent: null, typed: { message: "" } });
   });
 });
 
