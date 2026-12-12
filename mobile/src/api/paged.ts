@@ -15,6 +15,18 @@ function rowKey(row: unknown): unknown {
   return own === undefined ? row : `${type ?? ""}:${own}`;
 }
 
+/**
+ * Each row once. One that was added on the website while the pages were read moves the others
+ * along, so that a page begins with rows of the page before it.
+ */
+function eachOnce<T>(rows: T[]): T[] {
+  const seen = new Set<unknown>();
+  return rows.filter((row) => {
+    const key = rowKey(row);
+    return !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
 export type PagedState<T, R> = {
   /** Page 1's whole answer (counts, eras, …). */
   first: R | null;
@@ -58,7 +70,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
 
   const extra = more.key === key ? more : { key, items: [] as T[], page: null };
   const page = extra.page ?? first.data?.page ?? null;
-  const items = [...(first.data?.items ?? []), ...extra.items];
+  const items = eachOnce([...(first.data?.items ?? []), ...extra.items]);
   const hasMore = Boolean(page && page.number < page.count && items.length < page.total);
 
   const loadMore = useCallback(() => {
@@ -71,11 +83,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
         if (!live.current) return;
         setMore((m) => {
           const base = m.key === key ? m.items : [];
-          // A row added on the website meanwhile moves the others along: one that is here already
-          // is not drawn twice.
-          const here = new Set([...(first.data?.items ?? []), ...base].map(rowKey));
-          const fresh = res.data.items.filter((x) => !here.has(rowKey(x)));
-          return { key, items: [...base, ...fresh], page: res.data.page };
+          return { key, items: [...base, ...res.data.items], page: res.data.page };
         });
       })
       .catch((e: unknown) => {
