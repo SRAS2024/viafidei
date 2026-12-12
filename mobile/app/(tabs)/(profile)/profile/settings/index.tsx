@@ -3,9 +3,10 @@ import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { Share, View } from "react-native";
 
+import { announceAfterClosing } from "@/a11y";
 import { refreshMe } from "@/account";
 import { useMember, useWhileSignedIn, type Member } from "@/account/useMember";
-import { Button, Notice, Screen, Text } from "@/components";
+import { Button, Notice, Screen, Text, useScreenFocus } from "@/components";
 import { useT } from "@/i18n";
 import { useDownloads } from "@/offline/downloads";
 import { Group, GroupRow } from "@/profile/Group";
@@ -75,8 +76,16 @@ export default function ProfileSettingsScreen() {
 function AccountNotices({ user }: { user: Member }) {
   const t = useT();
   const router = useNav();
+  const focus = useScreenFocus();
   const held = useWhileSignedIn(useAccount((a) => a.agreementRequired));
   const unverified = !user.emailVerified;
+  // Verified meanwhile (another device, the email's link), found when Resend was pressed: the
+  // notice goes from under the screen reader, so the heading takes it, and the answer is said.
+  // The Email row shows it.
+  const verifiedAlready = () => {
+    focus?.focusHeading();
+    announceAfterClosing(t("site:auth.verify.alreadyVerified"));
+  };
   if (!unverified && !held) return null;
   return (
     <View
@@ -98,8 +107,7 @@ function AccountNotices({ user }: { user: Member }) {
                   onPress={() => router.push("/profile/settings/email")}
                 />
               }
-              // Verified meanwhile (another device, the email's link): the notice goes.
-              onVerified={() => void refreshMe()}
+              onVerified={verifiedAlready}
               testID="account-verify-resend"
             />
           }

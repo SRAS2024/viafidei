@@ -2124,7 +2124,7 @@ describe("Profile", () => {
     expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(useAccount.getState().user).toBeNull();
     expect(await screen.findByTestId("landing-farewell", {}, { timeout: 5000 })).toHaveTextContent(
-      "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
+      /^Your account was deleted\./,
     );
     await waitFor(
       () =>

@@ -1,7 +1,7 @@
 /**
  * Your details in Profile settings and Delete account, as a member uses them, over a network
  * that answers, does not answer, or answers no (1.4, design D3 and D4): Log out of every device,
- * the name, the password, and the deletion.
+ * the name, the password, the email address that is not verified yet, and the deletion.
  *
  * The whole app is drawn, with its real client, session and stores. The Keychain is a map and
  * the network a small server that does what docs/api-v1.md §7 says of these calls: a login's
@@ -159,6 +159,13 @@ class Server {
         this.password = b.newPassword!;
         this.logins = new Set([login]);
         return answer(204);
+      case "POST /auth/resend-verification":
+        if (this.user.emailVerified) return no(409, "already_verified");
+        return answer(200, { sent: true, email: this.user.email });
+      case "POST /auth/verify-email":
+        if (b.code !== "123456") return no(400, "invalid_code");
+        this.user = { ...this.user, emailVerified: true };
+        return answer(200, { user: this.user });
       case "POST /auth/logout":
         this.logins.delete(login);
         return answer(204);
@@ -230,7 +237,8 @@ afterEach(async () => {
 });
 
 /** Emma has logged in on this phone and opened Profile, then its rows one after another. */
-async function openApp(rows: string[]) {
+async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
+  server.user = { ...EMMA, ...member };
   await act(async () => {
     useSettings.setState({ locale: "en", onboardingDone: true });
     await signIn(EMMA.email, server.password);
@@ -636,6 +644,100 @@ describe("Delete account", () => {
     await waitFor(() => expect(said()).toContain(t("site:account.delete.wrongPassword")));
     expect(r.getPathname()).toBe("/profile/account");
     expect(useAccount.getState().user?.id).toBe("u1");
+  });
+});
+
+describe("the email address is not verified yet", () => {
+  const RESEND = /^POST \/auth\/resend-verification$/;
+  const VERIFY = /^POST \/auth\/verify-email$/;
+  const open = (...rows: string[]) =>
+    openApp(["profile-settings", ...rows], { emailVerified: false });
+  const resend = () => fireEvent.press(screen.getByTestId("account-verify-resend"));
+  const emailRow = () => screen.getByTestId("email-row").props.accessibilityLabel as string;
+
+  it("Resend: one email however often it is pressed; where it went is written there and said", async () => {
+    await open();
+    const release = server.hold(RESEND);
+    const button = screen.getByTestId("account-verify-resend");
+    await act(async () => {
+      // The same press twice, before the page is drawn again.
+      void button.props.onClick?.({ nativeEvent: {} });
+      void button.props.onClick?.({ nativeEvent: {} });
+    });
+    await resend();
+    expect(server.count(RESEND)).toBe(1);
+    await release();
+    const sent = "We have sent a new verification email to emma.dawson@example.com.";
+    expect(within(screen.getByTestId("account-unverified")).getByText(sent)).toBeTruthy();
+    expect(said()).toEqual([sent]);
+  });
+
+  it.each([["account-verify-email"], ["email-row"]])(
+    "the code, opened by %s: the notice goes, the row says Verified, and Continue goes back to the page",
+    async (row) => {
+      const { r } = await open(row);
+      expect(r.getPathname()).toBe("/profile/settings/email");
+      await fireEvent.changeText(screen.getByTestId("verify-code"), "123 456");
+      const field = screen.getByTestId("verify-code");
+      await act(async () => {
+        field.props.onSubmitEditing?.({ nativeEvent: {} });
+        field.props.onSubmitEditing?.({ nativeEvent: {} });
+      });
+      expect(server.count(VERIFY)).toBe(1);
+      await settle();
+      expect(screen.getByTestId("verify-done").props.accessibilityLabel).toBe(
+        "Your email is verified. Thank you!",
+      );
+      expect(landedOn()).toBe("focus:verify-done");
+      await fireEvent.press(screen.getByTestId("verify-continue"));
+      await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+      await settle();
+      expect(screen.queryByTestId("profile-notices")).toBeNull();
+      expect(emailRow()).toBe("Email, emma.dawson@example.com, Verified");
+      // What was pressed is gone, or opens nothing any more: the cursor is on the heading.
+      expect(landedOn()).toBe("focus:screen-title");
+    },
+  );
+
+  it("verified meanwhile on the website, and Resend pressed: said, the notice goes, the cursor is on the heading", async () => {
+    await open();
+    server.user = { ...server.user, emailVerified: true };
+    await resend();
+    expect(screen.queryByTestId("profile-notices")).toBeNull();
+    expect(emailRow()).toBe("Email, emma.dawson@example.com, Verified");
+    await settle(1000);
+    expect(heard).toEqual(["focus:screen-title", "said:Your email is already verified."]);
+  });
+
+  it("offline: said, written under the buttons, and it can be pressed again", async () => {
+    await open();
+    server.fail(RESEND, "unreachable");
+    await resend();
+    expect(screen.getByTestId("account-verify-resend-error")).toHaveTextContent(
+      t("account.offline"),
+    );
+    expect(said()).toEqual([t("account.offline")]);
+    await resend();
+    expect(screen.queryByTestId("account-verify-resend-error")).toBeNull();
+    expect(screen.getByTestId("account-verify-resend-sent")).toBeTruthy();
+  });
+
+  it.each([
+    ["Resend", [], () => resend()],
+    [
+      "the code",
+      ["account-verify-email"],
+      async () => {
+        await fireEvent.changeText(screen.getByTestId("verify-code"), "123456");
+        await fireEvent.press(screen.getByTestId("verify-submit"));
+      },
+    ],
+  ] as const)("%s finds the login ended: the landing says it, once", async (_what, rows, send) => {
+    const { r } = await open(...rows);
+    server.logins.clear();
+    await send();
+    await landingSays(r, "account.loginEnded");
+    expect(said()).toEqual([t("account.loginEnded")]);
   });
 });
 

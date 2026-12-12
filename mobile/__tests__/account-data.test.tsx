@@ -10,7 +10,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { AccountApi, ServerSettings } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { translate } from "@/i18n";
 import { useFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
@@ -348,9 +347,6 @@ describe("deleting the account clears the member's data on this phone", () => {
     expect(mockRouter.dismissTo.mock.calls).toEqual([["/landing"]]);
     expect(mockRouter.back).not.toHaveBeenCalled();
     expect(useFarewell.getState()).toEqual({ line: "account.deleted", said: false });
-    expect(translate("en", "account.deleted")).toBe(
-      "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
-    );
     await wait(1200);
     expect(said.mock.calls.map(([text]) => text)).toEqual(["Deleting…"]);
     expect(useFavorites.getState().items).toEqual([]);

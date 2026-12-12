@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { announce } from "@/a11y";
@@ -6,6 +6,8 @@ import { resendVerificationEmail } from "@/account";
 import { resendRefusalOf, resendRefusalText, type ResendRefusal } from "@/account/verify";
 import { Button, Text } from "@/components";
 import { useT } from "@/i18n";
+import { tabsShowing } from "@/onboarding/gate";
+import { saidElsewhere } from "@/sync/account";
 import { space } from "@/theme/tokens";
 
 type ResendState =
@@ -17,7 +19,8 @@ type ResendState =
 /**
  * "Resend verification email" (POST /auth/resend-verification, docs/api-v1.md §7.6): a new
  * email with a new link and code, in the account's language. What happened is written under
- * the button and said politely; an address verified meanwhile ends the screen's question.
+ * the button and said politely; an address verified meanwhile ends the screen's question. A
+ * login found ended is said by the landing, when that takes over from the tabs.
  */
 export function VerifyResend({
   onSent,
@@ -41,9 +44,13 @@ export function VerifyResend({
 }) {
   const t = useT();
   const [state, setState] = useState<ResendState>({ kind: "idle" });
+  // One email at a time: a second one would end the first one's code.
+  const sending = useRef(false);
 
   const send = async () => {
-    if (state.kind === "sending") return;
+    if (sending.current) return;
+    sending.current = true;
+    const inside = tabsShowing();
     setState({ kind: "sending" });
     try {
       const email = (await resendVerificationEmail()) ?? "";
@@ -57,8 +64,14 @@ export function VerifyResend({
         onVerified();
         return;
       }
+      if (inside && saidElsewhere(e)) {
+        setState({ kind: "idle" });
+        return;
+      }
       setState({ kind });
       announce(resendRefusalText(t, kind));
+    } finally {
+      sending.current = false;
     }
   };
 
