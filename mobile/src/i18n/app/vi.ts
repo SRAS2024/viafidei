@@ -13,6 +13,14 @@ import { v13cvi } from "./parts/v13c/vi";
 import { v13dvi } from "./parts/v13d/vi";
 import { v131avi } from "./parts/v131a/vi";
 import { v131bvi } from "./parts/v131b/vi";
+import { v14vi } from "./parts/v14/vi";
+import { v14avi } from "./parts/v14a/vi";
+import { v14bvi } from "./parts/v14b/vi";
+import { v14cvi } from "./parts/v14c/vi";
+import { v14dvi } from "./parts/v14d/vi";
+import { v14evi } from "./parts/v14e/vi";
+import { v14fvi } from "./parts/v14f/vi";
+import { v14gvi } from "./parts/v14g/vi";
 
 const base: BaseDict = {
   "tabs.today": "Hôm nay",
@@ -360,4 +368,12 @@ export const vi: AppDict = {
   ...v13dvi,
   ...v131avi,
   ...v131bvi,
+  ...v14vi,
+  ...v14avi,
+  ...v14bvi,
+  ...v14cvi,
+  ...v14dvi,
+  ...v14evi,
+  ...v14fvi,
+  ...v14gvi,
 };

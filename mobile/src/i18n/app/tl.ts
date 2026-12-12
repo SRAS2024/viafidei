@@ -13,6 +13,14 @@ import { v13ctl } from "./parts/v13c/tl";
 import { v13dtl } from "./parts/v13d/tl";
 import { v131atl } from "./parts/v131a/tl";
 import { v131btl } from "./parts/v131b/tl";
+import { v14tl } from "./parts/v14/tl";
+import { v14atl } from "./parts/v14a/tl";
+import { v14btl } from "./parts/v14b/tl";
+import { v14ctl } from "./parts/v14c/tl";
+import { v14dtl } from "./parts/v14d/tl";
+import { v14etl } from "./parts/v14e/tl";
+import { v14ftl } from "./parts/v14f/tl";
+import { v14gtl } from "./parts/v14g/tl";
 
 const base: BaseDict = {
   "tabs.today": "Ngayon",
@@ -366,4 +374,12 @@ export const tl: AppDict = {
   ...v13dtl,
   ...v131atl,
   ...v131btl,
+  ...v14tl,
+  ...v14atl,
+  ...v14btl,
+  ...v14ctl,
+  ...v14dtl,
+  ...v14etl,
+  ...v14ftl,
+  ...v14gtl,
 };

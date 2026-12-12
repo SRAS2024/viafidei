@@ -13,6 +13,14 @@ import { v13ces } from "./parts/v13c/es";
 import { v13des } from "./parts/v13d/es";
 import { v131aes } from "./parts/v131a/es";
 import { v131bes } from "./parts/v131b/es";
+import { v14es } from "./parts/v14/es";
+import { v14aes } from "./parts/v14a/es";
+import { v14bes } from "./parts/v14b/es";
+import { v14ces } from "./parts/v14c/es";
+import { v14des } from "./parts/v14d/es";
+import { v14ees } from "./parts/v14e/es";
+import { v14fes } from "./parts/v14f/es";
+import { v14ges } from "./parts/v14g/es";
 
 const base: BaseDict = {
   "tabs.today": "Hoy",
@@ -364,4 +372,12 @@ export const es: AppDict = {
   ...v13des,
   ...v131aes,
   ...v131bes,
+  ...v14es,
+  ...v14aes,
+  ...v14bes,
+  ...v14ces,
+  ...v14des,
+  ...v14ees,
+  ...v14fes,
+  ...v14ges,
 };

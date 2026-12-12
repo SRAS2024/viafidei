@@ -13,6 +13,14 @@ import { v13cko } from "./parts/v13c/ko";
 import { v13dko } from "./parts/v13d/ko";
 import { v131ako } from "./parts/v131a/ko";
 import { v131bko } from "./parts/v131b/ko";
+import { v14ko } from "./parts/v14/ko";
+import { v14ako } from "./parts/v14a/ko";
+import { v14bko } from "./parts/v14b/ko";
+import { v14cko } from "./parts/v14c/ko";
+import { v14dko } from "./parts/v14d/ko";
+import { v14eko } from "./parts/v14e/ko";
+import { v14fko } from "./parts/v14f/ko";
+import { v14gko } from "./parts/v14g/ko";
 
 const base: BaseDict = {
   "tabs.today": "오늘",
@@ -353,4 +361,12 @@ export const ko: AppDict = {
   ...v13dko,
   ...v131ako,
   ...v131bko,
+  ...v14ko,
+  ...v14ako,
+  ...v14bko,
+  ...v14cko,
+  ...v14dko,
+  ...v14eko,
+  ...v14fko,
+  ...v14gko,
 };

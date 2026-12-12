@@ -13,6 +13,14 @@ import { v13cfr } from "./parts/v13c/fr";
 import { v13dfr } from "./parts/v13d/fr";
 import { v131afr } from "./parts/v131a/fr";
 import { v131bfr } from "./parts/v131b/fr";
+import { v14fr } from "./parts/v14/fr";
+import { v14afr } from "./parts/v14a/fr";
+import { v14bfr } from "./parts/v14b/fr";
+import { v14cfr } from "./parts/v14c/fr";
+import { v14dfr } from "./parts/v14d/fr";
+import { v14efr } from "./parts/v14e/fr";
+import { v14ffr } from "./parts/v14f/fr";
+import { v14gfr } from "./parts/v14g/fr";
 
 const base: BaseDict = {
   "tabs.today": "Aujourd'hui",
@@ -364,4 +372,12 @@ export const fr: AppDict = {
   ...v13dfr,
   ...v131afr,
   ...v131bfr,
+  ...v14fr,
+  ...v14afr,
+  ...v14bfr,
+  ...v14cfr,
+  ...v14dfr,
+  ...v14efr,
+  ...v14ffr,
+  ...v14gfr,
 };

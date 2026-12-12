@@ -12,6 +12,14 @@ import { v13cen } from "./parts/v13c/en";
 import { v13den } from "./parts/v13d/en";
 import { v131aen } from "./parts/v131a/en";
 import { v131ben } from "./parts/v131b/en";
+import { v14en } from "./parts/v14/en";
+import { v14aen } from "./parts/v14a/en";
+import { v14ben } from "./parts/v14b/en";
+import { v14cen } from "./parts/v14c/en";
+import { v14den } from "./parts/v14d/en";
+import { v14een } from "./parts/v14e/en";
+import { v14fen } from "./parts/v14f/en";
+import { v14gen } from "./parts/v14g/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -365,6 +373,14 @@ export const en = {
   ...v13den,
   ...v131aen,
   ...v131ben,
+  ...v14en,
+  ...v14aen,
+  ...v14ben,
+  ...v14cen,
+  ...v14den,
+  ...v14een,
+  ...v14fen,
+  ...v14gen,
 } as const;
 
 export type AppKey = keyof typeof en;

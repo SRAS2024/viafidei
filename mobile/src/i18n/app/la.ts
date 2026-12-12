@@ -13,6 +13,14 @@ import { v13cla } from "./parts/v13c/la";
 import { v13dla } from "./parts/v13d/la";
 import { v131ala } from "./parts/v131a/la";
 import { v131bla } from "./parts/v131b/la";
+import { v14la } from "./parts/v14/la";
+import { v14ala } from "./parts/v14a/la";
+import { v14bla } from "./parts/v14b/la";
+import { v14cla } from "./parts/v14c/la";
+import { v14dla } from "./parts/v14d/la";
+import { v14ela } from "./parts/v14e/la";
+import { v14fla } from "./parts/v14f/la";
+import { v14gla } from "./parts/v14g/la";
 
 const base: BaseDict = {
   "tabs.today": "Hodie",
@@ -358,4 +366,12 @@ export const la: AppDict = {
   ...v13dla,
   ...v131ala,
   ...v131bla,
+  ...v14la,
+  ...v14ala,
+  ...v14bla,
+  ...v14cla,
+  ...v14dla,
+  ...v14ela,
+  ...v14fla,
+  ...v14gla,
 };

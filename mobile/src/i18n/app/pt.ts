@@ -13,6 +13,14 @@ import { v13cpt } from "./parts/v13c/pt";
 import { v13dpt } from "./parts/v13d/pt";
 import { v131apt } from "./parts/v131a/pt";
 import { v131bpt } from "./parts/v131b/pt";
+import { v14pt } from "./parts/v14/pt";
+import { v14apt } from "./parts/v14a/pt";
+import { v14bpt } from "./parts/v14b/pt";
+import { v14cpt } from "./parts/v14c/pt";
+import { v14dpt } from "./parts/v14d/pt";
+import { v14ept } from "./parts/v14e/pt";
+import { v14fpt } from "./parts/v14f/pt";
+import { v14gpt } from "./parts/v14g/pt";
 
 const base: BaseDict = {
   "tabs.today": "Hoje",
@@ -362,4 +370,12 @@ export const pt: AppDict = {
   ...v13dpt,
   ...v131apt,
   ...v131bpt,
+  ...v14pt,
+  ...v14apt,
+  ...v14bpt,
+  ...v14cpt,
+  ...v14dpt,
+  ...v14ept,
+  ...v14fpt,
+  ...v14gpt,
 };

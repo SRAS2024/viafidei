@@ -12,6 +12,11 @@ import {
 } from "@/i18n/locales";
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
+/**
+ * The two sides of 1.4's agreement sentence: one is empty where its link opens or closes the
+ * sentence (i18n-parts.test.ts holds the whole sentence in every language, and never both empty).
+ */
+const SENTENCE_SIDES: readonly string[] = ["agree.before", "agree.after"];
 
 describe("app dictionary", () => {
   const en = APP_DICTIONARIES.en;
@@ -22,7 +27,7 @@ describe("app dictionary", () => {
       expect(Object.keys(d).sort()).toEqual(Object.keys(en).sort());
       for (const [k, v] of Object.entries(en)) {
         const tr = d[k as keyof typeof en];
-        expect(tr.trim().length).toBeGreaterThan(0);
+        if (!SENTENCE_SIDES.includes(k)) expect(tr.trim().length).toBeGreaterThan(0);
         expect(placeholders(tr)).toBe(placeholders(v));
       }
     },

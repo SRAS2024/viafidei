@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { translate } from "@/i18n";
-import { APP_DICTIONARIES } from "@/i18n/app";
+import { APP_DICTIONARIES, type AppKey } from "@/i18n/app";
 import { BASE_KEYS } from "@/i18n/app/en";
-import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 /**
  * DESIGN-1.1 §9.3: each stream adds its words in its own part (src/i18n/app/parts/sN), in all
@@ -29,8 +29,22 @@ const PARTS = [
   "v13d",
   "v131a",
   "v131b",
+  "v14",
+  "v14a",
+  "v14b",
+  "v14c",
+  "v14d",
+  "v14e",
+  "v14f",
+  "v14g",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
+
+/**
+ * The words beside the link in the agreement control (1.4): empty where the link opens or closes
+ * the sentence, which the language decides. Every other word must say something.
+ */
+const MAY_BE_EMPTY: readonly string[] = ["agree.before", "agree.after"];
 
 /** What is wrong with a set of parts (empty when they keep the rules). */
 function partProblems(baseKeys: readonly string[], parts: Parts, langs: readonly string[]) {
@@ -50,7 +64,8 @@ function partProblems(baseKeys: readonly string[], parts: Parts, langs: readonly
       for (const k of have)
         if (!keys.includes(k)) problems.push(`${name}/${lang}: ${k} is not in en`);
       for (const [k, v] of Object.entries(dict)) {
-        if (typeof v !== "string" || !v.trim()) problems.push(`${name}/${lang}: ${k} is empty`);
+        if (typeof v !== "string" || (!v.trim() && !MAY_BE_EMPTY.includes(k)))
+          problems.push(`${name}/${lang}: ${k} is empty`);
       }
     }
     for (const k of keys) {
@@ -97,14 +112,14 @@ describe("the streams' word parts", () => {
     expect(partProblems(BASE_KEYS, loadParts(), LANGS)).toEqual([]);
   });
 
-  it("each language's dictionary is the base, then s1, s2, s3 and the 1.2 parts, so a part's word wins", () => {
+  it("each language's dictionary is the base, then every part in its order, so a part's word wins", () => {
     const parts = loadParts();
     for (const lang of LANGS) {
       const source = fs.readFileSync(
         path.join(__dirname, "..", "src", "i18n", "app", `${lang}.ts`),
         "utf8",
       );
-      // Base, then the 1.1 parts, then the 1.2 parts, in that order (one spread per line).
+      // Base, then the 1.1 parts, the 1.2 parts and so on, in that order (one spread per line).
       const spreads = ["base", ...PARTS.map((p) => `${p}${lang}`)].map((n) => `...${n},`);
       expect(source.replace(/\s+/g, " ")).toContain(`{ ${spreads.join(" ")} }`);
       const dict = APP_DICTIONARIES[lang as keyof typeof APP_DICTIONARIES] as Dict;
@@ -179,6 +194,70 @@ describe("the streams' word parts", () => {
     expect(keys.every((k) => translate("zh", k).startsWith("没有"))).toBe(true);
   });
 
+  it("1.4's agreement control is one whole sentence in every language, its link the page's name", () => {
+    // before + link + after, exactly as the design gives them.
+    const sentences: Record<Locale, string> = {
+      en: "I Agree with Terms & Conditions",
+      es: "Acepto los Términos y condiciones",
+      fr: "J’accepte les Conditions générales",
+      it: "Accetto i Termini e condizioni",
+      de: "Ich stimme den Allgemeinen Geschäftsbedingungen zu",
+      pt: "Concordo com os Termos e Condições",
+      pl: "Akceptuję Regulamin",
+      la: "Legibus et condicionibus assentior",
+      tl: "Sumasang-ayon ako sa Mga Tuntunin at Kundisyon",
+      vi: "Tôi đồng ý với Điều khoản và Điều kiện",
+      ko: "약관에 동의합니다",
+      zh: "我同意条款和条件",
+    };
+    for (const l of SUPPORTED_LOCALES) {
+      const [before, link, after] = (["agree.before", "agree.link", "agree.after"] as const).map(
+        (k) => translate(l, k),
+      ) as [string, string, string];
+      expect(`${before}${link}${after}`).toBe(sentences[l]);
+      // Never the link alone, and no space inside it to underline.
+      expect(`${before}${after}`.trim()).not.toBe("");
+      expect(link).toBe(link.trim());
+      // The link says the name the page it opens carries. German and Latin decline it, so there
+      // the words are the same but for their endings.
+      const title = translate(l, "terms.title");
+      const stems = (text: string) => text.split(" ").map((w) => w.slice(0, 3).toLowerCase());
+      if (l === "de" || l === "la") expect(stems(link)).toEqual(stems(title));
+      else expect(link).toBe(title);
+    }
+  });
+
+  it("1.4's shared words are each language's own: none left in English", () => {
+    const keys = Object.keys(loadParts().v14!.dicts.en!) as AppKey[];
+    // Tagalog says "Personal" too; the empty sides of the agreement sentence are no words.
+    const same = SUPPORTED_LOCALES.filter((l) => l !== "en").flatMap((l) =>
+      keys
+        .filter((k) => translate(l, k) && translate(l, k) === translate("en", k))
+        .map((k) => `${l}: ${k}`),
+    );
+    expect(same).toEqual(["tl: milestones.personal"]);
+  });
+
+  it("1.4's rows of Profile and Account management never sound alike, in any language", () => {
+    // A screen reader hears the five rows of one page, and the three of the other, by name alone.
+    const lists = [
+      [
+        "site:profile.section.goals",
+        "site:profile.tab.milestones",
+        "profilePage.settings",
+        "profile.accountManagement",
+        "site:nav.logout",
+      ],
+      ["site:account.delete.heading", "privacy.title", "terms.title"],
+    ] as const;
+    for (const l of SUPPORTED_LOCALES) {
+      for (const keys of lists) {
+        const names = keys.map((k) => translate(l, k).toLocaleLowerCase(l));
+        expect([l, new Set(names).size]).toEqual([l, keys.length]);
+      }
+    }
+  });
+
   it("1.2's Italian and German name a part of the app in a sentence in quotes, as their grammar needs", () => {
     const named = {
       it: ["«", ["Le mie preghiere", "Miei contenuti", "Mia parrocchia"]],
@@ -225,6 +304,13 @@ describe("the streams' word parts", () => {
       const parts = ok();
       delete parts.s1!.dicts.ko!["onboarding.continue"];
       expect(partProblems(base, parts, LANGS)).toContain("s1/ko: onboarding.continue is missing");
+    });
+
+    it("a word left empty, but for the sides of the agreement sentence", () => {
+      const parts = ok();
+      parts.s1!.dicts.fr!["onboarding.continue"] = " ";
+      parts.s3 = { dicts: full({ "agree.before": "", "agree.after": " zu" }), overrides: [] };
+      expect(partProblems(base, parts, LANGS)).toEqual(["s1/fr: onboarding.continue is empty"]);
     });
 
     it("a key defined in two parts", () => {

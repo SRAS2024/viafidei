@@ -17,9 +17,9 @@ export const NOTIFICATION_COLOR = "#1F3A8A";
  * build that may use plain HTTP on the local network. Every other build is HTTPS-only.
  */
 export const DEVELOPMENT_BUILD = process.env.APP_VARIANT === "development";
-export const APP_VERSION = "1.3.1";
-export const IOS_BUILD_NUMBER = "8";
-export const ANDROID_VERSION_CODE = 8;
+export const APP_VERSION = "1.4.0";
+export const IOS_BUILD_NUMBER = "9";
+export const ANDROID_VERSION_CODE = 9;
 
 /**
  * The location purpose string: word for word what the privacy label says (Coarse Location, sent

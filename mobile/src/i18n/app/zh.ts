@@ -13,6 +13,14 @@ import { v13czh } from "./parts/v13c/zh";
 import { v13dzh } from "./parts/v13d/zh";
 import { v131azh } from "./parts/v131a/zh";
 import { v131bzh } from "./parts/v131b/zh";
+import { v14zh } from "./parts/v14/zh";
+import { v14azh } from "./parts/v14a/zh";
+import { v14bzh } from "./parts/v14b/zh";
+import { v14czh } from "./parts/v14c/zh";
+import { v14dzh } from "./parts/v14d/zh";
+import { v14ezh } from "./parts/v14e/zh";
+import { v14fzh } from "./parts/v14f/zh";
+import { v14gzh } from "./parts/v14g/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -342,4 +350,12 @@ export const zh: AppDict = {
   ...v13dzh,
   ...v131azh,
   ...v131bzh,
+  ...v14zh,
+  ...v14azh,
+  ...v14bzh,
+  ...v14czh,
+  ...v14dzh,
+  ...v14ezh,
+  ...v14fzh,
+  ...v14gzh,
 };
