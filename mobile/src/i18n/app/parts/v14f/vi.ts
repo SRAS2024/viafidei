@@ -9,7 +9,7 @@ export const v14fvi: V14FDict = {
   "milestones.preset.retreat": "Tĩnh tâm",
   "milestones.preset.rosary-daily": "Thói quen lần hạt Mân Côi hằng ngày",
   "milestones.preset.scripture-reading": "Hoàn thành việc đọc Kinh Thánh",
-  "milestones.preset.divine-mercy": "Tuần cửu nhật kính Lòng Thương Xót Chúa",
+  "milestones.preset.divine-mercy": "Tuần cửu nhật kính Lòng Chúa Thương Xót",
   "milestones.record.hint": "Ghi lại cột mốc này.",
   "milestones.add.hint": "Mở trang để nhập tiêu đề và mô tả.",
   "milestones.recorded": "Cột mốc đã ghi lại",

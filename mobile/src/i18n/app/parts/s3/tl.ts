@@ -8,7 +8,7 @@ export const s3tl: S3Dict = {
   "calendar.saints": "Mga Santo ng araw",
   "calendar.previousWeek": "Nakaraang linggo",
   "calendar.nextWeek": "Susunod na linggo",
-  "calendar.weekOf": "Linggo ng {date}",
+  "calendar.weekOf": "Linggong nagsisimula sa {date}",
   "calendar.date": "Petsa",
   "calendar.dayAdjustHint": "Mag-swipe pataas o pababa para palitan ang araw.",
   "player.voiceAndSpeed": "Boses at bilis",

@@ -32,7 +32,7 @@ export const v12dde: V12DDict = {
   "myContent.kind.readings": "Die Lesungen des Tages",
   "myContent.chooseHour": "Welche Hore",
   "myContent.remindMe": "Erinnern",
-  "myContent.prayerFromPage": "Oder öffnen Sie ein Gebet und wählen Sie Täglich beten.",
+  "myContent.prayerFromPage": "Oder öffnen Sie ein Gebet und wählen Sie „Täglich beten“.",
   "myContent.findPrayer": "Gebet suchen",
   "myContent.findNovena": "Novene suchen",
   "myContent.findDevotion": "Andacht suchen",

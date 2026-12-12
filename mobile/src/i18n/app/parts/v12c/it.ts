@@ -18,7 +18,7 @@ export const v12cit: V12CDict = {
   "hero.popes.subtitle": "I successori di san Pietro.",
   "hero.rites.eyebrow": "La Chiesa cattolica",
   "hero.rites.subtitle":
-    "Le tradizioni liturgiche dell'unica Chiesa cattolica — il rito latino (romano) e i riti cattolici orientali — ciascuna con la propria storia.",
+    "Le tradizioni liturgiche dell’unica Chiesa cattolica: il rito latino (romano) e i riti cattolici orientali, ciascuna con la propria storia.",
   "hero.documents.eyebrow": "Il Magistero",
   "hero.documents.subtitle":
     "Encicliche, documenti conciliari, il Catechismo e il Diritto canonico, ciascuno collegato alla sua fonte ufficiale.",

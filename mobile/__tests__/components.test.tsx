@@ -567,7 +567,7 @@ describe("1.2: the website's boxes", () => {
         ["Via-", "Fidei-", "Vereinbarung"],
         ["lesen"],
       ]);
-      expect(wordsOf("Ipagdasal araw-araw")).toEqual([["Ipagdasal"], ["araw-", "araw"]]);
+      expect(wordsOf("Dasalin araw-araw")).toEqual([["Dasalin"], ["araw-", "araw"]]);
       // A no-break space holds its words together.
       expect(wordsOf("1\u00a0×")).toEqual([["1\u00a0×"]]);
     });

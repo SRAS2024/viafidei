@@ -39,14 +39,14 @@ export const v14bit: V14BDict = {
   "goals.restore": "Ripristina",
   "goals.completeTitle": "Segnare l’obiettivo «{title}» come raggiunto?",
   "goals.completeBody":
-    "Passerà in Raggiunti e diventerà una tappa. L’operazione non si può annullare.",
+    "Passerà in «Raggiunti» e diventerà una tappa. L’operazione non si può annullare.",
   "goals.deleteKeepsJournals": "Le sue voci restano nei tuoi diari.",
   "goals.deleteKeepsMilestone": "La sua tappa resta tra le tue tappe.",
   "goals.started": "Obiettivo iniziato.",
   "goals.saved": "Obiettivo salvato.",
   "goals.finished":
-    "L’obiettivo «{title}» è stato raggiunto. Lo trovi in Raggiunti e tra le tue tappe.",
-  "goals.archivedSaid": "Obiettivo archiviato. Si trova in Archiviati, nella pagina Obiettivi.",
+    "L’obiettivo «{title}» è stato raggiunto. Lo trovi in «Raggiunti» e tra le tue tappe.",
+  "goals.archivedSaid": "Obiettivo archiviato. Si trova in «Archiviati», nella pagina «Obiettivi».",
   "goals.restored": "Obiettivo ripristinato. È di nuovo in corso.",
   "goals.deleted": "Obiettivo eliminato.",
   "goals.failed.completed":

@@ -83,9 +83,9 @@ const base: BaseDict = {
   "prayAlong.heading": "Cầu nguyện cùng",
   "readings.choose": "Chọn: {label}",
   "readings.noText":
-    "Bản văn đã kiểm chứng của các bài đọc hôm nay chưa có trong bản dịch thuộc phạm vi công cộng dùng ở đây. Các trích dẫn được ghi bên dưới.",
+    "Bản văn đã kiểm chứng của các bài đọc trong ngày này chưa có trong bản dịch thuộc phạm vi công cộng dùng ở đây. Các trích dẫn được ghi bên dưới.",
   "readings.douayCredit":
-    "Bản văn Kinh Thánh: bản dịch Douay-Rheims (Challoner), thuộc phạm vi công cộng. Số câu của Sách Bài Đọc được đối chiếu với cách đánh số Douay-Rheims (Vulgata).",
+    "Bản văn Kinh Thánh: bản dịch Douay-Rheims (Challoner), thuộc phạm vi công cộng. Số câu của Sách Bài đọc được đối chiếu với cách đánh số Douay-Rheims (Vulgata).",
   "readings.sourceLink": "Bài đọc trong ngày: {source}",
   "today.prayerOfTheDay": "Lời kinh trong ngày",
   "today.refresh": "Kéo để làm mới",
@@ -108,7 +108,7 @@ const base: BaseDict = {
   "calendar.alreadyToday": "Hôm nay đang được hiển thị.",
   "calendar.previousMonth": "Tháng trước",
   "calendar.nextMonth": "Tháng sau",
-  "parish.mine": "Giáo xứ của tôi",
+  "parish.mine": "Giáo xứ tôi",
   "parish.unpin": "Bỏ đặt làm giáo xứ của tôi",
   "parish.near": "Gần tôi",
   "parish.locationDenied":
@@ -138,7 +138,7 @@ const base: BaseDict = {
   "favorites.onThisPhone":
     "Được lưu trên thiết bị này. Hãy đăng nhập để mục yêu thích theo bạn sang các thiết bị khác và trang web.",
   "favorites.empty":
-    "Chưa có gì. Chọn Yêu thích ở bất kỳ lời kinh, vị thánh hay hướng dẫn nào để giữ ở đây.",
+    "Chưa có gì. Chọn “Yêu thích” ở bất kỳ lời kinh, vị thánh hay hướng dẫn nào để giữ ở đây.",
   "church.roman": "Rôma (Latinh)",
   "church.byzantine": "Byzantine",
   "church.maronite": "Maronite",
@@ -209,7 +209,7 @@ const base: BaseDict = {
   "reminders.daily": "Hằng ngày",
   "reminders.weekly": "Hằng tuần",
   "reminders.biweekly": "Hai tuần một lần",
-  "reminders.onDay": "Vào",
+  "reminders.onDay": "Ngày trong tuần",
   "reminders.time": "Giờ",
   "reminders.when.daily": "Hằng ngày lúc {time}",
   "reminders.when.weekly": "Mỗi {day} lúc {time}",
@@ -227,7 +227,7 @@ const base: BaseDict = {
   "downloads.lede":
     "Các trang và âm thanh cầu nguyện được lưu trên thiết bị này, dùng được ở chế độ máy bay.",
   "downloads.empty":
-    "Chưa tải gì. Hãy chọn Tải để dùng ngoại tuyến ở kinh, hướng dẫn hay tuần cửu nhật bất kỳ.",
+    "Chưa tải gì. Hãy chọn “Tải để dùng ngoại tuyến” ở kinh, hướng dẫn hay tuần cửu nhật bất kỳ.",
   "downloads.total": "Đã tải {count}, tổng {size}",
   "downloads.withAudio": "Có âm thanh",
   "downloads.audioPending": "Âm thanh đang được chuẩn bị",
@@ -242,13 +242,13 @@ const base: BaseDict = {
   "downloads.saved": "Đã tải",
   "downloads.savedHint": "Mở mục tải xuống.",
   "downloads.airplane":
-    "Các trang đã tải mở và cầu nguyện được ở chế độ máy bay. Via Fidei kiểm tra thay đổi khoảng mỗi tuần một lần.",
+    "Các trang đã tải vẫn mở được và cầu nguyện cùng bạn ở chế độ máy bay. Via Fidei kiểm tra thay đổi khoảng mỗi tuần một lần.",
   "prayAlong.otherVoiceOffline":
     "Bạn đang ngoại tuyến, nên lời cầu nguyện này phát bằng giọng đã tải xuống. Lời cầu nguyện sẽ được tải lại bằng giọng bạn chọn khi bạn có mạng trở lại.",
   "account.agreementUnreachable":
     "Không tải được Thỏa thuận Via Fidei, nên tài khoản chưa được tạo. Hãy kiểm tra kết nối và thử lại.",
   "reminders.exact.note":
-    "Lời nhắc có thể đến trễ vài phút trên thiết bị này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
+    "Lời nhắc có thể đến trễ vài phút trên thiết bị này. Để nhận đúng giờ, hãy cho phép “Chuông báo và lời nhắc” cho Via Fidei.",
   "reminders.exact.allow": "Cho phép đúng giờ",
   "reminders.exact.on": "Lời nhắc sẽ đến đúng giờ.",
   "account.age.notChosen": "Chưa chọn",
@@ -276,18 +276,18 @@ const base: BaseDict = {
   "account.networkHeld.minutes.many": "trong {count} phút",
   "account.networkHeld.minutes.other": "trong {count} phút",
   "account.networkHeld.minutes.unknown": "trong vài phút",
-  "parish.withdrawn.mine": "Giáo xứ của bạn, {name}, không còn trong danh sách.",
-  "parish.withdrawn.page": "Giáo xứ này không còn trong danh sách.",
+  "parish.withdrawn.mine": "Giáo xứ của bạn, {name}, không còn trong danh bạ.",
+  "parish.withdrawn.page": "Giáo xứ này không còn trong danh bạ.",
   "parish.withdrawn.reason.closed": "Giáo xứ đã đóng cửa.",
   "parish.withdrawn.reason.not_in_communion":
     "Giáo xứ này không hiệp thông trọn vẹn với Giáo hội Công giáo.",
   "parish.withdrawn.reason.not_catholic": "Đây không phải là nhà thờ Công giáo.",
   "parish.withdrawn.reason.duplicate": "Giáo xứ này bị liệt kê hai lần.",
   "parish.withdrawn.choose": "Chọn giáo xứ khác",
-  "parish.withdrawn.chooseHint": "Chuyển đến Tìm giáo xứ.",
+  "parish.withdrawn.chooseHint": "Chuyển đến “Tìm giáo xứ”.",
   "parish.withdrawn.dismiss": "Bỏ qua",
   "parish.withdrawn.dismissHint":
-    "Ẩn thông báo này. Giáo xứ của tôi sẽ để trống cho đến khi bạn chọn một giáo xứ.",
+    "Ẩn thông báo này. “Giáo xứ tôi” sẽ để trống cho đến khi bạn chọn một giáo xứ.",
   "parish.withdrawn.dismissed": "Đã ẩn thông báo.",
   "parish.moved": "{old} nay được liệt kê là {new}.",
   "prayAlong.pauseShort": "Tạm dừng",

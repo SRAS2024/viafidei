@@ -15,9 +15,9 @@ export const v14es: V14Dict = {
   "milestones.spiritual": "Espirituales",
   "milestones.personal": "Personales",
   "error.notLoaded":
-    "No se ha podido cargar esta página por un problema de nuestra parte. No se ha perdido nada. Inténtalo de nuevo en un momento.",
+    "No se pudo cargar esta página por un problema de nuestra parte. No se ha perdido nada. Inténtalo de nuevo en un momento.",
   "error.notUpdated":
-    "No se ha podido actualizar esta página por un problema de nuestra parte. Se muestra lo guardado en este dispositivo.",
+    "No se pudo actualizar esta página por un problema de nuestra parte. Se muestra lo guardado en este dispositivo.",
   "error.noAnswer":
     "No ha llegado ninguna respuesta, así que puede que este cambio no se haya hecho. Comprueba tu conexión e inténtalo de nuevo.",
   "error.tooManyChanges":

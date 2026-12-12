@@ -43,7 +43,7 @@ export const v14bko: V14BDict = {
   "goals.started": "목표를 시작했습니다.",
   "goals.saved": "목표를 저장했습니다.",
   "goals.finished": "“{title}” 목표를 이루었습니다. 완료 목록과 이정표에서 볼 수 있습니다.",
-  "goals.archivedSaid": "목표를 보관했습니다. 목표 페이지의 보관됨에 있습니다.",
+  "goals.archivedSaid": "목표를 보관했습니다. ‘목표’ 페이지의 ‘보관됨’에 있습니다.",
   "goals.restored": "목표를 복원했습니다. 다시 진행 중입니다.",
   "goals.deleted": "목표를 삭제했습니다.",
   "goals.failed.completed": "이미 완료한 목표이므로 더 이상 변경할 수 없습니다.",

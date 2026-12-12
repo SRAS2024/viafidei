@@ -43,7 +43,7 @@ export const v14epl: V14EDict = {
   "filter.saints.apostles": "Apostołowie i ewangeliści",
   "filter.saints.popes": "Papieże",
   "filter.saints.bishops": "Biskupi",
-  "filter.saints.religious": "Zakonnicy i założyciele",
+  "filter.saints.religious": "Osoby zakonne i założyciele",
   "filter.saints.virgins": "Dziewice",
   "filter.saints.laity": "Świeccy",
   "filter.rites.latin": "Łacińskie (zachodnie)",
@@ -184,7 +184,7 @@ export const v14epl: V14EDict = {
   "sources.forLede":
     "Źródła, na których opiera się ta strona, wraz z przeczytanymi stronami i licencją każdego z nich.",
   "downloads.lede":
-    "Strony i ich nagrania modlitw zapisane na tym urządzeniu, gotowe w trybie samolotowym.",
+    "Strony i ich audio do wspólnej modlitwy zapisane na tym urządzeniu, gotowe w trybie samolotowym.",
   "home.featured.dominical": "Modlitwa Pańska",
   "day.advent.sunday": "{nth} Niedziela Adwentu",
   "day.advent.weekday": "{weekday} {nth} tygodnia Adwentu",

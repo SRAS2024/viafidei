@@ -138,7 +138,7 @@ const base: BaseDict = {
   "favorites.onThisPhone":
     "Auf diesem Gerät gespeichert. Melden Sie sich an, dann begleiten Ihre Favoriten Sie auf Ihre anderen Geräte und auf die Website.",
   "favorites.empty":
-    "Noch nichts. Wählen Sie Favorit bei einem Gebet, Heiligen oder einer Anleitung, um es hier zu behalten.",
+    "Noch nichts. Wählen Sie bei einem Gebet, einem Heiligen oder einer Anleitung „Favorit“, um die Seite hier zu behalten.",
   "church.roman": "Römisch (lateinisch)",
   "church.byzantine": "Byzantinisch",
   "church.maronite": "Maronitisch",
@@ -188,7 +188,7 @@ const base: BaseDict = {
     "Die Verbindung ist unterbrochen. Das Mitbeten geht weiter, sobald sie zurück ist.",
   "prayAlong.offlineNotDownloaded":
     "Sie sind offline, und der Ton dieses Gebets ist nicht geladen. Laden Sie ihn unter Profil, Downloads, um offline mitzubeten.",
-  "profile.audioNoteLive": "Stimme und Tempo gelten jedes Mal, wenn Sie mitbeten.",
+  "profile.audioNoteLive": "Stimme und Geschwindigkeit gelten jedes Mal, wenn Sie mitbeten.",
   "reminders.denied":
     "Mitteilungen für Via Fidei sind aus. Schalten Sie sie in den Einstellungen ein, um Erinnerungen zu erhalten.",
   "reminders.readings.detail":
@@ -213,7 +213,7 @@ const base: BaseDict = {
   "reminders.daily": "Täglich",
   "reminders.weekly": "Wöchentlich",
   "reminders.biweekly": "Alle zwei Wochen",
-  "reminders.onDay": "Am",
+  "reminders.onDay": "Tag",
   "reminders.time": "Uhrzeit",
   "reminders.when.daily": "Täglich um {time}",
   "reminders.when.weekly": "Jeden {day} um {time}",
@@ -230,10 +230,10 @@ const base: BaseDict = {
   "time.minutes": "Minuten",
   "downloads.lede": "Seiten und ihr Gebetston auf diesem Gerät, bereit im Flugmodus.",
   "downloads.empty":
-    "Noch nichts geladen. Wählen Sie bei einem Gebet, Leitfaden oder einer Novene Für offline laden.",
+    "Noch nichts geladen. Wählen Sie bei einem Gebet, einer Anleitung oder einer Novene „Für offline laden“.",
   "downloads.total": "{count} geladen, insgesamt {size}",
-  "downloads.withAudio": "Mit Ton",
-  "downloads.audioPending": "Ton wird noch vorbereitet",
+  "downloads.withAudio": "Mit Audio",
+  "downloads.audioPending": "Audio wird noch vorbereitet",
   "downloads.update": "{title} aktualisieren",
   "downloads.remove": "{title} entfernen",
   "downloads.removed": "{title} wurde von diesem Gerät entfernt.",
@@ -242,7 +242,7 @@ const base: BaseDict = {
     "{title} konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "downloads.done": "{title} ist für offline geladen.",
   "downloads.download": "Für offline laden",
-  "downloads.downloadHint": "Behält diese Seite und ihren Ton auf diesem Gerät.",
+  "downloads.downloadHint": "Behält diese Seite und ihr Audio auf diesem Gerät.",
   "downloads.saved": "Geladen",
   "downloads.savedHint": "Öffnet Ihre Downloads.",
   "downloads.airplane":
@@ -288,10 +288,10 @@ const base: BaseDict = {
   "parish.withdrawn.reason.not_catholic": "Es ist keine katholische Kirche.",
   "parish.withdrawn.reason.duplicate": "Sie war doppelt eingetragen.",
   "parish.withdrawn.choose": "Andere Pfarrei wählen",
-  "parish.withdrawn.chooseHint": "Springt zu Pfarrei finden.",
+  "parish.withdrawn.chooseHint": "Springt zu „Pfarrei finden“.",
   "parish.withdrawn.dismiss": "Ausblenden",
   "parish.withdrawn.dismissHint":
-    "Blendet diesen Hinweis aus. Meine Pfarrei bleibt leer, bis Sie eine wählen.",
+    "Blendet diesen Hinweis aus. „Meine Pfarrei“ bleibt leer, bis Sie eine Pfarrei wählen.",
   "parish.withdrawn.dismissed": "Hinweis ausgeblendet.",
   "parish.moved": "{old} steht jetzt als {new} im Verzeichnis.",
   "prayAlong.pauseShort": "Anhalten",

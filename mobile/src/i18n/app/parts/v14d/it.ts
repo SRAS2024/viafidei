@@ -22,5 +22,5 @@ export const v14dit: V14DDict = {
     "Preferiti e impostazioni dell’account sono in pausa finché non accetti i Termini e condizioni attuali.",
   "account.agreementNotNow": "Non ora (esce dall’account)",
   "account.agreementHeldSignedOut":
-    "Sei uscito. Accetta i Termini e condizioni quando accedi per usare il tuo account.",
+    "Hai effettuato l’uscita dal tuo account. Per usarlo, accetta i Termini e condizioni quando accedi.",
 };

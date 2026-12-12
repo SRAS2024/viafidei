@@ -4,9 +4,9 @@ export const s1la: S1Dict = {
   "onboarding.location.title": "Paroecias prope te inveni",
   "onboarding.location.body":
     "Cum «Paroeciae prope me» vel «Loco meo utere» tangis, Via Fidei locum tuum fere (circiter 1\u00a0km) mittit, ut paroecias prope te inveniat. Cum ratione tua non coniungitur.",
-  "onboarding.notifications.title": "Lectiones diei et admonitiones",
+  "onboarding.notifications.title": "Lectiones diei et monita",
   "onboarding.notifications.body":
     "Via Fidei te de lectionibus diei et de precibus quas eligis admonere potest, horis quas statuis. Nihil aliud mittitur.",
-  "onboarding.changeLater": "Hoc postea in Optionibus mutare potes.",
+  "onboarding.changeLater": "Hoc postea in optionibus instrumenti tui mutare potes.",
   "onboarding.continue": "Perge",
 };

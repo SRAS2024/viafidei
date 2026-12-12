@@ -18,7 +18,7 @@ export const v14cla: V14CDict = {
   "streak.erase.doneHere":
     "Series orationum tuarum ex hoc instrumento deleta est. Ex ratione tua delebitur, simul ac hoc instrumentum cum Via Fidei coniungi poterit.",
   "account.delete.onThisPhone":
-    "In hoc instrumento Via Fidei etiam dilecta, paroeciam, admonitiones et nuntios, notas precum oratarum, seriem orationum, atque linguam orationis, vocem et celeritatem tuam removet. Species, lingua et res depromptae manent.",
+    "In hoc instrumento Via Fidei etiam dilecta, paroeciam, monita et nuntios, notas precum oratarum, seriem orationum, atque linguam orationis, vocem et celeritatem tuam removet. Species, lingua et res depromptae manent.",
   "account.deleted":
-    "Ratio tua deleta est. Dilecta, paroecia, admonitiones et series orationum tuarum etiam ex hoc instrumento remotae sunt.",
+    "Ratio tua deleta est. Dilecta, paroecia, monita et series orationum tuarum etiam ex hoc instrumento remotae sunt.",
 };

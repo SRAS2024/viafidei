@@ -2,7 +2,7 @@ import type { V12DDict } from "./en";
 
 export const v12dfr: V12DDict = {
   "myContent.prayingLede":
-    "Ouvrez une prière pour la prier, puis marquez-la comme terminée. Chacune peut vous la rappeler à son heure.",
+    "Ouvrez une prière pour la prier, puis marquez-la comme terminée. Chacune peut vous envoyer un rappel à son heure.",
   "myContent.state.done": "Prié aujourd’hui",
   "myContent.state.due": "Prévu aujourd’hui à {time}",
   "myContent.state.later": "Prochaine fois : {date}",
@@ -12,7 +12,7 @@ export const v12dfr: V12DDict = {
   "myContent.reminderFor": "Rappel pour {title}",
   "myContent.complete": "Terminer",
   "myContent.prayed": "Prié",
-  "myContent.completeNamed": "Marquer {title} comme prié aujourd’hui",
+  "myContent.completeNamed": "Marquer comme prié aujourd’hui : {title}",
   "myContent.uncompleteNamed": "Retirer la marque « prié » de {title}",
   "myContent.editNamed": "Modifier le rappel de {title}",
   "myContent.action.complete": "Marquer comme prié",
@@ -21,7 +21,7 @@ export const v12dfr: V12DDict = {
   "myContent.action.reminderOff": "Désactiver le rappel",
   "myContent.action.edit": "Modifier le rappel",
   "myContent.prayHint": "L’ouvre pour la prier.",
-  "myContent.said.done": "{title} : marqué comme prié aujourd’hui.",
+  "myContent.said.done": "Marqué comme prié aujourd’hui : {title}.",
   "myContent.said.undone": "{title} : marque « prié » retirée.",
   "myContent.said.reminderOn": "Rappel activé pour {title}.",
   "myContent.add": "Ajouter une prière",
@@ -32,7 +32,8 @@ export const v12dfr: V12DDict = {
   "myContent.kind.readings": "Les lectures du jour",
   "myContent.chooseHour": "Quelle Heure",
   "myContent.remindMe": "Me le rappeler",
-  "myContent.prayerFromPage": "Ou ouvrez n’importe quelle prière et choisissez Prier chaque jour.",
+  "myContent.prayerFromPage":
+    "Ou ouvrez n’importe quelle prière et choisissez « Prier chaque jour ».",
   "myContent.findPrayer": "Trouver une prière",
   "myContent.findNovena": "Trouver une neuvaine",
   "myContent.findDevotion": "Trouver une dévotion",

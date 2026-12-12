@@ -7,6 +7,6 @@ export const s1tl: S1Dict = {
   "onboarding.notifications.title": "Mga pagbasa sa araw-araw at mga paalala",
   "onboarding.notifications.body":
     "Mapapaalalahanan ka ng Via Fidei ng mga pagbasa sa araw na iyon at ng mga panalanging pipiliin mo, sa mga oras na itatakda mo. Wala nang ibang ipinapadala.",
-  "onboarding.changeLater": "Mababago mo ito mamaya sa Settings.",
+  "onboarding.changeLater": "Mababago mo ito mamaya sa Settings ng iyong device.",
   "onboarding.continue": "Magpatuloy",
 };

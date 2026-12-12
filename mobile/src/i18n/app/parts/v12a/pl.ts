@@ -20,5 +20,5 @@ export const v12apl: V12ADict = {
   "inbox.yesterday": "Wczoraj, {time}",
   "notFound.action": "Przejdź do strony głównej",
   "calendar.churchNote":
-    "Strona główna i Kalendarz pokazują wybrany Kościół. Jeśli własnego kalendarza danego Kościoła nie ma jeszcze w Via Fidei, aplikacja to mówi, zamiast pokazywać dni innego Kościoła.",
+    "Strona główna i Kalendarz są zgodne z wybranym Kościołem. Jeśli własnego kalendarza danego Kościoła nie ma jeszcze w Via Fidei, aplikacja to mówi, zamiast pokazywać dni innego Kościoła.",
 };

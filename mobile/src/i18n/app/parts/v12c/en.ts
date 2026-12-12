@@ -8,8 +8,8 @@ export const v12cen = {
   "box.prayDaily": "Pray this daily",
   "box.prayNovena": "Pray this novena",
   "box.setParish": "Set as my parish",
-  "box.setParishHint": "Shows it in the My Parish tab.",
-  "box.setParishOnHint": "It is your parish, in the My Parish tab. Asks before removing it.",
+  "box.setParishHint": "Shows it in the “My Parish” tab.",
+  "box.setParishOnHint": "It is your parish, in the “My Parish” tab. Asks before removing it.",
   "box.removeParishConfirm": "Remove this as your parish?",
   "box.parishRemoved": "{name} is no longer your parish.",
   "hero.ourLady.eyebrow": "The Blessed Virgin Mary",
@@ -21,15 +21,15 @@ export const v12cen = {
   "hero.popes.subtitle": "The successors of Saint Peter.",
   "hero.rites.eyebrow": "The Catholic Church",
   "hero.rites.subtitle":
-    "The liturgical traditions of the one Catholic Church — the Latin (Roman) Rite and the Eastern Catholic rites — each with its own history.",
+    "The liturgical traditions of the one Catholic Church: the Latin (Roman) Rite and the Eastern Catholic rites, each with its own history.",
   "hero.documents.eyebrow": "The Magisterium",
   "hero.documents.subtitle":
-    "Encyclicals, council documents, the Catechism, and Canon Law — each linked to its official source.",
+    "Encyclicals, council documents, the Catechism, and Canon Law, each linked to its official source.",
   "hero.novenas.eyebrow": "Nine days of prayer",
   "hero.novenas.subtitle":
     "A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost.",
   "hero.parishes.subtitle":
-    "Catholic parishes, chapels, shrines, cathedrals, and basilicas — use your location to find the nearest.",
+    "Catholic parishes, chapels, shrines, cathedrals, and basilicas. Use your location to find the nearest.",
   "hero.history.title": "Church History",
   "hero.sacraments.initiation": "Sacraments of Christian Initiation",
   "hero.sacraments.healing": "Sacraments of Healing",

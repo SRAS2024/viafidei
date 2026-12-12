@@ -26,5 +26,5 @@ export const v14ade: V14ADict = {
     "Das ist nicht Ihr aktuelles Passwort. Auf Ihren letzten Versuch kam keine Antwort; er kann trotzdem gelungen sein: Vielleicht gilt Ihr neues Passwort schon.",
   "account.signedOut": "Sie sind abgemeldet. Ihre Favoriten bleiben auf diesem Gerät.",
   "prayAlong.offlineNotDownloaded":
-    "Sie sind offline, und der Ton dieses Gebets ist nicht geladen. Wählen Sie, sobald Sie wieder online sind, auf der Seite des Gebets „Für offline laden“, um offline mitzubeten.",
+    "Sie sind offline, und das Audio dieses Gebets ist nicht geladen. Wählen Sie, sobald Sie wieder online sind, auf der Seite des Gebets „Für offline laden“, um offline mitzubeten.",
 };

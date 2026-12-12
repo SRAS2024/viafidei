@@ -4,8 +4,8 @@ export const v12cpl: V12CDict = {
   "box.prayDaily": "Módl się codziennie",
   "box.prayNovena": "Odmów tę nowennę",
   "box.setParish": "Ustaw jako moją parafię",
-  "box.setParishHint": "Pokazuje ją w karcie Moja parafia.",
-  "box.setParishOnHint": "To Twoja parafia, w karcie Moja parafia. Pyta przed usunięciem.",
+  "box.setParishHint": "Pokazuje ją na karcie „Moja parafia”.",
+  "box.setParishOnHint": "To Twoja parafia, na karcie „Moja parafia”. Pyta przed usunięciem.",
   "box.removeParishConfirm": "Usunąć ją jako Twoją parafię?",
   "box.parishRemoved": "{name} nie jest już Twoją parafią.",
   "hero.ourLady.eyebrow": "Najświętsza Maryja Panna",
@@ -17,15 +17,15 @@ export const v12cpl: V12CDict = {
   "hero.popes.subtitle": "Następcy świętego Piotra.",
   "hero.rites.eyebrow": "Kościół katolicki",
   "hero.rites.subtitle":
-    "Tradycje liturgiczne jednego Kościoła katolickiego — obrządek łaciński (rzymski) i katolickie obrządki wschodnie — każda z własną historią.",
+    "Tradycje liturgiczne jednego Kościoła katolickiego: obrządek łaciński (rzymski) i katolickie obrządki wschodnie, każda z własną historią.",
   "hero.documents.eyebrow": "Magisterium Kościoła",
   "hero.documents.subtitle":
-    "Encykliki, dokumenty soborowe, Katechizm i prawo kanoniczne — każdy z odnośnikiem do oficjalnego źródła.",
+    "Encykliki, dokumenty soborowe, Katechizm i prawo kanoniczne, każdy dokument z odnośnikiem do oficjalnego źródła.",
   "hero.novenas.eyebrow": "Dziewięć dni modlitwy",
   "hero.novenas.subtitle":
     "Nowenna to modlitwa odmawiana przez dziewięć dni, najczęściej z rzędu, aby wyprosić szczególną łaskę lub przygotować się do święta. Naśladuje dziewięć dni, które Apostołowie spędzili na modlitwie z Maryją między Wniebowstąpieniem a Zesłaniem Ducha Świętego.",
   "hero.parishes.subtitle":
-    "Katolickie parafie, kaplice, sanktuaria, katedry i bazyliki — użyj swojej lokalizacji, aby znaleźć najbliższe.",
+    "Katolickie parafie, kaplice, sanktuaria, katedry i bazyliki. Użyj swojej lokalizacji, aby znaleźć najbliższe.",
   "hero.history.title": "Historia Kościoła",
   "hero.sacraments.initiation": "Sakramenty wtajemniczenia chrześcijańskiego",
   "hero.sacraments.healing": "Sakramenty uzdrowienia",

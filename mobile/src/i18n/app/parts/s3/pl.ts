@@ -4,7 +4,7 @@ export const s3pl: S3Dict = {
   "today.jumpHint": "Przechodzi do sekcji.",
   "today.chip.saints": "Święci",
   "today.chip.prayer": "Modlitwa",
-  "today.chip.hours": "Godziny",
+  "today.chip.hours": "Liturgia godzin",
   "calendar.saints": "Święci dnia",
   "calendar.previousWeek": "Poprzedni tydzień",
   "calendar.nextWeek": "Następny tydzień",

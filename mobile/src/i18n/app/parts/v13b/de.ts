@@ -32,14 +32,14 @@ export const v13bde: V13BDict = {
   "saved.removeNamed": "{title} aus „Gebete und Andachten“ entfernen",
   "saved.action.remove": "Aus „Gebete und Andachten“ entfernen",
   "saved.said.reminderOff":
-    "Erinnerung für {title} ausgeschaltet. Es bleibt in „Gebete und Andachten“.",
+    "Erinnerung für {title} ausgeschaltet. Das Gebet bleibt in „Gebete und Andachten“.",
   "saved.said.removed": "{title} wurde aus „Gebete und Andachten“ entfernt.",
   "saved.said.added": "{title} wurde zu „Gebete und Andachten“ hinzugefügt.",
   "saved.removeTitle": "Aus „Gebete und Andachten“ entfernen?",
   "saved.removeBody":
     "„{title}“ wird mit der Erinnerung dazu aus „Gespeichert“ entfernt. Ihre Downloads bleiben.",
   "saved.remindMeDetail":
-    "Eine Mitteilung zu dieser Zeit. Ausgeschaltet bleibt das Gebet in „Gebete und Andachten“.",
+    "Eine Mitteilung zu dieser Zeit. Auch ohne sie bleibt das Gebet in „Gebete und Andachten“.",
   "saved.addToPrayers": "Zu „Gebete und Andachten“ hinzufügen",
   "saved.sacramentArt":
     "{name}: ein Ausschnitt aus den Sieben Sakramenten von Rogier van der Weyden",

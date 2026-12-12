@@ -39,13 +39,15 @@ export const v14btl: V14BDict = {
   "goals.restore": "Ibalik",
   "goals.completeTitle": "Markahang tapos ang “{title}”?",
   "goals.completeBody":
-    "Mapupunta ito sa Natapos at magiging isang milestone. Hindi na ito maibabalik.",
+    "Mapupunta ito sa “Natapos” at magiging isang milestone. Hindi na ito maibabalik.",
   "goals.deleteKeepsJournals": "Mananatili ang mga tala nito sa iyong mga talaarawan.",
   "goals.deleteKeepsMilestone": "Mananatili ang milestone nito sa iyong mga milestone.",
   "goals.started": "Nasimulan ang layunin.",
   "goals.saved": "Na-save ang layunin.",
-  "goals.finished": "Natapos na ang “{title}”. Makikita ito sa Natapos at sa iyong mga milestone.",
-  "goals.archivedSaid": "Na-archive ang layunin. Nasa Naka-archive ito sa pahinang Mga Layunin.",
+  "goals.finished":
+    "Natapos na ang “{title}”. Makikita ito sa “Natapos” at sa iyong mga milestone.",
+  "goals.archivedSaid":
+    "Na-archive ang layunin. Nasa “Naka-archive” ito sa pahinang “Mga Layunin”.",
   "goals.restored": "Naibalik ang layunin. Kasama na ulit ito sa Kasalukuyan.",
   "goals.deleted": "Nabura ang layunin.",
   "goals.failed.completed": "Natapos na ang layuning ito, kaya hindi na ito mababago.",

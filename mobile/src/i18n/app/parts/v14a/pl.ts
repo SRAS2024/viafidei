@@ -26,5 +26,5 @@ export const v14apl: V14ADict = {
     "To nie jest Twoje obecne hasło. Na ostatnią próbę nie nadeszła odpowiedź, więc mogła się udać: być może nowe hasło już obowiązuje.",
   "account.signedOut": "Wylogowano. Ulubione zostają na tym urządzeniu.",
   "prayAlong.offlineNotDownloaded":
-    "Brak połączenia, a dźwięk tej modlitwy nie jest pobrany. Gdy znów będziesz online, wybierz „Pobierz offline” na stronie modlitwy, aby modlić się offline.",
+    "Brak połączenia, a audio tej modlitwy nie jest pobrane. Gdy znów będziesz online, wybierz „Pobierz do użytku offline” na stronie modlitwy, aby modlić się offline.",
 };

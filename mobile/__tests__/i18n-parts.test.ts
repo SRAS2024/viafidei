@@ -8,8 +8,8 @@ import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 /**
  * DESIGN-1.1 §9.3: each stream adds its words in its own part (src/i18n/app/parts/sN), in all
- * 12 languages. The base dictionaries are frozen after M0: a part changes a base word only by
- * defining the key again and naming it in its overrides.ts.
+ * 12 languages. A part that gives a base word another text defines the key again and names it in
+ * its overrides.ts. A word that is wrong is corrected where it stands.
  */
 type Dict = Record<string, string>;
 type Parts = Record<string, { dicts: Record<string, Dict>; overrides: readonly string[] }>;

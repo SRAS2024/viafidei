@@ -743,7 +743,7 @@ describe("Calendar day (Today's parts)", () => {
     expect(
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Prayer of the Day" })).toBeTruthy();
     const call = calls.find((c) => c.path === "/today" && c.query.date === civilDate(new Date()));
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
@@ -1495,7 +1495,7 @@ describe("Item pages", () => {
     expect(pin.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
     expect(pin.props.accessibilityHint).toBe(
-      "It is your parish, in the My Parish tab. Asks before removing it.",
+      "It is your parish, in the “My Parish” tab. Asks before removing it.",
     );
     expect(screen.queryByRole("togglebutton", { name: "Set as my parish" })).toBeNull();
     await fireEvent.press(pin);

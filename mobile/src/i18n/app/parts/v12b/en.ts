@@ -6,8 +6,8 @@
  */
 export const v12ben = {
   /** Said as the doors open after a sign-in (the landing's entering). */
-  "landing.welcome": "Welcome, {name}. You're signed in.",
-  "landing.welcomeNoName": "Welcome. You're signed in.",
+  "landing.welcome": "Welcome, {name}. You're logged in.",
+  "landing.welcomeNoName": "Welcome. You're logged in.",
 } as const;
 
 export type V12BKey = keyof typeof v12ben;

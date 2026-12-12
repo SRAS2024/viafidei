@@ -18,15 +18,15 @@ export const v12cde: V12CDict = {
   "hero.popes.subtitle": "Die Nachfolger des heiligen Petrus.",
   "hero.rites.eyebrow": "Die katholische Kirche",
   "hero.rites.subtitle":
-    "Die liturgischen Traditionen der einen katholischen Kirche – der lateinische (römische) Ritus und die katholischen Ostkirchen – jede mit ihrer eigenen Geschichte.",
+    "Die liturgischen Traditionen der einen katholischen Kirche: der lateinische (römische) Ritus und die Riten der katholischen Ostkirchen, jede mit ihrer eigenen Geschichte.",
   "hero.documents.eyebrow": "Das Lehramt",
   "hero.documents.subtitle":
-    "Enzykliken, Konzilsdokumente, der Katechismus und das Kirchenrecht – jeweils mit der offiziellen Quelle verlinkt.",
+    "Enzykliken, Konzilsdokumente, der Katechismus und das Kirchenrecht, jeweils mit der offiziellen Quelle verlinkt.",
   "hero.novenas.eyebrow": "Neun Tage des Gebets",
   "hero.novenas.subtitle":
     "Eine Novene ist ein Gebet über neun Tage, meist hintereinander, um eine besondere Gnade zu erbitten oder sich auf ein Fest vorzubereiten. Sie folgt den neun Tagen, die die Apostel zwischen Himmelfahrt und Pfingsten mit Maria im Gebet verbrachten.",
   "hero.parishes.subtitle":
-    "Katholische Pfarreien, Kapellen, Wallfahrtsorte, Kathedralen und Basiliken – nutzen Sie Ihren Standort, um die nächste zu finden.",
+    "Katholische Pfarreien, Kapellen, Wallfahrtsorte, Kathedralen und Basiliken. Nutzen Sie Ihren Standort, um die nächste zu finden.",
   "hero.history.title": "Kirchengeschichte",
   "hero.sacraments.initiation": "Sakramente der christlichen Initiation",
   "hero.sacraments.healing": "Sakramente der Heilung",

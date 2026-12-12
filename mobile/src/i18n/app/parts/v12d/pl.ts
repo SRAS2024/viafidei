@@ -31,7 +31,7 @@ export const v12dpl: V12DDict = {
   "myContent.kind.readings": "Czytania dnia",
   "myContent.chooseHour": "Która Godzina",
   "myContent.remindMe": "Przypominaj mi",
-  "myContent.prayerFromPage": "Albo otwórz dowolną modlitwę i wybierz Módl się codziennie.",
+  "myContent.prayerFromPage": "Albo otwórz dowolną modlitwę i wybierz „Módl się codziennie”.",
   "myContent.findPrayer": "Znajdź modlitwę",
   "myContent.findNovena": "Znajdź nowennę",
   "myContent.findDevotion": "Znajdź nabożeństwo",

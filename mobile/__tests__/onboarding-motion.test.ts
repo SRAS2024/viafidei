@@ -666,7 +666,7 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     };
     return { w, said, advance, watch, isHeard: () => heard, finish: (a: string) => finished?.(a) };
   }
-  const WELCOME = "Welcome, Emma. You're signed in.";
+  const WELCOME = "Welcome, Emma. You're logged in.";
 
   it("iOS with VoiceOver: heard when VoiceOver says it finished (queued behind the heading)", async () => {
     const r = rig("ios", true);

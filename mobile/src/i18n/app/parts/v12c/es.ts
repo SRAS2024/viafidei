@@ -4,8 +4,9 @@ export const v12ces: V12CDict = {
   "box.prayDaily": "Rezar a diario",
   "box.prayNovena": "Rezar esta novena",
   "box.setParish": "Elegir como mi parroquia",
-  "box.setParishHint": "La muestra en la pestaña Mi parroquia.",
-  "box.setParishOnHint": "Es tu parroquia, en la pestaña Mi parroquia. Pregunta antes de quitarla.",
+  "box.setParishHint": "La muestra en la pestaña «Mi parroquia».",
+  "box.setParishOnHint":
+    "Es tu parroquia, en la pestaña «Mi parroquia». Pregunta antes de quitarla.",
   "box.removeParishConfirm": "¿Quitarla como tu parroquia?",
   "box.parishRemoved": "{name} ya no es tu parroquia.",
   "hero.ourLady.eyebrow": "La Santísima Virgen María",
@@ -17,7 +18,7 @@ export const v12ces: V12CDict = {
   "hero.popes.subtitle": "Los sucesores de San Pedro.",
   "hero.rites.eyebrow": "La Iglesia católica",
   "hero.rites.subtitle":
-    "Las tradiciones litúrgicas de la única Iglesia católica —el rito latino (romano) y los ritos católicos orientales—, cada una con su propia historia.",
+    "Las tradiciones litúrgicas de la única Iglesia católica: el rito latino (romano) y los ritos católicos orientales, cada una con su propia historia.",
   "hero.documents.eyebrow": "El Magisterio",
   "hero.documents.subtitle":
     "Encíclicas, documentos conciliares, el Catecismo y el Derecho Canónico, cada uno enlazado a su fuente oficial.",

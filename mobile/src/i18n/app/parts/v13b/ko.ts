@@ -42,7 +42,7 @@ export const v13bko: V13BDict = {
   "savedReadings.added": "{title}을(를) 저장한 독서에 추가했습니다.",
   "savedReadings.removed": "{title}을(를) 저장한 독서에서 삭제했습니다.",
   "savedReadings.removeAsk": "이 독서를 저장한 독서에서 삭제할까요?",
-  "savedReadings.openHint": "그날의 독서를 달력에서 엽니다.",
+  "savedReadings.openHint": "그날의 독서를 전례력에서 엽니다.",
   "savedReadings.removeNamed": "{title}을(를) 저장한 독서에서 삭제",
   "savedReadings.action.remove": "저장한 독서에서 삭제",
   "profilePage.downloadsGroup": "다운로드",

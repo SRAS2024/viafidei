@@ -32,13 +32,13 @@ export const v13bit: V13BDict = {
   "saved.action.remove": "Rimuovi da «Preghiere e devozioni»",
   "saved.said.reminderOff":
     "Promemoria disattivato per {title}, che resta in «Preghiere e devozioni».",
-  "saved.said.removed": "{title} è stato rimosso da «Preghiere e devozioni».",
-  "saved.said.added": "{title} è stato aggiunto a «Preghiere e devozioni».",
+  "saved.said.removed": "Rimosso da «Preghiere e devozioni»: {title}.",
+  "saved.said.added": "Aggiunto a «Preghiere e devozioni»: {title}.",
   "saved.removeTitle": "Rimuovere da «Preghiere e devozioni»?",
   "saved.removeBody":
-    "«{title}» sarà rimosso da «Salvati», con il suo promemoria. I download restano.",
+    "«{title}» e il suo promemoria non saranno più in «Salvati». I download restano.",
   "saved.remindMeDetail":
-    "Una notifica a quest’ora. Se disattivato, la preghiera resta in «Preghiere e devozioni».",
+    "Una notifica a quest’ora. Se la disattivi, la preghiera resta in «Preghiere e devozioni».",
   "saved.addToPrayers": "Aggiungi a «Preghiere e devozioni»",
   "saved.sacramentArt": "{name}: un particolare dei Sette sacramenti di Rogier van der Weyden",
   "saved.sacramentHint": "Apre la sua pagina.",

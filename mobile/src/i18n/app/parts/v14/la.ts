@@ -12,8 +12,8 @@ export const v14la: V14Dict = {
   "goals.inProgress": "In cursu",
   "goals.completed": "Perfecta",
   "milestones.sacraments": "Sacramenta",
-  "milestones.spiritual": "Spiritales",
-  "milestones.personal": "Proprii",
+  "milestones.spiritual": "Spiritualia",
+  "milestones.personal": "Propria",
   "error.notLoaded":
     "Haec pagina propter difficultatem ex parte nostra afferri non potuit. Nihil amissum est. Paulo post iterum conare.",
   "error.notUpdated":

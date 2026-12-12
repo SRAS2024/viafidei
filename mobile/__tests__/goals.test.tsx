@@ -487,7 +487,7 @@ describe("a double press", () => {
     await press("goal-archive");
     await settle();
     expect(server.goal("g1")!.status).toBe("archived");
-    expect(said()).toEqual(["Goal archived. It is under Archived on the Goals page."]);
+    expect(said()).toEqual(["Goal archived. It is under “Archived” on the Goals page."]);
   });
 
   it("on Remove removes one step, not the one that comes up in its place", async () => {
@@ -950,7 +950,7 @@ describe("Mark complete", () => {
     await settle();
     expect(app.getPathname()).toBe(LIST);
     expect(server.goal("g1")!.status).toBe("completed");
-    expect(said()).toEqual(["“Fast” is finished. It is under Completed and in your milestones."]);
+    expect(said()).toEqual(["“Fast” is finished. It is under “Completed” and in your milestones."]);
     expect(cards()).toEqual(["goal-new", "goal-g2", "goal-g3"]);
     expect(landedOn()).toBe("goal-g2");
     expect(milestonesChanged).toHaveBeenCalledTimes(1);
@@ -1022,7 +1022,7 @@ describe("Mark complete", () => {
     await settle();
     expect(app.getPathname()).toBe(LIST);
     expect(said()).toEqual([
-      "“Fast on Fridays” is finished. It is under Completed and in your milestones.",
+      "“Fast on Fridays” is finished. It is under “Completed” and in your milestones.",
     ]);
   });
 
@@ -1048,7 +1048,7 @@ describe("Mark complete", () => {
     await act(async () => go());
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1/journal/new`);
-    expect(said()).toEqual(["“Fast” is finished. It is under Completed and in your milestones."]);
+    expect(said()).toEqual(["“Fast” is finished. It is under “Completed” and in your milestones."]);
     await act(async () => router.back());
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1`);
@@ -1106,7 +1106,7 @@ describe("Mark complete", () => {
     await act(async () => go());
     await settle();
     expect(app.getPathname()).toBe("/profile/settings");
-    expect(said()).toEqual(["“Fast” is finished. It is under Completed and in your milestones."]);
+    expect(said()).toEqual(["“Fast” is finished. It is under “Completed” and in your milestones."]);
     expect(landedOn()).toBeUndefined();
   });
 
@@ -1143,7 +1143,7 @@ describe("Archive, Restore and Delete", () => {
     await press("goal-archive");
     await settle();
     expect(server.goal("g1")!.status).toBe("archived");
-    expect(said()).toEqual(["Goal archived. It is under Archived on the Goals page."]);
+    expect(said()).toEqual(["Goal archived. It is under “Archived” on the Goals page."]);
     expect(landedOn()).toBeUndefined();
     const page = within(screen.getByTestId("screen-goal"));
     expect(page.getByTestId("goal-archived")).toHaveTextContent("Archived");
@@ -1187,7 +1187,7 @@ describe("Archive, Restore and Delete", () => {
     await press("goal-retry");
     await settle();
     expect(server.goal("g1")!.status).toBe("archived");
-    expect(said()).toEqual(["Goal archived. It is under Archived on the Goals page."]);
+    expect(said()).toEqual(["Goal archived. It is under “Archived” on the Goals page."]);
     expect(landedOn()).toBe("goal-archive");
   });
 
@@ -1371,7 +1371,7 @@ describe("New goal", () => {
     expect(app.getPathname()).toBe(LIST);
     expect(server.rows).toMatchObject([{ title: "Retreat", status: "completed" }]);
     expect(said()).toEqual([
-      "“Retreat” is finished. It is under Completed and in your milestones.",
+      "“Retreat” is finished. It is under “Completed” and in your milestones.",
     ]);
     expect(landedOn()).toBe("goal-new");
     expect(milestonesChanged).toHaveBeenCalledTimes(1);
@@ -1672,7 +1672,7 @@ describe("the Agreement waits", () => {
     await settle();
     expect(app.getPathname()).toBe(LIST);
     expect(server.goal("g1")!.status).toBe("completed");
-    expect(said()).toContain("“Fast” is finished. It is under Completed and in your milestones.");
+    expect(said()).toContain("“Fast” is finished. It is under “Completed” and in your milestones.");
     // The goal has left In progress, the last one there: on to the toggle.
     expect(landedOn()).toBe("goals-list-current");
   });
@@ -1707,7 +1707,7 @@ describe("the Agreement waits", () => {
       // The Agreement's page says in its own words that it was accepted.
       expect(said()).toEqual([
         expect.any(String),
-        "Goal archived. It is under Archived on the Goals page.",
+        "Goal archived. It is under “Archived” on the Goals page.",
       ]);
       expect(landedOn()).toBe("goal-archive");
     },
