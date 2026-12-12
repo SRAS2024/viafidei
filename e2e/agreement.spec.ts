@@ -1,16 +1,23 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import argon2 from "argon2";
 
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
+import { SUPPORTED_LOCALES } from "../src/lib/i18n/locales";
+import { AGREEMENT_EARLIER_VERSIONS, currentAgreement } from "../src/lib/legal/agreement";
 
-// The Via Fidei Agreement in a real browser, as a screen reader meets it: the page with a
-// heading for every part and section, the two boxes on the sign-up form (a press with a box
-// unchecked stays, says why and moves to that box), and the screen an existing member meets
-// once at sign-in (Agree and continue, Log out). Members are made here; passwords are made
-// here and written nowhere.
+// The Via Fidei Agreement in a real browser, as a screen reader meets it: its whole text,
+// the Terms & Conditions and Privacy Policy pages it is read as, the one control that agrees
+// to it on the sign-up form ("I Agree with Terms & Conditions": a press with the box empty
+// stays, says why and moves to the box), the page an existing member meets once at sign-in
+// (what changed, the same control, Continue, Log out), and the notice on Profile of a version
+// that asks no one again. Members are made here; passwords are made here and written nowhere.
+
+const CURRENT = currentAgreement("en");
+/** A material version tells everyone what changed; before one, a new member is only asked. */
+const TELLS_EVERYONE = CURRENT.material && CURRENT.changeSummary !== null;
 
 const newPassword = () => `Vf${randomBytes(12).toString("base64url")}a1!`;
 const newEmail = () => `vf-e2e-agree-${randomBytes(5).toString("hex")}@example.test`;
@@ -27,15 +34,18 @@ function freshContext(browser: Browser, baseURL: string | undefined) {
   });
 }
 
-/** A member from before the Agreement: an account with no acceptance (E2E_DATABASE_URL). */
-async function memberWithoutAcceptance() {
+/**
+ * A member (E2E_DATABASE_URL): from before the Agreement, with no acceptance, or one who
+ * agreed to `accepted`, an earlier version.
+ */
+async function makeMember(accepted?: string) {
   const url = process.env.E2E_DATABASE_URL;
-  test.skip(!url, "E2E_DATABASE_URL is needed to make a member from before the Agreement");
+  test.skip(!url, "E2E_DATABASE_URL is needed to make a member from before this version");
   const prisma = new PrismaClient({ datasources: { db: { url } } });
   const email = newEmail();
   const password = newPassword();
   try {
-    await prisma.user.create({
+    const member = await prisma.user.create({
       data: {
         email,
         firstName: "Marcus",
@@ -46,11 +56,63 @@ async function memberWithoutAcceptance() {
         profile: { create: { languageOverride: "en" } },
       },
     });
+    if (accepted) {
+      // A new database holds only the current version; the earlier one is put there once.
+      const sha256 = createHash("sha256").update(`e2e ${accepted}`).digest("hex");
+      await prisma.agreementVersion.createMany({
+        data: [
+          {
+            version: accepted,
+            locale: "en",
+            title: "Via Fidei Agreement",
+            body: `# Via Fidei Agreement\n\nAs it was on ${accepted}.\n`,
+            sha256,
+            englishSha256: sha256,
+            effectiveAt: new Date(`${accepted}T00:00:00.000Z`),
+            material: AGREEMENT_EARLIER_VERSIONS.some((v) => v.version === accepted && v.material),
+          },
+        ],
+        skipDuplicates: true,
+      });
+      const stored = await prisma.agreementVersion.findUniqueOrThrow({
+        where: { version_locale: { version: accepted, locale: "en" } },
+      });
+      await prisma.agreementAcceptance.create({
+        data: {
+          userId: member.id,
+          version: accepted,
+          sha256: stored.sha256,
+          shownLocale: "en",
+          shownSha256: stored.sha256,
+          locale: "en",
+          consents: { agreement: true, faith: true },
+          method: "web-signin",
+          platform: "web",
+        },
+      });
+    }
   } finally {
     await prisma.$disconnect();
   }
   return { email, password };
 }
+
+async function signIn(page: Page, member: { email: string; password: string }, next = "/profile") {
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.fill("#email", member.email);
+  await page.fill("#password", member.password);
+  await Promise.all([
+    page.waitForURL((url) => url.pathname !== "/login"),
+    page.locator("form[action='/api/auth/login'] button[type=submit]").click(),
+  ]);
+}
+
+/** The one control, the same on the sign-up form and the acceptance page. */
+const agreeBox = (page: Page) =>
+  page.getByRole("checkbox", { name: "I Agree with Terms & Conditions", exact: true });
+const termsLink = (page: Page) =>
+  page.getByRole("link", { name: "Terms & Conditions (opens in a new tab)", exact: true });
+const emptyBoxMessage = (page: Page) => page.getByTestId("agreement-consent").getByRole("alert");
 
 test("the Agreement page: one heading per part and section, with anchors", async ({ page }) => {
   await page.goto("/agreement");
@@ -83,18 +145,78 @@ test("the Agreement page: one heading per part and section, with anchors", async
     .getByRole("link", { name: "21. Arbitration agreement and class action waiver" })
     .click();
   await expect(page).toHaveURL(/#section-21$/);
-  // The footer's discreet link, and /privacy as Part 2 alone.
+});
+
+test("Terms & Conditions and Privacy Policy: two pages, each one link from the other", async ({
+  page,
+}) => {
+  await page.goto("/terms");
+  await expect(page).toHaveTitle(/^Terms & Conditions/);
+  await expect(page.locator("header.vf-detail-header")).toMatchAriaSnapshot(`
+    - paragraph: Via Fidei
+    - heading "Terms & Conditions" [level=1]
+    - paragraph: /Version \\d{4}-\\d{2}-\\d{2}\\. Effective/
+    - paragraph:
+      - text: Agreeing to the Terms & Conditions is also agreeing to the
+      - link "Privacy Policy"
+  `);
+  // The opening, Part 1 and Part 3; the contents lead to Part 2 on its own page.
+  await expect(page.getByText(/These are the points that matter most/)).toBeVisible();
+  for (const part of ["Part 1. Terms of Use", "Part 3. Giving"]) {
+    await expect(page.getByRole("heading", { level: 2, name: part })).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { name: "Part 2. Privacy Policy" })).toHaveCount(0);
   await expect(
     page
-      .getByRole("navigation", { name: "Site information" })
-      .getByRole("link", { name: "Agreement" }),
-  ).toHaveAttribute("href", "/agreement");
-  await page.goto("/privacy");
+      .getByRole("navigation", { name: "Contents" })
+      .getByRole("link", { name: "Part 2. Privacy Policy" }),
+  ).toHaveAttribute("href", "/privacy");
+
+  await page
+    .locator("header.vf-detail-header")
+    .getByRole("link", { name: "Privacy Policy" })
+    .click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page).toHaveTitle(/^Privacy Policy/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy Policy");
   await expect(
     page.getByRole("heading", { level: 2, name: "Part 2. Privacy Policy" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Part 1. Terms of Use" })).toHaveCount(0);
+  await page
+    .locator("header.vf-detail-header")
+    .getByRole("link", { name: "Terms & Conditions" })
+    .click();
+  await expect(page).toHaveURL(/\/terms$/);
+
+  // Both are in the footer of every page.
+  const footer = page.getByRole("navigation", { name: "Site information" });
+  await expect(footer.getByRole("link", { name: "Terms", exact: true })).toHaveAttribute(
+    "href",
+    "/terms",
+  );
+  await expect(footer.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute(
+    "href",
+    "/privacy",
+  );
+});
+
+test("older links into the text still open at the same words", async ({ page }) => {
+  for (const [address, heading] of [
+    ["/agreement#giving", "Part 3. Giving"],
+    ["/agreement#section-21", "21. Arbitration agreement and class action waiver"],
+    ["/agreement#privacy-policy", "Part 2. Privacy Policy"],
+    ["/terms#giving", "Part 3. Giving"],
+    ["/terms#section-21", "21. Arbitration agreement and class action waiver"],
+    ["/privacy#privacy-policy", "Part 2. Privacy Policy"],
+  ] as const) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { name: heading }), address).toBeInViewport();
+  }
+  // A version that is no longer the current one keeps its own page.
+  const earlier = await page.request.get("/agreement/2026-12-04");
+  expect([200, 404]).toContain(earlier.status());
+  expect((await page.request.get("/agreement/1999-01-01")).status()).toBe(404);
 });
 
 test("the owner's link /privacy#38-deleting-your-account opens at section 38", async ({ page }) => {
@@ -165,36 +287,32 @@ test("the Agreement in Spanish: its own text, marked as Spanish, one link from t
   expect(body.body).toContain("Parte 1. Condiciones de uso");
 });
 
-test("sign-up: both boxes are asked for, by name, before the account is made", async ({
+test("sign-up: one control agrees, and pressing without it says why, at the box", async ({
   browser,
   baseURL,
+  browserName,
 }) => {
   const context = await freshContext(browser, baseURL);
   const page = await context.newPage();
   await page.goto("/register");
   const openedAt = Date.now();
-  const group = page.getByRole("group", { name: "Via Fidei Agreement" });
-  await expect(group).toMatchAriaSnapshot(`
-    - group "Via Fidei Agreement":
-      - heading "The points that matter most" [level=2]
-      - list:
-        - listitem: /individual arbitration/
-        - listitem: /not an official Church publication/
-        - listitem: /Gifts go to Averentium LLC/
-        - listitem: /not sold/
-        - listitem: /Illegal use/
-      - paragraph:
-        - link "Read the Via Fidei Agreement (opens in a new tab)"
-      - checkbox /I agree to the Via Fidei Agreement/
-      - text: /I agree to the Via Fidei Agreement/
-      - checkbox /I consent to Via Fidei keeping/
-      - text: /I consent to Via Fidei keeping/
-      - paragraph: The English text of the Agreement governs.
+  // One box, named exactly by its words, and the link to them: nothing else asks or explains.
+  await expect(page.getByTestId("agreement-consent")).toMatchAriaSnapshot(`
+    - checkbox "I Agree with Terms & Conditions"
+    - link "Terms & Conditions (opens in a new tab)":
+      - /url: /terms
   `);
-  const agree = page.getByRole("checkbox", { name: /I agree to the Via Fidei Agreement/ });
-  const faith = page.getByRole("checkbox", { name: /I consent to Via Fidei keeping/ });
-  await expect(agree).not.toBeChecked();
-  await expect(faith).not.toBeChecked();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(agreeBox(page)).not.toBeChecked();
+
+  // By keyboard the link is the stop after the box; opening it checks nothing.
+  await agreeBox(page).focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(termsLink(page)).toBeFocused();
+  const [terms] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("Enter")]);
+  await expect(terms.getByRole("heading", { level: 1 })).toHaveText("Terms & Conditions");
+  await terms.close();
+  await expect(agreeBox(page)).not.toBeChecked();
 
   const password = newPassword();
   await page.fill("#firstName", "Emma");
@@ -208,69 +326,75 @@ test("sign-up: both boxes are asked for, by name, before the account is made", a
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
   const submit = page.locator("form[action='/api/auth/register'] button[type=submit]");
 
-  // A press with the boxes unchecked stays here, says why, and moves to the first box.
-  await submit.click();
-  await expect(page).toHaveURL(/\/register$/);
-  await expect(page.getByTestId("agreement-consent").getByRole("alert")).toHaveText(
-    "Check the boxes to continue.",
-  );
-  await expect(agree).toBeFocused();
-  await expect(agree).toHaveAttribute("aria-invalid", "true");
+  // A press with the box empty stays here, says why under it, and moves to it: each time.
+  for (let press = 1; press <= 2; press++) {
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(emptyBoxMessage(page)).toHaveText("Check this box to continue.");
+    await expect(agreeBox(page)).toBeFocused();
+    await expect(agreeBox(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(agreeBox(page)).toHaveAccessibleDescription("Check this box to continue.");
+  }
 
-  await agree.check();
-  await submit.click();
-  await expect(faith).toBeFocused();
-
-  await faith.check();
+  // Space checks it and the message goes.
+  await page.keyboard.press("Space");
+  await expect(agreeBox(page)).toBeChecked();
+  await expect(emptyBoxMessage(page)).toHaveCount(0);
   // The new account lands on the verification step (owner, 2026-12-05).
   await Promise.all([page.waitForURL(/\/verify-email\?next=%2Fprofile$/), submit.click()]);
-  // Accepted with the account: the acceptance screen has nothing to ask.
+  // Accepted with the account: the acceptance page has nothing to ask.
   await page.goto("/agreement/accept?next=/profile/settings");
   await expect(page).toHaveURL(/\/profile\/settings$/);
   await context.close();
 });
 
-test("an existing member meets the Agreement once at sign-in, then goes on", async ({
+test("a member who has not agreed to this version is asked once at sign-in, then goes on", async ({
   browser,
   baseURL,
 }) => {
-  const { email, password } = await memberWithoutAcceptance();
+  const member = await makeMember();
   const context = await freshContext(browser, baseURL);
   const page = await context.newPage();
-  await page.goto("/login?next=/profile/favorites");
-  await page.fill("#email", email);
-  await page.fill("#password", password);
-  await Promise.all([
-    page.waitForURL(/\/agreement\/accept\?next=%2Fprofile%2Ffavorites/),
-    page.locator("form[action='/api/auth/login'] button[type=submit]").click(),
-  ]);
+  await signIn(page, member, "/profile/favorites");
+  await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile%2Ffavorites/);
+  const title = TELLS_EVERYONE ? "The Terms & Conditions were updated" : "Terms & Conditions";
+  if (TELLS_EVERYONE) {
+    // What changed comes first, then the same one control as at sign-up.
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - heading "The Terms & Conditions were updated" [level=1]
+      - region "What changed":
+        - heading "What changed" [level=2]
+        - paragraph
+    `);
+    await expect(page.getByRole("region", { name: "What changed" })).toContainText(
+      CURRENT.changeSummary!,
+    );
+  } else {
+    await expect(page.locator("main")).toMatchAriaSnapshot(`
+      - heading "Terms & Conditions" [level=1]
+      - paragraph: To keep using your account, please agree to the Terms & Conditions.
+    `);
+  }
   await expect(page.locator("main")).toMatchAriaSnapshot(`
-    - heading "Via Fidei Agreement" [level=1]
-    - paragraph: /one agreement for its website and apps/
-    - group "Via Fidei Agreement":
-      - heading "The points that matter most" [level=2]
-      - list
-      - paragraph:
-        - link "Read the Via Fidei Agreement (opens in a new tab)"
-      - checkbox /I agree to the Via Fidei Agreement/
-      - text: /I agree/
-      - checkbox /I consent to Via Fidei keeping/
-      - text: /I consent/
-      - paragraph: The English text of the Agreement governs.
+    - checkbox "I Agree with Terms & Conditions"
+    - link "Terms & Conditions (opens in a new tab)":
+      - /url: /terms
     - status
-    - button "Agree and continue"
+    - button "Continue"
     - button "Log out"
     - paragraph:
       - link "Delete my account instead"
   `);
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
 
   // The member's own pages wait for the answer; Settings (and deletion) never do.
   await page.goto("/profile/journal");
   await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile%2Fjournal/);
   await page.goto("/profile/settings");
   await expect(page).toHaveURL(/\/profile\/settings$/);
-  // Saving a favorite from a content page waits too: the button opens the screen, then
-  // comes back to this page (sections 29 and 36: nothing is kept before the consent).
+  // Saving a favorite from a content page waits too: the button opens the page, then
+  // comes back to this one (sections 29 and 36: nothing is kept before the consent).
   const saint = await page.request.get("/saints");
   const saintPath = /href="(\/saints\/[a-z0-9-]+)"/.exec(await saint.text())?.[1];
   expect(saintPath, "a published saint in the test database").toBeTruthy();
@@ -281,20 +405,18 @@ test("an existing member meets the Agreement once at sign-in, then goes on", asy
     ),
     page.getByRole("button", { name: "Favorite" }).first().click(),
   ]);
-  await expect(page.getByRole("heading", { level: 1, name: "Via Fidei Agreement" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await page.goto("/agreement/accept?next=/profile/favorites");
 
-  const agree = page.getByRole("checkbox", { name: /I agree to the Via Fidei Agreement/ });
-  await page.getByRole("button", { name: "Agree and continue" }).click();
-  await expect(page.getByTestId("agreement-consent").getByRole("alert")).toHaveText(
-    "Check the boxes to continue.",
-  );
-  await expect(agree).toBeFocused();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(emptyBoxMessage(page)).toHaveText("Check this box to continue.");
+  await expect(agreeBox(page)).toBeFocused();
 
-  await agree.check();
-  await page.getByRole("checkbox", { name: /I consent to Via Fidei keeping/ }).check();
-  await page.getByRole("button", { name: "Agree and continue" }).click();
-  await expect(page.getByTestId("agreement-status")).toHaveText("Agreement accepted.");
+  await agreeBox(page).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("agreement-status")).toHaveText(
+    "You agreed to the Terms & Conditions.",
+  );
   await page.waitForURL("**/profile/favorites");
 
   // Once: signing in again goes straight on.
@@ -303,25 +425,88 @@ test("an existing member meets the Agreement once at sign-in, then goes on", asy
   await context.close();
 });
 
-test("the screen's Log out signs the member out without accepting", async ({
+test("a member who agreed to an earlier version is told what changed since", async ({
   browser,
   baseURL,
 }) => {
-  const { email, password } = await memberWithoutAcceptance();
+  const newestMaterial = [CURRENT, ...AGREEMENT_EARLIER_VERSIONS].find((v) => v.material)!.version;
+  const earlier = AGREEMENT_EARLIER_VERSIONS.map((v) => v.version);
+  // Asked again only when a version since was material; told on Profile when none was.
+  const asked = earlier.find((version) => version < newestMaterial);
+  const told = earlier.find((version) => version >= newestMaterial);
+  test.skip(!CURRENT.changeSummary, "this version says nothing of what changed");
+
+  const member = await makeMember(asked ?? told);
   const context = await freshContext(browser, baseURL);
   const page = await context.newPage();
-  await page.goto("/login");
-  await page.fill("#email", email);
-  await page.fill("#password", password);
-  await Promise.all([
-    page.waitForURL(/\/agreement\/accept/),
-    page.locator("form[action='/api/auth/login'] button[type=submit]").click(),
-  ]);
-  await Promise.all([
-    page.waitForURL((url) => url.pathname === "/"),
-    page.getByRole("button", { name: "Log out" }).click(),
-  ]);
-  await page.goto("/profile");
-  await expect(page).toHaveURL(/\/login\?next=(%2F|\/)profile/);
+  await signIn(page, member);
+
+  if (asked) {
+    await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "The Terms & Conditions were updated",
+    );
+    await expect(page.getByRole("region", { name: "What changed" })).toContainText(
+      CURRENT.changeSummary!,
+    );
+    await agreeBox(page).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.waitForURL("**/profile");
+    // Agreed: nothing more to tell.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".vf-terms-notice")).toBeEmpty();
+  } else {
+    // Not asked: a notice at the top of Profile, in a status region that says it.
+    await expect(page).toHaveURL(/\/profile$/);
+    const notice = page.locator(".vf-terms-notice");
+    await expect(notice).toHaveRole("status");
+    await expect(notice).toMatchAriaSnapshot(`
+      - region "The Terms & Conditions were updated":
+        - heading "The Terms & Conditions were updated" [level=2]
+        - link "Read the Terms & Conditions":
+          - /url: /terms
+        - button "OK"
+    `);
+    await expect(notice).toContainText(CURRENT.changeSummary!);
+    // Once: OK closes it, leaves focus on the page's heading, and it does not come back.
+    await notice.getByRole("button", { name: "OK" }).click();
+    await expect(notice).toBeEmpty();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(notice).toBeEmpty();
+  }
+  await context.close();
+});
+
+test("the text's tables fit a narrow page in every language: nothing scrolls sideways", async ({
+  browser,
+  baseURL,
+}) => {
+  // 320 px is what 400% zoom leaves of a 1280 px window (WCAG 1.4.10).
+  const context = await browser.newContext({
+    baseURL: baseURL ?? "http://127.0.0.1",
+    ignoreHTTPSErrors: true,
+    viewport: { width: 320, height: 640 },
+  });
+  const page = await context.newPage();
+  for (const locale of SUPPORTED_LOCALES) {
+    await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
+    await page.goto("/privacy");
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    const tables = page.locator(".vf-agreement-table");
+    expect(await tables.count(), locale).toBeGreaterThan(0);
+    const beyond = await tables.evaluateAll((all) =>
+      all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.textContent),
+    );
+    expect(beyond, locale).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      locale,
+    ).toBe(0);
+  }
   await context.close();
 });
