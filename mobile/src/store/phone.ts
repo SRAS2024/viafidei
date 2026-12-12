@@ -32,6 +32,8 @@ export const PATIENCE_MS = 4000;
 /** The pauses before each try of one reading. */
 const TRIES_MS = [0, 100, 300, 800];
 const PAUSE_MAX_MS = 60_000;
+/** What a store's writing is held for (holdWriting) is done sooner than this, if it can be. */
+const HELD_MS = 3000;
 
 type Fields = Record<string, unknown>;
 
@@ -41,7 +43,7 @@ const isFields = (v: unknown): v is Fields =>
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** A pause before the next try: a second, then two, four … a minute, or until the app comes back. */
-function pause(tries: number): Promise<void> {
+export function pause(tries: number): Promise<void> {
   return new Promise((resolve) => {
     const end = () => {
       clearTimeout(timer);
@@ -161,6 +163,57 @@ class PhoneValue {
     this.pieces = [];
     return AsyncStorage.multiRemove([this.name, ...old.map(this.key)]);
   }
+
+  /** Nothing of it is left, also what a change that was stopped in the middle left behind. */
+  async erase(): Promise<void> {
+    const keys = await AsyncStorage.getAllKeys();
+    const gone = keys.filter((k) => k === this.name || k.startsWith(`${this.name}~`));
+    if (gone.length) await AsyncStorage.multiRemove(gone);
+    this.pieces = [];
+  }
+}
+
+/** The phone answers: it is only one value that cannot be read. */
+const answers = () =>
+  AsyncStorage.getAllKeys().then(
+    () => true,
+    () => false,
+  );
+
+/** `work`, tried again after short pauses; it throws when it failed every time. */
+async function tried<T>(work: () => Promise<T>): Promise<T> {
+  for (const wait of TRIES_MS.slice(1)) {
+    try {
+      return await work();
+    } catch {
+      await sleep(wait);
+    }
+  }
+  return work();
+}
+
+/**
+ * A value of its own beside the stores, kept as they are (whole, or in pieces). Each call tries a
+ * few times, and throws when the phone goes on refusing. One that the phone can never read while
+ * it reads everything else is none.
+ */
+export type OwnValue = {
+  read: () => Promise<string | null>;
+  write: (text: string) => Promise<void>;
+  erase: () => Promise<void>;
+};
+
+export function ownValue(name: string): OwnValue {
+  const value = new PhoneValue(name, (key) => AsyncStorage.getItem(key));
+  return {
+    read: () =>
+      tried(() => value.read()).catch(async (e: unknown) => {
+        if (await answers()) return null;
+        throw e;
+      }),
+    write: (text) => tried(() => value.write(text)),
+    erase: () => tried(() => value.erase()),
+  };
 }
 
 // --- What was changed before the phone answered ---------------------------------------------------
@@ -261,6 +314,21 @@ const unread = new Set<string>();
 const waitingForAll = new Set<() => void>();
 /** The stores the phone has not answered for yet; one of them may have gone on without. */
 const unanswered = new Set<string>();
+/** What waits for an answer looks again at each (whenAnswered). */
+const waitingForAnswer = new Set<() => void>();
+
+/**
+ * Each store's writing: what begins it (also with a content that has not changed), and what
+ * tells when nothing of it is left to write.
+ */
+type Writer = { go: () => void; anew: () => void; kept: () => Promise<void> };
+const writers = new Map<string, Writer>();
+/** Whose the content of a store is, where it says so (setOwner): kept with it, in one value. */
+const owners = new Map<string, string>();
+/** The stores whose writing waits, and for how many (holdWriting). */
+const holds = new Map<string, number>();
+/** The stores that go on without the phone until the next launch (goOnWithout). */
+const apart = new Set<string>();
 
 /** What is to be changed in a store's content, should the phone's answer still be on its way. */
 const changes = new Map<string, (change: Change) => void>();
@@ -279,13 +347,6 @@ function setUnwritten(name: string, failing: boolean): void {
 
 /** A store is being given what the phone kept for it. */
 let giving = false;
-
-/** The phone answers: it is only this one value that cannot be read. */
-const answers = () =>
-  AsyncStorage.getAllKeys().then(
-    () => true,
-    () => false,
-  );
 
 function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<S> {
   const {
@@ -313,6 +374,8 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
     /** The newest content, until it is written. */
     let newest: StorageValue<P> | null = null;
     let writing = false;
+    let untilKept: (() => void)[] = [];
+    let heldUp: ReturnType<typeof setTimeout> | undefined;
 
     /** Ends when the phone has answered, however long that takes. */
     const ask = async (): Promise<void> => {
@@ -322,6 +385,8 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
           try {
             const text = await onPhone.read();
             answer = text === null ? null : valueOf<P>(text);
+            const { of } = (answer ?? {}) as { of?: unknown };
+            if (isText(of) && !owners.has(name)) owners.set(name, of);
             return;
           } catch {
             // Tried again.
@@ -335,13 +400,21 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
     };
 
     const write = async (): Promise<void> => {
-      if (reading || writing) return;
+      if (reading || writing || apart.has(name)) return;
+      if (holds.has(name)) {
+        // Held for this long: the phone does not take what has to be there first, nor this.
+        heldUp ??= setTimeout(() => {
+          heldUp = undefined;
+          if (newest && holds.has(name)) setUnwritten(name, true);
+        }, HELD_MS);
+        return;
+      }
       writing = true;
-      for (let tries = 0; newest && !reading;) {
+      for (let tries = 0; newest && !reading && !holds.has(name);) {
         const value = newest;
         newest = null;
         try {
-          await onPhone.write(JSON.stringify(value));
+          await onPhone.write(JSON.stringify({ ...value, of: owners.get(name) }));
           tries = 0;
           setUnwritten(name, false);
         } catch {
@@ -352,6 +425,9 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
         }
       }
       writing = false;
+      if (newest || reading) return;
+      for (const done of untilKept) done();
+      untilKept = [];
     };
 
     const storage: PersistStorage<P> = {
@@ -363,7 +439,7 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
             late = true;
             void asked.then(() => {
               late = false;
-              void (api as unknown as Rehydrates).persist.rehydrate();
+              if (!apart.has(name)) void (api as unknown as Rehydrates).persist.rehydrate();
             });
           }
           return newest;
@@ -388,6 +464,17 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
       },
     };
 
+    writers.set(name, {
+      go: () => void write(),
+      anew: () => {
+        newest ??= { state: partialize(get()), version };
+        void write();
+      },
+      kept: () =>
+        newest || writing || reading
+          ? new Promise((resolve) => untilKept.push(resolve))
+          : Promise.resolve(),
+    });
     unread.add(name);
     unanswered.add(name);
     changes.set(name, (change) => {
@@ -425,6 +512,7 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
             // The store holds what the phone kept, with what was changed here meanwhile.
             if (newest) newest = { state: partialize(get()), version };
             void write();
+            for (const look of [...waitingForAnswer]) look();
           }
           unread.delete(name);
           if (!unread.size) {
@@ -491,6 +579,80 @@ export const fromPhone = (): boolean => giving;
  */
 export const answered = (store: NamedStore): boolean =>
   !unanswered.has(store.persist.getOptions().name ?? "");
+
+/** Resolves once the phone has answered for all of `stores`, however long that takes. */
+export function whenAnswered(stores: readonly NamedStore[]): Promise<void> {
+  if (stores.every(answered)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const look = () => {
+      if (!stores.every(answered)) return;
+      waitingForAnswer.delete(look);
+      resolve();
+    };
+    waitingForAnswer.add(look);
+  });
+}
+
+/**
+ * The phone has not said what it keeps for all of `stores`, and the app goes on without it until
+ * the next launch: what is there stays there, untouched and unread, and nothing that is made
+ * from now on is kept. The pages say so (useNotKept).
+ */
+export function goOnWithout(stores: readonly NamedStore[]): void {
+  for (const store of stores) {
+    const { name = "" } = store.persist.getOptions();
+    apart.add(name);
+    setUnwritten(name, true);
+  }
+}
+
+/** Resolves once what `stores` hold now is on the phone, however long that takes. */
+export async function whenKept(stores: readonly NamedStore[]): Promise<void> {
+  await Promise.all(
+    stores.map((store) => writers.get(store.persist.getOptions().name ?? "")?.kept()),
+  );
+}
+
+/**
+ * From now on what `stores` hold is of `id` (null: of nobody named). It is kept in one value with
+ * the content itself, so wherever an app is stopped, what it finds in a store the next time says
+ * whose it is. (A store that always has one member's content keeps its own `owner` instead.)
+ */
+export function setOwner(stores: readonly NamedStore[], id: string | null): void {
+  for (const store of stores) {
+    const { name = "" } = store.persist.getOptions();
+    if (id === null) owners.delete(name);
+    else owners.set(name, id);
+    writers.get(name)?.anew();
+  }
+}
+
+/** Whose the content of `store` is; null: it does not say (kept before 1.4, or nobody's). */
+export const ownerOf = (store: NamedStore): string | null =>
+  owners.get(store.persist.getOptions().name ?? "") ?? null;
+
+/**
+ * From now until what this gives back is called, nothing is written of `stores`: whatever changes
+ * in them, the phone keeps them as they were. For what is taken out of them and must be on the
+ * phone in another place first (src/account/shelf.ts): stopped in between, the app finds it here.
+ */
+export function holdWriting(stores: readonly NamedStore[]): () => void {
+  const names = stores.map((store) => store.persist.getOptions().name ?? "");
+  for (const name of names) holds.set(name, (holds.get(name) ?? 0) + 1);
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    for (const name of names) {
+      const others = (holds.get(name) ?? 1) - 1;
+      if (others) holds.set(name, others);
+      else {
+        holds.delete(name);
+        writers.get(name)?.go();
+      }
+    }
+  };
+}
 
 /** Whether every store has been read (or goes on without: PATIENCE_MS after its start at most). */
 export const storesRead = (): boolean => unread.size === 0;
