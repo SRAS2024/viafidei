@@ -933,16 +933,40 @@ describe("parishes", () => {
   });
 
   it("finds the nearest, widening as the website does, privately cached and rate-limited", async () => {
+    const one = { ...F.PARISH, ...F.PARISH.payload, distanceMiles: 3 };
     listParishesNear
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ ...F.PARISH, ...F.PARISH.payload, distanceMiles: 3 }]);
-    const res = await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&radiusKm=10"));
+      .mockResolvedValueOnce({ items: [], total: 0 })
+      .mockResolvedValueOnce({ items: [one], total: 41 });
+    const res = await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&radiusKm=10&limit=1"));
     const body = await res.json();
     expect(body).toMatchObject({ widened: true, radiusKm: 240, requestedRadiusKm: 10 });
+    expect(body).toMatchObject({ total: 41, offset: 0, hasMore: true });
     expect(body.items[0].distanceKm).toBeCloseTo(4.8, 1);
     expect(res.headers.get("cache-control")).toBe("private, max-age=60");
     expect(rateLimit.mock.calls[0]![0]).toContain("apiNear");
     expect((await nearGet(req("/api/v1/parishes/near?lat=95&lon=0"))).status).toBe(400);
+  });
+
+  it("gives the next part of the nearest, of the same radius, and says when there are no more", async () => {
+    const one = { ...F.PARISH, ...F.PARISH.payload, distanceMiles: 3 };
+    listParishesNear.mockResolvedValueOnce({ items: [one], total: 26 });
+    const rest = await (
+      await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&offset=25"))
+    ).json();
+    expect(listParishesNear).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 25, offset: 25 }),
+    );
+    expect(rest).toMatchObject({ total: 26, offset: 25, hasMore: false, widened: false });
+    // Past the last one: none, and no wider circle is looked at.
+    listParishesNear.mockClear().mockResolvedValueOnce({ items: [], total: 26 });
+    const past = await (
+      await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&offset=50"))
+    ).json();
+    expect(past).toMatchObject({ items: [], total: 26, hasMore: false, widened: false });
+    expect(listParishesNear).toHaveBeenCalledTimes(1);
+    expect((await nearGet(req("/api/v1/parishes/near?lat=30.3&lon=-81.6&offset=-1"))).status).toBe(
+      400,
+    );
   });
 
   it("answers a parish's detail", async () => {

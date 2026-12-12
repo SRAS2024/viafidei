@@ -904,12 +904,20 @@ Byzantine Churches, the region's most likely first). Apps read their Church list
 
 - `GET /api/v1/parishes?q=&filter=&page=&pageSize=`: the directory searched by name, town,
   region or postal code, in the website's order. Rows are §6.1.
-- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=`: `lat` −90…90, `lon` −180…180,
-  `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25). Widens like the website (asked →
-  240 km → 800 km → nearest anywhere) and says so:
-  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 3, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
+- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=&offset=`: `lat` −90…90, `lon`
+  −180…180, `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25), `offset` 0 or more
+  (default 0). Widens like the website (asked → 240 km → 800 km → nearest anywhere) and says
+  so:
+  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 63, "offset": 0, "hasMore": true, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
   (`radiusKm: null` = anywhere). Rate-limited `apiNear`, `private` cache, never logged with
   an identity.
+  - `total` is how many parishes there are within `radiusKm`, not how many rows were sent: around
+    a city that is hundreds. Say it as that, or say "the 25 nearest" of the rows shown.
+  - `hasMore` says that there are more after these rows. Ask for them with the same `lat`, `lon`
+    and `radiusKm` (the one that was asked for, not the one that answered) and `offset` = the
+    number of rows already shown. The order is by distance, and between two parishes at the same
+    distance always the same, so no parish comes twice and none is left out. An `offset` past the
+    last one answers no rows and the true `total`; it never looks in a wider circle.
 - `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
 
 ### 4.9 `GET /api/v1/changes`
