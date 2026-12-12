@@ -2420,8 +2420,7 @@ describe("Reminders and the Hours", () => {
   });
 
   it("1.1's Reminders page is the Saved tab now: an old link opens it, Prayers & Devotions one tap away (F50)", async () => {
-    const r = await renderRouter(APP, { initialUrl: "/" });
-    await act(async () => router.push("/reminders"));
+    const r = await renderRouter(APP, { initialUrl: "/reminders" });
     await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
     await fireEvent.press(await screen.findByRole("link", { name: "Prayers & Devotions" }));
     await waitFor(() => expect(r.getPathname()).toBe("/saved/prayers-devotions"));

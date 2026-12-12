@@ -113,7 +113,7 @@ describe("links and notifications open in the tab that owns the content", () => 
     ["/hours/evening", "(explore)"],
     ["/calendar", "(explore)"],
     ["/favorites", "(content)"],
-    ["/reminders", "(content)"],
+    ["/reminders/edit", "(content)"],
     ["/sources", "(profile)"],
   ])("%s → %s", (route, tab) => {
     expect(owningTab(route)).toBe(tab);

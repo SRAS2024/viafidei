@@ -18,10 +18,9 @@ type Field = "current" | "next" | "again";
 /**
  * Profile settings → Change password (POST /me/password), in the website's words. Every other
  * device and browser is signed out; this one stays. A refused field takes the focus and speaks
- * its error with its name; nothing else is announced. `place`: "stack" slid in with Back (1.4,
- * in Profile's own stack), "modal" over the tabs with Close.
+ * its error with its name; nothing else is announced.
  */
-export function ChangePassword({ place }: { place: "stack" | "modal" }) {
+export function ChangePassword() {
   const t = useT();
   const router = useNav();
   const [current, setCurrent] = useState("");
@@ -100,7 +99,7 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
     />
   );
   return (
-    <Screen header={place} title={t("site:account.password.heading")} testID="screen-password">
+    <Screen header="stack" title={t("site:account.password.heading")} testID="screen-password">
       <FormPanel>
         {error ? <Notice live tone="error" text={error} testID="password-error" /> : null}
         <TextField

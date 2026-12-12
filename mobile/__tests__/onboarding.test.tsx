@@ -1159,9 +1159,9 @@ describe("the sign-in wall, on the app", () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     await waitFor(() => expect(tabsShowing()).toBe(true));
     await act(async () => {
-      router.push("/account/name");
+      router.push("/(tabs)/(profile)/profile/settings/name");
     });
-    await waitFor(() => expect(r.getPathname()).toBe("/account/name"));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
     await act(async () => {
       await signOut();
     });
