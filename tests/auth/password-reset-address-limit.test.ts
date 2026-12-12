@@ -12,6 +12,9 @@
  * while a link that still works is already in the member's inbox; the window is a link's
  * life, with no daily cap; a link whose email never went out is withdrawn; and a browser
  * or app install that has signed in to the account before is never held.
+ *
+ * All of this is for members who have verified their address. One that nobody has verified
+ * may be a stranger's: tests/auth/password-reset-unverified.test.ts.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,9 +46,10 @@ vi.mock("@/lib/security/auth-storage", () => ({
 }));
 vi.mock("@/lib/auth/login-guard", () => ({
   isKnownDeviceForUser: (...args: unknown[]) => isKnownDeviceForUserMock(...args),
+  signInNetwork: (ip: string | null | undefined) => ip ?? "unknown",
 }));
 
-import { deliverPasswordReset } from "@/lib/auth/password-reset-request";
+import { deliverPasswordReset, type RecoveryUser } from "@/lib/auth/password-reset-request";
 import { privateKeyPart, RATE_POLICIES } from "@/lib/security/rate-limit";
 
 const MEMBER = {
@@ -54,7 +58,9 @@ const MEMBER = {
   firstName: "Maria",
   lastName: "G",
   language: "en",
-};
+  role: "USER",
+  emailVerifiedAt: new Date("2026-12-01T09:00:00Z"),
+} as RecoveryUser;
 const ACCOUNT_KEY = `forgot-address:${privateKeyPart(MEMBER.email)}`;
 
 /** Every bucket answers ok except those named, which are full. */

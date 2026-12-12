@@ -78,8 +78,9 @@ export const REFRESH_BODY = z.object({ refreshToken: z.string().min(1).max(200) 
 /**
  * `device` is optional, and so is each of its fields: the apps send the same device
  * object as at sign-in, and an install that has signed in to the account before
- * (`installId`) is never held by the account's cap on reset emails. `{ email }` alone
- * still works.
+ * (`installId`) is never held by the quarter-hour's cap on reset emails to an account (an
+ * address nobody has verified has a day's allowance besides: RATE_POLICIES.
+ * passwordResetUnverified). `{ email }` alone still works.
  */
 export const FORGOT_BODY = z
   .object({ email: zEmail, device: zDevice.partial().optional() })

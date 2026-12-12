@@ -86,6 +86,19 @@ export const RATE_POLICIES = {
   // still works is already in the member's inbox (src/lib/auth/password-reset-request.ts).
   // Counted off the response path, so the answer is the same for every address.
   passwordResetAddress: { windowMs: 15 * 60_000, max: 3 },
+  // Reset emails to an address nobody has verified, which may be a stranger's that a script
+  // signed up (whose own install then counts as a known one): they are held like the other
+  // emails such an address can be sent, or every account would open the way to any number of
+  // them. A day, to one mailbox: asked from the devices that have signed in to the account;
+  // asked from any one other connection; and from all of those together, so one machine that
+  // keeps asking cannot use up what the member may ask for from somewhere else. Then to any
+  // addresses: from one connection, and for the whole service, apart from Resend's, so a full
+  // day of Resends keeps nobody from a new password. A member who has verified meets none of
+  // these.
+  passwordResetUnverified: { windowMs: 24 * 60 * 60_000, max: 5 },
+  passwordResetUnverifiedMailbox: { windowMs: 24 * 60 * 60_000, max: 20 },
+  passwordResetUnverifiedNetwork: { windowMs: 24 * 60 * 60_000, max: 30 },
+  passwordResetUnverifiedSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
   // Verification emails sent to one account ("Resend", from the website and the apps
   // together: `verify-email-issue:<userId>`), an hour, and a day. Each email brings a new
   // code with five tries of its own, so the day's ceiling also bounds the guesses at codes
@@ -159,6 +172,22 @@ export type RatePolicyName = keyof typeof RATE_POLICIES;
  */
 export function privateKeyPart(value: string): string {
   return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex").slice(0, 32);
+}
+
+/**
+ * A bucket-key part for the mailbox an address is delivered to, for counts of the emails one
+ * person is sent: "maria+app@…" goes to "maria@…", and Gmail also ignores dots. Never the
+ * address itself, like privateKeyPart.
+ */
+export function privateMailboxKeyPart(email: string): string {
+  const address = email.trim().toLowerCase();
+  const at = address.lastIndexOf("@");
+  const plus = address.indexOf("+");
+  const name = address.slice(0, plus > 0 && plus < at ? plus : at);
+  const domain = address.slice(at + 1);
+  return domain === "gmail.com" || domain === "googlemail.com"
+    ? privateKeyPart(`${name.replaceAll(".", "")}@gmail.com`)
+    : privateKeyPart(`${name}@${domain}`);
 }
 
 export type RateLimitResult = {

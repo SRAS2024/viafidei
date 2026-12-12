@@ -75,7 +75,7 @@ describe("the apps' own limits", () => {
     const input = { platform: "ios", token: "an attestation", keyId: "k", challenge: "c" } as const;
     expect(await verifyAppAttestation(input)).toBe("unverified");
     expect(await verifyAppAttestation({ platform: "android", challenge: "c" })).toBe("unverified");
-    expect(Object.keys(RATE_POLICIES).filter((name) => /verified/i.test(name))).toEqual([]);
+    expect(Object.keys(RATE_POLICIES).filter((name) => /^app.*verified/i.test(name))).toEqual([]);
   });
 
   it("count accounts and emails apart, by connection and then for the apps together", async () => {
