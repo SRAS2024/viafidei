@@ -42,6 +42,12 @@ describe("what may be sent", () => {
     ["a message of one letter", { message: " a " }, { message: "wrong" }],
     ["a message of two", { message: "Hi" }, {}],
     ["no address", { email: "emma.dawson" }, { email: "wrong" }],
+    // The website's own rule: refused there after a round to it, so it is said before.
+    ["an address with the sentence's full stop", { email: "emma@gmail.com." }, { email: "wrong" }],
+    ["an address with an accent", { email: "josé@example.com" }, { email: "wrong" }],
+    ["an address with two stops", { email: "emma..dawson@example.com" }, { email: "wrong" }],
+    ["an address in capitals, with spaces around", { email: " Emma.Dawson@Example.COM " }, {}],
+    ["an address that is too long", { email: `${"e".repeat(200)}@a.zz` }, { email: "tooLong" }],
     ["exactly as long as it may be", { subject: "s".repeat(200), message: "m".repeat(5000) }, {}],
     [
       "one letter longer",

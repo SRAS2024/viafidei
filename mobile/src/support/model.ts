@@ -2,6 +2,7 @@
  * A request to Averentium's support desk (POST /support, docs/api-v1.md §7.13): what it may hold,
  * and what the website's answer means.
  */
+import { emailAddress } from "@/account/email";
 import { storableJournalText } from "@/journal/model";
 
 export const SUPPORT_ADDRESS = "support@averentium.com";
@@ -37,7 +38,7 @@ export function supportProblems(
     if (text.length > SUPPORT_LIMITS[field]) return "tooLong";
     const right =
       field === "email"
-        ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
+        ? emailAddress(text) !== null
         : text.length >= (field === "message" ? MESSAGE_MIN : 1);
     return right ? null : "wrong";
   };
