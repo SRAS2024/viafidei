@@ -2,10 +2,12 @@
  * The prayer streak and the account (1.4, design D6): the days prayed follow the member through
  * Log out, signing in again and a new phone, never reach anyone else's account, and leave the
  * phone with a deleted one, as do the Prayed marks and the bell's list
- * (src/account/index.ts, src/sync/prayerDays.ts).
+ * (src/account/index.ts, src/account/shelf.ts, src/sync/prayerDays.ts).
  */
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
+import { forgetShelf, type Part } from "@/account/shelf";
 import type { AccountApi, PrayerDaysChange } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { forgetCompletions, isDone, useCompletions } from "@/inbox/completions";
@@ -106,7 +108,7 @@ const mockApi = {
 let mockEnded: () => void = () => undefined;
 jest.mock("@/api", () => ({
   getAccountApi: () => mockApi,
-  getSession: () => ({ signedIn: async () => true }),
+  getSession: () => ({ signedIn: async () => true, whose: async () => site.who }),
   setOnSignedOut: (f: () => void) => (mockEnded = f),
 }));
 jest.mock("expo-router", () => ({
@@ -139,6 +141,11 @@ const TODAY = "2026-12-12";
 const before = (n: number) => Array.from({ length: n }, (_, i) => addDays(TODAY, -1 - i));
 
 const store = () => usePrayerDays.getState();
+/** What lies on the shelf of `id` on this phone. */
+async function onShelf(id: string): Promise<Part[]> {
+  const kept = await AsyncStorage.getItem(`viafidei-shelf.${id}`);
+  return kept ? (JSON.parse(kept) as { parts: { part: Part }[] }).parts.map((p) => p.part) : [];
+}
 const shown = () => streakHere(useAccount.getState().user?.id ?? null);
 const marked = (id: string) => isDone(useCompletions.getState().items, id, TODAY);
 /** Lets every request that was started be answered. */
@@ -173,8 +180,9 @@ beforeAll(async () => {
   // As the launch does.
   setAccountApi(mockApi);
 });
-beforeEach(() => {
+beforeEach(async () => {
   jest.useFakeTimers({ now: NOON });
+  for (const { id } of [mockEmma, mockMarcus]) await forgetShelf(id);
   mockZone = "America/New_York";
   Object.assign(site, { days: {}, who: null, network: "up", asked: [] });
   useAccount.setState({ user: null, agreementRequired: false, syncedUserId: null, previous: null });
@@ -215,14 +223,17 @@ describe("Log out", () => {
     expect(store().days).toEqual([]);
   });
 
-  it("offline, what was not sent stays here for her, and only that", async () => {
+  it("offline, what was not sent waits on her shelf, and only that", async () => {
     await emmaWithFourDays();
     site.network = "offline";
     completeSession("rem-1");
     await expect(signOut()).rejects.toBeInstanceOf(ApiError);
     expect(useAccount.getState().user).toBeNull();
-    expect(store()).toMatchObject({ owner: "u-emma", days: [TODAY] });
-    // Nobody's streak is shown while nobody is signed in.
+    const [kept, ...more] = await onShelf(mockEmma.id);
+    expect(kept!.prayerDays!.pending).toEqual({ [TODAY]: { op: "add", sent: true } });
+    expect(more).toEqual([]);
+    // No day of hers stays where a page could show it, and no streak is nobody's.
+    expect(store()).toMatchObject({ owner: null, days: [], pending: {}, marks: {} });
     expect(shown()).toBe(0);
   });
 
@@ -250,7 +261,10 @@ describe("Log out", () => {
     completeSession("rem-1");
     await signOut();
     expect(site.asked).toEqual(["logout u-emma"]);
-    expect(store()).toMatchObject({ owner: "u-emma", days: [TODAY] });
+    expect((await onShelf(mockEmma.id))[0]!.prayerDays!.pending).toEqual({
+      [TODAY]: { op: "add" },
+    });
+    expect(store()).toMatchObject({ owner: null, days: [] });
   });
 
   it("an erase that waited goes with it", async () => {
@@ -282,7 +296,7 @@ describe("who signs in next", () => {
     expect(marked("rem-1")).toBe(true);
   });
 
-  it("someone else: none of it reaches his account, and her marks are not his", async () => {
+  it("someone else: none of it reaches his account, her marks are not his, and both wait for her", async () => {
     await emmaLeavesADayBehind();
     site.days[mockMarcus.id] = before(2);
     await in_(mockMarcus);
@@ -292,10 +306,14 @@ describe("who signs in next", () => {
     expect(store()).toMatchObject({ owner: "u-marcus", days: before(2), pending: {} });
     expect(shown()).toBe(2);
     expect(marked("rem-1")).toBe(false);
-    // Emma comes back: her account has what it had.
+    // Emma comes back: the day she prayed here is sent now, and her marks are hers again.
     await signOut();
     await in_(mockEmma);
-    expect(shown()).toBe(4);
+    expect(site.days[mockEmma.id]).toEqual([TODAY, ...before(4)]);
+    expect(site.days[mockMarcus.id]).toEqual(before(2));
+    expect(shown()).toBe(5);
+    expect(marked("rem-1")).toBe(true);
+    expect(await onShelf(mockEmma.id)).toEqual([]);
   });
 
   it("an account created here starts with no day and no mark", async () => {
@@ -317,12 +335,17 @@ describe("who signs in next", () => {
     site.network = "offline";
     completeSession("rem-1");
     mockEnded();
+    await settle();
     expect(useAccount.getState().user).toBeNull();
-    expect(store()).toMatchObject({ owner: "u-emma", days: [TODAY] });
+    expect((await onShelf(mockEmma.id))[0]!.prayerDays!.pending).toHaveProperty(TODAY);
+    expect(store()).toMatchObject({ owner: null, days: [] });
     site.network = "up";
     await in_(mockMarcus);
     expect(site.days[mockMarcus.id]).toEqual([]);
     expect(shown()).toBe(0);
+    await signOut();
+    await in_(mockEmma);
+    expect(site.days[mockEmma.id]).toEqual([TODAY, ...before(4)]);
   });
 });
 

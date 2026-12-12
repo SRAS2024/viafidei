@@ -24,6 +24,7 @@ import { v14gpl } from "./parts/v14g/pl";
 import { v14pathspl } from "./parts/v14paths/pl";
 import { v14hpl } from "./parts/v14h/pl";
 import { v14netpl } from "./parts/v14net/pl";
+import { v14keeppl } from "./parts/v14keep/pl";
 
 const base: BaseDict = {
   "tabs.today": "Dziś",
@@ -331,4 +332,5 @@ export const pl: AppDict = {
   ...v14pathspl,
   ...v14hpl,
   ...v14netpl,
+  ...v14keeppl,
 };

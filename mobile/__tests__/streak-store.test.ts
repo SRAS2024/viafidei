@@ -10,11 +10,12 @@ import { addDays } from "@/reminders/model";
 import { PATIENCE_MS } from "@/store/phone";
 import {
   cleanPrayerDays,
+  giveBackPrayerDays,
   keepPrayerDaysOf,
-  leavePrayerDays,
   forgetPrayerDays,
   PRAYER_DAYS_STORAGE_KEY,
   prayerDaysWaiting,
+  takeUnsentPrayerDays,
   usePrayerDays,
   whenPrayerDaysRead,
   withWaiting,
@@ -417,17 +418,64 @@ describe("Erase prayer streak", () => {
 });
 
 describe("signing out, another member, a deleted account", () => {
-  it("signed out, only days the account has not heard of stay, for their owner", () => {
+  it("only days the account has not heard of go on the shelf, with their marks, and come back once", () => {
     synced(["2026-12-11", "2026-12-10"]);
+    // Everything is in the account: there is nothing to put away.
+    expect(takeUnsentPrayerDays(EMMA)).toBeNull();
     pray("along");
-    leavePrayerDays();
-    expect(store()).toMatchObject({ owner: EMMA, days: [TODAY], pending: { [TODAY]: {} } });
-    // The same member again: what waits goes up, the rest comes back.
+    const part = takeUnsentPrayerDays(EMMA)!;
+    expect(part).toEqual({
+      pending: { [TODAY]: { op: "add" } },
+      clear: null,
+      lastZone: NY,
+      marks: { [TODAY]: { evidence: ["along"], added: [TODAY], zoneBefore: null } },
+    });
+    // Taking does not wipe, and is for their owner alone.
+    expect(store().days).toEqual([TODAY, "2026-12-11", "2026-12-10"]);
+    expect(takeUnsentPrayerDays(MARCUS)).toBeNull();
+    forgetPrayerDays();
+    expect(store()).toMatchObject({ owner: null, days: [], pending: {}, marks: {} });
+    // The same member again, the app stopped in between: what waits goes up, the rest comes back.
+    const read = JSON.parse(JSON.stringify(part)) as unknown;
+    giveBackPrayerDays(EMMA, read);
+    const once = store();
+    giveBackPrayerDays(EMMA, read);
+    expect(store()).toMatchObject({ owner: EMMA, days: [TODAY], pending: once.pending });
     expect(keepPrayerDaysOf(EMMA)).toBe(false);
     const change = store().nextChange(false)!;
     expect(change.add).toEqual([TODAY]);
     store().answered(EMMA, [TODAY, "2026-12-11", "2026-12-10"], change, dates);
     expect(store().days).toEqual([TODAY, "2026-12-11", "2026-12-10"]);
+    // "Mark as not prayed" still knows what it takes back.
+    undo("along");
+    expect(store().days).toEqual(["2026-12-11", "2026-12-10"]);
+  });
+
+  it("given back, what was recorded here since stands, and an erase asked for since is not undone", () => {
+    pray("along", { today: "2026-12-11" });
+    const part = takeUnsentPrayerDays(EMMA)!;
+    forgetPrayerDays();
+    pray("done:rem-1", { zone: LA });
+    giveBackPrayerDays(EMMA, part);
+    expect(store()).toMatchObject({
+      days: [TODAY, "2026-12-11"],
+      lastZone: LA,
+      marks: { [TODAY]: { evidence: ["done:rem-1"] }, "2026-12-11": { evidence: ["along"] } },
+    });
+    store().erase(EMMA, TODAY);
+    giveBackPrayerDays(EMMA, part);
+    expect(store()).toMatchObject({ days: [], pending: {}, clear: { on: TODAY } });
+    // An erase that was never sent comes back too: nothing the account has is shown meanwhile.
+    const erased = takeUnsentPrayerDays(EMMA)!;
+    synced(["2026-12-11"]);
+    giveBackPrayerDays(EMMA, erased);
+    expect(store()).toMatchObject({ days: [], clear: { on: TODAY } });
+    // Whatever is on the disk, only what is well formed is taken.
+    forgetPrayerDays();
+    giveBackPrayerDays(EMMA, { pending: { "2026-13-40": { op: "add" }, x: 1 }, marks: 7 });
+    expect(store()).toMatchObject({ days: [], pending: {}, marks: {} });
+    for (const junk of [null, "text", 3, []]) giveBackPrayerDays(EMMA, junk);
+    expect(store()).toMatchObject({ days: [], pending: {}, marks: {} });
   });
 
   it("another member never sees nor receives them; a deleted account leaves nothing", () => {

@@ -7,7 +7,8 @@ import { useSettings } from "@/store/settings";
 import { AccountApi } from "./account";
 import { resolveApiBase } from "./baseUrl";
 import { MemoryCache, SqliteCache, type ResponseCache } from "./cache";
-import { ApiClient } from "./client";
+import { MemberClient } from "./asMember";
+import type { ApiClient } from "./client";
 import { ApiError } from "./errors";
 import { secureStore, Session, type Tokens } from "./session";
 
@@ -100,7 +101,7 @@ export function getSession(): Session {
 
 export function getApiClient(): ApiClient {
   if (!client) {
-    client = new ApiClient({
+    client = new MemberClient({
       baseUrl: apiBase,
       locale: () => resolveLocale(useSettings.getState().locale, deviceLocaleTags()),
       cache: responseCache(),

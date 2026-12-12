@@ -176,8 +176,8 @@ function timeline(
  * Account'"). The app's only page while signed out: the crucifix and VIA FIDEI at the top
  * (the screen's heading, "Via Fidei"), the owner's cathedral drawn in the theme's ink (1.3:
  * a line drawing made from his picture), Log in across the bottom and Create account under it.
- * Nothing else, but for one line above Log in after somebody logged out or deleted the account,
- * until somebody signs in (farewell.ts).
+ * Nothing else, but for a line or two above Log in after somebody logged out or deleted the
+ * account, until somebody signs in (farewell.ts).
  *
  * Each time it opens it plays the opening (landingMotion.ts); after every sign-in or new
  * account it plays the entering and lets the person in. Both are skipped by a tap anywhere.
@@ -434,10 +434,11 @@ export function Landing() {
   // What happened to the login that was here: drawn above Log in, and said once, after the
   // heading has been named.
   const farewell = useFarewell((f) => f.line);
+  const stays = useFarewell((f) => f.line !== null && f.stays === true);
   useEffect(() => {
     if (!farewell || stage !== "ready" || !focused || user) return undefined;
-    return sayFarewell(t(farewell));
-  }, [farewell, stage, focused, user, t]);
+    return sayFarewell(stays ? `${t(farewell)} ${t("account.staysHere")}` : t(farewell));
+  }, [farewell, stays, stage, focused, user, t]);
 
   // --- The entering ---------------------------------------------------------------------
 
@@ -1026,6 +1027,18 @@ export function Landing() {
                   testID="landing-farewell"
                 >
                   {t(farewell)}
+                </Text>
+              ) : null}
+              {stays ? (
+                <Text
+                  variant="note"
+                  tone="soft"
+                  style={{ textAlign: "center", marginBottom: space.hair }}
+                  textBreakStrategy="balanced"
+                  lineBreakStrategyIOS="push-out"
+                  testID="landing-farewell-stays"
+                >
+                  {t("account.staysHere")}
                 </Text>
               ) : null}
               <OnboardingButton

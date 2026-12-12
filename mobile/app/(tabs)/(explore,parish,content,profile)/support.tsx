@@ -3,6 +3,7 @@ import { Keyboard, Linking, TextInput, View } from "react-native";
 
 import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { focusField } from "@/account/forms";
+import { formOpened } from "@/account/lastWords";
 import { nameOf, useMember, useWhileSignedIn } from "@/account/useMember";
 import {
   Button,
@@ -94,6 +95,9 @@ export default function SupportScreen() {
   const sending = useRef(false);
 
   const doneRef = useRef<ViewRef>(null);
+
+  // While it is open, words that wait on the member's shelf do not come in under their hands.
+  useEffect(() => formOpened(() => undefined), []);
 
   // The form goes, and the button that was pressed with it: the screen reader is put on what
   // stands in its place, and reads it.

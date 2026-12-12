@@ -1,39 +1,27 @@
-import { useSegments } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { useEffect, useRef } from "react";
+import { Alert } from "react-native";
 
 import { getAccountApi } from "@/api";
-import { usePlayer } from "@/audio";
-import { isActiveState } from "@/audio/nowPraying";
 import { useT } from "@/i18n";
-import { appIsActive } from "@/onboarding/landingMode";
-import { whenWelcomeHeard } from "@/onboarding/welcome";
-import { isTabRoot, useNav } from "@/routes/nav";
+import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
-import { termsDue, useTerms } from "@/store/terms";
+import { lastAgreedTo, termsDue, useTerms } from "@/store/terms";
+import { changesSince, changesText } from "./termsChanges";
+import { CALM_FOR_MS, useCalmMoment, whenAllIsHeard } from "./useCalmMoment";
 
-/** The tabs are seen, and their heading named, before the notice comes over them. */
-export const TERMS_NOTICE_DELAY_MS = 1500;
-
-function useAppActive(): boolean {
-  const [active, setActive] = useState(() => appIsActive(AppState.currentState));
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => setActive(appIsActive(s)));
-    return () => sub.remove();
-  }, []);
-  return active;
-}
+/** The calm before the notice comes over the tabs. */
+export const TERMS_NOTICE_DELAY_MS = CALM_FOR_MS;
 
 /**
  * "The Terms & Conditions were updated" (1.4, design D8; the owner: members "will be notified
  * of any updates to terms and conditions"): a version that nobody has to agree to again is told
  * with the system's own alert, at launch or after a sign-in, once per version per account on
- * this device (src/store/terms.ts). The alert says the change in one line; Read opens the app's
- * own page, OK closes it. A version that must be agreed to opens its page instead (AccountGate).
+ * this device (src/store/terms.ts). The alert says in a line what changed, or what each version
+ * changed since the one the member agreed to; Read opens the app's own page, OK closes it. A
+ * version that must be agreed to opens its page instead (AccountGate).
  *
- * Never over a prayer: only on a tab's first page with nothing over it, no Pray along under
- * way, the app in front, and, after a sign-in, the welcome heard to its end. Until then it
- * waits. `ready`: the tabs show and the first entry is over. Mounted once, by the root.
+ * It comes at a calm moment (useCalmMoment), and, after a sign-in, once the welcome was heard to
+ * its end, as whatever else is being said. Mounted once, by the root.
  */
 export function TermsNotice({ ready }: { ready: boolean }) {
   const t = useT();
@@ -41,16 +29,14 @@ export function TermsNotice({ ready }: { ready: boolean }) {
   const userId = useAccount((s) => s.user?.id ?? null);
   const held = useAccount((s) => s.agreementRequired);
   const version = useTerms((s) => termsDue(userId, s.standing, s.told));
-  const onFirstPage = isTabRoot(useSegments() as readonly string[]);
-  const praying = usePlayer((s) => isActiveState(s.state));
-  const active = useAppActive();
+  const calm = useCalmMoment(ready);
   // The alert is up: nothing that changes meanwhile brings a second one over it.
   const up = useRef(false);
-  const now = ready && !held && onFirstPage && !praying && active;
+  const now = calm && !held;
   useEffect(() => {
     if (!now || !userId || !version) return undefined;
     let still = true;
-    const show = (summary: string | undefined) => {
+    const show = (what: string | null) => {
       up.current = true;
       const heard = () => {
         up.current = false;
@@ -58,7 +44,7 @@ export function TermsNotice({ ready }: { ready: boolean }) {
       };
       Alert.alert(
         t("terms.updated"),
-        summary,
+        what ?? undefined,
         [
           {
             text: t("terms.read"),
@@ -74,9 +60,11 @@ export function TermsNotice({ ready }: { ready: boolean }) {
       );
     };
     const id = setTimeout(() => {
-      void Promise.all([textOf(version, t.locale), whenWelcomeHeard()]).then(([doc]) => {
+      void Promise.all([textOf(version, t.locale), whenAllIsHeard()]).then(([doc]) => {
         // Without the text there is nothing to say yet: the next time a tab's first page opens.
-        if (still && doc && !up.current) show(doc.changeSummary?.trim() || undefined);
+        if (!still || !doc || up.current) return;
+        const agreed = lastAgreedTo(userId, useTerms.getState());
+        show(changesText(changesSince(doc, agreed), t.locale));
       });
     }, TERMS_NOTICE_DELAY_MS);
     return () => {

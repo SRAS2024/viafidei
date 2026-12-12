@@ -413,14 +413,14 @@ describe("the Agreement, shown when a press is held back by it", () => {
   });
   afterEach(() => onAgreementPrompt(null));
 
-  it("is shown for each press, once for the press and the sync of the same moment", () => {
-    expect(promptAgreement("held-write", 1_000)).toBe(true);
+  it("is shown for each press, once for the press and the app's own asking of the same moment", () => {
+    expect(promptAgreement("launch", 1_000)).toBe(true);
     expect(promptAgreement("asked", 1_200)).toBe(false);
-    // Closed, and pressed again: answered again, sooner than the sync would ask.
+    // Closed, and pressed again: answered again, sooner than the app would ask by itself.
     expect(promptAgreement("asked", 2_500)).toBe(true);
-    expect(promptAgreement("held-write", 4_000)).toBe(false);
+    expect(promptAgreement("launch", 4_000)).toBe(false);
     expect(promptAgreement("asked", 4_000)).toBe(true);
-    expect(shown).toEqual(["held-write", "asked", "asked"]);
+    expect(shown).toEqual(["launch", "asked", "asked"]);
   });
 
   it("also when it is already known to wait: a press is never answered by nothing", async () => {

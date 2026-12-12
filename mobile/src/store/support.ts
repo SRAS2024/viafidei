@@ -107,9 +107,9 @@ export function claimSupport(owner: string): void {
   });
 }
 
-/** Logged out, deleted, another account: what was written leaves this phone, but what is `but`'s. */
-export function forgetSupport(but?: string): void {
-  changeKept(useSupport, (s) => (but !== undefined && s.owner === but ? {} : EMPTY));
+/** Logged out, deleted, another account: what was written leaves this phone. */
+export function forgetSupport(): void {
+  changeKept(useSupport, () => EMPTY);
 }
 
 /**

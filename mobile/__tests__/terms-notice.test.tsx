@@ -22,11 +22,13 @@ import {
 import { TermsNotice, TERMS_NOTICE_DELAY_MS } from "@/account/TermsNotice";
 import type { AgreementCheck, AgreementDoc, AgreementStanding, User } from "@/api/account";
 import { ApiError } from "@/api/errors";
+import { announce } from "@/a11y";
+import { forgetTheVoice } from "@/a11y/voice";
 import { usePlayer, type PlayerState } from "@/audio";
 import { translate } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
-import { termsDue, useTerms, type TermsStanding } from "@/store/terms";
+import { lastAgreedTo, termsDue, useTerms, type TermsStanding } from "@/store/terms";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 const EXPLORE = ["(tabs)", "(explore)"];
@@ -98,7 +100,7 @@ const mockApi = {
 jest.mock("@/api", () => ({
   getAccountApi: () => mockApi,
   getApiClient: () => ({}),
-  getSession: () => ({ signedIn: async () => mockServer.signedIn }),
+  getSession: () => ({ signedIn: async () => mockServer.signedIn, whose: async () => null }),
   setOnSignedOut: (then: () => void) => {
     mockServer.ended = then;
   },
@@ -110,6 +112,7 @@ jest.mock("@/sync/account", () => ({
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),
   syncNow: jest.fn(),
+  watchChanges: jest.fn(),
 }));
 
 let alert: jest.SpyInstance;
@@ -148,6 +151,7 @@ const play = (state: PlayerState) => act(async () => usePlayer.setState({ state 
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2027, 2, 2, 12, 0) });
+  forgetTheVoice();
   mockWhere.segments = EXPLORE;
   mockWelcome.heard = Promise.resolve();
   Object.assign(mockServer, {
@@ -166,7 +170,7 @@ beforeEach(async () => {
   alert.mockClear();
   await act(async () => {
     useAccount.setState({ user: EMMA, agreementRequired: false, previous: null });
-    useTerms.setState({ standing: null, told: [] });
+    useTerms.setState({ standing: null, told: [], agreed: [] });
     usePlayer.setState({ state: "idle" });
     useSettings.setState({ locale: null });
   });
@@ -215,8 +219,10 @@ describe("who is told, and of what", () => {
     const saved = JSON.parse((await AsyncStorage.getItem("viafidei-terms"))!) as {
       state: Record<string, unknown>;
     };
-    // Only that: what the server said about the member is asked for again at each launch.
-    expect(Object.keys(saved.state)).toEqual(["told"]);
+    // Only that, and what each agreed to last: what the server said about the member is asked
+    // for again at each launch.
+    expect(Object.keys(saved.state)).toEqual(["told", "agreed"]);
+    expect(saved.state.agreed).toEqual([{ userId: "u1", version: OLD }]);
     const told = saved.state.told as { userId: string; version: string }[];
     expect(told).toHaveLength(12);
     expect(told[0]).toEqual({ userId: "u5", version: NEW });
@@ -224,16 +230,56 @@ describe("who is told, and of what", () => {
     expect(told.filter((x) => x.userId === "u5")).toHaveLength(1);
   });
 
+  it("what a member agreed to last is known here also once the server no longer counts it", async () => {
+    const last = (userId = "u1") => lastAgreedTo(userId, useTerms.getState());
+    expect(last()).toBeNull();
+    await learn(standingOf(OLD));
+    expect(last()).toBe(OLD);
+    // A version that asks everybody again: the server names no agreement that counts.
+    await learn({ ...standingOf(null, true), version: "2027-06-01" });
+    expect(useTerms.getState().standing!.accepted).toBeNull();
+    expect(last()).toBe(OLD);
+    // Of somebody else of this device nothing is known by it.
+    expect(last("u2")).toBeNull();
+    // Agreed to: that one, at the next launch too.
+    await learn({ ...standingOf("2027-06-01"), version: "2027-06-01" });
+    await pass(0);
+    const kept = (await AsyncStorage.getItem("viafidei-terms"))!;
+    await act(async () => {
+      useTerms.setState({ standing: null, told: [], agreed: [] });
+      await AsyncStorage.setItem("viafidei-terms", kept);
+      await useTerms.persist.rehydrate();
+    });
+    expect(last()).toBe("2027-06-01");
+  });
+
+  it("the server names it, also on a phone that never heard of it and once it no longer counts", async () => {
+    const last = () => lastAgreedTo("u1", useTerms.getState());
+    const asked = { ...standingOf(null, true), version: "2027-06-01" };
+    await learn({ ...asked, lastAccepted: { version: OLD, at: "2026-12-12T15:00:00.000Z" } });
+    expect(useTerms.getState().standing!.accepted).toBeNull();
+    expect(last()).toBe(OLD);
+    // They never agreed to any: nothing is made up.
+    await act(async () => useTerms.setState({ standing: null, agreed: [] }));
+    await learn({ ...asked, lastAccepted: null });
+    expect(last()).toBeNull();
+  });
+
   it("a kept list that is broken is read as far as it is one", async () => {
     await AsyncStorage.setItem(
       "viafidei-terms",
       JSON.stringify({
-        state: { told: [{ userId: "u1", version: NEW, more: 1 }, null, { userId: 3 }, "x"] },
+        state: {
+          told: [{ userId: "u1", version: NEW, more: 1 }, null, { userId: 3 }, "x"],
+          agreed: "a word",
+        },
         version: 1,
       }),
     );
     await act(async () => void (await useTerms.persist.rehydrate()));
     expect(useTerms.getState().told).toEqual([{ userId: "u1", version: NEW }]);
+    expect(useTerms.getState().agreed).toEqual([]);
+    // Kept by 1.3.1: what was told, and nothing of what was agreed to.
     await AsyncStorage.setItem("viafidei-terms", JSON.stringify({ state: {}, version: 1 }));
     await act(async () => void (await useTerms.persist.rehydrate()));
     expect(useTerms.getState().told).toEqual([]);
@@ -256,6 +302,17 @@ describe("the notice", () => {
       ["OK", "cancel"],
     ]);
     expect(options).toMatchObject({ cancelable: true });
+  });
+
+  it("what the page in front is saying is heard to its end first", async () => {
+    await learn(standingOf(OLD));
+    await launch();
+    await pass(TERMS_NOTICE_DELAY_MS - 500);
+    announce("Something went wrong. Please try again.");
+    await pass(1500);
+    expect(shown()).toEqual([]);
+    await pass(2000);
+    expect(shown()).toHaveLength(1);
   });
 
   it("OK closes it for good: not at the next launch, nor at the next sign-in; another version is told again", async () => {
@@ -321,6 +378,25 @@ describe("the notice", () => {
     await launch();
     await soon();
     expect(shown()[0]!.body).toBeUndefined();
+  });
+
+  it("several versions since the one agreed to: each with its day, the newest first", async () => {
+    const change = (version: string, changeSummary: string) => ({
+      ...{ version, effectiveDate: version, material: false, changeSummary },
+    });
+    mockServer.doc = docOf(NEW, {
+      changes: [
+        change(NEW, SUMMARY),
+        change("2027-01-15", "Two words are plainer."),
+        change(OLD, "What was agreed to."),
+      ],
+    });
+    await learn(standingOf(OLD));
+    await launch();
+    await soon();
+    expect(shown()[0]!.body).toBe(
+      `March 1, 2027\n${SUMMARY}\n\nJanuary 15, 2027\nTwo words are plainer.`,
+    );
   });
 
   it("in the reader's language, the line too", async () => {

@@ -55,6 +55,8 @@ jest.mock("@/milestones/changed", () => ({ milestonesChanged: jest.fn() }));
 
 // eslint-disable-next-line import/first
 import { clearAccountDataHere, handOver, signOut } from "@/account";
+// eslint-disable-next-line import/first
+import { forgetShelf } from "@/account/shelf";
 
 const EMMA = { id: "u1", email: "emma@example.org", firstName: "Emma", lastName: "Dawson" };
 const MARCUS = { id: "u2", email: "marcus@example.org", firstName: "Marcus", lastName: "Bryan" };
@@ -737,12 +739,13 @@ describe("steps ticked here", () => {
     expect(state()).toMatchObject({ ticks: [], refused: {} });
   });
 
-  it("held for the Agreement: it is shown once, they wait, and accepting it sends them", async () => {
+  it("held for the Agreement: they wait, nothing opens over the page, and accepting it sends them", async () => {
     server.held = true;
     tickStep("g1", "g1-a", true);
     tickStep("g1", "g1-b", true);
     await syncGoalTicks();
-    expect(asked).toEqual(["held-write"]);
+    // The page that asks comes at a calm moment (agreement-comes.test.tsx).
+    expect(asked).toEqual([]);
     expect(useAccount.getState().agreementRequired).toBe(true);
     expect(state()).toMatchObject({ ticksHeld: true });
     expect(state().ticks).toHaveLength(2);
@@ -967,19 +970,30 @@ describe("the phone forgets the goals with the account", () => {
     expect(server.goal("g1")!.checklist).toEqual([{ id: "s1", label: "Fish", isCompleted: true }]);
   });
 
-  /** What stays after a Log out that could not send the step ticked: which it is, and no word. */
-  const waits = {
-    ...empty,
-    owner: "u1",
-    ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }],
+  /** What lies on Emma's shelf of her goals (src/account/shelf.ts). */
+  const onHerShelf = async () => {
+    const kept = JSON.parse((await AsyncStorage.getItem("viafidei-shelf.u1")) ?? "null");
+    const parts = (kept?.parts ?? []) as { part: { goals?: unknown } }[];
+    return parts.flatMap((p) => p.part.goals ?? []);
   };
+  /** What only this phone has: the step ticked, the step typed and the goal being written. */
+  const waits = {
+    ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }],
+    steps: { g1: { id: null, label: "Bread" } },
+    drafts: {
+      [NEW_GOAL]: { fields: { title: "Pray" }, id: null, completed: false, failed: false },
+    },
+  };
+  beforeEach(() => forgetShelf("u1"));
 
   it("offline too, and when the server does not answer: a moment later, and for good", async () => {
     await fill();
     server.down = OFFLINE;
     await act(async () => signOut());
-    expect(state()).toMatchObject(waits);
+    expect(state()).toMatchObject(empty);
+    expect(await onHerShelf()).toEqual([waits]);
 
+    await forgetShelf("u1");
     server.down = null;
     useAccount.setState({ user: EMMA as never });
     server.rows = [];
@@ -993,13 +1007,14 @@ describe("the phone forgets the goals with the account", () => {
       expect(state().ticks).toHaveLength(1);
       await act(async () => jest.advanceTimersByTimeAsync(200));
       await leaving;
-      expect(state()).toMatchObject(waits);
+      expect(state()).toMatchObject(empty);
+      expect(await onHerShelf()).toEqual([waits]);
       // The answer that comes at last brings nothing back.
       await act(async () => {
         go();
         await jest.advanceTimersByTimeAsync(0);
       });
-      expect(state()).toMatchObject(waits);
+      expect(state()).toMatchObject(empty);
     } finally {
       jest.useRealTimers();
     }
@@ -1011,30 +1026,36 @@ describe("the phone forgets the goals with the account", () => {
     await act(async () => signOut());
     server.down = null;
     server.log = [];
-    handOver("u1");
+    await act(async () => void (await handOver("u1")));
     useAccount.setState({ user: EMMA as never });
     await act(async () => syncGoalTicks());
     expect(server.goal("g1")!.checklist[0]!.isCompleted).toBe(true);
-    // One goal alone is not her list: that has not been asked for yet.
-    expect(state()).toMatchObject({ ...empty, owner: "u1" });
+    // One goal alone is not her list: that has not been asked for yet. Her words are here again.
+    expect(state()).toMatchObject({
+      ...{ owner: "u1", current: [], completed: [], ticks: [] },
+      fetched: { current: false, completed: false },
+      ...{ steps: waits.steps, drafts: waits.drafts },
+    });
+    expect(await onHerShelf()).toEqual([]);
     await refreshGoals("current");
     expect(state().current.map((g) => g.id)).toEqual(["g1"]);
   });
 
   it.each([
-    ["another member signs in", async () => handOver("u2")],
-    ["her account is deleted", async () => clearAccountDataHere()],
-  ])("what was ticked offline goes for good when %s", async (_name, gone) => {
+    ["another member signs in, and waits for her", async () => void (await handOver("u2")), true],
+    ["her account is deleted, and is gone for good", async () => clearAccountDataHere(), false],
+  ])("what was ticked offline is nobody else's: %s", async (_name, next, kept) => {
     await fill();
     server.down = OFFLINE;
     await act(async () => signOut());
     server.down = null;
     server.log = [];
-    await act(async () => gone());
+    await act(async () => next());
     expect(state()).toMatchObject(empty);
     useAccount.setState({ user: MARCUS as never });
     await syncGoalTicks();
     expect(server.log).toEqual([]);
+    expect(await onHerShelf()).toEqual(kept ? [waits] : []);
   });
 
   it("when the account is deleted", async () => {
@@ -1046,10 +1067,10 @@ describe("the phone forgets the goals with the account", () => {
   it("when another member takes the phone's place, and not when the same one is back", async () => {
     await fill();
     useAccount.getState().setPrevious({ id: "u1", favorites: [], parishId: null });
-    handOver("u1");
+    await act(async () => void (await handOver("u1")));
     expect(state().current).toHaveLength(1);
     useAccount.getState().setPrevious({ id: "u1", favorites: [], parishId: null });
-    handOver("u2");
+    await act(async () => void (await handOver("u2")));
     expect(state()).toMatchObject(empty);
   });
 

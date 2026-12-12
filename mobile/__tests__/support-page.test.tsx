@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import { handOver } from "@/account";
+import { aFormIsOpen } from "@/account/lastWords";
 import type { FetchLike } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
@@ -152,6 +153,14 @@ it.each<[string, string | null | ApiError, string | undefined]>([
     clientId: expect.stringMatching(ID),
   });
   expect(screen.getByTestId("support-done")).toBeTruthy();
+});
+
+it("while it is open, words that wait on the member's shelf do not come in", async () => {
+  await openAt("/support");
+  expect(aFormIsOpen()).toBe(true);
+  await act(async () => router.back());
+  await settle();
+  expect(aFormIsOpen()).toBe(false);
 });
 
 it("a name left empty: the email address stands for it, as on Profile", async () => {

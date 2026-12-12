@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { announceAfterClosing } from "@/a11y";
+import { formOpened } from "@/account/lastWords";
 import { useT, type MessageKey } from "@/i18n";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { Button } from "./Button";
@@ -12,8 +13,8 @@ const RESTS_MS = 600;
 
 /**
  * For a form whose words stay on the phone until the server has them (a goal, a journal, a
- * milestone): `keep` runs once typing rests after one of `words` has changed, and when the page
- * closes.
+ * milestone): `keep` runs once typing rests after one of `words` has changed, when the page
+ * closes, and before the member's login ends here.
  */
 export function useKeptWords(keep: () => void, words: readonly unknown[]): void {
   const latest = useRef(keep);
@@ -26,7 +27,13 @@ export function useKeptWords(keep: () => void, words: readonly unknown[]): void 
     // The form's own list of what is written in it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, words);
-  useEffect(() => () => latest.current(), []);
+  useEffect(() => {
+    const closed = formOpened(() => latest.current());
+    return () => {
+      closed();
+      latest.current();
+    };
+  }, []);
 }
 
 /**

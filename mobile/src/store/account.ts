@@ -5,13 +5,23 @@ import { persist } from "./phone";
 import { isText } from "./stored";
 
 /**
- * The account last signed out on this phone, and what of it the phone still keeps: its
- * favorites (by `type:slug`) and its parish. They stay here, as signing out says, until an
- * account signs in again: the same one goes on where it left off, with what it has not heard of
- * yet (`syncedUserId` and the rest below stay for that); a different one never receives them,
- * and they leave the phone (they stay in their own account).
+ * The account last signed out on this phone, and which of the favorites (by `type:slug`) and
+ * what parish are its. They stay here, as signing out says, with its reminders, the bell's list,
+ * the Prayed marks, and the Church, prayer language, voice and speed it had, until an account
+ * signs in again: the same one finds them as they were; before a different one comes in they
+ * all leave (src/account/door.ts). What its account had not heard of is on its shelf meanwhile.
  */
 export type PreviousAccount = { id: string; favorites: string[]; parishId: string | null };
+
+/**
+ * What the member `id` asked of the server that may have ended their login, or their account,
+ * without the answer reaching this phone. Kept until the server answers them again, so that a
+ * login found ended, also at a later launch, is explained and followed through:
+ * - `deletion`: to delete the account: "sent", or "done" once the server has said yes, until
+ *   everything of the member has left this phone;
+ * - `everywhere`: to log out of every device.
+ */
+export type Asked = { id: string; deletion: "sent" | "done" | null; everywhere: boolean };
 
 /** The settings that follow the account, as the phone calls them (src/store/settings.ts). */
 export const FOLLOWING = ["locale", "prayerLanguage", "appearance", "voice", "rate"] as const;
@@ -20,8 +30,9 @@ export type Following = (typeof FOLLOWING)[number];
 /**
  * What the member changed here and their account has not heard of (src/sync/account.ts): which of
  * the settings, My parish, the calendar's Church, and the "no longer listed" notice (its parish's
- * id) that they dismissed. Kept across launches, and for the same member's next login, so a
- * change made without internet is sent then instead of being replaced by what the account has.
+ * id) that they dismissed. Kept across launches, and on the member's shelf when their login ends
+ * (src/account/shelf.ts), so a change made without internet is sent then instead of being
+ * replaced by what the account has.
  */
 export type UnsentSettings = {
   settings: readonly Following[];
@@ -30,7 +41,7 @@ export type UnsentSettings = {
   notice: string | null;
 };
 
-const NOTHING_UNSENT: UnsentSettings = {
+export const NOTHING_UNSENT: UnsentSettings = {
   settings: [],
   parish: false,
   church: false,
@@ -53,8 +64,20 @@ export type AccountState = {
   syncedUserId: string | null;
   /** The account whose settings this phone has taken: only then does it send what changes here. */
   settingsUserId: string | null;
+  /**
+   * The member who is coming in, while what they had changed here is on its way back from their
+   * shelf (src/account/door.ts): until then the settings of their account, which has not heard
+   * of it, are not taken. Not kept.
+   */
+  settingsAwaited: string | null;
   unsent: UnsentSettings;
   previous: PreviousAccount | null;
+  asked: Asked | null;
+  /**
+   * The parts of the member's shelf that their stores hold again (src/account/shelf.ts), by id,
+   * until the shelf itself is empty: an app stopped in between never gives them back twice.
+   */
+  returned: string[];
   /**
    * The account whose sign-up email the server did not send (docs/api-v1.md §7.6), until a
    * Resend goes out: the code page never says that an email was sent when none was, also when
@@ -71,8 +94,10 @@ export type AccountState = {
   /** Changes what is named; null: nothing is unsent. */
   setUnsent: (changes: Partial<UnsentSettings> | null) => void;
   setPrevious: (previous: PreviousAccount | null) => void;
+  /** Changes what `id` has asked; what another member had asked is over. */
+  setAsked: (id: string, changes: Partial<Omit<Asked, "id">> | null) => void;
   setEmailUnsentFor: (id: string | null) => void;
-  /** Signed out: who was signed in goes; `previous` (set after this) says whose the rest is. */
+  /** Signed out: who was signed in goes; `previous` says whose the rest is. */
   clear: () => void;
 };
 
@@ -129,6 +154,14 @@ function cleanUnsent(v: unknown): UnsentSettings {
   };
 }
 
+function cleanAsked(v: unknown): Asked | null {
+  const a = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  if (!isText(a.id) || !a.id) return null;
+  const deletion = a.deletion === "sent" || a.deletion === "done" ? a.deletion : null;
+  const everywhere = a.everywhere === true;
+  return deletion || everywhere ? { id: a.id, deletion, everywhere } : null;
+}
+
 export const useAccount = create<AccountState>()(
   persist(
     (set) => ({
@@ -136,8 +169,11 @@ export const useAccount = create<AccountState>()(
       agreementRequired: false,
       syncedUserId: null,
       settingsUserId: null,
+      settingsAwaited: null,
       unsent: NOTHING_UNSENT,
       previous: null,
+      asked: null,
+      returned: [],
       emailUnsentFor: null,
       setUser: (user, agreement) =>
         set({
@@ -150,6 +186,14 @@ export const useAccount = create<AccountState>()(
       setUnsent: (changes) =>
         set((s) => ({ unsent: changes ? { ...s.unsent, ...changes } : NOTHING_UNSENT })),
       setPrevious: (previous) => set({ previous: cleanPrevious(previous) }),
+      setAsked: (id, changes) =>
+        set((s) => ({
+          asked: changes
+            ? cleanAsked({ ...(s.asked?.id === id ? s.asked : null), id, ...changes })
+            : s.asked?.id === id
+              ? null
+              : s.asked,
+        })),
       setEmailUnsentFor: (emailUnsentFor) => set({ emailUnsentFor }),
       clear: () => set({ user: null, agreementRequired: false }),
     }),
@@ -163,6 +207,8 @@ export const useAccount = create<AccountState>()(
         settingsUserId: s.settingsUserId,
         unsent: s.unsent,
         previous: s.previous,
+        asked: s.asked,
+        returned: s.returned,
         emailUnsentFor: s.emailUnsentFor,
       }),
       merge: (persisted, current) => {
@@ -177,6 +223,8 @@ export const useAccount = create<AccountState>()(
           settingsUserId: isText(settingsUserId) ? settingsUserId : null,
           unsent: cleanUnsent(p.unsent),
           previous: cleanPrevious(p.previous),
+          asked: cleanAsked(p.asked),
+          returned: Array.isArray(p.returned) ? p.returned.filter(isText) : [],
           emailUnsentFor: typeof p.emailUnsentFor === "string" ? p.emailUnsentFor : null,
         };
       },

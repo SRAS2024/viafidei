@@ -446,24 +446,140 @@ it("forgotten before it could be read, a store stays empty, here and on the phon
   expect([...phone.rows.values()].join()).not.toContain("hers");
 });
 
-it("logged out before it could be read, only what waits for the account stays", async () => {
-  const tick = { goalId: "g1", stepId: "s1", isCompleted: true };
-  const draft = { fields: { title: "hers" }, id: null, completed: false, failed: false };
-  const kept = { owner: "u1", drafts: { new: draft }, ticks: [tick] };
+/** `work` has ended by now, or has not. */
+function ended(work: Promise<unknown>): () => boolean {
+  let done = false;
+  void work.then(() => (done = true));
+  return () => done;
+}
+
+it("what has to be known first waits for the phone's answer, not for the page's patience", async () => {
   const phone = new AndroidPhone();
-  for (const deleted of [false, true]) {
-    phone.rows.set("viafidei-goals", JSON.stringify({ version: 1, state: kept }));
-    phone.reads = "never";
-    const app = launch(phone);
-    await pass(PATIENCE_MS);
-    app.leaveGoals();
-    if (deleted) app.forgetGoals();
-    phone.answer();
-    await pass();
-    const stays = deleted ? { owner: null, ticks: [] } : { owner: "u1", ticks: [tick] };
-    expect(app.useGoals.getState()).toMatchObject({ ...stays, drafts: {} });
-    expect(phone.value("viafidei-goals").state).toMatchObject({ ...stays, drafts: {} });
-  }
+  phone.rows.set(
+    JOURNALS,
+    JSON.stringify({ version: 1, state: { owner: "u1", drafts: { e7: draft("hers") } } }),
+  );
+  phone.reads = "never";
+  const app = launch(phone);
+  const known = ended(app.phone.whenAnswered([app.useJournals]));
+  await pass(PATIENCE_MS);
+  // The page has gone on with nothing; that is not what the phone keeps.
+  expect(app.phone.storesRead()).toBe(true);
+  expect(app.phone.answered(app.useJournals)).toBe(false);
+  expect(known()).toBe(false);
+  phone.answer();
+  await pass();
+  expect(app.phone.answered(app.useJournals)).toBe(true);
+  expect(known()).toBe(true);
+  expect(app.useJournals.getState().drafts).toEqual({ e7: draft("hers") });
+});
+
+it("a store that is held is written once what comes first is there, with its newest content", async () => {
+  const phone = new AndroidPhone();
+  const app = launch(phone);
+  await pass();
+  app.useJournals.getState().setDraft("new", draft("typed"));
+  await pass();
+  const [first, second] = [0, 1].map(() => app.phone.holdWriting([app.useJournals]));
+  app.forgetJournals();
+  const kept = ended(app.phone.whenKept([app.useJournals]));
+  await pass();
+  // Stopped now, the next launch finds the words where they were.
+  expect(phone.value(JOURNALS).state.drafts).toEqual({ new: draft("typed") });
+  first!();
+  first!();
+  await pass();
+  expect(kept()).toBe(false);
+  expect(app.phone.notKept(JOURNALS)).toBe(false);
+  // Held for long, because the phone takes nothing: what is typed meanwhile is not kept.
+  await pass(5000);
+  expect(app.phone.notKept(JOURNALS)).toBe(true);
+  app.useJournals.getState().setDraft("new", draft("somebody else's"));
+  second!();
+  await pass();
+  expect(kept()).toBe(true);
+  expect(app.phone.notKept(JOURNALS)).toBe(false);
+  expect(phone.value(JOURNALS).state.drafts).toEqual({ new: draft("somebody else's") });
+});
+
+it("whose a store's content is stands in the same value, and is known again at the next launch", async () => {
+  const phone = new AndroidPhone();
+  let app = launch(phone);
+  await pass();
+  expect(app.phone.ownerOf(app.useGoals)).toBeNull();
+  // Also when nothing else of it changes.
+  app.phone.setOwner([app.useGoals], "u1");
+  await pass();
+  expect(phone.asked).toHaveLength(1);
+  app = launch(phone);
+  await pass();
+  expect(app.phone.ownerOf(app.useGoals)).toBe("u1");
+  app.phone.setOwner([app.useGoals], null);
+  await pass();
+  app = launch(phone);
+  await pass();
+  expect(app.phone.ownerOf(app.useGoals)).toBeNull();
+});
+
+it("a run that goes on without the phone leaves what is there as it is, and says that it keeps nothing", async () => {
+  const phone = new AndroidPhone();
+  const kept = JSON.stringify({
+    version: 1,
+    state: { owner: "u1", drafts: { e7: draft("hers") } },
+  });
+  phone.rows.set(JOURNALS, kept);
+  phone.reads = "never";
+  let app = launch(phone);
+  await pass(PATIENCE_MS);
+  app.phone.goOnWithout([app.useJournals, app.useGoals]);
+  app.useJournals.getState().setDraft("new", draft("his"));
+  phone.answer();
+  await pass(60_000);
+  expect(app.useJournals.getState().drafts).toEqual({ new: draft("his") });
+  expect(app.phone.notKept(JOURNALS)).toBe(true);
+  expect(phone.rows.get(JOURNALS)).toBe(kept);
+  app = launch(phone);
+  await pass();
+  expect(app.useJournals.getState().drafts).toEqual({ e7: draft("hers") });
+  expect(app.phone.notKept(JOURNALS)).toBe(false);
+});
+
+it("a value of its own beside the stores: whole or in pieces, read, written and erased", async () => {
+  const phone = new AndroidPhone();
+  let value = launch(phone).phone.ownValue("viafidei-shelf.u1");
+  expect(await value.read()).toBeNull();
+  const long = "주님의 기도 🙏🏽 ".repeat(40_000);
+  await value.write(long);
+  expect(phone.rows.size).toBeGreaterThan(2);
+  value = launch(phone).phone.ownValue("viafidei-shelf.u1");
+  expect(await value.read()).toBe(long);
+  // Another's name that begins the same is another value.
+  const other = launch(phone).phone.ownValue("viafidei-shelf.u1-2");
+  await other.write("his");
+  await value.erase();
+  expect([...phone.rows]).toEqual([["viafidei-shelf.u1-2", "his"]]);
+  expect(await value.read()).toBeNull();
+  // A phone that refuses says so, once it has been asked a few times.
+  phone.writes = "refuses";
+  const refused = value.write("more").then(
+    () => "kept",
+    () => "refused",
+  );
+  await pass(2000);
+  expect(await refused).toBe("refused");
+  phone.reads = "refuses";
+  const unread = value.read().then(
+    () => "read",
+    () => "refused",
+  );
+  await pass(2000);
+  expect(await unread).toBe("refused");
+  // One that can never be read, while everything else is, is none.
+  phone.reads = "answers";
+  phone.unreadable.add("viafidei-shelf.u1-2");
+  const lost = other.read();
+  await pass(2000);
+  expect(await lost).toBeNull();
 });
 
 it("one value that can never be read holds up nothing, and is replaced", async () => {

@@ -353,18 +353,43 @@ export function prayerDaysWaiting(held: boolean): boolean {
   return s.clear !== null || Object.values(s.pending).some((p) => p.op === "remove" || !held);
 }
 
-/** Signed out: the account's days leave the phone; unsent ones stay, tagged with their owner. */
-export function leavePrayerDays(): void {
-  whenPrayerDaysRead(() =>
-    changeKept(usePrayerDays, ({ days = [], pending = {} }) => ({
-      days: days.filter((d) => pending[d]?.op === "add"),
-    })),
-  );
-}
-
-/** The account is deleted: no day of prayer stays on this phone. */
+/** The login ended, or the account is deleted: no day of prayer stays on this phone. */
 export function forgetPrayerDays(): void {
   whenPrayerDaysRead(() => changeKept(usePrayerDays, empty));
+}
+
+/**
+ * What only this phone knows of the days of `owner`, for their shelf (src/account/shelf.ts): the
+ * changes their account has not heard of, and what Undo needs (the marks and the time zone).
+ * Null when it is nothing.
+ */
+export type PrayerDaysPart = Pick<PrayerDaysData, "pending" | "clear" | "marks" | "lastZone">;
+
+export function takeUnsentPrayerDays(owner: string): PrayerDaysPart | null {
+  const { owner: of, pending, clear, marks, lastZone } = usePrayerDays.getState();
+  const some = Object.keys(pending).length || Object.keys(marks).length || clear || lastZone;
+  return of === owner && some ? { pending, clear, marks, lastZone } : null;
+}
+
+/**
+ * Puts such a part in again, day by day. What was recorded here since stands, and twice does no
+ * more; after an erase asked for since, nothing from before it comes back.
+ */
+export function giveBackPrayerDays(owner: string, part: unknown): void {
+  const back = cleanPrayerDays({ ...(part as object | null), owner, days: [] });
+  usePrayerDays.setState((s) => {
+    const mine = s.owner === owner ? s : { ...empty(), owner };
+    if (mine.clear) return s;
+    const pending = { ...back.pending, ...mine.pending };
+    return {
+      owner,
+      pending,
+      days: withWaiting(back.clear ? [] : mine.days, pending),
+      clear: back.clear,
+      lastZone: mine.lastZone ?? back.lastZone,
+      marks: { ...back.marks, ...mine.marks },
+    };
+  });
 }
 
 /**

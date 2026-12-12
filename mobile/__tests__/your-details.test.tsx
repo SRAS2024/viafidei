@@ -280,16 +280,25 @@ async function answerYes() {
   await act(async () => buttons[1]!.onPress?.());
 }
 
-/** The landing alone, with its line drawn, and said once. */
+/**
+ * The landing alone, with its line drawn, and said once. The entry she was writing is not in her
+ * account: it stays here for her next login, and the landing says that too, unless the account
+ * is deleted (`stays` false).
+ */
 async function landingSays(
   r: { getPathname: () => string; getRouterState: () => unknown },
   key: Parameters<typeof translate>[1],
+  stays = true,
 ) {
   await waitFor(() => expect(r.getPathname()).toBe("/landing"));
   expect(rootStack(r)).toEqual(["landing"]);
   expect((await screen.findByTestId("landing-farewell")).props.children).toBe(t(key));
+  const more = screen.queryByTestId("landing-farewell-stays");
+  expect(more?.props.children).toBe(stays ? t("account.staysHere") : undefined);
   await settle(1500);
-  expect(said().filter((s) => s === t(key))).toHaveLength(1);
+  expect(said().filter((s) => s.startsWith(t(key)))).toEqual([
+    stays ? `${t(key)} ${t("account.staysHere")}` : t(key),
+  ]);
   expect(useAccount.getState().user).toBeNull();
   expect(mockKeychain.has("vf.tokens")).toBe(false);
   // The member's private words went with the login.
@@ -578,7 +587,7 @@ describe("Delete account", () => {
     await fireEvent.press(screen.getByTestId("delete-keep"));
     expect(r.getPathname()).toBe("/profile/account/delete");
     await release();
-    await landingSays(r, "account.deleted");
+    await landingSays(r, "account.deleted", false);
     expect(felt).toEqual(["success"]);
     expect(useFavorites.getState().items).toEqual([]);
     expect(useAccount.getState().previous).toBeNull();
@@ -598,7 +607,7 @@ describe("Delete account", () => {
     expect(useAccount.getState().user?.id).toBe("u1");
     expect(useFavorites.getState().items).toHaveLength(1);
     await submit();
-    await landingSays(r, "account.deletedLikely");
+    await landingSays(r, "account.deletedLikely", false);
     expect(felt.at(-1)).toBe("success");
     // What the page said goes, goes.
     expect(useFavorites.getState().items).toEqual([]);
@@ -614,7 +623,7 @@ describe("Delete account", () => {
       await fireEvent.press(within(screen.getByTestId(page)).getByTestId("header-back"));
       await settle();
     }
-    await landingSays(r, "account.deletedLikely");
+    await landingSays(r, "account.deletedLikely", false);
     expect(useFavorites.getState().items).toEqual([]);
   });
 
@@ -642,7 +651,7 @@ describe("Delete account", () => {
     expect(mockKeychain.has("vf.tokens")).toBe(true);
     expect(useFavorites.getState().items).toHaveLength(1);
     await submit();
-    await landingSays(r, "account.deleted");
+    await landingSays(r, "account.deleted", false);
   });
 
   it("too many tries, and a wrong password: said once, still here, and it can be tried again", async () => {
@@ -664,7 +673,7 @@ describe("Delete account", () => {
     expect(landedOn()).toBe("focus:delete-password");
     await type("Aa1!aaaaaaaa");
     await submit();
-    await landingSays(r, "account.deleted");
+    await landingSays(r, "account.deleted", false);
   });
 
   it("Back was pressed while it was on its way, and it was refused: said, and nothing else moves", async () => {
@@ -773,7 +782,7 @@ describe("the email address is not verified yet", () => {
     server.logins.clear();
     await send();
     await landingSays(r, "account.loginEnded");
-    expect(said()).toEqual([t("account.loginEnded")]);
+    expect(said()).toHaveLength(1);
   });
 });
 
@@ -933,7 +942,7 @@ describe("Name and Change password", () => {
     server.logins.clear();
     await fireEvent.press(screen.getByTestId("name-save"));
     await landingSays(r, "account.loginEnded");
-    expect(said()).toEqual([t("account.loginEnded")]);
+    expect(said()).toHaveLength(1);
   });
 
   it("pressed twice, a password is changed once: the second would be refused for the old one", async () => {

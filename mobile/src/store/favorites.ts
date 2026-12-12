@@ -32,6 +32,8 @@ type FavoritesState = {
   pending: FavoriteOp[];
   /** Keys the account had at the last merge (tells "removed elsewhere" from "new here"). */
   synced: string[];
+  /** Counts every change made here while signed in, so the sync is asked for each. */
+  edits: number;
   toggle: (f: Omit<Favorite, "savedAt">) => boolean;
   /** Turns a favorite on (no-op when it already is). Reminders for a prayer use it. */
   ensure: (f: Omit<Favorite, "savedAt">) => void;
@@ -51,10 +53,17 @@ type FavoritesState = {
   ) => void;
 };
 
-function withOp(pending: FavoriteOp[], op: FavoriteOp): FavoriteOp[] {
-  if (!useAccount.getState().user) return pending;
-  const rest = pending.filter((p) => !(p.type === op.type && p.slug === op.slug));
-  return [...rest, op];
+/**
+ * The change `op` waits for the account, in place of an earlier one of the same item: a heart
+ * pressed on and at once off again still sends what it now says.
+ */
+function waiting(
+  s: Pick<FavoritesState, "pending" | "edits">,
+  op: FavoriteOp,
+): Partial<Pick<FavoritesState, "pending" | "edits">> {
+  if (!useAccount.getState().user) return {};
+  const rest = s.pending.filter((p) => !(p.type === op.type && p.slug === op.slug));
+  return { pending: [...rest, op], edits: s.edits + 1 };
 }
 
 export const FAVORITES_STORAGE_KEY = "viafidei-favorites";
@@ -115,18 +124,19 @@ export const useFavorites = create<FavoritesState>()(
       items: [],
       pending: [],
       synced: [],
+      edits: 0,
       toggle: (f) => {
         const exists = get().items.some((x) => x.type === f.type && x.slug === f.slug);
         if (exists) {
           set({
             items: get().items.filter((x) => !(x.type === f.type && x.slug === f.slug)),
-            pending: withOp(get().pending, { op: "delete", type: f.type, slug: f.slug }),
+            ...waiting(get(), { op: "delete", type: f.type, slug: f.slug }),
           });
           return false;
         }
         set({
           items: [{ ...f, savedAt: new Date().toISOString() }, ...get().items],
-          pending: withOp(get().pending, { op: "put", type: f.type, slug: f.slug }),
+          ...waiting(get(), { op: "put", type: f.type, slug: f.slug }),
         });
         return true;
       },
@@ -136,7 +146,7 @@ export const useFavorites = create<FavoritesState>()(
       remove: (type, slug) =>
         set({
           items: get().items.filter((x) => !(x.type === type && x.slug === slug)),
-          pending: withOp(get().pending, { op: "delete", type, slug }),
+          ...waiting(get(), { op: "delete", type, slug }),
         }),
       replaceAll: (items, synced, pending) =>
         set({ items: cleanFavorites({ items }), synced, pending }),
@@ -198,6 +208,66 @@ export const useFavorites = create<FavoritesState>()(
 /** The account was deleted: no favorite stays on the phone, and nothing waits to be sent. */
 export function forgetFavorites(): void {
   changeKept(useFavorites, () => ({ items: [], pending: [], synced: [] }));
+}
+
+/**
+ * A member's favorites, for their shelf (src/account/shelf.ts). When their login ends: the
+ * changes their account has not heard of, with the favorites that these would add, and what the
+ * account had when this phone last looked (one that it has lost since was removed elsewhere).
+ * When another member comes: the favorites themselves.
+ */
+export type FavoritesPart = Pick<FavoritesState, "pending" | "items" | "synced">;
+
+const keyOf = (f: { type: string; slug: string }) => favoriteKey(f.type, f.slug);
+
+/** What only this phone knows, or null when it is nothing. The favorites themselves stay here. */
+export function takeUnsentFavorites(): FavoritesPart | null {
+  const { pending, items, synced } = useFavorites.getState();
+  if (!pending.length && !synced.length) return null;
+  const added = new Set(pending.filter((o) => o.op === "put").map(keyOf));
+  return { pending, items: items.filter((f) => added.has(keyOf(f))), synced };
+}
+
+/** Nothing of it is left here: it is on the member's shelf. */
+export function forgetUnsentFavorites(): void {
+  changeKept(useFavorites, () => ({ pending: [], synced: [] }));
+}
+
+/** The newest first. The times are all written alike, and are compared as they are written. */
+export const newestFirst = (a: Favorite, b: Favorite): number =>
+  a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0;
+
+/** Puts such a part in again. What was changed here since stands, and twice does no more. */
+export function giveBackFavorites(part: unknown): void {
+  const [ops, theirs, synced] = [cleanOps(part), cleanFavorites(part), cleanSynced(part)];
+  useFavorites.setState((s) => {
+    const since = new Set(s.pending.map(keyOf));
+    const back = ops.filter((o) => !since.has(keyOf(o)));
+    const says = new Map(back.map((o) => [keyOf(o), o.op]));
+    const left = s.items.filter((f) => says.get(keyOf(f)) !== "delete");
+    const here = new Set([...since, ...left.map(keyOf)]);
+    const more = theirs.filter((f) => says.get(keyOf(f)) !== "delete" && !here.has(keyOf(f)));
+    return {
+      items: more.length ? [...left, ...more].sort(newestFirst) : left,
+      pending: [...back, ...s.pending],
+      synced: s.synced.length ? s.synced : synced,
+    };
+  });
+}
+
+/**
+ * Another member is here: takes the favorites named by `keys`, which leave the phone with all that
+ * waited (null when there are none).
+ */
+export function takeFavorites(keys: readonly string[]): FavoritesPart | null {
+  const gone = new Set(keys);
+  const items = useFavorites.getState().items.filter((f) => gone.has(keyOf(f)));
+  changeKept(useFavorites, ({ items: kept = [] }) => ({
+    items: kept.filter((f) => !gone.has(keyOf(f))),
+    pending: [],
+    synced: [],
+  }));
+  return items.length ? { pending: [], items, synced: [] } : null;
 }
 
 export function useIsFavorite(type: string | undefined, slug: string | undefined): boolean {

@@ -18,7 +18,6 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import {
   forgetSavedReadings,
-  leaveSavedReadings,
   useSavedReadings,
   type SavedReading,
 } from "@/store/savedReadings";
@@ -349,11 +348,8 @@ describe("a reading that is no longer saved loses its copies", () => {
     expect(await copies()).toEqual([savedDayCopy(VIGIL), savedMassCopy(VIGIL)]);
   });
 
-  it.each([
-    ["logged out", leaveSavedReadings],
-    ["the account deleted, or another member", forgetSavedReadings],
-  ])("%s", async (_when, leave) => {
-    await act(async () => leave());
+  it("logged out, the account deleted, or another member", async () => {
+    await act(async () => forgetSavedReadings());
     await settle(5000);
     expect(await copies()).toEqual([]);
   });

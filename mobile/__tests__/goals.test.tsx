@@ -1732,17 +1732,26 @@ describe("the Agreement waits", () => {
     },
   );
 
-  it("a step ticked while it waits opens it; the tick stays and is sent after", async () => {
-    server.add({ id: "g1", title: "Fast", checklist: [step("s1", "Fish")] });
+  it("a step ticked as it begins to wait: the page says so and stays; the next one opens it, and both are sent after", async () => {
+    server.add({ id: "g1", title: "Fast", checklist: [step("s1", "Fish"), step("s2", "Water")] });
     const app = await openGoal("g1");
     held();
+    quiet();
     await press("step-s1");
+    await settle(5000);
+    // The account said it to the app, not to a press: it is asked for at a calm moment.
+    expect(app.getPathname()).toBe(`${LIST}/g1`);
+    expect(useAccount.getState().agreementRequired).toBe(true);
+    const waits = "What you checked is kept on this device until it can be sent.";
+    expect(screen.getByTestId("ticks-waiting")).toHaveTextContent(waits);
+    expect(said()).toEqual([waits]);
+    await press("step-s2");
     await settle();
     expect(app.getPathname()).toBe("/account/agreement");
     await acceptTheAgreement();
     await settle(2000);
     expect(app.getPathname()).toBe(`${LIST}/g1`);
-    expect(server.goal("g1")!.checklist[0]!.isCompleted).toBe(true);
+    expect(server.goal("g1")!.checklist.map((s) => s.isCompleted)).toEqual([true, true]);
     expect(screen.queryByTestId("ticks-waiting")).toBeNull();
   });
 
@@ -1799,10 +1808,10 @@ describe("the member goes meanwhile", () => {
       quiet();
       await act(async () => leave());
       expect(useAccount.getState().user).toBeNull();
-      // Every word is gone; the step that could not be sent waits for the member's next login.
-      const waits = leave === signOut && url.endsWith("/g1") ? ["s1"] : [];
-      expect(useGoals.getState()).toMatchObject({ current: [], completed: [], steps: {} });
-      expect(useGoals.getState().ticks.map((k) => k.stepId)).toEqual(waits);
+      // Every word is gone from where a page could show it.
+      expect(useGoals.getState()).toMatchObject({
+        ...{ owner: null, current: [], completed: [], steps: {}, ticks: [] },
+      });
       expect(drawn()).toEqual(before);
       await settle();
       expect(drawn()).toEqual(before);

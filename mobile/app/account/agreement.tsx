@@ -5,6 +5,7 @@ import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } fro
 import { acceptAgreement, signOut } from "@/account";
 import { agreementPageOpened } from "@/account/agreementPrompt";
 import { confirmDeleteAccount } from "@/account/forms";
+import { changeDay, changesSince, type TermsChange } from "@/account/termsChanges";
 import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Skeleton, Text, TextActions } from "@/components";
@@ -15,27 +16,22 @@ import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { useAgreementDoc } from "@/screens/useAgreementDoc";
 import { useAccount } from "@/store/account";
-import { useTerms, type TermsStanding } from "@/store/terms";
+import { lastAgreedTo, useTerms } from "@/store/terms";
 import { space } from "@/theme/tokens";
 
 /**
- * Pure and tested: what the page says first. A version that asks everybody again leaves no
- * earlier agreement that counts (`accepted` is null then, for a member who agreed to the one
- * before it and for one who never agreed): its own summary says what changed, as on the website.
- * While an earlier one still counts, only small versions came after it, and the last one's line
- * is what changed. Agreed to this very version on the website or another kind of device, nothing
- * has changed since. A small version's line is never given as the whole change to a member whose
- * agreement no longer counts.
+ * Pure and tested: what the page says first. `agreed`: the version the member agreed to last, as
+ * far as the server or this device knows (src/store/terms.ts). Everything that changed since then
+ * is told (src/account/termsChanges.ts). Agreed to this very version on the website or another
+ * kind of device, nothing has changed since.
  */
 export function whatIsAsked(
-  doc: Pick<AgreementDoc, "version" | "material" | "changeSummary">,
-  standing: Pick<TermsStanding, "accepted"> | null,
-): { updated: boolean; changes: string | null } {
-  const accepted = standing?.accepted ?? null;
-  if (accepted === doc.version) return { updated: false, changes: null };
-  const tells = accepted !== null || doc.material;
-  const changes = (tells && doc.changeSummary?.trim()) || null;
-  return { updated: accepted !== null || changes !== null, changes };
+  doc: Parameters<typeof changesSince>[0],
+  agreed: string | null,
+): { updated: boolean; changes: TermsChange[] } {
+  const changes = changesSince(doc, agreed);
+  const earlier = agreed !== null && agreed < doc.version;
+  return { updated: earlier || changes.length > 0, changes };
 }
 
 /** Why the acceptance could not be saved, in the member's words. */
@@ -56,11 +52,16 @@ export default function AgreementScreen() {
   const header = useAccountHeader();
   const router = useNav();
   // As the page opened: agreeing changes it, and what the page says stays while it closes.
-  const [standing] = useState(() => {
-    const known = useTerms.getState().standing;
-    return known && known.userId === useAccount.getState().user?.id ? known : null;
+  const [{ asked, agreedBefore }] = useState(() => {
+    const me = useAccount.getState().user?.id ?? null;
+    const terms = useTerms.getState();
+    const known = terms.standing?.userId === me ? terms.standing : null;
+    return {
+      asked: known?.required ? known.version : null,
+      agreedBefore: lastAgreedTo(me, terms),
+    };
   });
-  const { doc, loading, reload } = useAgreementDoc(standing?.required ? standing.version : null);
+  const { doc, loading, reload } = useAgreementDoc(asked);
   // The text the box was ticked for (its sha256): another one is agreed to by the member again.
   const [agreedTo, setAgreedTo] = useState<string | null>(null);
   const agreed = doc !== null && agreedTo === doc.sha256;
@@ -85,7 +86,9 @@ export default function AgreementScreen() {
     };
   }, []);
 
-  const { updated, changes } = doc ? whatIsAsked(doc, standing) : { updated: false, changes: null };
+  const { updated, changes } = doc
+    ? whatIsAsked(doc, agreedBefore)
+    : { updated: false, changes: [] };
 
   /** The box takes the cursor and says why with its own name. */
   const refuse = (text: string) => {
@@ -186,14 +189,24 @@ export default function AgreementScreen() {
               gap: space.tight,
             }}
           >
-            {changes ? (
+            {changes.length ? (
               <>
                 <Text variant="subsection" accessibilityRole="header">
                   {t("terms.whatChanged")}
                 </Text>
-                <Text variant="body" lang={doc.locale} testID="agreement-changes">
-                  {changes}
-                </Text>
+                {changes.map((change) => (
+                  <View key={change.version}>
+                    {/* Of one change there is nothing to tell it apart from. */}
+                    {changes.length > 1 ? (
+                      <Text variant="note" tone="soft">
+                        {changeDay(change, t.locale)}
+                      </Text>
+                    ) : null}
+                    <Text variant="body" lang={doc.locale} testID="agreement-changes">
+                      {change.summary}
+                    </Text>
+                  </View>
+                ))}
               </>
             ) : (
               <Text variant="body" testID="agreement-ask">

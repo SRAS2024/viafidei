@@ -376,7 +376,7 @@ describe("the sync (signed in)", () => {
     expect(s().items.map((i) => i.date)).toEqual(["2026-12-24"]);
   });
 
-  it("held for the Agreement (403): the Agreement is shown, nothing is lost, and nothing is sent while held", async () => {
+  it("held for the Agreement (403): nothing is lost, nothing opens, and nothing is sent while held", async () => {
     const shown: string[] = [];
     onAgreementPrompt((why) => shown.push(why));
     let held = true;
@@ -384,7 +384,8 @@ describe("the sync (signed in)", () => {
     act(() => s().save({ ...ADVENT, title: "Advent" }, "u1"));
     await act(async () => syncSavedReadings());
     expect(useAccount.getState().agreementRequired).toBe(true);
-    expect(shown).toEqual(["held-write"]);
+    // The app asks for it at a calm moment (agreement-comes.test.tsx).
+    expect(shown).toEqual([]);
     expect(s().pending).toEqual([put(ADVENT, "Advent")]);
     await act(async () => syncSavedReadings());
     expect(account.calls).toEqual(["PUT 2026-12-06|roman||"]);

@@ -198,6 +198,7 @@ describe("inside the app", () => {
       });
       useAccount.setState({ agreementRequired: true });
     });
+    await settle(TERMS_NOTICE_DELAY_MS);
     const asks = await opened(r, "/account/agreement", "screen-agreement");
     expect(asks.getByRole("header", { name: "The Terms & Conditions were updated" })).toBeTruthy();
     expect(asks.getByText("The Terms are shorter.")).toBeTruthy();

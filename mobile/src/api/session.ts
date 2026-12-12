@@ -22,6 +22,8 @@ export type Tokens = {
   accessTokenExpiresAt: string;
   refreshToken: string;
   refreshTokenExpiresAt: string;
+  /** Whose login it is, as the server said when it began; not part of the pairs it gives. */
+  userId?: string;
 };
 
 export interface SecretStore {
@@ -204,6 +206,11 @@ export class Session {
     return (await this.load()) !== null;
   }
 
+  /** Whose login is here; null: it does not say (it began before 1.4), or there is none. */
+  async whose(): Promise<string | null> {
+    return (await this.load())?.userId ?? null;
+  }
+
   /**
    * Which login of this run it is: the next number once one has ended. A request that began in
    * one login is never sent again in the next one's name (ApiClient).
@@ -291,7 +298,7 @@ export class Session {
         await this.signOut();
         return false;
       }
-      this.waiting = { tokens: next, since: this.now() };
+      this.waiting = { tokens: { ...next, userId: t.userId }, since: this.now() };
     }
     const { tokens, since } = this.waiting;
     const stored = await doneWithin(STORING_MS, this.keep(JSON.stringify(tokens)));

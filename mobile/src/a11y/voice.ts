@@ -7,6 +7,8 @@
  */
 import { AccessibilityInfo, Platform } from "react-native";
 
+import { beingSaid, forgetWhatWasSaid } from "./heard";
+
 /** What the screen reader can be put on. */
 type Node = Parameters<typeof AccessibilityInfo.sendAccessibilityEvent>[0];
 
@@ -100,7 +102,13 @@ export function moveCursor(to: Move["to"], delayMs: number): () => void {
  */
 export function say(text: string, said?: () => void): () => void {
   if (!text) return () => undefined;
-  const words: Words = { text, said };
+  const words: Words = {
+    text,
+    said: () => {
+      beingSaid(text);
+      said?.();
+    },
+  };
   waiting.push(words);
   later(speak, 0);
   return () => {
@@ -115,4 +123,5 @@ export function forgetTheVoice(): void {
   moves = [];
   waiting = [];
   naming = null;
+  forgetWhatWasSaid();
 }

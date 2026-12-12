@@ -144,7 +144,7 @@ jest.mock("@/api/index", () => {
       registrationToken: async () => null,
       deleteAccount: async () => undefined,
     }),
-    getSession: () => ({ signedIn: async () => mockSession.signedIn }),
+    getSession: () => ({ signedIn: async () => mockSession.signedIn, whose: async () => null }),
     setOnSignedOut: () => undefined,
     accountErrorKey: () => "site:auth.error.generic",
   };

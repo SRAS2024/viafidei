@@ -4,11 +4,12 @@
  * phone's list is that answer with what still waits here (src/store/prayerDays.ts).
  *
  * - Anything that fails (offline, an older server's 404, 429, a server error) leaves the queue as
- *   it is: the next launch, return to the app or prayer sends it again. Sending twice is harmless.
+ *   it is: the next launch, return to the app or prayer sends it again, and a server that is busy
+ *   or out of reach is asked again after a while (`failed`). Sending twice is harmless.
  * - While the Agreement waits, no day prayed is sent: they wait here, and the streak still shows.
  *   A 403 `agreement_required` never opens the Agreement from here, where it would open over a
- *   prayer being prayed: the check at launch does (src/account). What erases or takes back a day
- *   is never held, as on the server.
+ *   prayer being prayed: the page comes at a calm moment (AccountGate in app/_layout.tsx). What
+ *   erases or takes back a day is never held, as on the server.
  * - The account lets a streak's days go 60 days after the last one it heard of. A streak that went
  *   on here meanwhile, unheard, is sent again whole (letGoByAccount in src/streak/days.ts).
  * - A sync that ends after its account signed out changes nothing.
@@ -38,7 +39,7 @@ export function prayerDaysBody(c: Change): PrayerDaysChange {
   };
 }
 
-async function once(a: AccountApi): Promise<void> {
+async function once(a: AccountApi, failed: (e: unknown) => void): Promise<void> {
   const userId = useAccount.getState().user?.id;
   if (!userId) return;
   await new Promise<void>((resolve) => whenPrayerDaysRead(resolve));
@@ -66,7 +67,9 @@ async function once(a: AccountApi): Promise<void> {
       // More than one call's worth waited (or more came meanwhile): the rest goes now.
       if (!prayerDaysWaiting(held)) return;
     } catch (e) {
-      if (!isAgreementHold(e) || !change || held) return;
+      if (!isAgreementHold(e)) return failed(e);
+      if (stillSignedIn(userId)) useAccount.getState().setAgreementRequired(true);
+      if (!change || held) return;
       // The account waits for the Agreement: what may go without it (an erase, a day taken back)
       // goes by itself, and the days prayed wait here.
       held = true;
@@ -78,8 +81,14 @@ async function once(a: AccountApi): Promise<void> {
 let running: Promise<void> | null = null;
 let again = false;
 
-/** Runs the sync; asked again while one is on its way, one more follows it (and is waited for). */
-export function syncPrayerDaysWith(a: AccountApi): Promise<void> {
+/**
+ * Runs the sync; asked again while one is on its way, one more follows it (and is waited for).
+ * `failed` hears why something that waits here could not go.
+ */
+export function syncPrayerDaysWith(
+  a: AccountApi,
+  failed: (e: unknown) => void = () => undefined,
+): Promise<void> {
   if (running) {
     again = true;
     return running;
@@ -88,7 +97,7 @@ export function syncPrayerDaysWith(a: AccountApi): Promise<void> {
     try {
       do {
         again = false;
-        await once(a);
+        await once(a, failed);
       } while (again);
     } finally {
       running = null;
